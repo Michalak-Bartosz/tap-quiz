@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TapQuiz — Host Quiz Creator (Dark)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#0B6E5C',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#00382D',
+        'warning': '#92400E',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'option-a': '#BE123C',
+        'on-option-a': '#FFFFFF',
+        'option-b': '#1D4ED8',
+        'on-option-b': '#FFFFFF',
+        'option-c': '#B45309',
+        'on-option-c': '#FFFFFF',
+        'option-d': '#047857',
+        'on-option-d': '#FFFFFF',
+        'light-primary': '#005445',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0B6E5C',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-soft': '#DAE5E0',
+        'light-on-primary-soft': '#002019',
+        'light-secondary': '#AC3400',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBD0',
+        'light-on-secondary-container': '#5D1800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-surface': '#FAF9F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F1',
+        'light-surface-container': '#EFEEEC',
+        'light-surface-container-high': '#E9E8E6',
+        'light-on-surface': '#1A1C1B',
+        'light-on-surface-variant': '#3E4945',
+        'light-outline': '#6E7975',
+        'light-outline-variant': '#BEC9C4',
+        'dark-primary': '#83D6C0',
+        'dark-on-primary': '#00382D',
+        'dark-primary-container': '#0B6E5C',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-primary-soft': '#00382D',
+        'dark-on-primary-soft': '#9FF2DB',
+        'dark-secondary': '#FFB59D',
+        'dark-on-secondary': '#5D1800',
+        'dark-secondary-container': '#832600',
+        'dark-on-secondary-container': '#FFDBD0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-surface': '#121413',
+        'dark-surface-container-lowest': '#0D0E0E',
+        'dark-surface-container-low': '#1A1C1B',
+        'dark-surface-container': '#1E201F',
+        'dark-surface-container-high': '#292A29',
+        'dark-on-surface': '#E3E2E0',
+        'dark-on-surface-variant': '#BEC9C4',
+        'dark-outline': '#88938F',
+        'dark-outline-variant': '#3E4945',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Work Sans"', 'sans-serif'],
+        'body': ['"Work Sans"', 'sans-serif'],
+        'label': ['"Work Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'tap-press': '80ms',
+        'surface-enter': '220ms',
+        'timer-tick': '150ms',
+      },
+      transitionDelay: {
+        'tap-press': '0ms',
+        'surface-enter': '0ms',
+        'timer-tick': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'timer-tick': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&amp;family=Space+Mono:wght@700&amp;family=Work+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b-2 border-light-outline-variant dark:border-dark-outline-variant px-xl py-md">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md">
+          <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Back to Library</span>
+          </button>
+          <div>
+            <h1 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Create New Quiz</h1>
+            <p class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Auto-saved locally • Draft</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <span data-component-id="badge-success-dark" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-container text-on-success-container border border-success">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">verified</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Zod Schema Valid</span>
+          </span>
+          <button type="button" aria-label="Open language and theme menu" class="inline-flex items-center gap-xs px-md py-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">EN • Dark</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm hover:bg-light-primary-container cursor-pointer">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Save Quiz</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Creator Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-xl py-xl grid grid-cols-12 gap-xl items-start">
+      <!-- Left: Quiz Metadata & Question Builder List (7 cols) -->
+      <section class="col-span-7 flex flex-col gap-lg">
+        <!-- Quiz Metadata -->
+        <article class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm p-lg flex flex-col gap-md">
+          <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Quiz Details</h2>
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Quiz Title</span>
+            <input type="text" value="Nordic Wildlife &amp; Rivers" class="w-full px-md py-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-lg">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-lg">Description (Optional)</span>
+            <textarea rows="2" class="w-full px-md py-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">River ecosystems, hydro engineering, and acoustic wildlife cues.</textarea>
+          </label>
+        </article>
+
+        <!-- Questions List -->
+        <article class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm p-lg flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-md">
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-sm">Questions (3)</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Add questions, reorder rounds, or attach local media.</p>
+            </div>
+            <button data-component-id="button-secondary-dark" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:bg-dark-surface-container cursor-pointer shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Question</span>
+            </button>
+          </header>
+
+          <div class="flex flex-col gap-sm">
+            <!-- Q1 -->
+            <div class="flex items-center justify-between gap-md p-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums shrink-0" data-design-text-token="mono-sm">Q1</span>
+                <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="body-md">Which river mammal builds multi-chambered lodges?</span>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">20s • 4 opts</span>
+                <button type="button" aria-label="Edit Q1" class="p-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-dark-surface-container-high cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete Q1" class="p-xs rounded-sm text-light-error dark:text-dark-error hover:bg-dark-error-container cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Q2 (IndexedDB Upload attached) -->
+            <div class="flex items-center justify-between gap-md p-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums shrink-0" data-design-text-token="mono-sm">Q2</span>
+                <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="body-md">Identify this rapid water current sound cue</span>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-primary-soft dark:bg-dark-primary-soft text-light-on-primary-soft dark:text-dark-on-primary-soft border border-light-primary dark:border-dark-primary">
+                  <span class="material-symbols-outlined text-label-sm" aria-hidden="true">audio_file</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">4.2 MiB • IndexedDB</span>
+                </span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">25s</span>
+                <button type="button" aria-label="Edit Q2" class="p-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-dark-surface-container-high cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete Q2" class="p-xs rounded-sm text-light-error dark:text-dark-error hover:bg-dark-error-container cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Q3 (Imported placeholder missing local file) -->
+            <div class="flex items-center justify-between gap-md p-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-warning">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums shrink-0" data-design-text-token="mono-sm">Q3</span>
+                <span class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="body-md">Spot the upstream spillway in this clip</span>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-warning-container text-on-warning-container border border-warning">
+                  <span class="material-symbols-outlined text-label-sm" aria-hidden="true">upload_file</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">Re-attach file</span>
+                </span>
+                <button type="button" aria-label="Edit Q3" class="p-xs rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-dark-surface-container-high cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" aria-label="Delete Q3" class="p-xs rounded-sm text-light-error dark:text-dark-error hover:bg-dark-error-container cursor-pointer">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Right: JSON Import/Export, Media Limits & Launch (5 cols) -->
+      <aside class="col-span-5 flex flex-col gap-lg">
+        <article class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant shadow-sm p-lg flex flex-col gap-lg">
+          <header class="flex flex-col gap-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Package &amp; Export</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Export with IndexedDB media or import an existing JSON pack.</p>
+          </header>
+
+          <div class="grid grid-cols-2 gap-sm">
+            <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg cursor-pointer hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+              <span>Import JSON</span>
+            </button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg cursor-pointer hover:bg-dark-surface-container-high">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+              <span>Export JSON</span>
+            </button>
+          </div>
+
+          <!-- >1 MiB / Media Export Warning -->
+          <div class="rounded-md bg-warning-container text-on-warning-container border border-warning p-md flex items-start gap-sm" role="status">
+            <span class="material-symbols-outlined text-title-md text-warning shrink-0" aria-hidden="true">info</span>
+            <p class="font-body text-body-md text-on-warning-container" data-design-text-token="body-md">
+              Bundle size is 4.2 MiB (&gt; 1 MiB). Uploaded audio files are named by question index on export.
+            </p>
+          </div>
+
+          <!-- Checklist -->
+          <ul class="flex flex-col gap-xs pt-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <li class="flex items-center gap-sm font-body text-body-md text-success dark:text-dark-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              <span>Title and 3 questions pass Zod validation</span>
+            </li>
+            <li class="flex items-center gap-sm font-body text-body-md text-success dark:text-dark-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              <span>Local uploads within 10 MiB IndexedDB limit</span>
+            </li>
+          </ul>
+
+          <button data-component-id="button-primary-dark" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-lg py-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md hover:bg-light-primary-container cursor-pointer">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">play_arrow</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Save &amp; Use in Room</span>
+          </button>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+
+</body></html>
