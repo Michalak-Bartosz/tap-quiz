@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { nextReconnectRetry, shouldClearPlayerSessionForRejection } from './reconnect';
+
+describe('player reconnect retry policy', () => {
+  it('schedules three bounded retries and then exhausts', () => {
+    const retries: Array<{ retriesUsed: number; delayMs: number }> = [];
+    let retriesUsed = 0;
+    for (;;) {
+      const retry = nextReconnectRetry(retriesUsed);
+      if (!retry) break;
+      retries.push(retry);
+      retriesUsed = retry.retriesUsed;
+    }
+    expect(retries).toEqual([
+      { retriesUsed: 1, delayMs: 1_000 },
+      { retriesUsed: 2, delayMs: 2_000 },
+      { retriesUsed: 3, delayMs: 4_000 },
+    ]);
+    expect(nextReconnectRetry(retriesUsed)).toBeNull();
+    expect(() => nextReconnectRetry(-1)).toThrow(RangeError);
+  });
+
+  it('clears only permanently invalidated player sessions', () => {
+    expect(shouldClearPlayerSessionForRejection('SESSION_NOT_FOUND')).toBe(true);
+    expect(shouldClearPlayerSessionForRejection('ROOM_NOT_FOUND')).toBe(true);
+    expect(shouldClearPlayerSessionForRejection('SESSION_NOT_FOUND', true)).toBe(false);
+    expect(shouldClearPlayerSessionForRejection('HANDSHAKE_TIMEOUT')).toBe(false);
+  });
+});
