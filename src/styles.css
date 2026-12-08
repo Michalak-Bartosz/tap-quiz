@@ -538,6 +538,16 @@ h1, h2, h3, p { margin-top: 0; }
 
 .lobby-start { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 0 8px; background: linear-gradient(to bottom, transparent, var(--card) 28%); }
 
+.question-actions { display: flex; align-items: center; gap: 8px; }
+.question-actions .icon-button:disabled { opacity: .35; cursor: not-allowed; }
+.question-editor.has-issues { border-color: var(--danger, #c0392b); }
+.question-issues { margin: 0 0 14px; padding-left: 18px; }
+.question-editor label.media-field, .question-editor label.prompt-label { display: block; margin-top: 16px; }
+.question-editor .media-field input, .question-editor .media-field select, .question-editor .media-field textarea, .question-editor .prompt-label textarea { margin-top: 7px; }
+
+.quiz-badge-warning { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #fdecc8; color: #7a4b00; font: 700 11px 'Space Mono', monospace; }
+
+
 @media (min-width: 900px) {
   .host-stage .correct-reveal { padding: 18px 22px; gap: 16px; }
   .host-stage .correct-reveal > span { width: 44px; height: 44px; font-size: 22px; }
@@ -565,3 +575,18 @@ h1, h2, h3, p { margin-top: 0; }
 
 .stage-scores > div > .round-delta { margin-left: auto; color: var(--success) !important; font-weight: 700; }
 .stage-scores > div > .total-score { min-width: 96px; text-align: right; color: var(--ink) !important; font-weight: 700; }
+
+.result-timing { margin: 6px 0 0; color: var(--muted); font: 700 11px 'Space Mono', monospace; text-align: center; }
+
+/* Player controller: comfortable touch targets and short-screen fit */
+.player-page .text-button, .player-page .button { min-height: 44px; }
+.player-page select, .player-page input { min-height: 44px; }
+@media (max-height: 640px) {
+  .answer-grid { grid-template-rows: repeat(2, minmax(104px, 1fr)); gap: 8px; }
+  .answer-tile { min-height: 104px; gap: 8px; padding: 10px 8px; }
+  .answer-status { min-height: 24px; }
+}
+@media (max-width: 360px) {
+  .player-page { padding-left: 14px; padding-right: 14px; }
+  .waiting-content h1, .player-podium-intro h1, .join-card h1 { font-size: 32px; }
+}
