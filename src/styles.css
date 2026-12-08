@@ -547,3 +547,6 @@ h1, h2, h3, p { margin-top: 0; }
 .question-editor .media-field input, .question-editor .media-field select, .question-editor .media-field textarea, .question-editor .prompt-label textarea { margin-top: 7px; }
 
 .quiz-badge-warning { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #fdecc8; color: #7a4b00; font: 700 11px 'Space Mono', monospace; }
+
+.result-stats > div small { color: var(--muted); font-size: 10px; }
+.result-stats > div:nth-child(n+3) strong { font-size: 16px; }
