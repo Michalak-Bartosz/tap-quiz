@@ -254,7 +254,7 @@ h1, h2, h3, p { margin-top: 0; }
 .stage-question h3 { margin: 0; font: 700 clamp(22px, 3vw, 34px)/1.2 'Bricolage Grotesque', sans-serif; }
 .host-answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .host-answer { display: flex; align-items: center; gap: 8px; min-width: 0; border-radius: 14px; padding: 22px 18px; min-height: 96px; color: #fff; }
-.host-answer > span { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 6px; color: var(--ink); background: #fff; font: 700 16px 'Space Mono', monospace; }
+.host-answer > span { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 6px; color: #1a1c1b; background: #fff; font: 700 16px 'Space Mono', monospace; }
 .host-answer > strong { overflow: hidden; flex: 1; font-size: clamp(16px, 2vw, 24px); text-overflow: ellipsis; }
 .host-answer > b { font: 700 10px 'Space Mono', monospace; }
 .active-player-list { max-height: 135px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
