@@ -18,6 +18,7 @@ import {
   sanitizeNickname,
   selectMvp,
   scoreAnswer,
+  speedBonusFor,
   roomSnapshotFromHostState,
   toPersistedHostState,
   toQuizPackage,
@@ -543,5 +544,18 @@ describe('quiz rules', () => {
     await expect(importRoomKey('not+base64')).rejects.toThrow('Invalid session key');
     await expect(importRoomKey('AQ')).rejects.toThrow('Invalid session key');
     await expect(importRoomKey(`${'A'.repeat(42)}B`)).rejects.toThrow('Invalid session key');
+  });
+});
+
+describe('speedBonusFor', () => {
+  it('is the part of the score above the guaranteed base', () => {
+    expect(speedBonusFor(1000, 'DYNAMIC')).toBe(500);
+    expect(speedBonusFor(750, 'DYNAMIC')).toBe(250);
+    expect(speedBonusFor(500, 'DYNAMIC')).toBe(0);
+    expect(speedBonusFor(2000, 'DYNAMIC', 2)).toBe(1000);
+  });
+  it('is zero for fixed scoring and wrong answers', () => {
+    expect(speedBonusFor(1000, 'FIXED')).toBe(0);
+    expect(speedBonusFor(0, 'DYNAMIC')).toBe(0);
   });
 });
