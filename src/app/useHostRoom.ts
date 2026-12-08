@@ -1,8 +1,9 @@
 import { useCallback, useEffect } from 'react';
-import type Peer from 'peerjs';
+import type { RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, sanitizeNickname, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot, type Team } from '../domain';
-import { createHostPeerReady, decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, reconnectDisconnectedPeer, sendSecure } from '../transport';
+import { createHostPeerReady } from '../p2p';
+import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
 import { readSavedHostSession, persistHostSession } from '../app/storage';
@@ -10,7 +11,7 @@ import { makeTeams } from '../app/teams';
 import type { AppState } from './useAppState';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, peerRateLimitUntilRef, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, t, activatePeerRateLimit, selectedQuiz, roomUrl, secureRoomCode } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, t, selectedQuiz, roomUrl, secureRoomCode } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
@@ -251,12 +252,10 @@ export function useHostRoom(state: AppState) {
   }, [hostRuntime, updatePlayerConnections]);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {
-    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) return;
     setHostBusy(true);
     setPeerConnectionState('connecting');
     setPeerError(null);
-    let peer: Peer | null = null;
-    let peerStartupAttempted = false;
+    let peer: RoomPeer | null = null;
     try {
       if (restored) {
         const currentSession = readSavedHostSession();
@@ -284,8 +283,7 @@ export function useHostRoom(state: AppState) {
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
-      peerStartupAttempted = true;
-      peer = await createHostPeerReady(id);
+      peer = await createHostPeerReady(id, keyText);
       setPeerConnectionState('connected');
       setHostBusy(false);
       const initialSnapshot: RoomSnapshot = restored
@@ -578,60 +576,15 @@ export function useHostRoom(state: AppState) {
         });
       });
       peer.on('error', (error) => {
-        const errorType = error.type || 'network';
-        void (async () => {
-          await activatePeerRateLimit(errorType);
-          setPeerConnectionState('error');
-          setPeerError({ kind: 'peer', code: errorType });
-          setHostBusy(false);
-        })();
-      });
-      peer.on('open', () => {
-        setPeerConnectionState('connected');
-        setPeerError(null);
+        setPeerConnectionState('error');
+        setPeerError({ kind: 'peer', code: (error as { type?: string }).type || 'network' });
         setHostBusy(false);
-      });
-      peer.on('disconnected', () => {
-        void (async () => {
-          if (await activatePeerRateLimit('socket-closed')) {
-            setPeerConnectionState('disconnected');
-            setPeerError({ kind: 'copy', key: 'signalingInterrupted' });
-            setHostBusy(false);
-            return;
-          }
-          if (hostRef.current?.peer === peer) {
-            try {
-              if (reconnectDisconnectedPeer(peer)) {
-                setPeerConnectionState('connecting');
-                setPeerError(null);
-                setHostBusy(false);
-                return;
-              }
-            } catch (error) {
-              console.warn('Could not reconnect the Host to the PeerJS signaling server.', error);
-            }
-          }
-          setPeerConnectionState('disconnected');
-          setPeerError({ kind: 'copy', key: 'signalingInterrupted' });
-          setHostBusy(false);
-        })();
       });
     } catch (error) {
       peer?.destroy();
       const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
         ? error.type
         : '';
-      const knownRateLimitDelay = error && typeof error === 'object' &&
-        'peerRateLimitRetryDelayMs' in error &&
-        typeof error.peerRateLimitRetryDelayMs === 'number'
-        ? error.peerRateLimitRetryDelayMs
-        : undefined;
-      if (peerStartupAttempted && await activatePeerRateLimit(code || 'network', knownRateLimitDelay)) {
-        setPeerConnectionState('error');
-        setPeerError({ kind: 'peer', code });
-        setHostBusy(false);
-        return;
-      }
       setPeerConnectionState('error');
       setPeerError(code ? { kind: 'peer', code } : { kind: 'copy', key: 'cannotStartRoom' });
       setHostBusy(false);
@@ -764,7 +717,6 @@ export function useHostRoom(state: AppState) {
   };
 
   const retryHosting = () => {
-    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) return;
     const saved = readSavedHostSession();
     endHostRoom(false, true);
     if (saved) void beginHostRoom(saved);

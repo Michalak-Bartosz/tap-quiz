@@ -33,7 +33,6 @@ export const QUIZ_COLOR_LABELS: Record<QuizColorId, TranslationKey> = {
   rose: 'colorRose',
 };
 
-export const PEER_RATE_LIMIT_KEY = 'tapquiz_peer_rate_limit_until_v1';
 
 export const PRESENCE_POLL_MS = 3_000;
 export const PRESENCE_TIMEOUT_MS = 7_000;

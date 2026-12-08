@@ -1,3 +1,4 @@
+import { turnServers } from './p2p';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   decodeMessage,
@@ -6,7 +7,6 @@ import {
   importRoomKey,
   isValidRoomId,
   payloadEncryptionEnabled,
-  peerOptions,
 } from './transport';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -81,31 +81,21 @@ describe.runIf(payloadEncryptionEnabled)('encrypted envelope integrity', () => {
   });
 });
 
-describe('peerOptions', () => {
-  it('uses only STUN when TURN is not fully configured', () => {
-    vi.stubEnv('VITE_TURN_URLS', 'turn:turn.example.com:3478');
-    vi.stubEnv('VITE_TURN_USERNAME', '');
-    vi.stubEnv('VITE_TURN_CREDENTIAL', '');
-    expect(peerOptions().config?.iceServers).toHaveLength(1);
+describe('turnServers', () => {
+  it('returns no relay when TURN is not fully configured', () => {
+    expect(turnServers({ VITE_TURN_URLS: 'turn:turn.example.com:3478' })).toEqual([]);
+    expect(turnServers({})).toEqual([]);
   });
 
   it('adds a trimmed multi-URL TURN relay when all three variables are set', () => {
-    vi.stubEnv('VITE_TURN_URLS', ' turn:a.example.com:3478 , turns:a.example.com:443 ,, ');
-    vi.stubEnv('VITE_TURN_USERNAME', 'user');
-    vi.stubEnv('VITE_TURN_CREDENTIAL', 'secret');
-    const servers = peerOptions().config?.iceServers ?? [];
-    expect(servers).toHaveLength(2);
-    expect(servers[1]).toEqual({
+    expect(turnServers({
+      VITE_TURN_URLS: ' turn:a.example.com:3478 , turns:a.example.com:443 ,, ',
+      VITE_TURN_USERNAME: 'user',
+      VITE_TURN_CREDENTIAL: 'secret',
+    })).toEqual([{
       urls: ['turn:a.example.com:3478', 'turns:a.example.com:443'],
       username: 'user',
       credential: 'secret',
-    });
-  });
-
-  it('selects a custom signalling server with defaults for port and path', () => {
-    vi.stubEnv('VITE_PEERJS_HOST', 'signal.example.com');
-    vi.stubEnv('VITE_PEERJS_PORT', '');
-    vi.stubEnv('VITE_PEERJS_PATH', '');
-    expect(peerOptions()).toMatchObject({ host: 'signal.example.com', port: 443, path: '/', secure: true });
+    }]);
   });
 });

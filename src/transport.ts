@@ -1,12 +1,10 @@
-import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import { deflateSync, inflateSync } from 'fflate';
 import { z } from 'zod';
 import { finalPodiumSchema, playerRoomSnapshotSchema } from './domain';
-import { rateLimitRetryDelayMs } from './reconnect';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-type SecureConnection = Pick<DataConnection, 'open' | 'send'>;
+type SecureConnection = { open: boolean; send: (data: unknown) => void };
 const connectionSendQueues = new WeakMap<SecureConnection, Promise<void>>();
 export const payloadEncryptionEnabled = import.meta.env.VITE_PAYLOAD_ENCRYPTION_ENABLED !== 'false';
 export const payloadCompressionEnabled = import.meta.env.VITE_PAYLOAD_COMPRESSION_ENABLED !== 'false';
@@ -238,153 +236,6 @@ export async function decodeMessage<T>(
   const message = parsedMessage.data as T;
   if (messageType(message) !== envelope.type) throw new Error('Room message type does not match its envelope.');
   return message;
-}
-
-export function peerOptions(): PeerOptions {
-  const iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
-  const turnUrls = import.meta.env.VITE_TURN_URLS?.split(',').map((url: string) => url.trim()).filter(Boolean) ?? [];
-  if (turnUrls.length && import.meta.env.VITE_TURN_USERNAME && import.meta.env.VITE_TURN_CREDENTIAL) {
-    iceServers.push({
-      urls: turnUrls,
-      username: import.meta.env.VITE_TURN_USERNAME,
-      credential: import.meta.env.VITE_TURN_CREDENTIAL,
-    });
-  }
-  const options: PeerOptions = { debug: 1, config: { iceServers } };
-  if (import.meta.env.VITE_PEERJS_HOST) {
-    options.host = import.meta.env.VITE_PEERJS_HOST;
-    options.port = Number(import.meta.env.VITE_PEERJS_PORT || 443);
-    options.path = import.meta.env.VITE_PEERJS_PATH || '/';
-    options.secure = true;
-  }
-  return options;
-}
-
-export async function peerRateLimitRetryDelayMs(): Promise<number | null> {
-  const options = peerOptions();
-  const secure = options.secure ?? true;
-  const host = options.host ?? '0.peerjs.com';
-  const port = options.port ?? (secure ? 443 : 80);
-  const path = options.path ?? '/';
-  const key = options.key ?? 'peerjs';
-  const normalizedPath = path.endsWith('/') ? path : `${path}/`;
-  const url = new URL(`${secure ? 'https' : 'http'}://${host}:${port}${normalizedPath}${key}/id`);
-  url.searchParams.set('ts', `${Date.now()}${Math.random()}`);
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 3000);
-  try {
-    const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
-    return rateLimitRetryDelayMs(response.status, response.headers.get('Retry-After'));
-  } finally {
-    window.clearTimeout(timeout);
-  }
-}
-
-export function createHostPeer(id: string): Peer {
-  return new Peer(id, peerOptions());
-}
-
-export function createHostPeerReady(id: string): Promise<Peer> {
-  return new Promise((resolve, reject) => {
-    let attempts = 0;
-    const retryOrReject = async (error: unknown) => {
-      const errorType = error && typeof error === 'object' && 'type' in error &&
-        typeof error.type === 'string' ? error.type : '';
-      const retryDelay = errorType === 'unavailable-id' && attempts < 5
-        ? 500
-        : ['network', 'server-error', 'socket-error', 'socket-closed'].includes(errorType) && attempts < 3
-          ? 500 * attempts
-          : null;
-      if (retryDelay === null) {
-        reject(error);
-        return;
-      }
-      if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(errorType)) {
-        try {
-          const rateLimitDelayMs = await peerRateLimitRetryDelayMs();
-          if (rateLimitDelayMs !== null) {
-            const rateLimitError = error instanceof Error ? error : new Error('PeerJS rate limited the connection.');
-            reject(Object.assign(rateLimitError, { type: errorType, peerRateLimitRetryDelayMs: rateLimitDelayMs }));
-            return;
-          }
-        } catch (checkError) {
-          console.warn('Could not check the PeerJS rate limit before retrying Host setup.', checkError);
-        }
-      }
-      window.setTimeout(attempt, retryDelay);
-    };
-    const attempt = () => {
-      attempts += 1;
-      let peer: Peer;
-      try {
-        peer = createHostPeer(id);
-      } catch (error) {
-        retryOrReject(error);
-        return;
-      }
-      let settled = false;
-      const fail = (error: Error & { type?: string }) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timeout);
-        peer.destroy();
-        retryOrReject(error);
-      };
-      const timeout = window.setTimeout(() => {
-        fail(Object.assign(new Error('Timed out while opening the Host connection.'), { type: 'network' }));
-      }, 10000);
-      peer.on('open', () => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timeout);
-        resolve(peer);
-      });
-      peer.on('error', fail);
-    };
-    attempt();
-  });
-}
-
-export function createPlayerPeer(): Peer {
-  return new Peer(peerOptions());
-}
-
-export function reconnectDisconnectedPeer(
-  peer: Pick<Peer, 'disconnected' | 'destroyed' | 'reconnect'>,
-): boolean {
-  if (!peer.disconnected || peer.destroyed) return false;
-  peer.reconnect();
-  return true;
-}
-
-export function createPlayerPeerReady(): Promise<Peer> {
-  return new Promise((resolve, reject) => {
-    const peer = createPlayerPeer();
-    let settled = false;
-    const timeout = window.setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      peer.destroy();
-      reject(new Error('Could not reach the PeerJS signaling service.'));
-    }, 8000);
-    peer.on('open', () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      resolve(peer);
-    });
-    peer.on('error', (error) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      peer.destroy();
-      reject(error);
-    });
-  });
-}
-
-export function connectToRoom(peer: Peer, roomId: string): DataConnection {
-  return peer.connect(roomId, { reliable: true, serialization: 'json' });
 }
 
 export function sendSecure(

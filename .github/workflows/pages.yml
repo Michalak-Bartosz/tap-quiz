@@ -28,6 +28,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
+        env:
+          # Optional TURN relay (Metered Open Relay). Set these as repository *Variables*
+          # (Settings > Secrets and variables > Actions > Variables). They are compiled into
+          # the public bundle by design, so they are not secrets.
+          VITE_TURN_URLS: ${{ vars.VITE_TURN_URLS }}
+          VITE_TURN_USERNAME: ${{ vars.VITE_TURN_USERNAME }}
+          VITE_TURN_CREDENTIAL: ${{ vars.VITE_TURN_CREDENTIAL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
