@@ -42,4 +42,4 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:
 
 Use the issue templates. For security problems, do **not** open a public issue: see [SECURITY.md](SECURITY.md).
 
-By contributing you agree that your contribution is licensed under the project's [MIT License](LICENSE) and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+By contributing you agree that your contribution is licensed under the project's [Apache License 2.0](LICENSE) (section 5: contributions are submitted under its terms) and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).

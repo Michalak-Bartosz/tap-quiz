@@ -5,7 +5,7 @@
 [![CI](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/ci.yml/badge.svg)](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/ci.yml)
 [![Deploy](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/pages.yml/badge.svg)](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/github/v/release/Michalak-Bartosz/tap-quiz?include_prereleases)](https://github.com/Michalak-Bartosz/tap-quiz/releases)
-[![License: MIT](https://img.shields.io/github/license/Michalak-Bartosz/tap-quiz)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/github/license/Michalak-Bartosz/tap-quiz)](LICENSE)
 
 TapQuiz is a browser-based live quiz for a shared Host display and mobile Player controllers. Players join a Room from a QR code or link; no account or installation is required.
 
@@ -147,4 +147,4 @@ The e2e suite starts two dev servers itself; the second one sets `TAPQUIZ_E2E_MO
 
 ## Contributing, security and license
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Releases are published from `vX.Y.Z` tags; see the [changelog](CHANGELOG.md). TapQuiz is released under the [MIT License](LICENSE).
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Releases are published from `vX.Y.Z` tags; see the [changelog](CHANGELOG.md). TapQuiz is released under the [Apache License 2.0](LICENSE).

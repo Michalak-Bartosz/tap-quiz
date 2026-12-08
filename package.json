@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Browser-based live quiz for a shared Host display and mobile Player controllers. No accounts, installs, or servers.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Michalak-Bartosz",
   "homepage": "https://michalak-bartosz.github.io/tap-quiz/",
   "repository": {
