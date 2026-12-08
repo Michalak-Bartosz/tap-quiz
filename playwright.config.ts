@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const mockPeerSpecs = /(host-takeover|player-flow|question-types|host-flow)\.spec\.ts/;
+const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -12,12 +12,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'default', testIgnore: mockPeerSpecs },
+    { name: 'default', testIgnore: mockTransportSpecs },
     {
       // Specs that need a working Room run against a build where `trystero` is replaced by an
       // in-browser stub (tests/e2e/mocks/trystero.ts).
-      name: 'mock-peer',
-      testMatch: mockPeerSpecs,
+      name: 'mock-transport',
+      testMatch: mockTransportSpecs,
       use: { baseURL: 'http://127.0.0.1:4175/tap-quiz/' },
     },
   ],
@@ -30,7 +30,7 @@ export default defineConfig({
     },
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-      env: { TAPQUIZ_E2E_MOCK_PEER: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
+      env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
       url: 'http://127.0.0.1:4175/tap-quiz/',
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

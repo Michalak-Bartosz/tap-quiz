@@ -1,7 +1,7 @@
 import { type QuizIconId } from '../domain';
 
 
-export function QuizSpeciesIcon({ species }: { species: 'koala' | 'beaver' }) {
+function QuizSpeciesIcon({ species }: { species: 'koala' | 'beaver' }) {
   if (species === 'koala') {
     return (
       <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-species="koala">

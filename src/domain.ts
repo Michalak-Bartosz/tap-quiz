@@ -10,10 +10,9 @@ import {
 
 export * from './questionTypes';
 
-export const DEFAULT_TIME_LIMIT_SEC = 20;
-export const DEFAULT_BASE_POINTS = 1000;
+const DEFAULT_TIME_LIMIT_SEC = 20;
+const DEFAULT_BASE_POINTS = 1000;
 export const CUSTOM_QUIZZES_KEY = 'tapquiz_custom_quizzes_v1';
-export const SETTINGS_KEY = 'tapquiz_settings_v1';
 export const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
 export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 export const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
@@ -180,7 +179,7 @@ export const quizPackageSchema = z.object({
   color: z.enum(QUIZ_COLOR_IDS).optional(),
   questions: z.array(questionSchema).min(1, 'Add at least one question.'),
 });
-export const pendingMediaUploadSchema = z.object({
+const pendingMediaUploadSchema = z.object({
   questionId: z.string().min(1),
   questionIndex: z.number().int().nonnegative(),
   expectedName: z.string().min(1),
@@ -475,7 +474,7 @@ export const persistedHostSessionSchema = z.object({
   hostState: hostStateSchema,
   ...hostStateExtrasSchema.shape,
 });
-export const roomSnapshotSchema = z.object({
+const roomSnapshotSchema = z.object({
   phase: z.enum(['LOBBY', 'QUESTION_ACTIVE', 'ROUND_SUMMARY', 'FINAL_PODIUM']),
   quiz: quizPackageSchema.extend({
     id: z.string().min(1),
