@@ -1,0 +1,45 @@
+import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
+import { persistPlayerSnapshot } from '../app/storage';
+import type { AppModel } from '../app/useAppModel';
+
+export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
+  const { leaveRoom, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
+  return (
+    <main className="player-page result-page">
+      <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><button className="text-button danger" onClick={leaveRoom}>{t('leaveRoom')}</button></div>
+      <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}>{player?.lastCorrect ? '✓' : '×'}</div>
+      <p className="eyebrow">{player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
+      <h1>{player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+      <div className="result-answers">
+        <div className="correct-answer">
+          <span className="correct-label">{t('yourAnswer')}</span>
+          <strong>{snapshot.self.lastAnswer === undefined
+            ? t('noAnswerSubmitted')
+            : currentQuestion.options[snapshot.self.lastAnswer] ?? t('noAnswerSubmitted')}</strong>
+        </div>
+        <div className="correct-answer">
+          <span className="correct-label">{t('correctAnswer')}</span>
+          <strong>{currentQuestion.options[snapshot.lastCorrectOption ?? 0]}</strong>
+        </div>
+      </div>
+      {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: (snapshot.lastRoundResult.answerTimeMs / 1000).toFixed(1) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
+      <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>+{new Intl.NumberFormat(locale).format(player?.roundScore ?? 0)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
+        {player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{t('rankOf', { rank: player.rank, total: snapshot.players.length })}</strong></div>}
+        {snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{playerTeam.name}</small></div>}
+      </div>
+      {snapshot.finalPodium
+        ? <button className="button button-primary button-wide" onClick={() => {
+          const finalSnapshot: PlayerRoomSnapshot = {
+            ...snapshot,
+            phase: 'FINAL_PODIUM',
+            uiPhase: 'FINAL_PODIUM',
+          };
+          persistPlayerSnapshot(finalSnapshot, true);
+          sessionStorage.removeItem('tapquiz_final_podium_snapshot');
+          setSnapshot(finalSnapshot);
+          setScreen('playerPodium');
+        }}>{t('seePodium')} <span>→</span></button>
+        : <div className="result-waiting"><span className="waiting-dots"><i /><i /><i /></span><span>{t('waitingForHost')}</span></div>}
+    </main>
+  );
+}
