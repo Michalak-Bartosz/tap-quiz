@@ -559,3 +559,11 @@ describe('speedBonusFor', () => {
     expect(speedBonusFor(0, 'DYNAMIC')).toBe(0);
   });
 });
+
+import { collectQuizIssues } from './domain';
+describe('collectQuizIssues', () => {
+  it('maps issues to question indexes', () => {
+    const issues = collectQuizIssues({ title: 'T', description: '', questions: [{ text: '', options: ['a'], correctOptionIndex: 0 }] });
+    expect(issues.some((issue) => issue.questionIndex === 0)).toBe(true);
+  });
+});
