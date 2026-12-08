@@ -1,8 +1,7 @@
 import { type FormEvent } from 'react';
 import { type TranslationKey } from '../i18n';
-import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS, newQuestion, resolvePendingUploads } from '../domain';
-import { QUIZ_ICON_LABELS, QUIZ_COLOR_LABELS } from '../app/constants';
-import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
+import { newQuestion, resolvePendingUploads } from '../domain';
+import { QuizAppearancePicker } from '../components/QuizAppearancePicker';
 import { QuestionEditor } from '../components/QuestionEditor';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
@@ -20,37 +19,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <h2>{t('startWithBasics')}</h2>
           <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /><small className="char-counter">{editingQuiz.title.length} / 70</small>{editorIssues.some((issue) => issue.code === 'title') && <small className="form-error field-error" role="alert">{t('issue_title')}</small>}</label>
           <label>{t('shortDescription')}<textarea value={editingQuiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...editingQuiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={2} /></label>
-          <div className="quiz-appearance">
-            <h3>{t('quizAppearance')}</h3>
-            <fieldset className="quiz-appearance-group">
-              <legend>{t('quizIcon')}</legend>
-              <div className="quiz-icon-options">
-                {QUIZ_ICON_IDS.map((icon) => (
-                  <button key={icon} type="button" className="quiz-icon-option"
-                    aria-label={t(QUIZ_ICON_LABELS[icon])}
-                    aria-pressed={editingQuizIcon === icon}
-                    onClick={() => setEditingQuiz((current) => ({ ...current, icon }))}>
-                    <span className="quiz-art" data-color={editingQuizColor}><QuizArtworkIcon icon={icon} /></span>
-                    <span>{t(QUIZ_ICON_LABELS[icon])}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="quiz-appearance-group">
-              <legend>{t('quizColor')}</legend>
-              <div className="quiz-color-options">
-                {QUIZ_COLOR_IDS.map((color) => (
-                  <button key={color} type="button" className="quiz-color-option"
-                    aria-label={t(QUIZ_COLOR_LABELS[color])}
-                    aria-pressed={editingQuizColor === color}
-                    onClick={() => setEditingQuiz((current) => ({ ...current, color }))}>
-                    <span className="quiz-color-swatch" data-color={color} />
-                    <span>{t(QUIZ_COLOR_LABELS[color])}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
+          <QuizAppearancePicker icon={editingQuizIcon} color={editingQuizColor} locale={locale} t={t} onIcon={(icon) => setEditingQuiz((current) => ({ ...current, icon }))} onColor={(color) => setEditingQuiz((current) => ({ ...current, color }))} />
         </section>
         <div className="section-heading question-editor-title"><div><h2>{t('yourQuestions')} <span className="count-badge">{editingQuiz.questions.length}</span></h2><p>{t('questionInstructions')}</p></div>
           <button type="button" className="button button-quiet" onClick={() => setEditingQuiz({ ...editingQuiz, questions: [...editingQuiz.questions, newQuestion()] })}>{t('addQuestion')}</button>

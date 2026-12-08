@@ -15,8 +15,8 @@ const DEFAULT_BASE_POINTS = 1000;
 export const CUSTOM_QUIZZES_KEY = 'tapquiz_custom_quizzes_v1';
 export const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOADED_MEDIA_BYTES = 10 * 1024 * 1024;
-export const QUIZ_ICON_IDS = ['koala', 'beaver', 'sparkle', 'book', 'music', 'leaf', 'globe', 'trophy'] as const;
-export const QUIZ_COLOR_IDS = ['teal', 'coral', 'blue', 'violet', 'amber', 'rose'] as const;
+import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS } from './quizIconCatalog';
+export { QUIZ_COLOR_IDS, QUIZ_ICON_IDS };
 
 const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
 const audioMimeTypes = [

@@ -10,6 +10,7 @@ import './question-types.css';
 import './library.css';
 import './ui/icons.css';
 import './topbar.css';
+import './quiz-art.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -1,5 +1,3 @@
-import { type TranslationKey } from '../i18n';
-import { type QuizColorId, type QuizIconId } from '../domain';
 
 
 export const OPTION_ICONS = ['shapeTriangle', 'shapeDiamond', 'shapeCircle', 'shapeSquare'] as const;
@@ -15,25 +13,6 @@ export const TEAM_PALETTE = [
 export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 export const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
 export const SETTINGS_KEY = 'tapquiz_settings_v1';
-export const QUIZ_ICON_LABELS: Record<QuizIconId, TranslationKey> = {
-  koala: 'iconKoala',
-  beaver: 'iconBeaver',
-  sparkle: 'iconSparkle',
-  book: 'iconBook',
-  music: 'iconMusic',
-  leaf: 'iconLeaf',
-  globe: 'iconGlobe',
-  trophy: 'iconTrophy',
-};
-export const QUIZ_COLOR_LABELS: Record<QuizColorId, TranslationKey> = {
-  teal: 'colorTeal',
-  coral: 'colorCoral',
-  blue: 'colorBlue',
-  violet: 'colorViolet',
-  amber: 'colorAmber',
-  rose: 'colorRose',
-};
-
 
 export const PRESENCE_POLL_MS = 3_000;
 export const PRESENCE_TIMEOUT_MS = 7_000;
