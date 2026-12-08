@@ -34,6 +34,7 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
       </div>
       <details className="room-advanced">
         <summary>{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
+        <div className="room-advanced-body">
         <div className="field-label"><span id={`${id}-max`}>{t('maxPlayers')}</span>
           <Select labelledBy={`${id}-max`} value={options.maxPlayers} onChange={(value) => set('maxPlayers', value)}
             options={PLAYER_LIMIT_CHOICES.map((count) => ({ value: count as number, label: t('maxPlayersValue', { count }) }))} />
@@ -48,6 +49,7 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
             <span><strong>{t(label)}</strong>{hint && <small>{t(hint)}</small>}</span>
           </label>
         ))}
+        </div>
       </details>
       <p className="small-note">{t('roomOptionsRemembered')}</p>
     </div>
