@@ -1,8 +1,7 @@
+import { Suspense, lazy } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
-import { AiQuizScreen } from './screens/AiQuizScreen';
 import { AnsweringScreen } from './screens/AnsweringScreen';
-import { EditorScreen } from './screens/EditorScreen';
 import { HostPodiumScreen } from './screens/HostPodiumScreen';
 import { HostRoomScreen } from './screens/HostRoomScreen';
 import { JoinScreen } from './screens/JoinScreen';
@@ -11,10 +10,13 @@ import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
 import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
-import { PracticeScreen } from './practice/PracticeScreen';
 import { Icon } from './ui/Icon';
 import { ToastViewport, useStickyToast } from './ui/notify';
 import { usePwa } from './pwa/usePwa';
+
+const AiQuizScreen = lazy(() => import('./screens/AiQuizScreen').then((m) => ({ default: m.AiQuizScreen })));
+const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
+const PracticeScreen = lazy(() => import('./practice/PracticeScreen').then((m) => ({ default: m.PracticeScreen })));
 
 function App() {
   const app = useAppModel();
@@ -71,6 +73,7 @@ function App() {
 
       <ToastViewport dismissLabel={t('dismiss')} />
 
+      <Suspense fallback={null}>
       {screen === 'library' && <LibraryScreen app={app} />}
 
       {screen === 'aiQuiz' && <AiQuizScreen app={app} />}
@@ -94,6 +97,7 @@ function App() {
       {screen === 'playerResult' && snapshot && 'self' in snapshot && currentQuestion && <PlayerResultScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 
       {screen === 'playerPodium' && snapshot && 'self' in snapshot && <PlayerPodiumScreen app={app} snapshot={snapshot}/>}
+      </Suspense>
     </div>
   );
 }

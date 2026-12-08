@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  answerCount, cleanSubmittedText, correctAnswerCode, correctAnswerText, getAnswerSubmissionRejection,
-  isAnswerCorrect, normalizeAnswerText, questionSchema, questionSlotCount, sliderIndexOf, sliderValueAt,
-  toPlayerSnapshot, validateQuiz, type Question, type RoomSnapshot,
-} from './domain';
+import { answerCount, cleanSubmittedText, correctAnswerCode, correctAnswerText, getAnswerSubmissionRejection, isAnswerCorrect, normalizeAnswerText, questionSchema, questionSlotCount, sliderIndexOf, sliderValueAt, validateQuiz, type Question, type RoomSnapshot } from './domain';
+import { toPlayerSnapshot } from './roomSnapshots';
 
 const slider = (overrides: Record<string, unknown> = {}): Question => questionSchema.parse({
   id: 's1', text: 'How tall is Everest in km?', kind: 'SLIDER', options: [], correctOptionIndex: 0,

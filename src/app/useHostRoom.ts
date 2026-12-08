@@ -2,8 +2,8 @@ import { useCallback, useEffect } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
-import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { createHostPeerReady } from '../p2p';
+import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, selectMvp, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
+import { countRoundAnswers, removeRoomPlayer, toPlayerSnapshot } from '../roomSnapshots';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
@@ -351,7 +351,7 @@ export function useHostRoom(state: AppState) {
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
-      peer = await createHostPeerReady(id, keyText);
+      peer = await (await import('../p2p')).createHostPeerReady(id, keyText);
       setPeerConnectionState('connected');
       setHostBusy(false);
       const initialSnapshot: RoomSnapshot = restored

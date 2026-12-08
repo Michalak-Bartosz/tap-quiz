@@ -2,10 +2,8 @@
  * End-of-game results export (CSV for spreadsheets, JSON with full detail).
  * Pure functions only; the download itself lives in the app layer.
  */
-import {
-  baseLanguageOf, quizForPlayer, correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
-  type Player, type Question, type RoomSnapshot, type RoundRecord,
-} from './domain';
+import { baseLanguageOf, correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor, type Player, type Question, type RoomSnapshot, type RoundRecord } from './domain';
+import { quizForPlayer } from './roomSnapshots';
 import { translate, type Locale, type TranslationKey } from './i18n';
 import { buildQuizStats } from './quizStats';
 
