@@ -5,6 +5,9 @@ import { tapquizPwa } from './pwa/vitePwaPlugin';
 
 // Content-Security-Policy for the production build only (Vite's dev server needs inline scripts).
 // Signalling uses arbitrary public Nostr relays (and MQTT brokers as a fallback), hence `wss:` in connect-src.
+// Self-hosted relays (VITE_NOSTR_RELAY_URLS / VITE_MQTT_BROKER_URLS) may use ws:// (the load-test relay does).
+const customSignaling = [process.env.VITE_NOSTR_RELAY_URLS, process.env.VITE_MQTT_BROKER_URLS]
+  .flatMap((value) => (value ?? '').split(',')).map((url) => url.trim()).filter((url) => url.startsWith('ws://'));
 const csp = [
   "default-src 'self'",
   "script-src 'self' https://www.youtube.com https://s.ytimg.com",
@@ -13,7 +16,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
-  "connect-src 'self' wss: https:",
+  ['connect-src', "'self'", 'wss:', 'https:', ...customSignaling].join(' '),
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
