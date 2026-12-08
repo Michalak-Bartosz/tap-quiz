@@ -573,3 +573,16 @@ h1, h2, h3, p { margin-top: 0; }
 .result-stats > div small { color: var(--muted); font-size: 10px; }
 .result-stats > div:nth-child(n+3) strong { font-size: 16px; }
 .join-card .nickname-counter { text-align: right !important; font-family: 'Space Mono', monospace; }
+
+/* Player controller: comfortable touch targets and short-screen fit */
+.player-page .text-button, .player-page .button { min-height: 44px; }
+.player-page select, .player-page input { min-height: 44px; }
+@media (max-height: 640px) {
+  .answer-grid { grid-template-rows: repeat(2, minmax(104px, 1fr)); gap: 8px; }
+  .answer-tile { min-height: 104px; gap: 8px; padding: 10px 8px; }
+  .answer-status { min-height: 24px; }
+}
+@media (max-width: 360px) {
+  .player-page { padding-left: 14px; padding-right: 14px; }
+  .waiting-content h1, .player-podium-intro h1, .join-card h1 { font-size: 32px; }
+}
