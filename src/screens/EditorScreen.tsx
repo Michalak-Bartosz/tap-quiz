@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { collectQuizIssues, resolvePendingUploads, type QuestionKind } from '../domain';
+import { baseLanguageOf, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -12,6 +12,10 @@ import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/d
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
 import { QuestionPreview } from '../editor/QuestionPreview';
+import { LanguageBar } from '../editor/LanguageBar';
+import { TranslationForm } from '../editor/TranslationForm';
+import { languageName, useTranslationText } from '../editor/translationText';
+import { Select } from '../ui/Select';
 import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
@@ -20,6 +24,8 @@ const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice',
 export function EditorScreen({ app }: { app: AppModel }) {
   const { confirmDiscard, discardEditor, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
+  const tl = useTranslationText(locale);
+  const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
   const history = useEditHistory(quiz, setEditingQuiz);
   const [selected, setSelected] = useState<string>(quiz.questions[0]?.id ?? 'details');
   const [pane, setPane] = useState<Pane>('edit');
@@ -32,7 +38,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const focusPrompt = useRef(false);
   const lastIndex = useRef(0);
 
-  const draftQuiz = useMemo(() => ({ ...quiz, icon, color }), [quiz, icon, color]);
+  const draftQuiz = useMemo(() => pruneTranslations({ ...quiz, icon, color }), [quiz, icon, color]);
+  const baseLanguage = baseLanguageOf(quiz);
+  const activeLanguage = languageChoice && quizLanguages(quiz).includes(languageChoice) ? languageChoice : baseLanguage;
+  const translating = activeLanguage !== baseLanguage;
   const liveIssues = useMemo(() => collectQuizIssues(draftQuiz), [draftQuiz]);
   const dirty = useMemo(() => JSON.stringify({ q: quiz, i: icon, c: color }) !== editorBaseline, [quiz, icon, color, editorBaseline]);
   const submitted = editorIssues.length > 0;
@@ -108,6 +117,25 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const setTranslation = (language: QuizLanguage, translation: QuizTranslation) =>
+    setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: translation } }));
+  const addTranslation = (language: QuizLanguage) => {
+    history.breakGroup();
+    setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: emptyTranslation(c) } }));
+    setLanguageChoice(language);
+    setToast({ message: tl('translationAdded') });
+  };
+  const removeTranslation = (language: QuizLanguage) => {
+    history.breakGroup();
+    setEditingQuiz((c) => {
+      const { [language]: _gone, ...rest } = c.translations ?? {};
+      const { translations: _old, ...others } = c;
+      return Object.keys(rest).length ? { ...others, translations: rest } : others;
+    });
+    setLanguageChoice(null);
+    setToast({ message: tl('translationRemoved'), undo: true });
+  };
+  const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
   const patchQuestion = (id: string, next: typeof quiz.questions[number]) => {
@@ -194,6 +222,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const minutes = Math.max(1, Math.ceil(totalSeconds(quiz.questions) / 60));
   const questionNumber = Math.max(0, selectedIndex);
   const previewQuestion = current ?? quiz.questions[0];
+  const previewQuiz = useMemo(() => localizeQuiz(quiz, activeLanguage), [quiz, activeLanguage]);
+  const previewShown = previewQuestion ? previewQuiz.questions.find((question) => question.id === previewQuestion.id) : undefined;
   const otherIssues = editorIssues.filter((issue) => issue.questionIndex === undefined && issue.code !== 'title');
 
   return (
@@ -215,9 +245,9 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <span className="quiz-art" data-color={color} aria-hidden="true"><QuizArtworkIcon icon={icon} /></span>
           <label className="studio-title-field">
             <span className="sr-only">{t('quizTitle')}</span>
-            <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} required />
+            {translating ? <span className="studio-title-readonly">{quiz.title}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} required />}
           </label>
-          <small className="char-counter">{quiz.title.length} / 70</small>
+          {!translating && <small className="char-counter">{quiz.title.length} / 70</small>}
         </div>
         <div className="studio-tools">
           <button type="button" className="icon-button" disabled={!history.canUndo} onClick={history.undo} aria-label={tx('undo')} title={`${tx('undo')} (Ctrl+Z)`}><Icon name="undo" /></button>
@@ -232,6 +262,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
         <button type="button" aria-pressed={pane === 'edit'} onClick={() => setPane('edit')}><Icon name="edit" /> {tx('tabEdit')}</button>
         <button type="button" aria-pressed={pane === 'preview'} onClick={() => setPane('preview')}><Icon name="visibility" /> {tx('tabPreview')}</button>
       </nav>
+
+      <LanguageBar quiz={quiz} active={activeLanguage} locale={locale} tl={tl} onSelect={(language) => setLanguageChoice(language)} onAdd={addTranslation} onRemove={removeTranslation} />
 
       <div className="studio-body">
         <QuestionSidebar
@@ -253,11 +285,18 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
         <section className="studio-main" aria-live="off">
           {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={uploadPendingMediaFiles} /></label> : null}
-          {selected === 'details' || !current ? (
+          {translating ? (
+            <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
+          ) : selected === 'details' || !current ? (
             <div className="question-editor details-editor">
               <header className="editor-head"><div><p className="eyebrow">{tx('details')}</p><h2>{tx('detailsTitle')}</h2></div></header>
               <section className="editor-card">
                 <label>{t('shortDescription')}<textarea value={quiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...quiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={3} /><small className="char-counter">{quiz.description.length} / 180</small></label>
+                <div className="base-language-field">
+                  <label id="base-language-label">{tl('baseLanguage')}</label>
+                  <Select labelledBy="base-language-label" value={baseLanguage} options={QUIZ_LANGUAGES.map((language) => ({ value: language, label: languageName(language, locale) }))} onChange={changeBaseLanguage} />
+                  <small className="field-hint">{tl('baseLanguageHint')}</small>
+                </div>
                 <QuizAppearancePicker icon={icon} color={color} locale={locale} t={t} onIcon={(next) => setEditingQuiz((c) => ({ ...c, icon: next }))} onColor={(next) => setEditingQuiz((c) => ({ ...c, color: next }))} />
               </section>
             </div>
@@ -284,7 +323,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           {otherIssues.length > 0 && <ul className="form-error" role="alert">{otherIssues.map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
         </section>
 
-        {previewQuestion && <QuestionPreview question={previewQuestion} index={Math.max(0, quiz.questions.indexOf(previewQuestion))} total={quiz.questions.length} quizTitle={quiz.title} tx={tx} t={t} />}
+        {previewQuestion && <QuestionPreview question={previewShown ?? previewQuestion} index={Math.max(0, quiz.questions.indexOf(previewQuestion))} total={quiz.questions.length} quizTitle={previewQuiz.title} tx={tx} t={t} />}
       </div>
 
 
