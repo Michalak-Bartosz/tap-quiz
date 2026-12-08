@@ -73,3 +73,7 @@
 }
 .studio-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font-weight: 700; font-size: 12px; font-family: inherit; cursor: pointer; }
 .studio-tabs button[aria-pressed='true'] { color: var(--primary); background: var(--primary-soft); }
+:root[data-theme='dark'] .schema-status.valid { color: #83d6c0; background: #0e2b24; }
+:root[data-theme='dark'] .schema-status.dirty { color: #83d6c0; background: #00382d; }
+:root[data-theme='dark'] .schema-status.invalid { color: #fdecc8; background: #5a3b00; }
+:root[data-theme='dark'] .studio-footer { background: color-mix(in srgb, var(--card) 92%, transparent); }
