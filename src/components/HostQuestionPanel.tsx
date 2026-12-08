@@ -1,4 +1,8 @@
+import { useEffect } from 'react';
 import { Icon } from '../ui/Icon';
+import { CountdownRing } from './CountdownRing';
+import { playSound } from '../audio/sfx';
+import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../HostMediaPlayer';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
@@ -39,9 +43,12 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
     : question.options.map((_, optionIndex) =>
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
+  const timed = active && snapshot.endsAt !== undefined;
+  useCountdownSound(countdown, timed, { timeUp: true });
+  useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
   return (
     <div className="host-stage">
-      <div className="stage-question"><div className="timer-orb" aria-live="off">{active ? countdown : snapshot.questionIndex + 1}</div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h3>{question.text}</h3></div></div>
+      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={countdown} total={question.timeLimit} />}<span>{active ? countdown : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h3>{question.text}</h3></div></div>
       {active ? (
         <>
           {(question.imageUrl || question.audioSourceType) &&

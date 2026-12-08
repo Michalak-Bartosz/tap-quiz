@@ -4,9 +4,11 @@ import { type PlayerRoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { Icon } from '../ui/Icon';
+import { useErrorToast } from '../ui/notify';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
   const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
+  useErrorToast('team-change-error', teamChangeError ? teamChangeErrorMessage : null);
   return (
     <main className="player-page player-waiting">
       <div className="player-topline">
@@ -34,7 +36,6 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
             <p>{t('changeTeamHint')}</p>
             <TeamSelector teams={snapshot.teams} value={playerTeam.id} label={t('chooseTeam')}
               disabled={teamChangeBusy} onChange={changePlayerTeam} />
-            {teamChangeError && <p className="player-team-error" role="alert">{teamChangeErrorMessage}</p>}
           </div>
         )}
         <div className="waiting-actions">

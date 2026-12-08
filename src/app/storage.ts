@@ -160,6 +160,7 @@ export function readSettings(): SavedSettings {
       ...('hapticsEnabled' in saved && typeof saved.hapticsEnabled === 'boolean'
         ? { hapticsEnabled: saved.hapticsEnabled }
         : {}),
+      ...('soundEnabled' in saved && typeof saved.soundEnabled === 'boolean' ? { soundEnabled: saved.soundEnabled } : {}),
     };
   } catch {
     return {};

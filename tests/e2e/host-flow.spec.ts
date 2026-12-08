@@ -44,6 +44,7 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 2');
+  await expect(host.locator('.timer-orb .countdown-ring')).toBeVisible();
   await ola.locator('.answer-tile').nth(1).click();
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2');
   await bob.locator('.answer-tile').nth(1).click();
@@ -64,6 +65,7 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   // final standings must list every Player and the podium must render all tied winners.
   await expect(host.locator('.final-standing-row')).toHaveCount(2);
   const ranks = await host.locator('.final-standing-row .rank-number').allTextContents();
+  await expect(host.locator('.podium-stage .confetti')).toBeAttached();
   await expect(host.locator('.podium-card')).toHaveCount(ranks.filter((rank) => Number(rank) <= 3).length);
 
   // The post-game statistics summarise the finished question.
