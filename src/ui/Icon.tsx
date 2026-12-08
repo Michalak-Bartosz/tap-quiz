@@ -1,0 +1,68 @@
+import type { SVGProps } from 'react';
+
+/** Material-style 24x24 icon paths. Add new icons here; keep names semantic. */
+const PATHS = {
+  check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
+  close: 'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
+  checkCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8z',
+  cancel: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5 13.6-1.4 1.4-3.6-3.6L8.4 17 7 15.6 10.6 12 7 8.4 8.4 7l3.6 3.6L15.6 7 17 8.4 13.4 12z',
+  playArrow: 'M8 5v14l11-7z',
+  skipNext: 'M6 18l8.5-6L6 6zm10-12v12h2V6z',
+  replay: 'M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z',
+  add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z',
+  delete: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',
+  edit: 'M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z',
+  arrowBack: 'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',
+  arrowForward: 'M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z',
+  lock: 'M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9z',
+  warning: 'M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z',
+  info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z',
+  trophy: 'M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a4 4 0 0 0 3.8 4 5 5 0 0 0 4.2 3.9V19H8v2h8v-2h-3v-3.1a5 5 0 0 0 4.2-3.9A4 4 0 0 0 21 8V7a2 2 0 0 0-2-2zM5 8V7h2v3.8A2 2 0 0 1 5 8zm14 0a2 2 0 0 1-2 2.8V7h2z',
+  timer: 'M15 1H9v2h6zm-4 13h2V8h-2zm8.03-6.61 1.42-1.42a10 10 0 0 0-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z',
+  personRemove: 'M14 8a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM2 18v2h16v-2c0-2.7-5.3-4-8-4s-8 1.3-8 4zm14-8v2h6v-2z',
+  logout: 'M17 7l-1.4 1.4 2.6 2.6H9v2h9.2l-2.6 2.6L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z',
+  shuffle: 'M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2.0 2-12.5 12.6 1.4 1.4L17.9 7.4l2.1 2.1V4zm.4 10.8-1.4 1.4 3.4 3.4-2.1 2.1H20v-5.5l-2 2z',
+  refresh: 'M17.65 6.35A8 8 0 1 0 19.74 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z',
+  qr: 'M3 11h8V3H3zm2-6h4v4H5zM3 21h8v-8H3zm2-6h4v4H5zm8-12v8h8V3zm6 6h-4V5h4zm-6 4h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm4 0h2v2h-2zm0-4h2v2h-2zm2 2h2v2h-2z',
+  link: 'M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z',
+  wifiOff: 'M12 4C8.8 4 5.9 5.2 3.6 7.1l1.4 1.4A12.9 12.9 0 0 1 12 6c1.4 0 2.8.3 4 .8l1.5-1.5A14.9 14.9 0 0 0 12 4zm0 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.1 3.5 3.5 2.1l18.4 18.4-1.4 1.4-6.9-6.9A6 6 0 0 0 9 14.5l-1.4-1.4A8 8 0 0 1 10.7 11.6L8.2 9.1a11 11 0 0 0-3.7 2.2L3.1 9.9a13 13 0 0 1 3.7-2.3z',
+  wifi: 'M12 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.1 8.9l1.4 1.4a12 12 0 0 1 17 0l1.4-1.4a14 14 0 0 0-19.8 0zM5 11.8l1.4 1.4a8 8 0 0 1 11.2 0l1.4-1.4a10 10 0 0 0-14 0zm3 3 1.4 1.4a4 4 0 0 1 5.2 0L16 14.8a6 6 0 0 0-8 0z',
+  volumeUp: 'M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z',
+  volumeOff: 'M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5zM19 12a6.8 6.8 0 0 1-.9 3.4l1.5 1.5A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1A7 7 0 0 1 19 12zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3a7 7 0 0 1-2.3 1.2v2.1a9 9 0 0 0 3.7-1.9l2 2 1.3-1.3L12 7.7z',
+  image: 'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z',
+  upload: 'M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z',
+  save: 'M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10z',
+  bolt: 'M11 21h-1l1-7H7.5c-.6 0-.6-.3-.4-.7L13 3h1l-1 7h3.5c.5 0 .6.3.5.7z',
+  tv: 'M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18z',
+  phone: 'M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10z',
+  group: 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z',
+  menu: 'M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
+  name: IconName;
+  /** CSS size, defaults to 1.25em so the icon scales with the surrounding text. */
+  size?: number | string;
+  /** Accessible label. Without it the icon is decorative (aria-hidden). */
+  label?: string;
+}
+
+export function Icon({ name, size = '1.25em', label, className, ...rest }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      className={`ui-icon${className ? ` ${className}` : ''}`}
+      focusable="false"
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      {...rest}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { type Team } from '../domain';
+import { Icon } from '../ui/Icon';
 
 
 export function TeamSelector({ teams, value, label, disabled = false, onChange }: {
@@ -145,7 +146,7 @@ export function TeamSelector({ teams, value, label, disabled = false, onChange }
                 }}>
                 <span className="team-option-swatch" style={{ backgroundColor: optionTeam.color }} />
                 <span>{optionTeam.name}</span>
-                {selected && <span className="team-option-check" aria-hidden="true">✓</span>}
+                {selected && <span className="team-option-check"><Icon name="check" /></span>}
               </button>
             );
           })}

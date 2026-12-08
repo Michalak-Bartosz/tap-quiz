@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { normalizeYouTubeVideoId, questionKindOf, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
 
@@ -62,9 +63,9 @@ export function QuestionEditor({ question, questionIndex, canDelete, issues, onM
           <div key={index} className={`editor-option option-editor-${index}`}>
             <span className="option-letter">{kind === 'ORDERING' ? index + 1 : String.fromCharCode(65 + index)}</span>
             <input value={option} maxLength={150} readOnly={kind === 'TRUE_FALSE'} onChange={(event) => setOption(index, event.target.value)} placeholder={kind === 'ORDERING' ? `${t('orderItemLabel')} ${index + 1}` : `${t('answerLabel')} ${String.fromCharCode(65 + index)}`} required />
-            {kind !== 'ORDERING' && <label className="correct-picker" title={t('markCorrect')}><input type="radio" name={`correct-${questionIndex}`} checked={question.correctOptionIndex === index} onChange={() => onChange({ ...question, correctOptionIndex: index })} /><span>✓</span></label>}
+            {kind !== 'ORDERING' && <label className="correct-picker" title={t('markCorrect')}><input type="radio" name={`correct-${questionIndex}`} checked={question.correctOptionIndex === index} onChange={() => onChange({ ...question, correctOptionIndex: index })} /><Icon name="check" /></label>}
             {kind === 'ORDERING' && <span className="order-move"><button type="button" disabled={index === 0} aria-label={`${t('moveUp')} ${index + 1}`} onClick={() => moveItem(index, -1)}>↑</button><button type="button" disabled={index === question.options.length - 1} aria-label={`${t('moveDown')} ${index + 1}`} onClick={() => moveItem(index, 1)}>↓</button></span>}
-            {kind !== 'TRUE_FALSE' && question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${index + 1}`} onClick={() => removeOption(index)}>×</button>}
+            {kind !== 'TRUE_FALSE' && question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${index + 1}`} onClick={() => removeOption(index)}><Icon name="close" /></button>}
           </div>
         ))}
       </div>
