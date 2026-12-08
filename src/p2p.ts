@@ -82,6 +82,7 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
   async start(): Promise<void> {
     const room = joinRoom({
       appId: TRYSTERO_APP_ID,
+      maxReceiveBytes: 1_048_576,
       ...(this.password ? { password: this.password } : {}),
       turnConfig: turnServers(),
     }, this.roomId);

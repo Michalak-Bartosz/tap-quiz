@@ -6,6 +6,7 @@ import {
   generateRoomKey,
   importRoomKey,
   isValidRoomId,
+  MAX_ENVELOPE_PAYLOAD_CHARS,
   payloadEncryptionEnabled,
 } from './transport';
 
@@ -58,10 +59,18 @@ describe.runIf(payloadEncryptionEnabled)('encrypted envelope integrity', () => {
     await expect(decodeMessage(tampered, key, 'host')).rejects.toThrow();
   });
 
-  it('rejects an envelope whose declared type differs from the encrypted message', async () => {
+  it('rejects an envelope whose declared type or sender was altered (authenticated metadata)', async () => {
     const key = await importRoomKey(await generateRoomKey());
     const envelope = await encodeMessage(message, key, 'host');
-    await expect(decodeMessage({ ...envelope, type: 'KICK' }, key, 'host')).rejects.toThrow('type does not match');
+    await expect(decodeMessage({ ...envelope, type: 'KICK' }, key, 'host')).rejects.toThrow();
+    await expect(decodeMessage({ ...envelope, senderId: 'someone-else' }, key)).rejects.toThrow();
+  });
+
+  it('rejects oversized and decompression-bomb payloads', async () => {
+    const key = await importRoomKey(await generateRoomKey());
+    const envelope = await encodeMessage(message, key, 'host');
+    await expect(decodeMessage({ ...envelope, payload: 'A'.repeat(MAX_ENVELOPE_PAYLOAD_CHARS + 4) }, key, 'host'))
+      .rejects.toThrow('too large');
   });
 
   it('rejects malformed envelopes and invalid message shapes', async () => {

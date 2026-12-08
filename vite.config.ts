@@ -2,11 +2,39 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
+// Content-Security-Policy for the production build only (Vite's dev server needs inline scripts).
+// Signalling uses arbitrary public Nostr relays, hence `wss:` in connect-src.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' https://www.youtube.com https://s.ytimg.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  "connect-src 'self' wss: https:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 export default defineConfig({
   base: '/tap-quiz/',
   // The e2e mock server swaps a dependency, so it needs its own optimized-deps cache.
   cacheDir: process.env.TAPQUIZ_E2E_MOCK_PEER === 'true' ? 'node_modules/.vite-mock' : 'node_modules/.vite',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'tapquiz-csp',
+      apply: 'build',
+      transformIndexHtml: () => [{
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: csp },
+        injectTo: 'head-prepend',
+      }],
+    },
+  ],
   resolve: {
     alias: process.env.TAPQUIZ_E2E_MOCK_PEER === 'true'
       ? { trystero: fileURLToPath(new URL('./tests/e2e/mocks/trystero.ts', import.meta.url)) }

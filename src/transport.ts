@@ -1,7 +1,9 @@
-import { deflateSync, inflateSync } from 'fflate';
+import { deflateSync, Inflate } from 'fflate';
 import { z } from 'zod';
 import { finalPodiumSchema, playerRoomSnapshotSchema } from './domain';
 
+export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
+export const MAX_DECOMPRESSED_BYTES = 1_048_576;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 type SecureConnection = { open: boolean; send: (data: unknown) => void };
@@ -110,6 +112,30 @@ export const wireMessageSchema = z.union([
   z.object({ type: z.literal('ERROR'), code: z.string(), message: z.string() }).passthrough(),
 ]);
 
+// Inflates with a hard output cap so a hostile peer cannot send a decompression bomb.
+function inflateLimited(bytes: Uint8Array, maxBytes: number): Uint8Array {
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const inflater = new Inflate((chunk) => {
+    total += chunk.length;
+    if (total > maxBytes) throw new Error('Room message is too large after decompression.');
+    chunks.push(chunk);
+  });
+  inflater.push(bytes, true);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
+// Binds the cleartext envelope fields to the ciphertext so they cannot be swapped or spoofed.
+function additionalData(senderId: string, type: string): Uint8Array {
+  return encoder.encode(`tapquiz-v1|${senderId}|${type}`);
+}
+
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   bytes.forEach((byte) => (binary += String.fromCharCode(byte)));
@@ -172,17 +198,18 @@ export async function encodeMessage(
   if (!parsedMessage.success) {
     throw new Error(`Invalid room message: ${parsedMessage.error.issues[0]?.message ?? 'unknown shape'}`);
   }
+  const type = messageType(parsedMessage.data);
   const json = encoder.encode(JSON.stringify(parsedMessage.data));
   const bytes = payloadCompressionEnabled ? deflateSync(json) : json;
   const iv = payloadEncryptionEnabled ? crypto.getRandomValues(new Uint8Array(12)) : new Uint8Array();
   const encrypted = payloadEncryptionEnabled
-    ? new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key!, bytes))
+    ? new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: additionalData(senderId, type) }, key!, bytes))
     : bytes;
   const payload = payloadCompressionEnabled || payloadEncryptionEnabled
     ? toBase64(encrypted)
     : JSON.parse(decoder.decode(encrypted)) as Record<string, unknown> | unknown[];
   return {
-    type: messageType(parsedMessage.data),
+    type,
     senderId,
     timestamp: Date.now(),
     iv: payloadEncryptionEnabled ? toBase64(iv) : '',
@@ -202,6 +229,9 @@ export async function decodeMessage<T>(
   if (expectedSenderId && envelope.senderId !== expectedSenderId) {
     throw new Error('Room message sender does not match the connected peer.');
   }
+  if (typeof envelope.payload === 'string' && envelope.payload.length > MAX_ENVELOPE_PAYLOAD_CHARS) {
+    throw new Error('Room message is too large.');
+  }
   if (envelope.compressed !== payloadCompressionEnabled) throw new Error('Room message compression settings do not match.');
   if (payloadEncryptionEnabled && (!key || !envelope.iv || typeof envelope.payload !== 'string')) {
     throw new Error('Malformed encrypted room message.');
@@ -214,7 +244,7 @@ export async function decodeMessage<T>(
     const iv = fromBase64(envelope.iv);
     if (iv.byteLength !== 12) throw new Error('Malformed room message IV.');
     bytes = new Uint8Array(await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv },
+      { name: 'AES-GCM', iv, additionalData: additionalData(envelope.senderId, envelope.type) },
       key!,
       fromBase64(envelope.payload as string),
     ));
@@ -227,7 +257,7 @@ export async function decodeMessage<T>(
     }
     bytes = encoder.encode(JSON.stringify(envelope.payload));
   }
-  const clear = payloadCompressionEnabled ? inflateSync(bytes) : bytes;
+  const clear = payloadCompressionEnabled ? inflateLimited(bytes, MAX_DECOMPRESSED_BYTES) : bytes;
   const messageValue: unknown = JSON.parse(decoder.decode(clear));
   const parsedMessage = wireMessageSchema.safeParse(messageValue);
   if (!parsedMessage.success) {
