@@ -1,0 +1,83 @@
+import { countRoundAnswers, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
+import { MAX_PLAYERS_PER_ROOM } from './constants';
+
+export type JoinRejection = {
+  errorCode: string;
+  errorMessage: string;
+  /** Close the connection after the error is sent (false when the Player can simply retry). */
+  closeAfterSend: boolean;
+};
+
+export type JoinDecision = { ok: true; player: Player } | ({ ok: false } & JoinRejection);
+
+type JoinRequest = {
+  type: string;
+  sessionToken?: unknown;
+  nickname?: unknown;
+  selectedTeamId?: unknown;
+};
+
+const reject = (errorCode: string, errorMessage: string, closeAfterSend = true): JoinDecision =>
+  ({ ok: false, errorCode, errorMessage, closeAfterSend });
+
+/** Decides whether a JOIN or RECONNECT request is admitted to the Room, without side effects. */
+export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId: () => string = () => crypto.randomUUID()): JoinDecision {
+  if (message.type === 'RECONNECT') {
+    const token = typeof message.sessionToken === 'string' ? message.sessionToken : '';
+    const existing = snapshot.players.find((person) => person.token === token);
+    return existing ? { ok: true, player: { ...existing, connected: true } } : reject('SESSION_NOT_FOUND', 'This player session has expired.');
+  }
+  if (snapshot.phase !== 'LOBBY') return reject('LOBBY_LOCKED', 'This Room has already started.');
+  if (snapshot.players.length >= MAX_PLAYERS_PER_ROOM) return reject('ROOM_FULL', 'This Room is full.');
+  const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
+  if (cleanName.length < 2 || cleanName.length > 20) return reject('INVALID_NICKNAME', 'Use a name between 2 and 20 characters.');
+  if (snapshot.players.some((person) => person.nickname.toLowerCase() === cleanName.toLowerCase())) {
+    return reject('NICK_DUPLICATE', 'That name is already in this Room.');
+  }
+  let team: Team | undefined;
+  if (snapshot.teamMode) {
+    const counts = snapshot.teams.map((candidate) => ({
+      team: candidate,
+      count: snapshot.players.filter((person) => person.teamId === candidate.id).length,
+    }));
+    if (snapshot.teamAssignment === 'MANUAL') {
+      const selectedId = typeof message.selectedTeamId === 'string' ? message.selectedTeamId : '';
+      const selected = counts.find((candidate) => candidate.team.id === selectedId);
+      const minimum = Math.min(...counts.map((candidate) => candidate.count));
+      if (!selected) return reject('TEAM_SELECTION_REQUIRED', 'Choose a team before joining.', false);
+      if (selected.count + 1 > minimum + 1) {
+        return reject('INVALID_TEAM', 'Choose a team that is still within the allowed balance.', false);
+      }
+      team = selected.team;
+    } else {
+      team = counts.sort((a, b) => a.count - b.count)[0]?.team;
+    }
+  }
+  return {
+    ok: true,
+    player: {
+      id: newId(),
+      token: newId(),
+      nickname: cleanName,
+      score: 0,
+      connected: true,
+      teamId: team?.id,
+      correctAnswers: 0,
+      reactionMs: 0,
+    },
+  };
+}
+
+/** Records a Player's answer on the snapshot. */
+export function withPlayerAnswer(snapshot: RoomSnapshot, player: Player, option: number, timestamp: number): RoomSnapshot {
+  const answers = {
+    ...snapshot.answers,
+    [player.token]: {
+      selectedOption: option,
+      timestamp,
+      answeredDuringAudioClip: snapshot.audioClipActive === true,
+    },
+  };
+  const players = snapshot.players.map((person) => person.id === player.id ? { ...person, lastAnswer: option } : person);
+  return { ...snapshot, answers, players, roundAnswers: countRoundAnswers(players, answers) };
+}

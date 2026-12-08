@@ -472,39 +472,6 @@ export const persistedHostSessionSchema = z.object({
   hostState: hostStateSchema,
   ...hostStateExtrasSchema.shape,
 });
-const roomSnapshotSchema = z.object({
-  phase: z.enum(['LOBBY', 'QUESTION_ACTIVE', 'ROUND_SUMMARY', 'FINAL_PODIUM']),
-  quiz: quizPackageSchema.extend({
-    id: z.string().min(1),
-    createdAt: z.number().optional(),
-    updatedAt: z.number().optional(),
-    demoKey: z.enum(['koala', 'beaver']).optional(),
-  }),
-  questionIndex: z.number().int().nonnegative(),
-  players: z.array(playerStateSchema),
-  teams: z.array(teamSchema),
-  teamMode: z.boolean(),
-  teamAssignment: z.enum(['AUTO', 'MANUAL']).optional(),
-  scoringMode: z.enum(['FIXED', 'DYNAMIC']).optional(),
-  endsAt: z.number().optional(),
-  correctOptionIndex: z.number().int().nonnegative().optional(),
-  roundAnswers: z.number().int().nonnegative(),
-  podiumReadyEmitted: z.boolean().optional(),
-  finalPodium: finalPodiumSchema.optional(),
-  startTime: z.number().optional(),
-  answerWindowStartTime: z.number().optional(),
-  audioClipActive: z.boolean().optional(),
-  clipPending: z.boolean().optional(),
-  answers: z.record(z.string(), roundAnswerSchema).optional(),
-}).superRefine((snapshot, context) => {
-  if (snapshot.questionIndex >= snapshot.quiz.questions.length) {
-    context.addIssue({ code: 'custom', path: ['questionIndex'], message: 'Question index is outside the quiz.' });
-  }
-  if (snapshot.correctOptionIndex !== undefined &&
-    snapshot.correctOptionIndex >= answerCount(snapshot.quiz.questions[snapshot.questionIndex])) {
-    context.addIssue({ code: 'custom', path: ['correctOptionIndex'], message: 'Correct option is outside the question.' });
-  }
-});
 
 export const playerRoomSnapshotSchema = z.object({
   phase: z.enum(['LOBBY', 'QUESTION_ACTIVE', 'ROUND_SUMMARY', 'FINAL_PODIUM']),
