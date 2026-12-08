@@ -184,6 +184,9 @@ function readCustomQuizzes(): Quiz[] {
   }
 }
 
+const PRESENCE_POLL_MS = 3_000;
+const PRESENCE_TIMEOUT_MS = 7_000;
+
 function readSavedHostSession(): SavedHostSession | null {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) ?? 'null');
@@ -502,6 +505,7 @@ function App() {
   const [hostRuntime, setHostRuntime] = useState<HostRuntime | null>(null);
   const hostRef = useRef<HostRuntime | null>(null);
   const hostChannelRef = useRef<BroadcastChannel | null>(null);
+  const lastPresenceRef = useRef(0);
   const playerRef = useRef<PlayerRuntime | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -522,6 +526,7 @@ function App() {
   const [peerConnectionState, setPeerConnectionState] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
   const [hostBusy, setHostBusy] = useState(false);
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
+  const [otherTabActive, setOtherTabActive] = useState(false);
   const [peerRateLimitUntil, setPeerRateLimitUntil] = useState<number | null>(readPeerRateLimitUntil);
   const peerRateLimitUntilRef = useRef(peerRateLimitUntil);
   const [peerRateLimitClock, setPeerRateLimitClock] = useState(Date.now());
@@ -888,6 +893,15 @@ function App() {
     hostChannelRef.current = channel;
     channel.onmessage = (event: MessageEvent<{ type?: string; roomId?: string }>) => {
       const activeHost = hostRef.current;
+      if (event.data?.type === 'PRESENCE_ACTIVE') {
+        lastPresenceRef.current = Date.now();
+        setOtherTabActive(true);
+        return;
+      }
+      if (activeHost && event.data?.type === 'PRESENCE_QUERY') {
+        channel.postMessage({ type: 'PRESENCE_ACTIVE', roomId: activeHost.roomId });
+        return;
+      }
       if (!activeHost || event.data?.type !== 'TAKEOVER' || activeHost.roomId !== event.data.roomId) return;
       activeHost.peer.destroy();
       hostRef.current = null;
@@ -903,6 +917,20 @@ function App() {
       hostChannelRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!savedHostSession || hostRuntime) {
+      setOtherTabActive(false);
+      return;
+    }
+    const poll = () => {
+      if (Date.now() - lastPresenceRef.current > PRESENCE_TIMEOUT_MS) setOtherTabActive(false);
+      hostChannelRef.current?.postMessage({ type: 'PRESENCE_QUERY' });
+    };
+    poll();
+    const interval = window.setInterval(poll, PRESENCE_POLL_MS);
+    return () => window.clearInterval(interval);
+  }, [savedHostSession, hostRuntime]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -2676,6 +2704,7 @@ function App() {
   const savedRoomInfo = savedHostSession && (
     <>
       <div className="resume-room-info"><span>↻</span><div><strong>{t('roomInProgress')}</strong><small>{savedHostSession.snapshot.quiz.title} · {formatPlayerCount(savedHostSession.snapshot.players.length, locale)}</small></div></div>
+      {otherTabActive && <small className="resume-error" role="status">{t('passiveHostTab')}</small>}
       {peerError && <small className="resume-error" role="alert">{peerErrorMessage}</small>}
     </>
   );
@@ -2684,7 +2713,7 @@ function App() {
       {savedRoomInfo}
       <div className="resume-actions">
         <button className="button button-primary" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
-          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : 'resumeRoom')} →`}
+          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')} →`}
         </button>
         <button className="text-button danger" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
       </div>
@@ -2891,7 +2920,7 @@ function App() {
               {savedHostSession ? (
                 <div className="setup-room-actions">
                   <button className="button button-primary button-wide" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
-                    {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : 'resumeRoom')}
+                    {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')}
                   </button>
                   <button className="button button-quiet" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
                 </div>
