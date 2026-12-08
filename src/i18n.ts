@@ -3,6 +3,7 @@ export type ProtocolErrorCode =
   | 'INVALID_NICKNAME'
   | 'INVALID_ROOM'
   | 'LOBBY_LOCKED'
+  | 'ROOM_FULL'
   | 'NICK_DUPLICATE'
   | 'INVALID_TEAM'
   | 'TEAM_SELECTION_REQUIRED'
@@ -696,6 +697,7 @@ const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> = {
     INVALID_NICKNAME: 'Use a name between 2 and 20 characters.',
     INVALID_ROOM: 'That Room link is invalid. Ask the Host for a fresh link.',
     LOBBY_LOCKED: 'This Room has already started.',
+    ROOM_FULL: 'This Room is full.',
     NICK_DUPLICATE: 'That name is already in this Room.',
     INVALID_TEAM: 'Choose a team that is still within the allowed balance.',
     TEAM_SELECTION_REQUIRED: 'Choose a team before joining.',
@@ -711,6 +713,7 @@ const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> = {
     INVALID_NICKNAME: 'Imię musi mieć od 2 do 20 znaków.',
     INVALID_ROOM: 'Link do pokoju jest nieprawidłowy. Poproś prowadzącego o nowy link.',
     LOBBY_LOCKED: 'Gra w tym pokoju już się rozpoczęła.',
+    ROOM_FULL: 'Ten pokój jest pełny.',
     NICK_DUPLICATE: 'To imię jest już zajęte w tym pokoju.',
     INVALID_TEAM: 'Wybierz drużynę, której liczebność mieści się w dozwolonej granicy.',
     TEAM_SELECTION_REQUIRED: 'Wybierz drużynę przed dołączeniem.',

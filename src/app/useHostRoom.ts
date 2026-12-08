@@ -5,7 +5,7 @@ import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionR
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
-import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
+import { MAX_PLAYERS_PER_ROOM, HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
 import { readSavedHostSession, persistHostSession } from '../app/storage';
 import { makeTeams } from '../app/teams';
 import type { AppState } from './useAppState';
@@ -371,6 +371,10 @@ export function useHostRoom(state: AppState) {
               } else {
                 if (runtime.snapshot.phase !== 'LOBBY') {
                   sendJoinError('LOBBY_LOCKED', 'This Room has already started.');
+                  return;
+                }
+                if (runtime.snapshot.players.length >= MAX_PLAYERS_PER_ROOM) {
+                  sendJoinError('ROOM_FULL', 'This Room is full.');
                   return;
                 }
                 const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
