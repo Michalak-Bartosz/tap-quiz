@@ -2,6 +2,7 @@ import { formatPlayerCount } from '../i18n';
 import { TeamSelector } from '../components/TeamSelector';
 import { type PlayerRoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
+import { Icon } from '../ui/Icon';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
   const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, leaveRoom, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
@@ -23,7 +24,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         {playerConnectionState === 'disconnected' && (
           <div className="connection-recovery">
             {joinErrorMessage && <p role="alert">{joinErrorMessage}</p>}
-            <button className="button button-primary" onClick={retryPlayerConnectionManually}>{t('retryRoomConnection')}</button>
+            <button className="button button-primary" onClick={retryPlayerConnectionManually}><Icon name="refresh" /> {t('retryRoomConnection')}</button>
           </div>
         )}
         <div className="waiting-score"><span>{t('playersInRoom')}</span><strong>{formatPlayerCount(connectedPlayersCount, locale)}</strong></div>
@@ -36,7 +37,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
           </div>
         )}
         <div className="waiting-actions">
-          <button className="button button-quiet" onClick={leaveRoom}>{t('leaveRoom')}</button>
+          <button className="button button-quiet" onClick={leaveRoom}><Icon name="logout" /> {t('leaveRoom')}</button>
         </div>
       </div>
     </main>

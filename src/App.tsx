@@ -10,6 +10,7 @@ import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
 import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { Icon } from './ui/Icon';
 
 function App() {
   const app = useAppModel();
@@ -51,7 +52,8 @@ function App() {
         </div>
       </header>
 
-      {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></div>}
+      {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}><Icon name="close" /></button></div>}
+
       {screen === 'library' && <LibraryScreen app={app} />}
 
       {screen === 'editor' && <EditorScreen app={app} />}
@@ -66,7 +68,7 @@ function App() {
 
       {screen === 'playerLobby' && snapshot && 'self' in snapshot && <PlayerLobbyScreen app={app} snapshot={snapshot}/>}
 
-      {screen === 'answering' && snapshot && 'self' in snapshot && currentQuestion && <AnsweringScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
+      {screen === 'answering' && snapshot && 'self' in snapshot && currentQuestion && <AnsweringScreen key={snapshot.questionIndex} app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 
       {screen === 'playerResult' && snapshot && 'self' in snapshot && currentQuestion && <PlayerResultScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 
