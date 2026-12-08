@@ -1,0 +1,26 @@
+/* Single-player practice mode. */
+.practice-options { max-width: 640px; margin: 0 auto; padding: 24px; display: grid; gap: 14px; }
+.practice-options h1 { margin: 0; }
+.practice-meta { margin: 0; color: var(--muted, inherit); }
+.practice-toggle { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.practice-toggle input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--primary); }
+.practice-toggle span { display: grid; gap: 2px; }
+.practice-toggle small { color: var(--muted, inherit); }
+.practice-play, .practice-feedback { max-width: 640px; margin: 0 auto; }
+.practice-topline { gap: 12px; }
+.practice-score { margin: 0 0 8px; text-align: center; font-size: 0.95rem; }
+.practice-image { display: block; max-width: 100%; max-height: 220px; margin: 0 auto 12px; border-radius: 12px; object-fit: contain; }
+.practice-audio { width: 100%; margin-bottom: 12px; }
+.practice-question-recap { text-align: center; margin: 0 0 12px; opacity: 0.8; }
+.practice-big-score { display: grid; justify-items: center; }
+.practice-big-score strong { font-size: 3rem; line-height: 1; }
+.practice-mistakes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.practice-mistakes li { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.practice-wrong, .practice-right { display: flex; gap: 6px; align-items: center; }
+.practice-wrong { color: var(--danger, #c84b34); }
+.practice-right { color: var(--primary); }
+.practice-flawless { text-align: center; font-weight: 700; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.practice-actions .button { flex: 1 1 180px; }
+.launch-banner .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 480px) { .practice-options { padding: 16px; } }

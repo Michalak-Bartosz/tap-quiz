@@ -15,7 +15,8 @@ export type Screen =
   | 'playerLobby'
   | 'answering'
   | 'playerResult'
-  | 'playerPodium';
+  | 'playerPodium'
+  | 'practice';
 export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 export type WireMessage = Record<string, unknown> & { type: string };
 export type HostRuntime = {
