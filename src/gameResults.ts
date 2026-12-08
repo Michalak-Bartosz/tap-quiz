@@ -7,6 +7,7 @@ import {
   type Player, type Question, type RoomSnapshot, type RoundRecord,
 } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
+import { buildQuizStats } from './quizStats';
 
 export const RESULTS_FORMAT_VERSION = 1;
 
@@ -79,6 +80,24 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       pointsWeight: question.pointsWeight ?? 1,
       played: Boolean(recordFor(index)),
     })),
+    statistics: (() => {
+      const stats = buildQuizStats(snapshot);
+      return {
+        summary: stats.summary,
+        hardestQuestions: stats.hardest.map((item) => item.number),
+        easiestQuestions: stats.easiest.map((item) => item.number),
+        questions: stats.questions.map((item) => ({
+          number: item.number,
+          participants: item.participants,
+          answered: item.answered,
+          correct: item.correct,
+          correctRate: item.correctRate,
+          avgTimeSec: item.avgTimeSec,
+          mostChosenWrongAnswer: item.topWrong,
+          distribution: item.distribution.map((bar) => ({ answer: bar.kind === 'answer' ? bar.label : bar.kind, count: bar.count, correct: bar.correct })),
+        })),
+      };
+    })(),
     teams: snapshot.teamMode
       ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
         rank: standing.rank, name: standing.team.name, score: standing.totalScore, members: standing.membersCount,
@@ -144,7 +163,12 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
     }
     return row;
   });
-  const body = [header, ...rows].map((row) => row.map((value) => cell(value, sep)).join(sep)).join('\r\n');
+  const statRows: Array<Array<string | number | null>> = data.statistics.questions.length
+    ? [[], [t('statsCsvQuestion'), t('statsCsvCorrectPct'), t('statsCsvAvgTime'), t('statsCsvTopWrong'), t('statsCsvTopWrongCount')],
+      ...data.statistics.questions.map((item) => [`Q${item.number}`, Math.round(item.correctRate * 100), item.avgTimeSec,
+        item.mostChosenWrongAnswer?.label ?? '', item.mostChosenWrongAnswer?.count ?? ''])]
+    : [];
+  const body = [header, ...rows, ...statRows].map((row) => row.map((value) => cell(value, sep)).join(sep)).join('\r\n');
   return `﻿${body}\r\n`;
 }
 
