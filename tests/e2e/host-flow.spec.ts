@@ -90,6 +90,8 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
 test('closing a running Room asks for confirmation first', async ({ context }) => {
   const { host, link } = await setup(context);
   const ola = await joinPhone(context, link, 'Ola');
+  // Closing an empty lobby skips the confirmation, so wait until the Host has actually seen Ola.
+  await expect(host.getByText('Ola').first()).toBeVisible();
   await host.getByRole('button', { name: 'Close Room' }).click();
   await expect(host.getByRole('alertdialog')).toContainText('Close this Room?');
   await host.getByRole('button', { name: 'Cancel' }).click();
