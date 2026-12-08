@@ -920,3 +920,24 @@ test('saves a new quiz and goes straight to Room setup', async ({ page }) => {
   await page.getByRole('button', { name: /Save & use in Room/ }).click();
   await expect(page.locator('.setup-quiz-card')).toContainText('Quick Start');
 });
+
+test('asks before discarding unsaved editor changes', async ({ page }) => {
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.quiz-card').first()).toBeVisible();
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Draft');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Draft');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Draft' })).toHaveCount(0);
+});
+
+test('shows Polish demo quizzes when the interface is Polish', async ({ page }) => {
+  await page.locator('.language-toggle').first().getByRole('button', { name: 'Polski' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o koalach' })).toBeVisible();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o bobrach' })).toBeVisible();
+});

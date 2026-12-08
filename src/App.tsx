@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { createPortal } from 'react-dom';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { HostMediaPlayer, preloadMediaQuestion } from './HostMediaPlayer';
+import { localizedDemoQuizzes } from './demoQuizzes';
 import {
   formatPlayerCount,
   formatQuestionCount,
@@ -523,6 +524,8 @@ function App() {
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
   const [editorError, setEditorError] = useState('');
   const [editorIssues, setEditorIssues] = useState<QuizIssue[]>([]);
+  const [editorBaseline, setEditorBaseline] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [notice, setNotice] = useState('');
   const [hostRuntime, setHostRuntime] = useState<HostRuntime | null>(null);
   const hostRef = useRef<HostRuntime | null>(null);
@@ -655,13 +658,14 @@ function App() {
 
   const allQuizzes = useMemo(() => {
     const customById = new Map(customQuizzes.map((quiz) => [quiz.id, quiz]));
-    const builtInIds = new Set([demoQuiz.id, demoQuizTwo.id]);
+    const [koala, beaver] = localizedDemoQuizzes(locale);
+    const builtInIds = new Set([koala.id, beaver.id]);
     return [
-      customById.get(demoQuiz.id) ?? demoQuiz,
-      customById.get(demoQuizTwo.id) ?? demoQuizTwo,
+      customById.get(koala.id) ?? koala,
+      customById.get(beaver.id) ?? beaver,
       ...customQuizzes.filter((quiz) => !builtInIds.has(quiz.id)),
     ];
-  }, [customQuizzes]);
+  }, [customQuizzes, locale]);
   const selectedQuiz = allQuizzes.find((quiz) => quiz.id === selectedQuizId) ?? demoQuiz;
   const hostQuiz = snapshot && !('self' in snapshot) ? snapshot.quiz : selectedQuiz;
   const player = snapshot && 'self' in snapshot
@@ -2504,8 +2508,17 @@ function App() {
     applyTeamAssignments(assignments);
   };
 
+  const editorDirty = screen === 'editor' &&
+    JSON.stringify({ q: editingQuiz, i: editingQuizIcon, c: editingQuizColor }) !== editorBaseline;
+  const leaveEditor = () => {
+    if (editorDirty) { setConfirmDiscard(true); return; }
+    setScreen('library');
+  };
+
   const editQuiz = (quiz: Quiz) => {
     setEditingQuiz(structuredClone(quiz));
+    setEditorBaseline(JSON.stringify({ q: quiz, i: quizIconFor(quiz), c: quizColorFor(quiz) }));
+    setConfirmDiscard(false);
     setEditorError('');
     setEditorIssues([]);
     setScreen('editor');
@@ -2866,7 +2879,8 @@ function App() {
 
       {screen === 'editor' && (
         <main className="page editor-page">
-          <button className="back-link" onClick={() => setScreen('library')}>{t('backToLibraryArrow')}</button>
+          <button className="back-link" onClick={leaveEditor}>{t('backToLibraryArrow')}</button>
+          {confirmDiscard && <div className="discard-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={() => { setConfirmDiscard(false); setScreen('library'); }}>{t('discardChanges')}</button></div></div>}
           <div className="editor-heading"><p className="eyebrow">{t('quizStudio')}</p><h1>{t('buildQuiz')}</h1><p>{t('makeQuestionsCount')}</p></div>
           <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
             <section className="panel quiz-details">
@@ -2960,7 +2974,7 @@ function App() {
             ))}
             {editorError && <p className="form-error" role="alert">{editorError}</p>}
             {editorIssues.some((issue) => issue.questionIndex === undefined && issue.code !== 'title') && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined && issue.code !== 'title').map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
-            <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={() => setScreen('library')}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <span>→</span></button></div>
+            <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={leaveEditor}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <span>→</span></button></div>
           </form>
         </main>
       )}
