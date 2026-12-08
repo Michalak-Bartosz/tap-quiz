@@ -1,0 +1,10 @@
+/* Host display screens (round summary, podium). Kept separate from styles.css to avoid merge conflicts. */
+.stage-scores > div > .round-delta { margin-left: auto; color: var(--success) !important; font-weight: 700; }
+.stage-scores > div > .total-score { min-width: 96px; text-align: right; color: var(--ink) !important; font-weight: 700; }
+.row-menu { position: relative; }
+.row-menu > summary { list-style: none; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); font-size: 18px; line-height: 1; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu > summary:hover, .row-menu[open] > summary { background: var(--card); }
+.row-menu > button { position: absolute; right: 0; top: 100%; z-index: 6; white-space: nowrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 6px 18px rgba(20,35,29,.12); }
+.host-stage .stage-scores { max-height: none; overflow: visible; }
+.team-control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }

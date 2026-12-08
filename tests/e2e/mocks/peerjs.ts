@@ -43,6 +43,7 @@ export default class Peer {
     // Like PeerJS, accept `new Peer(id, options)` as well as `new Peer(options)`.
     void options;
     this.id = typeof idOrOptions === 'string' ? idOrOptions : crypto.randomUUID();
+    ((window as unknown as { __mockPeers?: Peer[] }).__mockPeers ??= []).push(this);
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel('tapquiz-mock-peer');
       this.channel.onmessage = (event: MessageEvent<Wire>) => this.receive(event.data);

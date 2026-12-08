@@ -661,7 +661,33 @@ export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
   };
 }
 
-export interface QuizIssue { questionIndex?: number; message: string }
+export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
+
+export type QuizIssueCode =
+  | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
+  | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
+  | 'audioEnd' | 'audioBoth' | 'youtube' | 'other';
+
+function issueCode(path: PropertyKey[], message: string): QuizIssueCode {
+  const [root, , field, sub] = path;
+  if (root === 'title') return 'title';
+  if (root !== 'questions') return 'other';
+  if (path.length <= 2) return 'questionsMin';
+  switch (field) {
+    case 'text': return 'questionText';
+    case 'imageUrl': return 'imageUrl';
+    case 'options': return sub === undefined ? 'answerCount' : 'answerText';
+    case 'correctOptionIndex': return 'correctAnswer';
+    case 'timeLimit': return 'timeLimit';
+    case 'pointsWeight': return 'pointsWeight';
+    case 'audioUrl': return message.includes('Base64') || message.includes('Data URL') ? 'audioBase64' : 'audioUrl';
+    case 'audioStartSec': return 'audioStart';
+    case 'audioEndSec': return 'audioEnd';
+    case 'audioDurationSec': return message.includes('not both') ? 'audioBoth' : 'audioEnd';
+    case 'youtubeVideoId': return 'youtube';
+    default: return 'other';
+  }
+}
 
 export function collectQuizIssues(value: unknown): QuizIssue[] {
   const parsed = quizPackageSchema.safeParse(value);
@@ -671,10 +697,11 @@ export function collectQuizIssues(value: unknown): QuizIssue[] {
   for (const issue of parsed.error.issues) {
     const [root, index] = issue.path;
     const questionIndex = root === 'questions' && typeof index === 'number' ? index : undefined;
-    const key = `${questionIndex ?? '-'}:${issue.message}`;
+    const code = issueCode(issue.path, issue.message);
+    const key = `${questionIndex ?? '-'}:${code}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    issues.push({ ...(questionIndex !== undefined ? { questionIndex } : {}), message: issue.message });
+    issues.push({ ...(questionIndex !== undefined ? { questionIndex } : {}), code });
   }
   return issues;
 }

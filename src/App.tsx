@@ -850,6 +850,14 @@ function App() {
 
   useEffect(() => {
     const onVisibilityChange = () => {
+      const hostPeer = hostRef.current?.peer;
+      if (hostPeer && hostPeer.disconnected && !hostPeer.destroyed) {
+        try {
+          reconnectDisconnectedPeer(hostPeer);
+        } catch (error) {
+          console.warn('Could not reconnect the Host to the PeerJS signaling server.', error);
+        }
+      }
       if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' ||
         screen === 'playerPodium' || playerBusy) return;
       const saved = readSavedPlayer();
@@ -862,7 +870,11 @@ function App() {
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onVisibilityChange);
+    };
   }, [screen, playerBusy]);
 
   useEffect(() => {
@@ -2859,7 +2871,7 @@ function App() {
           <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
             <section className="panel quiz-details">
               <h2>{t('startWithBasics')}</h2>
-              <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /><small className="char-counter">{editingQuiz.title.length} / 70</small></label>
+              <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /><small className="char-counter">{editingQuiz.title.length} / 70</small>{editorIssues.some((issue) => issue.code === 'title') && <small className="form-error field-error" role="alert">{t('issue_title')}</small>}</label>
               <label>{t('shortDescription')}<textarea value={editingQuiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...editingQuiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={2} /></label>
               <div className="quiz-appearance">
                 <h3>{t('quizAppearance')}</h3>
@@ -2904,7 +2916,7 @@ function App() {
                 questionIndex={questionIndex}
                 locale={locale}
                 canDelete={editingQuiz.questions.length > 1}
-                issues={editorIssues.filter((issue) => issue.questionIndex === questionIndex).map((issue) => issue.message)}
+                issues={editorIssues.filter((issue) => issue.questionIndex === questionIndex).map((issue) => t(`issue_${issue.code}` as TranslationKey))}
                 onMove={(direction) => {
                   const target = questionIndex + direction;
                   if (target < 0 || target >= editingQuiz.questions.length) return;
@@ -2947,7 +2959,7 @@ function App() {
               />
             ))}
             {editorError && <p className="form-error" role="alert">{editorError}</p>}
-            {editorIssues.some((issue) => issue.questionIndex === undefined) && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined).map((issue, i) => <li key={i}>{issue.message}</li>)}</ul>}
+            {editorIssues.some((issue) => issue.questionIndex === undefined && issue.code !== 'title') && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined && issue.code !== 'title').map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
             <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={() => setScreen('library')}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <span>→</span></button></div>
           </form>
         </main>
@@ -3056,7 +3068,7 @@ function App() {
                 })}</div>
               )}
               {snapshot.phase === 'LOBBY' ? <div className="lobby-start">
-                {snapshot.teamMode && <div className="team-control-row"><button className="button button-quiet" onClick={() => balanceTeams(false)}>{t('balanceTeams')}</button><button className="button button-quiet" onClick={() => balanceTeams(true)}>{t('shuffleTeams')}</button></div>}
+                {snapshot.teamMode && snapshot.players.length > 0 && <div className="team-control-row"><button className="button button-quiet" onClick={() => balanceTeams(false)}>{t('balanceTeams')}</button><button className="button button-quiet" onClick={() => balanceTeams(true)}>{t('shuffleTeams')}</button></div>}
                 {missingMediaQuestions.length > 0 && <div className="room-warning">{t(missingMediaQuestions.length === 1 ? 'missingUploadedMedia' : 'missingUploadedMediaPlural')} {missingMediaQuestions.join(', ')}.<button className="text-button" onClick={() => editQuiz(selectedQuiz)}>{t('fixInEditor')}</button></div>}
                 {mediaPreloadQuestions.length > 0 && mediaPreload.key === mediaPreloadKey && mediaPreload.status === 'loading' &&
                   <p className="small-note">{t('preparingClips')}</p>}

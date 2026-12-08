@@ -565,5 +565,8 @@ describe('collectQuizIssues', () => {
   it('maps issues to question indexes', () => {
     const issues = collectQuizIssues({ title: 'T', description: '', questions: [{ text: '', options: ['a'], correctOptionIndex: 0 }] });
     expect(issues.some((issue) => issue.questionIndex === 0)).toBe(true);
+    const codes = issues.filter((issue) => issue.questionIndex === 0).map((issue) => issue.code);
+    expect(codes).toContain('questionText');
+    expect(new Set(codes).size).toBe(codes.length);
   });
 });
