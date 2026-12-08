@@ -1,0 +1,35 @@
+/* Final UX pass. */
+
+/* The Host card already has its own frame, so the divider above the question was only dead space. */
+.host-stage { border-top: 0; padding-top: 4px; margin-top: 0; }
+
+/* One lonely tile in the last row spans the full width instead of leaving a hole. */
+.answer-grid > .answer-tile:last-child:nth-child(odd):not(:only-child),
+.host-answer-grid > .host-answer:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
+
+/* Instructions for ordering, sliders and typed answers read the same on the Host screen. */
+.host-stage .order-hint { margin: 0; font-size: 1.25rem; text-align: center; opacity: 0.85; }
+
+/* Answer rows give the text room instead of being squeezed by the check and remove buttons. */
+.answers-editor { container-type: inline-size; }
+@container (max-width: 620px) {
+  .editor-options { grid-template-columns: 1fr; }
+}
+
+/* Same chevron as the custom selects. */
+.room-advanced > summary::after {
+  content: '';
+  width: 0.55em; height: 0.55em;
+  border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-20%);
+}
+.room-advanced[open] > summary::after { transform: rotate(-135deg) translateY(-20%); }
+.correct-reveal small { text-transform: uppercase; letter-spacing: .06em; }
+
+/* `1fr` alone lets wide children stretch the AI form past the phone screen. */
+@media (max-width: 720px) {
+  .ai-form { grid-template-columns: minmax(0, 1fr); }
+}
+.ai-panel { grid-template-columns: minmax(0, 1fr); }
+.ai-prompt { grid-template-columns: minmax(0, 1fr); }
+.ai-prompt .button-row { flex-wrap: wrap; }
