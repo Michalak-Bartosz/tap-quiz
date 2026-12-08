@@ -11,6 +11,7 @@ import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
 import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { Icon } from './ui/Icon';
 
 function App() {
   const app = useAppModel();
@@ -54,10 +55,10 @@ function App() {
         </div>
       </header>
 
-      {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></div>}
+      {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}><Icon name="close" /></button></div>}
       {isPeerRateLimited && peerRateLimitRemainingSeconds > 0 && (
         <div className="peer-rate-limit-banner" role="status" aria-live="off">
-          <span aria-hidden="true">⏱</span>
+          <Icon name="timer" size="1.6em" />
           <div>
             <strong>{t('peerRateLimitTitle')}</strong>
             <p>{t('peerRateLimitMessage', {

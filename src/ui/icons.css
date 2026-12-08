@@ -1,2 +1,5 @@
 .ui-icon { display: inline-block; flex: none; vertical-align: -0.2em; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; min-width: 44px; min-height: 44px; }
+.result-mark .ui-icon { width: 1em; height: 1em; vertical-align: 0; }
+.correct-picker .ui-icon, .team-option-check .ui-icon, .remove-option .ui-icon, .toast button .ui-icon { vertical-align: middle; }
+.button .ui-icon, .text-button .ui-icon { margin-inline-end: 0.1em; }

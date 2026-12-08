@@ -1,5 +1,6 @@
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { normalizeYouTubeVideoId, type PendingMediaUpload, type Question } from '../domain';
+import { Icon } from '../ui/Icon';
 
 
 export function QuestionEditor({ question, questionIndex, canDelete, issues, onMove, isFirst, isLast, onChange, onDelete, pendingMedia, onFileUpload, locale }: {
@@ -40,8 +41,8 @@ export function QuestionEditor({ question, questionIndex, canDelete, issues, onM
           <div key={index} className={`editor-option option-editor-${index}`}>
             <span className="option-letter">{String.fromCharCode(65 + index)}</span>
             <input value={option} maxLength={150} onChange={(event) => setOption(index, event.target.value)} placeholder={`${t('answerLabel')} ${String.fromCharCode(65 + index)}`} required />
-            <label className="correct-picker" title={t('markCorrect')}><input type="radio" name={`correct-${questionIndex}`} checked={question.correctOptionIndex === index} onChange={() => onChange({ ...question, correctOptionIndex: index })} /><span>✓</span></label>
-            {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${index + 1}`} onClick={() => removeOption(index)}>×</button>}
+            <label className="correct-picker" title={t('markCorrect')}><input type="radio" name={`correct-${questionIndex}`} checked={question.correctOptionIndex === index} onChange={() => onChange({ ...question, correctOptionIndex: index })} /><Icon name="check" /></label>
+            {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${index + 1}`} onClick={() => removeOption(index)}><Icon name="close" /></button>}
           </div>
         ))}
       </div>
