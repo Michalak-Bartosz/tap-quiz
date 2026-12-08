@@ -3046,7 +3046,7 @@ function App() {
           </div>
           <div className="waiting-content">
             <div className="waiting-spark">✳</div>
-            <p className="eyebrow">{t('youreIn')}, {player?.nickname.toUpperCase()}</p>
+            <p className="eyebrow">{t('youreIn')}, {player?.nickname}</p>
             <h1>{t('keepEyes')}</h1>
             <p>{t('hostStarts')}</p>
             {playerConnectionState !== 'disconnected' && <div className="waiting-dots"><i /><i /><i /></div>}
