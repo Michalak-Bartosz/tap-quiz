@@ -46,6 +46,8 @@ import {
   toQuizPackage,
   toPlayerSnapshot,
   validateQuiz,
+  collectQuizIssues,
+  type QuizIssue,
 } from './domain';
 import type { Phase, Player, PlayerRoomSnapshot, PendingMediaUpload, PublicPlayer, Question, Quiz, QuizColorId, QuizIconId, RoomSnapshot, ScoringMode, StoredQuizEntry, Team, TeamAssignmentMode } from './domain';
 import { deleteUploadedMedia, getUploadedMedia, MEDIA_DB_NAME, saveUploadedMedia } from './media';
@@ -498,6 +500,7 @@ function App() {
   const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
   const [editorError, setEditorError] = useState('');
+  const [editorIssues, setEditorIssues] = useState<QuizIssue[]>([]);
   const [notice, setNotice] = useState('');
   const [hostRuntime, setHostRuntime] = useState<HostRuntime | null>(null);
   const hostRef = useRef<HostRuntime | null>(null);
@@ -2437,6 +2440,7 @@ function App() {
   const editQuiz = (quiz: Quiz) => {
     setEditingQuiz(structuredClone(quiz));
     setEditorError('');
+    setEditorIssues([]);
     setScreen('editor');
   };
 
@@ -2448,9 +2452,17 @@ function App() {
       color: editingQuizColor,
     });
     if (!validation.quiz) {
-      setEditorError(validation.error ?? t('invalidQuizDetails'));
+      const issues = collectQuizIssues({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor });
+      setEditorIssues(issues);
+      setEditorError(issues.length ? '' : validation.error ?? t('invalidQuizDetails'));
+      const first = issues.find((issue) => issue.questionIndex !== undefined)?.questionIndex;
+      window.setTimeout(() => {
+        const target = first !== undefined ? document.querySelectorAll('.question-editor')[first] : document.querySelector('.form-error');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 0);
       return;
     }
+    setEditorIssues([]);
     const quiz = validation.quiz;
     const exists = customQuizzes.some((item) => item.id === quiz.id);
     const next = exists
@@ -2783,7 +2795,7 @@ function App() {
         <main className="page editor-page">
           <button className="back-link" onClick={() => setScreen('library')}>{t('backToLibraryArrow')}</button>
           <div className="editor-heading"><p className="eyebrow">{t('quizStudio')}</p><h1>{t('buildQuiz')}</h1><p>{t('makeQuestionsCount')}</p></div>
-          <form onSubmit={saveEditedQuiz} className="editor-form">
+          <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
             <section className="panel quiz-details">
               <h2>{t('startWithBasics')}</h2>
               <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /></label>
@@ -2831,6 +2843,17 @@ function App() {
                 questionIndex={questionIndex}
                 locale={locale}
                 canDelete={editingQuiz.questions.length > 1}
+                issues={editorIssues.filter((issue) => issue.questionIndex === questionIndex).map((issue) => issue.message)}
+                onMove={(direction) => {
+                  const target = questionIndex + direction;
+                  if (target < 0 || target >= editingQuiz.questions.length) return;
+                  const questions = [...editingQuiz.questions];
+                  [questions[questionIndex], questions[target]] = [questions[target]!, questions[questionIndex]!];
+                  setEditingQuiz({ ...editingQuiz, questions });
+                  setEditorIssues([]);
+                }}
+                isFirst={questionIndex === 0}
+                isLast={questionIndex === editingQuiz.questions.length - 1}
                 onChange={(next) => setEditingQuiz({
                   ...editingQuiz,
                   questions: editingQuiz.questions.map((item, index) => index === questionIndex ? next : item),
@@ -2863,6 +2886,7 @@ function App() {
               />
             ))}
             {editorError && <p className="form-error" role="alert">{editorError}</p>}
+            {editorIssues.some((issue) => issue.questionIndex === undefined) && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined).map((issue, i) => <li key={i}>{issue.message}</li>)}</ul>}
             <div className="form-actions"><button type="button" className="button button-quiet" onClick={() => setScreen('library')}>{t('cancel')}</button><button type="submit" className="button button-primary">{t('saveQuiz')} <span>→</span></button></div>
           </form>
         </main>
@@ -3154,11 +3178,15 @@ function screenForPlayerPhase(phase: Phase, lastAnswer?: number): Screen {
   return 'playerPodium';
 }
 
-function QuestionEditor({ question, questionIndex, canDelete, onChange, onDelete, pendingMedia, onFileUpload, locale }: {
+function QuestionEditor({ question, questionIndex, canDelete, issues, onMove, isFirst, isLast, onChange, onDelete, pendingMedia, onFileUpload, locale }: {
   question: Question;
   questionIndex: number;
   locale: Locale;
   canDelete: boolean;
+  issues: string[];
+  onMove: (direction: -1 | 1) => void;
+  isFirst: boolean;
+  isLast: boolean;
   onChange: (question: Question) => void;
   onDelete: () => void;
   pendingMedia?: PendingMediaUpload;
@@ -3177,8 +3205,9 @@ function QuestionEditor({ question, questionIndex, canDelete, onChange, onDelete
     onChange({ ...question, options, correctOptionIndex });
   };
   return (
-    <section className="panel question-editor">
-      <div className="question-editor-head"><span className="question-number">{t('questionNumber')} {String(questionIndex + 1).padStart(2, '0')}</span>{canDelete && <button className="text-button danger" type="button" onClick={onDelete}>{t('remove')}</button>}</div>
+    <section className={`panel question-editor${issues.length ? ' has-issues' : ''}`}>
+      <div className="question-editor-head"><span className="question-number">{t('questionNumber')} {String(questionIndex + 1).padStart(2, '0')}</span><span className="question-actions"><button type="button" className="icon-button" disabled={isFirst} aria-label={`${t('moveUp')} ${questionIndex + 1}`} onClick={() => onMove(-1)}>↑</button><button type="button" className="icon-button" disabled={isLast} aria-label={`${t('moveDown')} ${questionIndex + 1}`} onClick={() => onMove(1)}>↓</button>{canDelete && <button className="text-button danger" type="button" onClick={onDelete}>{t('remove')}</button>}</span></div>
+      {issues.length > 0 && <ul className="form-error question-issues" role="alert">{issues.map((message, i) => <li key={i}>{message}</li>)}</ul>}
       <label className="prompt-label">{t('yourQuestion')}<textarea rows={2} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required /></label>
       <label className="media-field">{t('imageUrlOrDataUrl')}<input value={question.imageUrl ?? ''} onChange={(event) => onChange({ ...question, imageUrl: event.target.value })} placeholder={t('imageUrlPlaceholder')} /></label>
       <div className="answer-editor-label"><span>{t('answerOptions')}</span><small>{t('markCorrect')}</small></div>

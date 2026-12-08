@@ -657,6 +657,24 @@ export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
   };
 }
 
+export interface QuizIssue { questionIndex?: number; message: string }
+
+export function collectQuizIssues(value: unknown): QuizIssue[] {
+  const parsed = quizPackageSchema.safeParse(value);
+  if (parsed.success) return [];
+  const seen = new Set<string>();
+  const issues: QuizIssue[] = [];
+  for (const issue of parsed.error.issues) {
+    const [root, index] = issue.path;
+    const questionIndex = root === 'questions' && typeof index === 'number' ? index : undefined;
+    const key = `${questionIndex ?? '-'}:${issue.message}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    issues.push({ ...(questionIndex !== undefined ? { questionIndex } : {}), message: issue.message });
+  }
+  return issues;
+}
+
 export function toQuizPackage(quiz: Quiz): QuizPackage {
   const { title, description, questions, icon, color } = quiz;
   return { title, description, questions, ...(icon ? { icon } : {}), ...(color ? { color } : {}) };
