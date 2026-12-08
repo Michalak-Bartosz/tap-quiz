@@ -1,0 +1,200 @@
+import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, legacySavedHostSessionSchema, persistedHostSessionSchema, roomSnapshotFromHostState, toPersistedHostState, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
+import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
+import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
+import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, PEER_RATE_LIMIT_KEY } from './constants';
+
+export function readPeerRateLimitUntil(): number | null {
+  try {
+    const stored = localStorage.getItem(PEER_RATE_LIMIT_KEY);
+    if (!stored) return null;
+    const retryAt = Number(stored);
+    if (Number.isFinite(retryAt) && retryAt > Date.now()) return retryAt;
+    localStorage.removeItem(PEER_RATE_LIMIT_KEY);
+  } catch (error) {
+    console.warn('Could not restore the PeerJS rate-limit timer.', error);
+  }
+  return null;
+}
+
+export function readCustomQuizzes(): Quiz[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_QUIZZES_KEY) ?? '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.flatMap((entry): Quiz[] => {
+      if (entry && typeof entry === 'object' && 'quiz' in entry &&
+        entry.quiz && typeof entry.quiz === 'object' && 'storageId' in entry &&
+        typeof entry.storageId === 'string') {
+        const normalized = validateQuiz({
+          ...entry.quiz,
+          id: entry.storageId,
+          ...(typeof entry.createdAt === 'number' ? { createdAt: entry.createdAt } : {}),
+          ...(typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),
+          ...(entry.demoKey === 'koala' || entry.demoKey === 'beaver' ? { demoKey: entry.demoKey } : {}),
+          ...(Array.isArray(entry.pendingMediaUploads) ? { pendingMediaUploads: entry.pendingMediaUploads } : {}),
+        });
+        return normalized.quiz ? [normalized.quiz] : [];
+      }
+      const normalized = validateQuiz(entry);
+      return normalized.quiz ? [normalized.quiz] : [];
+    });
+  } catch (error) {
+    console.warn('Could not restore the saved quiz library.', error);
+    return [];
+  }
+}
+
+
+export function readSavedHostSession(): SavedHostSession | null {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) ?? 'null');
+    if (!raw) return null;
+    const canonical = persistedHostSessionSchema.safeParse(raw);
+    let saved: SavedHostSession;
+    let migrateLegacy = false;
+    if (canonical.success) {
+      const snapshot = roomSnapshotFromHostState(canonical.data);
+      if (!snapshot) {
+        localStorage.removeItem(HOST_SESSION_KEY);
+        console.warn('Removed an invalid saved HostState.');
+        return null;
+      }
+      saved = {
+        roomId: canonical.data.roomId,
+        roomKey: canonical.data.roomKey,
+        snapshot,
+        lastActiveTimestamp: canonical.data.hostState.lastActiveTimestamp,
+      };
+    } else {
+      const legacy = legacySavedHostSessionSchema.safeParse(raw);
+      if (!legacy.success) {
+        localStorage.removeItem(HOST_SESSION_KEY);
+        console.warn('Removed an invalid saved Host session.', legacy.error);
+        return null;
+      }
+      saved = legacy.data;
+      migrateLegacy = true;
+    }
+    const now = Date.now();
+    if (!isValidRoomId(saved.roomId) || (payloadEncryptionEnabled && !saved.roomKey) ||
+      saved.lastActiveTimestamp > now ||
+      now - saved.lastActiveTimestamp > 24 * 60 * 60 * 1000) {
+      localStorage.removeItem(HOST_SESSION_KEY);
+      return null;
+    }
+    saved = {
+      ...saved,
+      snapshot: {
+        ...saved.snapshot,
+        teams: saved.snapshot.teams.map((team) => ({
+          ...team,
+          color: TEAM_PALETTE.find((entry) => entry.name === team.name)?.color ?? team.color,
+        })),
+      },
+    };
+    if (migrateLegacy) {
+      try {
+        persistHostSession(saved);
+      } catch (error) {
+        console.warn('Could not migrate the saved Host session; it will retry on its next save.', error);
+      }
+    }
+    return saved;
+  } catch (error) {
+    localStorage.removeItem(HOST_SESSION_KEY);
+    console.warn('Could not restore the saved Host session.', error);
+    return null;
+  }
+}
+
+export function persistHostSession(session: SavedHostSession): void {
+  const persisted = toPersistedHostState(session.snapshot, session.lastActiveTimestamp);
+  const parsed = persistedHostSessionSchema.safeParse({
+    roomId: session.roomId,
+    roomKey: session.roomKey,
+    ...persisted,
+  });
+  if (!parsed.success) {
+    throw new Error(`Could not persist an invalid HostState: ${parsed.error.issues[0]?.message ?? 'unknown shape'}`);
+  }
+  localStorage.setItem(HOST_SESSION_KEY, JSON.stringify(parsed.data));
+}
+
+export function readSavedPlayer(): SavedPlayerSession | null {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(PLAYER_SESSION_KEY) ?? 'null');
+    if (!value || typeof value !== 'object' || !('roomId' in value) ||
+      typeof value.roomId !== 'string' || !('token' in value) || typeof value.token !== 'string') return null;
+    const finalSnapshot = 'finalPodiumSnapshot' in value
+      ? playerRoomSnapshotSchema.safeParse(value.finalPodiumSnapshot)
+      : null;
+    const playerSnapshot = 'playerSnapshot' in value
+      ? playerRoomSnapshotSchema.safeParse(value.playerSnapshot)
+      : null;
+    return {
+      roomId: value.roomId,
+      token: value.token,
+      ...('sessionKey' in value && (typeof value.sessionKey === 'string' || value.sessionKey === null)
+        ? { sessionKey: value.sessionKey }
+        : 'key' in value && (typeof value.key === 'string' || value.key === null)
+          ? { sessionKey: value.key }
+          : {}),
+      ...('nickname' in value && typeof value.nickname === 'string' ? { nickname: value.nickname } : {}),
+      ...('pendingJoin' in value && typeof value.pendingJoin === 'boolean' ? { pendingJoin: value.pendingJoin } : {}),
+      ...(playerSnapshot?.success ? { playerSnapshot: playerSnapshot.data } : {}),
+      ...(finalSnapshot?.success ? { finalPodiumSnapshot: finalSnapshot.data } : {}),
+    };
+  } catch (error) {
+    console.warn('Could not restore the saved player session.', error);
+    return null;
+  }
+}
+
+export function persistPlayerSnapshot(snapshot: PlayerRoomSnapshot, finalPodium = false): void {
+  const saved = readSavedPlayer();
+  if (!saved) return;
+  sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({
+    ...saved,
+    playerSnapshot: snapshot,
+    ...(finalPodium ? { finalPodiumSnapshot: snapshot } : {}),
+  }));
+}
+
+export function readSavedFinalSnapshot(roomId: string | null): PlayerRoomSnapshot | null {
+  if (!roomId) return null;
+  try {
+    const savedPlayer = readSavedPlayer();
+    const saved: unknown = savedPlayer?.finalPodiumSnapshot ??
+      (savedPlayer?.playerSnapshot?.finalPodium ? savedPlayer.playerSnapshot : undefined) ??
+      JSON.parse(sessionStorage.getItem('tapquiz_final_podium_snapshot') ?? 'null');
+    const parsed = playerRoomSnapshotSchema.safeParse(saved);
+    if (!parsed.success) return null;
+    const snapshot = parsed.data;
+    return (snapshot?.phase === 'FINAL_PODIUM' ||
+      snapshot?.phase === 'ROUND_SUMMARY' &&
+      snapshot.questionIndex === snapshot.quiz?.questions?.length - 1 &&
+      Boolean(snapshot.finalPodium)) &&
+      savedPlayer?.roomId === roomId &&
+      Array.isArray(snapshot.players) &&
+      snapshot.quiz?.questions?.length
+      ? snapshot
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readSettings(): SavedSettings {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem('tapquiz_settings_v1') ?? '{}');
+    if (!saved || typeof saved !== 'object') return {};
+    return {
+      ...('theme' in saved && (saved.theme === 'light' || saved.theme === 'dark') ? { theme: saved.theme } : {}),
+      ...('locale' in saved && (saved.locale === 'en' || saved.locale === 'pl') ? { locale: saved.locale } : {}),
+      ...('hapticsEnabled' in saved && typeof saved.hapticsEnabled === 'boolean'
+        ? { hapticsEnabled: saved.hapticsEnabled }
+        : {}),
+    };
+  } catch {
+    return {};
+  }
+}
