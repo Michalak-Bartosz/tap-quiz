@@ -687,9 +687,9 @@ export function useHostRoom(state: AppState) {
         setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }));
         return;
       }
-      const next = { ...runtime.snapshot, questionIndex };
-      saveSnapshot(runtime, next);
-      runtime.snapshot = next;
+      // Not persisted yet: the previous round's answers do not fit this question (an ordering code can exceed its
+      // option count), so startQuestion saves the snapshot once they are cleared.
+      runtime.snapshot = { ...runtime.snapshot, questionIndex };
       startQuestion(skipMissingMedia);
     }
   };

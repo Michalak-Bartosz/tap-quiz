@@ -8,11 +8,12 @@ const PL: Record<'koala' | 'beaver', Translation> = {
     title: 'Quiz o koalach',
     description: 'Mały quiz o najsłynniejszym australijskim torbaczu.',
     questions: [
-      { text: 'Gdzie koale żyją na wolności?', options: ['Australia', 'Madagaskar', 'Japonia', 'Islandia'] },
       { text: 'Czym głównie żywią się koale?', options: ['Liśćmi eukaliptusa', 'Pędami bambusa', 'Korą drzew', 'Kwiatami akacji'] },
-      { text: 'Co pomaga koali trzymać się gałęzi?', options: ['Płetwiste stopy', 'Ostre pazury', 'Długi ogon', 'Rogi'] },
       { text: 'Koala jest torbaczem.', options: ['Prawda', 'Fałsz'] },
       { text: 'Ułóż wczesne życie koali w kolejności.', options: ['Malutki młody wspina się do torby', 'Przez około sześć miesięcy rośnie w torbie', 'Jeździ na plecach matki', 'Młody koala żyje samodzielnie'] },
+      { text: 'Jakie zwierzę jest na obrazku?', options: ['Koala', 'Panda', 'Leniwiec', 'Wombat'] },
+      { text: 'Ile sygnałów dźwiękowych słyszysz?', options: ['3', '2', '4', '5'] },
+      { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Czerwony', 'Niebieski', 'Żółty', 'Zielony'] },
     ],
   },
   beaver: {
@@ -20,10 +21,11 @@ const PL: Record<'koala' | 'beaver', Translation> = {
     description: 'Poznaj niezwykłych inżynierów świata zwierząt.',
     questions: [
       { text: 'Z czego bobry budują tamy?', options: ['Gałęzi i błota', 'Piasku i muszli', 'Trawy i piór', 'Samych liści i kamieni'] },
-      { text: 'Co pomaga bobrowi pływać?', options: ['Płaski ogon', 'Długie uszy', 'Błoniaste skrzydła', 'Zakręcony róg'] },
-      { text: 'Jak nazywa się dom bobra?', options: ['Żeremie', 'Nora', 'Gniazdo', 'Legowisko'] },
       { text: 'Przednie zęby bobra rosną przez całe życie.', options: ['Prawda', 'Fałsz'] },
       { text: 'Ułóż etapy budowy tamy w kolejności.', options: ['Przegryzanie drzew', 'Przeciąganie gałęzi do strumienia', 'Uszczelnianie gałęzi błotem', 'Za tamą powstaje staw'] },
+      { text: 'Jakie zwierzę jest na obrazku?', options: ['Bóbr', 'Wydra', 'Chomik', 'Wiewiórka'] },
+      { text: 'Ile sygnałów dźwiękowych słyszysz?', options: ['4', '3', '2', '5'] },
+      { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Zielony', 'Czerwony', 'Niebieski', 'Żółty'] },
     ],
   },
 };

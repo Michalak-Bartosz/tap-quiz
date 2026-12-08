@@ -46,14 +46,15 @@ test('duplicates a built-in demo quiz as an editable user quiz', async ({ page }
   await expect(copy.getByRole('button', { name: 'Delete' })).toBeVisible();
 });
 
-test('built-in demo quizzes cover every question type and no longer link to missing media', async ({ page }) => {
+test('built-in demo quizzes cover every question type with embedded media', async ({ page }) => {
   const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
   expect(stored).toBeNull();
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
-  await expect(page.getByRole('button', { name: 'True / False' }).nth(3)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Put in order' }).nth(4)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.editor-image-preview')).toHaveCount(0);
-  await expect(page.getByLabel('Audio/video source').first()).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'True / False' }).nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Put in order' }).nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.editor-image-preview')).toHaveCount(1);
+  await expect(page.getByLabel('Audio/video source').nth(4)).toHaveValue('base64');
+  await expect(page.getByLabel('Audio/video source').nth(5)).toHaveValue('base64');
 });
 
 test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {
