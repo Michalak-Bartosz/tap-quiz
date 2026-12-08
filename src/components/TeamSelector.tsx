@@ -118,7 +118,7 @@ export function TeamSelector({ teams, value, label, disabled = false, onChange }
         disabled={disabled || teams.length === 0}
         onClick={() => open ? setOpen(false) : openMenu()} onKeyDown={handleTriggerKeyDown}>
         <span className="team-select-value">{team?.name ?? label}</span>
-        <span className="team-select-chevron" aria-hidden="true">⌄</span>
+        <span className="team-select-chevron" aria-hidden="true"><Icon name="expandMore" size="1.2em" /></span>
       </button>
       {open && menuPosition && createPortal(
         <div ref={menuRef} id={menuId} className="team-select-menu" role="listbox" aria-label={label}

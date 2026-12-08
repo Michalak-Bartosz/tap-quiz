@@ -17,7 +17,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         </span>
       </div>
       <div className="waiting-content">
-        <div className="waiting-spark">✳</div>
+        <div className="waiting-spark"><Icon name="sparkle" size="1em" /></div>
         <p className="eyebrow">{t('youreIn')}, {player?.nickname}</p>
         <h1>{t('keepEyes')}</h1>
         <p>{t('hostStarts')}</p>
