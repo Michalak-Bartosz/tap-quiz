@@ -24,6 +24,7 @@ import './editor/free-answer-editor.css';
 import './pwa.css';
 import './polish.css';
 import './results-export.css';
+import './practice/practice.css';
 import './ui/notify/notify.css';
 import './effects.css';
 import { installAudioUnlock } from './audio/sfx';
