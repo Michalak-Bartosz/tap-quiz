@@ -19,7 +19,7 @@ import {
 export * from './questionTypes';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 export * from './scoring';
-import { QUIZ_LANGUAGES, baseLanguageOf, quizTranslationsSchema } from './translations';
+import { QUIZ_LANGUAGES, baseLanguageOf, localizeQuiz, quizTranslationsSchema, resolveQuizLanguage, type QuizLanguage } from './translations';
 export * from './translations';
 export { demoQuiz, demoQuizTwo } from './demoQuizDefinitions';
 
@@ -288,6 +288,8 @@ export type Player = {
   rank?: number;
   connected: boolean;
   teamId?: string;
+  /** Language of the Player's interface, used to show questions in their own language. */
+  language?: QuizLanguage;
   lastAnswer?: number;
   lastAnswerText?: string;
   correctAnswers: number;
@@ -298,6 +300,8 @@ export type Player = {
 };
 
 export type Team = { id: string; name: string; color: string };
+/** Whether Players see questions in their own language (when translated) or in the Host's. */
+export type PlayerLanguageMode = 'OWN' | 'ROOM';
 export type GameMode = 'SOLO' | 'TEAMS';
 export type TeamAssignmentMode = 'AUTO' | 'MANUAL';
 export type ScoringMode = 'FIXED' | 'DYNAMIC';
@@ -316,6 +320,7 @@ export type RoomSnapshot = {
   options?: RoomOptions;
   /** Players waiting for the Host to accept them (manual approval); never sent to Players. */
   pendingJoins?: PendingJoin[];
+  playerLanguage?: PlayerLanguageMode;
   endsAt?: number;
   correctOptionIndex?: number;
   roundAnswers: number;
@@ -433,6 +438,7 @@ export type HostState = {
   podiumReadyEmitted: boolean;
   roomConfig: RoomConfig;
   scoringMode: ScoringMode;
+  playerLanguage?: PlayerLanguageMode;
   quizData: QuizPackage;
   currentQuestionIndex: number;
   players: Record<string, Player>;
@@ -464,6 +470,7 @@ const playerStateSchema = z.object({
   rank: z.number().int().optional(),
   connected: z.boolean(),
   teamId: z.string().optional(),
+  language: z.enum(QUIZ_LANGUAGES).optional(),
   lastAnswer: z.number().int().optional(),
   lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   correctAnswers: z.number().int().nonnegative(),
@@ -514,6 +521,7 @@ export const hostStateSchema = z.object({
     teamAssignment: z.enum(['AUTO', 'MANUAL']),
   }),
   scoringMode: z.enum(['FIXED', 'DYNAMIC']),
+  playerLanguage: z.enum(['OWN', 'ROOM']).optional(),
   quizData: quizPackageSchema,
   currentQuestionIndex: z.number().int().nonnegative(),
   players: z.record(z.string(), playerStateSchema),
@@ -822,10 +830,17 @@ export function toQuizPackage(quiz: Quiz): QuizPackage {
   };
 }
 
-export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
-  const rankedPlayers = rankPlayers(snapshot.players);
+/** The quiz in the language a Player sees it: their own when translated and allowed, else the Room's. */
+export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLanguage'>, player: Pick<Player, 'language'>): Quiz {
+  if (snapshot.playerLanguage === 'ROOM' || !player.language) return snapshot.quiz;
+  return localizeQuiz(snapshot.quiz, resolveQuizLanguage(snapshot.quiz, player.language));
+}
+
+export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
+  const rankedPlayers = rankPlayers(roomSnapshot.players);
   const self = rankedPlayers.find((player) => player.token === token);
   if (!self) return null;
+  const snapshot = { ...roomSnapshot, quiz: quizForPlayer(roomSnapshot, self) };
   const teamStanding = snapshot.teamMode
     ? rankTeams(snapshot.teams, rankedPlayers).find((standing) => standing.team.id === self.teamId)
     : undefined;
@@ -1045,6 +1060,7 @@ export function toPersistedHostState(
       teamAssignment: snapshot.teamAssignment ?? 'AUTO',
     },
     scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+    ...(snapshot.playerLanguage ? { playerLanguage: snapshot.playerLanguage } : {}),
     quizData: toQuizPackage(snapshot.quiz),
     currentQuestionIndex: snapshot.questionIndex,
     players,
@@ -1087,6 +1103,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     teamAssignment: state.roomConfig.teamAssignment,
     scoringMode: state.scoringMode,
     ...(parsed.data.options ? { options: parsed.data.options } : {}),
+    ...(state.playerLanguage ? { playerLanguage: state.playerLanguage } : {}),
     ...(endsAt !== undefined ? { endsAt } : {}),
     ...(state.lastCorrectOption !== null ? { correctOptionIndex: state.lastCorrectOption } : {}),
     roundAnswers: countRoundAnswers(players, state.roundAnswers),

@@ -87,7 +87,7 @@ function hashString(value: string): number {
 export function orderingDisplayOrder(question: Pick<QuestionLike, 'id' | 'options'>): number[] {
   const count = question.options.length;
   const order = Array.from({ length: count }, (_, index) => index);
-  let state = hashString(`${question.id}|${question.options.join('\u0000')}`) || 1;
+  let state = hashString(`${question.id}|${count}`) || 1;
   for (let i = count - 1; i > 0; i -= 1) {
     state = Math.imul(state ^ (state >>> 15), 2246822519) >>> 0;
     const j = state % (i + 1);

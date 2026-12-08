@@ -143,6 +143,21 @@ export function localizeQuiz<T extends TranslatableQuiz>(quiz: T, language: Quiz
 }
 
 
+/**
+ * The question with the accepted answers of every language, so a Player who types an answer in
+ * their own language is judged against all of them. The base language's answers stay first.
+ */
+export function withAllAcceptedAnswers<Q extends QuestionLike>(quiz: Pick<TranslatableQuiz, 'translations'>, question: Q): Q {
+  if (!question.acceptedAnswers) return question;
+  const merged = [...question.acceptedAnswers];
+  for (const translation of Object.values(quiz.translations ?? {})) {
+    for (const answer of translation?.questions[question.id]?.acceptedAnswers ?? []) {
+      if (filled(answer) && !merged.includes(answer)) merged.push(answer);
+    }
+  }
+  return { ...question, acceptedAnswers: merged };
+}
+
 /** Drops translation entries of removed questions and slots that no longer match the base answers. */
 export function pruneTranslations<T extends TranslatableQuiz>(quiz: T): T {
   if (!quiz.translations) return quiz;

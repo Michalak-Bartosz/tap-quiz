@@ -1,0 +1,56 @@
+/* Countdown ring, reveal and podium animations. Motion is removed under prefers-reduced-motion at the bottom. */
+.timer-orb { position: relative; border: 0; }
+.countdown-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.countdown-ring circle { fill: none; stroke-width: 5; }
+.countdown-ring-track { stroke: var(--high); }
+.countdown-ring-arc { stroke: var(--primary); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.countdown-ring.urgent .countdown-ring-arc { stroke: var(--danger); }
+.timer-orb.urgent { color: var(--danger); animation: orb-pulse .5s ease-in-out infinite alternate; }
+.timer-orb > span { position: relative; }
+@keyframes orb-pulse { to { transform: scale(1.08); } }
+.player-progress span.urgent { background: var(--danger); }
+
+/* Round reveal */
+.correct-reveal { animation: reveal-in .45s cubic-bezier(.2, 1.1, .4, 1) both; }
+.host-stage .answer-distribution > div { animation: reveal-in .4s ease-out .15s both; }
+.stage-scores > div { animation: reveal-in .4s ease-out both; }
+.stage-scores > div:nth-child(1) { animation-delay: .3s; } .stage-scores > div:nth-child(2) { animation-delay: .38s; }
+.stage-scores > div:nth-child(3) { animation-delay: .46s; } .stage-scores > div:nth-child(4) { animation-delay: .54s; }
+.stage-scores > div:nth-child(5) { animation-delay: .62s; } .stage-scores > div:nth-child(n+6) { animation-delay: .7s; }
+@keyframes reveal-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.result-mark.correct { animation: mark-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.result-mark.incorrect { animation: mark-shake .5s ease-in-out both; }
+@keyframes mark-pop { 0% { transform: scale(.2) rotate(-25deg); } 100% { transform: none; } }
+@keyframes mark-shake { 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.result-page .confetti { position: fixed; }
+
+/* Podium reveal sequence: 3rd, 2nd, then 1st with confetti. */
+.podium-card, .podium-base span { --reveal-delay: .2s; }
+.podium-card.place-3, .podium-base .step-3 { --reveal-delay: .2s; }
+.podium-card.place-2, .podium-base .step-2 { --reveal-delay: .9s; }
+.podium-card.place-1, .podium-base .step-1 { --reveal-delay: 2.2s; }
+.podium-card { animation: podium-rise .7s cubic-bezier(.2, 1.2, .4, 1) var(--reveal-delay) both; }
+.podium-base span { transform-origin: bottom; animation: podium-grow .6s ease-out var(--reveal-delay) both; }
+.podium-card.place-1 .podium-medal { animation: medal-glow 1.6s ease-in-out calc(var(--reveal-delay) + .7s) infinite alternate; }
+.champion-ribbon { animation: reveal-in .5s ease-out calc(var(--reveal-delay) + .5s) both; }
+.final-standings { animation: reveal-in .6s ease-out 2.8s both; }
+@keyframes podium-rise { from { opacity: 0; transform: translateY(60px) scale(.85); } }
+@keyframes podium-grow { from { transform: scaleY(0); } }
+@keyframes medal-glow { to { transform: scale(1.12); box-shadow: 0 0 22px 4px rgba(232, 163, 61, .6); } }
+
+/* Confetti */
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+.podium-stage { position: relative; }
+.podium-stage .confetti { position: fixed; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; will-change: transform; animation: confetti-fall linear both; }
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .podium-card, .podium-base span, .champion-ribbon, .final-standings, .stage-scores > div { animation-delay: 0s !important; }
+  .timer-orb.urgent, .podium-card.place-1 .podium-medal { animation: none; }
+  .countdown-ring-arc { transition: none; }
+}

@@ -1,4 +1,4 @@
-import { countRoundAnswers, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
+import { QUIZ_LANGUAGES, countRoundAnswers, type QuizLanguage, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
 
 export type JoinRejection = {
@@ -15,7 +15,11 @@ type JoinRequest = {
   sessionToken?: unknown;
   nickname?: unknown;
   selectedTeamId?: unknown;
+  language?: unknown;
 };
+
+const languageOf = (value: unknown): QuizLanguage | undefined =>
+  QUIZ_LANGUAGES.find((language) => language === value);
 
 const reject = (errorCode: string, errorMessage: string, closeAfterSend = true): JoinDecision =>
   ({ ok: false, errorCode, errorMessage, closeAfterSend });
@@ -25,7 +29,8 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   if (message.type === 'RECONNECT') {
     const token = typeof message.sessionToken === 'string' ? message.sessionToken : '';
     const existing = snapshot.players.find((person) => person.token === token);
-    return existing ? { ok: true, player: { ...existing, connected: true } } : reject('SESSION_NOT_FOUND', 'This player session has expired.');
+    const language = languageOf(message.language);
+    return existing ? { ok: true, player: { ...existing, connected: true, ...(language ? { language } : {}) } } : reject('SESSION_NOT_FOUND', 'This player session has expired.');
   }
   const options = snapshot.options ?? DEFAULT_ROOM_OPTIONS;
   const closed = snapshot.phase === 'FINAL_PODIUM' || (snapshot.phase !== 'LOBBY' && options.lockJoinAfterStart);
@@ -70,6 +75,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
       teamId: team?.id,
       correctAnswers: 0,
       reactionMs: 0,
+      ...(languageOf(message.language) ? { language: languageOf(message.language) } : {}),
     },
   };
 }

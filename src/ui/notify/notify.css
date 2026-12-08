@@ -1,0 +1,65 @@
+/* Toast stack and modal confirm dialog. Both are fixed, so they never shift the layout. */
+.toast-viewport {
+  position: fixed; z-index: 70; top: calc(76px + env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right));
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  width: min(420px, calc(100vw - 32px)); pointer-events: none;
+}
+.toast-item {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 14px;
+  border: 1px solid var(--line); border-left: 5px solid var(--tone, var(--primary)); border-radius: 12px;
+  color: var(--ink); background: var(--card); box-shadow: 0 10px 34px rgba(20, 35, 29, .22); font-size: 14px; line-height: 1.35;
+}
+.toast-item[data-tone='success'] { --tone: var(--success); }
+.toast-item[data-tone='warning'] { --tone: var(--secondary); }
+.toast-item[data-tone='error'] { --tone: var(--danger); }
+.toast-icon { flex: none; margin-top: 1px; color: var(--tone, var(--primary)); }
+.toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.toast-message { font-weight: 600; }
+.toast-count { margin-left: 8px; padding: 1px 7px; border-radius: 999px; color: var(--ink); background: var(--high); font-size: 11px; }
+.toast-body small { color: var(--muted); font-size: 12px; }
+.toast-action { flex: none; min-height: 36px; padding: 6px 12px; border: 1px solid var(--primary); border-radius: 9px; color: var(--primary); background: transparent; font: 700 13px inherit; font-family: inherit; cursor: pointer; }
+.toast-action:hover { background: var(--primary-soft); }
+.toast-close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -2px 0 0; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
+.toast-close:hover { color: var(--ink); background: var(--low); }
+.toast-queued { align-self: flex-end; padding: 2px 10px; border-radius: 999px; color: var(--muted); background: var(--card); border: 1px solid var(--line); font-size: 11px; font-weight: 700; }
+.toast-item .ui-icon { vertical-align: middle; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast-item { animation: toast-in .18s ease-out; }
+  .dialog-card { animation: dialog-in .16s ease-out; }
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(.97); } }
+
+/* Phone: full-width strip at the top, clear of the notch. */
+@media (max-width: 640px) {
+  .toast-viewport { top: calc(64px + env(safe-area-inset-top)); right: 12px; left: 12px; width: auto; }
+}
+/* Host display on a projector: readable from across the room. */
+@media (min-width: 1500px) {
+  .toast-viewport { top: 96px; right: 32px; width: min(620px, 36vw); gap: 14px; }
+  .toast-item { padding: 18px 18px 18px 20px; gap: 16px; font-size: 20px; border-radius: 16px; }
+  .toast-body small { font-size: 16px; }
+  .toast-action { min-height: 48px; padding: 10px 18px; font-size: 18px; }
+  .toast-close { width: 44px; height: 44px; }
+}
+
+.dialog-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(10, 18, 15, .6); }
+.dialog-card { width: min(460px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: 12px; padding: 24px; border: 1px solid var(--line); border-top: 5px solid var(--primary); border-radius: 18px; color: var(--ink); background: var(--card); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+.dialog-card[data-tone='danger'] { border-top-color: var(--danger); }
+.dialog-card h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.dialog-card p { margin: 0; color: var(--muted); line-height: 1.45; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.dialog-actions .button { min-height: 44px; }
+.button-danger, .button-danger:hover { color: #fff; background: var(--danger); box-shadow: none; }
+:root[data-theme='dark'] .button-danger, :root[data-theme='dark'] .button-danger:hover { color: #1a1c1b; background: var(--danger); }
+@media (max-width: 480px) {
+  .dialog-actions { flex-direction: column-reverse; }
+  .dialog-actions .button { width: 100%; }
+}
+@media (min-width: 1500px) {
+  .dialog-card { width: min(640px, 100%); padding: 36px; gap: 18px; }
+  .dialog-card h2 { font-size: 30px; }
+  .dialog-card p { font-size: 20px; }
+  .dialog-actions .button { min-height: 56px; font-size: 18px; }
+}

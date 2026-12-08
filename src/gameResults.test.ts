@@ -44,11 +44,11 @@ describe('game results export', () => {
   it('writes an Excel-friendly CSV: BOM, CRLF, locale separator, quoting and formula guard', () => {
     const data = buildResultsExport(snapshot());
     const pl = resultsToCsv(data, 'pl');
-    expect(pl.startsWith('﻿Miejsce;Gracz;Punkty')).toBe(true);
+    expect(pl.startsWith('﻿Miejsce;Gracz;Język;Punkty')).toBe(true);
     expect(pl).toContain('\r\n');
     expect(pl).toContain("'=HYPERLINK(\"\"x\"\")".replace(/^/, '"').replace(/$/, '"'));
     expect(pl).toContain('"Zażółć; ""gęślą"""');
-    expect(resultsToCsv(data, 'en').split('\r\n')[0]).toBe('﻿Rank,Player,Score,Correct answers,Q1 answer,Q1 correct,Q1 points,Q1 time (s)');
+    expect(resultsToCsv(data, 'en').split('\r\n')[0]).toBe('﻿Rank,Player,Language,Score,Correct answers,Q1 answer,Q1 correct,Q1 points,Q1 time (s)');
     expect(pl.split('\r\n')).toHaveLength(5);
   });
 

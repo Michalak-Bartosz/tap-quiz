@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
@@ -6,9 +6,11 @@ import { TeamSelector } from '../components/TeamSelector';
 import { type RoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const notify = useNotify();
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
   const requestClose = () => {
     if (snapshot.phase === 'LOBBY' && snapshot.players.length === 0) endHostRoom(true);
@@ -27,16 +29,31 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     else if (pendingAction?.type === 'kick') kickPlayer(pendingAction.id);
     setPendingAction(null);
   };
+  // Status the Host must notice are toasts, so they stay visible however far the page is scrolled.
+  const manyPlayers = snapshot.players.filter((person) => person.connected).length > 20;
+  useStickyToast('host-peer-error', peerError ? {
+    tone: 'error', message: peerErrorMessage, detail: t('retryHostingHint'), action: { label: t('retryHosting'), onClick: retryHosting }
+  } : null);
+  useEffect(() => {
+    if (manyPlayers) notify.show({ id: 'host-many-players', tone: 'warning', message: t('moreThan20Players'), duration: 10000 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manyPlayers, notify]);
+  const preloadFailed = mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
+  useStickyToast('host-preload-failed', preloadFailed ? {
+    tone: 'warning', message: `${t('preloadFailed')} ${mediaPreload.failedQuestion}.`,
+    action: { label: t('continueDespiteError'), onClick: () => setMediaPreload((current) => ({ ...current, continueAnyway: true })) }
+  } : null);
   return (
     <main className="page host-room-page">
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
         <button className="button button-quiet" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
       </div>
-      {pendingAction && (pendingAction.type === 'close' || kickTarget) && <div className="confirm-banner" role="alertdialog" aria-label={confirmTitle}><strong>{confirmTitle}</strong><span>{confirmBody}</span><div><button type="button" className="button button-quiet" autoFocus onClick={() => setPendingAction(null)}>{t('confirmCancel')}</button><button type="button" className="button button-primary" onClick={runPendingAction}>{pendingAction.type === 'close' ? t('closeRoom') : t('kickPlayer')}</button></div></div>}
-      {peerError && <div className="room-warning" role="alert"><div className="room-warning-copy"><span>{peerErrorMessage}</span><small>{t('retryHostingHint')}</small></div><button className="text-button" onClick={retryHosting}>{t('retryHosting')}</button></div>}
-      {snapshot.players.filter((person) => person.connected).length > 20 &&
-        <div className="room-warning" role="status">{t('moreThan20Players')}</div>}
+      {pendingAction && (pendingAction.type === 'close' || kickTarget) && (
+        <ConfirmDialog tone="danger" title={confirmTitle} body={confirmBody} cancelLabel={t('confirmCancel')}
+          confirmLabel={pendingAction.type === 'close' ? t('closeRoom') : t('kickPlayer')}
+          onCancel={() => setPendingAction(null)} onConfirm={runPendingAction} />
+      )}
       <div className={`room-layout ${snapshot.phase === 'LOBBY' ? '' : 'room-layout-playing'}`}>
         {snapshot.phase === 'LOBBY' && <section className="panel invite-panel">
           <div className="panel-title">
@@ -109,8 +126,6 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             {missingMediaQuestions.length > 0 && <div className="room-warning">{t(missingMediaQuestions.length === 1 ? 'missingUploadedMedia' : 'missingUploadedMediaPlural')} {missingMediaQuestions.join(', ')}.<button className="text-button" onClick={() => editQuiz(selectedQuiz)}>{t('fixInEditor')}</button></div>}
             {mediaPreloadQuestions.length > 0 && mediaPreload.key === mediaPreloadKey && mediaPreload.status === 'loading' &&
               <p className="small-note">{t('preparingClips')}</p>}
-            {mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey &&
-              <div className="room-warning" role="status">{t('preloadFailed')} {mediaPreload.failedQuestion}.<button className="text-button" onClick={() => setMediaPreload((current) => ({ ...current, continueAnyway: true }))}>{t('continueDespiteError')}</button></div>}
             <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>
             <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''} <Icon name="arrowForward" /></button>
           </div> : (

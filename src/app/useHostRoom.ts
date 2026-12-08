@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
-import { answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
+import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -14,7 +14,7 @@ import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, t, selectedQuiz, roomUrl, secureRoomCode } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
@@ -68,7 +68,7 @@ export function useHostRoom(state: AppState) {
       setRoomId('');
       setRoomKeyText('');
       setScreen('library');
-      setNotice(translate(locale, 'hostMovedTabs'));
+      setNotice(translate(locale, 'hostMovedTabs'), 'warning');
     };
     return () => {
       channel.close();
@@ -144,7 +144,7 @@ export function useHostRoom(state: AppState) {
     const answers = runtime.snapshot.answers ?? {};
     const scoredPlayers = runtime.snapshot.players.map((person) => {
       const answer = answers[person.token];
-      const isCorrect = Boolean(answer && isAnswerCorrect(question, answer.selectedOption, answer.text));
+      const isCorrect = Boolean(answer && isAnswerCorrect(withAllAcceptedAnswers(runtime.snapshot.quiz, question), answer.selectedOption, answer.text));
       const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
         ? Math.max(0, answer.timestamp - (runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime ?? answer.timestamp))
         : 0;
@@ -274,7 +274,7 @@ export function useHostRoom(state: AppState) {
         const currentSession = readSavedHostSession();
         if (!currentSession || currentSession.roomId !== restored.roomId) {
           setSavedHostSession(null);
-          setNotice(t('savedRoomUnavailable'));
+          setNotice(t('savedRoomUnavailable'), 'error');
           setHostBusy(false);
           return;
         }
@@ -284,7 +284,7 @@ export function useHostRoom(state: AppState) {
         const activeRoom = readSavedHostSession();
         if (activeRoom) {
           setSavedHostSession(activeRoom);
-          setNotice(t('activeRoomCannotStart'));
+          setNotice(t('activeRoomCannotStart'), 'warning');
           setHostBusy(false);
           setScreen('library');
           return;
@@ -310,7 +310,7 @@ export function useHostRoom(state: AppState) {
         }
         : {
           phase: 'LOBBY',
-          quiz: applyRoomOptionsToQuiz(selectedQuiz, roomOptions),
+          quiz: applyRoomOptionsToQuiz(localizeQuiz(selectedQuiz, resolveQuizLanguage(selectedQuiz, roomLanguage)), roomOptions),
           questionIndex: 0,
           players: [],
           teams: teamMode ? makeTeams(teamCount) : [],
@@ -318,6 +318,7 @@ export function useHostRoom(state: AppState) {
           teamAssignment,
           scoringMode,
           options: roomOptions,
+          playerLanguage,
           roundAnswers: 0,
         };
       const runtime: HostRuntime = {
@@ -624,7 +625,7 @@ export function useHostRoom(state: AppState) {
     const question = runtime.snapshot.quiz.questions[questionIndex];
     const missingUpload = question.audioSourceType === 'upload' && !question.uploadedMediaId;
     if (missingUpload && !skipMissingMedia) {
-      setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }));
+      setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }), 'error');
       return;
     }
     const startTime = Date.now();
@@ -676,7 +677,7 @@ export function useHostRoom(state: AppState) {
       const questionIndex = runtime.snapshot.questionIndex + 1;
       const question = runtime.snapshot.quiz.questions[questionIndex];
       if (question.audioSourceType === 'upload' && !question.uploadedMediaId && !skipMissingMedia) {
-        setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }));
+        setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }), 'error');
         return;
       }
       // Not persisted yet: the previous round's answers do not fit this question (an ordering code can exceed its
@@ -769,9 +770,8 @@ export function useHostRoom(state: AppState) {
     const person = runtime?.snapshot.players.find((player) => player.id === playerId);
     const team = runtime?.snapshot.teams.find((candidate) => candidate.id === teamId);
     if (!person || !team || person.teamId === teamId) return;
-    setNotice(applyTeamAssignments(new Map([[playerId, teamId]]))
-        ? t('playerMovedToTeam', { name: person.nickname, team: team.name })
-        : t('teamAssignmentUnavailable'));
+    const moved = applyTeamAssignments(new Map([[playerId, teamId]]));
+    setNotice(moved ? t('playerMovedToTeam', { name: person.nickname, team: team.name }) : t('teamAssignmentUnavailable'), moved ? 'success' : 'error');
   };
 
   const balanceTeams = (shuffle = false) => {

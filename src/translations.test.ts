@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, demoQuizTwo, toQuizPackage, validateQuiz } from './domain';
-import { emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress } from './translations';
+import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toPlayerSnapshot, toQuizPackage, validateQuiz } from './domain';
+import { emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
 
 describe('quiz translations', () => {
   it.each([demoQuiz, demoQuizTwo])('demo quiz %# is fully translated into Polish', (quiz) => {
@@ -47,5 +47,44 @@ describe('quiz translations', () => {
   it('survives export and import', () => {
     const roundTrip = validateQuiz(JSON.parse(JSON.stringify(toQuizPackage(demoQuiz)))).quiz!;
     expect(roundTrip.translations?.pl?.title).toBe('Quiz o koalach');
+  });
+});
+
+describe('translations at play time', () => {
+  const room = (extra = {}) => ({
+    phase: 'LOBBY' as const, quiz: demoQuiz, questionIndex: 0, teams: [], teamMode: false, roundAnswers: 0,
+    players: [
+      { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0, language: 'pl' as const },
+      { id: 'p2', token: 't2', nickname: 'Bob', score: 0, connected: true, correctAnswers: 0, reactionMs: 0, language: 'en' as const },
+    ],
+    ...extra,
+  });
+
+  it('shows each Player the quiz in their own language by default', () => {
+    expect(toPlayerSnapshot(room(), 't1')!.quiz.title).toBe('Quiz o koalach');
+    expect(toPlayerSnapshot(room(), 't2')!.quiz.title).toBe('Koala quiz');
+  });
+
+  it('shows the Room language to everyone when the Host asks for it', () => {
+    expect(toPlayerSnapshot(room({ playerLanguage: 'ROOM' }), 't1')!.quiz.title).toBe('Koala quiz');
+  });
+
+  it('falls back to the Room language when the quiz lacks the Player language', () => {
+    const plain = { ...demoQuiz, translations: undefined };
+    expect(toPlayerSnapshot(room({ quiz: plain }), 't1')!.quiz.title).toBe('Koala quiz');
+  });
+
+  it('keeps ordering answers identical in every language', () => {
+    const [en, pl] = (['en', 'pl'] as const).map((language) => localizeQuiz(demoQuiz, language).questions[2]);
+    expect(correctAnswerCode(en)).toBe(correctAnswerCode(pl));
+    expect(orderingDisplayOrder(en)).toEqual(orderingDisplayOrder(pl));
+  });
+
+  it('judges typed answers against every language', () => {
+    const question = demoQuiz.questions[7];
+    const merged = withAllAcceptedAnswers(demoQuiz, question);
+    expect(isAnswerCorrect(merged, 0, 'eukaliptus')).toBe(true);
+    expect(isAnswerCorrect(merged, 0, 'Eucalyptus')).toBe(true);
+    expect(isAnswerCorrect(question, 0, 'eukaliptus')).toBe(false);
   });
 });
