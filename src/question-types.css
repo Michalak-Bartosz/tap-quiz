@@ -8,10 +8,10 @@
 .answer-grid.tf-grid .answer-tile { min-height: 110px; }
 .order-answer { display: grid; gap: 10px; }
 .order-slots, .order-pool { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.order-slot { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 2px dashed #c9c7c3; }
-.order-slot.filled { border-style: solid; border-color: #0d9488; background: #e6f6f4; font-weight: 600; }
-.order-slot b { width: 26px; height: 26px; border-radius: 50%; background: #0d9488; color: #fff; display: grid; place-items: center; flex: none; }
-.order-pool button { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--container, #efeeec); background: var(--card, #fff); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.order-slot { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--line); }
+.order-slot.filled { border-style: solid; border-color: var(--primary); background: var(--primary-soft); color: var(--ink); font-weight: 600; }
+.order-slot b { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--card); display: grid; place-items: center; flex: none; }
+.order-pool button { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--container, #efeeec); background: var(--card, #fff); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .order-pool button:disabled { opacity: 0.35; }
 .order-actions { display: flex; gap: 8px; }
 .order-actions .button { flex: 1; }
