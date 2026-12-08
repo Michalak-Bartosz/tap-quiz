@@ -13,7 +13,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
   return (
     <main className="page editor-page">
       <button className="back-link" onClick={leaveEditor}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
-      {confirmDiscard && <div className="discard-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={discardEditor}>{t('discardChanges')}</button></div></div>}
+      {confirmDiscard && <div className="confirm-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={discardEditor}>{t('discardChanges')}</button></div></div>}
       <div className="editor-heading"><p className="eyebrow">{t('quizStudio')}</p><h1>{t('buildQuiz')}</h1><p>{t('makeQuestionsCount')}</p></div>
       <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
         <section className="panel quiz-details">

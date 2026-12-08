@@ -14,6 +14,7 @@ export const TEAM_PALETTE = [
 ];
 export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 export const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
+export const SETTINGS_KEY = 'tapquiz_settings_v1';
 export const QUIZ_ICON_LABELS: Record<QuizIconId, TranslationKey> = {
   koala: 'iconKoala',
   beaver: 'iconBeaver',

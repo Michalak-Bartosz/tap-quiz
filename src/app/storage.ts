@@ -1,7 +1,7 @@
-import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, legacySavedHostSessionSchema, persistedHostSessionSchema, roomSnapshotFromHostState, toPersistedHostState, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
+import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, persistedHostSessionSchema, roomSnapshotFromHostState, toPersistedHostState, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
-import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY } from './constants';
+import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY } from './constants';
 
 export function readCustomQuizzes(): Quiz[] {
   try {
@@ -35,32 +35,19 @@ export function readSavedHostSession(): SavedHostSession | null {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) ?? 'null');
     if (!raw) return null;
-    const canonical = persistedHostSessionSchema.safeParse(raw);
-    let saved: SavedHostSession;
-    let migrateLegacy = false;
-    if (canonical.success) {
-      const snapshot = roomSnapshotFromHostState(canonical.data);
-      if (!snapshot) {
-        localStorage.removeItem(HOST_SESSION_KEY);
-        console.warn('Removed an invalid saved HostState.');
-        return null;
-      }
-      saved = {
-        roomId: canonical.data.roomId,
-        roomKey: canonical.data.roomKey,
-        snapshot,
-        lastActiveTimestamp: canonical.data.hostState.lastActiveTimestamp,
-      };
-    } else {
-      const legacy = legacySavedHostSessionSchema.safeParse(raw);
-      if (!legacy.success) {
-        localStorage.removeItem(HOST_SESSION_KEY);
-        console.warn('Removed an invalid saved Host session.', legacy.error);
-        return null;
-      }
-      saved = legacy.data;
-      migrateLegacy = true;
+    const parsed = persistedHostSessionSchema.safeParse(raw);
+    const snapshot = parsed.success ? roomSnapshotFromHostState(parsed.data) : null;
+    if (!parsed.success || !snapshot) {
+      localStorage.removeItem(HOST_SESSION_KEY);
+      console.warn('Removed an invalid saved Host session.', parsed.success ? undefined : parsed.error);
+      return null;
     }
+    let saved: SavedHostSession = {
+      roomId: parsed.data.roomId,
+      roomKey: parsed.data.roomKey,
+      snapshot,
+      lastActiveTimestamp: parsed.data.hostState.lastActiveTimestamp,
+    };
     const now = Date.now();
     if (!isValidRoomId(saved.roomId) || (payloadEncryptionEnabled && !saved.roomKey) ||
       saved.lastActiveTimestamp > now ||
@@ -78,13 +65,6 @@ export function readSavedHostSession(): SavedHostSession | null {
         })),
       },
     };
-    if (migrateLegacy) {
-      try {
-        persistHostSession(saved);
-      } catch (error) {
-        console.warn('Could not migrate the saved Host session; it will retry on its next save.', error);
-      }
-    }
     return saved;
   } catch (error) {
     localStorage.removeItem(HOST_SESSION_KEY);
@@ -172,7 +152,7 @@ export function readSavedFinalSnapshot(roomId: string | null): PlayerRoomSnapsho
 
 export function readSettings(): SavedSettings {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem('tapquiz_settings_v1') ?? '{}');
+    const saved: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
     if (!saved || typeof saved !== 'object') return {};
     return {
       ...('theme' in saved && (saved.theme === 'light' || saved.theme === 'dark') ? { theme: saved.theme } : {}),
