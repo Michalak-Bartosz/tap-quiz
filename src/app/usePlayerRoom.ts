@@ -5,10 +5,10 @@ import { createPlayerPeerReady } from '../p2p';
 import { decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
-import { PLAYER_SESSION_KEY } from '../app/constants';
+import { PLAYER_SESSION_KEY } from './constants';
 import { readSavedPlayer, persistPlayerSnapshot } from '../app/storage';
-import { clearRoomAccessFromUrl, parseRoomAccessCode } from '../app/roomUrl';
-import { screenForPlayerPhase } from '../app/screens';
+import { clearRoomAccessFromUrl, parseRoomAccessCode } from './roomUrl';
+import { screenForPlayerPhase } from './screens';
 import type { AppState } from './useAppState';
 
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);

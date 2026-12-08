@@ -15,7 +15,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     <main className="page library-page">
       <SavedRoomBanner app={app} />
       {pendingRemoval && (
-        <div className="discard-banner library-banner" role="alertdialog" aria-label={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}>
+        <div className="confirm-banner library-banner" role="alertdialog" aria-label={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}>
           <div className="library-banner-text"><strong>{t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}</strong><span>{t(restoring ? 'confirmRestoreBody' : 'confirmDeleteBody')}</span></div>
           <div>
             <button type="button" className="button button-quiet" autoFocus onClick={() => setPendingRemoval(null)}>{t('keepQuiz')}</button>

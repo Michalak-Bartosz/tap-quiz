@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { strFromU8, unzipSync } from 'fflate';
+import { savedHostSession } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -106,37 +107,9 @@ test('offers a retry action when initial signaling fails', async ({ page }) => {
 });
 
 test('preserves a saved Host room and retries transient signaling errors on resume', async ({ page }) => {
-  const roomId = '550e8400-e29b-41d4-a716-446655440000';
-  await page.evaluate((savedRoomId) => {
-    localStorage.setItem('tapquiz_host_session_v1', JSON.stringify({
-      roomId: savedRoomId,
-      roomKey: 'A'.repeat(43),
-      lastActiveTimestamp: Date.now(),
-      snapshot: {
-        phase: 'LOBBY',
-        quiz: {
-          id: 'saved-room-quiz',
-          title: 'Saved Room Quiz',
-          description: '',
-          questions: [{
-            id: 'saved-question',
-            text: 'Which answer is saved?',
-            options: ['First', 'Second'],
-            correctOptionIndex: 0,
-            timeLimit: 20,
-            pointsWeight: 1,
-          }],
-        },
-        questionIndex: 0,
-        players: [],
-        teams: [],
-        teamMode: false,
-        teamAssignment: 'AUTO',
-        scoringMode: 'DYNAMIC',
-        roundAnswers: 0,
-      },
-    }));
-  }, roomId);
+  await page.evaluate((session) => {
+    localStorage.setItem('tapquiz_host_session_v1', JSON.stringify(session));
+  }, savedHostSession());
   await blockSignaling(page);
   await page.reload();
 
@@ -425,54 +398,16 @@ test('deletes a saved quiz after confirmation and keeps it deleted after reload'
   await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(0);
 });
 
-test('migrates a valid legacy Host session and clears it after its 24-hour TTL', async ({ page }) => {
-  const timestamp = Date.now();
-  const legacySession = {
-    roomId: '550e8400-e29b-41d4-a716-446655440000',
-    roomKey: 'A'.repeat(43),
-    lastActiveTimestamp: timestamp,
-    snapshot: {
-      phase: 'LOBBY',
-      quiz: {
-        id: 'legacy-session-quiz',
-        title: 'Saved Room Quiz',
-        description: '',
-        questions: [{
-          id: 'saved-question',
-          text: 'Which answer is saved?',
-          options: ['First', 'Second'],
-          correctOptionIndex: 0,
-          timeLimit: 20,
-          pointsWeight: 1,
-        }],
-      },
-      questionIndex: 0,
-      players: [],
-      teams: [],
-      teamMode: false,
-      teamAssignment: 'AUTO',
-      scoringMode: 'DYNAMIC',
-      roundAnswers: 0,
-    },
-  };
+test('restores a saved Host session and clears it after its 24-hour TTL', async ({ page }) => {
   await page.evaluate((session) => {
     localStorage.setItem('tapquiz_host_session_v1', JSON.stringify(session));
-  }, legacySession);
+  }, savedHostSession());
   await page.reload();
   await expect(page.getByText('You have a Room in progress')).toBeVisible();
-  const migrated = await page.evaluate(() => JSON.parse(localStorage.getItem('tapquiz_host_session_v1') ?? 'null'));
-  expect(migrated).toMatchObject({
-    roomId: legacySession.roomId,
-    hostState: { status: 'LOBBY', quizData: { title: 'Saved Room Quiz' } },
-  });
-  expect(migrated).not.toHaveProperty('snapshot');
 
   await page.evaluate((session) => {
-    localStorage.setItem('tapquiz_host_session_v1', JSON.stringify({
-      ...session,
-      lastActiveTimestamp: Date.now() - 24 * 60 * 60 * 1000 - 1,
-    }));
-  }, legacySession);
+    localStorage.setItem('tapquiz_host_session_v1', JSON.stringify(session));
+  }, savedHostSession(Date.now() - 24 * 60 * 60 * 1000 - 1));
   await page.reload();
   await expect(page.getByText('You have a Room in progress')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).toBeNull();

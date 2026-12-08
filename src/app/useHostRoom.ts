@@ -5,7 +5,7 @@ import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionR
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
-import { MAX_PLAYERS_PER_ROOM, HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
+import { MAX_PLAYERS_PER_ROOM, HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
 import { readSavedHostSession, persistHostSession } from '../app/storage';
 import { makeTeams } from '../app/teams';
 import type { AppState } from './useAppState';

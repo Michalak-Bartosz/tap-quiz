@@ -13,8 +13,6 @@ export * from './questionTypes';
 const DEFAULT_TIME_LIMIT_SEC = 20;
 const DEFAULT_BASE_POINTS = 1000;
 export const CUSTOM_QUIZZES_KEY = 'tapquiz_custom_quizzes_v1';
-export const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
-export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 export const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOADED_MEDIA_BYTES = 10 * 1024 * 1024;
 export const QUIZ_ICON_IDS = ['koala', 'beaver', 'sparkle', 'book', 'music', 'leaf', 'globe', 'trophy'] as const;
@@ -506,12 +504,6 @@ const roomSnapshotSchema = z.object({
     snapshot.correctOptionIndex >= answerCount(snapshot.quiz.questions[snapshot.questionIndex])) {
     context.addIssue({ code: 'custom', path: ['correctOptionIndex'], message: 'Correct option is outside the question.' });
   }
-});
-export const legacySavedHostSessionSchema = z.object({
-  roomId: z.string(),
-  roomKey: z.string(),
-  snapshot: roomSnapshotSchema,
-  lastActiveTimestamp: z.number().finite(),
 });
 
 export const playerRoomSnapshotSchema = z.object({
