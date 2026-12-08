@@ -51,7 +51,7 @@ describe('quiz validation', () => {
           : question.audioUrl?.startsWith('data:video/') ? 'VIDEO'
             : question.audioUrl?.startsWith('data:audio/') ? 'AUDIO'
               : question.kind ?? 'CHOICE');
-      expect(categories.sort()).toEqual(['AUDIO', 'CHOICE', 'IMAGE', 'ORDERING', 'TRUE_FALSE', 'VIDEO']);
+      expect(categories.sort()).toEqual(['AUDIO', 'CHOICE', 'IMAGE', 'ORDERING', 'SLIDER', 'TEXT', 'TRUE_FALSE', 'VIDEO']);
     }
   });
 });

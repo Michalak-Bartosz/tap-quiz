@@ -3,9 +3,16 @@ import {
   ORDERING_MAX_ITEMS,
   ORDERING_MIN_ITEMS,
   QUESTION_KINDS,
+  TEXT_MAX_ACCEPTED,
+  TEXT_MAX_LENGTH,
   answerCount,
+  normalizeAnswerText,
+  correctAnswerText,
   playerOptions,
   questionKindOf,
+  questionSlotCount,
+  type PublicSliderConfig,
+  sliderTrackIsValid,
 } from './questionTypes';
 
 import { DEMO_BEAVER_MP3, DEMO_BEAVER_PNG, DEMO_BEAVER_WEBM, DEMO_KOALA_MP3, DEMO_KOALA_PNG, DEMO_KOALA_WEBM } from './demoMedia';
@@ -98,6 +105,14 @@ const audioUrlSchema = optionalNonEmptyString.superRefine((value, context) => {
   context.addIssue({ code: 'custom', message: 'Audio must be an HTTP(S) URL or a supported audio/video Data URL up to 2 MiB.' });
 });
 
+const sliderSchema = z.object({
+  min: z.number().finite(),
+  max: z.number().finite(),
+  step: z.number().finite().positive(),
+  correct: z.number().finite(),
+  tolerance: z.number().finite().min(0).default(0),
+});
+
 export const questionSchema = z.object({
   id: z.string().trim().min(1, 'Every question needs an id.'),
   text: z.string().trim().min(3, 'Question text must contain at least 3 characters.').max(300),
@@ -114,12 +129,21 @@ export const questionSchema = z.object({
   audioStartSec: z.number().nonnegative().default(0),
   audioEndSec: z.number().nonnegative().optional(),
   audioDurationSec: z.number().positive().optional(),
-  options: z.array(z.string().trim().min(1).max(150)).min(2).max(4),
+  options: z.array(z.string().trim().min(1).max(150)).max(4),
   correctOptionIndex: z.number().int().min(0),
+  slider: sliderSchema.optional(),
+  acceptedAnswers: z.array(z.string().trim().min(1).max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
   timeLimit: z.number().int().min(5).max(120).default(DEFAULT_TIME_LIMIT_SEC),
   pointsWeight: z.number().positive().default(1),
 }).superRefine((question, context) => {
   const kind = questionKindOf(question);
+  const answerless = kind === 'SLIDER' || kind === 'TEXT';
+  if (answerless && question.options.length !== 0) {
+    context.addIssue({ code: 'custom', path: ['options'], message: 'Slider and text questions have no answer options.' });
+  }
+  if (!answerless && question.options.length < 2) {
+    context.addIssue({ code: 'custom', path: ['options'], message: 'Use between 2 and 4 answers.' });
+  }
   if (kind === 'TRUE_FALSE' && question.options.length !== 2) {
     context.addIssue({ code: 'custom', path: ['options'], message: 'True/false questions need exactly two answers.' });
   }
@@ -127,19 +151,40 @@ export const questionSchema = z.object({
     (question.options.length < ORDERING_MIN_ITEMS || question.options.length > ORDERING_MAX_ITEMS)) {
     context.addIssue({ code: 'custom', path: ['options'], message: 'Ordering questions need 2 to 4 items.' });
   }
-  if (kind === 'ORDERING' && question.correctOptionIndex !== 0) {
+  if ((kind === 'ORDERING' || answerless) && question.correctOptionIndex !== 0) {
     context.addIssue({
       code: 'custom',
       path: ['correctOptionIndex'],
-      message: 'Ordering questions keep their items in the correct order; correctOptionIndex must be 0.',
+      message: 'Ordering, slider and text questions keep correctOptionIndex at 0.',
     });
   }
-  if (question.correctOptionIndex >= question.options.length) {
+  if (!answerless && question.correctOptionIndex >= question.options.length) {
     context.addIssue({
       code: 'custom',
       path: ['correctOptionIndex'],
       message: 'Choose a correct answer from the available options.',
     });
+  }
+  if (kind === 'SLIDER') {
+    const { slider } = question;
+    if (!slider || !sliderTrackIsValid(slider)) {
+      context.addIssue({ code: 'custom', path: ['slider'], message: 'Slider needs min < max and a step that divides the range into at most 1000 steps.' });
+    } else if (slider.correct < slider.min || slider.correct > slider.max ||
+      Math.abs((slider.correct - slider.min) / slider.step - Math.round((slider.correct - slider.min) / slider.step)) > 1e-9) {
+      context.addIssue({ code: 'custom', path: ['slider', 'correct'], message: 'The correct value must lie on the slider.' });
+    } else if (slider.tolerance > slider.max - slider.min) {
+      context.addIssue({ code: 'custom', path: ['slider', 'tolerance'], message: 'Tolerance is wider than the slider.' });
+    }
+  } else if (question.slider) {
+    context.addIssue({ code: 'custom', path: ['slider'], message: 'Only slider questions have a slider.' });
+  }
+  if (kind === 'TEXT') {
+    const accepted = question.acceptedAnswers ?? [];
+    if (accepted.length === 0 || accepted.some((answer) => normalizeAnswerText(answer) === '')) {
+      context.addIssue({ code: 'custom', path: ['acceptedAnswers'], message: 'Add at least one accepted answer.' });
+    }
+  } else if (question.acceptedAnswers) {
+    context.addIssue({ code: 'custom', path: ['acceptedAnswers'], message: 'Only text questions have accepted answers.' });
   }
   if (question.audioEndSec !== undefined && question.audioDurationSec !== undefined) {
     context.addIssue({
@@ -219,6 +264,7 @@ export type Player = {
   connected: boolean;
   teamId?: string;
   lastAnswer?: number;
+  lastAnswerText?: string;
   correctAnswers: number;
   reactionMs: number;
   roundScore?: number;
@@ -258,6 +304,8 @@ export type RoundPlayerResult = {
   playerId: string;
   answered: boolean;
   selectedOption?: number;
+  /** The typed answer of a short text question. */
+  text?: string;
   correct: boolean;
   /** Milliseconds from the start of the answer window to the answer. */
   elapsedMs?: number;
@@ -268,15 +316,17 @@ export type RoundPlayerResult = {
 export type RoundRecord = { questionIndex: number; results: RoundPlayerResult[] };
 export type RoundAnswerEntry = {
   selectedOption: number;
+  text?: string;
   timestamp: number;
   answeredDuringAudioClip: boolean;
 };
-export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastCorrect' | 'roundScore' | 'roundReactionMs'> & {
+export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs'> & {
   lastAnswer?: number;
+  lastAnswerText?: string;
   lastCorrect?: boolean;
   roundScore?: number;
 };
-export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind'>;
+export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind'> & { slider?: PublicSliderConfig };
 export type PlayerUiPhase = 'LOBBY' | 'ANSWERING' | 'ANSWER_SENT' | 'ROUND_RESULT' | 'FINAL_PODIUM';
 export type PlayerTeamInfo = {
   teamId: string;
@@ -316,6 +366,7 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   teamScore?: number;
   teamRank?: number;
   lastCorrectOption?: number | null;
+  lastCorrectText?: string | null;
   lastRoundResult?: RoundResultSummary | null;
   finalPodium?: FinalPodium;
 };
@@ -353,7 +404,7 @@ export type HostState = {
   quizData: QuizPackage;
   currentQuestionIndex: number;
   players: Record<string, Player>;
-  roundAnswers: Record<string, { selectedOption: number; timestamp: number; answeredDuringAudioClip: boolean }>;
+  roundAnswers: Record<string, RoundAnswerEntry>;
   lastCorrectOption: number | null;
   currentQuestionTiming: ActiveQuestionTiming | null;
   teamsState?: Record<string, TeamStanding>;
@@ -382,6 +433,7 @@ const playerStateSchema = z.object({
   connected: z.boolean(),
   teamId: z.string().optional(),
   lastAnswer: z.number().int().optional(),
+  lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   correctAnswers: z.number().int().nonnegative(),
   reactionMs: z.number().nonnegative(),
   roundScore: z.number().optional(),
@@ -391,6 +443,7 @@ const playerStateSchema = z.object({
 const teamSchema = z.object({ id: z.string().min(1), name: z.string().min(1), color: z.string().min(1) });
 const roundAnswerSchema = z.object({
   selectedOption: z.number().int().nonnegative(),
+  text: z.string().max(TEXT_MAX_LENGTH).optional(),
   timestamp: z.number(),
   answeredDuringAudioClip: z.boolean(),
 });
@@ -485,6 +538,7 @@ const roundRecordSchema = z.object({
     playerId: z.string().min(1),
     answered: z.boolean(),
     selectedOption: z.number().int().nonnegative().optional(),
+    text: z.string().max(TEXT_MAX_LENGTH).optional(),
     correct: z.boolean(),
     elapsedMs: z.number().nonnegative().optional(),
     points: z.number(),
@@ -517,6 +571,7 @@ export const playerRoomSnapshotSchema = z.object({
       options: z.array(z.string()),
       timeLimit: z.number().int(),
       kind: z.enum(QUESTION_KINDS).optional(),
+      slider: z.object({ min: z.number(), max: z.number(), step: z.number().positive() }).optional(),
     })),
   }),
   questionIndex: z.number().int().nonnegative(),
@@ -545,6 +600,7 @@ export const playerRoomSnapshotSchema = z.object({
     lastCorrect: z.boolean().optional(),
     roundScore: z.number().optional(),
     lastAnswer: z.number().int().optional(),
+    lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   }),
   uiPhase: z.enum(['LOBBY', 'ANSWERING', 'ANSWER_SENT', 'ROUND_RESULT', 'FINAL_PODIUM']).optional(),
   currentQuestion: z.object({
@@ -573,6 +629,7 @@ export const playerRoomSnapshotSchema = z.object({
   roundAnswers: z.number().int().nonnegative(),
   podiumReadyEmitted: z.boolean().optional(),
   lastCorrectOption: z.number().int().nonnegative().nullable().optional(),
+  lastCorrectText: z.string().nullable().optional(),
   lastRoundResult: z.object({
     isCorrect: z.boolean(),
     scoreGained: z.number(),
@@ -632,6 +689,8 @@ export const demoQuiz: Quiz = {
     demoQuestion('koala-q4', 'Which animal is in the picture?', ['Koala', 'Panda', 'Sloth', 'Wombat'], { imageUrl: DEMO_KOALA_PNG }),
     demoQuestion('koala-q5', 'How many beeps do you hear?', ['3', '2', '4', '5'], { audioSourceType: 'base64', audioUrl: DEMO_KOALA_MP3, timeLimit: 15 }),
     demoQuestion('koala-q6', 'What colour is the screen at the end of the clip?', ['Red', 'Blue', 'Yellow', 'Green'], { audioSourceType: 'base64', audioUrl: DEMO_KOALA_WEBM, timeLimit: 15 }),
+    demoQuestion('koala-q7', 'How many hours a day does a koala sleep?', [], { kind: 'SLIDER', slider: { min: 0, max: 24, step: 1, correct: 20, tolerance: 2 } }),
+    demoQuestion('koala-q8', 'Which tree’s leaves do koalas eat?', [], { kind: 'TEXT', acceptedAnswers: ['Eucalyptus', 'Gum tree'] }),
   ],
 };
 
@@ -647,6 +706,8 @@ export const demoQuizTwo: Quiz = {
     demoQuestion('beaver-q4', 'Which animal is in the picture?', ['Beaver', 'Otter', 'Hamster', 'Squirrel'], { imageUrl: DEMO_BEAVER_PNG }),
     demoQuestion('beaver-q5', 'How many beeps do you hear?', ['4', '3', '2', '5'], { audioSourceType: 'base64', audioUrl: DEMO_BEAVER_MP3, timeLimit: 15 }),
     demoQuestion('beaver-q6', 'What colour is the screen at the end of the clip?', ['Green', 'Red', 'Blue', 'Yellow'], { audioSourceType: 'base64', audioUrl: DEMO_BEAVER_WEBM, timeLimit: 15 }),
+    demoQuestion('beaver-q7', 'For how many minutes can a beaver stay underwater?', [], { kind: 'SLIDER', slider: { min: 0, max: 30, step: 1, correct: 15, tolerance: 3 } }),
+    demoQuestion('beaver-q8', 'What is a beaver’s home called?', [], { kind: 'TEXT', acceptedAnswers: ['Lodge'] }),
   ],
 };
 
@@ -696,7 +757,7 @@ export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
 export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
   | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
-  | 'audioEnd' | 'audioBoth' | 'youtube' | 'other';
+  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'acceptedAnswers' | 'other';
 
 function issueCode(path: PropertyKey[], message: string): QuizIssueCode {
   const [root, , field, sub] = path;
@@ -708,6 +769,8 @@ function issueCode(path: PropertyKey[], message: string): QuizIssueCode {
     case 'imageUrl': return 'imageUrl';
     case 'options': return sub === undefined ? 'answerCount' : 'answerText';
     case 'correctOptionIndex': return 'correctAnswer';
+    case 'slider': return 'slider';
+    case 'acceptedAnswers': return 'acceptedAnswers';
     case 'timeLimit': return 'timeLimit';
     case 'pointsWeight': return 'pointsWeight';
     case 'audioUrl': return message.includes('Base64') || message.includes('Data URL') ? 'audioBase64' : 'audioUrl';
@@ -789,7 +852,7 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
       ...(self.lastCorrect ? { speedBonus: speedBonusFor(self.roundScore ?? 0, snapshot.scoringMode ?? 'DYNAMIC', question?.pointsWeight ?? 1) } : {}),
       ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
     };
-  const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastCorrect: _correct,
+  const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
     roundScore: _roundScore, roundReactionMs: _reaction, ...player }) => player);
   const { id, title, description, questions } = snapshot.quiz;
   return {
@@ -804,6 +867,9 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
         options: playerOptions(publicQuestion),
         timeLimit: publicQuestion.timeLimit,
         ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
+        ...(publicQuestion.slider
+          ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
+          : {}),
       })),
     },
     questionIndex: snapshot.questionIndex,
@@ -814,7 +880,7 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
           questionIndex: snapshot.questionIndex,
           startTime: snapshot.startTime,
           timeLimit: question.timeLimit,
-          optionsCount: question.options.length,
+          optionsCount: questionSlotCount(question),
           audioClipActive: snapshot.audioClipActive,
           ...(audioClipDurationSec ? { audioClipDurationSec } : {}),
           ...(snapshot.answerWindowStartTime !== undefined
@@ -845,7 +911,10 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
     roundAnswers: snapshot.roundAnswers,
     podiumReadyEmitted: snapshot.podiumReadyEmitted,
     ...(snapshot.phase !== 'QUESTION_ACTIVE'
-      ? { lastCorrectOption: snapshot.correctOptionIndex ?? null }
+      ? {
+        lastCorrectOption: snapshot.correctOptionIndex ?? null,
+        lastCorrectText: question ? correctAnswerText(question) : null,
+      }
       : {}),
     ...(snapshot.phase !== 'QUESTION_ACTIVE' ? { lastRoundResult } : {}),
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
@@ -857,6 +926,7 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
       connected: self.connected,
       teamId: self.teamId,
       lastAnswer: self.lastAnswer,
+      ...(self.lastAnswerText !== undefined ? { lastAnswerText: self.lastAnswerText } : {}),
       correctAnswers: self.correctAnswers,
       reactionMs: self.reactionMs,
       roundScore: self.roundScore,

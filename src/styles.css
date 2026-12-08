@@ -257,9 +257,6 @@ h1, h2, h3, p { margin-top: 0; }
 .host-answer > span { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 6px; color: #1a1c1b; background: #fff; font: 700 16px 'Space Mono', monospace; }
 .host-answer > strong { overflow: hidden; flex: 1; font-size: clamp(16px, 2vw, 24px); text-overflow: ellipsis; }
 .host-answer > b { font: 700 10px 'Space Mono', monospace; }
-.active-player-list { max-height: 135px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
-.active-player-list > div { min-height: 30px; display: flex; align-items: center; gap: 7px; border-radius: 7px; padding: 3px 7px; background: var(--surface); font-size: 10px; }
-.active-player-list > div > span:nth-of-type(2) { flex: 1; color: var(--muted); text-align: right; font-size: 9px; }
 .player-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
 .player-dot.waiting { background: var(--secondary); }
 .option-a { background: var(--a); }.option-b { background: var(--b); }.option-c { background: var(--c); }.option-d { background: var(--d); }

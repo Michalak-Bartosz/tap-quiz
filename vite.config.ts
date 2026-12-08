@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { tapquizPwa } from './pwa/vitePwaPlugin';
 
 // Content-Security-Policy for the production build only (Vite's dev server needs inline scripts).
-// Signalling uses arbitrary public Nostr relays, hence `wss:` in connect-src.
+// Signalling uses arbitrary public Nostr relays (and MQTT brokers as a fallback), hence `wss:` in connect-src.
 const csp = [
   "default-src 'self'",
   "script-src 'self' https://www.youtube.com https://s.ytimg.com",
@@ -39,7 +39,10 @@ export default defineConfig({
   ],
   resolve: {
     alias: process.env.TAPQUIZ_E2E_MOCK_TRANSPORT === 'true'
-      ? { trystero: fileURLToPath(new URL('./tests/e2e/mocks/trystero.ts', import.meta.url)) }
+      ? {
+        trystero: fileURLToPath(new URL('./tests/e2e/mocks/trystero.ts', import.meta.url)),
+        '@trystero-p2p/mqtt': fileURLToPath(new URL('./tests/e2e/mocks/trystero-mqtt.ts', import.meta.url)),
+      }
       : {},
   },
   test: {

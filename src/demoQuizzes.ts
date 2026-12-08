@@ -1,7 +1,7 @@
 import { demoQuiz, demoQuizTwo, type Quiz } from './domain';
 import type { Locale } from './i18n';
 
-type Translation = { title: string; description: string; questions: { text: string; options: string[] }[] };
+type Translation = { title: string; description: string; questions: { text: string; options: string[]; accepted?: string[] }[] };
 
 const PL: Record<'koala' | 'beaver', Translation> = {
   koala: {
@@ -14,6 +14,8 @@ const PL: Record<'koala' | 'beaver', Translation> = {
       { text: 'Jakie zwierzę jest na obrazku?', options: ['Koala', 'Panda', 'Leniwiec', 'Wombat'] },
       { text: 'Ile sygnałów dźwiękowych słyszysz?', options: ['3', '2', '4', '5'] },
       { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Czerwony', 'Niebieski', 'Żółty', 'Zielony'] },
+      { text: 'Ile godzin na dobę śpi koala?', options: [] },
+      { text: 'Liśćmi którego drzewa żywią się koale?', options: [], accepted: ['Eukaliptus', 'Eukaliptusa', 'Drzewo eukaliptusowe'] },
     ],
   },
   beaver: {
@@ -26,6 +28,8 @@ const PL: Record<'koala' | 'beaver', Translation> = {
       { text: 'Jakie zwierzę jest na obrazku?', options: ['Bóbr', 'Wydra', 'Chomik', 'Wiewiórka'] },
       { text: 'Ile sygnałów dźwiękowych słyszysz?', options: ['4', '3', '2', '5'] },
       { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Zielony', 'Czerwony', 'Niebieski', 'Żółty'] },
+      { text: 'Przez ile minut bóbr może przebywać pod wodą?', options: [] },
+      { text: 'Jak nazywa się dom bobra?', options: [], accepted: ['Żeremie'] },
     ],
   },
 };
@@ -39,6 +43,7 @@ function localize(quiz: Quiz, translation: Translation): Quiz {
       ...question,
       text: translation.questions[index]?.text ?? question.text,
       options: translation.questions[index]?.options ?? question.options,
+      ...(translation.questions[index]?.accepted ? { acceptedAnswers: translation.questions[index].accepted } : {}),
     })),
   };
 }
