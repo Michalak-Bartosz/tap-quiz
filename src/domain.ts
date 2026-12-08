@@ -1,4 +1,14 @@
 import { z } from 'zod';
+import {
+  ORDERING_MAX_ITEMS,
+  ORDERING_MIN_ITEMS,
+  QUESTION_KINDS,
+  answerCount,
+  playerOptions,
+  questionKindOf,
+} from './questionTypes';
+
+export * from './questionTypes';
 
 export const DEFAULT_TIME_LIMIT_SEC = 20;
 export const DEFAULT_BASE_POINTS = 1000;
@@ -92,6 +102,7 @@ const audioUrlSchema = optionalNonEmptyString.superRefine((value, context) => {
 export const questionSchema = z.object({
   id: z.string().trim().min(1, 'Every question needs an id.'),
   text: z.string().trim().min(3, 'Question text must contain at least 3 characters.').max(300),
+  kind: z.enum(QUESTION_KINDS).optional(),
   imageUrl: imageUrlSchema,
   audioSourceType: z.enum(['url', 'youtube', 'base64', 'upload']).optional(),
   audioUrl: audioUrlSchema,
@@ -109,6 +120,21 @@ export const questionSchema = z.object({
   timeLimit: z.number().int().min(5).max(120).default(DEFAULT_TIME_LIMIT_SEC),
   pointsWeight: z.number().positive().default(1),
 }).superRefine((question, context) => {
+  const kind = questionKindOf(question);
+  if (kind === 'TRUE_FALSE' && question.options.length !== 2) {
+    context.addIssue({ code: 'custom', path: ['options'], message: 'True/false questions need exactly two answers.' });
+  }
+  if (kind === 'ORDERING' &&
+    (question.options.length < ORDERING_MIN_ITEMS || question.options.length > ORDERING_MAX_ITEMS)) {
+    context.addIssue({ code: 'custom', path: ['options'], message: 'Ordering questions need 2 to 4 items.' });
+  }
+  if (kind === 'ORDERING' && question.correctOptionIndex !== 0) {
+    context.addIssue({
+      code: 'custom',
+      path: ['correctOptionIndex'],
+      message: 'Ordering questions keep their items in the correct order; correctOptionIndex must be 0.',
+    });
+  }
   if (question.correctOptionIndex >= question.options.length) {
     context.addIssue({
       code: 'custom',
@@ -236,7 +262,7 @@ export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastCorrect' |
   lastCorrect?: boolean;
   roundScore?: number;
 };
-export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit'>;
+export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind'>;
 export type PlayerUiPhase = 'LOBBY' | 'ANSWERING' | 'ANSWER_SENT' | 'ROUND_RESULT' | 'FINAL_PODIUM';
 export type PlayerTeamInfo = {
   teamId: string;
@@ -418,12 +444,12 @@ export const hostStateSchema = z.object({
     state.currentQuestionTiming.timeLimit !== question.timeLimit) {
     context.addIssue({ code: 'custom', path: ['currentQuestionTiming', 'timeLimit'], message: 'Timing does not match the current question.' });
   }
-  if (question && state.lastCorrectOption !== null && state.lastCorrectOption >= question.options.length) {
+  if (question && state.lastCorrectOption !== null && state.lastCorrectOption >= answerCount(question)) {
     context.addIssue({ code: 'custom', path: ['lastCorrectOption'], message: 'Correct option is outside the current question.' });
   }
   if (question) {
     for (const [token, answer] of Object.entries(state.roundAnswers)) {
-      if (answer.selectedOption >= question.options.length) {
+      if (answer.selectedOption >= answerCount(question)) {
         context.addIssue({
           code: 'custom',
           path: ['roundAnswers', token, 'selectedOption'],
@@ -478,7 +504,7 @@ export const roomSnapshotSchema = z.object({
     context.addIssue({ code: 'custom', path: ['questionIndex'], message: 'Question index is outside the quiz.' });
   }
   if (snapshot.correctOptionIndex !== undefined &&
-    snapshot.correctOptionIndex >= snapshot.quiz.questions[snapshot.questionIndex].options.length) {
+    snapshot.correctOptionIndex >= answerCount(snapshot.quiz.questions[snapshot.questionIndex])) {
     context.addIssue({ code: 'custom', path: ['correctOptionIndex'], message: 'Correct option is outside the question.' });
   }
 });
@@ -500,6 +526,7 @@ export const playerRoomSnapshotSchema = z.object({
       text: z.string(),
       options: z.array(z.string()),
       timeLimit: z.number().int(),
+      kind: z.enum(QUESTION_KINDS).optional(),
     })),
   }),
   questionIndex: z.number().int().nonnegative(),
@@ -750,11 +777,12 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
       id,
       title,
       description,
-      questions: questions.map(({ id: questionId, text, options, timeLimit }) => ({
-        id: questionId,
-        text,
-        options,
-        timeLimit,
+      questions: questions.map((publicQuestion) => ({
+        id: publicQuestion.id,
+        text: publicQuestion.text,
+        options: playerOptions(publicQuestion),
+        timeLimit: publicQuestion.timeLimit,
+        ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
       })),
     },
     questionIndex: snapshot.questionIndex,
@@ -1084,6 +1112,7 @@ export function newQuestion(): Question {
   return {
     id: crypto.randomUUID(),
     text: '',
+    kind: 'CHOICE',
     options: ['', ''],
     correctOptionIndex: 0,
     timeLimit: DEFAULT_TIME_LIMIT_SEC,
