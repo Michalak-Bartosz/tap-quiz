@@ -164,7 +164,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await page.getByPlaceholder('Answer A').fill('A bell');
   await page.getByPlaceholder('Answer B').fill('A drum');
   await page.getByLabel('Audio/video source').selectOption('upload');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'clip.mp3',
     mimeType: 'audio/mpeg',
     buffer: Buffer.from([0x49, 0x44, 0x33, 0x04, 0x00]),
@@ -306,7 +306,7 @@ test('defaults team rooms to player-selected teams', async ({ page }) => {
 test('rejects uploaded media larger than 10 MiB with a visible validation error', async ({ page }) => {
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByLabel('Audio/video source').selectOption('upload');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'oversized.mp3',
     mimeType: 'audio/mpeg',
     buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
@@ -400,7 +400,7 @@ test('rejects the short display Room ID as a join code', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
 });
 
-test('deletes a saved quiz immediately and keeps it deleted after reload', async ({ page }) => {
+test('deletes a saved quiz after confirmation and keeps it deleted after reload', async ({ page }) => {
   const title = `Disposable quiz ${Date.now()}`;
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByLabel('Quiz title').fill(title);
@@ -415,6 +415,11 @@ test('deletes a saved quiz immediately and keeps it deleted after reload', async
   const persistedCard = page.locator('.quiz-card').filter({ hasText: title });
   await expect(persistedCard).toBeVisible();
   await persistedCard.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText(title);
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(1);
+  await persistedCard.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(0);

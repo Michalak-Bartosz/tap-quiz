@@ -1,0 +1,12 @@
+/* Quiz library actions and the image field of the question editor. */
+.quiz-card-footer { flex-wrap: wrap; row-gap: 6px; }
+.library-banner { margin: 0 0 16px; }
+.library-banner strong { display: block; }
+.library-banner-text span { display: block; color: var(--muted, inherit); }
+
+.question-editor .image-field { display: block; margin-top: 16px; }
+.question-editor .image-field > label { display: block; }
+.question-editor .image-field input[type='text'], .question-editor .image-field > label input { margin-top: 7px; }
+.image-field-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.editor-image-preview { display: block; max-width: 100%; max-height: 160px; margin-top: 10px; border-radius: 12px; border: 1px solid var(--line); object-fit: contain; background: var(--panel, transparent); }
+.discard-banner > .library-banner-text { display: block; flex: 1 1 260px; margin-left: 0; }

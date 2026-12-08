@@ -6,6 +6,7 @@ import './editor.css';
 import './player.css';
 import './host-screens.css';
 import './question-types.css';
+import './library.css';
 import './ui/icons.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
