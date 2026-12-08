@@ -3025,7 +3025,8 @@ function App() {
                     <small className="small-note">{t('roomCodeHelp')}</small>
                   </label>
                 : <div className="invite-link-note"><span>{t('inviteLinkReady')}</span><button type="button" className="text-button" onClick={() => setShowRoomCodeInput(true)}>{t('enterRoomCode')}</button></div>}
-              <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} /></label>
+              <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} />
+                <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
               {joinTeams.length > 0 && <>
                 <label>{t('chooseTeam')}<select required value={selectedTeamId} onChange={(event) => setSelectedTeamId(event.target.value)}>
                   <option value="" disabled>{t('chooseTeam')}</option>
