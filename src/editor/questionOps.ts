@@ -51,20 +51,11 @@ export function moveInList<T>(items: readonly T[], from: number, to: number): T[
   return next;
 }
 
-/** Moves an ordering item and returns the options (the correct order is the authored order). */
-export function moveOption(question: Question, from: number, to: number): Question {
-  return { ...question, options: moveInList(question.options, from, to) };
-}
-
 export function removeOption(question: Question, index: number): Question {
   const options = question.options.filter((_, i) => i !== index);
   const correct = question.correctOptionIndex;
   const correctOptionIndex = correct === index ? 0 : correct > index ? correct - 1 : correct;
   return { ...question, options, correctOptionIndex: Math.min(correctOptionIndex, options.length - 1) };
-}
-
-export function questionTitle(question: Question): string {
-  return question.text.trim();
 }
 
 /** Seconds a whole quiz takes if every question runs its full time. */

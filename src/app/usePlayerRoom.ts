@@ -122,6 +122,12 @@ export function usePlayerRoom(state: AppState) {
     };
   }, [screen]);
 
+  // A reload on the result screen restores it from the saved snapshot but used to leave the phone disconnected
+  // until the Player tapped "Retry connection" (and so deaf to the next question).
+  useEffect(() => {
+    if (screen === 'playerResult' && readSavedPlayer()?.token && !playerRef.current) void connectPlayer();
+  }, []);
+
   const connectPlayer = async (event?: FormEvent, roomAccess?: { roomId: string; key: string }) => {
     event?.preventDefault();
     if (event) {

@@ -10,4 +10,8 @@ test-results/
 
 .idea/
 *.iml
+dist-loadtest/
+loadtest-results/
 site/
+__pycache__/
+*.pyc
