@@ -12,7 +12,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         <span>{t('roomLobbyTitle')}</span>
         <span className="player-connection-status" data-status={playerConnectionState} role="status"
           aria-label={t(playerConnectionStatusKey)} title={t(playerConnectionStatusKey)}>
-          <i aria-hidden="true" /> {t(playerConnectionStatusKey)}
+          <Icon name={playerConnectionState === 'connected' ? 'wifi' : playerConnectionState === 'disconnected' ? 'wifiOff' : 'refresh'} size="1.1em" className={playerConnectionState === 'connected' ? undefined : playerConnectionState === 'disconnected' ? undefined : 'spin'} /> {t(playerConnectionStatusKey)}
         </span>
       </div>
       <div className="waiting-content">

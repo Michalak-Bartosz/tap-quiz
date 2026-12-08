@@ -1,6 +1,7 @@
 import { readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
+import { Icon } from '../ui/Icon';
 
 export function JoinScreen({ app }: { app: AppModel }) {
   const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
@@ -10,7 +11,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
         clearRoomAccessFromUrl();
         setJoinError(null);
         setScreen('library');
-      }}>{t('backToLibraryArrow')}</button>
+      }}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
       <div className="join-card panel">
         <span className="player-illustration">✳</span>
         <p className="eyebrow">{t('invited')}</p>
@@ -46,7 +47,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
             <small className="small-note">{t('chooseTeamPrompt')}</small>
           </>}
           {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}
-          <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {t('joining')}</> : <>{t('joinRoom')} <span>→</span></>}</button>
+          <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {t('joining')}</> : <>{t('joinRoom')} <Icon name="arrowForward" /></>}</button>
         </form>
         <p className="small-note">{t('noSignup')}</p>
       </div>

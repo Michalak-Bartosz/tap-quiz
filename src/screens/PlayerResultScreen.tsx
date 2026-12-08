@@ -42,7 +42,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           sessionStorage.removeItem('tapquiz_final_podium_snapshot');
           setSnapshot(finalSnapshot);
           setScreen('playerPodium');
-        }}>{t('seePodium')} <span>→</span></button>
+        }}>{t('seePodium')} <Icon name="arrowForward" /></button>
         : <div className="result-waiting"><span className="waiting-dots"><i /><i /><i /></span><span>{t('waitingForHost')}</span></div>}
     </main>
   );
