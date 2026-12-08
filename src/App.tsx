@@ -2859,7 +2859,7 @@ function App() {
           <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
             <section className="panel quiz-details">
               <h2>{t('startWithBasics')}</h2>
-              <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /><small className="char-counter">{editingQuiz.title.length} / 70</small></label>
+              <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /><small className="char-counter">{editingQuiz.title.length} / 70</small>{editorIssues.some((issue) => issue.code === 'title') && <small className="form-error field-error" role="alert">{t('issue_title')}</small>}</label>
               <label>{t('shortDescription')}<textarea value={editingQuiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...editingQuiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={2} /></label>
               <div className="quiz-appearance">
                 <h3>{t('quizAppearance')}</h3>
@@ -2904,7 +2904,7 @@ function App() {
                 questionIndex={questionIndex}
                 locale={locale}
                 canDelete={editingQuiz.questions.length > 1}
-                issues={editorIssues.filter((issue) => issue.questionIndex === questionIndex).map((issue) => issue.message)}
+                issues={editorIssues.filter((issue) => issue.questionIndex === questionIndex).map((issue) => t(`issue_${issue.code}` as TranslationKey))}
                 onMove={(direction) => {
                   const target = questionIndex + direction;
                   if (target < 0 || target >= editingQuiz.questions.length) return;
@@ -2947,7 +2947,7 @@ function App() {
               />
             ))}
             {editorError && <p className="form-error" role="alert">{editorError}</p>}
-            {editorIssues.some((issue) => issue.questionIndex === undefined) && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined).map((issue, i) => <li key={i}>{issue.message}</li>)}</ul>}
+            {editorIssues.some((issue) => issue.questionIndex === undefined && issue.code !== 'title') && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined && issue.code !== 'title').map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
             <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={() => setScreen('library')}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <span>→</span></button></div>
           </form>
         </main>
