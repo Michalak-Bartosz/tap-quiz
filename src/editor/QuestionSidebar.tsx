@@ -6,10 +6,12 @@ import type { NewQuestionPreset } from './questionOps';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import type { QuizColorKey, QuizIconKey } from '../quizIconCatalog';
 
-const KIND_SHORT: Record<QuestionKind, { en: string; icon: 'check' | 'shuffle' | 'list' }> = {
+const KIND_SHORT: Record<QuestionKind, { en: string; icon: 'check' | 'shuffle' | 'list' | 'tune' | 'edit' }> = {
   CHOICE: { en: 'ABCD', icon: 'list' },
   TRUE_FALSE: { en: 'T/F', icon: 'check' },
   ORDERING: { en: '1·2·3', icon: 'shuffle' },
+  SLIDER: { en: '0–100', icon: 'tune' },
+  TEXT: { en: 'Abc', icon: 'edit' },
 };
 
 type PresetRow = readonly [NewQuestionPreset, EditorTextKey, EditorTextKey];
@@ -17,6 +19,8 @@ const PRESETS: readonly PresetRow[] = [
   ['CHOICE', 'presetChoice', 'presetChoiceHint'],
   ['TRUE_FALSE', 'presetTrueFalse', 'presetTrueFalseHint'],
   ['ORDERING', 'presetOrdering', 'presetOrderingHint'],
+  ['SLIDER', 'presetSlider', 'presetSliderHint'],
+  ['TEXT', 'presetText', 'presetTextHint'],
   ['IMAGE', 'presetImage', 'presetImageHint'],
   ['MEDIA', 'presetMedia', 'presetMediaHint'],
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newQuestion } from '../domain';
+import { newQuestion, questionSchema } from '../domain';
 import { changeQuestionKind, createQuestion, duplicateQuestion, moveInList, removeOption, totalSeconds } from './questionOps';
 
 const labels = { trueLabel: 'True', falseLabel: 'False' };
@@ -13,6 +13,22 @@ describe('question operations', () => {
     expect(ordering.options).toEqual(['a', 'b', 'c']);
     expect(changeQuestionKind(tf, 'CHOICE', labels).options).toEqual(['', '']);
     expect(changeQuestionKind(tf, 'ORDERING', labels).options).toHaveLength(3);
+  });
+  it('switches to and from slider and text questions without leaving stale fields', () => {
+    const slider = createQuestion('SLIDER', labels);
+    expect(slider.kind).toBe('SLIDER');
+    expect(slider.options).toEqual([]);
+    expect(questionSchema.safeParse({ ...slider, text: 'How many?' }).success).toBe(true);
+    const text = changeQuestionKind(slider, 'TEXT', labels);
+    expect(text.slider).toBeUndefined();
+    expect(text.acceptedAnswers).toEqual(['']);
+    expect(questionSchema.safeParse({ ...text, text: 'Say it' }).success).toBe(false);
+    const filled = { ...text, text: 'Say it', acceptedAnswers: ['yes'] };
+    expect(questionSchema.safeParse(filled).success).toBe(true);
+    const choice = changeQuestionKind(filled, 'CHOICE', labels);
+    expect(choice.acceptedAnswers).toBeUndefined();
+    expect(choice.options).toEqual(['', '']);
+    expect(changeQuestionKind(slider, 'TRUE_FALSE', labels).options).toEqual(['True', 'False']);
   });
   it('creates preset questions', () => {
     expect(createQuestion('TRUE_FALSE', labels).kind).toBe('TRUE_FALSE');

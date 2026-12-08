@@ -51,3 +51,35 @@ test('Players answer slider and short text questions', async ({ context }) => {
   await expect(phone.getByText('You got it')).toBeVisible();
   await expect(host.locator('.correct-reveal')).toContainText('Warsaw / Warszawa');
 });
+
+test('the editor builds slider and short answer questions and flags bad settings', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name: /Number slider/ }).click();
+  await page.getByRole('textbox', { name: 'Your question' }).fill('How many legs has a spider?');
+  await page.getByLabel('Correct value').fill('8');
+  await page.getByLabel('Tolerance (±)').fill('1');
+  const preview = page.locator('.studio-preview');
+  await preview.getByRole('button', { name: 'Player phone' }).click();
+  await expect(preview.locator('.slider-input')).toBeVisible();
+  // A correct value off the step grid is reported next to the answers.
+  await page.getByLabel('Step', { exact: true }).fill('3');
+  await expect(page.getByRole('alert').filter({ hasText: /slider|step/i }).first()).toBeVisible();
+  await page.getByLabel('Step', { exact: true }).fill('1');
+
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name: /Short answer/ }).click();
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Capital of France?');
+  await page.getByRole('textbox', { name: 'Accepted answer 1' }).fill('Paris');
+  await page.getByRole('button', { name: /Add accepted answer/ }).click();
+  await page.getByRole('textbox', { name: 'Accepted answer 2' }).fill('Paryż');
+  await expect(page.locator('.sidebar-item')).toHaveCount(3);
+  // Switching kind drops the free-form fields so the question stays valid.
+  await page.getByRole('button', { name: 'Multiple choice' }).first().click();
+  await expect(page.getByRole('textbox', { name: 'Answer A' })).toBeVisible();
+});
