@@ -632,11 +632,11 @@ export const demoQuiz: Quiz = {
   title: 'Koala quiz',
   description: 'A little quiz about Australia’s most famous marsupial.',
   questions: [
-    { id: 'koala-q1', text: 'Where do koalas live in the wild?', options: ['Australia', 'Madagascar', 'Japan', 'Iceland'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioSourceType: 'url', audioUrl: 'https://example.com/koala-call.mp3', audioStartSec: 0, audioDurationSec: 4 },
+    { id: 'koala-q1', text: 'Where do koalas live in the wild?', options: ['Australia', 'Madagascar', 'Japan', 'Iceland'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
     { id: 'koala-q2', text: 'What do koalas mainly eat?', options: ['Eucalyptus leaves', 'Bamboo shoots', 'Tree bark', 'Acacia flowers'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
-    { id: 'koala-q3', text: 'Which feature helps a koala grip tree branches?', options: ['Webbed feet', 'Sharp claws', 'A long tail', 'Horns'], correctOptionIndex: 1, timeLimit: 15, pointsWeight: 1, imageUrl: 'https://example.com/koala.jpg', audioStartSec: 0 },
-    { id: 'koala-q4', text: 'What kind of animal is a koala?', options: ['Marsupial', 'Reptile', 'Rodent', 'Bird'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
-    { id: 'koala-q5', text: 'When are koalas most active?', options: ['Mostly at night', 'Only at noon', 'Only at sunrise', 'Only in winter'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
+    { id: 'koala-q3', text: 'Which feature helps a koala grip tree branches?', options: ['Webbed feet', 'Sharp claws', 'A long tail', 'Horns'], correctOptionIndex: 1, timeLimit: 15, pointsWeight: 1, audioStartSec: 0 },
+    { id: 'koala-q4', kind: 'TRUE_FALSE', text: 'A koala is a marsupial.', options: ['True', 'False'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
+    { id: 'koala-q5', kind: 'ORDERING', text: 'Put a koala’s early life in order.', options: ['A tiny joey crawls into the pouch', 'The joey grows in the pouch for about six months', 'The joey rides on its mother’s back', 'The young koala lives on its own'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
   ],
 };
 
@@ -646,11 +646,11 @@ export const demoQuizTwo: Quiz = {
   title: 'Beaver quiz',
   description: 'Discover the remarkable engineers of the animal kingdom.',
   questions: [
-    { id: 'beaver-q1', text: 'What do beavers use to build dams?', options: ['Branches and mud', 'Sand and shells', 'Grass and feathers', 'Leaves and stones only'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioSourceType: 'url', audioUrl: 'https://example.com/beaver-splash.mp3', audioStartSec: 0, audioDurationSec: 4 },
+    { id: 'beaver-q1', text: 'What do beavers use to build dams?', options: ['Branches and mud', 'Sand and shells', 'Grass and feathers', 'Leaves and stones only'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
     { id: 'beaver-q2', text: 'What special feature helps a beaver swim?', options: ['A flat tail', 'Long ears', 'Webbed wings', 'A curled horn'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
-    { id: 'beaver-q3', text: 'What is a beaver’s home called?', options: ['Lodge', 'Den', 'Nest', 'Burrow'], correctOptionIndex: 0, timeLimit: 15, pointsWeight: 1, imageUrl: 'https://example.com/beaver.jpg', audioStartSec: 0 },
-    { id: 'beaver-q4', text: 'Which trees do beavers often fell for food and building?', options: ['Aspen and willow', 'Palm and olive', 'Cedar and pine only', 'Coconut and banana'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
-    { id: 'beaver-q5', text: 'Why do beavers build dams?', options: ['To create a safe pond habitat', 'To store food in trees', 'To cross dry land', 'To catch flying insects'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
+    { id: 'beaver-q3', text: 'What is a beaver’s home called?', options: ['Lodge', 'Den', 'Nest', 'Burrow'], correctOptionIndex: 0, timeLimit: 15, pointsWeight: 1, audioStartSec: 0 },
+    { id: 'beaver-q4', kind: 'TRUE_FALSE', text: 'A beaver’s front teeth never stop growing.', options: ['True', 'False'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
+    { id: 'beaver-q5', kind: 'ORDERING', text: 'Put the steps of building a dam in order.', options: ['Gnaw down trees', 'Drag branches to the stream', 'Pack the branches with mud', 'A pond forms behind the dam'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0 },
   ],
 };
 
@@ -667,6 +667,12 @@ export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'This quiz is not valid.' };
   }
+  const seenQuestionIds = new Set<string>();
+  const questions = parsed.data.questions.map((question) => {
+    const id = seenQuestionIds.has(question.id) ? crypto.randomUUID() : question.id;
+    seenQuestionIds.add(id);
+    return id === question.id ? question : { ...question, id };
+  });
   const suppliedId = value && typeof value === 'object' && 'id' in value && typeof value.id === 'string'
     ? value.id
     : '';
@@ -676,6 +682,7 @@ export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
   return {
     quiz: {
       ...parsed.data,
+      questions,
       id: suppliedId.trim() || crypto.randomUUID(),
       ...(value && typeof value === 'object' && 'demoKey' in value &&
         (value.demoKey === 'koala' || value.demoKey === 'beaver') ? { demoKey: value.demoKey } : {}),
@@ -731,6 +738,24 @@ export function collectQuizIssues(value: unknown): QuizIssue[] {
     issues.push({ ...(questionIndex !== undefined ? { questionIndex } : {}), code });
   }
   return issues;
+}
+
+/**
+ * Pending uploads that still apply to the quiz as it is now: the question must still exist and
+ * still wait for an uploaded file. Indexes follow the question's current position, so reordering
+ * or deleting questions in the editor never points a pending upload at the wrong question.
+ */
+export function resolvePendingUploads(quiz: Pick<Quiz, 'questions' | 'pendingMediaUploads'>): PendingMediaUpload[] {
+  return (quiz.pendingMediaUploads ?? []).flatMap((item) => {
+    const questionIndex = quiz.questions.findIndex((question) => question.id === item.questionId);
+    const question = quiz.questions[questionIndex];
+    if (!question || question.audioSourceType !== 'upload' || question.uploadedMediaId) return [];
+    return [{ ...item, questionIndex }];
+  });
+}
+
+export function uploadedMediaIdsOf(quiz: Pick<Quiz, 'questions'>): string[] {
+  return quiz.questions.flatMap((question) => question.uploadedMediaId ? [question.uploadedMediaId] : []);
 }
 
 export function toQuizPackage(quiz: Quiz): QuizPackage {

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Icon } from '../ui/Icon';
+import { ImageFileError, imageFileToDataUrl } from '../imageFile';
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { normalizeYouTubeVideoId, questionKindOf, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
 
@@ -18,6 +20,17 @@ export function QuestionEditor({ question, questionIndex, canDelete, issues, onM
   onFileUpload: (file: File) => void;
 }) {
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
+  const [brokenImage, setBrokenImage] = useState('');
+  const [imageError, setImageError] = useState('');
+  const pickImage = async (file: File) => {
+    try {
+      onChange({ ...question, imageUrl: await imageFileToDataUrl(file) });
+      setImageError('');
+    } catch (error) {
+      const code = error instanceof ImageFileError ? error.code : 'read';
+      setImageError(t(code === 'type' ? 'imageNotImage' : code === 'tooLarge' ? 'imageTooLarge' : 'imageReadError'));
+    }
+  };
   const setOption = (index: number, value: string) => {
     onChange({ ...question, options: question.options.map((item, optionIndex) => optionIndex === index ? value : item) });
   };
@@ -51,7 +64,16 @@ export function QuestionEditor({ question, questionIndex, canDelete, issues, onM
       <div className="question-editor-head"><span className="question-number">{t('questionNumber')} {String(questionIndex + 1).padStart(2, '0')}</span><span className="question-actions"><button type="button" className="icon-button" disabled={isFirst} aria-label={`${t('moveUp')} ${questionIndex + 1}`} onClick={() => onMove(-1)}><Icon name="arrowUp" /></button><button type="button" className="icon-button" disabled={isLast} aria-label={`${t('moveDown')} ${questionIndex + 1}`} onClick={() => onMove(1)}><Icon name="arrowDown" /></button>{canDelete && <button className="text-button danger" type="button" onClick={onDelete}>{t('remove')}</button>}</span></div>
       {issues.length > 0 && <ul className="form-error question-issues" role="alert">{issues.map((message, i) => <li key={i}>{message}</li>)}</ul>}
       <label className="prompt-label">{t('yourQuestion')}<textarea rows={2} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required /><small className="char-counter">{question.text.length} / 300</small></label>
-      <label className="media-field">{t('imageUrlOrDataUrl')}<input value={question.imageUrl ?? ''} onChange={(event) => onChange({ ...question, imageUrl: event.target.value })} placeholder={t('imageUrlPlaceholder')} /></label>
+      <div className="media-field image-field">
+        <label>{t('imageUrlOrDataUrl')}<input value={question.imageUrl?.startsWith('data:') ? '' : question.imageUrl ?? ''} onChange={(event) => { setImageError(''); onChange({ ...question, imageUrl: event.target.value }); }} placeholder={question.imageUrl?.startsWith('data:') ? t('imageEmbedded') : t('imageUrlPlaceholder')} /></label>
+        <div className="image-field-actions">
+          <label className="button button-quiet file-button">{t('imageFromDevice')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { const file = event.target.files?.[0]; if (file) void pickImage(file); event.target.value = ''; }} /></label>
+          {question.imageUrl && <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined }); }}>{t('imageRemove')}</button>}
+        </div>
+        {imageError && <small className="form-error" role="alert">{imageError}</small>}
+        {question.imageUrl && brokenImage === question.imageUrl && <small className="form-error">{t('imageLoadErrorEditor')}</small>}
+        {question.imageUrl && brokenImage !== question.imageUrl && /^(https?:|data:image\/)/i.test(question.imageUrl) && <img className="editor-image-preview" src={question.imageUrl} alt={t('imagePreviewAlt')} onError={() => setBrokenImage(question.imageUrl ?? '')} />}
+      </div>
       <div className="kind-picker" role="group" aria-label={t('questionKind')}>
         {([['CHOICE', 'kindChoice'], ['TRUE_FALSE', 'kindTrueFalse'], ['ORDERING', 'kindOrdering']] as const).map(([value, label]) => (
           <button key={value} type="button" aria-pressed={kind === value} onClick={() => changeKind(value)}>{t(label)}</button>
@@ -107,7 +129,7 @@ export function QuestionEditor({ question, questionIndex, canDelete, issues, onM
       {question.audioSourceType === 'base64' && <label className="media-field">{t('audioVideoDataUrl')}<textarea value={question.audioUrl ?? ''} onChange={(event) => onChange({ ...question, audioUrl: event.target.value })} placeholder="data:audio/mpeg;base64,…" rows={3} /></label>}
       {question.audioSourceType === 'upload' && (
         <div className="media-upload">
-          {pendingMedia ? <p className="inline-alert">{t('missingMediaForQuestion', { name: pendingMedia.expectedName })} {pendingMedia.questionIndex + 1}.</p> :
+          {pendingMedia ? <p className="inline-alert">{t('missingMediaForQuestion', { name: pendingMedia.expectedName })} {questionIndex + 1}.</p> :
             <p>{question.uploadedMediaName ? `${t('savedMedia')}: ${question.uploadedMediaName}` : t('noMediaAttached')}</p>}
           <label className="button button-quiet file-button">{t('uploadAudioVideo')}<input
             type="file"

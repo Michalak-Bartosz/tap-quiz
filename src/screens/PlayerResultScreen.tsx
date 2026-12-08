@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { LeaveRoomButton } from '../components/LeaveRoomButton';
+import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 
 export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const formatAnswer = (code: number | null | undefined) => {
@@ -9,10 +12,16 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
     if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
     return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');
   };
-  const { leaveRoom, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
+  const { hapticsEnabled, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
+  const lastCorrect = player?.lastCorrect === true;
+  // One short buzz for a correct answer, a longer one for a miss; skipped when haptics are off.
+  useEffect(() => {
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(lastCorrect ? [30, 40, 30] : 120);
+  }, [snapshot.questionIndex]);
   return (
     <main className="player-page result-page">
-      <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><button className="text-button danger" onClick={leaveRoom}>{t('leaveRoom')}</button></div>
+      <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><LeaveRoomButton app={app} className="text-button danger" /></div>
+      <PlayerConnectionBanner app={app} />
       <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
       <p className="eyebrow">{player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
       <h1>{player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>

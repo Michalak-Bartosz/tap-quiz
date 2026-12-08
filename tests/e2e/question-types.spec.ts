@@ -37,8 +37,16 @@ test('Players answer true/false and ordering questions', async ({ context }) => 
 
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(phone.locator('.order-answer')).toBeVisible({ timeout: 10_000 });
-  for (const name of ['One', 'Two', 'Three']) await phone.locator('.order-pool button', { hasText: name }).click();
+  await expect(phone.locator('.player-question-text')).toHaveText('Order the numbers');
+  // A wrong order is sent first, then edited: tapping a placed item removes it and the ones after it.
+  for (const name of ['Three', 'Two', 'One']) await phone.locator('.order-pool button', { hasText: name }).click();
   await phone.getByRole('button', { name: 'Send order' }).click();
+  await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
+  await phone.locator('.order-slot-item').first().click();
+  await expect(phone.locator('.order-slot-item')).toHaveCount(0);
+  for (const name of ['One', 'Two', 'Three']) await phone.locator('.order-pool button', { hasText: name }).click();
+  await phone.getByRole('button', { name: 'Update order' }).click();
+  await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
   await expect(host.locator('.host-order-list li')).toHaveText(['One', 'Two', 'Three']);

@@ -1,7 +1,6 @@
 import { type FormEvent } from 'react';
 import { type TranslationKey } from '../i18n';
-import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS, newQuestion } from '../domain';
-import { saveUploadedMedia } from '../media';
+import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS, newQuestion, resolvePendingUploads } from '../domain';
 import { QUIZ_ICON_LABELS, QUIZ_COLOR_LABELS } from '../app/constants';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { QuestionEditor } from '../components/QuestionEditor';
@@ -9,11 +8,12 @@ import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, editingQuiz, editingQuizColor, editingQuizIcon, editorError, editorIssues, editorLiveIssueCount, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorError, setEditorIssues, setNotice, setScreen, t, uploadPendingMediaFiles } = app;
+  const { confirmDiscard, discardEditor, editingQuiz, editingQuizColor, editingQuizIcon, editorError, editorIssues, editorLiveIssueCount, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorIssues, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const pendingUploads = resolvePendingUploads(editingQuiz);
   return (
     <main className="page editor-page">
       <button className="back-link" onClick={leaveEditor}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
-      {confirmDiscard && <div className="discard-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={() => { setConfirmDiscard(false); setScreen('library'); }}>{t('discardChanges')}</button></div></div>}
+      {confirmDiscard && <div className="discard-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={discardEditor}>{t('discardChanges')}</button></div></div>}
       <div className="editor-heading"><p className="eyebrow">{t('quizStudio')}</p><h1>{t('buildQuiz')}</h1><p>{t('makeQuestionsCount')}</p></div>
       <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
         <section className="panel quiz-details">
@@ -55,10 +55,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
         <div className="section-heading question-editor-title"><div><h2>{t('yourQuestions')} <span className="count-badge">{editingQuiz.questions.length}</span></h2><p>{t('questionInstructions')}</p></div>
           <button type="button" className="button button-quiet" onClick={() => setEditingQuiz({ ...editingQuiz, questions: [...editingQuiz.questions, newQuestion()] })}>{t('addQuestion')}</button>
         </div>
-        {editingQuiz.pendingMediaUploads?.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={uploadPendingMediaFiles} /></label> : null}
+        {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={uploadPendingMediaFiles} /></label> : null}
         {editingQuiz.questions.map((question, questionIndex) => (
           <QuestionEditor
-            key={`${editingQuiz.id}-${questionIndex}`}
+            key={question.id}
             question={question}
             questionIndex={questionIndex}
             locale={locale}
@@ -79,30 +79,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
               questions: editingQuiz.questions.map((item, index) => index === questionIndex ? next : item),
             })}
             onDelete={() => setEditingQuiz({ ...editingQuiz, questions: editingQuiz.questions.filter((_, index) => index !== questionIndex) })}
-            pendingMedia={editingQuiz.pendingMediaUploads?.find((item) => item.questionId === question.id)}
-            onFileUpload={(file) => {
-              void (async () => {
-                try {
-                  const stored = await saveUploadedMedia(file);
-                  setEditingQuiz((current) => ({
-                    ...current,
-                    questions: current.questions.map((item, index) => index === questionIndex ? {
-                      ...item,
-                      audioSourceType: 'upload',
-                      audioUrl: undefined,
-                      youtubeVideoId: undefined,
-                      uploadedMediaId: stored.id,
-                      uploadedMediaName: stored.fileName,
-                      uploadedMediaMimeType: stored.mimeType,
-                    } : item),
-                    pendingMediaUploads: current.pendingMediaUploads?.filter((item) => item.questionId !== question.id),
-                  }));
-                  setNotice(`${stored.fileName} ${t('savedMedia')} ${locale === 'pl' ? 'w tej przeglądarce.' : 'to this browser.'}`);
-                } catch (error) {
-                  setEditorError(error instanceof Error ? error.message : t('cannotSaveMedia'));
-                }
-              })();
-            }}
+            pendingMedia={pendingUploads.find((item) => item.questionId === question.id)}
+            onFileUpload={(file) => void uploadQuestionMedia(question.id, file)}
           />
         ))}
         {editorError && <p className="form-error" role="alert">{editorError}</p>}

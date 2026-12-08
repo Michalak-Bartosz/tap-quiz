@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { formatQuestionCount } from '../i18n';
-import { demoQuiz, demoQuizTwo, newQuestion } from '../domain';
+import { demoQuiz, demoQuizTwo, newQuestion, type Quiz } from '../domain';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomBanner } from '../components/SavedRoomBanner';
@@ -7,10 +8,21 @@ import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 
 export function LibraryScreen({ app }: { app: AppModel }) {
-  const { allQuizzes, customQuizzes, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setScreen, setSelectedQuizId, t } = app;
+  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setScreen, setSelectedQuizId, t } = app;
+  const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
+  const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
   return (
     <main className="page library-page">
       <SavedRoomBanner app={app} />
+      {pendingRemoval && (
+        <div className="discard-banner library-banner" role="alertdialog" aria-label={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}>
+          <div className="library-banner-text"><strong>{t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}</strong><span>{t(restoring ? 'confirmRestoreBody' : 'confirmDeleteBody')}</span></div>
+          <div>
+            <button type="button" className="button button-quiet" autoFocus onClick={() => setPendingRemoval(null)}>{t('keepQuiz')}</button>
+            <button type="button" className="button button-primary" onClick={() => { removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}>{t(restoring ? 'confirmRestoreAction' : 'confirmDeleteAction')}</button>
+          </div>
+        </div>
+      )}
       <div className="welcome-row">
         <div>
           <p className="eyebrow">{t('heroEyebrow')}</p>
@@ -44,13 +56,14 @@ export function LibraryScreen({ app }: { app: AppModel }) {
                 {quiz.pendingMediaUploads?.length ? <span className="quiz-badge-warning">{t('missingFilesBadge', { count: quiz.pendingMediaUploads.length })}</span> : null}
               </button>
               <div className="quiz-card-footer">
-                <button className="text-button" onClick={() => editQuiz(quiz)}>{t('editQuiz')}</button>
+                <button className="text-button" onClick={() => editQuiz(quiz)} aria-label={t('editQuizLabel', { name: quiz.title })}>{t('editQuiz')}</button>
+                <button className="text-button" onClick={() => duplicateQuiz(quiz)} aria-label={t('duplicateQuizLabel', { name: quiz.title })}>{t('duplicateQuiz')}</button>
                 <button className="icon-button" onClick={() => exportQuiz(quiz)} aria-label={t('exportQuiz', { name: quiz.title })}><Icon name="arrowDown" /></button>
-                <button className="text-button" onClick={() => void exportQuizWithMedia(quiz)}>{t('exportZip')}</button>
+                <button className="text-button" onClick={() => void exportQuizWithMedia(quiz)} aria-label={t('exportZipLabel', { name: quiz.title })}>{t('exportZip')}</button>
                 {quiz.id.startsWith('demo-') ? (
-                  overridden && <button className="text-button muted" onClick={() => removeQuizEntry(quiz)}>{t('restoreFactory')}</button>
+                  overridden && <button className="text-button muted" onClick={() => setPendingRemoval(quiz)} aria-label={t('restoreFactoryLabel', { name: quiz.title })}>{t('restoreFactory')}</button>
                 ) : (
-                  <button className="text-button danger" onClick={() => removeQuizEntry(quiz)}>{t('deleteQuiz')}</button>
+                  <button className="text-button danger" onClick={() => setPendingRemoval(quiz)} aria-label={t('deleteQuizLabel', { name: quiz.title })}>{t('deleteQuiz')}</button>
                 )}
               </div>
             </article>

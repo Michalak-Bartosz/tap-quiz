@@ -15,7 +15,7 @@ import type { HostRoomApi } from './useHostRoom';
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
 export function usePlayerRoom(state: AppState, host: HostRoomApi) {
-  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession } = state;
+  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -719,6 +719,11 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' ||
       (snapshot.audioClipActive !== true &&
         (snapshot.endsAt === undefined || Date.now() + clockOffsetRef.current >= snapshot.endsAt))) return;
+    if (!runtime.connection.open) {
+      // Do not show an answer as sent when there is no live connection to send it over.
+      setNotice(t('answerNotSent'));
+      return;
+    }
     setSelectedOption(option);
     const message = { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, clientTimestamp: Date.now() };
     void sendSecure(runtime.connection, message, runtime.key, runtime.peer.id);

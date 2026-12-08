@@ -70,3 +70,32 @@ test('keeps a saved Player session and reports a clear error when no Host answer
   // A timeout is not proof the Room is gone, so the saved session must survive for a retry.
   expect(await page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).not.toBeNull();
 });
+
+test('leaving a Room needs a second tap so a stray touch cannot drop the Player', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'leave-quiz',
+      quiz: { title: 'Leave quiz', description: '', questions: [{ id: 'q', text: '2 + 2?', options: ['3', '4'], correctOptionIndex: 1, timeLimit: 5 }] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Leave quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+
+  await phone.getByRole('button', { name: 'Leave Room' }).click();
+  await expect(phone.getByRole('button', { name: 'Tap again to leave' })).toBeVisible();
+  await expect(phone.locator('.player-waiting')).toBeVisible();
+  await phone.getByRole('button', { name: 'Tap again to leave' }).click();
+  await expect(phone.locator('.join-page')).toBeVisible();
+});
