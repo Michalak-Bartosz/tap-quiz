@@ -1,0 +1,6 @@
+/* PWA: update prompt and install button. */
+.update-banner { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 8px 28px rgba(20,35,29,.22); }
+.update-banner > span { font-weight: 600; }
+.install-button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 11px; padding: 7px 11px; color: var(--primary); background: var(--low); font: 700 10px 'Space Mono', monospace; cursor: pointer; }
+.install-button:hover { background: var(--card); }
+@media (max-width: 560px) { .install-button span { display: none; } }
