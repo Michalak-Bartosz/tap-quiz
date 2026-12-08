@@ -56,7 +56,16 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
           {isOrdering
             ? <p className="order-hint">{t('tapInOrder')}</p>
             : <div className="host-answer-grid">{question.options.map((option, index) => <div key={index} className={`host-answer ${OPTION_CLASSES[index]}`}><span>{String.fromCharCode(65 + index)}</span><strong>{option}</strong></div>)}</div>}
-          <div className="active-player-list">{snapshot.players.map((person) => <div key={person.id}><span className={`player-dot ${person.connected ? '' : 'waiting'}`} />{person.nickname}<span>{person.connected ? t('here') : t('away')}</span><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></div>)}</div>
+          <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
+            {snapshot.players.map((person) => (
+              <li key={person.id} className={`${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''}`}>
+                <span className={`player-dot ${person.connected ? '' : 'waiting'}`} title={person.connected ? t('here') : t('away')} />
+                <span className="active-player-name">{person.nickname}</span>
+                {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
+                <button className="text-button danger" onClick={() => onKick(person.id)} aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')}><Icon name="personRemove" /></button>
+              </li>
+            ))}
+          </ul>
           <div className="stage-footer"><span className="stage-progress" role="status">{t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),

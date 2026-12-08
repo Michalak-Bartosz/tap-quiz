@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow)\.spec\.ts/;
+const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow|many-players)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',

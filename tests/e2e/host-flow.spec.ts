@@ -50,11 +50,11 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 2 / 2');
 
   // Removing a Player mid-game asks first; cancelling keeps them.
-  await host.locator('.active-player-list > div').filter({ hasText: 'Bob' }).getByRole('button', { name: 'Remove player' }).click();
+  await host.locator('.active-player-list > li').filter({ hasText: 'Bob' }).getByRole('button', { name: 'Remove player' }).click();
   await expect(host.getByRole('alertdialog')).toContainText('Remove Bob?');
   await host.getByRole('button', { name: 'Cancel' }).click();
   await expect(host.getByRole('alertdialog')).toHaveCount(0);
-  await expect(host.locator('.active-player-list > div')).toHaveCount(2);
+  await expect(host.locator('.active-player-list > li')).toHaveCount(2);
 
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(host.locator('.answer-distribution')).toBeVisible();
