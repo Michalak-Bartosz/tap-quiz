@@ -2768,6 +2768,7 @@ function App() {
                     <span className="quiz-meta">{overridden ? t('editedDemo') : quiz.id.startsWith('demo-') ? t('tapquizOriginal') : t('yourQuiz')}<span>{formatQuestionCount(quiz.questions.length, locale)}</span></span>
                     <strong>{quiz.title || t('untitledQuiz')}</strong>
                     <span className="quiz-description">{quiz.description || t('customQuizReady')}</span>
+                    {quiz.pendingMediaUploads?.length ? <span className="quiz-badge-warning">{t('missingFilesBadge', { count: quiz.pendingMediaUploads.length })}</span> : null}
                   </button>
                   <div className="quiz-card-footer">
                     <button className="text-button" onClick={() => editQuiz(quiz)}>{t('editQuiz')}</button>

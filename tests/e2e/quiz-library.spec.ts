@@ -394,6 +394,7 @@ test('missing uploaded media stays targeted and can be restored by question file
   });
   const card = page.locator('.quiz-card').filter({ hasText: title });
   await expect(card).toBeVisible();
+  await expect(card.locator('.quiz-badge-warning')).toContainText('Missing files: 1');
   await card.getByRole('button', { name: 'Edit quiz' }).click();
   await expect(page.locator('.inline-alert')).toContainText('q1-missing.mp3');
   await page.locator('input[type="file"][multiple]').setInputFiles({

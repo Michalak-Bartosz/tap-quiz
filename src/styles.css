@@ -545,3 +545,5 @@ h1, h2, h3, p { margin-top: 0; }
 .question-issues { margin: 0 0 14px; padding-left: 18px; }
 .question-editor label.media-field, .question-editor label.prompt-label { display: block; margin-top: 16px; }
 .question-editor .media-field input, .question-editor .media-field select, .question-editor .media-field textarea, .question-editor .prompt-label textarea { margin-top: 7px; }
+
+.quiz-badge-warning { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #fdecc8; color: #7a4b00; font: 700 11px 'Space Mono', monospace; }
