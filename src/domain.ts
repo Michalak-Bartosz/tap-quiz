@@ -15,12 +15,13 @@ import {
   sliderTrackIsValid,
 } from './questionTypes';
 
-import { DEMO_BEAVER_MP3, DEMO_BEAVER_PNG, DEMO_BEAVER_WEBM, DEMO_KOALA_MP3, DEMO_KOALA_PNG, DEMO_KOALA_WEBM } from './demoMedia';
 
 export * from './questionTypes';
+import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
+export * from './scoring';
+export { demoQuiz, demoQuizTwo } from './demoQuizDefinitions';
 
 const DEFAULT_TIME_LIMIT_SEC = 20;
-const DEFAULT_BASE_POINTS = 1000;
 export const CUSTOM_QUIZZES_KEY = 'tapquiz_custom_quizzes_v1';
 export const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOADED_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -673,44 +674,6 @@ export const playerRoomSnapshotSchema = z.object({
   }
 });
 
-const demoQuestion = (id: string, text: string, options: string[], extra: Partial<Question> = {}): Question =>
-  ({ id, text, options, correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0, ...extra });
-
-/** Demo quizzes hold exactly one question of every kind: choice, true/false, ordering, image, audio and video. */
-export const demoQuiz: Quiz = {
-  id: 'demo-koala',
-  demoKey: 'koala',
-  title: 'Koala quiz',
-  description: 'A little quiz about Australia’s most famous marsupial.',
-  questions: [
-    demoQuestion('koala-q1', 'What do koalas mainly eat?', ['Eucalyptus leaves', 'Bamboo shoots', 'Tree bark', 'Acacia flowers']),
-    demoQuestion('koala-q2', 'A koala is a marsupial.', ['True', 'False'], { kind: 'TRUE_FALSE' }),
-    demoQuestion('koala-q3', 'Put a koala’s early life in order.', ['A tiny joey crawls into the pouch', 'The joey grows in the pouch for about six months', 'The joey rides on its mother’s back', 'The young koala lives on its own'], { kind: 'ORDERING' }),
-    demoQuestion('koala-q4', 'Which animal is in the picture?', ['Koala', 'Panda', 'Sloth', 'Wombat'], { imageUrl: DEMO_KOALA_PNG }),
-    demoQuestion('koala-q5', 'How many beeps do you hear?', ['3', '2', '4', '5'], { audioSourceType: 'base64', audioUrl: DEMO_KOALA_MP3, timeLimit: 15 }),
-    demoQuestion('koala-q6', 'What colour is the screen at the end of the clip?', ['Red', 'Blue', 'Yellow', 'Green'], { audioSourceType: 'base64', audioUrl: DEMO_KOALA_WEBM, timeLimit: 15 }),
-    demoQuestion('koala-q7', 'How many hours a day does a koala sleep?', [], { kind: 'SLIDER', slider: { min: 0, max: 24, step: 1, correct: 20, tolerance: 2 } }),
-    demoQuestion('koala-q8', 'Which tree’s leaves do koalas eat?', [], { kind: 'TEXT', acceptedAnswers: ['Eucalyptus', 'Gum tree'] }),
-  ],
-};
-
-export const demoQuizTwo: Quiz = {
-  id: 'demo-beaver',
-  demoKey: 'beaver',
-  title: 'Beaver quiz',
-  description: 'Discover the remarkable engineers of the animal kingdom.',
-  questions: [
-    demoQuestion('beaver-q1', 'What do beavers use to build dams?', ['Branches and mud', 'Sand and shells', 'Grass and feathers', 'Leaves and stones only']),
-    demoQuestion('beaver-q2', 'A beaver’s front teeth never stop growing.', ['True', 'False'], { kind: 'TRUE_FALSE' }),
-    demoQuestion('beaver-q3', 'Put the steps of building a dam in order.', ['Gnaw down trees', 'Drag branches to the stream', 'Pack the branches with mud', 'A pond forms behind the dam'], { kind: 'ORDERING' }),
-    demoQuestion('beaver-q4', 'Which animal is in the picture?', ['Beaver', 'Otter', 'Hamster', 'Squirrel'], { imageUrl: DEMO_BEAVER_PNG }),
-    demoQuestion('beaver-q5', 'How many beeps do you hear?', ['4', '3', '2', '5'], { audioSourceType: 'base64', audioUrl: DEMO_BEAVER_MP3, timeLimit: 15 }),
-    demoQuestion('beaver-q6', 'What colour is the screen at the end of the clip?', ['Green', 'Red', 'Blue', 'Yellow'], { audioSourceType: 'base64', audioUrl: DEMO_BEAVER_WEBM, timeLimit: 15 }),
-    demoQuestion('beaver-q7', 'For how many minutes can a beaver stay underwater?', [], { kind: 'SLIDER', slider: { min: 0, max: 30, step: 1, correct: 15, tolerance: 3 } }),
-    demoQuestion('beaver-q8', 'What is a beaver’s home called?', [], { kind: 'TEXT', acceptedAnswers: ['Lodge'] }),
-  ],
-};
-
 export function sanitizeNickname(value: string): string {
   return value
     .replace(/<[^>]*>/g, '')
@@ -1100,105 +1063,6 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     answers: state.roundAnswers,
     ...(parsed.data.history ? { history: parsed.data.history } : {}),
   };
-}
-
-export function scoreAnswer(
-  isCorrect: boolean,
-  elapsedMs: number,
-  timeLimitSeconds: number,
-  mode: ScoringMode = 'DYNAMIC',
-  pointsWeight = 1,
-  answeredDuringAudioClip = false,
-): number {
-  if (!isCorrect) return 0;
-  if (mode === 'FIXED') return Math.round(DEFAULT_BASE_POINTS * pointsWeight);
-  const timeRemaining = answeredDuringAudioClip
-    ? timeLimitSeconds
-    : Math.max(0, Math.min(timeLimitSeconds, timeLimitSeconds - elapsedMs / 1000));
-  const score = Math.round(DEFAULT_BASE_POINTS * (0.5 + 0.5 * (timeRemaining / timeLimitSeconds)));
-  return Math.round(score * pointsWeight);
-}
-
-/** Points above the guaranteed base that were earned purely for answering fast. */
-export function speedBonusFor(pointsGained: number, mode: ScoringMode = 'DYNAMIC', pointsWeight = 1): number {
-  if (mode === 'FIXED' || pointsGained <= 0) return 0;
-  return Math.max(0, pointsGained - Math.round(Math.round(DEFAULT_BASE_POINTS * 0.5) * pointsWeight));
-}
-
-export type AnswerSubmissionRejection =
-  | 'inactive-round'
-  | 'stale-question'
-  | 'answer-window-closed'
-  | 'invalid-option';
-
-export function getAnswerSubmissionRejection(input: {
-  phase: Phase;
-  questionIndex: number;
-  submittedQuestionIndex: unknown;
-  selectedOption: unknown;
-  optionCount: number;
-  now: number;
-  endsAt?: number;
-  audioClipActive?: boolean;
-}): AnswerSubmissionRejection | null {
-  if (input.phase !== 'QUESTION_ACTIVE') return 'inactive-round';
-  if (input.submittedQuestionIndex !== input.questionIndex) return 'stale-question';
-  const answerWindowOpen = input.endsAt === undefined
-    ? input.audioClipActive === true
-    : input.now <= input.endsAt;
-  if (!answerWindowOpen) return 'answer-window-closed';
-  if (typeof input.selectedOption !== 'number' ||
-    !Number.isInteger(input.selectedOption) ||
-    input.selectedOption < 0 ||
-    input.selectedOption >= input.optionCount) return 'invalid-option';
-  return null;
-}
-
-function normalizedName(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-function compareNames(left: string, right: string): number {
-  const a = normalizedName(left);
-  const b = normalizedName(right);
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }>(players: T[]): Array<T & { rank: number }> {
-  const sorted = [...players].sort((a, b) =>
-    b.score - a.score || compareNames(a.nickname, b.nickname));
-  let rank = 0;
-  let previousScore: number | undefined;
-  return sorted.map((player, index) => {
-    if (player.score !== previousScore) rank = index + 1;
-    previousScore = player.score;
-    return { ...player, rank };
-  });
-}
-
-export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score'>>): TeamStanding[] {
-  const standings = teams.map((team) => {
-    const members = players.filter((player) => player.teamId === team.id);
-    return {
-      team,
-      totalScore: members.reduce((total, player) => total + player.score, 0),
-      membersCount: members.length,
-      rank: 0,
-    };
-  }).sort((a, b) => b.totalScore - a.totalScore || compareNames(a.team.name, b.team.name));
-  let rank = 0;
-  let previousScore: number | undefined;
-  return standings.map((standing, index) => {
-    if (standing.totalScore !== previousScore) rank = index + 1;
-    previousScore = standing.totalScore;
-    return { ...standing, rank };
-  });
-}
-
-export function selectMvp(players: Player[]): Player | null {
-  if (!players.length || players.every((player) => player.score === 0)) return null;
-  return [...players].sort((a, b) =>
-    b.score - a.score || a.reactionMs - b.reactionMs || compareNames(a.nickname, b.nickname))[0] ?? null;
 }
 
 export function newQuestion(): Question {

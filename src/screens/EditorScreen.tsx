@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { collectQuizIssues, questionKindOf, resolvePendingUploads, type QuestionKind } from '../domain';
+import { collectQuizIssues, resolvePendingUploads, type QuestionKind } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
