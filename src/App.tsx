@@ -26,6 +26,8 @@ function App() {
     locale,
     screen,
     setHapticsEnabled,
+    setSoundEnabled,
+    soundEnabled,
     setLocale,
     setScreen,
     setTheme,
@@ -56,6 +58,8 @@ function App() {
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
           <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
             onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="vibration" /></button>
+          <button type="button" className="topbar-icon-button sound-toggle" aria-pressed={soundEnabled} aria-label={t('sound')} title={t('sound')}
+            onClick={() => setSoundEnabled((enabled) => !enabled)}><Icon name={soundEnabled ? 'volumeUp' : 'volumeOff'} /></button>
           <button type="button" className="topbar-icon-button theme-toggle" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')} title={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
             <Icon name={theme === 'light' ? 'moon' : 'sun'} />

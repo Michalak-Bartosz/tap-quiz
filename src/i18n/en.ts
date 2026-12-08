@@ -2,6 +2,7 @@
 export const en = {
   language: 'Language',
   haptics: 'Haptics',
+  sound: 'Sound',
   dark: 'Dark',
   light: 'Light',
   quizLibrary: 'Your quiz library',
