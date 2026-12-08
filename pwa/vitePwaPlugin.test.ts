@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { renderServiceWorker } from './vitePwaPlugin';
+
+const template = readFileSync(new URL('./sw.template.js', import.meta.url), 'utf8');
+const files = [
+  { path: 'index.html', content: '<html>' },
+  { path: 'assets/index-abc.js', content: 'a' },
+  { path: 'assets/index-abc.js.map', content: 'm' },
+  { path: 'manifest.webmanifest', content: '{}' },
+  { path: 'sw.js', content: 'old' },
+];
+
+describe('renderServiceWorker', () => {
+  const sw = renderServiceWorker(template, '/tap-quiz/', files);
+  const urls = JSON.parse(/const PRECACHE_URLS = (\[.*?\]);/s.exec(sw)![1]);
+
+  it('precaches the shell and bundled assets under the base path, without maps or itself', () => {
+    expect(urls).toEqual(['/tap-quiz/', '/tap-quiz/assets/index-abc.js', '/tap-quiz/manifest.webmanifest']);
+    expect(sw).toContain("const SHELL_URL = '/tap-quiz/';");
+    expect(sw).not.toMatch(/__[A-Z_]+__/);
+  });
+
+  it('derives the version from content so a changed bundle yields a new cache', () => {
+    const changed = renderServiceWorker(template, '/tap-quiz/', files.map((f) => (f.path === 'assets/index-abc.js' ? { ...f, content: 'b' } : f)));
+    expect(changed).not.toBe(sw);
+    expect(renderServiceWorker(template, '/tap-quiz/', files)).toBe(sw);
+  });
+});
+
+describe('manifest', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+  it('is installable and relative to the deployment base', () => {
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.start_url).toBe('./');
+    expect(manifest.scope).toBe('./');
+    const purposes = manifest.icons.map((i: { sizes: string; purpose: string }) => `${i.sizes}:${i.purpose}`);
+    expect(purposes).toEqual(expect.arrayContaining(['192x192:any', '512x512:any', '512x512:maskable']));
+    for (const icon of manifest.icons) expect(icon.src.startsWith('/')).toBe(false);
+  });
+});
