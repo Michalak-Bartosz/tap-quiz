@@ -1,0 +1,10 @@
+/* Logo mark: the same green tile and white "T" as the app icon (public/icon.svg). */
+.brand-mark {
+  flex: none;
+  background: linear-gradient(135deg, #0b6e5c, #005445);
+  color: #fff;
+  line-height: 1;
+}
+:root[data-theme='dark'] .brand-mark {
+  background: linear-gradient(135deg, #2f9c86, #0b6e5c);
+}

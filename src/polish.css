@@ -1,0 +1,11 @@
+/* Visual polish found in the screen-by-screen sweep. */
+.invite-link-note { gap: 2px; }
+.invite-link-note .text-button { min-height: 0; padding: 6px 0; }
+.room-heading .button { white-space: nowrap; flex: none; }
+.media-card .segmented { flex-wrap: nowrap; }
+.media-card .segmented button { min-width: 0; padding: 6px 4px; font-size: 11px; }
+/* The decorative sticker is clipped by the hero on narrow phones; the headline gets the full width instead. */
+@media (max-width: 560px) {
+  .welcome-sticker { display: none; }
+  .welcome-row .lede { max-width: none; }
+}

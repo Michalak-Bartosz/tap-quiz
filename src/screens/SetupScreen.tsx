@@ -4,6 +4,7 @@ import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomInfo } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { Select } from '../ui/Select';
 
 export function SetupScreen({ app }: { app: AppModel }) {
   const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, savedHostSession, scoringMode, selectedQuiz, setScoringMode, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
@@ -22,9 +23,9 @@ export function SetupScreen({ app }: { app: AppModel }) {
           <div><p className="eyebrow">{t('playMode')}</p><h2>{t('chooseGameMode')}</h2></div>
           <button className={`mode-option ${!teamMode ? 'active' : ''}`} onClick={() => setTeamMode(false)}><span className="mode-icon" aria-hidden="true"><Icon name="person" size="1.4em" /></span><span><strong>{t('soloMode')}</strong><small>{t('soloSubtitle')}</small></span><i>{!teamMode ? '●' : '○'}</i></button>
           <button className={`mode-option ${teamMode ? 'active' : ''}`} onClick={() => setTeamMode(true)}><span className="mode-icon teams" aria-hidden="true"><Icon name="group" size="1.4em" /></span><span><strong>{t('teamMode')}</strong><small>{t('teamSubtitle')}</small></span><i>{teamMode ? '●' : '○'}</i></button>
-          {teamMode && <label className="field-label">{t('numberOfTeams')}<select value={teamCount} onChange={(event) => setTeamCount(Number(event.target.value))}>{[2, 3, 4, 5, 6].map((number) => <option key={number} value={number}>{formatTeamCount(number, locale)}</option>)}</select></label>}
-          {teamMode && <label className="field-label">{t('teamAssignment')}<select value={teamAssignment} onChange={(event) => setTeamAssignment(event.target.value === 'MANUAL' ? 'MANUAL' : 'AUTO')}><option value="AUTO">{t('autoBalance')}</option><option value="MANUAL">{t('manualTeams')}</option></select></label>}
-          <label className="field-label">{t('scoringMode')}<select value={scoringMode} onChange={(event) => setScoringMode(event.target.value === 'FIXED' ? 'FIXED' : 'DYNAMIC')}><option value="DYNAMIC">{t('dynamicMode')}</option><option value="FIXED">{t('fixedMode')}</option></select></label>
+          {teamMode && <div className="field-label"><span id="setup-teams-label">{t('numberOfTeams')}</span><Select labelledBy="setup-teams-label" value={teamCount} onChange={setTeamCount} options={[2, 3, 4, 5, 6].map((number) => ({ value: number, label: formatTeamCount(number, locale) }))} /></div>}
+          {teamMode && <div className="field-label"><span id="setup-assignment-label">{t('teamAssignment')}</span><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
+          <div className="field-label"><span id="setup-scoring-label">{t('scoringMode')}</span><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
           <div className="privacy-note"><span><Icon name="lock" size="1.4em" /></span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>
           {peerError && !savedHostSession && <p className="form-error" role="alert">{peerErrorMessage}</p>}
           {savedHostSession ? (

@@ -274,8 +274,26 @@ test('defaults team rooms to player-selected teams', async ({ page }) => {
   await page.getByRole('button', { name: /Set up a Room/ }).click();
   await page.locator('.mode-option').nth(1).click();
 
-  await expect(page.getByLabel('Team assignment')).toHaveValue('MANUAL');
-  await expect(page.getByLabel('Team assignment')).toContainText('Players choose when joining');
+  await expect(page.getByRole('button', { name: /Team assignment/ })).toContainText('Players choose when joining');
+});
+
+test('the custom select is keyboard accessible and styled', async ({ page }) => {
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  const scoring = page.getByRole('button', { name: /Scoring mode/ });
+  await expect(scoring).toContainText('Dynamic');
+  await scoring.focus();
+  await page.keyboard.press('ArrowDown');
+  const list = page.getByRole('listbox', { name: 'Scoring mode' });
+  await expect(list).toBeVisible();
+  await expect(list.getByRole('option')).toHaveCount(2);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(list).toHaveCount(0);
+  await expect(scoring).toContainText('Fixed');
+  await expect(scoring).toBeFocused();
+  await scoring.click();
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
 });
 
 test('rejects uploaded media larger than 10 MiB with a visible validation error', async ({ page }) => {
