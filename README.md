@@ -82,6 +82,7 @@ AI assistants can read `docs/en/ai/quiz-format.txt`, `quiz-schema.json`, `exampl
 ## Checks
 
 ```sh
+npm run typecheck
 npm test
 npx playwright install chromium
 npm run test:e2e   # runs against an in-browser Trystero stub (tests/e2e/mocks/trystero.ts) for Room specs
