@@ -13,3 +13,5 @@ test-results/
 dist-loadtest/
 loadtest-results/
 site/
+__pycache__/
+*.pyc
