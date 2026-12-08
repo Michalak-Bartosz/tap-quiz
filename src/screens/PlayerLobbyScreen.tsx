@@ -2,10 +2,11 @@ import { formatPlayerCount } from '../i18n';
 import { TeamSelector } from '../components/TeamSelector';
 import { type PlayerRoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
+import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { Icon } from '../ui/Icon';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
-  const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, leaveRoom, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
+  const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
   return (
     <main className="player-page player-waiting">
       <div className="player-topline">
@@ -37,7 +38,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
           </div>
         )}
         <div className="waiting-actions">
-          <button className="button button-quiet" onClick={leaveRoom}><Icon name="logout" /> {t('leaveRoom')}</button>
+          <LeaveRoomButton app={app} className="button button-quiet" icon />
         </div>
       </div>
     </main>

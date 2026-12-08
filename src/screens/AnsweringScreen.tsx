@@ -1,6 +1,7 @@
 import { Icon } from '../ui/Icon';
+import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { OPTION_SYMBOLS, OPTION_CLASSES } from '../app/constants';
-import { encodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
+import { decodeSequence, encodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { useState } from 'react';
 import type { AppModel } from '../app/useAppModel';
 
@@ -8,33 +9,45 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
   const { countdown, locale, player, selectedOption, submitAnswer, t } = app;
   const isOrdering = currentQuestion.kind === 'ORDERING';
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';
-  const [picked, setPicked] = useState<number[]>([]);
+  // A sent order stays editable until time runs out, and survives a remount after reconnecting.
+  const [picked, setPicked] = useState<number[]>(() =>
+    isOrdering && selectedOption !== null ? decodeSequence(selectedOption, currentQuestion.options.length) : []);
+  const orderSent = isOrdering && selectedOption !== null && picked.length === currentQuestion.options.length &&
+    encodeSequence(picked) === selectedOption;
   const locked = snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
   return (
     <main className="player-page answering-page">
-      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.audioClipActive ? '♪' : snapshot.endsAt === undefined ? '…' : `${countdown}s`}</span></div>
+      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.audioClipActive ? '♪' : snapshot.endsAt === undefined ? '…' : `${countdown}s`}</span></div>
+      <PlayerConnectionBanner app={app} />
       <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
-      <div className="answer-status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : t('tapAnswer')) : `${isOrdering ? '' : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}</div>
+      <h1 className="player-question-text">{currentQuestion.text}</h1>
+      <div className="answer-status" role="status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : t('tapAnswer')) : `${isOrdering ? '' : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}</div>
       {isOrdering ? (
         <div className="order-answer">
           <ol className="order-slots">{currentQuestion.options.map((_, position) => (
-            <li key={position} className={`order-slot ${picked[position] !== undefined ? 'filled' : ''}`}><b>{position + 1}</b>{picked[position] !== undefined ? currentQuestion.options[picked[position]] : ''}</li>
+            <li key={position} className={`order-slot ${picked[position] !== undefined ? 'filled' : ''}`}>
+              <b>{position + 1}</b>
+              {picked[position] !== undefined
+                ? <button type="button" className="order-slot-item" disabled={locked} aria-label={`${t('orderRemoveItem')}: ${currentQuestion.options[picked[position]]}`}
+                  onClick={() => setPicked(picked.slice(0, position))}>{currentQuestion.options[picked[position]]}<Icon name="close" size="1em" /></button>
+                : null}
+            </li>
           ))}</ol>
-          {selectedOption === null && <>
+          <>
             <ul className="order-pool">{currentQuestion.options.map((option, index) => (
               <li key={index}><button type="button" disabled={locked || picked.includes(index)} onClick={() => setPicked([...picked, index])}>{option}</button></li>
             ))}</ul>
             <div className="order-actions">
-              <button type="button" className="button button-quiet" disabled={picked.length === 0} onClick={() => setPicked([])}>{t('orderResetAnswer')}</button>
-              <button type="button" className="button button-primary" disabled={locked || picked.length !== currentQuestion.options.length} onClick={() => submitAnswer(encodeSequence(picked))}>{t('orderSendAnswer')}</button>
+              <button type="button" className="button button-quiet" disabled={locked || picked.length === 0} onClick={() => setPicked([])}>{t('orderResetAnswer')}</button>
+              <button type="button" className="button button-primary" disabled={locked || orderSent || picked.length !== currentQuestion.options.length} onClick={() => submitAnswer(encodeSequence(picked))}>{orderSent ? t('orderAnswerSent') : selectedOption !== null ? t('orderUpdateAnswer') : t('orderSendAnswer')}</button>
             </div>
-          </>}
+          </>
         </div>
       ) : (
       <div className={`answer-grid ${isTrueFalse ? 'tf-grid ' : ''} ${selectedOption !== null ? 'has-selection' : ''}`}>
         {currentQuestion.options.map((option, index) => (
-          <button key={index} disabled={locked} className={`answer-tile ${OPTION_CLASSES[index]} ${selectedOption === index ? 'answer-selected' : ''}`} onClick={() => submitAnswer(index)}>
+          <button key={index} disabled={locked} aria-pressed={selectedOption === index} className={`answer-tile ${OPTION_CLASSES[index]} ${selectedOption === index ? 'answer-selected' : ''}`} onClick={() => submitAnswer(index)}>
             <span>{OPTION_SYMBOLS[index]} <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check"><Icon name="check" size="1.2em" /></i>}
           </button>
         ))}

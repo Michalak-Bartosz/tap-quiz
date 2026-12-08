@@ -35,3 +35,30 @@
 
 /* The brand mark used alone as the first item of the top line stays a centred tile. */
 .player-topline > .brand-mark.small { display: grid; place-items: center; flex: 0 0 auto; }
+
+/* Phone audit: readable type, ordering tap-to-remove, dark-mode contrast, calmer invite note. */
+.player-page .eyebrow, .player-topline, .answer-status, .correct-label, .result-stats span, .player-self-score span, .waiting-score span { font-size: 11px; }
+.player-page .small-note, .result-stats > div small { font-size: 12px; }
+.player-score-line { font-size: 12px; }
+.player-score-line strong { font-size: 13px; }
+.waiting-content > p:not(.eyebrow) { font-size: 14px; }
+.answer-tile > strong { font-size: 16px; }
+.player-question-text { margin: 0 0 10px; font: 700 18px/1.25 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.answer-tile .answer-check { color: #1a1c1b; }
+.invite-link-note { flex-direction: column; align-items: flex-start; }
+.order-slot-item { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.order-slot-item:disabled { cursor: default; }
+.order-slot-item svg { flex: none; opacity: .6; }
+@media (max-width: 360px) { .answer-tile > strong { font-size: 14px; } .player-question-text { font-size: 16px; } }
+@media (max-height: 640px) { .player-question-text { -webkit-line-clamp: 2; line-clamp: 2; margin-bottom: 6px; } }
+@media (max-height: 640px) {
+  .order-slot { min-height: 40px; padding: 4px 10px; }
+  .order-slot-item { min-height: 32px; }
+  .order-pool button { min-height: 44px; padding: 8px 12px; }
+  .order-answer, .order-slots, .order-pool { gap: 6px; }
+}
+
+.player-offline-banner { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; border-radius: 10px; padding: 8px 12px; color: var(--secondary); background: var(--secondary-soft); font: 700 12px 'Work Sans', sans-serif; }
+.player-offline-banner[data-status='disconnected'] { color: var(--danger); }
+.player-offline-banner .text-button { margin-left: auto; min-height: 36px; }
+.leave-armed { color: var(--danger) !important; border-color: var(--danger) !important; }
