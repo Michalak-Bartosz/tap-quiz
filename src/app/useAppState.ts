@@ -34,6 +34,7 @@ export function useAppState() {
   const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(readCustomQuizzes);
   const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
+  const [practiceQuiz, setPracticeQuiz] = useState<Quiz | null>(null);
   const [editorError, setEditorError] = useState('');
   const [editorIssues, setEditorIssues] = useState<QuizIssue[]>([]);
   const [editorBaseline, setEditorBaseline] = useState('');
@@ -366,6 +367,8 @@ export function useAppState() {
     playerConnectionStatusKey,
     peerStatus,
     peerStatusKey,
+    practiceQuiz,
+    setPracticeQuiz,
     allQuizzes,
     selectedQuiz,
     hostQuiz,

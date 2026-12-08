@@ -10,6 +10,7 @@ import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
 import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { PracticeScreen } from './practice/PracticeScreen';
 import { Icon } from './ui/Icon';
 import { ToastViewport, useStickyToast } from './ui/notify';
 import { usePwa } from './pwa/usePwa';
@@ -78,6 +79,8 @@ function App() {
       {(screen === 'lobby' || screen === 'question' || screen === 'summary') && snapshot && !('self' in snapshot) && <HostRoomScreen app={app} snapshot={snapshot}/>}
 
       {screen === 'podium' && snapshot && !('self' in snapshot) && <HostPodiumScreen app={app} snapshot={snapshot}/>}
+
+      {screen === 'practice' && app.practiceQuiz && <PracticeScreen app={app} quiz={app.practiceQuiz} />}
 
       {screen === 'join' && <JoinScreen app={app} />}
 
