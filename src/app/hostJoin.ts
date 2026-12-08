@@ -69,15 +69,16 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
 }
 
 /** Records a Player's answer on the snapshot. */
-export function withPlayerAnswer(snapshot: RoomSnapshot, player: Player, option: number, timestamp: number): RoomSnapshot {
+export function withPlayerAnswer(snapshot: RoomSnapshot, player: Player, option: number, timestamp: number, text?: string): RoomSnapshot {
   const answers = {
     ...snapshot.answers,
     [player.token]: {
       selectedOption: option,
+      ...(text !== undefined ? { text } : {}),
       timestamp,
       answeredDuringAudioClip: snapshot.audioClipActive === true,
     },
   };
-  const players = snapshot.players.map((person) => person.id === player.id ? { ...person, lastAnswer: option } : person);
+  const players = snapshot.players.map((person) => person.id === player.id ? { ...person, lastAnswer: option, lastAnswerText: text } : person);
   return { ...snapshot, answers, players, roundAnswers: countRoundAnswers(players, answers) };
 }

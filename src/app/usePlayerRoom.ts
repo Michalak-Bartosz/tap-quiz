@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
 import type { RoomPeer } from '../p2p';
-import { applyFinalPodiumToPlayerSnapshot, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type PlayerRoomSnapshot, type Team } from '../domain';
+import { applyFinalPodiumToPlayerSnapshot, questionSlotCount, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type PlayerRoomSnapshot, type Team } from '../domain';
 import { createPlayerPeerReady } from '../p2p';
 import { decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
@@ -14,7 +14,7 @@ import type { AppState } from './useAppState';
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
 export function usePlayerRoom(state: AppState) {
-  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
+  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -42,6 +42,7 @@ export function usePlayerRoom(state: AppState) {
     const next: PlayerRoomSnapshot = {
       ...pending.snapshot,
       lastCorrectOption: pending.timeUp,
+      lastCorrectText: pending.correctText ?? null,
       uiPhase: 'ROUND_RESULT',
       lastRoundResult: {
         isCorrect: scoreUpdate.isCorrect === true,
@@ -66,6 +67,7 @@ export function usePlayerRoom(state: AppState) {
     persistPlayerSnapshot(next);
     setSnapshot(next);
     setSelectedOption(updatedSelf.lastAnswer ?? null);
+    setSelectedText(updatedSelf.lastAnswerText ?? '');
     setScreen('playerResult');
   }, []);
 
@@ -335,6 +337,7 @@ export function usePlayerRoom(state: AppState) {
             setScreen(target);
             setPlayerBusy(false);
             setSelectedOption(next.self.lastAnswer ?? null);
+            setSelectedText(next.self.lastAnswerText ?? '');
             return;
           }
           if (message.type === 'STATE' && message.snapshot) {
@@ -380,7 +383,8 @@ export function usePlayerRoom(state: AppState) {
             const currentSnapshot = readSavedPlayer()?.playerSnapshot;
             if (!currentSnapshot || currentSnapshot.phase !== 'QUESTION_ACTIVE' ||
               currentSnapshot.questionIndex !== message.questionIndex) return;
-            if (currentSnapshot.quiz.questions[currentSnapshot.questionIndex]?.options.length !== message.optionsCount) {
+            const announced = currentSnapshot.quiz.questions[currentSnapshot.questionIndex];
+            if (!announced || questionSlotCount(announced) !== message.optionsCount) {
               console.warn('Ignored question timing with a mismatched option count.');
               return;
             }
@@ -426,7 +430,7 @@ export function usePlayerRoom(state: AppState) {
                   questionIndex: currentSnapshot.questionIndex,
                   startTime: currentSnapshot.startTime ?? answerWindowStartTime,
                   timeLimit: currentSnapshot.quiz.questions[currentSnapshot.questionIndex].timeLimit,
-                  optionsCount: currentSnapshot.quiz.questions[currentSnapshot.questionIndex].options.length,
+                  optionsCount: questionSlotCount(currentSnapshot.quiz.questions[currentSnapshot.questionIndex]),
                 }),
                 audioClipActive: false,
                 answerWindowStartTime,
@@ -500,6 +504,7 @@ export function usePlayerRoom(state: AppState) {
               ? pendingRoundRef.current
               : { questionIndex };
             pending.timeUp = Number(message.correctOption);
+            pending.correctText = typeof message.correctText === 'string' ? message.correctText : undefined;
             pendingRoundRef.current = pending;
             commitPendingRound();
             return;
@@ -713,7 +718,7 @@ export function usePlayerRoom(state: AppState) {
     void connectPlayer();
   };
 
-  const submitAnswer = (option: number) => {
+  const submitAnswer = (option: number, text?: string) => {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' ||
       (snapshot.audioClipActive !== true &&
@@ -724,7 +729,8 @@ export function usePlayerRoom(state: AppState) {
       return;
     }
     setSelectedOption(option);
-    const message = { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, clientTimestamp: Date.now() };
+    if (text !== undefined) setSelectedText(text);
+    const message = { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, ...(text !== undefined ? { text } : {}), clientTimestamp: Date.now() };
     void sendSecure(runtime.connection, message, runtime.key, runtime.peer.id);
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
@@ -751,6 +757,7 @@ export function usePlayerRoom(state: AppState) {
     setSnapshot(null);
     setPlayerToken('');
     setSelectedOption(null);
+    setSelectedText('');
     setScreen('join');
   };
 

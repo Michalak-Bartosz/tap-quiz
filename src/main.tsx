@@ -7,6 +7,7 @@ import './player.css';
 import './host.css';
 import './confirm-banner.css';
 import './question-types.css';
+import './free-answer.css';
 import './library.css';
 import './ui/icons.css';
 import './topbar.css';

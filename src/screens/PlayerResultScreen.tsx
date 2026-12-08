@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { sliderValueAt } from '../questionTypes';
 import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';
@@ -7,8 +8,10 @@ import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 
 export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
-  const formatAnswer = (code: number | null | undefined) => {
+  const formatAnswer = (code: number | null | undefined, text?: string | null) => {
     if (code === undefined || code === null) return t('noAnswerSubmitted');
+    if (currentQuestion.kind === 'TEXT') return text || t('noAnswerSubmitted');
+    if (currentQuestion.kind === 'SLIDER' && currentQuestion.slider) return String(sliderValueAt(currentQuestion.slider, code));
     if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
     return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');
   };
@@ -28,11 +31,11 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <div className="result-answers">
         <div className="correct-answer">
           <span className="correct-label">{t('yourAnswer')}</span>
-          <strong>{formatAnswer(snapshot.self.lastAnswer)}</strong>
+          <strong>{formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText)}</strong>
         </div>
         <div className="correct-answer">
           <span className="correct-label">{t('correctAnswer')}</span>
-          <strong>{formatAnswer(snapshot.lastCorrectOption ?? 0)}</strong>
+          <strong>{formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText)}</strong>
         </div>
       </div>
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: (snapshot.lastRoundResult.answerTimeMs / 1000).toFixed(1) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}

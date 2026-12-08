@@ -6,15 +6,33 @@
  *  - ORDERING: the rank of the permutation the Player built, over the options
  *    exactly as the Player saw them (a deterministic shuffle of the authored
  *    order, so the correct order is never sent to Players).
+ *  - SLIDER: the step index of the picked value (`min + index * step`).
+ *  - TEXT: always 0; the typed answer travels beside it as a short string.
  */
 
-export const QUESTION_KINDS = ['CHOICE', 'TRUE_FALSE', 'ORDERING'] as const;
+export const QUESTION_KINDS = ['CHOICE', 'TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT'] as const;
 export type QuestionKind = typeof QUESTION_KINDS[number];
 
 export const ORDERING_MIN_ITEMS = 2;
 export const ORDERING_MAX_ITEMS = 4;
 
-type QuestionLike = { id: string; text?: string; kind?: QuestionKind; options: string[]; correctOptionIndex: number };
+export const SLIDER_MAX_STEPS = 1000;
+export const TEXT_MAX_LENGTH = 60;
+export const TEXT_MAX_ACCEPTED = 10;
+
+export type SliderConfig = { min: number; max: number; step: number; correct: number; tolerance: number };
+/** The part of a slider every Player may see; the correct value and tolerance stay on the Host. */
+export type PublicSliderConfig = Pick<SliderConfig, 'min' | 'max' | 'step'>;
+
+type QuestionLike = {
+  id: string;
+  text?: string;
+  kind?: QuestionKind;
+  options: string[];
+  correctOptionIndex: number;
+  slider?: SliderConfig;
+  acceptedAnswers?: string[];
+};
 
 export function questionKindOf(question: { kind?: QuestionKind }): QuestionKind {
   return question.kind ?? 'CHOICE';
@@ -86,18 +104,90 @@ export function playerOptions(question: QuestionLike): string[] {
 }
 
 /** Number of distinct valid answer codes. */
-export function answerCount(question: Pick<QuestionLike, 'kind' | 'options'>): number {
-  return questionKindOf(question) === 'ORDERING' ? factorial(question.options.length) : question.options.length;
+export function answerCount(question: Pick<QuestionLike, 'kind' | 'options'> & { slider?: PublicSliderConfig }): number {
+  switch (questionKindOf(question)) {
+    case 'ORDERING': return factorial(question.options.length);
+    case 'SLIDER': return question.slider ? sliderStepCount(question.slider) + 1 : 1;
+    case 'TEXT': return 1;
+    default: return question.options.length;
+  }
+}
+
+/** Size reported in QUESTION_START: the option count, or the number of answer codes for option-less kinds. */
+export function questionSlotCount(question: Pick<QuestionLike, 'kind' | 'options'> & { slider?: PublicSliderConfig }): number {
+  return question.options.length > 0 ? question.options.length : answerCount(question);
+}
+
+/** Number of steps between min and max (the slider has one more position than that). */
+export function sliderStepCount(slider: PublicSliderConfig): number {
+  return Math.round((slider.max - slider.min) / slider.step);
+}
+
+/** Whether min, max and step form a slider with a sane, evenly divided track. */
+export function sliderTrackIsValid(slider: PublicSliderConfig): boolean {
+  if (![slider.min, slider.max, slider.step].every(Number.isFinite) || slider.step <= 0 || slider.max <= slider.min) return false;
+  const steps = (slider.max - slider.min) / slider.step;
+  return steps <= SLIDER_MAX_STEPS && Math.abs(steps - Math.round(steps)) < 1e-9;
+}
+
+export function sliderValueAt(slider: PublicSliderConfig, index: number): number {
+  const decimals = (String(slider.step).split('.')[1] ?? '').length;
+  return Number((slider.min + index * slider.step).toFixed(Math.max(decimals, (String(slider.min).split('.')[1] ?? '').length)));
+}
+
+export function sliderIndexOf(slider: PublicSliderConfig, value: number): number {
+  return Math.min(sliderStepCount(slider), Math.max(0, Math.round((value - slider.min) / slider.step)));
+}
+
+/**
+ * Lower-cases, strips diacritics (including letters NFD cannot split, such as ł),
+ * drops punctuation and collapses whitespace so "  Zażółć,  GĘŚLĄ " equals "zazolc gesla".
+ */
+export function normalizeAnswerText(value: string): string {
+  const folded = value
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/[łŁ]/g, 'l').replace(/[øØ]/g, 'o').replace(/[đĐ]/g, 'd').replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe')
+    .toLowerCase();
+  return folded.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** A typed answer as accepted on the wire: trimmed, non-empty, bounded; otherwise null. */
+export function cleanSubmittedText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= TEXT_MAX_LENGTH ? trimmed : null;
+}
+
+export function textMatchesAccepted(text: string, accepted: string[]): boolean {
+  const candidate = normalizeAnswerText(text);
+  return candidate !== '' && accepted.some((answer) => normalizeAnswerText(answer) === candidate);
 }
 
 /** The answer code that is correct, in Player coordinates. */
 export function correctAnswerCode(question: QuestionLike): number {
-  if (questionKindOf(question) !== 'ORDERING') return question.correctOptionIndex;
+  const kind = questionKindOf(question);
+  if (kind === 'SLIDER') return question.slider ? sliderIndexOf(question.slider, question.slider.correct) : 0;
+  if (kind === 'TEXT') return 0;
+  if (kind !== 'ORDERING') return question.correctOptionIndex;
   // Player must pick display positions in the order that restores 0..n-1.
   const display = orderingDisplayOrder(question);
   return encodeSequence(display.map((_, authored) => display.indexOf(authored)));
 }
 
-export function isAnswerCorrect(question: QuestionLike, selectedOption: number): boolean {
+export function isAnswerCorrect(question: QuestionLike, selectedOption: number, text?: string): boolean {
+  const kind = questionKindOf(question);
+  if (kind === 'TEXT') return text !== undefined && textMatchesAccepted(text, question.acceptedAnswers ?? []);
+  if (kind === 'SLIDER' && question.slider) {
+    return Math.abs(selectedOption - correctAnswerCode(question)) * question.slider.step <= question.slider.tolerance + 1e-9;
+  }
   return selectedOption === correctAnswerCode(question);
+}
+
+/** The correct answer as text for reveals (slider value or the first accepted text); null for choice kinds. */
+export function correctAnswerText(question: QuestionLike): string | null {
+  const kind = questionKindOf(question);
+  if (kind === 'SLIDER' && question.slider) return String(question.slider.correct);
+  if (kind === 'TEXT') return question.acceptedAnswers?.[0] ?? null;
+  return null;
 }
