@@ -1,0 +1,17 @@
+import { Podium } from '../components/Podium';
+import { type PlayerRoomSnapshot } from '../domain';
+import type { AppModel } from '../app/useAppModel';
+
+export function PlayerPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
+  const { leaveRoom, locale, orderedPlayers, player, t } = app;
+  return (
+    <main className="player-page player-podium">
+      <div className="player-topline"><span className="brand-mark small">T</span><button className="text-button danger" onClick={leaveRoom}>{t('backToJoin')}</button></div>
+      <div className="player-podium-intro"><span className="trophy">✦</span><p className="eyebrow">{t('finalPodium')}</p><h1>{t('podiumHeadline')}</h1><p>{snapshot.quiz.title}</p></div>
+      <Podium players={orderedPlayers} teams={snapshot.teams} teamMode={snapshot.teamMode} locale={locale}
+        totalQuestions={snapshot.quiz.questions.length} finalPodium={snapshot.finalPodium} />
+      <div className="player-self-score"><span>{t('yourFinalScore')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
+      <button className="button button-primary button-wide" onClick={leaveRoom}>{t('backToJoin')}</button>
+    </main>
+  );
+}

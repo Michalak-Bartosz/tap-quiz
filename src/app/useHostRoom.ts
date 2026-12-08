@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type Peer from 'peerjs';
 import { translate } from '../i18n';
 import { countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, sanitizeNickname, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot, type Team } from '../domain';
-import { createHostPeerReady, decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, peerRateLimitRetryDelayMs, reconnectDisconnectedPeer, sendSecure } from '../transport';
+import { createHostPeerReady, decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, reconnectDisconnectedPeer, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
 import { readSavedHostSession, persistHostSession } from '../app/storage';
@@ -10,7 +10,7 @@ import { makeTeams } from '../app/teams';
 import type { AppState } from './useAppState';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, roomId, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, peerRateLimitUntilRef, nickname, selectedOption, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, t, activatePeerRateLimit, selectedQuiz, player, roomUrl, secureRoomCode } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, peerRateLimitUntilRef, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, t, activatePeerRateLimit, selectedQuiz, roomUrl, secureRoomCode } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {

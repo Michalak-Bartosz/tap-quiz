@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
 import type Peer from 'peerjs';
-import { applyFinalPodiumToPlayerSnapshot, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type Player, type PlayerRoomSnapshot, type Team } from '../domain';
+import { applyFinalPodiumToPlayerSnapshot, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type PlayerRoomSnapshot, type Team } from '../domain';
 import { connectToRoom, createPlayerPeerReady, decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, reconnectDisconnectedPeer, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
@@ -12,7 +12,7 @@ import type { AppState } from './useAppState';
 import type { HostRoomApi } from './useHostRoom';
 
 export function usePlayerRoom(state: AppState, host: HostRoomApi) {
-  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, roomId, peerRateLimitUntilRef, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setPlayerError, activatePeerRateLimit, clearRejectedPlayerSession, player, currentQuestion } = state;
+  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, peerRateLimitUntilRef, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, activatePeerRateLimit, clearRejectedPlayerSession } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -147,7 +147,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
     }
     const roomSession = saved?.roomId === id ? saved : null;
     const existingSession = roomSession && roomSession.token ? roomSession : null;
-    let activePlayerToken = existingSession?.token ?? '';
     const hashKey = new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '';
     const keyText = payloadEncryptionEnabled
       ? roomAccess?.key ?? roomSession?.sessionKey ?? hashKey
@@ -351,7 +350,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
             window.clearTimeout(handshakeTimer);
             reconnectAttemptsRef.current = 0;
             const token = String(message.sessionToken ?? existingSession?.token ?? '');
-            activePlayerToken = token;
             const session: SavedPlayerSession = {
               roomId: id,
               token,

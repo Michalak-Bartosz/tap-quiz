@@ -1,0 +1,96 @@
+import { QRCodeSVG } from 'qrcode.react';
+import { formatPlayerCount } from '../i18n';
+import { HostQuestionPanel } from '../components/HostQuestionPanel';
+import { TeamSelector } from '../components/TeamSelector';
+import { type RoomSnapshot } from '../domain';
+import type { AppModel } from '../app/useAppModel';
+
+export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
+  const { advanceHost, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, isPeerRateLimited, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  return (
+    <main className="page host-room-page">
+      <div className="room-heading">
+        <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
+        <button className="button button-quiet" onClick={() => endHostRoom(true)}>{t('closeRoom')}</button>
+      </div>
+      {peerError && <div className="room-warning" role="alert"><div className="room-warning-copy"><span>{peerErrorMessage}</span><small>{t('retryHostingHint')}</small></div><button className="text-button" disabled={isPeerRateLimited} onClick={retryHosting}>{t('retryHosting')}</button></div>}
+      {snapshot.players.filter((person) => person.connected).length > 20 &&
+        <div className="room-warning" role="status">{t('moreThan20Players')}</div>}
+      <div className={`room-layout ${snapshot.phase === 'LOBBY' ? '' : 'room-layout-playing'}`}>
+        {snapshot.phase === 'LOBBY' && <section className="panel invite-panel">
+          <div className="panel-title">
+            <span className="secure-pill" data-status={peerStatus} role="status" title={t('peerSignalStatus')}
+              aria-label={`${t('peerSignalStatus')}: ${t(peerStatusKey)}`}>
+              <span className="secure-dot" /> {t(peerStatusKey)}
+            </span>
+            <span className="mono room-code">{t('roomId')} · {roomId.slice(0, 8).toUpperCase()}</span>
+          </div>
+          <h2>{t('scanToJoin')}</h2>
+          <p>{t('cameraInstruction')}</p>
+          <div className="qr-wrap">{roomUrl && <QRCodeSVG value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
+          <label className="share-link">{t('roomLink')}<input readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
+          <button className="button button-primary button-wide" onClick={() => void copyRoomLink()}>{t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')} <span>↗</span></button>
+          <label className="share-link secure-room-code">{t('roomCode')}<input readOnly value={secureRoomCode} onFocus={(event) => event.target.select()} /></label>
+          <button className="button button-quiet button-wide" onClick={() => void copyRoomCode()}>{t(roomCodeCopyState === 'copy' ? 'copyRoomCode' : roomCodeCopyState === 'copied' ? 'copied' : 'selectCopyRoomCode')} <span>↗</span></button>
+          <p className="small-note">{t('roomCodeHint')}</p>
+        </section>}
+        <section className="panel roster-panel">
+          {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
+            aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}
+            title={t('connectedPlayersCount', { count: connectedPlayersCount })} role="img">
+            {connectedPlayersCount > 0 ? (
+              <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="8" r="3" />
+                <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+                <path d="M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8" />
+              </svg>
+            ) : (
+              <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="8" r="3" />
+                <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8M4 4l16 16" />
+              </svg>
+            )}
+            <span>{connectedPlayersCount}</span>
+          </span></div>}
+          {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <div className="empty-roster"><span>♙</span><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
+            <div className="player-list">{snapshot.players.map((person, index) => {
+              const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
+              return (
+                <div key={person.id} className="roster-player">
+                  <span className={`avatar avatar-${index % 5}`} style={team ? { backgroundColor: team.color } : undefined}>
+                    {person.nickname.slice(0, 1).toUpperCase()}
+                  </span>
+                  <strong>{person.nickname}</strong>
+                  {snapshot.teamMode && snapshot.phase === 'LOBBY' && <TeamSelector
+                    teams={snapshot.teams}
+                    value={person.teamId}
+                    label={t('movePlayerToTeam', { name: person.nickname })}
+                    onChange={(teamId) => movePlayerToTeam(person.id, teamId)}
+                  />}
+                  <span className="connection-state">{person.connected ? `● ${t('here')}` : `○ ${t('away')}`}</span>
+                  {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={t('kickPlayer')} onClick={() => kickPlayer(person.id)}>×</button>}
+                </div>
+              );
+            })}</div>
+          )}
+          {snapshot.phase === 'LOBBY' ? <div className="lobby-start">
+            {snapshot.teamMode && snapshot.players.length > 0 && <div className="team-control-row"><button className="button button-quiet" onClick={() => balanceTeams(false)}>{t('balanceTeams')}</button><button className="button button-quiet" onClick={() => balanceTeams(true)}>{t('shuffleTeams')}</button></div>}
+            {missingMediaQuestions.length > 0 && <div className="room-warning">{t(missingMediaQuestions.length === 1 ? 'missingUploadedMedia' : 'missingUploadedMediaPlural')} {missingMediaQuestions.join(', ')}.<button className="text-button" onClick={() => editQuiz(selectedQuiz)}>{t('fixInEditor')}</button></div>}
+            {mediaPreloadQuestions.length > 0 && mediaPreload.key === mediaPreloadKey && mediaPreload.status === 'loading' &&
+              <p className="small-note">{t('preparingClips')}</p>}
+            {mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey &&
+              <div className="room-warning" role="status">{t('preloadFailed')} {mediaPreload.failedQuestion}.<button className="text-button" onClick={() => setMediaPreload((current) => ({ ...current, continueAnyway: true }))}>{t('continueDespiteError')}</button></div>}
+            <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>
+            <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''} <span>→</span></button>
+          </div> : (
+            <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoPlay={!hostRuntime?.suppressAutoplay}
+              showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
+              onEnd={() => hostRef.current && finishRound(hostRef.current)} onAdvance={advanceHost} onKick={kickPlayer}
+              onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}
+              onClipEnded={endAudioClip} onSkipAudio={endAudioClip} locale={locale} />
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
