@@ -471,8 +471,8 @@ describe('quiz rules', () => {
     expect(formatPlayerCount(2, 'en')).toBe('2 players');
     expect(formatTeamCount(3, 'pl')).toBe('3 drużyny');
     expect(translate('pl', 'movePlayerToTeam', { name: 'Ada' })).toBe('Przenieś Ada do drużyny');
-    expect(translate('en', 'waitingProgress', { waiting: 1, connected: 2 }))
-      .toBe('Waiting for answers: 1 / 2');
+    expect(translate('en', 'answeredProgress', { answered: 1, connected: 2 }))
+      .toBe('Answered: 1 / 2');
   });
 
   it('provides the specified five-question built-in koala and beaver quizzes', () => {

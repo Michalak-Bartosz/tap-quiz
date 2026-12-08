@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
@@ -8,12 +9,31 @@ import { Icon } from '../ui/Icon';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { advanceHost, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
+  const requestClose = () => {
+    if (snapshot.phase === 'LOBBY' && snapshot.players.length === 0) endHostRoom(true);
+    else setPendingAction({ type: 'close' });
+  };
+  // Removing a player in the lobby is harmless (they can rejoin); once the game runs it is final.
+  const requestKick = (id: string) => {
+    if (snapshot.phase === 'LOBBY') kickPlayer(id);
+    else setPendingAction({ type: 'kick', id });
+  };
+  const kickTarget = pendingAction?.type === 'kick' ? snapshot.players.find((person) => person.id === pendingAction.id) : undefined;
+  const confirmTitle = pendingAction?.type === 'close' ? t('confirmCloseTitle') : kickTarget ? t('confirmKickTitle', { name: kickTarget.nickname }) : '';
+  const confirmBody = pendingAction?.type === 'close' ? t('confirmCloseBody') : t('confirmKickBody');
+  const runPendingAction = () => {
+    if (pendingAction?.type === 'close') endHostRoom(true);
+    else if (pendingAction?.type === 'kick') kickPlayer(pendingAction.id);
+    setPendingAction(null);
+  };
   return (
     <main className="page host-room-page">
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
-        <button className="button button-quiet" onClick={() => endHostRoom(true)}><Icon name="logout" /> {t('closeRoom')}</button>
+        <button className="button button-quiet" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
       </div>
+      {pendingAction && (pendingAction.type === 'close' || kickTarget) && <div className="confirm-banner" role="alertdialog" aria-label={confirmTitle}><strong>{confirmTitle}</strong><span>{confirmBody}</span><div><button type="button" className="button button-quiet" autoFocus onClick={() => setPendingAction(null)}>{t('confirmCancel')}</button><button type="button" className="button button-primary" onClick={runPendingAction}>{pendingAction.type === 'close' ? t('closeRoom') : t('kickPlayer')}</button></div></div>}
       {peerError && <div className="room-warning" role="alert"><div className="room-warning-copy"><span>{peerErrorMessage}</span><small>{t('retryHostingHint')}</small></div><button className="text-button" onClick={retryHosting}>{t('retryHosting')}</button></div>}
       {snapshot.players.filter((person) => person.connected).length > 20 &&
         <div className="room-warning" role="status">{t('moreThan20Players')}</div>}
@@ -86,7 +106,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           </div> : (
             <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoPlay={!hostRuntime?.suppressAutoplay}
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
-              onEnd={() => hostRef.current && finishRound(hostRef.current)} onAdvance={advanceHost} onKick={kickPlayer}
+              onEnd={() => hostRef.current && finishRound(hostRef.current)} onAdvance={advanceHost} onKick={requestKick}
               onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}
               onClipEnded={endAudioClip} onSkipAudio={endAudioClip} locale={locale} />
           )}
