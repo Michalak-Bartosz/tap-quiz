@@ -744,7 +744,10 @@ const peerErrors: Record<Locale, Record<string, string>> = {
     'negotiation-failed': 'The connection could not be negotiated. Try reconnecting.',
     'connection-closed': 'The connection closed unexpectedly. Try reconnecting.',
     'not-open-yet': 'The connection is not ready yet. Try again in a moment.',
-    'peer-connect': 'A direct connection could not be established. Check your network or try again.',
+    'peer-connect': 'The Host was found but a connection could not be established, even through the relay. Check your network or try Wi-Fi.',
+    'peer-connect-no-turn': 'The Host was found but a direct connection is blocked by your network (common on mobile data). Try Wi-Fi or ask the Host to enable a relay server.',
+    'host-not-found': 'No Host answered in this Room. Check that the Room is still open and try again.',
+    'host-not-found-relays': 'Could not reach the signaling relays, so the Host could not be found. Check your connection and try again.',
     'message-too-big': 'The message is too large to send.',
   },
   pl: {
@@ -763,7 +766,10 @@ const peerErrors: Record<Locale, Record<string, string>> = {
     'negotiation-failed': 'Nie udało się wynegocjować połączenia. Spróbuj połączyć się ponownie.',
     'connection-closed': 'Połączenie zostało nieoczekiwanie zamknięte. Spróbuj połączyć się ponownie.',
     'not-open-yet': 'Połączenie nie jest jeszcze gotowe. Spróbuj ponownie za chwilę.',
-    'peer-connect': 'Nie udało się nawiązać bezpośredniego połączenia. Sprawdź sieć lub spróbuj ponownie.',
+    'peer-connect': 'Znaleziono prowadzącego, ale nie udało się nawiązać połączenia nawet przez serwer pośredniczący. Sprawdź sieć lub spróbuj przez Wi-Fi.',
+    'peer-connect-no-turn': 'Znaleziono prowadzącego, ale Twoja sieć blokuje bezpośrednie połączenie (częste w sieci komórkowej). Spróbuj przez Wi-Fi lub poproś prowadzącego o włączenie serwera pośredniczącego.',
+    'host-not-found': 'Nikt nie odpowiedział w tym pokoju. Sprawdź, czy pokój jest nadal otwarty, i spróbuj ponownie.',
+    'host-not-found-relays': 'Nie udało się połączyć z przekaźnikami sygnalizacyjnymi, więc nie można znaleźć prowadzącego. Sprawdź połączenie i spróbuj ponownie.',
     'message-too-big': 'Wiadomość jest zbyt duża, aby ją wysłać.',
   },
 };
