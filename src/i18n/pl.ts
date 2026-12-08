@@ -1,7 +1,9 @@
 import type { en } from './en';
+import { roomOptionsPl } from './roomOptions';
 
 /** Polish interface copy; TypeScript requires exactly the keys of the English copy. */
 export const pl: Record<keyof typeof en, string> = {
+  ...roomOptionsPl,
   language: 'Język',
   haptics: 'Wibracje',
   sound: 'Dźwięk',

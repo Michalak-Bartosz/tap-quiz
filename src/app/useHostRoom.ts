@@ -1,19 +1,20 @@
 import { useCallback, useEffect } from 'react';
-import type { RoomPeer } from '../p2p';
+import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
-import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
+import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
-import { readSavedHostSession, persistHostSession } from '../app/storage';
+import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
 import { makeTeams } from '../app/teams';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
+import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
@@ -289,6 +290,7 @@ export function useHostRoom(state: AppState) {
           return;
         }
       }
+      if (!restored) writeRoomOptions(roomOptions);
       const id = restored?.roomId ?? crypto.randomUUID();
       const keyText = payloadEncryptionEnabled
         ? restored?.roomKey || await generateRoomKey()
@@ -308,13 +310,14 @@ export function useHostRoom(state: AppState) {
         }
         : {
           phase: 'LOBBY',
-          quiz: localizeQuiz(selectedQuiz, resolveQuizLanguage(selectedQuiz, roomLanguage)),
+          quiz: applyRoomOptionsToQuiz(localizeQuiz(selectedQuiz, resolveQuizLanguage(selectedQuiz, roomLanguage)), roomOptions),
           questionIndex: 0,
           players: [],
           teams: teamMode ? makeTeams(teamCount) : [],
           teamMode,
           teamAssignment,
           scoringMode,
+          options: roomOptions,
           playerLanguage,
           roundAnswers: 0,
         };
@@ -327,6 +330,9 @@ export function useHostRoom(state: AppState) {
         lastPong: new Map(),
         snapshot: initialSnapshot,
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
+        pendingJoins: new Map(),
+        approveJoin: () => undefined,
+        rejectJoin: () => undefined,
       };
       hostRef.current = runtime;
       setHostRuntime(runtime);
@@ -343,84 +349,126 @@ export function useHostRoom(state: AppState) {
       persistHostSession(persistedSession);
       setSavedHostSession(persistedSession);
 
+      const sendJoinFailure = (
+        connection: RoomConnection,
+        errorCode: string,
+        errorMessage: string,
+        closeAfterSend = true,
+        retryable = false,
+      ) => {
+        const response = sendSecure(connection, {
+          type: 'JOIN_ACK',
+          success: false,
+          errorCode,
+          errorMessage,
+          ...(retryable ? { retryable: true } : {}),
+          roomConfig: {
+            gameMode: runtime.snapshot.teamMode ? 'TEAMS' : 'SOLO',
+            teams: runtime.snapshot.teams,
+            teamAssignment: runtime.snapshot.teamAssignment,
+            teamCounts: runtime.snapshot.teams.map((team) => ({
+              teamId: team.id,
+              count: runtime.snapshot.players.filter((person) => person.teamId === team.id).length,
+            })),
+          },
+        }, key, runtime.peer.id);
+        if (closeAfterSend) void response.finally(() => connection.close());
+      };
+      const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
+        const players = reconnect
+          ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
+          : [...runtime.snapshot.players, joined];
+        const previousConnection = runtime.connections.get(joined.id);
+        runtime.connections.set(joined.id, connection);
+        runtime.lastPong.set(joined.id, Date.now());
+        connection.on('close', () => {
+          if (runtime.connections.get(joined.id) !== connection) return;
+          runtime.connections.delete(joined.id);
+          runtime.lastPong.delete(joined.id);
+          updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
+            person.id === joined.id ? { ...person, connected: false } : person));
+        });
+        if (previousConnection && previousConnection !== connection) previousConnection.close();
+        const next = { ...runtime.snapshot, players };
+        runtime.snapshot = next;
+        setSnapshot(next);
+        const persistedSession = {
+          roomId: runtime.roomId,
+          roomKey: keyText,
+          snapshot: next,
+          lastActiveTimestamp: Date.now(),
+        };
+        persistHostSession(persistedSession);
+        setSavedHostSession(persistedSession);
+        const playerSnapshot = toPlayerSnapshot(next, joined.token);
+        if (!playerSnapshot) return;
+        sendSecure(connection, {
+          type: 'JOIN_ACK',
+          success: true,
+          sessionToken: joined.token,
+          roomConfig: {
+            gameMode: next.teamMode ? 'TEAMS' : 'SOLO',
+            teams: next.teams,
+            teamAssignment: next.teamAssignment,
+          },
+          playerSnapshot,
+        }, key, runtime.peer.id);
+        for (const [otherId, other] of runtime.connections) {
+          if (other === connection) continue;
+          const otherPlayer = next.players.find((person) => person.id === otherId);
+          const otherSnapshot = otherPlayer ? toPlayerSnapshot(next, otherPlayer.token) : null;
+          if (otherSnapshot) sendSecure(other, { type: 'STATE', snapshot: otherSnapshot }, key, runtime.peer.id);
+        }
+      };
+      const setPendingJoins = (pendingJoins: PendingJoin[]) => {
+        saveSnapshot(runtime, { ...runtime.snapshot, pendingJoins });
+      };
+      runtime.approveJoin = (id) => {
+        const entry = runtime.pendingJoins.get(id);
+        if (!entry) return;
+        runtime.pendingJoins.delete(id);
+        const rest = (runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id);
+        runtime.snapshot = { ...runtime.snapshot, pendingJoins: rest };
+        const decision = admitPlayer(runtime.snapshot, entry.message);
+        if (!decision.ok) {
+          setPendingJoins(rest);
+          sendJoinFailure(entry.connection, decision.errorCode, decision.errorMessage, true);
+          return;
+        }
+        completeJoin(entry.connection, decision.player, false);
+      };
+      runtime.rejectJoin = (id) => {
+        const entry = runtime.pendingJoins.get(id);
+        if (!entry) return;
+        runtime.pendingJoins.delete(id);
+        setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id));
+        sendJoinFailure(entry.connection, 'JOIN_REJECTED', 'The Host declined your request to join.', true);
+      };
+      const queueJoin = (connection: RoomConnection, message: WireMessage, player: Player) => {
+        const entry = { id: player.id, nickname: player.nickname, ...(player.teamId ? { teamId: player.teamId } : {}) };
+        runtime.pendingJoins.set(entry.id, { connection, message });
+        connection.on('close', () => {
+          if (!runtime.pendingJoins.delete(entry.id)) return;
+          setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== entry.id));
+        });
+        setPendingJoins([...(runtime.snapshot.pendingJoins ?? []), entry]);
+        void sendSecure(connection, { type: 'JOIN_PENDING' }, key, runtime.peer.id);
+      };
+
       peer.on('connection', (connection) => {
         connection.on('data', (data) => {
           void decodeMessage<WireMessage>(data, key, connection.peer).then((message) => {
             if (message.type === 'JOIN' || message.type === 'RECONNECT') {
-              const sendJoinError = (
-                errorCode: string,
-                errorMessage: string,
-                closeAfterSend = true,
-                retryable = false,
-              ) => {
-                const response = sendSecure(connection, {
-                  type: 'JOIN_ACK',
-                  success: false,
-                  errorCode,
-                  errorMessage,
-                  ...(retryable ? { retryable: true } : {}),
-                  roomConfig: {
-                    gameMode: runtime.snapshot.teamMode ? 'TEAMS' : 'SOLO',
-                    teams: runtime.snapshot.teams,
-                    teamAssignment: runtime.snapshot.teamAssignment,
-                    teamCounts: runtime.snapshot.teams.map((team) => ({
-                      teamId: team.id,
-                      count: runtime.snapshot.players.filter((person) => person.teamId === team.id).length,
-                    })),
-                  },
-                }, key, runtime.peer.id);
-                if (closeAfterSend) void response.finally(() => connection.close());
-              };
               const decision = admitPlayer(runtime.snapshot, message);
               if (!decision.ok) {
-                sendJoinError(decision.errorCode, decision.errorMessage, decision.closeAfterSend);
+                sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
                 return;
               }
-              const joined = decision.player;
-              const players = message.type === 'RECONNECT'
-                ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
-                : [...runtime.snapshot.players, joined];
-              const previousConnection = runtime.connections.get(joined.id);
-              runtime.connections.set(joined.id, connection);
-              runtime.lastPong.set(joined.id, Date.now());
-              connection.on('close', () => {
-                if (runtime.connections.get(joined.id) !== connection) return;
-                runtime.connections.delete(joined.id);
-                runtime.lastPong.delete(joined.id);
-                updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
-                  person.id === joined.id ? { ...person, connected: false } : person));
-              });
-              if (previousConnection && previousConnection !== connection) previousConnection.close();
-              const next = { ...runtime.snapshot, players };
-              runtime.snapshot = next;
-              setSnapshot(next);
-              const persistedSession = {
-                roomId: runtime.roomId,
-                roomKey: keyText,
-                snapshot: next,
-                lastActiveTimestamp: Date.now(),
-              };
-              persistHostSession(persistedSession);
-              setSavedHostSession(persistedSession);
-              const playerSnapshot = toPlayerSnapshot(next, joined.token);
-              if (!playerSnapshot) return;
-              sendSecure(connection, {
-                type: 'JOIN_ACK',
-                success: true,
-                sessionToken: joined.token,
-                roomConfig: {
-                  gameMode: next.teamMode ? 'TEAMS' : 'SOLO',
-                  teams: next.teams,
-                  teamAssignment: next.teamAssignment,
-                },
-                playerSnapshot,
-              }, key, runtime.peer.id);
-              for (const [otherId, other] of runtime.connections) {
-                if (other === connection) continue;
-                const otherPlayer = next.players.find((person) => person.id === otherId);
-                const otherSnapshot = otherPlayer ? toPlayerSnapshot(next, otherPlayer.token) : null;
-                if (otherSnapshot) sendSecure(other, { type: 'STATE', snapshot: otherSnapshot }, key, runtime.peer.id);
+              if (message.type === 'JOIN' && runtime.snapshot.options?.manualApproval) {
+                queueJoin(connection, message, decision.player);
+                return;
               }
+              completeJoin(connection, decision.player, message.type === 'RECONNECT');
               return;
             }
             if (message.type === 'PONG') {
@@ -767,7 +815,10 @@ export function useHostRoom(state: AppState) {
   };
 
 
-  return { finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
+  const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
+  const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
+
+  return { approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
 }
 
 export type HostRoomApi = ReturnType<typeof useHostRoom>;

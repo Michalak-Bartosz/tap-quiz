@@ -99,6 +99,7 @@ export const wireMessageSchema = z.union([
   z.object({ type: z.literal('PODIUM_READY'), ...finalPodiumSchema.shape }).passthrough(),
   z.object({ type: z.literal('LEAVE'), sessionToken: z.string().min(1) }).passthrough(),
   z.object({ type: z.literal('SESSION_ENDED'), reason: z.literal('HOST_ENDED_EARLY') }).passthrough(),
+  z.object({ type: z.literal('JOIN_PENDING') }).passthrough(),
   z.object({ type: z.literal('PING'), timestamp: z.number().finite() }).passthrough(),
   z.object({ type: z.literal('PONG'), timestamp: z.number().finite() }).passthrough(),
   z.object({
