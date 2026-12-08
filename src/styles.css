@@ -560,3 +560,5 @@ h1, h2, h3, p { margin-top: 0; }
 .row-menu > summary:hover, .row-menu[open] > summary { background: var(--card); }
 .row-menu > button { position: absolute; right: 0; top: 100%; z-index: 6; white-space: nowrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 6px 18px rgba(20,35,29,.12); }
 .host-stage .stage-scores { max-height: none; overflow: visible; }
+.result-stats > div small { color: var(--muted); font-size: 10px; }
+.result-stats > div:nth-child(n+3) strong { font-size: 16px; }
