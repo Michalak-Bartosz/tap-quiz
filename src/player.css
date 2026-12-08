@@ -32,3 +32,6 @@
   .result-mark { width: 60px; height: 60px; margin: 16px auto 10px; font-size: 36px; }
   .result-page h1 { font-size: 30px; }
 }
+
+/* The brand mark used alone as the first item of the top line stays a centred tile. */
+.player-topline > .brand-mark.small { display: grid; place-items: center; flex: 0 0 auto; }
