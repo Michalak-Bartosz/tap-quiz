@@ -60,3 +60,40 @@ export async function imageFileToDataUrl(file: File): Promise<string> {
   if (dataUrlBytes(shrunk) > MAX_EMBEDDED_MEDIA_BYTES) throw new ImageFileError('tooLarge');
   return dataUrlBytes(shrunk) < dataUrlBytes(original) ? shrunk : original;
 }
+
+export interface CropRect { x: number; y: number; width: number; height: number }
+
+/**
+ * The visible window for a crop: the largest `ratio` (width / height) rectangle that fits the
+ * image, shrunk by `zoom` and centred on (cx, cy) in image pixels, never leaving the image.
+ */
+export function cropRect(naturalWidth: number, naturalHeight: number, ratio: number | null, zoom: number, cx: number, cy: number): CropRect {
+  const r = ratio ?? naturalWidth / naturalHeight;
+  const baseWidth = naturalWidth / naturalHeight > r ? naturalHeight * r : naturalWidth;
+  const baseHeight = baseWidth / r;
+  const z = Math.max(1, zoom);
+  const width = baseWidth / z;
+  const height = baseHeight / z;
+  const x = Math.min(Math.max(cx - width / 2, 0), naturalWidth - width);
+  const y = Math.min(Math.max(cy - height / 2, 0), naturalHeight - height);
+  return { x, y, width, height };
+}
+
+/** Crops a Data URL image to `rect`, scaling it down to at most MAX_EDGE_PX, as a JPEG Data URL within the embed limit. */
+export async function cropImageDataUrl(dataUrl: string, rect: CropRect): Promise<string> {
+  const image = await loadImage(dataUrl);
+  const scale = Math.min(1, MAX_EDGE_PX / Math.max(rect.width, rect.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(rect.width * scale));
+  canvas.height = Math.max(1, Math.round(rect.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new ImageFileError('read');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
+  for (const quality of [0.88, 0.78, 0.65]) {
+    const result = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrlBytes(result) <= MAX_EMBEDDED_MEDIA_BYTES) return result;
+  }
+  throw new ImageFileError('tooLarge');
+}
