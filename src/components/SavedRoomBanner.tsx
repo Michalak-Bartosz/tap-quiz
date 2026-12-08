@@ -1,5 +1,6 @@
 import { formatPlayerCount } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
+import { Icon } from '../ui/Icon';
 
 export function SavedRoomInfo({ app }: { app: AppModel }) {
   const { locale, otherTabActive, peerError, peerErrorMessage, savedHostSession, t } = app;
@@ -21,7 +22,7 @@ export function SavedRoomBanner({ app }: { app: AppModel }) {
       <SavedRoomInfo app={app} />
       <div className="resume-actions">
         <button className="button button-primary" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
-          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')} →`}
+          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')} <Icon name="arrowForward" />`}
         </button>
         <button className="text-button danger" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
       </div>

@@ -67,7 +67,7 @@ test('assigns an icon and color while creating a quiz', async ({ page }) => {
 test('returns from the Player join screen to the library and clears the invite URL', async ({ page }) => {
   const roomId = '550e8400-e29b-41d4-a716-446655440000';
   await page.goto(`/?join=${roomId}#key=${'A'.repeat(43)}`);
-  const backButton = page.getByRole('button', { name: '← Back to library' });
+  const backButton = page.getByRole('button', { name: 'Back to library' });
   await expect(backButton).toBeVisible();
   await backButton.click();
 

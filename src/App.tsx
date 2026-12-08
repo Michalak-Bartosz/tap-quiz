@@ -48,9 +48,9 @@ function App() {
         <div className="topbar-actions">
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
           <button className="theme-toggle haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')}
-            onClick={() => setHapticsEnabled((enabled) => !enabled)}>⌁ <span>{t('haptics')}</span></button>
+            onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="bolt" /> <span>{t('haptics')}</span></button>
           <button className="theme-toggle" aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
-            {theme === 'light' ? '☾' : '☀'} <span>{theme === 'light' ? t('dark') : t('light')}</span>
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} /> <span>{theme === 'light' ? t('dark') : t('light')}</span>
           </button>
         </div>
       </header>

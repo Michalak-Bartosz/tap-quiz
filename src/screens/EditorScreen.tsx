@@ -6,12 +6,13 @@ import { QUIZ_ICON_LABELS, QUIZ_COLOR_LABELS } from '../app/constants';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { QuestionEditor } from '../components/QuestionEditor';
 import type { AppModel } from '../app/useAppModel';
+import { Icon } from '../ui/Icon';
 
 export function EditorScreen({ app }: { app: AppModel }) {
   const { confirmDiscard, editingQuiz, editingQuizColor, editingQuizIcon, editorError, editorIssues, editorLiveIssueCount, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorError, setEditorIssues, setNotice, setScreen, t, uploadPendingMediaFiles } = app;
   return (
     <main className="page editor-page">
-      <button className="back-link" onClick={leaveEditor}>{t('backToLibraryArrow')}</button>
+      <button className="back-link" onClick={leaveEditor}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
       {confirmDiscard && <div className="discard-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={() => { setConfirmDiscard(false); setScreen('library'); }}>{t('discardChanges')}</button></div></div>}
       <div className="editor-heading"><p className="eyebrow">{t('quizStudio')}</p><h1>{t('buildQuiz')}</h1><p>{t('makeQuestionsCount')}</p></div>
       <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
@@ -106,7 +107,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
         ))}
         {editorError && <p className="form-error" role="alert">{editorError}</p>}
         {editorIssues.some((issue) => issue.questionIndex === undefined && issue.code !== 'title') && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined && issue.code !== 'title').map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
-        <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={leaveEditor}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <span>→</span></button></div>
+        <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={leaveEditor}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button></div>
       </form>
     </main>
   );
