@@ -125,7 +125,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     history.breakGroup();
     setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: emptyTranslation(c) } }));
     setLanguageChoice(language);
-    setToast({ message: tl('translationAdded') });
+    notify.show({ message: tl('translationAdded'), tone: 'success' });
   };
   const removeTranslation = (language: QuizLanguage) => {
     history.breakGroup();
@@ -135,7 +135,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       return Object.keys(rest).length ? { ...others, translations: rest } : others;
     });
     setLanguageChoice(null);
-    setToast({ message: tl('translationRemoved'), undo: true });
+    notify.show({ message: tl('translationRemoved'), action: { label: tx('undo'), onClick: () => history.undo() } });
   };
   const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
