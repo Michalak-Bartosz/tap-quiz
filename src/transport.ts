@@ -2,6 +2,7 @@ import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import { deflateSync, inflateSync } from 'fflate';
 import { z } from 'zod';
 import { finalPodiumSchema, playerRoomSnapshotSchema } from './domain';
+import { rateLimitRetryDelayMs } from './reconnect';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -257,6 +258,26 @@ export function peerOptions(): PeerOptions {
   return options;
 }
 
+export async function peerRateLimitRetryDelayMs(): Promise<number | null> {
+  const options = peerOptions();
+  const secure = options.secure ?? true;
+  const host = options.host ?? '0.peerjs.com';
+  const port = options.port ?? (secure ? 443 : 80);
+  const path = options.path ?? '/';
+  const key = options.key ?? 'peerjs';
+  const normalizedPath = path.endsWith('/') ? path : `${path}/`;
+  const url = new URL(`${secure ? 'https' : 'http'}://${host}:${port}${normalizedPath}${key}/id`);
+  url.searchParams.set('ts', `${Date.now()}${Math.random()}`);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    return rateLimitRetryDelayMs(response.status, response.headers.get('Retry-After'));
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 export function createHostPeer(id: string): Peer {
   return new Peer(id, peerOptions());
 }
@@ -264,21 +285,51 @@ export function createHostPeer(id: string): Peer {
 export function createHostPeerReady(id: string): Promise<Peer> {
   return new Promise((resolve, reject) => {
     let attempts = 0;
+    const retryOrReject = async (error: unknown) => {
+      const errorType = error && typeof error === 'object' && 'type' in error &&
+        typeof error.type === 'string' ? error.type : '';
+      const retryDelay = errorType === 'unavailable-id' && attempts < 5
+        ? 500
+        : ['network', 'server-error', 'socket-error', 'socket-closed'].includes(errorType) && attempts < 3
+          ? 500 * attempts
+          : null;
+      if (retryDelay === null) {
+        reject(error);
+        return;
+      }
+      if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(errorType)) {
+        try {
+          const rateLimitDelayMs = await peerRateLimitRetryDelayMs();
+          if (rateLimitDelayMs !== null) {
+            const rateLimitError = error instanceof Error ? error : new Error('PeerJS rate limited the connection.');
+            reject(Object.assign(rateLimitError, { type: errorType, peerRateLimitRetryDelayMs: rateLimitDelayMs }));
+            return;
+          }
+        } catch (checkError) {
+          console.warn('Could not check the PeerJS rate limit before retrying Host setup.', checkError);
+        }
+      }
+      window.setTimeout(attempt, retryDelay);
+    };
     const attempt = () => {
       attempts += 1;
       let peer: Peer;
       try {
         peer = createHostPeer(id);
       } catch (error) {
-        reject(error);
+        retryOrReject(error);
         return;
       }
       let settled = false;
-      const timeout = window.setTimeout(() => {
+      const fail = (error: Error & { type?: string }) => {
         if (settled) return;
         settled = true;
+        window.clearTimeout(timeout);
         peer.destroy();
-        reject(new Error('Timed out while opening the Host connection.'));
+        retryOrReject(error);
+      };
+      const timeout = window.setTimeout(() => {
+        fail(Object.assign(new Error('Timed out while opening the Host connection.'), { type: 'network' }));
       }, 10000);
       peer.on('open', () => {
         if (settled) return;
@@ -286,17 +337,7 @@ export function createHostPeerReady(id: string): Promise<Peer> {
         window.clearTimeout(timeout);
         resolve(peer);
       });
-      peer.on('error', (error) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timeout);
-        peer.destroy();
-        if (error.type === 'unavailable-id' && attempts < 5) {
-          window.setTimeout(attempt, 500);
-        } else {
-          reject(new Error(error.message));
-        }
-      });
+      peer.on('error', fail);
     };
     attempt();
   });
@@ -304,6 +345,14 @@ export function createHostPeerReady(id: string): Promise<Peer> {
 
 export function createPlayerPeer(): Peer {
   return new Peer(peerOptions());
+}
+
+export function reconnectDisconnectedPeer(
+  peer: Pick<Peer, 'disconnected' | 'destroyed' | 'reconnect'>,
+): boolean {
+  if (!peer.disconnected || peer.destroyed) return false;
+  peer.reconnect();
+  return true;
 }
 
 export function createPlayerPeerReady(): Promise<Peer> {
@@ -327,7 +376,7 @@ export function createPlayerPeerReady(): Promise<Peer> {
       settled = true;
       window.clearTimeout(timeout);
       peer.destroy();
-      reject(new Error(error.message));
+      reject(error);
     });
   });
 }

@@ -8,6 +8,8 @@ export const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
 export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 export const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOADED_MEDIA_BYTES = 10 * 1024 * 1024;
+export const QUIZ_ICON_IDS = ['koala', 'beaver', 'sparkle', 'book', 'music', 'leaf', 'globe', 'trophy'] as const;
+export const QUIZ_COLOR_IDS = ['teal', 'coral', 'blue', 'violet', 'amber', 'rose'] as const;
 
 const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
 const audioMimeTypes = [
@@ -148,6 +150,8 @@ export const questionSchema = z.object({
 export const quizPackageSchema = z.object({
   title: z.string().trim().min(1, 'Give your quiz a title.'),
   description: z.string().trim().default(''),
+  icon: z.enum(QUIZ_ICON_IDS).optional(),
+  color: z.enum(QUIZ_COLOR_IDS).optional(),
   questions: z.array(questionSchema).min(1, 'Add at least one question.'),
 });
 export const pendingMediaUploadSchema = z.object({
@@ -158,6 +162,8 @@ export const pendingMediaUploadSchema = z.object({
 
 export type Question = z.infer<typeof questionSchema>;
 export type QuizPackage = z.infer<typeof quizPackageSchema>;
+export type QuizIconId = typeof QUIZ_ICON_IDS[number];
+export type QuizColorId = typeof QUIZ_COLOR_IDS[number];
 export type Quiz = QuizPackage & {
   id: string;
   createdAt?: number;
@@ -652,8 +658,8 @@ export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
 }
 
 export function toQuizPackage(quiz: Quiz): QuizPackage {
-  const { title, description, questions } = quiz;
-  return { title, description, questions };
+  const { title, description, questions, icon, color } = quiz;
+  return { title, description, questions, ...(icon ? { icon } : {}), ...(color ? { color } : {}) };
 }
 
 export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
@@ -819,6 +825,12 @@ export function countRoundAnswers(
   answers: Record<string, RoundAnswerEntry> = {},
 ): number {
   return players.filter((player) => answers[player.token] !== undefined).length;
+}
+
+export function countConnectedPlayers(
+  players: Array<Pick<Player, 'connected'>>,
+): number {
+  return players.filter((player) => player.connected).length;
 }
 
 export function countWaitingPlayers(

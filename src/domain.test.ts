@@ -4,6 +4,7 @@ import {
   demoQuizTwo,
   applyFinalPodiumToPlayerSnapshot,
   countRoundAnswers,
+  countConnectedPlayers,
   countWaitingPlayers,
   getAnswerSubmissionRejection,
   hostStateSchema,
@@ -19,9 +20,11 @@ import {
   scoreAnswer,
   roomSnapshotFromHostState,
   toPersistedHostState,
+  toQuizPackage,
   toPlayerSnapshot,
   validateQuiz,
 } from './domain';
+import type { Quiz } from './domain';
 import {
   decodeMessage,
   encodeMessage,
@@ -32,7 +35,7 @@ import {
   sendSecure,
   wireMessageSchema,
 } from './transport';
-import { copy, errorCopy, formatPlayerCount, formatQuestionCount, formatTeamCount, getBrowserLocale, translate } from './i18n';
+import { copy, errorCopy, formatPlayerCount, formatQuestionCount, formatRateLimitDuration, formatTeamCount, getBrowserLocale, localizeError, peerErrorCopy, translate } from './i18n';
 
 describe('quiz rules', () => {
   it('accepts a valid quiz and rejects a correct answer outside its options', () => {
@@ -42,6 +45,13 @@ describe('quiz rules', () => {
       questions: [{ ...demoQuiz.questions[0], correctOptionIndex: 4 }],
     };
     expect(validateQuiz(invalid).quiz).toBeUndefined();
+  });
+
+  it('validates and exports the selected quiz icon and color', () => {
+    const customized: Quiz = { ...demoQuiz, icon: 'book', color: 'violet' };
+    expect(validateQuiz(customized).quiz).toMatchObject({ icon: 'book', color: 'violet' });
+    expect(toQuizPackage(customized)).toMatchObject({ icon: 'book', color: 'violet' });
+    expect(validateQuiz({ ...customized, color: 'ultraviolet' }).quiz).toBeUndefined();
   });
 
   it('awards more points for faster correct answers and none for wrong answers', () => {
@@ -196,6 +206,15 @@ describe('quiz rules', () => {
     };
     expect(countRoundAnswers(players, answers)).toBe(1);
     expect(countRoundAnswers(players, {})).toBe(0);
+  });
+
+  it('counts only connected players in the room roster', () => {
+    expect(countConnectedPlayers([
+      { connected: true },
+      { connected: false },
+      { connected: true },
+    ])).toBe(2);
+    expect(countConnectedPlayers([])).toBe(0);
   });
 
   it('counts only connected players who have not answered', () => {
@@ -438,12 +457,20 @@ describe('quiz rules', () => {
     expect(copy('pl', 'resumeGame')).toBe('Wznów grę');
     expect(copy('en', 'kickPlayer')).toBe('Remove player');
     expect(copy('pl', 'kickPlayer')).toBe('Usuń gracza');
+    expect(peerErrorCopy('pl', 'network')).toContain('Nie udało się połączyć');
+    expect(peerErrorCopy('en', 'peer-unavailable')).toContain('Host could not be reached');
+    expect(peerErrorCopy('pl', 'unknown-peer-error')).toContain('Wystąpił błąd połączenia');
+    expect(localizeError('pl', { kind: 'copy', key: 'signalingInterrupted' })).toContain('Połączenie sygnalizacyjne');
+    expect(localizeError('en', { kind: 'retry', delayMs: 1_000 })).toContain('Retrying in 1 second');
     expect(getBrowserLocale('pl-PL')).toBe('pl');
     expect(getBrowserLocale('en-US')).toBe('en');
     expect(errorCopy('pl', 'NICK_DUPLICATE')).toContain('zajęte');
     expect(formatQuestionCount(1, 'pl')).toBe('1 pytanie');
     expect(formatQuestionCount(5, 'pl')).toBe('5 pytań');
     expect(formatPlayerCount(2, 'en')).toBe('2 players');
+    expect(formatRateLimitDuration(2_644, 'en')).toBe('44 min 4 sec');
+    expect(formatRateLimitDuration(2_644, 'pl')).toBe('44 minuty 4 sekundy');
+    expect(formatRateLimitDuration(1, 'pl')).toBe('1 sekunda');
     expect(formatTeamCount(3, 'pl')).toBe('3 drużyny');
     expect(translate('pl', 'movePlayerToTeam', { name: 'Ada' })).toBe('Przenieś Ada do drużyny');
     expect(translate('en', 'waitingProgress', { waiting: 1, connected: 2 }))

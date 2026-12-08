@@ -22,6 +22,292 @@ test('switches languages with the branded segmented control', async ({ page }) =
   await expect(english).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('shows koala and beaver artwork on their quiz cards and setup summary', async ({ page }) => {
+  const koalaCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
+  const beaverCard = page.locator('.quiz-card').filter({ hasText: 'Beaver quiz' });
+  await expect(koalaCard.locator('.quiz-art svg[data-species="koala"]')).toBeVisible();
+  await expect(beaverCard.locator('.quiz-art svg[data-species="beaver"]')).toBeVisible();
+
+  await beaverCard.locator('.quiz-select').click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await expect(page.locator('.setup-quiz-card .quiz-art svg[data-species="beaver"]')).toBeVisible();
+});
+
+test('saves a quiz icon and color selection across reloads', async ({ page }) => {
+  const koalaCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
+  await koalaCard.getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByRole('button', { name: 'Book' }).click();
+  await page.getByRole('button', { name: 'Blue' }).click();
+  await page.getByRole('button', { name: /Save quiz/ }).click();
+
+  const updatedCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
+  await expect(updatedCard.locator('.quiz-art svg[data-icon="book"]')).toBeVisible();
+  await expect(updatedCard.locator('.quiz-art[data-color="blue"]')).toBeVisible();
+  await page.reload();
+  const restoredCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
+  await expect(restoredCard.locator('.quiz-art svg[data-icon="book"]')).toBeVisible();
+  await expect(restoredCard.locator('.quiz-art[data-color="blue"]')).toBeVisible();
+});
+
+test('assigns an icon and color while creating a quiz', async ({ page }) => {
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Board Game Night');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Which color is on the board?');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('Blue');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('Green');
+  await page.getByRole('button', { name: 'Globe' }).click();
+  await page.getByRole('button', { name: 'Rose' }).click();
+  await page.getByRole('button', { name: /Save quiz/ }).click();
+
+  const createdCard = page.locator('.quiz-card').filter({ hasText: 'Board Game Night' });
+  await expect(createdCard.locator('.quiz-art svg[data-icon="globe"]')).toBeVisible();
+  await expect(createdCard.locator('.quiz-art[data-color="rose"]')).toBeVisible();
+});
+
+test('returns from the Player join screen to the library and clears the invite URL', async ({ page }) => {
+  const roomId = '550e8400-e29b-41d4-a716-446655440000';
+  await page.goto(`/?join=${roomId}#key=${'A'.repeat(43)}`);
+  const backButton = page.getByRole('button', { name: '← Back to library' });
+  await expect(backButton).toBeVisible();
+  await backButton.click();
+
+  await expect(page.getByRole('button', { name: 'Set up a Room' })).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
+  expect(new URL(page.url()).hash).toBe('');
+});
+
+test('shows a localized PeerJS rate-limit timer and blocks Host and Player retries', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('tapquiz_peer_rate_limit_until_v1', String(Date.now() + 6_000));
+  });
+  await page.reload();
+
+  const banner = page.locator('.peer-rate-limit-banner');
+  await expect(banner).toContainText('Estimated retry time');
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await expect(page.getByRole('button', { name: /Create Room/ })).toBeDisabled();
+
+  await page.goto('/?join=550e8400-e29b-41d4-a716-446655440000#key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+  await expect(page.getByRole('button', { name: /Join Room/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Polski' }).click();
+  await expect(banner).toContainText('Szacowany czas do ponownej próby');
+
+  await expect(banner).toBeHidden({ timeout: 8_000 });
+  await expect(page.getByRole('button', { name: /Dołącz do pokoju/ })).toBeEnabled();
+});
+
+test('offers a retry action when initial PeerJS signaling fails', async ({ page }) => {
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) => route.fulfill({
+    status: 200,
+    headers: { 'access-control-allow-origin': '*' },
+    body: '',
+  }));
+  await page.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        if (String(url).startsWith('wss://0.peerjs.com')) {
+          const error = new Error('Simulated PeerJS signaling failure.');
+          Object.assign(error, { type: 'network' });
+          throw error;
+        }
+        super(url, protocols);
+      }
+    };
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.getByRole('button', { name: /Create Room/ }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Could not connect to the PeerJS signaling server');
+  await page.getByRole('button', { name: 'Polski' }).click();
+  await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z serwerem sygnalizacyjnym PeerJS');
+  const retryButton = page.getByRole('button', { name: /Spróbuj ponownie uruchomić pokój/ });
+  await expect(retryButton).toBeEnabled();
+  await retryButton.click();
+  await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z serwerem sygnalizacyjnym PeerJS');
+  await expect(page.getByRole('button', { name: /Spróbuj ponownie uruchomić pokój/ })).toBeEnabled();
+});
+
+test('detects an HTTP 429 from PeerJS and disables retries until Retry-After', async ({ page }) => {
+  let rateLimitChecks = 0;
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) => {
+    rateLimitChecks += 1;
+    return route.fulfill({
+      status: 429,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Retry-After',
+        'retry-after': '10',
+      },
+      body: '',
+    });
+  });
+  await page.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        if (String(url).startsWith('wss://0.peerjs.com')) {
+          const error = new Error('Simulated PeerJS rate limit.');
+          throw error;
+        }
+        super(url, protocols);
+      }
+    };
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.getByRole('button', { name: /Create Room/ }).click();
+
+  const banner = page.locator('.peer-rate-limit-banner');
+  await expect(banner).toContainText('Estimated retry time: 10 sec');
+  await expect(page.locator('.setup-options .button-primary.button-wide')).toBeDisabled();
+  expect(rateLimitChecks).toBe(1);
+  await page.getByRole('button', { name: 'Polski' }).click();
+  await expect(banner).toContainText('Szacowany czas do ponownej próby');
+  await expect(banner).toContainText('10 sekund');
+});
+
+test('detects PeerJS rate limits while a Player is joining', async ({ page }) => {
+  let rateLimitChecks = 0;
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) => {
+    rateLimitChecks += 1;
+    return route.fulfill({
+      status: 429,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Retry-After',
+        'retry-after': '15',
+      },
+      body: '',
+    });
+  });
+  await page.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        if (String(url).startsWith('wss://0.peerjs.com')) {
+          const error = new Error('Simulated PeerJS rate limit.');
+          throw error;
+        }
+        super(url, protocols);
+      }
+    };
+  });
+  await page.goto('/?join=550e8400-e29b-41d4-a716-446655440000#key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+  await page.locator('input[autocomplete="nickname"]').fill('Ada');
+  await page.getByRole('button', { name: /Join Room/ }).click();
+
+  const banner = page.locator('.peer-rate-limit-banner');
+  await expect(banner).toContainText('Estimated retry time: 15 sec');
+  await expect(page.getByRole('button', { name: /Join Room/ })).toBeDisabled();
+  expect(rateLimitChecks).toBe(2);
+});
+
+test('checks PeerJS cooldown before retrying a timed-out Player handshake', async ({ page }) => {
+  let idRequests = 0;
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) => {
+    idRequests += 1;
+    if (idRequests === 1) return route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      body: 'test-player-peer',
+    });
+    return route.fulfill({
+      status: 429,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Retry-After',
+        'retry-after': '20',
+      },
+      body: '',
+    });
+  });
+  page.routeWebSocket('wss://0.peerjs.com/peerjs?**', (socket) => {
+    socket.send(JSON.stringify({ type: 'OPEN' }));
+  });
+  await page.goto('/?join=550e8400-e29b-41d4-a716-446655440000#key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+  await page.locator('input[autocomplete="nickname"]').fill('Ada');
+  await page.getByRole('button', { name: /Join Room/ }).click();
+
+  await expect(page.locator('.peer-rate-limit-banner')).toContainText('Estimated retry time: 20 sec', {
+    timeout: 10_000,
+  });
+  await expect(page.getByRole('button', { name: /Join Room/ })).toBeDisabled();
+  expect(idRequests).toBe(2);
+});
+
+test('preserves a saved Host room and retries transient PeerJS errors on resume', async ({ page }) => {
+  const roomId = '550e8400-e29b-41d4-a716-446655440000';
+  await page.evaluate((savedRoomId) => {
+    localStorage.setItem('tapquiz_host_session_v1', JSON.stringify({
+      roomId: savedRoomId,
+      roomKey: 'A'.repeat(43),
+      lastActiveTimestamp: Date.now(),
+      snapshot: {
+        phase: 'LOBBY',
+        quiz: {
+          id: 'saved-room-quiz',
+          title: 'Saved Room Quiz',
+          description: '',
+          questions: [{
+            id: 'saved-question',
+            text: 'Which answer is saved?',
+            options: ['First', 'Second'],
+            correctOptionIndex: 0,
+            timeLimit: 20,
+            pointsWeight: 1,
+          }],
+        },
+        questionIndex: 0,
+        players: [],
+        teams: [],
+        teamMode: false,
+        teamAssignment: 'AUTO',
+        scoringMode: 'DYNAMIC',
+        roundAnswers: 0,
+      },
+    }));
+  }, roomId);
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) => route.fulfill({
+    status: 200,
+    headers: { 'access-control-allow-origin': '*' },
+    body: '',
+  }));
+  await page.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        if (String(url).startsWith('wss://0.peerjs.com')) {
+          const attempts = Number(sessionStorage.getItem('peerjs-test-attempts') ?? '0') + 1;
+          sessionStorage.setItem('peerjs-test-attempts', String(attempts));
+          const error = new Error('Simulated PeerJS signaling failure.');
+          Object.assign(error, { type: 'network' });
+          throw error;
+        }
+        super(url, protocols);
+      }
+    };
+  });
+  await page.reload();
+
+  await expect(page.getByText('You have a Room in progress')).toBeVisible();
+  await page.getByRole('button', { name: 'Set up a Room' }).click();
+  await expect(page.locator('.resume-banner')).toContainText('Saved Room Quiz');
+  const setupRoomActions = page.locator('.setup-room-actions');
+  await expect(setupRoomActions.getByRole('button', { name: 'Resume Room' })).toBeEnabled();
+  await expect(setupRoomActions.getByRole('button', { name: 'Close Room' })).toBeEnabled();
+  await setupRoomActions.getByRole('button', { name: 'Resume Room' }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not connect to the PeerJS signaling server');
+  await expect.poll(() => page.evaluate(() => Number(sessionStorage.getItem('peerjs-test-attempts')))).toBe(3);
+  await expect(setupRoomActions.getByRole('button', { name: 'Retry hosting' })).toBeEnabled();
+  await expect(page.locator('.resume-banner')).toContainText('Saved Room Quiz');
+  await setupRoomActions.getByRole('button', { name: 'Close Room' }).click();
+  await expect(page.locator('.resume-banner')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).toBeNull();
+  await expect(page.getByRole('button', { name: 'Create Room' })).toBeEnabled();
+});
+
 test('uploaded media survives reload and round-trips through JSON and ZIP exports', async ({ page }, testInfo) => {
   const title = `Portable quiz ${Date.now()}`;
   await page.getByRole('button', { name: 'Create quiz' }).click();
@@ -477,7 +763,7 @@ test('shows the Player answer separately from the correct answer', async ({ page
   await expect(page.getByText('First choice', { exact: true })).toBeVisible();
 });
 
-test('automatically reconnects a saved Player session from the clean URL', async ({ page }) => {
+test('requires explicit resume after refreshing a saved Player session', async ({ page }) => {
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
       roomId: '550e8400-e29b-41d4-a716-446655440000',
@@ -487,16 +773,67 @@ test('automatically reconnects a saved Player session from the clean URL', async
       pendingJoin: false,
     }));
   });
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) => route.fulfill({
+    status: 200,
+    headers: { 'access-control-allow-origin': '*' },
+    body: '',
+  }));
+  await page.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        if (String(url).startsWith('wss://0.peerjs.com')) {
+          const error = new Error('Simulated PeerJS signaling failure.');
+          Object.assign(error, { type: 'network' });
+          throw error;
+        }
+        super(url, protocols);
+      }
+    };
+  });
   await page.reload();
   await expect(page.getByText('Saved game')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Reconnecting' })).toBeVisible();
+  const resumeButton = page.getByRole('button', { name: 'Resume game' });
+  await expect(resumeButton).toBeEnabled();
   await expect(page.getByRole('heading', { name: 'Join the Room.' })).toBeVisible();
+  await resumeButton.click();
+  await expect(page.getByRole('button', { name: 'Reconnecting' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
 });
 
-test('keeps saved-session recovery visible when a Room link starts reconnecting automatically', async ({ page }) => {
+test('reports and clears a saved Player session when PeerJS says the Room is unavailable', async ({ page }) => {
+  const roomId = '550e8400-e29b-41d4-a716-446655440000';
+  let signalingConnections = 0;
+  await page.evaluate((savedRoomId) => {
+    sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
+      roomId: savedRoomId,
+      token: 'saved-player-token',
+      sessionKey: 'A'.repeat(43),
+      nickname: 'Ada',
+      pendingJoin: false,
+    }));
+  }, roomId);
+  await page.route('https://0.peerjs.com/peerjs/id**', (route) =>
+    route.fulfill({ status: 200, body: 'test-player-peer' }));
+  page.routeWebSocket('wss://0.peerjs.com/peerjs?**', (socket) => {
+    signalingConnections += 1;
+    socket.send(JSON.stringify({ type: 'OPEN' }));
+    setTimeout(() => socket.send(JSON.stringify({ type: 'EXPIRE', src: roomId })), 250);
+  });
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Resume game' }).click();
+  await expect(page.getByRole('alert')).toHaveText('This Room is no longer available.');
+  await expect(page.locator('.player-resume')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
+  await page.waitForTimeout(1100);
+  expect(signalingConnections).toBe(1);
+  await expect(page.getByRole('alert')).toHaveText('This Room is no longer available.');
+});
+
+test('keeps explicit resume available when a saved session opens from a Room link', async ({ page }) => {
   const roomId = '550e8400-e29b-41d4-a716-446655440000';
   await page.evaluate((savedRoomId) => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
@@ -511,7 +848,7 @@ test('keeps saved-session recovery visible when a Room link starts reconnecting 
 
   await expect(page.locator('.player-resume')).toBeVisible();
   await expect(page.locator('.player-resume')).toContainText('Saved game');
-  await expect(page.locator('.player-resume').getByRole('button').first()).toBeVisible();
+  await expect(page.locator('.player-resume').getByRole('button', { name: 'Resume game' })).toBeEnabled();
 });
 
 test('contains host question images within the media preview', async ({ page }) => {

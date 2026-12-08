@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { nextReconnectRetry, shouldClearPlayerSessionForRejection } from './reconnect';
+import {
+  nextReconnectRetry,
+  PEER_RATE_LIMIT_FALLBACK_MS,
+  rateLimitRetryDelayMs,
+  roomErrorForPeerError,
+  shouldClearPlayerSessionForRejection,
+} from './reconnect';
 
 describe('player reconnect retry policy', () => {
   it('schedules three bounded retries and then exhausts', () => {
@@ -25,5 +31,18 @@ describe('player reconnect retry policy', () => {
     expect(shouldClearPlayerSessionForRejection('ROOM_NOT_FOUND')).toBe(true);
     expect(shouldClearPlayerSessionForRejection('SESSION_NOT_FOUND', true)).toBe(false);
     expect(shouldClearPlayerSessionForRejection('HANDSHAKE_TIMEOUT')).toBe(false);
+  });
+
+  it('treats a PeerJS peer-unavailable response as a missing Room', () => {
+    expect(roomErrorForPeerError('peer-unavailable')).toBe('ROOM_NOT_FOUND');
+    expect(roomErrorForPeerError('network')).toBeNull();
+  });
+
+  it('uses Retry-After for rate limits and falls back when browsers hide the header', () => {
+    const now = Date.UTC(2026, 11, 8);
+    expect(rateLimitRetryDelayMs(429, '120', now)).toBe(120_000);
+    expect(rateLimitRetryDelayMs(429, new Date(now + 90_000).toUTCString(), now)).toBe(90_000);
+    expect(rateLimitRetryDelayMs(429, null, now)).toBe(PEER_RATE_LIMIT_FALLBACK_MS);
+    expect(rateLimitRetryDelayMs(200, '120', now)).toBeNull();
   });
 });

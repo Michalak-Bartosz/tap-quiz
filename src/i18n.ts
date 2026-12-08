@@ -65,6 +65,11 @@ const translations = {
     roomLinkReady: 'Your Room link is ready as soon as the Host connects.',
     startingRoom: 'Starting your Room…',
     roomLobbyTitle: 'Room lobby',
+    roomConnectionConnected: 'CONNECTED',
+    roomConnectionConnecting: 'CONNECTING',
+    roomConnectionReconnecting: 'RECONNECTING',
+    roomConnectionDisconnected: 'CONNECTION LOST',
+    retryRoomConnection: 'Retry connection',
     leaveRoom: 'Leave Room',
     youreIn: 'You’re in',
     playersInRoom: 'Players in the Room',
@@ -113,7 +118,11 @@ const translations = {
     switchToDark: 'Switch to dark mode',
     switchToLight: 'Switch to light mode',
     playTogether: 'PLAY TOGETHER',
-    p2pRoom: 'P2P ROOM',
+    peerSignalStatus: 'PeerJS signaling connection status',
+    peerStatusConnecting: 'PEERJS · SIGNALING',
+    peerStatusConnected: 'PEERJS · SIGNAL OK',
+    peerStatusDisconnected: 'PEERJS · SIGNAL LOST',
+    peerStatusError: 'PEERJS · SIGNAL ERROR',
     dismiss: 'Dismiss',
     backToLibraryArrow: '← Back to library',
     quizStudio: 'QUIZ STUDIO',
@@ -124,6 +133,23 @@ const translations = {
     quizTitlePlaceholder: 'e.g. The great snack debate',
     shortDescription: 'Short description',
     descriptionPlaceholder: 'Give your quiz a little personality.',
+    quizAppearance: 'Quiz appearance',
+    quizIcon: 'Icon',
+    quizColor: 'Color',
+    iconKoala: 'Koala',
+    iconBeaver: 'Beaver',
+    iconSparkle: 'Sparkle',
+    iconBook: 'Book',
+    iconMusic: 'Music',
+    iconLeaf: 'Leaf',
+    iconGlobe: 'Globe',
+    iconTrophy: 'Trophy',
+    colorTeal: 'Teal',
+    colorCoral: 'Coral',
+    colorBlue: 'Blue',
+    colorViolet: 'Violet',
+    colorAmber: 'Amber',
+    colorRose: 'Rose',
     yourQuestions: 'Your questions',
     questionInstructions: 'Pick one correct answer and set the clock.',
     addQuestion: '＋ Add question',
@@ -135,13 +161,14 @@ const translations = {
     closeRoom: 'Close Room',
     retryHosting: 'Retry hosting',
     retryHostingHint: 'Restarts the same Room with its saved code and game state. Players can reconnect with their existing invite.',
+    peerRateLimitTitle: 'PeerJS has temporarily limited connections.',
+    peerRateLimitMessage: 'Estimated retry time: {time}. The actual cooldown may vary.',
     roomOpen: 'THE ROOM IS OPEN',
     questionOf: 'QUESTION',
     bringPeopleIn: 'Bring your people in.',
     roomPlaying: 'The room is playing.',
     roundLanded: 'Let’s see how it landed.',
     moreThan20Players: 'More than 20 Players are connected. The Room remains open, but network performance may vary.',
-    liveRoom: 'LIVE ROOM',
     scanToJoin: 'Scan to join',
     cameraInstruction: 'Point your camera at the code. No app needed.',
     roomLink: 'YOUR ROOM LINK',
@@ -163,6 +190,7 @@ const translations = {
     invalidRoomCode: 'That Room code or link is invalid. Ask the Host for a fresh one.',
     yourLineup: 'YOUR LINEUP',
     roomRoster: 'ROOM ROSTER',
+    connectedPlayersCount: 'Connected players: {count}',
     playerIn: 'player in',
     playersIn: 'players in',
     quietRoom: 'It’s a little quiet in here.',
@@ -327,6 +355,11 @@ const translations = {
     roomLinkReady: 'Link do pokoju będzie gotowy po połączeniu prowadzącego.',
     startingRoom: 'Uruchamianie pokoju…',
     roomLobbyTitle: 'Poczekalnia',
+    roomConnectionConnected: 'POŁĄCZONO',
+    roomConnectionConnecting: 'ŁĄCZENIE',
+    roomConnectionReconnecting: 'PONOWNE ŁĄCZENIE',
+    roomConnectionDisconnected: 'UTRACONO POŁĄCZENIE',
+    retryRoomConnection: 'Ponów połączenie',
     leaveRoom: 'Opuść pokój',
     youreIn: 'Jesteś w grze',
     playersInRoom: 'Gracze w pokoju',
@@ -375,7 +408,11 @@ const translations = {
     switchToDark: 'Włącz ciemny motyw',
     switchToLight: 'Włącz jasny motyw',
     playTogether: 'GRAJMY RAZEM',
-    p2pRoom: 'POKÓJ P2P',
+    peerSignalStatus: 'Stan połączenia sygnalizacyjnego PeerJS',
+    peerStatusConnecting: 'PEERJS · SYGNALIZACJA',
+    peerStatusConnected: 'PEERJS · SYGNAŁ OK',
+    peerStatusDisconnected: 'PEERJS · BRAK SYGNAŁU',
+    peerStatusError: 'PEERJS · BŁĄD SYGNAŁU',
     dismiss: 'Zamknij',
     backToLibraryArrow: '← Wróć do biblioteki',
     quizStudio: 'STUDIO QUIZÓW',
@@ -386,6 +423,23 @@ const translations = {
     quizTitlePlaceholder: 'np. Wielka debata o przekąskach',
     shortDescription: 'Krótki opis',
     descriptionPlaceholder: 'Dodaj quizowi odrobinę charakteru.',
+    quizAppearance: 'Wygląd quizu',
+    quizIcon: 'Ikona',
+    quizColor: 'Kolor',
+    iconKoala: 'Koala',
+    iconBeaver: 'Bóbr',
+    iconSparkle: 'Błysk',
+    iconBook: 'Książka',
+    iconMusic: 'Muzyka',
+    iconLeaf: 'Liść',
+    iconGlobe: 'Globus',
+    iconTrophy: 'Puchar',
+    colorTeal: 'Morski',
+    colorCoral: 'Koralowy',
+    colorBlue: 'Niebieski',
+    colorViolet: 'Fioletowy',
+    colorAmber: 'Bursztynowy',
+    colorRose: 'Różowy',
     yourQuestions: 'Twoje pytania',
     questionInstructions: 'Wybierz poprawną odpowiedź i ustaw czas.',
     addQuestion: '＋ Dodaj pytanie',
@@ -397,13 +451,14 @@ const translations = {
     closeRoom: 'Zamknij pokój',
     retryHosting: 'Spróbuj ponownie uruchomić pokój',
     retryHostingHint: 'Uruchamia ponownie ten sam pokój z zapisanym kodem i stanem gry. Gracze mogą dołączyć ponownie z dotychczasowego zaproszenia.',
+    peerRateLimitTitle: 'PeerJS tymczasowo ograniczył liczbę połączeń.',
+    peerRateLimitMessage: 'Szacowany czas do ponownej próby: {time}. Rzeczywisty limit może się różnić.',
     roomOpen: 'POKÓJ JEST OTWARTY',
     questionOf: 'PYTANIE',
     bringPeopleIn: 'Zaproś swoich znajomych.',
     roomPlaying: 'Gra właśnie trwa.',
     roundLanded: 'Zobaczmy, jak wam poszło.',
     moreThan20Players: 'Połączono ponad 20 graczy. Pokój pozostaje otwarty, ale wydajność sieci może się pogorszyć.',
-    liveRoom: 'POKÓJ NA ŻYWO',
     scanToJoin: 'Zeskanuj, aby dołączyć',
     cameraInstruction: 'Skieruj aparat na kod. Nie trzeba instalować aplikacji.',
     roomLink: 'LINK DO POKOJU',
@@ -425,6 +480,7 @@ const translations = {
     invalidRoomCode: 'Nieprawidłowy kod lub link do pokoju. Poproś prowadzącego o nowy.',
     yourLineup: 'TWOJA EKIPA',
     roomRoster: 'LISTA GRACZY',
+    connectedPlayersCount: 'Połączeni gracze: {count}',
     playerIn: 'gracz w pokoju',
     playersIn: 'graczy w pokoju',
     quietRoom: 'Ale tu cicho!',
@@ -552,7 +608,7 @@ const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> = {
     SESSION_NOT_FOUND: 'This player session has expired.',
     ROOM_NOT_FOUND: 'This Room is no longer available.',
     MISSING_OR_INVALID_KEY: 'This link is missing a valid security key. Ask the Host for the complete link.',
-    HANDSHAKE_TIMEOUT: 'Could not reconnect yet. Check your connection, then choose Resume game to try again.',
+    HANDSHAKE_TIMEOUT: 'Could not reconnect yet. Check your connection, then try connecting again.',
     INVALID_QUIZ_PACKAGE: 'This quiz package is invalid or incomplete.',
     HOST_ENDED_EARLY: 'The Host has closed this Room.',
     PLAYER_KICKED: 'The Host removed you from this Room.',
@@ -567,14 +623,58 @@ const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> = {
     SESSION_NOT_FOUND: 'Sesja gracza wygasła.',
     ROOM_NOT_FOUND: 'Ten pokój nie jest już dostępny.',
     MISSING_OR_INVALID_KEY: 'Link nie zawiera prawidłowego klucza. Poproś prowadzącego o pełny link.',
-    HANDSHAKE_TIMEOUT: 'Nie udało się jeszcze połączyć. Sprawdź połączenie i wybierz „Wznów grę”, aby spróbować ponownie.',
+    HANDSHAKE_TIMEOUT: 'Nie udało się ponownie połączyć. Sprawdź swoje połączenie i spróbuj ponownie.',
     INVALID_QUIZ_PACKAGE: 'Paczka quizu jest nieprawidłowa lub niekompletna.',
     HOST_ENDED_EARLY: 'Prowadzący zamknął ten pokój.',
     PLAYER_KICKED: 'Prowadzący usunął Cię z tego pokoju.',
   },
 };
 
+const peerErrors: Record<Locale, Record<string, string>> = {
+  en: {
+    'browser-incompatible': 'This browser does not support the required WebRTC features.',
+    disconnected: 'The PeerJS signaling connection is closed. Try reconnecting.',
+    'invalid-id': 'The Room ID is invalid.',
+    'invalid-key': 'The PeerJS server rejected its key.',
+    network: 'Could not connect to the PeerJS signaling server. Check your internet connection and try again.',
+    'peer-unavailable': 'The Host could not be reached. Check the Room link and whether the Host is online.',
+    'ssl-unavailable': 'A secure connection is unavailable. Check the PeerJS server SSL configuration.',
+    'server-error': 'The PeerJS signaling server returned an error.',
+    'socket-error': 'A PeerJS signaling socket error occurred. Check your connection and try again.',
+    'socket-closed': 'The PeerJS signaling socket closed unexpectedly. Check your connection and try again.',
+    'unavailable-id': 'This Room ID is already in use. Try creating the Room again.',
+    webrtc: 'A direct connection could not be established. Check your network or TURN configuration.',
+    'negotiation-failed': 'The connection could not be negotiated. Try reconnecting.',
+    'connection-closed': 'The connection closed unexpectedly. Try reconnecting.',
+    'not-open-yet': 'The connection is not ready yet. Try again in a moment.',
+    'message-too-big': 'The message is too large to send.',
+  },
+  pl: {
+    'browser-incompatible': 'Ta przeglądarka nie obsługuje wymaganych funkcji WebRTC.',
+    disconnected: 'Połączenie sygnalizacyjne PeerJS jest zamknięte. Spróbuj połączyć się ponownie.',
+    'invalid-id': 'Identyfikator pokoju jest nieprawidłowy.',
+    'invalid-key': 'Serwer PeerJS odrzucił swój klucz.',
+    network: 'Nie udało się połączyć z serwerem sygnalizacyjnym PeerJS. Sprawdź połączenie z internetem i spróbuj ponownie.',
+    'peer-unavailable': 'Nie można połączyć się z prowadzącym. Sprawdź link do pokoju i czy prowadzący jest online.',
+    'ssl-unavailable': 'Połączenie szyfrowane jest niedostępne. Sprawdź konfigurację SSL serwera PeerJS.',
+    'server-error': 'Serwer sygnalizacyjny PeerJS zwrócił błąd.',
+    'socket-error': 'Wystąpił błąd gniazda sygnalizacyjnego PeerJS. Sprawdź połączenie i spróbuj ponownie.',
+    'socket-closed': 'Gniazdo sygnalizacyjne PeerJS zostało nieoczekiwanie zamknięte. Sprawdź połączenie i spróbuj ponownie.',
+    'unavailable-id': 'Ten identyfikator pokoju jest już używany. Spróbuj utworzyć pokój ponownie.',
+    webrtc: 'Nie udało się nawiązać bezpośredniego połączenia. Sprawdź sieć lub konfigurację TURN.',
+    'negotiation-failed': 'Nie udało się wynegocjować połączenia. Spróbuj połączyć się ponownie.',
+    'connection-closed': 'Połączenie zostało nieoczekiwanie zamknięte. Spróbuj połączyć się ponownie.',
+    'not-open-yet': 'Połączenie nie jest jeszcze gotowe. Spróbuj ponownie za chwilę.',
+    'message-too-big': 'Wiadomość jest zbyt duża, aby ją wysłać.',
+  },
+};
+
 export type TranslationKey = keyof typeof translations.en;
+export type LocalizedError =
+  | { kind: 'copy'; key: TranslationKey; values?: Record<string, string | number> }
+  | { kind: 'protocol'; code: string }
+  | { kind: 'peer'; code: string }
+  | { kind: 'retry'; delayMs: number };
 
 export function copy(locale: Locale, key: TranslationKey): string {
   return translations[locale][key];
@@ -590,6 +690,23 @@ export function translate(locale: Locale, key: TranslationKey, values?: Record<s
 export function errorCopy(locale: Locale, code: string): string {
   return Object.entries(protocolErrors[locale]).find(([errorCode]) => errorCode === code)?.[1] ??
     (locale === 'pl' ? 'Nie udało się dołączyć do pokoju.' : 'Could not join this Room.');
+}
+
+export function peerErrorCopy(locale: Locale, code: string): string {
+  return peerErrors[locale][code] ??
+    (locale === 'pl'
+      ? 'Wystąpił błąd połączenia. Sprawdź internet i spróbuj ponownie.'
+      : 'A connection error occurred. Check your internet connection and try again.');
+}
+
+export function localizeError(locale: Locale, error: LocalizedError): string {
+  if (error.kind === 'copy') return translate(locale, error.key, error.values);
+  if (error.kind === 'protocol') return errorCopy(locale, error.code);
+  if (error.kind === 'peer') return peerErrorCopy(locale, error.code);
+  const seconds = error.delayMs / 1000;
+  return `${copy(locale, 'connectionLostRetry')} ${seconds} ${
+    copy(locale, seconds === 1 ? 'secondUnit' : 'secondsUnit')
+  }…`;
 }
 
 export function getBrowserLocale(language = typeof navigator === 'undefined' ? '' : navigator.language): Locale {
@@ -610,6 +727,24 @@ export function formatPlayerCount(count: number, locale: Locale): string {
     ? plural === 'one' ? 'gracz' : plural === 'few' ? 'graczy' : 'graczy'
     : count === 1 ? 'player' : 'players';
   return `${new Intl.NumberFormat(locale).format(count)} ${noun}`;
+}
+
+export function formatRateLimitDuration(totalSeconds: number, locale: Locale): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const plural = new Intl.PluralRules(locale);
+  if (locale === 'en') {
+    return minutes > 0 ? `${minutes} min ${seconds} sec` : `${seconds} sec`;
+  }
+  const minuteUnit = plural.select(minutes) === 'one'
+    ? 'minuta'
+    : plural.select(minutes) === 'few' ? 'minuty' : 'minut';
+  const secondUnit = plural.select(seconds) === 'one'
+    ? 'sekunda'
+    : plural.select(seconds) === 'few' ? 'sekundy' : 'sekund';
+  return minutes > 0
+    ? `${minutes} ${minuteUnit} ${seconds} ${secondUnit}`
+    : `${seconds} ${secondUnit}`;
 }
 
 export function formatTeamCount(count: number, locale: Locale): string {

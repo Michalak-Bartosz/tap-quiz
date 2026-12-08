@@ -7,21 +7,26 @@ import { createPortal } from 'react-dom';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { HostMediaPlayer, preloadMediaQuestion } from './HostMediaPlayer';
 import {
-  errorCopy,
   formatPlayerCount,
   formatQuestionCount,
+  formatRateLimitDuration,
   formatTeamCount,
   getBrowserLocale,
+  localizeError,
   translate,
+  type LocalizedError,
   type Locale,
   type TranslationKey,
 } from './i18n';
 import {
   CUSTOM_QUIZZES_KEY,
+  QUIZ_COLOR_IDS,
+  QUIZ_ICON_IDS,
   demoQuiz,
   demoQuizTwo,
   applyFinalPodiumToPlayerSnapshot,
   countRoundAnswers,
+  countConnectedPlayers,
   countWaitingPlayers,
   getAnswerSubmissionRejection,
   normalizeYouTubeVideoId,
@@ -42,7 +47,7 @@ import {
   toPlayerSnapshot,
   validateQuiz,
 } from './domain';
-import type { Phase, Player, PlayerRoomSnapshot, PendingMediaUpload, PublicPlayer, Question, Quiz, RoomSnapshot, ScoringMode, StoredQuizEntry, Team, TeamAssignmentMode } from './domain';
+import type { Phase, Player, PlayerRoomSnapshot, PendingMediaUpload, PublicPlayer, Question, Quiz, QuizColorId, QuizIconId, RoomSnapshot, ScoringMode, StoredQuizEntry, Team, TeamAssignmentMode } from './domain';
 import { deleteUploadedMedia, getUploadedMedia, MEDIA_DB_NAME, saveUploadedMedia } from './media';
 import {
   connectToRoom,
@@ -54,9 +59,11 @@ import {
   insecureNoKeyAllowed,
   isValidRoomId,
   payloadEncryptionEnabled,
+  peerRateLimitRetryDelayMs,
+  reconnectDisconnectedPeer,
   sendSecure,
 } from './transport';
-import { nextReconnectRetry, shouldClearPlayerSessionForRejection } from './reconnect';
+import { nextReconnectRetry, roomErrorForPeerError, shouldClearPlayerSessionForRejection } from './reconnect';
 
 type Screen =
   | 'library'
@@ -71,6 +78,7 @@ type Screen =
   | 'answering'
   | 'playerResult'
   | 'playerPodium';
+type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 type WireMessage = Record<string, unknown> & { type: string };
 type HostRuntime = {
   peer: Peer;
@@ -108,6 +116,46 @@ const TEAM_PALETTE = [
 ];
 const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
+const QUIZ_ICON_LABELS: Record<QuizIconId, TranslationKey> = {
+  koala: 'iconKoala',
+  beaver: 'iconBeaver',
+  sparkle: 'iconSparkle',
+  book: 'iconBook',
+  music: 'iconMusic',
+  leaf: 'iconLeaf',
+  globe: 'iconGlobe',
+  trophy: 'iconTrophy',
+};
+const QUIZ_COLOR_LABELS: Record<QuizColorId, TranslationKey> = {
+  teal: 'colorTeal',
+  coral: 'colorCoral',
+  blue: 'colorBlue',
+  violet: 'colorViolet',
+  amber: 'colorAmber',
+  rose: 'colorRose',
+};
+
+function quizIconFor(quiz: Quiz): QuizIconId {
+  return quiz.icon ?? quiz.demoKey ?? 'sparkle';
+}
+
+function quizColorFor(quiz: Quiz): QuizColorId {
+  return quiz.color ?? (quiz.demoKey === 'beaver' ? 'coral' : 'teal');
+}
+const PEER_RATE_LIMIT_KEY = 'tapquiz_peer_rate_limit_until_v1';
+
+function readPeerRateLimitUntil(): number | null {
+  try {
+    const stored = localStorage.getItem(PEER_RATE_LIMIT_KEY);
+    if (!stored) return null;
+    const retryAt = Number(stored);
+    if (Number.isFinite(retryAt) && retryAt > Date.now()) return retryAt;
+    localStorage.removeItem(PEER_RATE_LIMIT_KEY);
+  } catch (error) {
+    console.warn('Could not restore the PeerJS rate-limit timer.', error);
+  }
+  return null;
+}
 
 function readCustomQuizzes(): Quiz[] {
   try {
@@ -332,12 +380,111 @@ function parseRoomAccessCode(value: string): { roomId: string; key: string } | n
   return match ? { roomId: match[1].toLowerCase(), key: match[2] ?? '' } : null;
 }
 
+function QuizSpeciesIcon({ species }: { species: 'koala' | 'beaver' }) {
+  if (species === 'koala') {
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-species="koala">
+        <g stroke="#34443f" strokeWidth="2.5" strokeLinejoin="round">
+          <ellipse cx="15.5" cy="24" rx="11" ry="13" fill="#dce4e1" />
+          <ellipse cx="48.5" cy="24" rx="11" ry="13" fill="#dce4e1" />
+          <ellipse cx="15.5" cy="24" rx="5.5" ry="7" fill="#e99f9a" stroke="none" />
+          <ellipse cx="48.5" cy="24" rx="5.5" ry="7" fill="#e99f9a" stroke="none" />
+          <path d="M16 28c0-12 7-19 16-19s16 7 16 19v12c0 11-7 17-16 17s-16-6-16-17z" fill="#c8d2ce" />
+          <ellipse cx="25" cy="31" rx="2.3" ry="3" fill="#263832" stroke="none" />
+          <ellipse cx="39" cy="31" rx="2.3" ry="3" fill="#263832" stroke="none" />
+          <circle cx="23.8" cy="29.8" r=".7" fill="#fff" stroke="none" />
+          <circle cx="37.8" cy="29.8" r=".7" fill="#fff" stroke="none" />
+          <ellipse cx="25" cy="39" rx="7.5" ry="6" fill="#edf0eb" stroke="none" />
+          <ellipse cx="39" cy="39" rx="7.5" ry="6" fill="#edf0eb" stroke="none" />
+          <path d="M27 34c0-4 2-6 5-6s5 2 5 6-2 7-5 7-5-3-5-7z" fill="#34413c" />
+          <path d="M32 41v3m0 0c-1.6 2-3.4 2-5 0m5 0c1.6 2 3.4 2 5 0" fill="none" stroke="#34413c" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="20" cy="39" r="2" fill="#e99f9a" stroke="none" opacity=".8" />
+          <circle cx="44" cy="39" r="2" fill="#e99f9a" stroke="none" opacity=".8" />
+        </g>
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-species="beaver">
+      <g stroke="#47352d" strokeWidth="2.5" strokeLinejoin="round">
+        <ellipse cx="20" cy="20" rx="7" ry="7.5" fill="#9b5736" />
+        <ellipse cx="44" cy="20" rx="7" ry="7.5" fill="#9b5736" />
+        <ellipse cx="20" cy="20" rx="3.5" ry="4" fill="#e7a36f" stroke="none" />
+        <ellipse cx="44" cy="20" rx="3.5" ry="4" fill="#e7a36f" stroke="none" />
+        <path d="M13 30c0-12 8-20 19-20s19 8 19 20v10c0 11-8 17-19 17s-19-6-19-17z" fill="#bd713f" />
+        <path d="M17 38c1-5 5-8 10-8 3 0 5 1 5 3 0 5-5 10-11 10-3 0-5-2-4-5zm30 0c-1-5-5-8-10-8-3 0-5 1-5 3 0 5 5 10 11 10 3 0 5-2 4-5z" fill="#e2a36f" stroke="none" />
+        <ellipse cx="25" cy="27" rx="2.2" ry="2.8" fill="#302b28" stroke="none" />
+        <ellipse cx="39" cy="27" rx="2.2" ry="2.8" fill="#302b28" stroke="none" />
+        <circle cx="24.3" cy="26.2" r=".65" fill="#fff" stroke="none" />
+        <circle cx="38.3" cy="26.2" r=".65" fill="#fff" stroke="none" />
+        <path d="M26 35c0-3 2-5 6-5s6 2 6 5c0 3-3 5-6 5s-6-2-6-5z" fill="#382b27" />
+        <path d="M32 40v3m0 0c-2 0-4 1-5 3v6c0 2 2 3 5 3s5-1 5-3v-6c-1-2-3-3-5-3z" fill="#fff8e9" />
+        <path d="M32 43v11" fill="none" stroke="#c9b9a2" strokeWidth="1.2" />
+      </g>
+    </svg>
+  );
+}
+
+function QuizArtworkIcon({ icon }: { icon: QuizIconId }) {
+  if (icon === 'koala' || icon === 'beaver') return <QuizSpeciesIcon species={icon} />;
+  if (icon === 'sparkle') {
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-icon="sparkle">
+        <path d="m32 5 7.5 19.5L59 32l-19.5 7.5L32 59l-7.5-19.5L5 32l19.5-7.5z" fill="#ffe08a" stroke="#fff4cd" strokeWidth="2" strokeLinejoin="round" />
+        <path d="m50 7 2.5 6.5L59 16l-6.5 2.5L50 25l-2.5-6.5L41 16l6.5-2.5z" fill="#fff4cd" />
+      </svg>
+    );
+  }
+  if (icon === 'book') {
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-icon="book">
+        <path d="M8 13c9-3 17-1 24 5v36c-7-6-15-8-24-5z" fill="#fff4d8" stroke="#314640" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M56 13c-9-3-17-1-24 5v36c7-6 15-8 24-5z" fill="#e1efff" stroke="#314640" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M14 22c5-1 10 0 14 3m-14 5c5-1 10 0 14 3m22-11c-5-1-10 0-14 3m14 5c-5-1-10 0-14 3" fill="none" stroke="#7193a8" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M32 18v36" fill="none" stroke="#314640" strokeWidth="2" />
+      </svg>
+    );
+  }
+  if (icon === 'music') {
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-icon="music">
+        <path d="M38 12v32.5a8.5 8.5 0 1 1-4-7.2V20l22-5v23.5a8.5 8.5 0 1 1-4-7.2V10z" fill="#f3c7f5" stroke="#553b67" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M38 23 56 19" fill="none" stroke="#fff1ff" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (icon === 'leaf') {
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-icon="leaf">
+        <path d="M54 10C29 10 12 18 10 37c-1 10 6 17 16 16 19-2 27-19 28-43z" fill="#a9e3aa" stroke="#315b45" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M12 53c8-12 18-21 34-32M25 40l-1-12m10 3 12 1" fill="none" stroke="#477f57" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (icon === 'globe') {
+    return (
+      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-icon="globe">
+        <circle cx="32" cy="32" r="25" fill="#b9e3f2" stroke="#31506a" strokeWidth="3" />
+        <path d="M8 32h48M32 7c8 7 12 15 12 25S40 50 32 57M32 7c-8 7-12 15-12 25s4 18 12 25M13 19h38M13 45h38" fill="none" stroke="#4b8aa3" strokeWidth="2.5" />
+        <path d="M20 17c4-3 8-4 12-4m-20 23c5 2 10 3 15 3" fill="none" stroke="#e9f8fb" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-icon="trophy">
+      <path d="M18 10h28v13c0 12-5 19-14 19s-14-7-14-19z" fill="#ffd46a" stroke="#684e27" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M18 16H9v7c0 8 5 12 13 12m24-19h9v7c0 8-5 12-13 12M32 42v9m-9 4h18m-15-4h12" fill="none" stroke="#684e27" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m32 16 2.4 5 5.6.8-4 3.9.9 5.6-4.9-2.6-4.9 2.6.9-5.6-4-3.9 5.6-.8z" fill="#fff4c9" />
+    </svg>
+  );
+}
+
 function App() {
   const joinRoomId = new URLSearchParams(window.location.search).get('join');
   const invitationKey = new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '';
   const hasCompleteRoomInvite = Boolean(joinRoomId && isValidRoomId(joinRoomId) &&
     (!payloadEncryptionEnabled || /^[A-Za-z0-9_-]{43}=?$/.test(invitationKey)));
-  const savedPlayerAtStart = readSavedPlayer();
+  const [savedPlayerAtStart, setSavedPlayerAtStart] = useState<SavedPlayerSession | null>(readSavedPlayer);
   const playerRoomAtStart = joinRoomId ?? savedPlayerAtStart?.roomId ?? null;
   const savedFinalAtStart = readSavedFinalSnapshot(playerRoomAtStart);
   const [screen, setScreen] = useState<Screen>(() =>
@@ -358,9 +505,10 @@ function App() {
   const playerRef = useRef<PlayerRuntime | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
-  const autoReconnectStartedRef = useRef(false);
+  const playerReconnectEnabledRef = useRef(false);
   const teamChangeTimerRef = useRef<number | null>(null);
   const clockOffsetRef = useRef(0);
+  const peerRateLimitProbeRef = useRef<Promise<number | null> | null>(null);
   const pendingRoundRef = useRef<{
     questionIndex: number;
     timeUp?: number;
@@ -370,20 +518,25 @@ function App() {
   const [snapshot, setSnapshot] = useState<RoomSnapshot | PlayerRoomSnapshot | null>(() => savedFinalAtStart);
   const [roomKeyText, setRoomKeyText] = useState('');
   const [roomId, setRoomId] = useState('');
-  const [peerError, setPeerError] = useState('');
+  const [peerError, setPeerError] = useState<LocalizedError | null>(null);
+  const [peerConnectionState, setPeerConnectionState] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
   const [hostBusy, setHostBusy] = useState(false);
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
+  const [peerRateLimitUntil, setPeerRateLimitUntil] = useState<number | null>(readPeerRateLimitUntil);
+  const peerRateLimitUntilRef = useRef(peerRateLimitUntil);
+  const [peerRateLimitClock, setPeerRateLimitClock] = useState(Date.now());
   const [playerBusy, setPlayerBusy] = useState(false);
+  const [playerConnectionState, setPlayerConnectionState] = useState<PlayerConnectionState>('disconnected');
   const [nickname, setNickname] = useState(() => readSavedPlayer()?.nickname ?? '');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [showRoomCodeInput, setShowRoomCodeInput] = useState(!hasCompleteRoomInvite);
-  const [joinError, setJoinError] = useState('');
+  const [joinError, setJoinError] = useState<LocalizedError | null>(null);
   const [joinTeams, setJoinTeams] = useState<Team[]>([]);
   const [joinTeamCounts, setJoinTeamCounts] = useState<Record<string, number>>({});
   const [selectedTeamId, setSelectedTeamId] = useState('');
   const [playerToken, setPlayerToken] = useState(() => readSavedPlayer()?.token ?? '');
   const [teamChangeBusy, setTeamChangeBusy] = useState(false);
-  const [teamChangeError, setTeamChangeError] = useState('');
+  const [teamChangeError, setTeamChangeError] = useState<LocalizedError | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [countdown, setCountdown] = useState(0);
   const [copyState, setCopyState] = useState<'copy' | 'copied' | 'select'>('copy');
@@ -393,7 +546,7 @@ function App() {
   const [teamAssignment, setTeamAssignment] = useState<TeamAssignmentMode>('MANUAL');
   const [scoringMode, setScoringMode] = useState<ScoringMode>('DYNAMIC');
   const [showIndividualStandings, setShowIndividualStandings] = useState(false);
-  const [playerError, setPlayerError] = useState('');
+  const [playerError, setPlayerError] = useState<LocalizedError | null>(null);
   const [mediaPreload, setMediaPreload] = useState<{
     key: string;
     status: 'loading' | 'ready' | 'error';
@@ -401,6 +554,77 @@ function App() {
     continueAnyway?: boolean;
   }>({ key: '', status: 'ready' });
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
+  const editingQuizIcon = quizIconFor(editingQuiz);
+  const editingQuizColor = quizColorFor(editingQuiz);
+  const peerErrorMessage = peerError ? localizeError(locale, peerError) : '';
+  const joinErrorMessage = joinError ? localizeError(locale, joinError) : '';
+  const playerErrorMessage = playerError ? localizeError(locale, playerError) : '';
+  const teamChangeErrorMessage = teamChangeError ? localizeError(locale, teamChangeError) : '';
+  const activatePeerRateLimit = async (errorType: string, knownDelayMs?: number): Promise<boolean> => {
+    if (!['network', 'server-error', 'socket-error', 'socket-closed', 'webrtc'].includes(errorType)) return false;
+    let delayMs = knownDelayMs ?? null;
+    if (delayMs === null) {
+      let probe = peerRateLimitProbeRef.current;
+      if (!probe) {
+        probe = peerRateLimitRetryDelayMs();
+        peerRateLimitProbeRef.current = probe;
+      }
+      try {
+        delayMs = await probe;
+      } catch (error) {
+        console.warn('Could not check the PeerJS rate limit.', error);
+        return false;
+      } finally {
+        if (peerRateLimitProbeRef.current === probe) peerRateLimitProbeRef.current = null;
+      }
+    }
+    if (delayMs === null) return false;
+    const retryAt = Date.now() + delayMs;
+    peerRateLimitUntilRef.current = retryAt;
+    setPeerRateLimitUntil(retryAt);
+    setPeerRateLimitClock(Date.now());
+    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = null;
+    try {
+      localStorage.setItem(PEER_RATE_LIMIT_KEY, String(retryAt));
+    } catch (error) {
+      console.warn('Could not save the PeerJS rate-limit timer.', error);
+    }
+    return true;
+  };
+  const peerRateLimitRemainingSeconds = peerRateLimitUntil
+    ? Math.max(0, Math.ceil((peerRateLimitUntil - peerRateLimitClock) / 1000))
+    : 0;
+  const isPeerRateLimited = peerRateLimitUntilRef.current !== null &&
+    peerRateLimitUntilRef.current > Date.now();
+  const clearRejectedPlayerSession = (errorCode: string, retryable = false) => {
+    if (!shouldClearPlayerSessionForRejection(errorCode, retryable)) return;
+    const savedSession = readSavedPlayer();
+    if (savedSession?.finalPodiumSnapshot) {
+      const preservedSession = { ...savedSession, token: '' };
+      sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(preservedSession));
+      setSavedPlayerAtStart(preservedSession);
+    } else {
+      sessionStorage.removeItem(PLAYER_SESSION_KEY);
+      setSavedPlayerAtStart(null);
+    }
+  };
+  const connectedPlayersCount = snapshot ? countConnectedPlayers(snapshot.players) : 0;
+  const playerConnectionStatusKey = playerConnectionState === 'connected'
+    ? 'roomConnectionConnected'
+    : playerConnectionState === 'connecting'
+      ? 'roomConnectionConnecting'
+      : playerConnectionState === 'reconnecting'
+        ? 'roomConnectionReconnecting'
+        : 'roomConnectionDisconnected';
+  const peerStatus = hostBusy ? 'connecting' : peerConnectionState;
+  const peerStatusKey = peerStatus === 'connected'
+    ? 'peerStatusConnected'
+    : peerStatus === 'connecting'
+      ? 'peerStatusConnecting'
+      : peerStatus === 'disconnected'
+        ? 'peerStatusDisconnected'
+        : 'peerStatusError';
 
   const allQuizzes = useMemo(() => {
     const customById = new Map(customQuizzes.map((quiz) => [quiz.id, quiz]));
@@ -500,6 +724,37 @@ function App() {
   }, [theme, locale, hapticsEnabled]);
 
   useEffect(() => {
+    if (peerRateLimitUntil === null) return;
+    const interval = window.setInterval(() => {
+      const now = Date.now();
+      setPeerRateLimitClock(now);
+      if (peerRateLimitUntil <= now) {
+        peerRateLimitUntilRef.current = null;
+        setPeerRateLimitUntil(null);
+        try {
+          localStorage.removeItem(PEER_RATE_LIMIT_KEY);
+        } catch (error) {
+          console.warn('Could not clear the expired PeerJS rate-limit timer.', error);
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [peerRateLimitUntil]);
+
+  useEffect(() => {
+    const onRateLimitStorage = (event: StorageEvent) => {
+      if (event.key !== PEER_RATE_LIMIT_KEY && event.key !== null) return;
+      const retryAt = event.newValue ? Number(event.newValue) : NaN;
+      const activeRetryAt = Number.isFinite(retryAt) && retryAt > Date.now() ? retryAt : null;
+      peerRateLimitUntilRef.current = activeRetryAt;
+      setPeerRateLimitUntil(activeRetryAt);
+      setPeerRateLimitClock(Date.now());
+    };
+    window.addEventListener('storage', onRateLimitStorage);
+    return () => window.removeEventListener('storage', onRateLimitStorage);
+  }, []);
+
+  useEffect(() => {
     if (preloadStartIndex < 0) return;
     const controller = new AbortController();
     let active = true;
@@ -532,8 +787,8 @@ function App() {
 
   useEffect(() => {
     if (joinRoomId && !isValidRoomId(joinRoomId)) {
-      setJoinError(errorCopy(locale, 'INVALID_ROOM'));
-      setPlayerError(errorCopy(locale, 'INVALID_ROOM'));
+      setJoinError({ kind: 'protocol', code: 'INVALID_ROOM' });
+      setPlayerError({ kind: 'protocol', code: 'INVALID_ROOM' });
     }
   }, [joinRoomId]);
 
@@ -557,7 +812,8 @@ function App() {
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible' || screen === 'playerPodium' || playerBusy) return;
+      if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' ||
+        screen === 'playerPodium' || playerBusy) return;
       const saved = readSavedPlayer();
       if (!saved) return;
       const runtime = playerRef.current;
@@ -837,9 +1093,12 @@ function App() {
   }, [hostRuntime, updatePlayerConnections]);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {
+    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) return;
     setHostBusy(true);
-    setPeerError('');
+    setPeerConnectionState('connecting');
+    setPeerError(null);
     let peer: Peer | null = null;
+    let peerStartupAttempted = false;
     try {
       if (restored) {
         const currentSession = readSavedHostSession();
@@ -867,7 +1126,9 @@ function App() {
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
+      peerStartupAttempted = true;
       peer = await createHostPeerReady(id);
+      setPeerConnectionState('connected');
       setHostBusy(false);
       const initialSnapshot: RoomSnapshot = restored
         ? {
@@ -1159,17 +1420,62 @@ function App() {
         });
       });
       peer.on('error', (error) => {
-        setPeerError(`${t('connectionFailed')}: ${error.message}`);
+        const errorType = error.type || 'network';
+        void (async () => {
+          await activatePeerRateLimit(errorType);
+          setPeerConnectionState('error');
+          setPeerError({ kind: 'peer', code: errorType });
+          setHostBusy(false);
+        })();
+      });
+      peer.on('open', () => {
+        setPeerConnectionState('connected');
+        setPeerError(null);
         setHostBusy(false);
       });
-      peer.on('open', () => setHostBusy(false));
       peer.on('disconnected', () => {
-        setPeerError(t('signalingInterrupted'));
-        setHostBusy(false);
+        void (async () => {
+          if (await activatePeerRateLimit('socket-closed')) {
+            setPeerConnectionState('disconnected');
+            setPeerError({ kind: 'copy', key: 'signalingInterrupted' });
+            setHostBusy(false);
+            return;
+          }
+          if (hostRef.current?.peer === peer) {
+            try {
+              if (reconnectDisconnectedPeer(peer)) {
+                setPeerConnectionState('connecting');
+                setPeerError(null);
+                setHostBusy(false);
+                return;
+              }
+            } catch (error) {
+              console.warn('Could not reconnect the Host to the PeerJS signaling server.', error);
+            }
+          }
+          setPeerConnectionState('disconnected');
+          setPeerError({ kind: 'copy', key: 'signalingInterrupted' });
+          setHostBusy(false);
+        })();
       });
     } catch (error) {
       peer?.destroy();
-      setPeerError(error instanceof Error ? error.message : t('cannotStartRoom'));
+      const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
+        ? error.type
+        : '';
+      const knownRateLimitDelay = error && typeof error === 'object' &&
+        'peerRateLimitRetryDelayMs' in error &&
+        typeof error.peerRateLimitRetryDelayMs === 'number'
+        ? error.peerRateLimitRetryDelayMs
+        : undefined;
+      if (peerStartupAttempted && await activatePeerRateLimit(code || 'network', knownRateLimitDelay)) {
+        setPeerConnectionState('error');
+        setPeerError({ kind: 'peer', code });
+        setHostBusy(false);
+        return;
+      }
+      setPeerConnectionState('error');
+      setPeerError(code ? { kind: 'peer', code } : { kind: 'copy', key: 'cannotStartRoom' });
       setHostBusy(false);
     }
   };
@@ -1287,6 +1593,7 @@ function App() {
     }
     hostRef.current = null;
     setHostRuntime(null);
+    setPeerConnectionState('disconnected');
     setSnapshot(null);
     setRoomId('');
     setRoomKeyText('');
@@ -1299,14 +1606,28 @@ function App() {
   };
 
   const retryHosting = () => {
+    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) return;
     const saved = readSavedHostSession();
     endHostRoom(false, true);
     if (saved) void beginHostRoom(saved);
     else setScreen('setup');
   };
 
+  const closeSavedHostRoom = () => {
+    const returnToSetup = screen === 'setup';
+    endHostRoom(true);
+    setPeerError(null);
+    if (returnToSetup) setScreen('setup');
+  };
+
   const connectPlayer = async (event?: FormEvent, roomAccess?: { roomId: string; key: string }) => {
     event?.preventDefault();
+    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) {
+      setPlayerBusy(false);
+      setPlayerConnectionState('disconnected');
+      setJoinError(null);
+      return;
+    }
     if (event) {
       reconnectAttemptsRef.current = 0;
       if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
@@ -1315,7 +1636,7 @@ function App() {
     const id = roomAccess?.roomId ??
       new URLSearchParams(window.location.search).get('join') ?? joinRoomId ?? saved?.roomId ?? '';
     if (!isValidRoomId(id)) {
-      setJoinError(errorCopy(locale, 'INVALID_ROOM'));
+      setJoinError({ kind: 'protocol', code: 'INVALID_ROOM' });
       return;
     }
     const roomSession = saved?.roomId === id ? saved : null;
@@ -1327,21 +1648,22 @@ function App() {
       : '';
     const cleanName = sanitizeNickname(nickname || roomSession?.nickname || '');
     if (!existingSession && (!cleanName || cleanName.length < 2 || cleanName.length > 20)) {
-      setJoinError(errorCopy(locale, 'INVALID_NICKNAME'));
+      setJoinError({ kind: 'protocol', code: 'INVALID_NICKNAME' });
       return;
     }
     if (payloadEncryptionEnabled && !keyText) {
-      setJoinError(errorCopy(locale, 'MISSING_OR_INVALID_KEY'));
+      setJoinError({ kind: 'protocol', code: 'MISSING_OR_INVALID_KEY' });
       return;
     }
     if (!payloadEncryptionEnabled && !insecureNoKeyAllowed) {
-      setJoinError(t('unencryptedDisabled'));
+      setJoinError({ kind: 'copy', key: 'unencryptedDisabled' });
       return;
     }
     const activeRuntime = playerRef.current;
     if (joinTeams.length && activeRuntime?.roomId === id && activeRuntime.connection.open) {
+      playerReconnectEnabledRef.current = true;
       setPlayerBusy(true);
-      setJoinError('');
+      setJoinError(null);
       void sendSecure(activeRuntime.connection, {
         type: 'JOIN',
         nickname: cleanName,
@@ -1349,11 +1671,14 @@ function App() {
       }, activeRuntime.key, activeRuntime.peer.id);
       return;
     }
+    playerReconnectEnabledRef.current = true;
     setPlayerBusy(true);
-    setJoinError('');
-    setPlayerError('');
+    setPlayerConnectionState(existingSession ? 'reconnecting' : 'connecting');
+    setJoinError(null);
+    setPlayerError(null);
     let peer: Peer | null = null;
     let keyValidated = false;
+    let peerStartupAttempted = false;
     try {
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText ?? '') : null;
       keyValidated = true;
@@ -1371,8 +1696,10 @@ function App() {
         ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
       };
       sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(pendingSession));
+      setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
+      peerStartupAttempted = true;
       peer = await createPlayerPeerReady();
       const connection = connectToRoom(peer, id);
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };
@@ -1384,8 +1711,65 @@ function App() {
         if (playerRef.current === runtime) playerRef.current = null;
         connection.close();
         peer?.destroy();
-        retryPlayerConnection();
+        void (async () => {
+          if (await activatePeerRateLimit('network')) {
+            setJoinError(null);
+            setPlayerBusy(false);
+            setPlayerConnectionState('disconnected');
+            return;
+          }
+          retryPlayerConnection();
+        })();
       }, 5000);
+      let roomUnavailableHandled = false;
+      let peerRateLimitCheck: Promise<boolean> | null = null;
+      let peerRateLimitHandled = false;
+      const handleRoomUnavailable = () => {
+        if (roomUnavailableHandled) return;
+        roomUnavailableHandled = true;
+        window.clearTimeout(handshakeTimer);
+        if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+        reconnectAttemptsRef.current = 0;
+        playerReconnectEnabledRef.current = false;
+        const savedSession = readSavedPlayer();
+        clearRejectedPlayerSession('ROOM_NOT_FOUND');
+        setJoinError({ kind: 'protocol', code: 'ROOM_NOT_FOUND' });
+        setPlayerBusy(false);
+        setPlayerConnectionState('disconnected');
+        setJoinTeams([]);
+        setSelectedTeamId('');
+        playerRef.current = null;
+        connection.close();
+        peer?.destroy();
+        if (!savedSession?.finalPodiumSnapshot) {
+          setSnapshot(null);
+          setPlayerToken('');
+          setShowRoomCodeInput(true);
+          setScreen('join');
+        }
+      };
+      const handlePeerRateLimit = (errorType: string): Promise<boolean> => {
+        if (peerRateLimitHandled) return Promise.resolve(true);
+        if (peerRateLimitCheck) return peerRateLimitCheck;
+        const check = (async () => {
+          if (!await activatePeerRateLimit(errorType)) return false;
+          peerRateLimitHandled = true;
+          window.clearTimeout(handshakeTimer);
+          if (playerRef.current === runtime) playerRef.current = null;
+          setJoinError(null);
+          setPlayerBusy(false);
+          setPlayerConnectionState('disconnected');
+          connection.close();
+          peer?.destroy();
+          return true;
+        })();
+        peerRateLimitCheck = check;
+        void check.then((rateLimited) => {
+          if (!rateLimited && peerRateLimitCheck === check) peerRateLimitCheck = null;
+        });
+        return check;
+      };
       connection.on('open', () => {
         const message = existingSession
         ? { type: 'RECONNECT', sessionToken: existingSession.token }
@@ -1397,7 +1781,6 @@ function App() {
           if (message.type === 'JOIN_ACK' && message.success === false) {
             window.clearTimeout(handshakeTimer);
             const errorCode = typeof message.errorCode === 'string' ? message.errorCode : 'SESSION_NOT_FOUND';
-            const errorMessage = errorCopy(locale, errorCode);
             const teams = message.roomConfig && typeof message.roomConfig === 'object' &&
               'teams' in message.roomConfig && Array.isArray(message.roomConfig.teams)
               ? message.roomConfig.teams.filter((team): team is Team =>
@@ -1416,7 +1799,7 @@ function App() {
               }
             }
             if (message.retryable === true) {
-              setJoinError(errorMessage);
+              setJoinError({ kind: 'protocol', code: errorCode });
               playerRef.current = null;
               retryPlayerConnection();
               connection.close();
@@ -1424,14 +1807,15 @@ function App() {
               return;
             }
             if (errorCode === 'TEAM_SELECTION_REQUIRED' && teams.length > 0) {
-              setJoinError('');
+              setJoinError(null);
               setJoinTeams(teams);
               setJoinTeamCounts(teamCounts);
               setSelectedTeamId('');
               setPlayerBusy(false);
+              setPlayerConnectionState('disconnected');
               return;
             }
-            setJoinError(errorMessage);
+            setJoinError({ kind: 'protocol', code: errorCode });
             if (errorCode === 'INVALID_TEAM' && teams.length > 0) {
               setJoinTeams(teams);
               setJoinTeamCounts(teamCounts);
@@ -1441,17 +1825,12 @@ function App() {
                   ? current
                   : '');
               setPlayerBusy(false);
+              setPlayerConnectionState('disconnected');
               return;
             }
             setPlayerBusy(false);
-            if (shouldClearPlayerSessionForRejection(errorCode, message.retryable === true)) {
-              const savedSession = readSavedPlayer();
-              if (savedSession?.finalPodiumSnapshot) {
-                sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({ ...savedSession, token: '' }));
-              } else {
-                sessionStorage.removeItem(PLAYER_SESSION_KEY);
-              }
-            }
+            setPlayerConnectionState('disconnected');
+            clearRejectedPlayerSession(errorCode, message.retryable === true);
             playerRef.current = null;
             connection.close();
             peer?.destroy();
@@ -1477,6 +1856,7 @@ function App() {
               ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
             };
             sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(session));
+            setSavedPlayerAtStart(session);
             clearRoomAccessFromUrl();
             setPlayerToken(token);
             let next = parsedSnapshot.data;
@@ -1485,6 +1865,7 @@ function App() {
               next = { ...next, phase: 'ROUND_SUMMARY', uiPhase: 'ROUND_RESULT' };
             }
             setSnapshot(next);
+            setPlayerConnectionState('connected');
             pendingRoundRef.current = null;
             const target = screenForPlayerPhase(next.phase, next.self.lastAnswer);
             setScreen(target);
@@ -1499,6 +1880,7 @@ function App() {
               return;
             }
             let next = parsedSnapshot.data;
+            setPlayerConnectionState(next.self.connected ? 'connected' : 'reconnecting');
             const savedSession = readSavedPlayer();
             const keepFinalResult = next.phase === 'FINAL_PODIUM' && screen === 'playerResult' &&
               !savedSession?.finalPodiumSnapshot && Boolean(savedSession?.playerSnapshot?.finalPodium);
@@ -1638,10 +2020,10 @@ function App() {
             teamChangeTimerRef.current = null;
             setTeamChangeBusy(false);
             setTeamChangeError(message.success
-              ? ''
+              ? null
               : message.errorCode === 'LOBBY_LOCKED'
-                ? errorCopy(locale, 'LOBBY_LOCKED')
-                : t('teamAssignmentUnavailable'));
+                ? { kind: 'protocol', code: 'LOBBY_LOCKED' }
+                : { kind: 'copy', key: 'teamAssignmentUnavailable' });
             return;
           }
           if (message.type === 'TIME_UP' && Number.isInteger(message.correctOption)) {
@@ -1714,7 +2096,7 @@ function App() {
           if (message.type === 'ERROR') {
             window.clearTimeout(handshakeTimer);
             const errorCode = String(message.code ?? '');
-            setJoinError(errorCopy(locale, errorCode));
+            setJoinError({ kind: 'protocol', code: errorCode });
             if (message.code === 'INVALID_TEAM' && Array.isArray(message.teams)) {
               const validTeams = message.teams.filter((team): team is Team =>
                 Boolean(team && typeof team === 'object' && 'id' in team && typeof team.id === 'string' &&
@@ -1722,26 +2104,24 @@ function App() {
               setJoinTeams(validTeams);
               setSelectedTeamId(validTeams[0]?.id ?? '');
               setPlayerBusy(false);
+              setPlayerConnectionState('disconnected');
               return;
             }
-            if (message.code === 'SESSION_NOT_FOUND' || message.code === 'ROOM_NOT_FOUND') {
-              const savedSession = readSavedPlayer();
-              if (savedSession?.finalPodiumSnapshot) {
-                sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({ ...savedSession, token: '' }));
-              } else {
-                sessionStorage.removeItem(PLAYER_SESSION_KEY);
-              }
-            }
+            clearRejectedPlayerSession(errorCode);
             playerRef.current = null;
             connection.close();
             peer?.destroy();
             setPlayerBusy(false);
+            setPlayerConnectionState('disconnected');
             return;
           }
           if (message.type === 'SESSION_ENDED' && message.reason === 'HOST_ENDED_EARLY') {
             sessionStorage.removeItem(PLAYER_SESSION_KEY);
             sessionStorage.removeItem('tapquiz_final_podium_snapshot');
-            setPlayerError(errorCopy(locale, 'HOST_ENDED_EARLY'));
+            setSavedPlayerAtStart(null);
+            setPlayerError({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
+            setPlayerConnectionState('disconnected');
+            playerReconnectEnabledRef.current = false;
             const activeRuntime = playerRef.current;
             playerRef.current = null;
             activeRuntime?.peer.destroy();
@@ -1750,7 +2130,10 @@ function App() {
           if (message.type === 'KICK') {
             sessionStorage.removeItem(PLAYER_SESSION_KEY);
             sessionStorage.removeItem('tapquiz_final_podium_snapshot');
-            setPlayerError(errorCopy(locale, 'PLAYER_KICKED'));
+            setSavedPlayerAtStart(null);
+            setPlayerError({ kind: 'protocol', code: 'PLAYER_KICKED' });
+            setPlayerConnectionState('disconnected');
+            playerReconnectEnabledRef.current = false;
             const activeRuntime = playerRef.current;
             playerRef.current = null;
             activeRuntime?.peer.destroy();
@@ -1763,53 +2146,107 @@ function App() {
       });
       connection.on('error', (error) => {
         window.clearTimeout(handshakeTimer);
-        setJoinError(`${t('connectionFailed')}: ${error.message}`);
-        if (playerRef.current === runtime) {
-          playerRef.current = null;
-          peer?.destroy();
-          retryPlayerConnection();
-        } else if (reconnectTimerRef.current === null) {
-          setPlayerBusy(false);
+        const errorType = error.type || 'network';
+        if (playerRef.current === runtime && roomErrorForPeerError(errorType)) {
+          handleRoomUnavailable();
+          return;
         }
+        void (async () => {
+          if (await handlePeerRateLimit(errorType)) return;
+          setJoinError({ kind: 'peer', code: errorType });
+          if (playerRef.current === runtime) {
+            playerRef.current = null;
+            setPlayerConnectionState('reconnecting');
+            peer?.destroy();
+            retryPlayerConnection();
+          } else if (reconnectTimerRef.current === null) {
+            setPlayerBusy(false);
+            if (!playerRef.current) setPlayerConnectionState('disconnected');
+          }
+        })();
       });
       connection.on('close', () => {
         if (playerRef.current === runtime && readSavedPlayer()) {
           playerRef.current = null;
+          setPlayerConnectionState('reconnecting');
           retryPlayerConnection();
         } else if (reconnectTimerRef.current === null) {
           setPlayerBusy(false);
+          if (!playerRef.current) setPlayerConnectionState('disconnected');
         }
       });
       peer.on('error', (error) => {
         window.clearTimeout(handshakeTimer);
-        setJoinError(`${t('couldNotConnect')}: ${error.message}`);
-        if (playerRef.current === runtime) {
-          playerRef.current = null;
-          peer?.destroy();
-          retryPlayerConnection();
-        } else if (reconnectTimerRef.current === null) {
-          setPlayerBusy(false);
+        const errorType = error.type || 'network';
+        if (playerRef.current === runtime && roomErrorForPeerError(errorType)) {
+          handleRoomUnavailable();
+          return;
+        }
+        void (async () => {
+          if (await handlePeerRateLimit(errorType)) return;
+          setJoinError({ kind: 'peer', code: errorType });
+          if (playerRef.current === runtime) {
+            playerRef.current = null;
+            setPlayerConnectionState('reconnecting');
+            peer?.destroy();
+            retryPlayerConnection();
+          } else if (reconnectTimerRef.current === null) {
+            setPlayerBusy(false);
+            if (!playerRef.current) setPlayerConnectionState('disconnected');
+          }
+        })();
+      });
+      peer.on('disconnected', () => {
+        void (async () => {
+          if (await handlePeerRateLimit('socket-closed')) return;
+          if (playerRef.current !== runtime) return;
+          try {
+            if (reconnectDisconnectedPeer(runtime.peer)) {
+              setPlayerConnectionState('reconnecting');
+              return;
+            }
+          } catch (error) {
+            console.warn('Could not reconnect the Player to the PeerJS signaling server.', error);
+          }
+        })();
+      });
+      peer.on('open', () => {
+        if (playerRef.current === runtime && runtime.connection.open && readSavedPlayer()?.token) {
+          setPlayerConnectionState('connected');
         }
       });
     } catch (error) {
       peer?.destroy();
+      const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
+        ? error.type
+        : '';
+      if (keyValidated && peerStartupAttempted &&
+        await activatePeerRateLimit(code || 'network')) {
+        setPlayerBusy(false);
+        setPlayerConnectionState('disconnected');
+        setJoinError(null);
+        return;
+      }
       setJoinError(!keyValidated && payloadEncryptionEnabled
-        ? errorCopy(locale, 'MISSING_OR_INVALID_KEY')
-        : error instanceof Error ? error.message : errorCopy(locale, 'INVALID_ROOM'));
+        ? { kind: 'protocol', code: 'MISSING_OR_INVALID_KEY' }
+        : code ? { kind: 'peer', code } : { kind: 'protocol', code: 'INVALID_ROOM' });
       if (keyValidated) retryPlayerConnection();
-      else setPlayerBusy(false);
+      else {
+        setPlayerBusy(false);
+        setPlayerConnectionState('disconnected');
+      }
     }
   };
 
   const connectWithRoomCode = () => {
     const parsed = parseRoomAccessCode(roomCodeInput);
     if (!parsed) {
-      setJoinError(t('invalidRoomCode'));
+      setJoinError({ kind: 'copy', key: 'invalidRoomCode' });
       return;
     }
     reconnectAttemptsRef.current = 0;
     if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
-    setJoinError('');
+    setJoinError(null);
     void connectPlayer(undefined, parsed);
   };
 
@@ -1824,14 +2261,22 @@ function App() {
   };
 
   const retryPlayerConnection = () => {
+    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) {
+      setPlayerBusy(false);
+      setPlayerConnectionState('disconnected');
+      setJoinError(null);
+      return;
+    }
     const retry = nextReconnectRetry(reconnectAttemptsRef.current);
     if (!retry) {
-      setJoinError(errorCopy(locale, 'HANDSHAKE_TIMEOUT'));
+      setJoinError({ kind: 'protocol', code: 'HANDSHAKE_TIMEOUT' });
       setPlayerBusy(false);
+      setPlayerConnectionState('disconnected');
       return;
     }
     reconnectAttemptsRef.current = retry.retriesUsed;
-    setJoinError(`${t('connectionLostRetry')} ${retry.delayMs / 1000} ${retry.delayMs === 1000 ? t('secondUnit') : t('secondsUnit')}…`);
+    setPlayerConnectionState(readSavedPlayer()?.token ? 'reconnecting' : 'connecting');
+    setJoinError({ kind: 'retry', delayMs: retry.delayMs });
     setPlayerBusy(true);
     reconnectTimerRef.current = window.setTimeout(() => {
       reconnectTimerRef.current = null;
@@ -1839,18 +2284,13 @@ function App() {
     }, retry.delayMs);
   };
 
-  useEffect(() => {
-    if (autoReconnectStartedRef.current) return;
-    const saved = readSavedPlayer();
-    if (!saved || !isValidRoomId(saved.roomId) ||
-      joinRoomId !== null && (!isValidRoomId(joinRoomId) || saved.roomId !== joinRoomId.toLowerCase()) ||
-      !saved.token && saved.pendingJoin !== true ||
-      payloadEncryptionEnabled && (typeof saved.sessionKey !== 'string' ||
-        !/^[A-Za-z0-9_-]{43}=?$/.test(saved.sessionKey)) ||
-      readSavedFinalSnapshot(saved.roomId)) return;
-    autoReconnectStartedRef.current = true;
+  const retryPlayerConnectionManually = () => {
+    reconnectAttemptsRef.current = 0;
+    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = null;
+    setJoinError(null);
     void connectPlayer();
-  }, [joinRoomId]);
+  };
 
   const submitAnswer = (option: number) => {
     const runtime = playerRef.current;
@@ -1870,8 +2310,10 @@ function App() {
     if (teamChangeTimerRef.current !== null) window.clearTimeout(teamChangeTimerRef.current);
     teamChangeTimerRef.current = null;
     setTeamChangeBusy(false);
-    setTeamChangeError('');
+    setTeamChangeError(null);
     reconnectAttemptsRef.current = 0;
+    playerReconnectEnabledRef.current = false;
+    setPlayerConnectionState('disconnected');
     if (runtime) {
       void sendSecure(runtime.connection, { type: 'LEAVE', sessionToken: playerToken }, runtime.key, runtime.peer.id)
         .finally(() => runtime.peer.destroy());
@@ -1879,6 +2321,7 @@ function App() {
     playerRef.current = null;
     sessionStorage.removeItem(PLAYER_SESSION_KEY);
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');
+    setSavedPlayerAtStart(null);
     setSnapshot(null);
     setPlayerToken('');
     setSelectedOption(null);
@@ -1891,11 +2334,11 @@ function App() {
       !snapshot.teamMode || !playerToken || teamId === snapshot.self.teamId) return;
     if (teamChangeTimerRef.current !== null) window.clearTimeout(teamChangeTimerRef.current);
     setTeamChangeBusy(true);
-    setTeamChangeError('');
+    setTeamChangeError(null);
     teamChangeTimerRef.current = window.setTimeout(() => {
       teamChangeTimerRef.current = null;
       setTeamChangeBusy(false);
-      setTeamChangeError(t('teamAssignmentUnavailable'));
+      setTeamChangeError({ kind: 'copy', key: 'teamAssignmentUnavailable' });
     }, 5000);
     void sendSecure(runtime.connection, {
       type: 'TEAM_CHANGE',
@@ -1905,7 +2348,12 @@ function App() {
       if (teamChangeTimerRef.current !== null) window.clearTimeout(teamChangeTimerRef.current);
       teamChangeTimerRef.current = null;
       setTeamChangeBusy(false);
-      setTeamChangeError(error instanceof Error ? error.message : t('teamAssignmentUnavailable'));
+      const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
+        ? error.type
+        : '';
+      setTeamChangeError(code
+        ? { kind: 'peer', code }
+        : { kind: 'copy', key: 'teamAssignmentUnavailable' });
     });
   };
 
@@ -1985,7 +2433,11 @@ function App() {
 
   const saveEditedQuiz = (event: FormEvent) => {
     event.preventDefault();
-    const validation = validateQuiz(editingQuiz);
+    const validation = validateQuiz({
+      ...editingQuiz,
+      icon: editingQuizIcon,
+      color: editingQuizColor,
+    });
     if (!validation.quiz) {
       setEditorError(validation.error ?? t('invalidQuizDetails'));
       return;
@@ -2212,6 +2664,23 @@ function App() {
   const minimumTeamSize = joinTeams.length
     ? Math.min(...joinTeams.map((team) => joinTeamCounts[team.id] ?? 0))
     : 0;
+  const savedRoomInfo = savedHostSession && (
+    <>
+      <div className="resume-room-info"><span>↻</span><div><strong>{t('roomInProgress')}</strong><small>{savedHostSession.snapshot.quiz.title} · {formatPlayerCount(savedHostSession.snapshot.players.length, locale)}</small></div></div>
+      {peerError && <small className="resume-error" role="alert">{peerErrorMessage}</small>}
+    </>
+  );
+  const savedRoomBanner = savedHostSession && (
+    <div className="resume-banner">
+      {savedRoomInfo}
+      <div className="resume-actions">
+        <button className="button button-primary" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
+          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : 'resumeRoom')} →`}
+        </button>
+        <button className="text-button danger" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
+      </div>
+    </div>
+  );
 
   return (
     <div className={`app-shell ${isPlayerScreen ? 'player-shell' : ''} ${screen === 'playerLobby' ? 'player-lobby-shell' : ''}`}>
@@ -2223,7 +2692,6 @@ function App() {
           <span><strong>TapQuiz</strong><small>{t('playTogether')}</small></span>
         </button>
         <div className="topbar-actions">
-          {hostRuntime && <span className="secure-pill"><span className="secure-dot" /> {t('p2pRoom')}</span>}
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
           <button className="theme-toggle haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')}
             onClick={() => setHapticsEnabled((enabled) => !enabled)}>⌁ <span>{t('haptics')}</span></button>
@@ -2234,14 +2702,21 @@ function App() {
       </header>
 
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}>×</button></div>}
+      {isPeerRateLimited && peerRateLimitRemainingSeconds > 0 && (
+        <div className="peer-rate-limit-banner" role="status" aria-live="off">
+          <span aria-hidden="true">⏱</span>
+          <div>
+            <strong>{t('peerRateLimitTitle')}</strong>
+            <p>{t('peerRateLimitMessage', {
+              time: formatRateLimitDuration(peerRateLimitRemainingSeconds, locale),
+            })}</p>
+          </div>
+        </div>
+      )}
 
       {screen === 'library' && (
         <main className="page library-page">
-          {savedHostSession && <div className="resume-banner">
-            <div><span>↻</span><div><strong>{t('roomInProgress')}</strong><small>{savedHostSession.snapshot.quiz.title} · {formatPlayerCount(savedHostSession.snapshot.players.length, locale)}</small></div></div>
-            {peerError && <small className="resume-error" role="alert">{peerError}</small>}
-            <button className="button button-primary" disabled={hostBusy} onClick={() => void beginHostRoom(savedHostSession)}>{hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t('resumeRoom')} →`}</button>
-          </div>}
+          {savedRoomBanner}
           <div className="welcome-row">
             <div>
               <p className="eyebrow">{t('heroEyebrow')}</p>
@@ -2254,7 +2729,7 @@ function App() {
             <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
             <div className="button-row">
               <label className="button button-quiet file-button">↑ {t('importQuiz')}<input type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} /></label>
-              <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(''); setScreen('join'); }}>{t('joinWithCode')}</button>
+              <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}>{t('joinWithCode')}</button>
               <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', questions: [newQuestion()] })}>＋ {t('createQuiz')}</button>
             </div>
           </div>
@@ -2266,7 +2741,9 @@ function App() {
               return (
                 <article key={quiz.id} className={`quiz-card ${selectedQuizId === quiz.id ? 'selected' : ''} accent-${index % 4}`}>
                   <button className="quiz-select" onClick={() => setSelectedQuizId(quiz.id)} aria-label={t('selectQuiz', { name: quiz.title })}>
-                    <span className="quiz-art">{index % 4 === 0 ? '✺' : index % 4 === 1 ? '⌁' : index % 4 === 2 ? '✳' : '✦'}</span>
+                    <span className="quiz-art" data-color={quizColorFor(quiz)}>
+                      <QuizArtworkIcon icon={quizIconFor(quiz)} />
+                    </span>
                     <span className="quiz-meta">{overridden ? t('editedDemo') : quiz.id.startsWith('demo-') ? t('tapquizOriginal') : t('yourQuiz')}<span>{formatQuestionCount(quiz.questions.length, locale)}</span></span>
                     <strong>{quiz.title || t('untitledQuiz')}</strong>
                     <span className="quiz-description">{quiz.description || t('customQuizReady')}</span>
@@ -2302,6 +2779,37 @@ function App() {
               <h2>{t('startWithBasics')}</h2>
               <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /></label>
               <label>{t('shortDescription')}<textarea value={editingQuiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...editingQuiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={2} /></label>
+              <div className="quiz-appearance">
+                <h3>{t('quizAppearance')}</h3>
+                <fieldset className="quiz-appearance-group">
+                  <legend>{t('quizIcon')}</legend>
+                  <div className="quiz-icon-options">
+                    {QUIZ_ICON_IDS.map((icon) => (
+                      <button key={icon} type="button" className="quiz-icon-option"
+                        aria-label={t(QUIZ_ICON_LABELS[icon])}
+                        aria-pressed={editingQuizIcon === icon}
+                        onClick={() => setEditingQuiz((current) => ({ ...current, icon }))}>
+                        <span className="quiz-art" data-color={editingQuizColor}><QuizArtworkIcon icon={icon} /></span>
+                        <span>{t(QUIZ_ICON_LABELS[icon])}</span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="quiz-appearance-group">
+                  <legend>{t('quizColor')}</legend>
+                  <div className="quiz-color-options">
+                    {QUIZ_COLOR_IDS.map((color) => (
+                      <button key={color} type="button" className="quiz-color-option"
+                        aria-label={t(QUIZ_COLOR_LABELS[color])}
+                        aria-pressed={editingQuizColor === color}
+                        onClick={() => setEditingQuiz((current) => ({ ...current, color }))}>
+                        <span className="quiz-color-swatch" data-color={color} />
+                        <span>{t(QUIZ_COLOR_LABELS[color])}</span>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
             </section>
             <div className="section-heading question-editor-title"><div><h2>{t('yourQuestions')} <span className="count-badge">{editingQuiz.questions.length}</span></h2><p>{t('questionInstructions')}</p></div>
               <button type="button" className="button button-quiet" onClick={() => setEditingQuiz({ ...editingQuiz, questions: [...editingQuiz.questions, newQuestion()] })}>{t('addQuestion')}</button>
@@ -2354,23 +2862,33 @@ function App() {
       {screen === 'setup' && (
         <main className="page setup-page">
           <button className="back-link" onClick={() => setScreen('library')}>← {t('backToLibrary')}</button>
+          {savedHostSession && <div className="resume-banner">{savedRoomInfo}</div>}
           <div className="setup-layout">
             <section className="setup-copy">
               <p className="eyebrow">{t('roomSetup')}</p>
               <h1>{t('setupHeadline')}</h1>
               <p className="lede">{t('setupDescription')}</p>
-              <div className="setup-quiz-card"><span className="quiz-art">✺</span><div><small>{t('selectedQuiz')}</small><strong>{selectedQuiz.title}</strong><span>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('aboutMinutes')} {new Intl.NumberFormat(locale).format(Math.ceil(selectedQuiz.questions.reduce((sum, item) => sum + item.timeLimit, 0) / 60))} {t('minutesUnit')}</span></div><button className="text-button" onClick={() => setScreen('library')}>{t('change')}</button></div>
+              <div className="setup-quiz-card"><span className="quiz-art" data-color={quizColorFor(selectedQuiz)}><QuizArtworkIcon icon={quizIconFor(selectedQuiz)} /></span><div><small>{t('selectedQuiz')}</small><strong>{selectedQuiz.title}</strong><span>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('aboutMinutes')} {new Intl.NumberFormat(locale).format(Math.ceil(selectedQuiz.questions.reduce((sum, item) => sum + item.timeLimit, 0) / 60))} {t('minutesUnit')}</span></div><button className="text-button" onClick={() => setScreen('library')}>{t('change')}</button></div>
             </section>
             <section className="panel setup-options">
               <div><p className="eyebrow">{t('playMode')}</p><h2>{t('chooseGameMode')}</h2></div>
               <button className={`mode-option ${!teamMode ? 'active' : ''}`} onClick={() => setTeamMode(false)}><span className="mode-icon">♙</span><span><strong>{t('soloMode')}</strong><small>{t('soloSubtitle')}</small></span><i>{!teamMode ? '●' : '○'}</i></button>
-              <button className={`mode-option ${teamMode ? 'active' : ''}`} onClick={() => setTeamMode(true)}><span className="mode-icon teams">♟</span><span><strong>{t('teamMode')}</strong><small>{t('teamSubtitle')}</small></span><i>{teamMode ? '●' : '○'}</i></button>
+              <button className={`mode-option ${teamMode ? 'active' : ''}`} onClick={() => setTeamMode(true)}><span className="mode-icon teams" aria-hidden="true"><span>♟</span><span>♟</span></span><span><strong>{t('teamMode')}</strong><small>{t('teamSubtitle')}</small></span><i>{teamMode ? '●' : '○'}</i></button>
               {teamMode && <label className="field-label">{t('numberOfTeams')}<select value={teamCount} onChange={(event) => setTeamCount(Number(event.target.value))}>{[2, 3, 4, 5, 6].map((number) => <option key={number} value={number}>{formatTeamCount(number, locale)}</option>)}</select></label>}
               {teamMode && <label className="field-label">{t('teamAssignment')}<select value={teamAssignment} onChange={(event) => setTeamAssignment(event.target.value === 'MANUAL' ? 'MANUAL' : 'AUTO')}><option value="AUTO">{t('autoBalance')}</option><option value="MANUAL">{t('manualTeams')}</option></select></label>}
               <label className="field-label">{t('scoringMode')}<select value={scoringMode} onChange={(event) => setScoringMode(event.target.value === 'FIXED' ? 'FIXED' : 'DYNAMIC')}><option value="DYNAMIC">{t('dynamicMode')}</option><option value="FIXED">{t('fixedMode')}</option></select></label>
               <div className="privacy-note"><span>▣</span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>
-              {peerError && <p className="form-error" role="alert">{peerError}</p>}
-              <button className="button button-primary button-wide" disabled={hostBusy || Boolean(savedHostSession)} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : savedHostSession ? t('resumeRoom') : <>{t('createRoom')} <span>→</span></>}</button>
+              {peerError && !savedHostSession && <p className="form-error" role="alert">{peerErrorMessage}</p>}
+              {savedHostSession ? (
+                <div className="setup-room-actions">
+                  <button className="button button-primary button-wide" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
+                    {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : 'resumeRoom')}
+                  </button>
+                  <button className="button button-quiet" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
+                </div>
+              ) : (
+                <button className="button button-primary button-wide" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : peerError ? <>{t('retryHosting')} <span>↻</span></> : <>{t('createRoom')} <span>→</span></>}</button>
+              )}
               <p className="small-note">{t('roomLinkReady')}</p>
             </section>
           </div>
@@ -2383,12 +2901,18 @@ function App() {
             <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
             <button className="button button-quiet" onClick={() => endHostRoom(true)}>{t('closeRoom')}</button>
           </div>
-          {peerError && <div className="room-warning" role="alert"><div className="room-warning-copy"><span>{peerError}</span><small>{t('retryHostingHint')}</small></div><button className="text-button" onClick={retryHosting}>{t('retryHosting')}</button></div>}
+          {peerError && <div className="room-warning" role="alert"><div className="room-warning-copy"><span>{peerErrorMessage}</span><small>{t('retryHostingHint')}</small></div><button className="text-button" disabled={isPeerRateLimited} onClick={retryHosting}>{t('retryHosting')}</button></div>}
           {snapshot.players.filter((person) => person.connected).length > 20 &&
             <div className="room-warning" role="status">{t('moreThan20Players')}</div>}
           <div className={`room-layout ${snapshot.phase === 'LOBBY' ? '' : 'room-layout-playing'}`}>
             {snapshot.phase === 'LOBBY' && <section className="panel invite-panel">
-              <div className="panel-title"><span className="live-status"><i /> {t('liveRoom')}</span><span className="mono room-code">{t('roomId')} · {roomId.slice(0, 8).toUpperCase()}</span></div>
+              <div className="panel-title">
+                <span className="secure-pill" data-status={peerStatus} role="status" title={t('peerSignalStatus')}
+                  aria-label={`${t('peerSignalStatus')}: ${t(peerStatusKey)}`}>
+                  <span className="secure-dot" /> {t(peerStatusKey)}
+                </span>
+                <span className="mono room-code">{t('roomId')} · {roomId.slice(0, 8).toUpperCase()}</span>
+              </div>
               <h2>{t('scanToJoin')}</h2>
               <p>{t('cameraInstruction')}</p>
               <div className="qr-wrap">{roomUrl && <QRCodeSVG value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
@@ -2399,7 +2923,23 @@ function App() {
               <p className="small-note">{t('roomCodeHint')}</p>
             </section>}
             <section className="panel roster-panel">
-              <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count">{snapshot.players.length}</span></div>
+              <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
+                aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}
+                title={t('connectedPlayersCount', { count: connectedPlayersCount })} role="img">
+                {connectedPlayersCount > 0 ? (
+                  <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3" />
+                    <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+                    <path d="M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8" />
+                  </svg>
+                ) : (
+                  <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3" />
+                    <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8M4 4l16 16" />
+                  </svg>
+                )}
+                <span>{connectedPlayersCount}</span>
+              </span></div>
               {snapshot.players.length === 0 ? <div className="empty-roster"><span>♙</span><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
                 <div className="player-list">{snapshot.players.map((person, index) => {
                   const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
@@ -2453,6 +2993,11 @@ function App() {
 
       {screen === 'join' && (
         <main className="player-page join-page">
+          <button className="back-link join-back-link" disabled={playerBusy} onClick={() => {
+            clearRoomAccessFromUrl();
+            setJoinError(null);
+            setScreen('library');
+          }}>{t('backToLibraryArrow')}</button>
           <div className="join-card panel">
             <span className="player-illustration">✳</span>
             <p className="eyebrow">{t('invited')}</p>
@@ -2460,14 +3005,14 @@ function App() {
             <p className="lede">{t('joinSubtitle')}</p>
             {savedPlayerAtStart && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) && <div className="resume-banner player-resume">
                 <div><strong>{t('savedGame')}</strong><small>{snapshot && 'self' in snapshot ? snapshot.quiz.title : savedPlayerAtStart.playerSnapshot?.quiz.title ?? t('reconnectRoomHint')}</small></div>
-                <button className="button button-primary" disabled={playerBusy} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
+                <button className="button button-primary" disabled={playerBusy || isPeerRateLimited} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
                 <button className="text-button danger" onClick={leaveRoom}>{t('leave')}</button>
             </div>}
-            {playerError && <div className="inline-alert">{playerError}</div>}
+            {playerError && <div className="inline-alert">{playerErrorMessage}</div>}
             <form onSubmit={submitJoin}>
               {showRoomCodeInput
                 ? <label>{t('roomCodeOrLink')}<input autoCapitalize="off" autoComplete="url" spellCheck={false} value={roomCodeInput}
-                    onChange={(event) => { setRoomCodeInput(event.target.value); setJoinError(''); }} placeholder={t('roomCodePlaceholder')} />
+                    onChange={(event) => { setRoomCodeInput(event.target.value); setJoinError(null); }} placeholder={t('roomCodePlaceholder')} />
                     <small className="small-note">{t('roomCodeHelp')}</small>
                   </label>
                 : <div className="invite-link-note"><span>{t('inviteLinkReady')}</span><button type="button" className="text-button" onClick={() => setShowRoomCodeInput(true)}>{t('enterRoomCode')}</button></div>}
@@ -2482,8 +3027,8 @@ function App() {
                 </select></label>
                 <small className="small-note">{t('chooseTeamPrompt')}</small>
               </>}
-              {joinError && <p className="form-error" role="alert">{joinError}</p>}
-              <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {t('joining')}</> : <>{t('joinRoom')} <span>→</span></>}</button>
+              {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}
+              <button className="button button-primary button-wide" disabled={playerBusy || isPeerRateLimited || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {t('joining')}</> : <>{t('joinRoom')} <span>→</span></>}</button>
             </form>
             <p className="small-note">{t('noSignup')}</p>
           </div>
@@ -2494,20 +3039,30 @@ function App() {
         <main className="player-page player-waiting">
           <div className="player-topline">
             <span>{t('roomLobbyTitle')}</span>
+            <span className="player-connection-status" data-status={playerConnectionState} role="status"
+              aria-label={t(playerConnectionStatusKey)} title={t(playerConnectionStatusKey)}>
+              <i aria-hidden="true" /> {t(playerConnectionStatusKey)}
+            </span>
           </div>
           <div className="waiting-content">
             <div className="waiting-spark">✳</div>
             <p className="eyebrow">{t('youreIn')}, {player?.nickname.toUpperCase()}</p>
             <h1>{t('keepEyes')}</h1>
             <p>{t('hostStarts')}</p>
-            <div className="waiting-dots"><i /><i /><i /></div>
-            <div className="waiting-score"><span>{t('playersInRoom')}</span><strong>{formatPlayerCount(snapshot.players.length, locale)}</strong></div>
+            {playerConnectionState !== 'disconnected' && <div className="waiting-dots"><i /><i /><i /></div>}
+            {playerConnectionState === 'disconnected' && (
+              <div className="connection-recovery">
+                {joinErrorMessage && <p role="alert">{joinErrorMessage}</p>}
+                <button className="button button-primary" disabled={isPeerRateLimited} onClick={retryPlayerConnectionManually}>{t('retryRoomConnection')}</button>
+              </div>
+            )}
+            <div className="waiting-score"><span>{t('playersInRoom')}</span><strong>{formatPlayerCount(connectedPlayersCount, locale)}</strong></div>
             {snapshot.teamMode && playerTeam && (
               <div className="player-team-change">
                 <p>{t('changeTeamHint')}</p>
                 <TeamSelector teams={snapshot.teams} value={playerTeam.id} label={t('chooseTeam')}
                   disabled={teamChangeBusy} onChange={changePlayerTeam} />
-                {teamChangeError && <p className="player-team-error" role="alert">{teamChangeError}</p>}
+                {teamChangeError && <p className="player-team-error" role="alert">{teamChangeErrorMessage}</p>}
               </div>
             )}
             <div className="waiting-actions">
