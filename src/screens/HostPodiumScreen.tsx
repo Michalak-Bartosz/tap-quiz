@@ -1,0 +1,16 @@
+import { formatQuestionCount } from '../i18n';
+import { Podium } from '../components/Podium';
+import { type RoomSnapshot } from '../domain';
+import type { AppModel } from '../app/useAppModel';
+
+export function HostPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
+  const { endHostRoom, exportQuiz, locale, orderedPlayers, t } = app;
+  return (
+    <main className="page podium-page">
+      <div className="podium-heading"><p className="eyebrow">{t('thatIsAWrap')}</p><h1>{t('whatAFinish')}</h1><p>{snapshot.quiz.title} · {formatQuestionCount(snapshot.quiz.questions.length, locale)}</p></div>
+      <Podium players={orderedPlayers} teams={snapshot.teams} teamMode={snapshot.teamMode} locale={locale}
+        totalQuestions={snapshot.quiz.questions.length} finalPodium={snapshot.finalPodium} />
+      <div className="podium-actions"><button className="button button-quiet" onClick={() => exportQuiz(snapshot.quiz)}>{t('exportThisQuiz')}</button><button className="button button-primary" onClick={() => endHostRoom(false)}>{t('exitToLibrary')} <span>→</span></button></div>
+    </main>
+  );
+}
