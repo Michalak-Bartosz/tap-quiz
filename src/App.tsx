@@ -186,6 +186,9 @@ function readCustomQuizzes(): Quiz[] {
   }
 }
 
+const PRESENCE_POLL_MS = 3_000;
+const PRESENCE_TIMEOUT_MS = 7_000;
+
 function readSavedHostSession(): SavedHostSession | null {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) ?? 'null');
@@ -505,6 +508,7 @@ function App() {
   const [hostRuntime, setHostRuntime] = useState<HostRuntime | null>(null);
   const hostRef = useRef<HostRuntime | null>(null);
   const hostChannelRef = useRef<BroadcastChannel | null>(null);
+  const lastPresenceRef = useRef(0);
   const playerRef = useRef<PlayerRuntime | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -525,6 +529,7 @@ function App() {
   const [peerConnectionState, setPeerConnectionState] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
   const [hostBusy, setHostBusy] = useState(false);
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
+  const [otherTabActive, setOtherTabActive] = useState(false);
   const [peerRateLimitUntil, setPeerRateLimitUntil] = useState<number | null>(readPeerRateLimitUntil);
   const peerRateLimitUntilRef = useRef(peerRateLimitUntil);
   const [peerRateLimitClock, setPeerRateLimitClock] = useState(Date.now());
@@ -891,6 +896,15 @@ function App() {
     hostChannelRef.current = channel;
     channel.onmessage = (event: MessageEvent<{ type?: string; roomId?: string }>) => {
       const activeHost = hostRef.current;
+      if (event.data?.type === 'PRESENCE_ACTIVE') {
+        lastPresenceRef.current = Date.now();
+        setOtherTabActive(true);
+        return;
+      }
+      if (activeHost && event.data?.type === 'PRESENCE_QUERY') {
+        channel.postMessage({ type: 'PRESENCE_ACTIVE', roomId: activeHost.roomId });
+        return;
+      }
       if (!activeHost || event.data?.type !== 'TAKEOVER' || activeHost.roomId !== event.data.roomId) return;
       activeHost.peer.destroy();
       hostRef.current = null;
@@ -906,6 +920,20 @@ function App() {
       hostChannelRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!savedHostSession || hostRuntime) {
+      setOtherTabActive(false);
+      return;
+    }
+    const poll = () => {
+      if (Date.now() - lastPresenceRef.current > PRESENCE_TIMEOUT_MS) setOtherTabActive(false);
+      hostChannelRef.current?.postMessage({ type: 'PRESENCE_QUERY' });
+    };
+    poll();
+    const interval = window.setInterval(poll, PRESENCE_POLL_MS);
+    return () => window.clearInterval(interval);
+  }, [savedHostSession, hostRuntime]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -2688,6 +2716,7 @@ function App() {
   const savedRoomInfo = savedHostSession && (
     <>
       <div className="resume-room-info"><span>↻</span><div><strong>{t('roomInProgress')}</strong><small>{savedHostSession.snapshot.quiz.title} · {formatPlayerCount(savedHostSession.snapshot.players.length, locale)}</small></div></div>
+      {otherTabActive && <small className="resume-error" role="status">{t('passiveHostTab')}</small>}
       {peerError && <small className="resume-error" role="alert">{peerErrorMessage}</small>}
     </>
   );
@@ -2696,7 +2725,7 @@ function App() {
       {savedRoomInfo}
       <div className="resume-actions">
         <button className="button button-primary" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
-          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : 'resumeRoom')} →`}
+          {hostBusy ? (locale === 'pl' ? 'Ponowne łączenie…' : 'Reconnecting…') : `${t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')} →`}
         </button>
         <button className="text-button danger" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
       </div>
@@ -2916,7 +2945,7 @@ function App() {
               {savedHostSession ? (
                 <div className="setup-room-actions">
                   <button className="button button-primary button-wide" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
-                    {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : 'resumeRoom')}
+                    {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')}
                   </button>
                   <button className="button button-quiet" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
                 </div>
@@ -3050,7 +3079,8 @@ function App() {
                     <small className="small-note">{t('roomCodeHelp')}</small>
                   </label>
                 : <div className="invite-link-note"><span>{t('inviteLinkReady')}</span><button type="button" className="text-button" onClick={() => setShowRoomCodeInput(true)}>{t('enterRoomCode')}</button></div>}
-              <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} /></label>
+              <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} />
+                <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
               {joinTeams.length > 0 && <>
                 <label>{t('chooseTeam')}<select required value={selectedTeamId} onChange={(event) => setSelectedTeamId(event.target.value)}>
                   <option value="" disabled>{t('chooseTeam')}</option>
@@ -3368,7 +3398,7 @@ function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandi
           {( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span>+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span>{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span>+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span>{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button></details>}</div>)}</div>}
           <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <span>→</span></button>
         </>
       )}
@@ -3579,7 +3609,7 @@ function Podium({ players, teams, teamMode, totalQuestions, finalPodium, locale 
     <div className="podium-stage">
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       <div className="podium-cards">{places.map((entry, visualIndex) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal">{entry.rank === 1 ? '✦' : entry.rank === 2 ? '✧' : '✳'}</span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong><p>{entry.members}</p>{visualIndex === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal">{entry.rank === 1 ? '✦' : entry.rank === 2 ? '✧' : '✳'}</span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{visualIndex === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
       })}</div>
       <div className="podium-base"><span>2</span><span>1</span><span>3</span></div>
       <section className="final-standings">
