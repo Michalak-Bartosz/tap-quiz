@@ -1,0 +1,102 @@
+import type { Phase, Player, ScoringMode, Team, TeamStanding } from './domain';
+
+export const DEFAULT_BASE_POINTS = 1000;
+
+export function scoreAnswer(
+  isCorrect: boolean,
+  elapsedMs: number,
+  timeLimitSeconds: number,
+  mode: ScoringMode = 'DYNAMIC',
+  pointsWeight = 1,
+  answeredDuringAudioClip = false,
+): number {
+  if (!isCorrect) return 0;
+  if (mode === 'FIXED') return Math.round(DEFAULT_BASE_POINTS * pointsWeight);
+  const timeRemaining = answeredDuringAudioClip
+    ? timeLimitSeconds
+    : Math.max(0, Math.min(timeLimitSeconds, timeLimitSeconds - elapsedMs / 1000));
+  const score = Math.round(DEFAULT_BASE_POINTS * (0.5 + 0.5 * (timeRemaining / timeLimitSeconds)));
+  return Math.round(score * pointsWeight);
+}
+
+/** Points above the guaranteed base that were earned purely for answering fast. */
+export function speedBonusFor(pointsGained: number, mode: ScoringMode = 'DYNAMIC', pointsWeight = 1): number {
+  if (mode === 'FIXED' || pointsGained <= 0) return 0;
+  return Math.max(0, pointsGained - Math.round(Math.round(DEFAULT_BASE_POINTS * 0.5) * pointsWeight));
+}
+
+export type AnswerSubmissionRejection =
+  | 'inactive-round'
+  | 'stale-question'
+  | 'answer-window-closed'
+  | 'invalid-option';
+
+export function getAnswerSubmissionRejection(input: {
+  phase: Phase;
+  questionIndex: number;
+  submittedQuestionIndex: unknown;
+  selectedOption: unknown;
+  optionCount: number;
+  now: number;
+  endsAt?: number;
+  audioClipActive?: boolean;
+}): AnswerSubmissionRejection | null {
+  if (input.phase !== 'QUESTION_ACTIVE') return 'inactive-round';
+  if (input.submittedQuestionIndex !== input.questionIndex) return 'stale-question';
+  const answerWindowOpen = input.endsAt === undefined
+    ? input.audioClipActive === true
+    : input.now <= input.endsAt;
+  if (!answerWindowOpen) return 'answer-window-closed';
+  if (typeof input.selectedOption !== 'number' ||
+    !Number.isInteger(input.selectedOption) ||
+    input.selectedOption < 0 ||
+    input.selectedOption >= input.optionCount) return 'invalid-option';
+  return null;
+}
+
+function normalizedName(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function compareNames(left: string, right: string): number {
+  const a = normalizedName(left);
+  const b = normalizedName(right);
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }>(players: T[]): Array<T & { rank: number }> {
+  const sorted = [...players].sort((a, b) =>
+    b.score - a.score || compareNames(a.nickname, b.nickname));
+  let rank = 0;
+  let previousScore: number | undefined;
+  return sorted.map((player, index) => {
+    if (player.score !== previousScore) rank = index + 1;
+    previousScore = player.score;
+    return { ...player, rank };
+  });
+}
+
+export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score'>>): TeamStanding[] {
+  const standings = teams.map((team) => {
+    const members = players.filter((player) => player.teamId === team.id);
+    return {
+      team,
+      totalScore: members.reduce((total, player) => total + player.score, 0),
+      membersCount: members.length,
+      rank: 0,
+    };
+  }).sort((a, b) => b.totalScore - a.totalScore || compareNames(a.team.name, b.team.name));
+  let rank = 0;
+  let previousScore: number | undefined;
+  return standings.map((standing, index) => {
+    if (standing.totalScore !== previousScore) rank = index + 1;
+    previousScore = standing.totalScore;
+    return { ...standing, rank };
+  });
+}
+
+export function selectMvp(players: Player[]): Player | null {
+  if (!players.length || players.every((player) => player.score === 0)) return null;
+  return [...players].sort((a, b) =>
+    b.score - a.score || a.reactionMs - b.reactionMs || compareNames(a.nickname, b.nickname))[0] ?? null;
+}
