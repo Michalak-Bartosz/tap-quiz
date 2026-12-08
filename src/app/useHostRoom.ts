@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type { RoomPeer } from '../p2p';
 import { translate } from '../i18n';
+import { buildRoundRecord } from '../gameResults';
 import { answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
@@ -196,6 +197,14 @@ export function useHostRoom(state: AppState) {
       podiumReadyEmitted: isFinalQuestion,
       roundAnswers: countRoundAnswers(runtime.snapshot.players, answers),
       ...(finalPodium ? { finalPodium } : {}),
+      history: [
+        ...(runtime.snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
+        buildRoundRecord({
+          questionIndex, question, players: rankedPlayers, answers,
+          answerWindowStart: runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime,
+          scoringMode: runtime.snapshot.scoringMode ?? 'DYNAMIC',
+        }),
+      ],
       players: rankedPlayers,
     };
     saveSnapshot(runtime, next);

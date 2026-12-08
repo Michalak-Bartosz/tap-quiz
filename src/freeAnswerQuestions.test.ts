@@ -86,3 +86,12 @@ describe('short text questions', () => {
     expect(getAnswerSubmissionRejection({ ...base, selectedOption: 1 })).toBe('invalid-option');
   });
 });
+
+describe('results export of free-form answers', () => {
+  it('describes slider values and typed text', async () => {
+    const { describeAnswer } = await import('./gameResults');
+    expect(describeAnswer(slider(), 17)).toBe('8.5');
+    expect(describeAnswer(text(), 0, 'Warszawa')).toBe('Warszawa');
+    expect(describeAnswer(text(), undefined)).toBe('');
+  });
+});
