@@ -31,14 +31,14 @@ for (const demo of demos) {
     await host.getByRole('button', { name: /Start game/ }).click();
 
     const seen: string[] = [];
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
       await expect(phone.locator('.answering-page, .order-answer')).not.toHaveCount(0, { timeout: 30_000 });
       seen.push(await answer(host, phone, orderItems(demo.title, index), index));
       await host.getByRole('button', { name: /End question/ }).click();
       await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
-      if (index < 5) await host.getByRole('button', { name: /Next question/ }).click();
+      if (index < 7) await host.getByRole('button', { name: /Next question/ }).click();
     }
-    expect(seen).toEqual(['choice', 'tf', 'order', 'image', 'audio', 'video']);
+    expect(seen).toEqual(['choice', 'tf', 'order', 'image', 'audio', 'video', 'slider', 'text']);
     expect(errors).toEqual([]);
   });
 }
@@ -52,6 +52,8 @@ function orderItems(title: string, index: number): string[] {
 async function answer(host: Page, phone: Page, orderNames: string[], index: number): Promise<string> {
   const kind = await Promise.race([
     phone.locator('.order-answer').waitFor({ timeout: 15_000 }).then(() => 'order'),
+    phone.locator('.slider-answer').waitFor({ timeout: 15_000 }).then(() => 'slider'),
+    phone.locator('.text-answer').waitFor({ timeout: 15_000 }).then(() => 'text'),
     phone.locator('.tf-grid').waitFor({ timeout: 15_000 }).then(() => 'tf'),
     phone.locator('.answer-tile').first().waitFor({ timeout: 15_000 }).then(() => 'tiles'),
   ]);
@@ -59,6 +61,15 @@ async function answer(host: Page, phone: Page, orderNames: string[], index: numb
     for (const name of orderNames) await phone.locator('.order-pool button', { hasText: name }).first().click();
     await phone.locator('.order-answer button.button-primary, .order-answer .send-order').last().click();
     return 'order';
+  }
+  if (kind === 'slider') {
+    await phone.getByRole('button', { name: 'Send value' }).click();
+    return 'slider';
+  }
+  if (kind === 'text') {
+    await phone.locator('.text-answer-input').fill('Hello');
+    await phone.getByRole('button', { name: 'Send answer' }).click();
+    return 'text';
   }
   if (kind === 'tf') {
     await phone.locator('.answer-tile').nth(0).click();

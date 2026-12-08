@@ -6,6 +6,7 @@ import './player.css';
 import './host.css';
 import './confirm-banner.css';
 import './question-types.css';
+import './free-answer.css';
 import './library.css';
 import './ui/icons.css';
 import './topbar.css';
@@ -14,6 +15,7 @@ import './editor/studio.css';
 import './editor/sidebar.css';
 import './editor/form.css';
 import './editor/preview.css';
+import './editor/free-answer-editor.css';
 import './pwa.css';
 import './results-export.css';
 

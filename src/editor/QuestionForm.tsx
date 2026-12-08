@@ -9,8 +9,8 @@ import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind } from './questionOps'
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering' };
-const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle' };
+const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' };
+const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit' };
 
 export const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
 
@@ -34,7 +34,7 @@ type Props = {
 export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, onChange, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
   const kind = questionKindOf(question);
   const issue = (code: string) => issueCodes.has(code) ? t(`issue_${code}` as TranslationKey) : undefined;
-  const answerIssues = ['answerCount', 'answerText', 'correctAnswer'].map(issue).filter(Boolean) as string[];
+  const answerIssues = ['answerCount', 'answerText', 'correctAnswer', 'slider', 'acceptedAnswers'].map(issue).filter(Boolean) as string[];
   const settingsIssues = ['timeLimit', 'pointsWeight'].map(issue).filter(Boolean) as string[];
   const mediaIssues = MEDIA_ISSUES.map(issue).filter(Boolean) as string[];
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };

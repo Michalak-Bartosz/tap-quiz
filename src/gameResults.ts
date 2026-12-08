@@ -3,7 +3,7 @@
  * Pure functions only; the download itself lives in the app layer.
  */
 import {
-  correctAnswerCode, decodeSequence, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
+  correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
   type Player, type Question, type RoomSnapshot, type RoundRecord,
 } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
@@ -31,6 +31,7 @@ export function buildRoundRecord(input: {
         playerId: person.id,
         answered: true,
         selectedOption: answer.selectedOption,
+        ...(answer.text !== undefined ? { text: answer.text } : {}),
         correct,
         elapsedMs: Math.max(0, answer.timestamp - (answerWindowStart ?? answer.timestamp)),
         points,
@@ -42,8 +43,11 @@ export function buildRoundRecord(input: {
 }
 
 /** Human-readable text of an answer code, in the Player's own coordinates. */
-export function describeAnswer(question: Question, code: number | undefined): string {
+export function describeAnswer(question: Question, code: number | undefined, text?: string): string {
   if (code === undefined) return '';
+  const kind = questionKindOf(question);
+  if (kind === 'TEXT') return text ?? '';
+  if (kind === 'SLIDER' && question.slider) return String(sliderValueAt(question.slider, code));
   if (questionKindOf(question) === 'ORDERING') {
     const shown = playerOptions(question);
     return decodeSequence(code, shown.length).map((index) => shown[index]).join(' > ');
@@ -69,7 +73,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       text: question.text,
       kind: questionKindOf(question),
       options: question.options,
-      correctAnswer: describeAnswer(question, correctAnswerCode(question)),
+      correctAnswer: correctAnswerText(question) ?? describeAnswer(question, correctAnswerCode(question)),
       timeLimitSec: question.timeLimit,
       pointsWeight: question.pointsWeight ?? 1,
       played: Boolean(recordFor(index)),
@@ -93,7 +97,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
         return [{
           question: index + 1,
           answered: result.answered,
-          answer: describeAnswer(question, result.selectedOption),
+          answer: describeAnswer(question, result.selectedOption, result.text),
           correct: result.correct,
           timeSec: result.elapsedMs === undefined ? null : Math.round(result.elapsedMs) / 1000,
           points: result.points,

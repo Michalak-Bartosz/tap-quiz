@@ -4,7 +4,8 @@ import { Icon } from '../ui/Icon';
 import { OPTION_ICONS } from '../app/constants';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
-import { moveInList, removeOption } from './questionOps';
+import { DEFAULT_SLIDER, moveInList, removeOption } from './questionOps';
+import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../domain';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 type Props = { question: Question; index: number; t: Translate; tx: EditorText; onChange: (question: Question) => void };
@@ -29,6 +30,9 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
       </div>
     );
   }
+
+  if (kind === 'SLIDER') return <SliderEditor question={question} tx={tx} onChange={onChange} />;
+  if (kind === 'TEXT') return <TextEditor question={question} tx={tx} onChange={onChange} />;
 
   if (kind === 'ORDERING') return <OrderingEditor question={question} index={index} t={t} tx={tx} onChange={onChange} setOption={setOption} />;
 
@@ -78,6 +82,54 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
         ))}
       </ol>
       {question.options.length < ORDERING_MAX_ITEMS && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addAnswerOption')}</button>}
+    </div>
+  );
+}
+
+type FreeProps = { question: Question; tx: EditorText; onChange: (question: Question) => void };
+
+function SliderEditor({ question, tx, onChange }: FreeProps) {
+  const slider = question.slider ?? { ...DEFAULT_SLIDER };
+  // Number inputs keep their raw text so typing "-" or "0." does not snap away mid-edit.
+  const set = (field: keyof typeof slider, raw: string) => {
+    const value = raw === '' || raw === '-' ? Number.NaN : Number(raw);
+    onChange({ ...question, slider: { ...slider, [field]: Number.isFinite(value) ? value : slider[field] } });
+  };
+  const field = (name: keyof typeof slider, label: string, min?: number) => (
+    <label className="slider-field">{label}
+      <input type="number" step="any" min={min} value={slider[name]} onChange={(event) => set(name, event.target.value)} />
+    </label>
+  );
+  return (
+    <div className="answers-editor slider-editor">
+      <div className="slider-fields">
+        {field('min', tx('sliderMin'))}
+        {field('max', tx('sliderMax'))}
+        {field('step', tx('sliderStep'), 0)}
+        {field('correct', tx('sliderCorrect'))}
+        {field('tolerance', tx('sliderTolerance'), 0)}
+      </div>
+      <small className="field-hint">{tx('sliderHint')}</small>
+    </div>
+  );
+}
+
+function TextEditor({ question, tx, onChange }: FreeProps) {
+  const accepted = question.acceptedAnswers ?? [''];
+  const set = (answers: string[]) => onChange({ ...question, acceptedAnswers: answers });
+  return (
+    <div className="answers-editor text-editor">
+      <p className="field-hint">{tx('textHint')}</p>
+      <div className="editor-options">
+        {accepted.map((answer, i) => (
+          <div key={i} className={`editor-option option-editor-${i % 4}${i === 0 ? ' correct' : ''}`}>
+            <span className="option-letter">{i + 1}</span>
+            <input value={answer} maxLength={TEXT_MAX_LENGTH} aria-label={`${tx('acceptedAnswer')} ${i + 1}`} placeholder={`${tx('acceptedAnswer')} ${i + 1}`} onChange={(event) => set(accepted.map((item, k) => k === i ? event.target.value : item))} required />
+            {accepted.length > 1 && <button type="button" className="remove-option" aria-label={`${tx('removeAccepted')} ${i + 1}`} onClick={() => set(accepted.filter((_, k) => k !== i))}><Icon name="close" /></button>}
+          </div>
+        ))}
+      </div>
+      {accepted.length < TEXT_MAX_ACCEPTED && <button className="add-option" type="button" onClick={() => set([...accepted, ''])}>{tx('addAccepted')}</button>}
     </div>
   );
 }
