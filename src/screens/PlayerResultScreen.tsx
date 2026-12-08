@@ -3,6 +3,8 @@ import { sliderValueAt } from '../questionTypes';
 import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';
+import { playSound } from '../audio/sfx';
+import { Confetti } from '../components/Confetti';
 import { Icon } from '../ui/Icon';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
@@ -19,12 +21,14 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   const lastCorrect = player?.lastCorrect === true;
   // One short buzz for a correct answer, a longer one for a miss; skipped when haptics are off.
   useEffect(() => {
+    playSound(lastCorrect ? 'correct' : 'wrong');
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(lastCorrect ? [30, 40, 30] : 120);
   }, [snapshot.questionIndex]);
   return (
     <main className="player-page result-page">
       <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><LeaveRoomButton app={app} className="text-button danger" /></div>
       <PlayerConnectionBanner app={app} />
+      {lastCorrect && <Confetti count={22} />}
       <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
       <p className="eyebrow">{player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
       <h1>{player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>

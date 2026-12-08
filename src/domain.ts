@@ -19,6 +19,8 @@ import {
 export * from './questionTypes';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 export * from './scoring';
+import { QUIZ_LANGUAGES, baseLanguageOf, localizeQuiz, quizTranslationsSchema, resolveQuizLanguage, type QuizLanguage } from './translations';
+export * from './translations';
 export { demoQuiz, demoQuizTwo } from './demoQuizDefinitions';
 
 const DEFAULT_TIME_LIMIT_SEC = 20;
@@ -223,7 +225,28 @@ export const quizPackageSchema = z.object({
   description: z.string().trim().default(''),
   icon: z.enum(QUIZ_ICON_IDS).optional(),
   color: z.enum(QUIZ_COLOR_IDS).optional(),
+  language: z.enum(QUIZ_LANGUAGES).optional(),
+  translations: quizTranslationsSchema.optional(),
   questions: z.array(questionSchema).min(1, 'Add at least one question.'),
+}).superRefine((quiz, context) => {
+  const byId = new Map(quiz.questions.map((question) => [question.id, question]));
+  for (const [language, translation] of Object.entries(quiz.translations ?? {})) {
+    if (language === baseLanguageOf(quiz)) {
+      context.addIssue({ code: 'custom', path: ['translations', language], message: 'A translation cannot use the quiz base language.' });
+      continue;
+    }
+    for (const [id, entry] of Object.entries(translation.questions)) {
+      const question = byId.get(id);
+      const path = ['translations', language, 'questions', id];
+      if (!question) {
+        context.addIssue({ code: 'custom', path, message: 'Translation refers to a question that does not exist.' });
+      } else if (entry.options.length !== 0 && entry.options.length !== question.options.length) {
+        context.addIssue({ code: 'custom', path: [...path, 'options'], message: 'A translation needs the same number of answers as the question.' });
+      } else if (entry.acceptedAnswers && questionKindOf(question) !== 'TEXT') {
+        context.addIssue({ code: 'custom', path: [...path, 'acceptedAnswers'], message: 'Only text questions have accepted answers.' });
+      }
+    }
+  }
 });
 const pendingMediaUploadSchema = z.object({
   questionId: z.string().min(1),
@@ -264,6 +287,8 @@ export type Player = {
   rank?: number;
   connected: boolean;
   teamId?: string;
+  /** Language of the Player's interface, used to show questions in their own language. */
+  language?: QuizLanguage;
   lastAnswer?: number;
   lastAnswerText?: string;
   correctAnswers: number;
@@ -274,6 +299,8 @@ export type Player = {
 };
 
 export type Team = { id: string; name: string; color: string };
+/** Whether Players see questions in their own language (when translated) or in the Host's. */
+export type PlayerLanguageMode = 'OWN' | 'ROOM';
 export type GameMode = 'SOLO' | 'TEAMS';
 export type TeamAssignmentMode = 'AUTO' | 'MANUAL';
 export type ScoringMode = 'FIXED' | 'DYNAMIC';
@@ -287,6 +314,7 @@ export type RoomSnapshot = {
   teamMode: boolean;
   teamAssignment?: TeamAssignmentMode;
   scoringMode?: ScoringMode;
+  playerLanguage?: PlayerLanguageMode;
   endsAt?: number;
   correctOptionIndex?: number;
   roundAnswers: number;
@@ -402,6 +430,7 @@ export type HostState = {
   podiumReadyEmitted: boolean;
   roomConfig: RoomConfig;
   scoringMode: ScoringMode;
+  playerLanguage?: PlayerLanguageMode;
   quizData: QuizPackage;
   currentQuestionIndex: number;
   players: Record<string, Player>;
@@ -433,6 +462,7 @@ const playerStateSchema = z.object({
   rank: z.number().int().optional(),
   connected: z.boolean(),
   teamId: z.string().optional(),
+  language: z.enum(QUIZ_LANGUAGES).optional(),
   lastAnswer: z.number().int().optional(),
   lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   correctAnswers: z.number().int().nonnegative(),
@@ -483,6 +513,7 @@ export const hostStateSchema = z.object({
     teamAssignment: z.enum(['AUTO', 'MANUAL']),
   }),
   scoringMode: z.enum(['FIXED', 'DYNAMIC']),
+  playerLanguage: z.enum(['OWN', 'ROOM']).optional(),
   quizData: quizPackageSchema,
   currentQuestionIndex: z.number().int().nonnegative(),
   players: z.record(z.string(), playerStateSchema),
@@ -781,14 +812,25 @@ export function uploadedMediaIdsOf(quiz: Pick<Quiz, 'questions'>): string[] {
 }
 
 export function toQuizPackage(quiz: Quiz): QuizPackage {
-  const { title, description, questions, icon, color } = quiz;
-  return { title, description, questions, ...(icon ? { icon } : {}), ...(color ? { color } : {}) };
+  const { title, description, questions, icon, color, language, translations } = quiz;
+  return {
+    title, description, questions, language: language ?? 'en',
+    ...(translations && Object.keys(translations).length ? { translations } : {}),
+    ...(icon ? { icon } : {}), ...(color ? { color } : {}),
+  };
 }
 
-export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
-  const rankedPlayers = rankPlayers(snapshot.players);
+/** The quiz in the language a Player sees it: their own when translated and allowed, else the Room's. */
+export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLanguage'>, player: Pick<Player, 'language'>): Quiz {
+  if (snapshot.playerLanguage === 'ROOM' || !player.language) return snapshot.quiz;
+  return localizeQuiz(snapshot.quiz, resolveQuizLanguage(snapshot.quiz, player.language));
+}
+
+export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
+  const rankedPlayers = rankPlayers(roomSnapshot.players);
   const self = rankedPlayers.find((player) => player.token === token);
   if (!self) return null;
+  const snapshot = { ...roomSnapshot, quiz: quizForPlayer(roomSnapshot, self) };
   const teamStanding = snapshot.teamMode
     ? rankTeams(snapshot.teams, rankedPlayers).find((standing) => standing.team.id === self.teamId)
     : undefined;
@@ -1007,6 +1049,7 @@ export function toPersistedHostState(
       teamAssignment: snapshot.teamAssignment ?? 'AUTO',
     },
     scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+    ...(snapshot.playerLanguage ? { playerLanguage: snapshot.playerLanguage } : {}),
     quizData: toQuizPackage(snapshot.quiz),
     currentQuestionIndex: snapshot.questionIndex,
     players,
@@ -1047,6 +1090,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     teamMode: state.roomConfig.gameMode === 'TEAMS',
     teamAssignment: state.roomConfig.teamAssignment,
     scoringMode: state.scoringMode,
+    ...(state.playerLanguage ? { playerLanguage: state.playerLanguage } : {}),
     ...(endsAt !== undefined ? { endsAt } : {}),
     ...(state.lastCorrectOption !== null ? { correctOptionIndex: state.lastCorrectOption } : {}),
     roundAnswers: countRoundAnswers(players, state.roundAnswers),

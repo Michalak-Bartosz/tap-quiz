@@ -10,8 +10,9 @@ import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
 import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { PracticeScreen } from './practice/PracticeScreen';
 import { Icon } from './ui/Icon';
-import { UpdateBanner } from './pwa/UpdateBanner';
+import { ToastViewport, useStickyToast } from './ui/notify';
 import { usePwa } from './pwa/usePwa';
 
 function App() {
@@ -24,17 +25,25 @@ function App() {
     isPlayerScreen,
     joinRoomId,
     locale,
-    notice,
     screen,
     setHapticsEnabled,
+    setSoundEnabled,
+    soundEnabled,
     setLocale,
-    setNotice,
     setScreen,
     setTheme,
     snapshot,
     t,
     theme
   } = app;
+
+  // A new version is offered, never forced: reloading mid-game would drop the Room.
+  useStickyToast('pwa-update', pwa.updateReady ? {
+    tone: 'info',
+    message: t('updateAvailable'),
+    action: { label: t('updateReload'), onClick: pwa.applyUpdate },
+    onDismiss: pwa.dismissUpdate
+  } : null);
 
   return (
     <div className={`app-shell ${isPlayerScreen ? 'player-shell' : ''} ${screen === 'playerLobby' ? 'player-lobby-shell' : ''}`}>
@@ -50,6 +59,8 @@ function App() {
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
           <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
             onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="vibration" /></button>
+          <button type="button" className="topbar-icon-button sound-toggle" aria-pressed={soundEnabled} aria-label={t('sound')} title={t('sound')}
+            onClick={() => setSoundEnabled((enabled) => !enabled)}><Icon name={soundEnabled ? 'volumeUp' : 'volumeOff'} /></button>
           <button type="button" className="topbar-icon-button theme-toggle" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')} title={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
             <Icon name={theme === 'light' ? 'moon' : 'sun'} />
@@ -57,9 +68,7 @@ function App() {
         </div>
       </header>
 
-      <UpdateBanner pwa={pwa} t={t} />
-
-      {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}><Icon name="close" /></button></div>}
+      <ToastViewport dismissLabel={t('dismiss')} />
 
       {screen === 'library' && <LibraryScreen app={app} />}
 
@@ -70,6 +79,8 @@ function App() {
       {(screen === 'lobby' || screen === 'question' || screen === 'summary') && snapshot && !('self' in snapshot) && <HostRoomScreen app={app} snapshot={snapshot}/>}
 
       {screen === 'podium' && snapshot && !('self' in snapshot) && <HostPodiumScreen app={app} snapshot={snapshot}/>}
+
+      {screen === 'practice' && app.practiceQuiz && <PracticeScreen app={app} quiz={app.practiceQuiz} />}
 
       {screen === 'join' && <JoinScreen app={app} />}
 

@@ -5,9 +5,13 @@ import { SavedRoomInfo } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
+import { hasTranslations, quizLanguages } from '../domain';
+import { languageName } from '../editor/translationText';
+import { useErrorToast } from '../ui/notify';
 
 export function SetupScreen({ app }: { app: AppModel }) {
-  const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, savedHostSession, scoringMode, selectedQuiz, setScoringMode, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
+  const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, savedHostSession, scoringMode, selectedQuiz, setScoringMode, roomLanguage, setRoomLanguage, playerLanguage, setPlayerLanguage, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
+  useErrorToast('host-start-error', peerError && !savedHostSession ? peerErrorMessage : null);
   return (
     <main className="page setup-page">
       <button className="back-link" onClick={() => setScreen('library')}><Icon name="arrowBack" /> {t('backToLibrary')}</button>
@@ -26,8 +30,9 @@ export function SetupScreen({ app }: { app: AppModel }) {
           {teamMode && <div className="field-label"><span id="setup-teams-label">{t('numberOfTeams')}</span><Select labelledBy="setup-teams-label" value={teamCount} onChange={setTeamCount} options={[2, 3, 4, 5, 6].map((number) => ({ value: number, label: formatTeamCount(number, locale) }))} /></div>}
           {teamMode && <div className="field-label"><span id="setup-assignment-label">{t('teamAssignment')}</span><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
           <div className="field-label"><span id="setup-scoring-label">{t('scoringMode')}</span><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
+          {hasTranslations(selectedQuiz) && <div className="field-label"><span id="setup-language-label">{t('roomLanguage')}</span><Select labelledBy="setup-language-label" value={roomLanguage} onChange={setRoomLanguage} options={quizLanguages(selectedQuiz).map((language) => ({ value: language, label: languageName(language, locale) }))} /></div>}
+          {hasTranslations(selectedQuiz) && <div className="field-label"><span id="setup-player-language-label">{t('playerLanguageMode')}</span><Select labelledBy="setup-player-language-label" value={playerLanguage} onChange={setPlayerLanguage} options={[{ value: 'OWN', label: t('playerLanguageOwn') }, { value: 'ROOM', label: t('playerLanguageRoom') }]} /></div>}
           <div className="privacy-note"><span><Icon name="lock" size="1.4em" /></span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>
-          {peerError && !savedHostSession && <p className="form-error" role="alert">{peerErrorMessage}</p>}
           {savedHostSession ? (
             <div className="setup-room-actions">
               <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom(savedHostSession)}>

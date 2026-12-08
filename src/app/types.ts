@@ -15,7 +15,8 @@ export type Screen =
   | 'playerLobby'
   | 'answering'
   | 'playerResult'
-  | 'playerPodium';
+  | 'playerPodium'
+  | 'practice';
 export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 export type WireMessage = Record<string, unknown> & { type: string };
 export type HostRuntime = {
@@ -40,7 +41,7 @@ export type SavedPlayerSession = {
   finalPodiumSnapshot?: PlayerRoomSnapshot;
 };
 export type SavedHostSession = { roomId: string; roomKey: string; snapshot: RoomSnapshot; lastActiveTimestamp: number };
-export type SavedSettings = { theme?: 'light' | 'dark'; locale?: Locale; hapticsEnabled?: boolean };
+export type SavedSettings = { theme?: 'light' | 'dark'; locale?: Locale; hapticsEnabled?: boolean; soundEnabled?: boolean };
 
 
 export type RoomInviteInfo = { title?: string; teamMode?: boolean };

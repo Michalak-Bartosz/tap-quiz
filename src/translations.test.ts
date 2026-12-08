@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toPlayerSnapshot, toQuizPackage, validateQuiz } from './domain';
+import { emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
+
+describe('quiz translations', () => {
+  it.each([demoQuiz, demoQuizTwo])('demo quiz %# is fully translated into Polish', (quiz) => {
+    expect(quizLanguages(quiz)).toEqual(['en', 'pl']);
+    expect(translationIsComplete(quiz, 'pl')).toBe(true);
+    expect(validateQuiz(quiz).quiz).toBeDefined();
+  });
+
+  it('switches language losslessly', () => {
+    const pl = localizeQuiz(demoQuiz, 'pl');
+    expect(pl.language).toBe('pl');
+    expect(pl.title).toBe('Quiz o koalach');
+    expect(pl.questions.map((q) => q.correctOptionIndex)).toEqual(demoQuiz.questions.map((q) => q.correctOptionIndex));
+    const back = localizeQuiz(pl, 'en');
+    expect(back.title).toBe(demoQuiz.title);
+    expect(back.questions.map((q) => q.text)).toEqual(demoQuiz.questions.map((q) => q.text));
+  });
+
+  it('falls back to the base text for blank translated fields', () => {
+    const quiz = { ...demoQuiz, translations: { pl: emptyTranslation(demoQuiz) } };
+    expect(localizeQuiz(quiz, 'pl').title).toBe(demoQuiz.title);
+    expect(translationProgress(quiz, 'pl').done).toBe(0);
+  });
+
+  it('resolves unavailable languages to the base language', () => {
+    expect(resolveQuizLanguage({ language: 'en' }, 'pl')).toBe('en');
+    expect(resolveQuizLanguage(demoQuiz, 'pl')).toBe('pl');
+    expect(hasTranslations({ language: 'en' })).toBe(false);
+  });
+
+  it('rejects translations that do not fit the quiz', () => {
+    const base = toQuizPackage(demoQuiz);
+    const wrongLength = { ...base, translations: { pl: { title: '', description: '', questions: { 'koala-q1': { text: '', options: ['a'] } } } } };
+    expect(validateQuiz(wrongLength).error).toMatch(/same number/);
+    const sameLanguage = { ...base, translations: { en: { title: 'x', description: '', questions: {} } } };
+    expect(validateQuiz(sameLanguage).error).toMatch(/base language/);
+  });
+
+  it('prunes translations of removed questions', () => {
+    const quiz = { ...demoQuiz, questions: demoQuiz.questions.slice(0, 2) };
+    expect(Object.keys(pruneTranslations(quiz).translations!.pl!.questions)).toEqual(['koala-q1', 'koala-q2']);
+  });
+
+  it('survives export and import', () => {
+    const roundTrip = validateQuiz(JSON.parse(JSON.stringify(toQuizPackage(demoQuiz)))).quiz!;
+    expect(roundTrip.translations?.pl?.title).toBe('Quiz o koalach');
+  });
+});
+
+describe('translations at play time', () => {
+  const room = (extra = {}) => ({
+    phase: 'LOBBY' as const, quiz: demoQuiz, questionIndex: 0, teams: [], teamMode: false, roundAnswers: 0,
+    players: [
+      { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0, language: 'pl' as const },
+      { id: 'p2', token: 't2', nickname: 'Bob', score: 0, connected: true, correctAnswers: 0, reactionMs: 0, language: 'en' as const },
+    ],
+    ...extra,
+  });
+
+  it('shows each Player the quiz in their own language by default', () => {
+    expect(toPlayerSnapshot(room(), 't1')!.quiz.title).toBe('Quiz o koalach');
+    expect(toPlayerSnapshot(room(), 't2')!.quiz.title).toBe('Koala quiz');
+  });
+
+  it('shows the Room language to everyone when the Host asks for it', () => {
+    expect(toPlayerSnapshot(room({ playerLanguage: 'ROOM' }), 't1')!.quiz.title).toBe('Koala quiz');
+  });
+
+  it('falls back to the Room language when the quiz lacks the Player language', () => {
+    const plain = { ...demoQuiz, translations: undefined };
+    expect(toPlayerSnapshot(room({ quiz: plain }), 't1')!.quiz.title).toBe('Koala quiz');
+  });
+
+  it('keeps ordering answers identical in every language', () => {
+    const [en, pl] = (['en', 'pl'] as const).map((language) => localizeQuiz(demoQuiz, language).questions[2]);
+    expect(correctAnswerCode(en)).toBe(correctAnswerCode(pl));
+    expect(orderingDisplayOrder(en)).toEqual(orderingDisplayOrder(pl));
+  });
+
+  it('judges typed answers against every language', () => {
+    const question = demoQuiz.questions[7];
+    const merged = withAllAcceptedAnswers(demoQuiz, question);
+    expect(isAnswerCorrect(merged, 0, 'eukaliptus')).toBe(true);
+    expect(isAnswerCorrect(merged, 0, 'Eucalyptus')).toBe(true);
+    expect(isAnswerCorrect(question, 0, 'eukaliptus')).toBe(false);
+  });
+});

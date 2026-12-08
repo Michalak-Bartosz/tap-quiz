@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+
+test('a Polish Player sees the translated quiz while the Host stays in English', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_settings_v1')) {
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    }
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await expect(host.getByText('Quiz language on the Host screen')).toBeVisible();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByRole('button', { name: 'Polski' }).click();
+  await phone.getByLabel('Twoje imię').fill('Ola');
+  await phone.getByRole('button', { name: /Dołącz/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await expect(phone.locator('.answering-page')).toContainText('Czym głównie żywią się koale?');
+  await expect(phone.locator('.answer-tile').first()).toContainText('Liśćmi eukaliptusa');
+  await expect(host.locator('body')).toContainText('What do koalas mainly eat?');
+  // Answer codes are language independent: option A is correct in both languages.
+  await phone.locator('.answer-tile').first().click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
+  await expect(phone.locator('.result-page')).toContainText(/Brawo|Dobrze|Poprawn|Trafione|Udało/i);
+});
