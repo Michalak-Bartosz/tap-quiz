@@ -353,8 +353,24 @@ function makeTeams(count: number): Team[] {
   }));
 }
 
-function getRoomUrl(roomId: string, key: string): string {
-  const fragment = key ? `#key=${encodeURIComponent(key)}` : '';
+type RoomInviteInfo = { title?: string; teamMode?: boolean };
+
+function readRoomInviteInfo(hash: string): RoomInviteInfo {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const title = params.get('title')?.trim().slice(0, 80);
+  const mode = params.get('mode');
+  return {
+    ...(title ? { title } : {}),
+    ...(mode === 'teams' || mode === 'solo' ? { teamMode: mode === 'teams' } : {}),
+  };
+}
+
+function getRoomUrl(roomId: string, key: string, info: RoomInviteInfo = {}): string {
+  const params = new URLSearchParams();
+  if (key) params.set('key', key);
+  if (info.title) params.set('title', info.title.slice(0, 80));
+  if (info.teamMode !== undefined) params.set('mode', info.teamMode ? 'teams' : 'solo');
+  const fragment = params.size ? `#${params.toString()}` : '';
   return `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomId)}${fragment}`;
 }
 
@@ -366,7 +382,7 @@ function clearRoomAccessFromUrl(): void {
   window.history.replaceState(null, '', `${url.pathname}${url.search}`);
 }
 
-function parseRoomAccessCode(value: string): { roomId: string; key: string } | null {
+function parseRoomAccessCode(value: string): { roomId: string; key: string; info?: RoomInviteInfo } | null {
   const input = value.trim();
   if (!input) return null;
   try {
@@ -377,6 +393,7 @@ function parseRoomAccessCode(value: string): { roomId: string; key: string } | n
       return {
         roomId: linkedRoomId.toLowerCase(),
         key: new URLSearchParams(url.hash.slice(1)).get('key') ?? '',
+        info: readRoomInviteInfo(url.hash),
       };
     }
   } catch {
@@ -487,6 +504,7 @@ function QuizArtworkIcon({ icon }: { icon: QuizIconId }) {
 
 function App() {
   const joinRoomId = new URLSearchParams(window.location.search).get('join');
+  const [initialInviteInfo] = useState<RoomInviteInfo>(() => readRoomInviteInfo(window.location.hash));
   const invitationKey = new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '';
   const hasCompleteRoomInvite = Boolean(joinRoomId && isValidRoomId(joinRoomId) &&
     (!payloadEncryptionEnabled || /^[A-Za-z0-9_-]{43}=?$/.test(invitationKey)));
@@ -670,7 +688,7 @@ function App() {
   const canStartAfterPreload = mediaPreloadQuestions.length === 0 ||
     (mediaPreload.key === mediaPreloadKey &&
       (mediaPreload.status === 'ready' || mediaPreload.continueAnyway === true));
-  const roomUrl = roomId ? getRoomUrl(roomId, roomKeyText) : '';
+  const roomUrl = roomId ? getRoomUrl(roomId, roomKeyText, { title: hostQuiz.title, teamMode }) : '';
   const secureRoomCode = roomId ? `${roomId}${roomKeyText ? `.${roomKeyText}` : ''}` : '';
   const missingMediaQuestions = hostQuiz.questions.flatMap((question, questionIndex) =>
     question.audioSourceType === 'upload' && !question.uploadedMediaId ? [questionIndex + 1] : []);
@@ -2283,6 +2301,10 @@ function App() {
     }
   };
 
+  const joinInfo = useMemo<RoomInviteInfo>(
+    () => parseRoomAccessCode(roomCodeInput)?.info ?? (joinRoomId ? initialInviteInfo : {}),
+    [roomCodeInput, initialInviteInfo, joinRoomId]);
+
   const connectWithRoomCode = () => {
     const parsed = parseRoomAccessCode(roomCodeInput);
     if (!parsed) {
@@ -3071,6 +3093,10 @@ function App() {
             <p className="eyebrow">{t('invited')}</p>
             <h1>{t('joinTitle')}</h1>
             <p className="lede">{t('joinSubtitle')}</p>
+            {(joinInfo.title || joinInfo.teamMode !== undefined) && <div className="join-room-info">
+              {joinInfo.title && <strong>{joinInfo.title}</strong>}
+              {joinInfo.teamMode !== undefined && <span>{t(joinInfo.teamMode ? 'teamMode' : 'soloMode')}</span>}
+            </div>}
             {savedPlayerAtStart && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) && <div className="resume-banner player-resume">
                 <div><strong>{t('savedGame')}</strong><small>{snapshot && 'self' in snapshot ? snapshot.quiz.title : savedPlayerAtStart.playerSnapshot?.quiz.title ?? t('reconnectRoomHint')}</small></div>
                 <button className="button button-primary" disabled={playerBusy || isPeerRateLimited} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
