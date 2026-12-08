@@ -1,13 +1,14 @@
 import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';
+import { Icon } from '../ui/Icon';
 
 export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const { leaveRoom, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
   return (
     <main className="player-page result-page">
       <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><button className="text-button danger" onClick={leaveRoom}>{t('leaveRoom')}</button></div>
-      <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}>{player?.lastCorrect ? '✓' : '×'}</div>
+      <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
       <p className="eyebrow">{player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
       <h1>{player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
       <div className="result-answers">

@@ -4,6 +4,7 @@ import { HostQuestionPanel } from '../components/HostQuestionPanel';
 import { TeamSelector } from '../components/TeamSelector';
 import { type RoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
+import { Icon } from '../ui/Icon';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { advanceHost, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, isPeerRateLimited, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
@@ -11,7 +12,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     <main className="page host-room-page">
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
-        <button className="button button-quiet" onClick={() => endHostRoom(true)}>{t('closeRoom')}</button>
+        <button className="button button-quiet" onClick={() => endHostRoom(true)}><Icon name="logout" /> {t('closeRoom')}</button>
       </div>
       {peerError && <div className="room-warning" role="alert"><div className="room-warning-copy"><span>{peerErrorMessage}</span><small>{t('retryHostingHint')}</small></div><button className="text-button" disabled={isPeerRateLimited} onClick={retryHosting}>{t('retryHosting')}</button></div>}
       {snapshot.players.filter((person) => person.connected).length > 20 &&
@@ -68,7 +69,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
                     onChange={(teamId) => movePlayerToTeam(person.id, teamId)}
                   />}
                   <span className="connection-state">{person.connected ? `● ${t('here')}` : `○ ${t('away')}`}</span>
-                  {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={t('kickPlayer')} onClick={() => kickPlayer(person.id)}>×</button>}
+                  {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={t('kickPlayer')} onClick={() => kickPlayer(person.id)}><Icon name="personRemove" /></button>}
                 </div>
               );
             })}</div>

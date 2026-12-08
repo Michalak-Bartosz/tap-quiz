@@ -3,6 +3,7 @@ import { formatPlayerCount, translate, type Locale, type TranslationKey } from '
 import { countWaitingPlayers, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { OPTION_CLASSES } from '../app/constants';
 import { TeamSelector } from './TeamSelector';
+import { Icon } from '../ui/Icon';
 
 export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, locale }: {
   snapshot: RoomSnapshot;
@@ -46,24 +47,24 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               locale={locale}
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
-            <button className="button button-quiet" onClick={onSkipAudio}>{t('skipAudio')}</button>}
+            <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
           <div className="host-answer-grid">{question.options.map((option, index) => <div key={index} className={`host-answer ${OPTION_CLASSES[index]}`}><span>{String.fromCharCode(65 + index)}</span><strong>{option}</strong></div>)}</div>
-          <div className="active-player-list">{snapshot.players.map((person) => <div key={person.id}><span className={`player-dot ${person.connected ? '' : 'waiting'}`} />{person.nickname}<span>{person.connected ? t('here') : t('away')}</span><button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button></div>)}</div>
+          <div className="active-player-list">{snapshot.players.map((person) => <div key={person.id}><span className={`player-dot ${person.connected ? '' : 'waiting'}`} />{person.nickname}<span>{person.connected ? t('here') : t('away')}</span><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></div>)}</div>
           <div className="stage-footer"><span className="stage-progress" role="status">{t('waitingProgress', {
             waiting: new Intl.NumberFormat(locale).format(waitingCount),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),
-          })}</span><button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <span>→</span></button></div>
+          })}</span><button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></div>
         </>
       ) : (
         <>
-          <div className="correct-reveal"><span>✓</span><div><small>{t('correctAnswerLabel')}</small><strong>{question.options[snapshot.correctOptionIndex ?? question.correctOptionIndex]}</strong></div></div>
+          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><strong>{question.options[snapshot.correctOptionIndex ?? question.correctOptionIndex]}</strong></div></div>
           <div className="answer-distribution" aria-label={t('answerDistribution')}>
             {question.options.map((option, index) => <div key={index}><span>{String.fromCharCode(65 + index)} · {option}</span><strong>{answerCounts[index]} ({answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0}%)</strong></div>)}
           </div>
           {snapshot.teamMode && <>
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
-              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}>{t('shuffleTeams')}</button>
+              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
               <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>
             </div>
             {!showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
@@ -79,7 +80,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
                     label={t('movePlayerToTeam', { name: person.nickname })}
                     onChange={(teamId) => onMoveTeam(person.id, teamId)}
                   />
-                  <button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button>
+                  <button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button>
                 </div>
               ))}
             </details>
@@ -87,7 +88,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
           {( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button></details>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
           <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <span>→</span></button>
         </>
       )}

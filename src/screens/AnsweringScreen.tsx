@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import { OPTION_SYMBOLS, OPTION_CLASSES } from '../app/constants';
 import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import type { AppModel } from '../app/useAppModel';
@@ -13,7 +14,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       <div className={`answer-grid ${selectedOption !== null ? 'has-selection' : ''}`}>
         {currentQuestion.options.map((option, index) => (
           <button key={index} disabled={snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive)} className={`answer-tile ${OPTION_CLASSES[index]} ${selectedOption === index ? 'answer-selected' : ''}`} onClick={() => submitAnswer(index)}>
-            <span>{OPTION_SYMBOLS[index]} <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check" aria-hidden="true">✓</i>}
+            <span>{OPTION_SYMBOLS[index]} <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check"><Icon name="check" size="1.2em" /></i>}
           </button>
         ))}
       </div>
