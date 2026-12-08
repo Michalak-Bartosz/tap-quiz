@@ -3546,7 +3546,7 @@ function Podium({ players, teams, teamMode, totalQuestions, finalPodium, locale 
     <div className="podium-stage">
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       <div className="podium-cards">{places.map((entry, visualIndex) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal">{entry.rank === 1 ? '✦' : entry.rank === 2 ? '✧' : '✳'}</span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong><p>{entry.members}</p>{visualIndex === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal">{entry.rank === 1 ? '✦' : entry.rank === 2 ? '✧' : '✳'}</span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{visualIndex === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
       })}</div>
       <div className="podium-base"><span>2</span><span>1</span><span>3</span></div>
       <section className="final-standings">
