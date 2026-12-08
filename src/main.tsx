@@ -26,6 +26,10 @@ import './polish.css';
 import './results-export.css';
 import './practice/practice.css';
 import './ui/notify/notify.css';
+import './effects.css';
+import { installAudioUnlock } from './audio/sfx';
+
+installAudioUnlock();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

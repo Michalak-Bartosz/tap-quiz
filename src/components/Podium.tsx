@@ -1,18 +1,27 @@
+import { useEffect } from 'react';
+import { playSound } from '../audio/sfx';
+import { Confetti } from './Confetti';
 import { Icon } from '../ui/Icon';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { rankTeams, rankPlayers, type Player, type PublicPlayer, type RoomSnapshot, type Team } from '../domain';
 
 
-export function Podium({ players, teams, teamMode, totalQuestions, finalPodium, locale }: {
+type PodiumProps = {
   players: Array<Player | PublicPlayer>;
   teams: Team[];
   teamMode: boolean;
   totalQuestions: number;
   locale: Locale;
   finalPodium?: RoomSnapshot['finalPodium'];
-}) {
+};
+
+export function Podium(props: PodiumProps) {
+  if (!props.players.length) return <div className="empty-roster podium-empty">{translate(props.locale, 'noPlayersPodium')}</div>;
+  return <PodiumStage {...props} />;
+}
+
+function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, locale }: PodiumProps) {
   const t = (key: TranslationKey) => translate(locale, key);
-  if (!players.length) return <div className="empty-roster podium-empty">{t('noPlayersPodium')}</div>;
   const standings = teamMode
     ? rankTeams(teams, players).map(({ team, totalScore, membersCount, rank }) => ({
       id: team.id,
@@ -35,8 +44,19 @@ export function Podium({ players, teams, teamMode, totalQuestions, finalPodium, 
   // Tied entries share a step, so every entry ranked 1-3 is shown, with rank 1 in the middle.
   const byRank = (rank: number) => standings.filter((item) => item.rank === rank);
   const places = [...byRank(2), ...byRank(1), ...byRank(3)].slice(0, 6);
+  // Mirrors the CSS reveal delays in effects.css: 3rd place, 2nd place, drumroll, then the winner.
+  const hasWinner = places.some((entry) => entry.rank === 1);
+  useEffect(() => {
+    if (!hasWinner) return;
+    const ranks = new Set(places.map((entry) => entry.rank));
+    if (ranks.has(3)) playSound('place', 0.2);
+    if (ranks.has(2)) playSound('place', 0.9);
+    playSound('drumroll', 1.2);
+    playSound('fanfare', 2.2);
+  }, [hasWinner]);
   return (
     <div className="podium-stage">
+      {hasWinner && <Confetti count={48} delayMs={2200} />}
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => {
         return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;

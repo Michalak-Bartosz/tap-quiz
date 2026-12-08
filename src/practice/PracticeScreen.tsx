@@ -5,6 +5,8 @@ import { OPTION_CLASSES, OPTION_ICONS } from '../app/constants';
 import type { AppModel } from '../app/useAppModel';
 import { OrderingAnswer } from '../components/OrderingAnswer';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
+import { playSound } from '../audio/sfx';
+import { useCountdownSound } from '../audio/useCountdownSound';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import {
@@ -144,6 +146,7 @@ function QuestionView({ question, index, total, score, timed, locale, t, onAnswe
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  useCountdownSound(remaining, timed, { timeUp: true });
   const options = playerOptions(question);
   return (
     <main className="player-page answering-page practice-play">
@@ -177,7 +180,7 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
   question: Question; result: PracticeResult; index: number; total: number; score: number; locale: Locale; t: T; onNext: () => void; onExit: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => headingRef.current?.focus(), []);
+  useEffect(() => { headingRef.current?.focus(); playSound(result.correct ? 'correct' : 'wrong'); }, []);
   const last = index + 1 >= total;
   return (
     <main className="player-page result-page practice-feedback">
@@ -204,7 +207,7 @@ function SummaryView({ summary, locale, t, onRetry, onAgain, onExit }: {
 }) {
   const format = (value: number) => new Intl.NumberFormat(locale).format(value);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => headingRef.current?.focus(), []);
+  useEffect(() => { headingRef.current?.focus(); playSound(summary.accuracy >= 50 ? 'fanfare' : 'reveal'); }, []);
   const mistakes = useMemo(() => summary.mistakes, [summary]);
   return (
     <main className="page practice-page practice-summary">

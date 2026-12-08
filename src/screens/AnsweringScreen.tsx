@@ -3,6 +3,7 @@ import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { OPTION_ICONS, OPTION_CLASSES } from '../app/constants';
 import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { OrderingAnswer } from '../components/OrderingAnswer';
+import { useCountdownSound } from '../audio/useCountdownSound';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { sliderValueAt } from '../questionTypes';
 import type { AppModel } from '../app/useAppModel';
@@ -14,11 +15,12 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
   const slider = currentQuestion.kind === 'SLIDER' ? currentQuestion.slider : undefined;
   const isText = currentQuestion.kind === 'TEXT';
   const locked = snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
+  useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending);
   return (
     <main className="player-page answering-page">
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.audioClipActive ? <Icon name="musicNote" /> : snapshot.endsAt === undefined ? '…' : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} />
-      <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
+      <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status" role="status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t('tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}</div>
