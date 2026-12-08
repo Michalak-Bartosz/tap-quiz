@@ -30,6 +30,7 @@ import './practice/practice.css';
 import './ai/ai-quiz.css';
 import './ui/notify/notify.css';
 import './effects.css';
+import './ux-final.css';
 import { installAudioUnlock } from './audio/sfx';
 
 installAudioUnlock();

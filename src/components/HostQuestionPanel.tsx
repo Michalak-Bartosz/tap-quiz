@@ -94,7 +94,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               : (question.acceptedAnswers ?? []).join(' / ')}</strong>
             : <strong>{question.options[question.correctOptionIndex]}</strong>}</div></div>
           <div className="answer-distribution" aria-label={t('answerDistribution')}>
-            {(correctVersusOther ? [t('correctAnswerLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => <div key={index}><span>{label}</span><strong>{answerCounts[index]} ({answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0}%)</strong></div>)}
+            {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => <div key={index}><span>{label}</span><strong>{answerCounts[index]} ({answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0}%)</strong></div>)}
           </div>
           {snapshot.teamMode && <>
             <div className="team-control-row">
