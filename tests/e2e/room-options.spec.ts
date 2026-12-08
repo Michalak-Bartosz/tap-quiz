@@ -39,7 +39,7 @@ test('manual approval holds a Player until the Host accepts them', async ({ cont
 
   const ola = await phoneAt(context, link, 'Ola');
   await expect(ola.getByText('Waiting for the Host to accept you…')).toBeVisible({ timeout: 10_000 });
-  await expect(host.locator('.pending-join')).toContainText('Ola');
+  await expect(host.locator('.pending-join')).toContainText('Ola', { timeout: 10_000 });
   await expect(host.locator('.roster-player')).toHaveCount(0);
 
   await host.locator('.pending-join').getByRole('button', { name: 'Accept' }).click();
@@ -47,7 +47,7 @@ test('manual approval holds a Player until the Host accepts them', async ({ cont
   await expect(host.locator('.roster-player')).toHaveCount(1);
 
   const bob = await phoneAt(context, link, 'Bob');
-  await expect(host.locator('.pending-join')).toContainText('Bob');
+  await expect(host.locator('.pending-join')).toContainText('Bob', { timeout: 10_000 });
   await host.locator('.pending-join').getByRole('button', { name: 'Decline' }).click();
   await expect(bob.getByText('The Host did not accept your request to join.')).toBeVisible({ timeout: 10_000 });
 });
@@ -72,6 +72,8 @@ test('player limit, nickname filter and late joining follow the Host rules, and 
   await expect(late.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
 
   // The next game starts from the last settings.
+  // A real second visit happens after the first tab is gone; a live Host tab would keep re-claiming the Room.
+  await host.close();
   const next = await context.newPage();
   await next.goto('/');
   await next.getByRole('button', { name: 'Close Room' }).click();

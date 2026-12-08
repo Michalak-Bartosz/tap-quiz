@@ -1,4 +1,4 @@
 /* PWA: update prompt and install button. */
-.install-button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 11px; padding: 7px 11px; color: var(--primary); background: var(--low); font: 700 10px 'Space Mono', monospace; cursor: pointer; }
+.install-button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 11px; padding: 7px 11px; color: var(--primary); background: var(--low); font: 700 11px 'Space Mono', monospace; cursor: pointer; }
 .install-button:hover { background: var(--card); }
 @media (max-width: 560px) { .install-button span { display: none; } }

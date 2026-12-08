@@ -33,3 +33,21 @@
 .ai-panel { grid-template-columns: minmax(0, 1fr); }
 .ai-prompt { grid-template-columns: minmax(0, 1fr); }
 .ai-prompt .button-row { flex-wrap: wrap; }
+
+/* Podium: the champion ribbon had no background, so its white text vanished into the card. */
+.champion-ribbon { z-index: 1; background: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 10px; text-transform: uppercase; white-space: nowrap; }
+.player-podium .champion-ribbon { font-size: 10px; padding: 4px 9px; }
+.podium-card > p { font-size: 12px; }
+/* The Host screen is read from across a room. */
+.podium-page .final-standing-row { font-size: 16px; min-height: 46px; }
+.podium-page .final-standing-row > span:nth-last-child(2) { font-size: 14px; }
+.podium-page .final-standing-row > small { font-size: 13px; }
+.podium-card > small { font-size: 11px; }
+@media (max-width: 560px) {
+  .podium-page .final-standing-row { font-size: 14px; }
+  .podium-card > p { font-size: 10px; }
+}
+
+/* Brand tagline: keep the original quiet size, and drop it on phones where the toolbar needs the room. */
+.brand small { font-size: 9px; letter-spacing: 1px; }
+@media (max-width: 560px) { .brand small { display: none; } }
