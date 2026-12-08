@@ -850,6 +850,14 @@ function App() {
 
   useEffect(() => {
     const onVisibilityChange = () => {
+      const hostPeer = hostRef.current?.peer;
+      if (hostPeer && hostPeer.disconnected && !hostPeer.destroyed) {
+        try {
+          reconnectDisconnectedPeer(hostPeer);
+        } catch (error) {
+          console.warn('Could not reconnect the Host to the PeerJS signaling server.', error);
+        }
+      }
       if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' ||
         screen === 'playerPodium' || playerBusy) return;
       const saved = readSavedPlayer();
@@ -862,7 +870,11 @@ function App() {
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onVisibilityChange);
+    };
   }, [screen, playerBusy]);
 
   useEffect(() => {
