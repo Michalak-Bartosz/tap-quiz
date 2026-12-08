@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type Peer from 'peerjs';
 import { translate } from '../i18n';
-import { countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, sanitizeNickname, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot, type Team } from '../domain';
+import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, sanitizeNickname, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot, type Team } from '../domain';
 import { createHostPeerReady, decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, reconnectDisconnectedPeer, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
@@ -134,7 +134,7 @@ export function useHostRoom(state: AppState) {
     if (runtime.snapshot.phase !== 'QUESTION_ACTIVE') return;
     const questionIndex = runtime.snapshot.questionIndex;
     const question = runtime.snapshot.quiz.questions[questionIndex];
-    const correctOptionIndex = question.correctOptionIndex;
+    const correctOptionIndex = correctAnswerCode(question);
     const isFinalQuestion = questionIndex === runtime.snapshot.quiz.questions.length - 1;
     const answers = runtime.snapshot.answers ?? {};
     const scoredPlayers = runtime.snapshot.players.map((person) => {
@@ -521,7 +521,7 @@ export function useHostRoom(state: AppState) {
                 questionIndex: runtime.snapshot.questionIndex,
                 submittedQuestionIndex: message.questionIndex,
                 selectedOption: message.selectedOption,
-                optionCount: q.options.length,
+                optionCount: answerCount(q),
                 now: Date.now(),
                 endsAt: runtime.snapshot.endsAt,
                 audioClipActive: runtime.snapshot.audioClipActive,

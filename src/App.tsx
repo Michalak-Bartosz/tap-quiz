@@ -82,7 +82,7 @@ function App() {
 
       {screen === 'playerLobby' && snapshot && 'self' in snapshot && <PlayerLobbyScreen app={app} snapshot={snapshot}/>}
 
-      {screen === 'answering' && snapshot && 'self' in snapshot && currentQuestion && <AnsweringScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
+      {screen === 'answering' && snapshot && 'self' in snapshot && currentQuestion && <AnsweringScreen key={snapshot.questionIndex} app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 
       {screen === 'playerResult' && snapshot && 'self' in snapshot && currentQuestion && <PlayerResultScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 
