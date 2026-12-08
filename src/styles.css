@@ -538,6 +538,28 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 .lobby-start { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 0 8px; background: linear-gradient(to bottom, transparent, var(--card) 28%); }
+
+@media (min-width: 900px) {
+  .host-stage .correct-reveal { padding: 18px 22px; gap: 16px; }
+  .host-stage .correct-reveal > span { width: 44px; height: 44px; font-size: 22px; }
+  .host-stage .correct-reveal small { font-size: 12px; }
+  .host-stage .correct-reveal strong { font-size: 24px; }
+  .host-stage .answer-distribution > div, .host-stage .team-standings > div { padding: 14px 16px; font-size: 16px; }
+  .host-stage .answer-distribution > div > strong, .host-stage .team-standings b { font-size: 16px; }
+  .host-stage .stage-scores { max-height: 340px; gap: 8px; }
+  .host-stage .stage-scores > div { min-height: 48px; padding: 8px 14px; font-size: 18px; }
+  .host-stage .stage-scores > div > span:not(.rank-number) { font-size: 15px; }
+  .host-stage .stage-footer { font-size: 15px; }
+  .podium-card > small { font-size: 12px; }.podium-card > strong { font-size: 26px; }.podium-card h2 { font-size: 28px; }
+  .podium-card > p { font-size: 13px; }
+}
+
+.row-menu { position: relative; }
+.row-menu > summary { list-style: none; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--muted); font-size: 18px; line-height: 1; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu > summary:hover, .row-menu[open] > summary { background: var(--card); }
+.row-menu > button { position: absolute; right: 0; top: 100%; z-index: 6; white-space: nowrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 6px 18px rgba(20,35,29,.12); }
+.host-stage .stage-scores { max-height: none; overflow: visible; }
 .result-stats > div small { color: var(--muted); font-size: 10px; }
 .result-stats > div:nth-child(n+3) strong { font-size: 16px; }
 .join-card .nickname-counter { text-align: right !important; font-family: 'Space Mono', monospace; }
