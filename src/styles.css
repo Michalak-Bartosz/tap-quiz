@@ -563,3 +563,6 @@ h1, h2, h3, p { margin-top: 0; }
 .result-stats > div small { color: var(--muted); font-size: 10px; }
 .result-stats > div:nth-child(n+3) strong { font-size: 16px; }
 .join-card .nickname-counter { text-align: right !important; font-family: 'Space Mono', monospace; }
+.join-room-info { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 18px; border-radius: 12px; padding: 10px 12px; background: var(--low); }
+.join-room-info strong { font: 700 14px 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; }
+.join-room-info span { color: var(--muted); font: 700 10px 'Space Mono', monospace; letter-spacing: .5px; }

@@ -880,3 +880,11 @@ test('contains host question images within the media preview', async ({ page }) 
   expect(dimensions.imageHeight).toBeLessThanOrEqual(dimensions.maxHeight + 1);
   expect(dimensions.objectFit).toBe('contain');
 });
+
+test('shows quiz name and game mode from an invite link on the join screen', async ({ page }) => {
+  const key = 'A'.repeat(43);
+  await page.goto(`/?join=0b8f6c1e-3a5d-4c2b-9e7a-1d2f3a4b5c6d#key=${key}&title=Beaver%20Builders&mode=teams`);
+  const info = page.locator('.join-room-info');
+  await expect(info).toContainText('Beaver Builders');
+  await expect(info).toContainText('Team up');
+});
