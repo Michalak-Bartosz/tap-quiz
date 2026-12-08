@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type { RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
-import { answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
+import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -13,7 +13,7 @@ import { admitPlayer, withPlayerAnswer } from './hostJoin';
 import type { AppState } from './useAppState';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, t, selectedQuiz, roomUrl, secureRoomCode } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
@@ -143,7 +143,7 @@ export function useHostRoom(state: AppState) {
     const answers = runtime.snapshot.answers ?? {};
     const scoredPlayers = runtime.snapshot.players.map((person) => {
       const answer = answers[person.token];
-      const isCorrect = Boolean(answer && isAnswerCorrect(question, answer.selectedOption, answer.text));
+      const isCorrect = Boolean(answer && isAnswerCorrect(withAllAcceptedAnswers(runtime.snapshot.quiz, question), answer.selectedOption, answer.text));
       const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
         ? Math.max(0, answer.timestamp - (runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime ?? answer.timestamp))
         : 0;
@@ -308,13 +308,14 @@ export function useHostRoom(state: AppState) {
         }
         : {
           phase: 'LOBBY',
-          quiz: selectedQuiz,
+          quiz: localizeQuiz(selectedQuiz, resolveQuizLanguage(selectedQuiz, roomLanguage)),
           questionIndex: 0,
           players: [],
           teams: teamMode ? makeTeams(teamCount) : [],
           teamMode,
           teamAssignment,
           scoringMode,
+          playerLanguage,
           roundAnswers: 0,
         };
       const runtime: HostRuntime = {
