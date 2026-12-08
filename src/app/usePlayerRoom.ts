@@ -12,6 +12,8 @@ import { screenForPlayerPhase } from '../app/screens';
 import type { AppState } from './useAppState';
 import type { HostRoomApi } from './useHostRoom';
 
+const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
+
 export function usePlayerRoom(state: AppState, host: HostRoomApi) {
   const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession } = state;
   const commitPendingRound = useCallback(() => {
@@ -626,7 +628,14 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
         }
         void (async () => {
           setJoinError({ kind: 'peer', code: errorType });
-          if (playerRef.current === runtime) {
+          if (playerRef.current === runtime && DIAGNOSED_PEER_ERRORS.has(errorType)) {
+            // The discovery timeout already waited long enough and knows the cause; automatic
+            // retries would only hide it. Show it and let the Player retry manually.
+            playerRef.current = null;
+            peer?.destroy();
+            setPlayerBusy(false);
+            setPlayerConnectionState('disconnected');
+          } else if (playerRef.current === runtime) {
             playerRef.current = null;
             setPlayerConnectionState('reconnecting');
             peer?.destroy();

@@ -73,6 +73,8 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
   private hostConnection: RoomConnection | null = null;
   private hostPeerId: string | null = null;
   private discoveryTimer: number | undefined;
+  private connectFailure: { turnConfigured: boolean } | null = null;
+  private relayFailures = 0;
 
   constructor(private readonly roomId: string, private readonly role: Role, private readonly password: string) {
     super();
@@ -107,8 +109,10 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
       if (connection?.peer === peerId) connection.markClosed();
     });
     room.onError((error) => {
-      // Per-peer or per-relay failures are routine on public relays; the discovery timeout
-      // reports a Room that never answers.
+      // Per-peer or per-relay failures are routine on public relays. Remember them so the
+      // discovery timeout can report the real cause instead of "Room not found".
+      if (error.code === 'peer-connect-failed') this.connectFailure = { turnConfigured: error.turnConfigured };
+      if (error.code === 'relay-failed') this.relayFailures += 1;
       console.warn(`Trystero ${error.code}: ${error.message}`);
     });
     await room.ready;
@@ -139,7 +143,14 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     this.hostConnection = connection;
     this.discoveryTimer = window.setTimeout(() => {
       if (!connection.open && !this.destroyed) {
-        this.emit('error', peerError('peer-unavailable', 'No Host answered in this Room.'));
+        // A peer was found but no data channel opened: a NAT/firewall problem (needs TURN).
+        // Otherwise either the relays were unreachable or the Host is not in the Room.
+        const type = this.connectFailure
+          ? (this.connectFailure.turnConfigured ? 'peer-connect' : 'peer-connect-no-turn')
+          : this.relayFailures > 0 && Object.keys(this.room?.getPeers() ?? {}).length === 0
+            ? 'host-not-found-relays'
+            : 'host-not-found';
+        this.emit('error', peerError(type, 'No Host answered in this Room.'));
       }
     }, HOST_DISCOVERY_TIMEOUT_MS);
     this.bindHost();

@@ -49,7 +49,7 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
   await expect(phone.locator('.join-page')).toBeVisible();
 });
 
-test('reports and clears a saved Player session when no Host answers in the Room', async ({ page }) => {
+test('keeps a saved Player session and reports a clear error when no Host answers in the Room', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
   });
@@ -66,7 +66,7 @@ test('reports and clears a saved Player session when no Host answers in the Room
   await page.reload();
 
   await page.getByRole('button', { name: 'Resume game' }).click();
-  await expect(page.getByRole('alert')).toHaveText('This Room is no longer available.', { timeout: 10_000 });
-  await expect(page.locator('.player-resume')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
+  await expect(page.getByRole('alert')).toContainText('No Host answered in this Room', { timeout: 30_000 });
+  // A timeout is not proof the Room is gone, so the saved session must survive for a retry.
+  expect(await page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).not.toBeNull();
 });
