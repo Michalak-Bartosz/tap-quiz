@@ -394,6 +394,7 @@ test('missing uploaded media stays targeted and can be restored by question file
   });
   const card = page.locator('.quiz-card').filter({ hasText: title });
   await expect(card).toBeVisible();
+  await expect(card.locator('.quiz-badge-warning')).toContainText('Missing files: 1');
   await card.getByRole('button', { name: 'Edit quiz' }).click();
   await expect(page.locator('.inline-alert')).toContainText('q1-missing.mp3');
   await page.locator('input[type="file"][multiple]').setInputFiles({
@@ -887,4 +888,23 @@ test('shows quiz name and game mode from an invite link on the join screen', asy
   const info = page.locator('.join-room-info');
   await expect(info).toContainText('Beaver Builders');
   await expect(info).toContainText('Team up');
+});
+
+test('shows validation errors next to the failing question and reorders questions', async ({ page }) => {
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Validation Quiz');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('First question?');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('Yes');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('No');
+  await page.getByRole('button', { name: /Add question/ }).click();
+  await page.getByRole('textbox', { name: 'Your question' }).nth(1).fill('Second question?');
+  await page.getByRole('textbox', { name: 'Answer A' }).nth(1).fill('Yes');
+  await page.getByRole('textbox', { name: 'Answer B' }).nth(1).fill('No');
+  await page.locator('.question-editor').nth(1).locator('input[type="number"]').first().fill('500');
+  await page.getByRole('button', { name: /Save quiz/ }).click();
+  await expect(page.locator('.question-editor').nth(1).locator('.question-issues')).toBeVisible();
+  await expect(page.locator('.question-editor').nth(0).locator('.question-issues')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Move question up 2' }).click();
+  await expect(page.getByRole('textbox', { name: 'Your question' }).first()).toHaveValue('Second question?');
 });
