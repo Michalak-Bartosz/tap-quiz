@@ -43,8 +43,15 @@ describe('quiz validation', () => {
   it('ships demo quizzes that are valid, offline-safe and cover every question type', () => {
     for (const quiz of [demoQuiz, demoQuizTwo]) {
       expect(collectQuizIssues(quiz)).toEqual([]);
-      expect(quiz.questions.every((question) => !question.imageUrl && !question.audioSourceType)).toBe(true);
-      expect(new Set(quiz.questions.map((question) => question.kind ?? 'CHOICE'))).toEqual(new Set(['CHOICE', 'TRUE_FALSE', 'ORDERING']));
+      // Media is embedded as Data URLs: no external links that could die.
+      expect(quiz.questions.every((question) => !question.imageUrl || question.imageUrl.startsWith('data:image/'))).toBe(true);
+      expect(quiz.questions.every((question) => !question.audioSourceType || question.audioSourceType === 'base64')).toBe(true);
+      const categories = quiz.questions.map((question) =>
+        question.imageUrl ? 'IMAGE'
+          : question.audioUrl?.startsWith('data:video/') ? 'VIDEO'
+            : question.audioUrl?.startsWith('data:audio/') ? 'AUDIO'
+              : question.kind ?? 'CHOICE');
+      expect(categories.sort()).toEqual(['AUDIO', 'CHOICE', 'IMAGE', 'ORDERING', 'SLIDER', 'TEXT', 'TRUE_FALSE', 'VIDEO']);
     }
   });
 });

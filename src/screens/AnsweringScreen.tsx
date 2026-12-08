@@ -3,12 +3,16 @@ import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { OPTION_ICONS, OPTION_CLASSES } from '../app/constants';
 import { decodeSequence, encodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { useState } from 'react';
+import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
+import { sliderValueAt } from '../questionTypes';
 import type { AppModel } from '../app/useAppModel';
 
 export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
-  const { countdown, locale, player, selectedOption, submitAnswer, t } = app;
+  const { countdown, locale, player, selectedOption, selectedText, submitAnswer, t } = app;
   const isOrdering = currentQuestion.kind === 'ORDERING';
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';
+  const slider = currentQuestion.kind === 'SLIDER' ? currentQuestion.slider : undefined;
+  const isText = currentQuestion.kind === 'TEXT';
   // A sent order stays editable until time runs out, and survives a remount after reconnecting.
   const [picked, setPicked] = useState<number[]>(() =>
     isOrdering && selectedOption !== null ? decodeSequence(selectedOption, currentQuestion.options.length) : []);
@@ -22,8 +26,12 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status" role="status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : t('tapAnswer')) : `${isOrdering ? '' : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}</div>
-      {isOrdering ? (
+      <div className="answer-status" role="status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t('tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}</div>
+      {slider ? (
+        <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
+      ) : isText ? (
+        <TextAnswer key={currentQuestion.id} sentText={selectedOption === null ? null : selectedText} locked={locked} onSubmit={(text) => submitAnswer(0, text)} t={t} />
+      ) : isOrdering ? (
         <div className="order-answer">
           <ol className="order-slots">{currentQuestion.options.map((_, position) => (
             <li key={position} className={`order-slot ${picked[position] !== undefined ? 'filled' : ''}`}>

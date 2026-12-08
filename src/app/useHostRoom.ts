@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from 'react';
 import type { RoomPeer } from '../p2p';
 import { translate } from '../i18n';
-import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
+import { buildRoundRecord } from '../gameResults';
+import { answerCount, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, questionKindOf, cleanSubmittedText, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -137,11 +138,12 @@ export function useHostRoom(state: AppState) {
     const questionIndex = runtime.snapshot.questionIndex;
     const question = runtime.snapshot.quiz.questions[questionIndex];
     const correctOptionIndex = correctAnswerCode(question);
+    const correctText = correctAnswerText(question);
     const isFinalQuestion = questionIndex === runtime.snapshot.quiz.questions.length - 1;
     const answers = runtime.snapshot.answers ?? {};
     const scoredPlayers = runtime.snapshot.players.map((person) => {
       const answer = answers[person.token];
-      const isCorrect = Boolean(answer && answer.selectedOption === correctOptionIndex);
+      const isCorrect = Boolean(answer && isAnswerCorrect(question, answer.selectedOption, answer.text));
       const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
         ? Math.max(0, answer.timestamp - (runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime ?? answer.timestamp))
         : 0;
@@ -195,6 +197,14 @@ export function useHostRoom(state: AppState) {
       podiumReadyEmitted: isFinalQuestion,
       roundAnswers: countRoundAnswers(runtime.snapshot.players, answers),
       ...(finalPodium ? { finalPodium } : {}),
+      history: [
+        ...(runtime.snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
+        buildRoundRecord({
+          questionIndex, question, players: rankedPlayers, answers,
+          answerWindowStart: runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime,
+          scoringMode: runtime.snapshot.scoringMode ?? 'DYNAMIC',
+        }),
+      ],
       players: rankedPlayers,
     };
     saveSnapshot(runtime, next);
@@ -205,6 +215,7 @@ export function useHostRoom(state: AppState) {
       void sendSecure(connection, {
         type: 'TIME_UP',
         correctOption: correctOptionIndex,
+        ...(correctText !== null ? { correctText } : {}),
       }, runtime.key, runtime.peer.id);
       const teamStanding = runtime.snapshot.teamMode
         ? rankTeams(runtime.snapshot.teams, rankedUpdatedPlayers).find((standing) => standing.team.id === person.teamId)
@@ -482,11 +493,18 @@ export function useHostRoom(state: AppState) {
               if (rejection) return;
               const option = message.selectedOption;
               if (typeof option !== 'number') return;
+              const isTextQuestion = questionKindOf(q) === 'TEXT';
+              const text = isTextQuestion ? cleanSubmittedText(message.text) : null;
+              if (isTextQuestion && text === null) {
+                console.warn('Ignored a text answer that is empty or too long.');
+                return;
+              }
               const [playerId] = linkedPlayer;
               const linkedPerson = runtime.snapshot.players.find((person) => person.id === playerId);
               if (!linkedPerson) return;
-              if (runtime.snapshot.answers?.[linkedPerson.token]?.selectedOption === option) return;
-              const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now());
+              const previous = runtime.snapshot.answers?.[linkedPerson.token];
+              if (previous?.selectedOption === option && previous.text === (text ?? undefined)) return;
+              const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now(), text ?? undefined);
               saveSnapshot(runtime, next);
             }
             if (message.type === 'LEAVE') {
@@ -577,6 +595,7 @@ export function useHostRoom(state: AppState) {
       players: runtime.snapshot.players.map((person) => ({
         ...person,
         lastAnswer: undefined,
+        lastAnswerText: undefined,
         lastCorrect: undefined,
         roundScore: undefined,
         roundReactionMs: undefined,
@@ -589,7 +608,7 @@ export function useHostRoom(state: AppState) {
         type: 'QUESTION_START',
         questionIndex,
         timeLimit: question.timeLimit,
-        optionsCount: question.options.length,
+        optionsCount: questionSlotCount(question),
         startTime,
         ...(hasAudioClip ? { audioClipDurationSec: question.audioDurationSec ??
           (question.audioEndSec !== undefined ? question.audioEndSec - question.audioStartSec : undefined) } : {}),
@@ -612,9 +631,9 @@ export function useHostRoom(state: AppState) {
         setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }));
         return;
       }
-      const next = { ...runtime.snapshot, questionIndex };
-      saveSnapshot(runtime, next);
-      runtime.snapshot = next;
+      // Not persisted yet: the previous round's answers do not fit this question (an ordering code can exceed its
+      // option count), so startQuestion saves the snapshot once they are cleared.
+      runtime.snapshot = { ...runtime.snapshot, questionIndex };
       startQuestion(skipMissingMedia);
     }
   };

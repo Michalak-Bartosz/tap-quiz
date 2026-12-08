@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfig } from '../questionTypes';
+import type { TranslationKey } from '../i18n';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+/** Slider answer: pick a value on the track, then send it; stays editable until time is up. */
+export function SliderAnswer({ slider, sentIndex, locked, onSubmit, t }: {
+  slider: PublicSliderConfig;
+  sentIndex: number | null;
+  locked: boolean;
+  onSubmit: (index: number) => void;
+  t: Translate;
+}) {
+  const steps = sliderStepCount(slider);
+  const [index, setIndex] = useState(() => sentIndex ?? Math.round(steps / 2));
+  const sent = sentIndex === index;
+  return (
+    <div className="free-answer slider-answer">
+      <output className="slider-value" aria-label={t('sliderValueLabel')}>{sliderValueAt(slider, index)}</output>
+      <input
+        type="range"
+        className="slider-input"
+        min={0}
+        max={steps}
+        step={1}
+        value={index}
+        disabled={locked}
+        aria-label={t('sliderValueLabel')}
+        aria-valuetext={String(sliderValueAt(slider, index))}
+        onChange={(event) => setIndex(Number(event.target.value))}
+      />
+      <div className="slider-bounds"><span>{slider.min}</span><span>{slider.max}</span></div>
+      <button type="button" className="button button-primary" disabled={locked || sent} onClick={() => onSubmit(index)}>
+        {sent ? t('sliderSent') : sentIndex !== null ? t('sliderUpdate') : t('sliderSend')}
+      </button>
+    </div>
+  );
+}
+
+/** Short text answer: type, then send; stays editable until time is up. */
+export function TextAnswer({ sentText, locked, onSubmit, t }: {
+  sentText: string | null;
+  locked: boolean;
+  onSubmit: (text: string) => void;
+  t: Translate;
+}) {
+  const [text, setText] = useState(sentText ?? '');
+  const trimmed = text.trim();
+  const sent = sentText !== null && sentText === trimmed;
+  return (
+    <form className="free-answer text-answer" onSubmit={(event) => { event.preventDefault(); if (!locked && trimmed && !sent) onSubmit(trimmed); }}>
+      <label>
+        <span className="sr-only">{t('textInputLabel')}</span>
+        <input
+          className="text-answer-input"
+          value={text}
+          maxLength={TEXT_MAX_LENGTH}
+          disabled={locked}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="send"
+          placeholder={t('textInputPlaceholder')}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      <button type="submit" className="button button-primary" disabled={locked || !trimmed || sent}>
+        {sent ? t('textSent') : sentText !== null ? t('textUpdate') : t('textSend')}
+      </button>
+    </form>
+  );
+}

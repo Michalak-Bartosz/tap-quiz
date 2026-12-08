@@ -49,6 +49,7 @@ export function useAppState() {
   const pendingRoundRef = useRef<{
     questionIndex: number;
     timeUp?: number;
+    correctText?: string;
     scoreUpdate?: WireMessage;
     snapshot?: PlayerRoomSnapshot;
   } | null>(null);
@@ -73,6 +74,7 @@ export function useAppState() {
   const [teamChangeBusy, setTeamChangeBusy] = useState(false);
   const [teamChangeError, setTeamChangeError] = useState<LocalizedError | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [selectedText, setSelectedText] = useState('');
   const [countdown, setCountdown] = useState(0);
   const [copyState, setCopyState] = useState<'copy' | 'copied' | 'select'>('copy');
   const [roomCodeCopyState, setRoomCodeCopyState] = useState<'copy' | 'copied' | 'select'>('copy');
@@ -315,6 +317,8 @@ export function useAppState() {
     setTeamChangeError,
     selectedOption,
     setSelectedOption,
+    selectedText,
+    setSelectedText,
     countdown,
     setCountdown,
     copyState,

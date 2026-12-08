@@ -66,6 +66,15 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   const ranks = await host.locator('.final-standing-row .rank-number').allTextContents();
   await expect(host.locator('.podium-card')).toHaveCount(ranks.filter((rank) => Number(rank) <= 3).length);
 
+  // The Host can save the results as CSV and JSON.
+  const csvDownload = host.waitForEvent('download');
+  await host.getByRole('button', { name: /Results \(CSV/ }).click();
+  const csv = await csvDownload;
+  expect(csv.suggestedFilename()).toMatch(/^[a-z0-9-]+-results-\d{4}-\d{2}-\d{2}\.csv$/);
+  const jsonDownload = host.waitForEvent('download');
+  await host.getByRole('button', { name: /Full results \(JSON/ }).click();
+  expect((await jsonDownload).suggestedFilename()).toMatch(/-results-.*\.json$/);
+
   await host.getByRole('button', { name: /Exit to quiz library/ }).click();
   await expect(host.locator('.library-page, .quiz-card').first()).toBeVisible();
 });

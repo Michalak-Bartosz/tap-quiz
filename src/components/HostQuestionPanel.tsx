@@ -1,7 +1,7 @@
 import { Icon } from '../ui/Icon';
 import { HostMediaPlayer } from '../HostMediaPlayer';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
-import { correctAnswerCode, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
+import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { OPTION_CLASSES } from '../app/constants';
 import { TeamSelector } from './TeamSelector';
 
@@ -28,11 +28,14 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
   const active = snapshot.phase === 'QUESTION_ACTIVE';
   const connectedPlayers = snapshot.players.filter((person) => person.connected);
   const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
-  const isOrdering = question.kind === 'ORDERING';
-  const correctCode = correctAnswerCode(question);
-  const answerCounts = isOrdering
-    ? [snapshot.players.filter((person) => person.lastAnswer === correctCode).length,
-      snapshot.players.filter((person) => person.lastAnswer !== undefined && person.lastAnswer !== correctCode).length]
+  const kind = questionKindOf(question);
+  const isOrdering = kind === 'ORDERING';
+  const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
+  const correctVersusOther = isOrdering || isFreeForm;
+  const revealedAnswer = correctAnswerText(question);
+  const answerCounts = correctVersusOther
+    ? [snapshot.players.filter((person) => person.lastCorrect === true).length,
+      snapshot.players.filter((person) => person.lastAnswer !== undefined && person.lastCorrect !== true).length]
     : question.options.map((_, optionIndex) =>
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
@@ -53,7 +56,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
-          {isOrdering
+          {isFreeForm
+            ? <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
+            : isOrdering
             ? <p className="order-hint">{t('tapInOrder')}</p>
             : <div className="host-answer-grid">{question.options.map((option, index) => <div key={index} className={`host-answer ${OPTION_CLASSES[index]}`}><span>{String.fromCharCode(65 + index)}</span><strong>{option}</strong></div>)}</div>}
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
@@ -75,9 +80,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
         <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small>{isOrdering
             ? <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index}>{option}</li>)}</ol>
+            : isFreeForm
+            ? <strong>{kind === 'SLIDER' && question.slider
+              ? (question.slider.tolerance > 0 ? t('sliderCorrectRange', { value: revealedAnswer ?? '', tolerance: question.slider.tolerance }) : revealedAnswer)
+              : (question.acceptedAnswers ?? []).join(' / ')}</strong>
             : <strong>{question.options[question.correctOptionIndex]}</strong>}</div></div>
           <div className="answer-distribution" aria-label={t('answerDistribution')}>
-            {(isOrdering ? [t('correctAnswerLabel'), t('otherAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => <div key={index}><span>{label}</span><strong>{answerCounts[index]} ({answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0}%)</strong></div>)}
+            {(correctVersusOther ? [t('correctAnswerLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => <div key={index}><span>{label}</span><strong>{answerCounts[index]} ({answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0}%)</strong></div>)}
           </div>
           {snapshot.teamMode && <>
             <div className="team-control-row">

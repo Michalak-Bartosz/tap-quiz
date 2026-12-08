@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { CUSTOM_QUIZZES_KEY, demoQuiz, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
+import { clearEditorDraft } from '../editor/draftStorage';
 import type { TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
 
@@ -27,7 +28,7 @@ export function exportFileStem(title: string): string {
   return stem || 'tapquiz';
 }
 
-function downloadBlob(blob: Blob, fileName: string) {
+export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -117,6 +118,7 @@ export function useQuizLibrary(state: AppState) {
   }, [editorDirty]);
 
   const closeEditor = () => {
+    clearEditorDraft(editingQuiz.id);
     setConfirmDiscard(false);
     sessionUploadsRef.current.clear();
     setScreen('library');
@@ -140,19 +142,13 @@ export function useQuizLibrary(state: AppState) {
     setScreen('editor');
   };
 
-  const saveEditedQuiz = (event: FormEvent, thenSetup = false) => {
-    event.preventDefault();
+  const saveEditedQuiz = (thenSetup = false) => {
     const draft = { ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor };
     const validation = validateQuiz(draft);
     if (!validation.quiz) {
       const issues = collectQuizIssues(draft);
       setEditorIssues(issues);
       setEditorError(issues.length ? '' : t('invalidQuizDetails'));
-      const first = issues.find((issue) => issue.questionIndex !== undefined)?.questionIndex;
-      window.setTimeout(() => {
-        const target = first !== undefined ? document.querySelectorAll('.question-editor')[first] : document.querySelector('.form-error');
-        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 0);
       return;
     }
     setEditorIssues([]);
@@ -167,6 +163,7 @@ export function useQuizLibrary(state: AppState) {
     releaseMedia([...(previous ? uploadedMediaIdsOf(previous) : []), ...sessionUploadsRef.current]
       .filter((id) => !uploadedMediaIdsOf(quiz).includes(id)), next);
     sessionUploadsRef.current.clear();
+    clearEditorDraft(quiz.id);
     setSelectedQuizId(quiz.id);
     setConfirmDiscard(false);
     setScreen(thenSetup ? 'setup' : 'library');

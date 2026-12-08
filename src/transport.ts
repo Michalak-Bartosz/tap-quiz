@@ -1,6 +1,6 @@
 import { deflateSync, Inflate } from 'fflate';
 import { z } from 'zod';
-import { finalPodiumSchema, playerRoomSnapshotSchema } from './domain';
+import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from './domain';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
 export const MAX_DECOMPRESSED_BYTES = 1_048_576;
@@ -78,9 +78,10 @@ export const wireMessageSchema = z.union([
     type: z.literal('SUBMIT_ANSWER'),
     questionIndex: z.number().int().nonnegative(),
     selectedOption: z.number().int().nonnegative(),
+    text: z.string().max(TEXT_MAX_LENGTH * 4).optional(),
     clientTimestamp: z.number().finite().optional(),
   }).passthrough(),
-  z.object({ type: z.literal('TIME_UP'), correctOption: z.number().int().nonnegative() }).passthrough(),
+  z.object({ type: z.literal('TIME_UP'), correctOption: z.number().int().nonnegative(), correctText: z.string().max(200).optional() }).passthrough(),
   z.object({
     type: z.literal('SCORE_UPDATE'),
     phase: z.literal('ROUND_SUMMARY'),

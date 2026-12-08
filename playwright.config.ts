@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow|many-players)\.spec\.ts/;
+const pwaSpec = /pwa\.spec\.ts/;
+const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow|demo-quizzes|free-answers|many-players)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -12,7 +13,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'default', testIgnore: mockTransportSpecs },
+    { name: 'default', testIgnore: [mockTransportSpecs, pwaSpec] },
+    {
+      // Runs against the production build served by `vite preview`: the service worker is not registered in dev.
+      name: 'pwa',
+      testMatch: pwaSpec,
+      use: { baseURL: 'http://127.0.0.1:4176/tap-quiz/', serviceWorkers: 'allow' },
+    },
     {
       // Specs that need a working Room run against a build where `trystero` is replaced by an
       // in-browser stub (tests/e2e/mocks/trystero.ts).
@@ -22,6 +29,12 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4176 --strictPort',
+      url: 'http://127.0.0.1:4176/tap-quiz/',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 4174 --strictPort',
       url: 'http://127.0.0.1:4174/tap-quiz/',
