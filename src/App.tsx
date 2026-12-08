@@ -2499,7 +2499,7 @@ function App() {
     setScreen('editor');
   };
 
-  const saveEditedQuiz = (event: FormEvent) => {
+  const saveEditedQuiz = (event: FormEvent, thenSetup = false) => {
     event.preventDefault();
     const validation = validateQuiz({
       ...editingQuiz,
@@ -2525,9 +2525,13 @@ function App() {
       : [...customQuizzes, quiz];
     persistQuizzes(next);
     setSelectedQuizId(quiz.id);
-    setScreen('library');
+    setScreen(thenSetup ? 'setup' : 'library');
     setNotice(t('quizSavedNotice'));
   };
+
+  const editorLiveIssueCount = screen === 'editor'
+    ? collectQuizIssues({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor }).length
+    : 0;
 
   const importQuiz = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -2855,7 +2859,7 @@ function App() {
           <form onSubmit={saveEditedQuiz} noValidate className="editor-form">
             <section className="panel quiz-details">
               <h2>{t('startWithBasics')}</h2>
-              <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /></label>
+              <label>{t('quizTitle')}<input value={editingQuiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...editingQuiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} required /><small className="char-counter">{editingQuiz.title.length} / 70</small></label>
               <label>{t('shortDescription')}<textarea value={editingQuiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...editingQuiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={2} /></label>
               <div className="quiz-appearance">
                 <h3>{t('quizAppearance')}</h3>
@@ -2944,7 +2948,7 @@ function App() {
             ))}
             {editorError && <p className="form-error" role="alert">{editorError}</p>}
             {editorIssues.some((issue) => issue.questionIndex === undefined) && <ul className="form-error" role="alert">{editorIssues.filter((issue) => issue.questionIndex === undefined).map((issue, i) => <li key={i}>{issue.message}</li>)}</ul>}
-            <div className="form-actions"><button type="button" className="button button-quiet" onClick={() => setScreen('library')}>{t('cancel')}</button><button type="submit" className="button button-primary">{t('saveQuiz')} <span>→</span></button></div>
+            <div className="form-actions"><span className={`schema-status ${editorLiveIssueCount ? 'invalid' : 'valid'}`} role="status">{editorLiveIssueCount ? t('schemaIssues', { count: editorLiveIssueCount }) : t('schemaValid')}</span><button type="button" className="button button-quiet" onClick={() => setScreen('library')}>{t('cancel')}</button><button type="submit" className="button button-quiet">{t('saveQuiz')}</button><button type="button" className="button button-primary" onClick={(event) => saveEditedQuiz(event as unknown as FormEvent, true)}>{t('saveAndUseInRoom')} <span>→</span></button></div>
           </form>
         </main>
       )}
@@ -3274,7 +3278,7 @@ function QuestionEditor({ question, questionIndex, canDelete, issues, onMove, is
     <section className={`panel question-editor${issues.length ? ' has-issues' : ''}`}>
       <div className="question-editor-head"><span className="question-number">{t('questionNumber')} {String(questionIndex + 1).padStart(2, '0')}</span><span className="question-actions"><button type="button" className="icon-button" disabled={isFirst} aria-label={`${t('moveUp')} ${questionIndex + 1}`} onClick={() => onMove(-1)}>↑</button><button type="button" className="icon-button" disabled={isLast} aria-label={`${t('moveDown')} ${questionIndex + 1}`} onClick={() => onMove(1)}>↓</button>{canDelete && <button className="text-button danger" type="button" onClick={onDelete}>{t('remove')}</button>}</span></div>
       {issues.length > 0 && <ul className="form-error question-issues" role="alert">{issues.map((message, i) => <li key={i}>{message}</li>)}</ul>}
-      <label className="prompt-label">{t('yourQuestion')}<textarea rows={2} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required /></label>
+      <label className="prompt-label">{t('yourQuestion')}<textarea rows={2} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required /><small className="char-counter">{question.text.length} / 300</small></label>
       <label className="media-field">{t('imageUrlOrDataUrl')}<input value={question.imageUrl ?? ''} onChange={(event) => onChange({ ...question, imageUrl: event.target.value })} placeholder={t('imageUrlPlaceholder')} /></label>
       <div className="answer-editor-label"><span>{t('answerOptions')}</span><small>{t('markCorrect')}</small></div>
       <div className="editor-options">
