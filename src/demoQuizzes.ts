@@ -16,6 +16,9 @@ const PL: Record<'koala' | 'beaver', Translation> = {
       { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Czerwony', 'Niebieski', 'Żółty', 'Zielony'] },
       { text: 'Ile godzin na dobę śpi koala?', options: [] },
       { text: 'Liśćmi którego drzewa żywią się koale?', options: [], accepted: ['Eukaliptus', 'Eukaliptusa', 'Drzewo eukaliptusowe'] },
+      { text: 'Kto jest głównym bohaterem tego krótkiego filmu?', options: ['Królik', 'Koala', 'Bóbr'] },
+      { text: 'Spójrz na obrazek i policz sygnały: czy ich liczba jest nieparzysta czy parzysta?', options: ['Nieparzysta', 'Parzysta'] },
+      { text: 'Jak długi jest nowo narodzony młody koala, w centymetrach?', options: [] },
     ],
   },
   beaver: {
@@ -30,6 +33,9 @@ const PL: Record<'koala' | 'beaver', Translation> = {
       { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Zielony', 'Czerwony', 'Niebieski', 'Żółty'] },
       { text: 'Przez ile minut bóbr może przebywać pod wodą?', options: [] },
       { text: 'Jak nazywa się dom bobra?', options: [], accepted: ['Żeremie'] },
+      { text: 'Jak nazywa się ten krótki film Blender Foundation?', options: ['Big Buck Bunny', 'Sintel', 'Łzy ze stali'] },
+      { text: 'Spójrz na obrazek i policz sygnały: czy ich liczba jest parzysta czy nieparzysta?', options: ['Parzysta', 'Nieparzysta'] },
+      { text: 'Jak długi jest płaski ogon bobra, w centymetrach (mniej więcej)?', options: [] },
     ],
   },
 };
