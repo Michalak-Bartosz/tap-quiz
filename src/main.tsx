@@ -18,6 +18,7 @@ import './quiz-art.css';
 import './editor/studio.css';
 import './editor/sidebar.css';
 import './editor/form.css';
+import './editor/translations.css';
 import './editor/preview.css';
 import './editor/free-answer-editor.css';
 import './pwa.css';
