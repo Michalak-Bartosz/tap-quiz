@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const mockPeerSpecs = /host-takeover\.spec\.ts/;
+const mockPeerSpecs = /(host-takeover|player-flow)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
