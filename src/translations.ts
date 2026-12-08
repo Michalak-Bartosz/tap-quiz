@@ -1,0 +1,171 @@
+/**
+ * Translations of a quiz's content. A quiz has a base language (`language`) and optional
+ * translations of its title, description and per-question texts, keyed by question id so they
+ * survive reordering. Answer order never changes between languages, so a Player's answer code
+ * means the same thing in every language.
+ */
+import { z } from 'zod';
+import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, questionKindOf } from './questionTypes';
+
+export const QUIZ_LANGUAGES = ['en', 'pl'] as const;
+export type QuizLanguage = typeof QUIZ_LANGUAGES[number];
+export const DEFAULT_QUIZ_LANGUAGE: QuizLanguage = 'en';
+
+export const translatedQuestionSchema = z.object({
+  text: z.string().trim().max(300).default(''),
+  options: z.array(z.string().trim().max(150)).max(4).default([]),
+  acceptedAnswers: z.array(z.string().trim().max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
+});
+export const quizTranslationSchema = z.object({
+  title: z.string().trim().max(70).default(''),
+  description: z.string().trim().max(180).default(''),
+  questions: z.record(z.string(), translatedQuestionSchema).default({}),
+});
+export const quizTranslationsSchema = z.partialRecord(z.enum(QUIZ_LANGUAGES), quizTranslationSchema);
+
+export type TranslatedQuestion = z.infer<typeof translatedQuestionSchema>;
+export type QuizTranslation = z.infer<typeof quizTranslationSchema>;
+export type QuizTranslations = z.infer<typeof quizTranslationsSchema>;
+
+type QuestionLike = {
+  id: string; text: string; options: string[]; kind?: Parameters<typeof questionKindOf>[0]['kind'];
+  acceptedAnswers?: string[];
+};
+export type TranslatableQuiz = {
+  title: string;
+  description: string;
+  language?: QuizLanguage;
+  translations?: QuizTranslations;
+  questions: QuestionLike[];
+};
+
+export const baseLanguageOf = (quiz: Pick<TranslatableQuiz, 'language'>): QuizLanguage =>
+  quiz.language ?? DEFAULT_QUIZ_LANGUAGE;
+
+/** Languages a quiz can be played in: the base language first, then every translation. */
+export function quizLanguages(quiz: Pick<TranslatableQuiz, 'language' | 'translations'>): QuizLanguage[] {
+  const base = baseLanguageOf(quiz);
+  return [base, ...QUIZ_LANGUAGES.filter((language) => language !== base && quiz.translations?.[language])];
+}
+
+export function hasTranslations(quiz: Pick<TranslatableQuiz, 'language' | 'translations'>): boolean {
+  return quizLanguages(quiz).length > 1;
+}
+
+/** A language the quiz can be played in, preferring `wanted` and falling back to the base language. */
+export function resolveQuizLanguage(quiz: Pick<TranslatableQuiz, 'language' | 'translations'>, wanted?: string): QuizLanguage {
+  const available = quizLanguages(quiz);
+  return available.find((language) => language === wanted) ?? available[0];
+}
+
+const filled = (value: string | undefined): value is string => (value ?? '').trim() !== '';
+
+/** Empty (all blank) translation skeleton matching the quiz structure. */
+export function emptyTranslation(quiz: TranslatableQuiz): QuizTranslation {
+  return {
+    title: '',
+    description: '',
+    questions: Object.fromEntries(quiz.questions.map((question) => [question.id, {
+      text: '',
+      options: question.options.map(() => ''),
+      ...(questionKindOf(question) === 'TEXT' ? { acceptedAnswers: [] } : {}),
+    }])),
+  };
+}
+
+/** How many translatable fields of the base content the language already covers. */
+export function translationProgress(quiz: TranslatableQuiz, language: QuizLanguage): { done: number; total: number } {
+  if (language === baseLanguageOf(quiz)) return { done: 1, total: 1 };
+  const translation = quiz.translations?.[language];
+  let done = 0;
+  let total = 0;
+  const count = (isDone: boolean) => { total += 1; if (isDone) done += 1; };
+  count(filled(translation?.title));
+  if (filled(quiz.description)) count(filled(translation?.description));
+  for (const question of quiz.questions) {
+    const entry = translation?.questions[question.id];
+    count(filled(entry?.text));
+    if (questionKindOf(question) === 'TEXT') {
+      count((entry?.acceptedAnswers ?? []).some(filled));
+    } else {
+      question.options.forEach((_option, index) => count(filled(entry?.options[index])));
+    }
+  }
+  return { done, total };
+}
+
+export const translationIsComplete = (quiz: TranslatableQuiz, language: QuizLanguage): boolean => {
+  const { done, total } = translationProgress(quiz, language);
+  return done === total;
+};
+
+/**
+ * Returns the quiz with `language` as its base language. Blank translated fields fall back to the
+ * current base content. The previous base content becomes a translation, so the result can be
+ * localized again into any language without loss.
+ */
+export function localizeQuiz<T extends TranslatableQuiz>(quiz: T, language: QuizLanguage): T {
+  const base = baseLanguageOf(quiz);
+  const target = quiz.translations?.[language];
+  if (language === base || !target) return quiz;
+  const pick = (translated: string | undefined, original: string) => filled(translated) ? translated : original;
+  const questions = quiz.questions.map((question) => {
+    const entry = target.questions[question.id];
+    if (!entry) return question;
+    const accepted = (entry.acceptedAnswers ?? []).filter(filled);
+    return {
+      ...question,
+      text: pick(entry.text, question.text),
+      options: question.options.map((option, index) => pick(entry.options[index], option)),
+      ...(question.acceptedAnswers && accepted.length
+        ? { acceptedAnswers: [...accepted, ...question.acceptedAnswers.filter((answer) => !accepted.includes(answer))] }
+        : {}),
+    };
+  });
+  const former: QuizTranslation = {
+    title: quiz.title,
+    description: quiz.description,
+    questions: Object.fromEntries(quiz.questions.map((question) => [question.id, {
+      text: question.text,
+      options: question.options,
+      ...(question.acceptedAnswers ? { acceptedAnswers: question.acceptedAnswers } : {}),
+    }])),
+  };
+  const { [language]: _used, ...others } = quiz.translations ?? {};
+  return {
+    ...quiz,
+    language,
+    title: pick(target.title, quiz.title),
+    description: pick(target.description, quiz.description),
+    questions,
+    translations: { ...others, [base]: former },
+  };
+}
+
+
+/** Drops translation entries of removed questions and slots that no longer match the base answers. */
+export function pruneTranslations<T extends TranslatableQuiz>(quiz: T): T {
+  if (!quiz.translations) return quiz;
+  const byId = new Map(quiz.questions.map((question) => [question.id, question]));
+  const translations: QuizTranslations = {};
+  for (const language of QUIZ_LANGUAGES) {
+    const translation = quiz.translations[language];
+    if (!translation || language === baseLanguageOf(quiz)) continue;
+    translations[language] = {
+      ...translation,
+      questions: Object.fromEntries(Object.entries(translation.questions).flatMap(([id, entry]) => {
+        const question = byId.get(id);
+        if (!question) return [];
+        const options = question.options.map((_option, index) => entry.options[index] ?? '');
+        const isText = questionKindOf(question) === 'TEXT';
+        return [[id, {
+          text: entry.text,
+          options,
+          ...(isText ? { acceptedAnswers: entry.acceptedAnswers ?? [] } : {}),
+        }]];
+      })),
+    };
+  }
+  const { translations: _old, ...rest } = quiz;
+  return Object.keys(translations).length ? { ...rest, translations } as T : rest as T;
+}
