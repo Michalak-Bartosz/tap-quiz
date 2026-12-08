@@ -539,6 +539,16 @@ h1, h2, h3, p { margin-top: 0; }
 
 .lobby-start { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 0 8px; background: linear-gradient(to bottom, transparent, var(--card) 28%); }
 
+.question-actions { display: flex; align-items: center; gap: 8px; }
+.question-actions .icon-button:disabled { opacity: .35; cursor: not-allowed; }
+.question-editor.has-issues { border-color: var(--danger, #c0392b); }
+.question-issues { margin: 0 0 14px; padding-left: 18px; }
+.question-editor label.media-field, .question-editor label.prompt-label { display: block; margin-top: 16px; }
+.question-editor .media-field input, .question-editor .media-field select, .question-editor .media-field textarea, .question-editor .prompt-label textarea { margin-top: 7px; }
+
+.quiz-badge-warning { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #fdecc8; color: #7a4b00; font: 700 11px 'Space Mono', monospace; }
+
+
 @media (min-width: 900px) {
   .host-stage .correct-reveal { padding: 18px 22px; gap: 16px; }
   .host-stage .correct-reveal > span { width: 44px; height: 44px; font-size: 22px; }
