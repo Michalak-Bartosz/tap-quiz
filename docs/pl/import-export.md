@@ -1,0 +1,20 @@
+# Import i eksport
+
+## Eksport
+
+Na karcie quizu:
+
+- **strzałka pobierania** zapisuje plik `.json` (sama treść quizu);
+- **Eksportuj ZIP** zapisuje paczkę z manifestem i przesłanymi plikami audio/wideo.
+
+## Import
+
+Kliknij **Importuj quiz** i wybierz plik `.json` lub `.zip`. Plik może zawierać jeden quiz albo tablicę quizów. Importowane quizy dostają nowy identyfikator, więc import nigdy nie nadpisuje istniejącego quizu. Jeśli w ZIP-ie brakuje pliku multimedialnego, pytanie pokaże miejsce na ponowne wgranie.
+
+## Wklej od AI
+
+W **Generuj z AI** jest też pole wklejania tekstu skopiowanego z czatu z AI: znajduje JSON, nawet gdy jest w bloku kodu Markdown albo otoczony komentarzem, a gdy quiz jest niepoprawny, wypisuje dokładne problemy. Zobacz [Quizy z AI](ai/index.md).
+
+## Format
+
+Format JSON opisuje strona [Format JSON quizu](ai/format.md).

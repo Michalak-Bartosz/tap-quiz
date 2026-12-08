@@ -13,6 +13,9 @@ export const demoKoalaPl: QuizTranslation = {
     'koala-q6': { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Czerwony', 'Niebieski', 'Żółty', 'Zielony'] },
     'koala-q7': { text: 'Ile godzin na dobę śpi koala?', options: [] },
     'koala-q8': { text: 'Liśćmi którego drzewa żywią się koale?', options: [], acceptedAnswers: ['Eukaliptus', 'Eukaliptusa', 'Drzewo eukaliptusowe'] },
+    'koala-q9': { text: 'Kto jest głównym bohaterem tego krótkiego filmu?', options: ['Królik', 'Koala', 'Bóbr'] },
+    'koala-q10': { text: 'Spójrz na obrazek i policz sygnały: czy ich liczba jest nieparzysta czy parzysta?', options: ['Nieparzysta', 'Parzysta'] },
+    'koala-q11': { text: 'Jak długi jest nowo narodzony młody koala, w centymetrach?', options: [] },
   },
 };
 
@@ -28,5 +31,8 @@ export const demoBeaverPl: QuizTranslation = {
     'beaver-q6': { text: 'Jaki kolor ma ekran na końcu nagrania?', options: ['Zielony', 'Czerwony', 'Niebieski', 'Żółty'] },
     'beaver-q7': { text: 'Przez ile minut bóbr może przebywać pod wodą?', options: [] },
     'beaver-q8': { text: 'Jak nazywa się dom bobra?', options: [], acceptedAnswers: ['Żeremie'] },
+    'beaver-q9': { text: 'Jak nazywa się ten krótki film Blender Foundation?', options: ['Big Buck Bunny', 'Sintel', 'Łzy ze stali'] },
+    'beaver-q10': { text: 'Spójrz na obrazek i policz sygnały: czy ich liczba jest parzysta czy nieparzysta?', options: ['Parzysta', 'Nieparzysta'] },
+    'beaver-q11': { text: 'Jak długi jest płaski ogon bobra, w centymetrach (mniej więcej)?', options: [] },
   },
 };

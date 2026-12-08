@@ -27,3 +27,15 @@ test('opens the app shell and library offline', async ({ page, context }) => {
   await expect(page.locator('.app-shell')).toBeVisible();
   await context.setOffline(false);
 });
+
+test('the service worker leaves llms.txt and the documentation to the network', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  const response = await page.goto('llms.txt');
+  expect(response?.headers()['content-type']).toContain('text/plain');
+  await expect(page.locator('body')).toContainText('TapQuiz');
+  await expect(page.locator('.app-shell')).toHaveCount(0);
+});

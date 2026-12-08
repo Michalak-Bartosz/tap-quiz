@@ -1,8 +1,8 @@
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { OPTION_ICONS, OPTION_CLASSES } from '../app/constants';
-import { decodeSequence, encodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
-import { useState } from 'react';
+import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
+import { OrderingAnswer } from '../components/OrderingAnswer';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { sliderValueAt } from '../questionTypes';
@@ -14,11 +14,6 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';
   const slider = currentQuestion.kind === 'SLIDER' ? currentQuestion.slider : undefined;
   const isText = currentQuestion.kind === 'TEXT';
-  // A sent order stays editable until time runs out, and survives a remount after reconnecting.
-  const [picked, setPicked] = useState<number[]>(() =>
-    isOrdering && selectedOption !== null ? decodeSequence(selectedOption, currentQuestion.options.length) : []);
-  const orderSent = isOrdering && selectedOption !== null && picked.length === currentQuestion.options.length &&
-    encodeSequence(picked) === selectedOption;
   const locked = snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
   useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending);
   return (
@@ -34,26 +29,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       ) : isText ? (
         <TextAnswer key={currentQuestion.id} sentText={selectedOption === null ? null : selectedText} locked={locked} onSubmit={(text) => submitAnswer(0, text)} t={t} />
       ) : isOrdering ? (
-        <div className="order-answer">
-          <ol className="order-slots">{currentQuestion.options.map((_, position) => (
-            <li key={position} className={`order-slot ${picked[position] !== undefined ? 'filled' : ''}`}>
-              <b>{position + 1}</b>
-              {picked[position] !== undefined
-                ? <button type="button" className="order-slot-item" disabled={locked} aria-label={`${t('orderRemoveItem')}: ${currentQuestion.options[picked[position]]}`}
-                  onClick={() => setPicked(picked.slice(0, position))}>{currentQuestion.options[picked[position]]}<Icon name="close" size="1em" /></button>
-                : null}
-            </li>
-          ))}</ol>
-          <>
-            <ul className="order-pool">{currentQuestion.options.map((option, index) => (
-              <li key={index}><button type="button" disabled={locked || picked.includes(index)} onClick={() => setPicked([...picked, index])}>{option}</button></li>
-            ))}</ul>
-            <div className="order-actions">
-              <button type="button" className="button button-quiet" disabled={locked || picked.length === 0} onClick={() => setPicked([])}>{t('orderResetAnswer')}</button>
-              <button type="button" className="button button-primary" disabled={locked || orderSent || picked.length !== currentQuestion.options.length} onClick={() => submitAnswer(encodeSequence(picked))}>{orderSent ? t('orderAnswerSent') : selectedOption !== null ? t('orderUpdateAnswer') : t('orderSendAnswer')}</button>
-            </div>
-          </>
-        </div>
+        <OrderingAnswer key={currentQuestion.id} options={currentQuestion.options} sentCode={selectedOption} locked={locked} onSubmit={(code) => submitAnswer(code)} t={t} />
       ) : (
       <div className={`answer-grid ${isTrueFalse ? 'tf-grid ' : ''} ${selectedOption !== null ? 'has-selection' : ''}`}>
         {currentQuestion.options.map((option, index) => (

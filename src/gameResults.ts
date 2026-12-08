@@ -3,10 +3,11 @@
  * Pure functions only; the download itself lives in the app layer.
  */
 import {
-  correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
+  baseLanguageOf, quizForPlayer, correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
   type Player, type Question, type RoomSnapshot, type RoundRecord,
 } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
+import { buildQuizStats } from './quizStats';
 
 export const RESULTS_FORMAT_VERSION = 1;
 
@@ -65,7 +66,8 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
   return {
     formatVersion: RESULTS_FORMAT_VERSION,
     exportedAt: exportedAt.toISOString(),
-    quiz: { id: snapshot.quiz.id, title: snapshot.quiz.title },
+    quiz: { id: snapshot.quiz.id, title: snapshot.quiz.title, language: baseLanguageOf(snapshot.quiz) },
+    playerLanguage: snapshot.playerLanguage ?? 'OWN',
     scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
     teamMode: snapshot.teamMode,
     questions: snapshot.quiz.questions.map((question, index) => ({
@@ -78,6 +80,24 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       pointsWeight: question.pointsWeight ?? 1,
       played: Boolean(recordFor(index)),
     })),
+    statistics: (() => {
+      const stats = buildQuizStats(snapshot);
+      return {
+        summary: stats.summary,
+        hardestQuestions: stats.hardest.map((item) => item.number),
+        easiestQuestions: stats.easiest.map((item) => item.number),
+        questions: stats.questions.map((item) => ({
+          number: item.number,
+          participants: item.participants,
+          answered: item.answered,
+          correct: item.correct,
+          correctRate: item.correctRate,
+          avgTimeSec: item.avgTimeSec,
+          mostChosenWrongAnswer: item.topWrong,
+          distribution: item.distribution.map((bar) => ({ answer: bar.kind === 'answer' ? bar.label : bar.kind, count: bar.count, correct: bar.correct })),
+        })),
+      };
+    })(),
     teams: snapshot.teamMode
       ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
         rank: standing.rank, name: standing.team.name, score: standing.totalScore, members: standing.membersCount,
@@ -86,6 +106,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
     players: ranked.map((person) => ({
       rank: person.rank,
       nickname: person.nickname,
+      language: baseLanguageOf(quizForPlayer(snapshot, person)),
       ...(person.teamId ? { team: teamName(person.teamId) ?? null } : {}),
       score: person.score,
       correctAnswers: person.correctAnswers,
@@ -125,7 +146,7 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   const sep = locale === 'pl' ? ';' : ',';
   const t = (key: TranslationKey) => translate(locale, key);
   const played = data.questions.filter((question) => question.played);
-  const header = [t('resultsColRank'), t('resultsColPlayer'), ...(data.teamMode ? [t('resultsColTeam')] : []),
+  const header = [t('resultsColRank'), t('resultsColPlayer'), t('resultsColLanguage'), ...(data.teamMode ? [t('resultsColTeam')] : []),
     t('resultsColScore'), t('resultsColCorrect')];
   for (const question of played) {
     const prefix = `Q${question.number}`;
@@ -133,7 +154,7 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
       `${prefix} ${t('resultsColPoints')}`, `${prefix} ${t('resultsColTime')}`);
   }
   const rows = data.players.map((person) => {
-    const row: Array<string | number | null> = [person.rank ?? '', person.nickname,
+    const row: Array<string | number | null> = [person.rank ?? '', person.nickname, person.language.toUpperCase(),
       ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers];
     for (const question of played) {
       const result = person.answers.find((item) => item.question === question.number);
@@ -142,7 +163,12 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
     }
     return row;
   });
-  const body = [header, ...rows].map((row) => row.map((value) => cell(value, sep)).join(sep)).join('\r\n');
+  const statRows: Array<Array<string | number | null>> = data.statistics.questions.length
+    ? [[], [t('statsCsvQuestion'), t('statsCsvCorrectPct'), t('statsCsvAvgTime'), t('statsCsvTopWrong'), t('statsCsvTopWrongCount')],
+      ...data.statistics.questions.map((item) => [`Q${item.number}`, Math.round(item.correctRate * 100), item.avgTimeSec,
+        item.mostChosenWrongAnswer?.label ?? '', item.mostChosenWrongAnswer?.count ?? ''])]
+    : [];
+  const body = [header, ...rows, ...statRows].map((row) => row.map((value) => cell(value, sep)).join(sep)).join('\r\n');
   return `﻿${body}\r\n`;
 }
 

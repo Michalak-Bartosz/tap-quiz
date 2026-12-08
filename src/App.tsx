@@ -1,5 +1,6 @@
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
+import { AiQuizScreen } from './screens/AiQuizScreen';
 import { AnsweringScreen } from './screens/AnsweringScreen';
 import { EditorScreen } from './screens/EditorScreen';
 import { HostPodiumScreen } from './screens/HostPodiumScreen';
@@ -10,6 +11,7 @@ import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
 import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { PracticeScreen } from './practice/PracticeScreen';
 import { Icon } from './ui/Icon';
 import { ToastViewport, useStickyToast } from './ui/notify';
 import { usePwa } from './pwa/usePwa';
@@ -71,6 +73,8 @@ function App() {
 
       {screen === 'library' && <LibraryScreen app={app} />}
 
+      {screen === 'aiQuiz' && <AiQuizScreen app={app} />}
+
       {screen === 'editor' && <EditorScreen app={app} />}
 
       {screen === 'setup' && <SetupScreen app={app} />}
@@ -78,6 +82,8 @@ function App() {
       {(screen === 'lobby' || screen === 'question' || screen === 'summary') && snapshot && !('self' in snapshot) && <HostRoomScreen app={app} snapshot={snapshot}/>}
 
       {screen === 'podium' && snapshot && !('self' in snapshot) && <HostPodiumScreen app={app} snapshot={snapshot}/>}
+
+      {screen === 'practice' && app.practiceQuiz && <PracticeScreen app={app} quiz={app.practiceQuiz} />}
 
       {screen === 'join' && <JoinScreen app={app} />}
 

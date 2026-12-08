@@ -9,7 +9,8 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
 
 export function LibraryScreen({ app }: { app: AppModel }) {
-  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setScreen, setSelectedQuizId, t } = app;
+  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
+  const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
   const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
   return (
@@ -38,6 +39,8 @@ export function LibraryScreen({ app }: { app: AppModel }) {
         <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
         <div className="button-row">
           <label className="button button-quiet file-button"><Icon name="upload" /> {t('importQuiz')}<input type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} /></label>
+          <button className="button button-quiet" onClick={() => { setAiTab('build'); setScreen('aiQuiz'); }}><Icon name="sparkle" /> {t('aiGenerate')}</button>
+          <button className="button button-quiet" onClick={() => { setAiTab('paste'); setScreen('aiQuiz'); }}><Icon name="contentCopy" /> {t('aiPasteButton')}</button>
           <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}><Icon name="qr" /> {t('joinWithCode')}</button>
           <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
@@ -59,6 +62,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
                 {quiz.pendingMediaUploads?.length ? <span className="quiz-badge-warning">{t('missingFilesBadge', { count: quiz.pendingMediaUploads.length })}</span> : null}
               </button>
               <div className="quiz-card-footer">
+                <button className="text-button" onClick={() => practice(quiz)} aria-label={t('practiceSoloLabel', { name: quiz.title })}>{t('practiceSolo')}</button>
                 <button className="text-button" onClick={() => editQuiz(quiz)} aria-label={t('editQuizLabel', { name: quiz.title })}>{t('editQuiz')}</button>
                 <button className="text-button" onClick={() => duplicateQuiz(quiz)} aria-label={t('duplicateQuizLabel', { name: quiz.title })}>{t('duplicateQuiz')}</button>
                 <button className="icon-button" onClick={() => exportQuiz(quiz)} aria-label={t('exportQuiz', { name: quiz.title })}><Icon name="arrowDown" /></button>
@@ -75,7 +79,10 @@ export function LibraryScreen({ app }: { app: AppModel }) {
       </div>
       <div className="launch-banner">
         <div><span className="live-icon"><Icon name="arrowOutward" /></span><div><strong>{t('upNext')}: {selectedQuiz.title}</strong><p>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('roomRules')}</p></div></div>
-        <button className="button button-primary" onClick={() => setScreen('setup')}>{t('setUpRoom')} <Icon name="arrowForward" /></button>
+        <div className="launch-actions">
+          <button className="button button-quiet" onClick={() => practice(selectedQuiz)}><Icon name="playArrow" /> {t('practiceSolo')}</button>
+          <button className="button button-primary" onClick={() => setScreen('setup')}>{t('setUpRoom')} <Icon name="arrowForward" /></button>
+        </div>
       </div>
       <footer className="page-foot"><span>{t('footerMade')}</span><span>{t('footerPrivacy')}</span></footer>
     </main>

@@ -14,7 +14,7 @@ import type { AppState } from './useAppState';
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
 export function usePlayerRoom(state: AppState) {
-  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
+  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setJoinPending, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -169,6 +169,7 @@ export function usePlayerRoom(state: AppState) {
         type: 'JOIN',
         nickname: cleanName,
         selectedTeamId,
+        language: locale,
       }, activeRuntime.key, activeRuntime.peer.id);
       return;
     }
@@ -245,12 +246,17 @@ export function usePlayerRoom(state: AppState) {
       connection.on('open', () => {
         startHandshakeTimer();
         const message = existingSession
-        ? { type: 'RECONNECT', sessionToken: existingSession.token }
-        : { type: 'JOIN', nickname: cleanName, ...(selectedTeamId ? { selectedTeamId } : {}) };
+        ? { type: 'RECONNECT', sessionToken: existingSession.token, language: locale }
+        : { type: 'JOIN', nickname: cleanName, language: locale, ...(selectedTeamId ? { selectedTeamId } : {}) };
         void sendSecure(connection, message, key, runtime.peer.id);
       });
       connection.on('data', (data) => {
         void decodeMessage<WireMessage>(data, key, connection.peer).then((message) => {
+          if (message.type === 'JOIN_PENDING') {
+            window.clearTimeout(handshakeTimer);
+            setJoinPending(true);
+            return;
+          }
           if (message.type === 'JOIN_ACK' && message.success === false) {
             window.clearTimeout(handshakeTimer);
             const errorCode = typeof message.errorCode === 'string' ? message.errorCode : 'SESSION_NOT_FOUND';

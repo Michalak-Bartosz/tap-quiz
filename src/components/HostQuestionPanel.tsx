@@ -33,6 +33,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
   const connectedPlayers = snapshot.players.filter((person) => person.connected);
   const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
+  const showRanking = snapshot.options?.showRoundRanking !== false;
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
   const correctVersusOther = isOrdering || isFreeForm;
@@ -99,9 +100,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
               <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
-              <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>
+              {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
-            {!showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
+            {showRanking && !showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
               <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{standing.team.name}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.totalScore)} {t('pointsUnit')}</b></div>
             ))}</div>}
             <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
@@ -119,7 +120,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               ))}
             </details>
           </>}
-          {( !snapshot.teamMode || showIndividualStandings) &&
+          {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
               .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}

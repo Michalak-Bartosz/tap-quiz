@@ -68,6 +68,12 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(host.locator('.podium-stage .confetti')).toBeAttached();
   await expect(host.locator('.podium-card')).toHaveCount(ranks.filter((rank) => Number(rank) <= 3).length);
 
+  // The post-game statistics summarise the finished question.
+  await expect(host.getByRole('heading', { name: 'Quiz statistics' })).toBeVisible();
+  await expect(host.locator('.quiz-stats-card')).toHaveCount(1);
+  await expect(host.locator('.quiz-stats-bar.is-correct')).toContainText('4');
+  await expect(host.locator('.quiz-stats-facts')).toContainText('2 of 2 correct');
+
   // The Host can save the results as CSV and JSON.
   const csvDownload = host.waitForEvent('download');
   await host.getByRole('button', { name: /Results \(CSV/ }).click();

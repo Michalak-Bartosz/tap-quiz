@@ -15,7 +15,9 @@ export type Screen =
   | 'playerLobby'
   | 'answering'
   | 'playerResult'
-  | 'playerPodium';
+  | 'playerPodium'
+  | 'practice'
+  | 'aiQuiz';
 export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 export type WireMessage = Record<string, unknown> & { type: string };
 export type HostRuntime = {
@@ -27,6 +29,10 @@ export type HostRuntime = {
   lastPong: Map<string, number>;
   snapshot: RoomSnapshot;
   suppressAutoplay: boolean;
+  /** Join requests waiting for the Host's decision (manual approval), by pending Player id. */
+  pendingJoins: Map<string, { connection: RoomConnection; message: WireMessage }>;
+  approveJoin: (id: string) => void;
+  rejectJoin: (id: string) => void;
 };
 
 export type PlayerRuntime = { peer: RoomPeer; connection: RoomConnection; key: CryptoKey | null; roomId: string };

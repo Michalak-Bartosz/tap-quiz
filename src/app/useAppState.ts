@@ -4,13 +4,14 @@ import { useNotify, type ToastTone } from '../ui/notify';
 import { preloadMediaQuestion } from '../HostMediaPlayer';
 import { localizedDemoQuizzes } from '../demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
-import { demoQuiz, countConnectedPlayers, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
+import { resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, countConnectedPlayers, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
+import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
+import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
 
@@ -34,6 +35,8 @@ export function useAppState() {
   const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(readCustomQuizzes);
   const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
+  const [practiceQuiz, setPracticeQuiz] = useState<Quiz | null>(null);
+  const [aiTab, setAiTab] = useState<'build' | 'paste'>('build');
   const [editorError, setEditorError] = useState('');
   const [editorIssues, setEditorIssues] = useState<QuizIssue[]>([]);
   const [editorBaseline, setEditorBaseline] = useState('');
@@ -67,6 +70,9 @@ export function useAppState() {
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
   const [otherTabActive, setOtherTabActive] = useState(false);
   const [playerBusy, setPlayerBusy] = useState(false);
+  /** True while the Host has not yet accepted this Player (manual approval). */
+  const [joinPending, setJoinPending] = useState(false);
+  useEffect(() => { if (!playerBusy) setJoinPending(false); }, [playerBusy]);
   const [playerConnectionState, setPlayerConnectionState] = useState<PlayerConnectionState>('disconnected');
   const [nickname, setNickname] = useState(() => readSavedPlayer()?.nickname ?? '');
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -87,6 +93,9 @@ export function useAppState() {
   const [teamCount, setTeamCount] = useState(3);
   const [teamAssignment, setTeamAssignment] = useState<TeamAssignmentMode>('MANUAL');
   const [scoringMode, setScoringMode] = useState<ScoringMode>('DYNAMIC');
+  const [roomOptions, setRoomOptions] = useState<RoomOptions>(readRoomOptions);
+  const [roomLanguageChoice, setRoomLanguage] = useState<QuizLanguage | null>(null);
+  const [playerLanguage, setPlayerLanguage] = useState<PlayerLanguageMode>('OWN');
   const [showIndividualStandings, setShowIndividualStandings] = useState(false);
   const [playerError, setPlayerError] = useState<LocalizedError | null>(null);
   const [mediaPreload, setMediaPreload] = useState<{
@@ -142,6 +151,7 @@ export function useAppState() {
     ];
   }, [customQuizzes, locale]);
   const selectedQuiz = allQuizzes.find((quiz) => quiz.id === selectedQuizId) ?? demoQuiz;
+  const roomLanguage = resolveQuizLanguage(selectedQuiz, roomLanguageChoice ?? locale);
   const hostQuiz = snapshot && !('self' in snapshot) ? snapshot.quiz : selectedQuiz;
   const player = snapshot && 'self' in snapshot
     ? snapshot.self
@@ -340,7 +350,15 @@ export function useAppState() {
     teamAssignment,
     setTeamAssignment,
     scoringMode,
+    roomOptions,
+    setRoomOptions,
+    joinPending,
+    setJoinPending,
     setScoringMode,
+    roomLanguage,
+    setRoomLanguage,
+    playerLanguage,
+    setPlayerLanguage,
     showIndividualStandings,
     setShowIndividualStandings,
     playerError,
@@ -359,6 +377,10 @@ export function useAppState() {
     playerConnectionStatusKey,
     peerStatus,
     peerStatusKey,
+    practiceQuiz,
+    aiTab,
+    setAiTab,
+    setPracticeQuiz,
     allQuizzes,
     selectedQuiz,
     hostQuiz,

@@ -6,6 +6,14 @@ import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import type { TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
+import { docsUrl } from '../ai/quizFormat';
+import { extractQuizJson } from '../ai/extractQuizJson';
+import { normalizeAiQuiz } from '../ai/normalizeAiQuiz';
+import { fixRequestText, quizProblems, type QuizProblem } from '../ai/quizIssues';
+
+export type PasteImportResult =
+  | { ok: true; title: string; count: number }
+  | { ok: false; kind: 'empty' | 'noJson' | 'syntax' | 'invalid' | 'storage'; detail?: string; problems: QuizProblem[]; fixRequest: string };
 
 class ImportError extends Error {
   constructor(readonly key: TranslationKey) {
@@ -308,6 +316,40 @@ export function useQuizLibrary(state: AppState) {
     }
   };
 
+  /** Imports quizzes from text copied out of an AI chat: finds the JSON, tidies it, validates it strictly. */
+  const importQuizText = (text: string): PasteImportResult => {
+    const base = docsUrl();
+    const extracted = extractQuizJson(text);
+    if (!extracted.ok) {
+      return {
+        ok: false, kind: extracted.reason, detail: extracted.detail, problems: [],
+        fixRequest: extracted.reason === 'syntax'
+          ? fixRequestText([], base, extracted.detail)
+          : 'I could not find a JSON quiz in your reply. Reply with the quiz as one JSON object in a single ```json code block, as described at ' + base + 'format/',
+      };
+    }
+    const normalized = normalizeAiQuiz(extracted.value);
+    const candidates = Array.isArray(normalized) ? normalized : [normalized];
+    const valid: Quiz[] = [];
+    const problems: QuizProblem[] = [];
+    candidates.forEach((candidate, index) => {
+      const result = validateQuiz(candidate);
+      if (result.quiz) { valid.push({ ...result.quiz, id: crypto.randomUUID() }); return; }
+      const found = quizProblems(candidate, t);
+      problems.push(...(candidates.length > 1 ? found.map((problem) => ({ ...problem, path: `[${index}].${problem.path}` })) : found));
+    });
+    if (problems.length || !valid.length) {
+      const list = problems.length ? problems : [{ path: 'quiz', message: t('importErrNoQuizzes'), raw: 'No quiz found.' }];
+      return { ok: false, kind: 'invalid', problems: list, fixRequest: fixRequestText(list, base) };
+    }
+    if (!persistQuizzes([...customQuizzes, ...valid], valid.map((quiz) => quiz.id))) {
+      return { ok: false, kind: 'storage', problems: [], fixRequest: '' };
+    }
+    setSelectedQuizId(valid[0].id);
+    setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}`, 'success');
+    return { ok: true, title: valid[0].title, count: valid.length };
+  };
+
   const uploadPendingMediaFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     const pending = resolvePendingUploads(editingQuiz);
@@ -385,7 +427,7 @@ export function useQuizLibrary(state: AppState) {
     }
   };
 
-  return { removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
+  return { removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, importQuizText, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
 }
 
 export type QuizLibraryApi = ReturnType<typeof useQuizLibrary>;

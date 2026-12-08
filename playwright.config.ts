@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const pwaSpec = /pwa\.spec\.ts/;
-const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow|demo-quizzes|free-answers|many-players)\.spec\.ts/;
+const mockTransportSpecs = /(host-takeover|player-flow|question-types|host-flow|demo-quizzes|free-answers|many-players|translations-play|room-options)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
