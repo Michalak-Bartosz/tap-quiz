@@ -46,16 +46,21 @@ test('duplicates a built-in demo quiz as an editable user quiz', async ({ page }
   await expect(copy.getByRole('button', { name: 'Delete' })).toBeVisible();
 });
 
-test('built-in demo quizzes cover every question type and no longer link to missing media', async ({ page }) => {
+test('built-in demo quizzes cover every question type with embedded media', async ({ page }) => {
   const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
   expect(stored).toBeNull();
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
+  const kind = (name: string) => page.locator('.kind-segmented').getByRole('button', { name });
+  await page.locator('.sidebar-select').nth(1).click();
+  await expect(kind('True / False')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.sidebar-select').nth(2).click();
+  await expect(kind('Put in order')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.sidebar-select').nth(3).click();
-  await expect(page.locator('.kind-segmented').getByRole('button', { name: 'True / False' })).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.sidebar-select').nth(4).click();
-  await expect(page.locator('.kind-segmented').getByRole('button', { name: 'Put in order' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.editor-image-preview')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.editor-image-preview')).toHaveCount(1);
+  for (const index of [4, 5]) {
+    await page.locator('.sidebar-select').nth(index).click();
+    await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Base64' })).toHaveAttribute('aria-pressed', 'true');
+  }
 });
 
 test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {

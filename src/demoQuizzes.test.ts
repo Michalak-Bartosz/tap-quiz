@@ -6,7 +6,7 @@ describe('localizedDemoQuizzes', () => {
   it.each(['en', 'pl'] as const)('returns valid demo quizzes for %s', (locale) => {
     for (const quiz of localizedDemoQuizzes(locale)) {
       expect(validateQuiz(quiz).quiz).toBeDefined();
-      expect(quiz.questions).toHaveLength(5);
+      expect(quiz.questions).toHaveLength(6);
     }
   });
   it('keeps ids and correct answers stable across languages', () => {

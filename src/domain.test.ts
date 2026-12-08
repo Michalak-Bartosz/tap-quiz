@@ -475,11 +475,11 @@ describe('quiz rules', () => {
       .toBe('Answered: 1 / 2');
   });
 
-  it('provides the specified five-question built-in koala and beaver quizzes', () => {
+  it('provides the six-question (one per question type) built-in koala and beaver quizzes', () => {
     expect(demoQuiz.demoKey).toBe('koala');
     expect(demoQuizTwo.demoKey).toBe('beaver');
-    expect(demoQuiz.questions).toHaveLength(5);
-    expect(demoQuizTwo.questions).toHaveLength(5);
+    expect(demoQuiz.questions).toHaveLength(6);
+    expect(demoQuizTwo.questions).toHaveLength(6);
   });
 
   it('normalizes names and strips markup/control characters', () => {
