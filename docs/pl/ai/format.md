@@ -1,0 +1,68 @@
+# Format JSON quizu
+
+Quiz to jeden obiekt JSON (przy imporcie pliku można też podać tablicę takich obiektów). Zwarta wersja tekstowa: [`quiz-format.txt`](/tap-quiz/docs/ai/quiz-format.txt); wersja dla maszyn: [`quiz-schema.json`](/tap-quiz/docs/ai/quiz-schema.json). Nazwy pól i wartości (`CHOICE`, `correctOptionIndex`...) zawsze są po angielsku, a treści quizu mogą być w dowolnym z języków `en` i `pl`.
+
+## Quiz
+
+| Pole | Typ | Uwagi |
+| --- | --- | --- |
+| `title` | tekst | Wymagane, 1-70 znaków. |
+| `description` | tekst | Opcjonalne, do 180 znaków. |
+| `language` | `"en"` lub `"pl"` | Język tytułu, pytań i odpowiedzi. |
+| `icon` | tekst | Opcjonalne, jedna z ikon poniżej. |
+| `color` | tekst | Opcjonalne: `teal green sky blue indigo violet plum rose crimson coral amber slate`. |
+| `translations` | obiekt | Opcjonalne, patrz [Tłumaczenia](#tlumaczenia). |
+| `questions` | tablica | Wymagane, co najmniej jedno pytanie. |
+
+Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift question book globe atom flask calculator pencil cap chat code music film gamepad palette camera mic dice koala beaver leaf paw fish flower tree sun moon mountain drop fire ball bike coffee pizza pin compass landmark clock shield key`.
+
+## Pytanie
+
+| Pole | Typ | Uwagi |
+| --- | --- | --- |
+| `id` | tekst | Wymagane, unikalne w quizie, np. `q1`. |
+| `kind` | tekst | `CHOICE` (domyślnie), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`. |
+| `text` | tekst | Wymagane, 3-300 znaków. |
+| `options` | tablica tekstów | Odpowiedzi po 1-150 znaków; zasady zależą od `kind`. |
+| `correctOptionIndex` | liczba całkowita | Indeks poprawnej opcji liczony od zera. Dla `ORDERING`, `SLIDER`, `TEXT` musi być `0`. |
+| `timeLimit` | liczba całkowita | Sekundy, 5-120. Domyślnie 20. |
+| `pointsWeight` | liczba | Większa od 0. Domyślnie 1. 0.5 dla łatwych, 2-3 dla trudnych pytań. |
+
+### Typy
+
+- **`CHOICE`**: 2-4 `options`; poprawna jest `options[correctOptionIndex]`. Zmieniaj pozycję poprawnej odpowiedzi.
+- **`TRUE_FALSE`**: dokładnie 2 `options`, np. `["Prawda", "Fałsz"]`; `correctOptionIndex` to `0` lub `1`.
+- **`ORDERING`**: 2-4 `options` zapisane w **poprawnej kolejności**. Gracze widzą je pomieszane. `correctOptionIndex` to `0`.
+- **`SLIDER`**: `options` to `[]`, `correctOptionIndex` to `0`, wymagany obiekt `slider`: `{ "min": 0, "max": 100, "step": 5, "correct": 70, "tolerance": 5 }`. `correct` musi leżeć na siatce `min + k * step`, kroków może być najwyżej 1000, `tolerance` to 0 lub więcej (0 oznacza dokładną wartość).
+- **`TEXT`**: `options` to `[]`, `correctOptionIndex` to `0`, a `acceptedAnswers` zawiera 1-10 akceptowanych tekstów (do 60 znaków). Porównanie ignoruje wielkość liter, akcenty i interpunkcję, więc wypisz synonimy i inne nazwy, nie warianty pisowni.
+
+### Opcjonalne media
+
+Pomiń media, chyba że użytkownik podał dokładne adresy URL. Pola: `imageUrl` (adres HTTPS), `audioSourceType` (`"url"` lub `"youtube"`) z `audioUrl` albo `youtubeVideoId` oraz `audioStartSec` / `audioEndSec`.
+
+## Tłumaczenia
+
+`translations` przypisuje innemu językowi (`en` lub `pl`, nigdy językowi bazowemu `language`) przetłumaczoną treść:
+
+```json
+"translations": {
+  "en": {
+    "title": "Title",
+    "description": "Description",
+    "questions": {
+      "q1": { "text": "Question?", "options": ["A", "B", "C", "D"] },
+      "q5": { "text": "Text question?", "options": [], "acceptedAnswers": ["answer"] }
+    }
+  }
+}
+```
+
+Klucze w `questions` to identyfikatory oryginalnych pytań. `options` musi mieć tyle samo elementów w tej samej kolejności co oryginał (`[]` dla suwaków i pytań tekstowych).
+
+## Częste błędy
+
+- Brak lub powtórzone `id`.
+- `correctOptionIndex` poza zakresem opcji albo różny od zera dla `ORDERING`, `SLIDER`, `TEXT`.
+- Opcje w pytaniu `SLIDER` lub `TEXT`.
+- Poprawna wartość suwaka poza siatką `step`.
+- Formatowanie Markdown, komentarze lub końcowe przecinki w JSON-ie.

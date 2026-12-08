@@ -1,0 +1,131 @@
+site_name: TapQuiz Docs
+site_description: How to host, join and create TapQuiz quizzes, including generating quizzes with AI assistants.
+site_url: https://michalak-bartosz.github.io/tap-quiz/docs/
+repo_url: https://github.com/Michalak-Bartosz/tap-quiz
+repo_name: Michalak-Bartosz/tap-quiz
+docs_dir: docs
+site_dir: site
+use_directory_urls: true
+
+theme:
+  name: material
+  language: en
+  logo: assets/icon.svg
+  favicon: assets/icon.svg
+  font:
+    text: Work Sans
+    code: Space Mono
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.tabs.link
+    - search.suggest
+    - toc.follow
+  palette:
+    - scheme: default
+      primary: teal
+      accent: teal
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - scheme: slate
+      primary: teal
+      accent: teal
+      toggle: { icon: material/weather-sunny, name: Light mode }
+
+hooks:
+  - docs_hooks/panzoom_i18n_fix.py
+
+extra_css:
+  - assets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search
+  - panzoom:
+      full_screen: true
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+          site_name: TapQuiz Docs
+          nav:
+            - Home: index.md
+            - Guides:
+                - Hosting a game: hosting.md
+                - Joining a game: joining.md
+                - Creating quizzes: creator.md
+                - Practice mode: practice.md
+                - Import and export: import-export.md
+            - Features:
+                - Feature overview: features.md
+            - How it works:
+                - Game flow: concepts/game-flow.md
+                - Scoring: concepts/scoring.md
+                - Connectivity and TURN: concepts/connectivity.md
+                - Security model: concepts/security.md
+                - Offline and PWA: concepts/offline-pwa.md
+                - Deployment: deployment.md
+            - Quizzes with AI:
+                - Overview and prompt: ai/index.md
+                - Quiz JSON format: ai/format.md
+                - Examples and schema: ai/examples.md
+        - locale: pl
+          name: Polski
+          build: true
+          site_name: Dokumentacja TapQuiz
+          theme:
+            language: pl
+          nav:
+            - Start: index.md
+            - Poradniki:
+                - Prowadzenie gry: hosting.md
+                - Dołączanie do gry: joining.md
+                - Tworzenie quizów: creator.md
+                - Tryb treningowy: practice.md
+                - Import i eksport: import-export.md
+            - Funkcje:
+                - Przegląd funkcji: features.md
+            - Jak to działa:
+                - Przebieg gry: concepts/game-flow.md
+                - Punktacja: concepts/scoring.md
+                - Łączność i TURN: concepts/connectivity.md
+                - Model bezpieczeństwa: concepts/security.md
+                - Offline i PWA: concepts/offline-pwa.md
+                - Wdrożenie: deployment.md
+            - Quizy z AI:
+                - Przegląd i prompt: ai/index.md
+                - Format JSON quizu: ai/format.md
+                - Przykłady i schemat: ai/examples.md
+
+validation:
+  links:
+    absolute_links: ignore
+    unrecognized_links: warn
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Michalak-Bartosz/tap-quiz

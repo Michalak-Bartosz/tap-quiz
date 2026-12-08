@@ -26,6 +26,7 @@ import './polish.css';
 import './results-export.css';
 import './quiz-stats.css';
 import './practice/practice.css';
+import './ai/ai-quiz.css';
 import './ui/notify/notify.css';
 import './effects.css';
 import { installAudioUnlock } from './audio/sfx';

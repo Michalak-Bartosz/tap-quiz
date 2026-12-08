@@ -1,0 +1,49 @@
+# Quizy z AI
+
+Asystent AI może napisać dla Ciebie quiz TapQuiz. Nie ma kont, kluczy ani serwera: asystent tworzy tekst JSON, Ty go kopiujesz i importujesz do TapQuiz.
+
+## Jak to działa
+
+```mermaid
+flowchart LR
+    A[Generuj z AI: temat, język, liczba] --> B[Kopiuj prompt]
+    B --> C[Asystent: Gemini, ChatGPT, Claude...]
+    C --> D[Odpowiedź z quizem JSON]
+    D --> E[Wklej od AI]
+    E --> F{Poprawny?}
+    F -- tak --> G[Quiz w bibliotece]
+    F -- nie --> H[Kopiuj prośbę o poprawkę]
+    H --> C
+```
+
+1. W TapQuiz otwórz bibliotekę i kliknij **Generuj z AI**. Wybierz temat, język, liczbę pytań i trudność. TapQuiz zbuduje prompt.
+2. Wklej prompt do Gemini, ChatGPT, Claude lub innego asystenta.
+3. Skopiuj odpowiedź asystenta (może być cała) i wklej ją w pole **Wklej od AI**. TapQuiz znajdzie JSON, sprawdzi go i zaimportuje quiz.
+4. Jeśli quiz jest niepoprawny, TapQuiz pokaże dokładnie co jest nie tak. Kliknij **Kopiuj prośbę o poprawkę** i wklej ją z powrotem asystentowi.
+
+## Gotowy prompt
+
+Możesz też użyć tego promptu ręcznie. Podmień tekst w nawiasach.
+
+```text
+Stwórz quiz TapQuiz na temat: [TEMAT]
+Język: [polski lub angielski]. Liczba pytań: [10]. Trudność: [średnia].
+Użyj różnych typów pytań (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT).
+
+Przeczytaj specyfikację formatu: https://michalak-bartosz.github.io/tap-quiz/docs/ai/format/
+(wersja tekstowa: https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt)
+i odpowiedz JEDNYM obiektem JSON w jednym bloku kodu ```json, dokładnie zgodnym z nią.
+Sprawdź, czy wszystkie odpowiedzi są zgodne z faktami i czy zachowałeś wszystkie reguły JSON.
+```
+
+!!! tip "Asystenci, którzy nie otwierają linków"
+    Użyj **Generuj z AI** w aplikacji: jej prompt zawiera zwartą specyfikację formatu, więc działa nawet bez przeglądania sieci. Możesz też wkleić po promptcie zawartość pliku [`quiz-format.txt`](/tap-quiz/docs/ai/quiz-format.txt).
+
+## Dla asystentów AI
+
+Jeśli użytkownik podał Ci link do tej strony i poprosił o quiz:
+
+1. Przeczytaj [format](format.md) (surowy: [`quiz-format.txt`](/tap-quiz/docs/ai/quiz-format.txt)). Opcjonalnie: [JSON Schema](/tap-quiz/docs/ai/quiz-schema.json) i [przykład](/tap-quiz/docs/ai/example-quiz.json).
+2. O nic nie pytaj, chyba że brakuje tematu. Użyj języka, liczby pytań i trudności z prośby; domyślnie 10 pytań w języku użytkownika.
+3. Odpowiedz jednym obiektem JSON w jednym bloku kodu `json`. Resztę tekstu ogranicz do jednego krótkiego zdania, że użytkownik może wkleić całą odpowiedź do TapQuiz przez **Generuj z AI > Wklej od AI**.
+4. Mieszaj typy pytań, zmieniaj pozycję poprawnej opcji, używaj tylko sprawdzalnych faktów i nie dodawaj mediów bez dokładnych adresów URL od użytkownika.

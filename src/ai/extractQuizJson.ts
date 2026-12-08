@@ -1,0 +1,112 @@
+/**
+ * Finds a quiz in text copied from an AI chat. Assistants wrap JSON in Markdown code fences, add a sentence before or
+ * after it, leave trailing commas or `//` comments. This is forgiving about all of that and strict about everything else.
+ */
+
+export type ExtractResult =
+  | { ok: true; value: unknown }
+  | { ok: false; reason: 'empty' | 'noJson' | 'syntax'; detail?: string };
+
+/** Removes `//` and block comments and trailing commas outside of strings. */
+export function repairJson(text: string): string {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (inString) {
+      out += char;
+      if (char === '\\') { out += text[i + 1] ?? ''; i += 1; } else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') { inString = true; out += char; continue; }
+    if (char === '/' && text[i + 1] === '/') { while (i < text.length && text[i] !== '\n') i += 1; out += '\n'; continue; }
+    if (char === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      i = end < 0 ? text.length : end + 1;
+      continue;
+    }
+    if (char === ',') {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j += 1;
+      if (text[j] === '}' || text[j] === ']') continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
+/** Substrings that start at `{` or `[` and end at the matching bracket (string-aware), left to right, non-overlapping. */
+export function balancedSpans(text: string): string[] {
+  const spans: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '{' && text[i] !== '[') { i += 1; continue; }
+    let depth = 0;
+    let inString = false;
+    let end = -1;
+    for (let j = i; j < text.length; j += 1) {
+      const char = text[j];
+      if (inString) {
+        if (char === '\\') j += 1; else if (char === '"') inString = false;
+      } else if (char === '"') inString = true;
+      else if (char === '{' || char === '[') depth += 1;
+      else if (char === '}' || char === ']') {
+        depth -= 1;
+        if (depth === 0) { end = j; break; }
+      }
+    }
+    if (end < 0) { i += 1; continue; }
+    spans.push(text.slice(i, end + 1));
+    i = end + 1;
+  }
+  return spans;
+}
+
+function fencedBlocks(text: string): string[] {
+  return [...text.matchAll(/```[a-zA-Z0-9_-]*[ \t]*\r?\n([\s\S]*?)```/g)].map((match) => match[1]);
+}
+
+function tryParse(text: string): { value: unknown } | { error: string } {
+  try {
+    return { value: JSON.parse(text) };
+  } catch (first) {
+    try {
+      return { value: JSON.parse(repairJson(text)) };
+    } catch {
+      return { error: first instanceof Error ? first.message : String(first) };
+    }
+  }
+}
+
+const looksLikeQuiz = (value: unknown): boolean => {
+  if (Array.isArray(value)) return value.some(looksLikeQuiz);
+  return !!value && typeof value === 'object' && ('questions' in value || 'quiz' in value || 'quizzes' in value);
+};
+
+/** `{ "quiz": {...} }` and `{ "quizzes": [...] }` wrappers are common in chat replies. */
+export function unwrapQuiz(value: unknown): unknown {
+  if (value && typeof value === 'object' && !Array.isArray(value) && !('questions' in value)) {
+    const record = value as Record<string, unknown>;
+    if (record.quiz && typeof record.quiz === 'object') return record.quiz;
+    if (Array.isArray(record.quizzes)) return record.quizzes;
+  }
+  return value;
+}
+
+export function extractQuizJson(input: string): ExtractResult {
+  const text = input.replace(/^﻿/, '').trim();
+  if (!text) return { ok: false, reason: 'empty' };
+  const candidates = [text, ...fencedBlocks(text).map((block) => block.trim()), ...balancedSpans(text)];
+  let firstError: string | undefined;
+  let fallback: unknown;
+  let hasFallback = false;
+  for (const candidate of candidates) {
+    if (!candidate.startsWith('{') && !candidate.startsWith('[')) continue;
+    const parsed = tryParse(candidate);
+    if ('error' in parsed) { firstError ??= parsed.error; continue; }
+    if (looksLikeQuiz(parsed.value)) return { ok: true, value: unwrapQuiz(parsed.value) };
+    if (!hasFallback && parsed.value && typeof parsed.value === 'object') { fallback = parsed.value; hasFallback = true; }
+  }
+  if (hasFallback) return { ok: true, value: unwrapQuiz(fallback) };
+  return firstError !== undefined ? { ok: false, reason: 'syntax', detail: firstError } : { ok: false, reason: 'noJson' };
+}

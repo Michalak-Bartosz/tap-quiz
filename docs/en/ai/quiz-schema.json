@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://michalak-bartosz.github.io/tap-quiz/ai/quiz-schema.json",
+  "title": "TapQuiz quiz",
+  "description": "A quiz importable into TapQuiz (https://michalak-bartosz.github.io/tap-quiz/). Human guide: https://michalak-bartosz.github.io/tap-quiz/ai/",
+  "type": "object",
+  "required": [
+    "title",
+    "language",
+    "questions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 70
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 180
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "pl"
+      ],
+      "description": "Language of title, questions and answers."
+    },
+    "icon": {
+      "type": "string",
+      "enum": [
+        "sparkle",
+        "trophy",
+        "star",
+        "bolt",
+        "heart",
+        "flag",
+        "target",
+        "bulb",
+        "crown",
+        "rocket",
+        "gift",
+        "question",
+        "book",
+        "globe",
+        "atom",
+        "flask",
+        "calculator",
+        "pencil",
+        "cap",
+        "chat",
+        "code",
+        "music",
+        "film",
+        "gamepad",
+        "palette",
+        "camera",
+        "mic",
+        "dice",
+        "koala",
+        "beaver",
+        "leaf",
+        "paw",
+        "fish",
+        "flower",
+        "tree",
+        "sun",
+        "moon",
+        "mountain",
+        "drop",
+        "fire",
+        "ball",
+        "bike",
+        "coffee",
+        "pizza",
+        "pin",
+        "compass",
+        "landmark",
+        "clock",
+        "shield",
+        "key"
+      ]
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "teal",
+        "green",
+        "sky",
+        "blue",
+        "indigo",
+        "violet",
+        "plum",
+        "rose",
+        "crimson",
+        "coral",
+        "amber",
+        "slate"
+      ]
+    },
+    "translations": {
+      "type": "object",
+      "description": "Translations into languages other than `language`.",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "en",
+          "pl"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "questions"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 70
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "questions": {
+            "type": "object",
+            "description": "Keyed by question id. options must match the original in count and order ([] for SLIDER/TEXT).",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "options": {
+                  "type": "array",
+                  "maxItems": 4,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 150
+                  }
+                },
+                "acceptedAnswers": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "question": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "options"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the quiz, e.g. q1."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CHOICE",
+            "TRUE_FALSE",
+            "ORDERING",
+            "SLIDER",
+            "TEXT"
+          ],
+          "default": "CHOICE"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "description": "CHOICE 2-4 answers; TRUE_FALSE exactly 2; ORDERING 2-4 items in the CORRECT order; SLIDER and TEXT: []."
+        },
+        "correctOptionIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Index of the correct option for CHOICE/TRUE_FALSE; 0 for ORDERING, SLIDER, TEXT."
+        },
+        "slider": {
+          "type": "object",
+          "required": [
+            "min",
+            "max",
+            "step",
+            "correct"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "correct": {
+              "type": "number",
+              "description": "Must equal min + k*step."
+            },
+            "tolerance": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        },
+        "acceptedAnswers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "timeLimit": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 120,
+          "default": 20
+        },
+        "pointsWeight": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1
+        },
+        "imageUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Only an https URL the user supplied."
+        },
+        "audioSourceType": {
+          "type": "string",
+          "enum": [
+            "url",
+            "youtube"
+          ]
+        },
+        "audioUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "youtubeVideoId": {
+          "type": "string"
+        },
+        "audioStartSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "audioEndSec": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "SLIDER"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "slider"
+            ],
+            "properties": {
+              "options": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "TEXT"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "acceptedAnswers"
+            ],
+            "properties": {
+              "options": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "TRUE_FALSE"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "CHOICE",
+                  "ORDERING"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "minItems": 2
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

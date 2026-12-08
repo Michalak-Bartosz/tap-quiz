@@ -1,5 +1,6 @@
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
+import { AiQuizScreen } from './screens/AiQuizScreen';
 import { AnsweringScreen } from './screens/AnsweringScreen';
 import { EditorScreen } from './screens/EditorScreen';
 import { HostPodiumScreen } from './screens/HostPodiumScreen';
@@ -71,6 +72,8 @@ function App() {
       <ToastViewport dismissLabel={t('dismiss')} />
 
       {screen === 'library' && <LibraryScreen app={app} />}
+
+      {screen === 'aiQuiz' && <AiQuizScreen app={app} />}
 
       {screen === 'editor' && <EditorScreen app={app} />}
 

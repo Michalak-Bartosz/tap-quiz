@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test.beforeEach(async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  await page.goto('/');
+});
+
+test('builds a prompt for an AI assistant with the topic, link and format', async ({ page }) => {
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await page.getByLabel('Topic').fill('Volcanoes of Iceland');
+  await page.getByRole('button', { name: 'Hard' }).click();
+  const prompt = page.getByRole('textbox', { name: 'Your prompt' });
+  await expect(prompt).toHaveValue(/Volcanoes of Iceland/);
+  await expect(prompt).toHaveValue(/Difficulty: hard/);
+  await expect(prompt).toHaveValue(/docs\/ai\/quiz-format\.txt/);
+  await expect(prompt).toHaveValue(/--- TapQuiz format ---/);
+  await page.getByLabel('Include the format in the prompt').uncheck();
+  await expect(prompt).not.toHaveValue(/--- TapQuiz format ---/);
+  await page.getByRole('button', { name: 'Copy prompt' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Volcanoes of Iceland');
+});
+
+test('imports a quiz pasted from a chat reply, including prose and a code fence', async ({ page }) => {
+  const example = await readFile('docs/en/ai/example-quiz.json', 'utf8');
+  await page.getByRole('button', { name: 'Paste from AI' }).click();
+  await page.getByLabel('Paste the assistant’s reply').fill(`Here is your quiz!\n\n\`\`\`json\n${example}\n\`\`\`\nEnjoy.`);
+  await page.getByRole('button', { name: 'Import quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Imported “Solar System Basics”.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open the library' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Solar System Basics' })).toBeVisible();
+});
+
+test('explains what is wrong and offers a fix request for the assistant', async ({ page }) => {
+  const broken = JSON.stringify({ title: 'Broken', questions: [{ id: 'q1', text: 'Pick one', options: ['only one'], correctOptionIndex: 0 }] });
+  await page.getByRole('button', { name: 'Paste from AI' }).click();
+  await page.getByLabel('Paste the assistant’s reply').fill(broken);
+  await page.getByRole('button', { name: 'Import quiz' }).click();
+  const problems = page.locator('.ai-problems');
+  await expect(problems).toContainText('This reply cannot be imported yet');
+  await expect(problems).toContainText('questions[0].options');
+  await expect(problems).toContainText('Use between 2 and 4 answers.');
+  await problems.getByRole('button', { name: 'Copy fix request' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('- questions[0].options:');
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Broken' })).toHaveCount(0);
+});
+
+test('shows Polish copy', async ({ page }) => {
+  await page.locator('.language-toggle').first().getByRole('button', { name: 'Polski' }).click();
+  await page.getByRole('button', { name: 'Generuj z AI' }).click();
+  await expect(page.getByRole('heading', { name: 'Niech AI napisze Twój quiz' })).toBeVisible();
+  await page.getByLabel('Temat').fill('Wulkany');
+  await expect(page.getByRole('textbox', { name: 'Twój prompt' })).toHaveValue(/Stwórz quiz dla aplikacji TapQuiz na temat: Wulkany/);
+});
