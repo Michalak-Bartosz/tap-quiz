@@ -77,16 +77,16 @@ export function useQuizLibrary(state: AppState) {
     const orphaned = [...new Set(candidateIds)].filter((id) => !retained.has(id));
     if (!orphaned.length) return;
     void Promise.all(orphaned.map((id) => deleteUploadedMedia(id)))
-      .catch((error: unknown) => setNotice(mediaErrorMessage(error, t)));
+      .catch((error: unknown) => setNotice(mediaErrorMessage(error, t), 'error'));
   };
 
   const removeQuizEntry = (quiz: Quiz) => {
     const demoRestore = quiz.id.startsWith('demo-');
     const remaining = customQuizzes.filter((entry) => entry.id !== quiz.id);
-    if (!persistQuizzes(remaining)) { setNotice(t('storageFull')); return; }
+    if (!persistQuizzes(remaining)) { setNotice(t('storageFull'), 'error'); return; }
     if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(demoQuiz.id);
     releaseMedia(uploadedMediaIdsOf(quiz), remaining);
-    setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'));
+    setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'), 'success');
   };
 
   const duplicateQuiz = (quiz: Quiz) => {
@@ -102,9 +102,9 @@ export function useQuizLibrary(state: AppState) {
       questions: structuredClone(quiz.questions).map((question) => ({ ...question, id: idMap.get(question.id) ?? crypto.randomUUID() })),
       ...(pending.length ? { pendingMediaUploads: pending } : {}),
     };
-    if (!persistQuizzes([...customQuizzes, copy], [copy.id])) { setNotice(t('storageFull')); return; }
+    if (!persistQuizzes([...customQuizzes, copy], [copy.id])) { setNotice(t('storageFull'), 'error'); return; }
     setSelectedQuizId(copy.id);
-    setNotice(t('quizDuplicatedNotice'));
+    setNotice(t('quizDuplicatedNotice'), 'success');
   };
 
   const editorDirty = screen === 'editor' &&
@@ -167,7 +167,7 @@ export function useQuizLibrary(state: AppState) {
     setSelectedQuizId(quiz.id);
     setConfirmDiscard(false);
     setScreen(thenSetup ? 'setup' : 'library');
-    setNotice(t('quizSavedNotice'));
+    setNotice(t('quizSavedNotice'), 'success');
   };
 
   const editorLiveIssueCount = screen === 'editor'
@@ -196,7 +196,7 @@ export function useQuizLibrary(state: AppState) {
       const stored = await saveUploadedMedia(file);
       attachUpload(questionId, stored);
       setEditorError('');
-      setNotice(t('mediaSavedToBrowser', { name: stored.fileName }));
+      setNotice(t('mediaSavedToBrowser', { name: stored.fileName }), 'success');
     } catch (error) {
       setEditorError(mediaErrorMessage(error, t));
     }
@@ -297,12 +297,12 @@ export function useQuizLibrary(state: AppState) {
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));
       const large = file.size > 1024 * 1024 || hasEmbeddedMedia;
       const skipped = candidates.length - valid.length;
-      setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}${skipped && firstProblem ? ` ${firstProblem}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`);
+      setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}${skipped && firstProblem ? ` ${firstProblem}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`, skipped || large ? 'warning' : 'success');
     } catch (error) {
       releaseMedia(storedIds, customQuizzes);
       setNotice(error instanceof ImportError ? t(error.key)
         : error instanceof MediaError ? mediaErrorMessage(error, t)
-          : error instanceof Error ? error.message : t('cannotReadQuiz'));
+          : error instanceof Error ? error.message : t('cannotReadQuiz'), 'error');
     } finally {
       event.target.value = '';
     }
@@ -331,7 +331,7 @@ export function useQuizLibrary(state: AppState) {
         setEditorError(t('mediaFilenameHint'));
       } else {
         setEditorError('');
-        setNotice(`${new Intl.NumberFormat(locale).format(uploaded)} ${t('mediaFilesAdded')}`);
+        setNotice(`${new Intl.NumberFormat(locale).format(uploaded)} ${t('mediaFilesAdded')}`, 'success');
       }
     } catch (error) {
       setEditorError(mediaErrorMessage(error, t));
@@ -353,7 +353,7 @@ export function useQuizLibrary(state: AppState) {
     const data = JSON.stringify(portableQuiz(quiz), null, 2);
     downloadBlob(new Blob([data], { type: 'application/json' }), `${exportFileStem(quiz.title)}.json`);
     if (data.length > 1024 * 1024 || data.includes('data:')) {
-      setNotice(t('largeQuizNotice'));
+      setNotice(t('largeQuizNotice'), 'warning');
     }
   };
 
@@ -378,10 +378,10 @@ export function useQuizLibrary(state: AppState) {
       downloadBlob(blob, `${exportFileStem(quiz.title)}.zip`);
       if (blob.size > 1024 * 1024 || portable.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:'))) {
-        setNotice(t('packageOverLimitNotice'));
+        setNotice(t('packageOverLimitNotice'), 'warning');
       }
     } catch (error) {
-      setNotice(error instanceof MediaError ? mediaErrorMessage(error, t) : t('cannotPackageQuiz'));
+      setNotice(error instanceof MediaError ? mediaErrorMessage(error, t) : t('cannotPackageQuiz'), 'error');
     }
   };
 

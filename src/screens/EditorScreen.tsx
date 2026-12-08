@@ -4,6 +4,7 @@ import type { TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
 import { Icon } from '../ui/Icon';
+import { ConfirmDialog, useErrorToast, useNotify } from '../ui/notify';
 import { QuizAppearancePicker } from '../components/QuizAppearancePicker';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { useEditorText } from '../editor/editorText';
@@ -30,7 +31,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const [selected, setSelected] = useState<string>(quiz.questions[0]?.id ?? 'details');
   const [pane, setPane] = useState<Pane>('edit');
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
-  const [toast, setToast] = useState<{ message: string; undo?: boolean } | null>(null);
+  const notify = useNotify();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [draftAt, setDraftAt] = useState<number | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
@@ -111,11 +112,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return () => window.clearTimeout(timer);
   }, [dirty, draftQuiz, draftOffer, quiz.id]);
 
+  // Save failures and validation problems are shown as toasts so they are seen even when the form is scrolled.
+  useErrorToast('editor-error', editorError);
   useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 6000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
+    if (editorIssues.length) notify.show({ id: 'editor-issues', message: tx('statusIssues', { count: editorIssues.length }), tone: 'error' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editorIssues, notify]);
 
   const setTranslation = (language: QuizLanguage, translation: QuizTranslation) =>
     setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: translation } }));
@@ -123,7 +125,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     history.breakGroup();
     setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: emptyTranslation(c) } }));
     setLanguageChoice(language);
-    setToast({ message: tl('translationAdded') });
+    notify.show({ message: tl('translationAdded'), tone: 'success' });
   };
   const removeTranslation = (language: QuizLanguage) => {
     history.breakGroup();
@@ -133,7 +135,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       return Object.keys(rest).length ? { ...others, translations: rest } : others;
     });
     setLanguageChoice(null);
-    setToast({ message: tl('translationRemoved'), undo: true });
+    notify.show({ message: tl('translationRemoved'), action: { label: tx('undo'), onClick: () => history.undo() } });
   };
   const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
@@ -154,7 +156,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     });
     focusPrompt.current = true;
     select(created.id);
-    setToast({ message: tx('questionAdded') });
+    notify.show({ message: tx('questionAdded'), tone: 'success' });
   };
   const duplicate = (id: string) => {
     const source = quiz.questions.find((question) => question.id === id);
@@ -173,7 +175,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     if (quiz.questions.length < 2) return;
     history.breakGroup();
     setEditingQuiz((c) => ({ ...c, questions: c.questions.filter((question) => question.id !== id) }));
-    setToast({ message: tx('questionDeleted'), undo: true });
+    notify.show({ message: tx('questionDeleted'), action: { label: tx('undo'), onClick: () => history.undo() } });
   };
   const reorder = (from: number, to: number) => {
     if (to < 0 || to >= quiz.questions.length || from === to) return;
@@ -229,15 +231,19 @@ export function EditorScreen({ app }: { app: AppModel }) {
   return (
     <main className="page editor-page editor-studio" data-pane={pane}>
       {draftOffer && (
-        <div className="confirm-banner" role="alertdialog" aria-label={tx('draftFound', { time: timeFormat.format(draftOffer.savedAt) })}>
-          <strong>{tx('draftFound', { time: timeFormat.format(draftOffer.savedAt) })}</strong>
-          <div>
-            <button type="button" className="button button-quiet" onClick={() => { clearEditorDraft(quiz.id); setDraftOffer(null); }}>{tx('dropDraft')}</button>
-            <button type="button" className="button button-primary" onClick={() => { setEditingQuiz(draftOffer.quiz); setSelected(draftOffer.quiz.questions[0]?.id ?? 'details'); setDraftOffer(null); }}>{tx('restoreDraft')}</button>
-          </div>
-        </div>
+        <ConfirmDialog
+          dismissible={false}
+          title={tx('draftFound', { time: timeFormat.format(draftOffer.savedAt) })}
+          confirmLabel={tx('restoreDraft')}
+          cancelLabel={tx('dropDraft')}
+          onCancel={() => { clearEditorDraft(quiz.id); setDraftOffer(null); }}
+          onConfirm={() => { setEditingQuiz(draftOffer.quiz); setSelected(draftOffer.quiz.questions[0]?.id ?? 'details'); setDraftOffer(null); }}
+        />
       )}
-      {confirmDiscard && <div className="confirm-banner" role="alertdialog" aria-label={t('discardChangesTitle')}><strong>{t('discardChangesTitle')}</strong><span>{t('discardChangesBody')}</span><div><button type="button" className="button button-quiet" onClick={() => setConfirmDiscard(false)}>{t('keepEditing')}</button><button type="button" className="button button-primary" onClick={discardEditor}>{t('discardChanges')}</button></div></div>}
+      {confirmDiscard && (
+        <ConfirmDialog tone="danger" title={t('discardChangesTitle')} body={t('discardChangesBody')}
+          confirmLabel={t('discardChanges')} cancelLabel={t('keepEditing')} onCancel={() => setConfirmDiscard(false)} onConfirm={discardEditor} />
+      )}
 
       <header className="studio-bar">
         <button type="button" className="back-link" onClick={leaveEditor}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
@@ -319,7 +325,6 @@ export function EditorScreen({ app }: { app: AppModel }) {
               canDelete={quiz.questions.length > 1}
             />
           )}
-          {editorError && <p className="form-error" role="alert">{editorError}</p>}
           {otherIssues.length > 0 && <ul className="form-error" role="alert">{otherIssues.map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
         </section>
 
@@ -332,13 +337,6 @@ export function EditorScreen({ app }: { app: AppModel }) {
         <button type="button" className="button button-quiet" onClick={() => saveEditedQuiz(false)}>{t('saveQuiz')}</button>
         <button type="button" className="button button-primary" onClick={() => saveEditedQuiz(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>
       </footer>
-
-      {toast && (
-        <div className="studio-toast" role="status">
-          <span>{toast.message}</span>
-          {toast.undo && <button type="button" className="text-button" onClick={() => { history.undo(); setToast(null); }}>{tx('undo')}</button>}
-        </div>
-      )}
 
       {showShortcuts && (
         <div className="crop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowShortcuts(false); }}>

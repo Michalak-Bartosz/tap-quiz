@@ -58,7 +58,4 @@
   .order-answer, .order-slots, .order-pool { gap: 6px; }
 }
 
-.player-offline-banner { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; border-radius: 10px; padding: 8px 12px; color: var(--secondary); background: var(--secondary-soft); font: 700 12px 'Work Sans', sans-serif; }
-.player-offline-banner[data-status='disconnected'] { color: var(--danger); }
-.player-offline-banner .text-button { margin-left: auto; min-height: 36px; }
 .leave-armed { color: var(--danger) !important; border-color: var(--danger) !important; }

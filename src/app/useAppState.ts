@@ -1,5 +1,6 @@
 import { setSoundEnabled as setSfxEnabled } from '../audio/sfx';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNotify, type ToastTone } from '../ui/notify';
 import { preloadMediaQuestion } from '../HostMediaPlayer';
 import { localizedDemoQuizzes } from '../demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
@@ -37,7 +38,9 @@ export function useAppState() {
   const [editorIssues, setEditorIssues] = useState<QuizIssue[]>([]);
   const [editorBaseline, setEditorBaseline] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [notice, setNotice] = useState('');
+  const notify = useNotify();
+  /** Transient, non-blocking message shown as a toast (outcomes and short errors). */
+  const setNotice = useCallback((message: string, tone: ToastTone = 'info') => { if (message) notify.show({ message, tone }); }, [notify]);
   const [hostRuntime, setHostRuntime] = useState<HostRuntime | null>(null);
   const hostRef = useRef<HostRuntime | null>(null);
   const hostChannelRef = useRef<BroadcastChannel | null>(null);
@@ -266,7 +269,7 @@ export function useAppState() {
     setEditorBaseline,
     confirmDiscard,
     setConfirmDiscard,
-    notice,
+    notify,
     setNotice,
     hostRuntime,
     setHostRuntime,
