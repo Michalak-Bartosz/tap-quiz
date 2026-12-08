@@ -7,7 +7,7 @@ import { useQuizLibrary } from './useQuizLibrary';
 export function useAppModel() {
   const state = useAppState();
   const host = useHostRoom(state);
-  const player = usePlayerRoom(state, host);
+  const player = usePlayerRoom(state);
   const library = useQuizLibrary(state);
   return { ...state, ...host, ...player, ...library };
 }

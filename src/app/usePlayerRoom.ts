@@ -10,12 +10,11 @@ import { readSavedPlayer, persistPlayerSnapshot } from '../app/storage';
 import { clearRoomAccessFromUrl, parseRoomAccessCode } from '../app/roomUrl';
 import { screenForPlayerPhase } from '../app/screens';
 import type { AppState } from './useAppState';
-import type { HostRoomApi } from './useHostRoom';
 
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
-export function usePlayerRoom(state: AppState, host: HostRoomApi) {
-  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
+export function usePlayerRoom(state: AppState) {
+  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -332,7 +331,7 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
             setSnapshot(next);
             setPlayerConnectionState('connected');
             pendingRoundRef.current = null;
-            const target = screenForPlayerPhase(next.phase, next.self.lastAnswer);
+            const target = screenForPlayerPhase(next.phase);
             setScreen(target);
             setPlayerBusy(false);
             setSelectedOption(next.self.lastAnswer ?? null);
@@ -371,7 +370,7 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
             }
             setSnapshot(next);
             setSelectedOption(next.self.lastAnswer ?? null);
-            setScreen(screenForPlayerPhase(next.phase, next.self.lastAnswer));
+            setScreen(screenForPlayerPhase(next.phase));
             return;
           }
           if (message.type === 'QUESTION_START' && Number.isInteger(message.questionIndex) &&
