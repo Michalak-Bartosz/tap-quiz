@@ -1,55 +1,137 @@
-import { useCallback, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { CUSTOM_QUIZZES_KEY, demoQuiz, toQuizPackage, validateQuiz, collectQuizIssues, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
-import { deleteUploadedMedia, getUploadedMedia, saveUploadedMedia } from '../media';
+import { CUSTOM_QUIZZES_KEY, demoQuiz, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
+import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
+import type { TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
+
+class ImportError extends Error {
+  constructor(readonly key: TranslationKey) {
+    super(key);
+  }
+}
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+function mediaErrorMessage(error: unknown, t: Translate): string {
+  return error instanceof MediaError ? t(`mediaErr_${error.code}` as TranslationKey) : t('cannotSaveMedia');
+}
+
+/** ASCII file name stem for a quiz title; Polish letters are transliterated instead of dropped. */
+export function exportFileStem(title: string): string {
+  const stem = title
+    .replace(/ł/g, 'l').replace(/Ł/g, 'L')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return stem || 'tapquiz';
+}
+
+function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 export function useQuizLibrary(state: AppState) {
   const { screen, setScreen, locale, customQuizzes, setCustomQuizzes, selectedQuizId, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, hostRef, savedHostSession, t, editingQuizIcon, editingQuizColor } = state;
-  const persistQuizzes = useCallback((quizzes: Quiz[]) => {
+  /** Uploads stored during the current editor session, so a discarded session can drop them again. */
+  const sessionUploadsRef = useRef<Set<string>>(new Set());
+
+  /** Writes the library; only quizzes listed in `touchedIds` get a new `updatedAt`. Returns false when storage refuses. */
+  const persistQuizzes = (quizzes: Quiz[], touchedIds: string[] = []): boolean => {
     const now = Date.now();
+    const touched = new Set(touchedIds);
     const updatedQuizzes = quizzes.map((quiz) => ({
       ...quiz,
       createdAt: quiz.createdAt ?? now,
-      updatedAt: now,
+      updatedAt: touched.has(quiz.id) || quiz.updatedAt === undefined ? now : quiz.updatedAt,
     }));
     const entries: StoredQuizEntry[] = updatedQuizzes.map((quiz) => ({
       storageId: quiz.id,
       createdAt: quiz.createdAt ?? now,
-      updatedAt: now,
+      updatedAt: quiz.updatedAt ?? now,
       ...(quiz.demoKey ? { demoKey: quiz.demoKey } : {}),
-      ...(quiz.pendingMediaUploads ? { pendingMediaUploads: quiz.pendingMediaUploads } : {}),
+      ...(quiz.pendingMediaUploads?.length ? { pendingMediaUploads: quiz.pendingMediaUploads } : {}),
       quiz: toQuizPackage(quiz),
     }));
-    localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(entries));
+    try {
+      localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(entries));
+    } catch (error) {
+      console.warn('Could not store the quiz library.', error);
+      return false;
+    }
     setCustomQuizzes(updatedQuizzes);
-  }, []);
+    return true;
+  };
+
+  /** Deletes uploads that no saved quiz or active/saved Host session still uses. */
+  const releaseMedia = (candidateIds: Iterable<string>, remaining: Quiz[]) => {
+    const activeQuiz = hostRef.current?.snapshot.quiz;
+    const retained = new Set([...remaining, ...(activeQuiz ? [activeQuiz] : []), ...(savedHostSession ? [savedHostSession.snapshot.quiz] : [])]
+      .flatMap((entry) => uploadedMediaIdsOf(entry)));
+    const orphaned = [...new Set(candidateIds)].filter((id) => !retained.has(id));
+    if (!orphaned.length) return;
+    void Promise.all(orphaned.map((id) => deleteUploadedMedia(id)))
+      .catch((error: unknown) => setNotice(mediaErrorMessage(error, t)));
+  };
 
   const removeQuizEntry = (quiz: Quiz) => {
+    const demoRestore = quiz.id.startsWith('demo-');
     const remaining = customQuizzes.filter((entry) => entry.id !== quiz.id);
-    persistQuizzes(remaining);
-    if (selectedQuizId === quiz.id) setSelectedQuizId(demoQuiz.id);
-    const activeQuiz = hostRef.current?.snapshot.quiz ?? savedHostSession?.snapshot.quiz;
-    const retainedMediaIds = new Set([...remaining, ...(activeQuiz ? [activeQuiz] : [])]
-      .flatMap((entry) => entry.questions.flatMap((question) =>
-        question.uploadedMediaId ? [question.uploadedMediaId] : [])));
-    const orphanedIds = new Set(quiz.questions.flatMap((question) =>
-      question.uploadedMediaId && !retainedMediaIds.has(question.uploadedMediaId)
-        ? [question.uploadedMediaId]
-        : []));
-    void Promise.all([...orphanedIds].map((id) => deleteUploadedMedia(id)))
-      .catch((error: unknown) => setNotice(error instanceof Error ? error.message : t('cannotSaveMedia')));
+    if (!persistQuizzes(remaining)) { setNotice(t('storageFull')); return; }
+    if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(demoQuiz.id);
+    releaseMedia(uploadedMediaIdsOf(quiz), remaining);
+    setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'));
+  };
+
+  const duplicateQuiz = (quiz: Quiz) => {
+    const idMap = new Map(quiz.questions.map((question) => [question.id, crypto.randomUUID()]));
+    const title = `${quiz.title || t('untitledQuiz')} (${t('duplicateSuffix')})`.slice(0, 70);
+    const pending = resolvePendingUploads(quiz).map((item) => ({ ...item, questionId: idMap.get(item.questionId) ?? item.questionId }));
+    const copy: Quiz = {
+      id: crypto.randomUUID(),
+      title,
+      description: quiz.description,
+      icon: quizIconFor(quiz),
+      color: quizColorFor(quiz),
+      questions: structuredClone(quiz.questions).map((question) => ({ ...question, id: idMap.get(question.id) ?? crypto.randomUUID() })),
+      ...(pending.length ? { pendingMediaUploads: pending } : {}),
+    };
+    if (!persistQuizzes([...customQuizzes, copy], [copy.id])) { setNotice(t('storageFull')); return; }
+    setSelectedQuizId(copy.id);
+    setNotice(t('quizDuplicatedNotice'));
   };
 
   const editorDirty = screen === 'editor' &&
     JSON.stringify({ q: editingQuiz, i: editingQuizIcon, c: editingQuizColor }) !== editorBaseline;
+
+  useEffect(() => {
+    if (!editorDirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [editorDirty]);
+
+  const closeEditor = () => {
+    setConfirmDiscard(false);
+    sessionUploadsRef.current.clear();
+    setScreen('library');
+  };
   const leaveEditor = () => {
     if (editorDirty) { setConfirmDiscard(true); return; }
-    setScreen('library');
+    closeEditor();
+  };
+  const discardEditor = () => {
+    releaseMedia(sessionUploadsRef.current, customQuizzes);
+    closeEditor();
   };
 
   const editQuiz = (quiz: Quiz) => {
+    sessionUploadsRef.current.clear();
     setEditingQuiz(structuredClone(quiz));
     setEditorBaseline(JSON.stringify({ q: quiz, i: quizIconFor(quiz), c: quizColorFor(quiz) }));
     setConfirmDiscard(false);
@@ -60,15 +142,12 @@ export function useQuizLibrary(state: AppState) {
 
   const saveEditedQuiz = (event: FormEvent, thenSetup = false) => {
     event.preventDefault();
-    const validation = validateQuiz({
-      ...editingQuiz,
-      icon: editingQuizIcon,
-      color: editingQuizColor,
-    });
+    const draft = { ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor };
+    const validation = validateQuiz(draft);
     if (!validation.quiz) {
-      const issues = collectQuizIssues({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor });
+      const issues = collectQuizIssues(draft);
       setEditorIssues(issues);
-      setEditorError(issues.length ? '' : validation.error ?? t('invalidQuizDetails'));
+      setEditorError(issues.length ? '' : t('invalidQuizDetails'));
       const first = issues.find((issue) => issue.questionIndex !== undefined)?.questionIndex;
       window.setTimeout(() => {
         const target = first !== undefined ? document.querySelectorAll('.question-editor')[first] : document.querySelector('.form-error');
@@ -77,13 +156,19 @@ export function useQuizLibrary(state: AppState) {
       return;
     }
     setEditorIssues([]);
-    const quiz = validation.quiz;
-    const exists = customQuizzes.some((item) => item.id === quiz.id);
-    const next = exists
+    const { pendingMediaUploads: _stale, ...validated } = validation.quiz;
+    const pending = resolvePendingUploads(validation.quiz);
+    const quiz: Quiz = { ...validated, ...(pending.length ? { pendingMediaUploads: pending } : {}) };
+    const previous = customQuizzes.find((item) => item.id === quiz.id);
+    const next = previous
       ? customQuizzes.map((item) => item.id === quiz.id ? quiz : item)
       : [...customQuizzes, quiz];
-    persistQuizzes(next);
+    if (!persistQuizzes(next, [quiz.id])) { setEditorError(t('storageFull')); return; }
+    releaseMedia([...(previous ? uploadedMediaIdsOf(previous) : []), ...sessionUploadsRef.current]
+      .filter((id) => !uploadedMediaIdsOf(quiz).includes(id)), next);
+    sessionUploadsRef.current.clear();
     setSelectedQuizId(quiz.id);
+    setConfirmDiscard(false);
     setScreen(thenSetup ? 'setup' : 'library');
     setNotice(t('quizSavedNotice'));
   };
@@ -92,44 +177,90 @@ export function useQuizLibrary(state: AppState) {
     ? collectQuizIssues({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor }).length
     : 0;
 
+  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }) => {
+    sessionUploadsRef.current.add(stored.id);
+    setEditingQuiz((current) => ({
+      ...current,
+      questions: current.questions.map((question) => question.id === questionId ? {
+        ...question,
+        audioSourceType: 'upload',
+        audioUrl: undefined,
+        youtubeVideoId: undefined,
+        uploadedMediaId: stored.id,
+        uploadedMediaName: stored.fileName,
+        uploadedMediaMimeType: stored.mimeType,
+      } : question),
+      pendingMediaUploads: current.pendingMediaUploads?.filter((item) => item.questionId !== questionId),
+    }));
+  };
+
+  const uploadQuestionMedia = async (questionId: string, file: File) => {
+    try {
+      const stored = await saveUploadedMedia(file);
+      attachUpload(questionId, stored);
+      setEditorError('');
+      setNotice(t('mediaSavedToBrowser', { name: stored.fileName }));
+    } catch (error) {
+      setEditorError(mediaErrorMessage(error, t));
+    }
+  };
+
   const importQuiz = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const storedIds: string[] = [];
     try {
       let parsed: unknown;
       let archiveFiles: Record<string, Uint8Array> | null = null;
       let archiveManifest: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
-      if (file.name.toLowerCase().endsWith('.zip')) {
-        archiveFiles = unzipSync(new Uint8Array(await file.arrayBuffer()));
-        const quizPath = archiveFiles['quiz.json']
-          ? 'quiz.json'
-          : Object.keys(archiveFiles).find((path) => path.toLowerCase().endsWith('.json') &&
-            path.toLowerCase() !== 'manifest.json');
-        if (!quizPath) throw new Error('The ZIP package does not contain quiz.json.');
-        parsed = JSON.parse(strFromU8(archiveFiles[quizPath]));
-        if (archiveFiles['manifest.json']) {
-          const manifest: unknown = JSON.parse(strFromU8(archiveFiles['manifest.json']));
-          if (manifest && typeof manifest === 'object' && 'media' in manifest && Array.isArray(manifest.media)) {
-            archiveManifest = manifest.media.flatMap((item): Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> => {
-              if (!item || typeof item !== 'object' || !('questionIndex' in item) ||
-                !Number.isInteger(item.questionIndex) || !('fileName' in item) || typeof item.fileName !== 'string' ||
-                !('path' in item) || typeof item.path !== 'string' || !('mimeType' in item) || typeof item.mimeType !== 'string') {
-                return [];
-              }
-              return [{ questionIndex: Number(item.questionIndex), fileName: item.fileName, path: item.path, mimeType: item.mimeType }];
-            });
+      try {
+        if (file.name.toLowerCase().endsWith('.zip')) {
+          archiveFiles = unzipSync(new Uint8Array(await file.arrayBuffer()));
+          const quizPath = archiveFiles['quiz.json']
+            ? 'quiz.json'
+            : Object.keys(archiveFiles).find((path) => path.toLowerCase().endsWith('.json') &&
+              path.toLowerCase() !== 'manifest.json');
+          if (!quizPath) throw new ImportError('importErrZipNoQuiz');
+          parsed = JSON.parse(strFromU8(archiveFiles[quizPath]));
+          if (archiveFiles['manifest.json']) {
+            const manifest: unknown = JSON.parse(strFromU8(archiveFiles['manifest.json']));
+            if (manifest && typeof manifest === 'object' && 'media' in manifest && Array.isArray(manifest.media)) {
+              archiveManifest = manifest.media.flatMap((item): Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> => {
+                if (!item || typeof item !== 'object' || !('questionIndex' in item) ||
+                  !Number.isInteger(item.questionIndex) || !('fileName' in item) || typeof item.fileName !== 'string' ||
+                  !('path' in item) || typeof item.path !== 'string' || !('mimeType' in item) || typeof item.mimeType !== 'string') {
+                  return [];
+                }
+                return [{ questionIndex: Number(item.questionIndex), fileName: item.fileName, path: item.path, mimeType: item.mimeType }];
+              });
+            }
           }
+        } else {
+          parsed = JSON.parse(await file.text());
         }
-      } else {
-        parsed = JSON.parse(await file.text());
+      } catch (error) {
+        throw error instanceof ImportError ? error : new ImportError('importErrInvalidFile');
       }
       const candidates = Array.isArray(parsed) ? parsed : [parsed];
+      if (!candidates.length) throw new Error(t('importErrNoQuizzes'));
       const valid: Quiz[] = [];
-      const importErrors: string[] = [];
+      let firstProblem = '';
       for (const candidate of candidates) {
         const result = validateQuiz(candidate);
         if (!result.quiz) {
-          if (result.error) importErrors.push(result.error);
+          if (!firstProblem) {
+            const issue = collectQuizIssues(candidate)[0];
+            const name = candidate && typeof candidate === 'object' && 'title' in candidate && typeof candidate.title === 'string' && candidate.title.trim()
+              ? candidate.title.trim()
+              : t('importedFileUntitled');
+            const message = issue ? t(`issue_${issue.code}` as TranslationKey) : result.error ?? t('cannotReadQuiz');
+            firstProblem = t('importErrQuiz', {
+              name,
+              problem: issue?.questionIndex !== undefined
+                ? t('importErrQuestion', { number: issue.questionIndex + 1, problem: message })
+                : message,
+            });
+          }
           continue;
         }
         const questions = [...result.quiz.questions];
@@ -142,6 +273,7 @@ export function useQuizLibrary(state: AppState) {
           if (bundledMedia && mediaBytes && archiveFiles) {
             const mediaFile = new File([mediaBytes], bundledMedia.fileName, { type: bundledMedia.mimeType });
             const stored = await saveUploadedMedia(mediaFile);
+            storedIds.push(stored.id);
             questions[questionIndex] = {
               ...question,
               uploadedMediaId: stored.id,
@@ -150,10 +282,6 @@ export function useQuizLibrary(state: AppState) {
             };
             continue;
           }
-          const existingMedia = question.uploadedMediaId
-            ? await getUploadedMedia(question.uploadedMediaId)
-            : null;
-          if (existingMedia) continue;
           const expectedName = question.uploadedMediaName || `question-${questionIndex + 1}.mp3`;
           questions[questionIndex] = { ...question, uploadedMediaId: undefined };
           pendingMediaUploads.push({ questionId: question.id, questionIndex, expectedName });
@@ -165,14 +293,19 @@ export function useQuizLibrary(state: AppState) {
           ...(pendingMediaUploads.length ? { pendingMediaUploads } : {}),
         });
       }
-      if (!valid.length) throw new Error(importErrors[0] ?? 'No valid quizzes found in this file.');
-      persistQuizzes([...customQuizzes, ...valid]);
+      if (!valid.length) throw new Error(firstProblem || t('importErrNoQuizzes'));
+      if (!persistQuizzes([...customQuizzes, ...valid], valid.map((quiz) => quiz.id))) throw new Error(t('storageFull'));
+      storedIds.length = 0;
       const hasEmbeddedMedia = valid.some((quiz) => quiz.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));
       const large = file.size > 1024 * 1024 || hasEmbeddedMedia;
-      setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}${large ? ` ${t('largePackageNotice')}` : ''}`);
+      const skipped = candidates.length - valid.length;
+      setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}${skipped && firstProblem ? ` ${firstProblem}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t('cannotReadQuiz'));
+      releaseMedia(storedIds, customQuizzes);
+      setNotice(error instanceof ImportError ? t(error.key)
+        : error instanceof MediaError ? mediaErrorMessage(error, t)
+          : error instanceof Error ? error.message : t('cannotReadQuiz'));
     } finally {
       event.target.value = '';
     }
@@ -180,33 +313,21 @@ export function useQuizLibrary(state: AppState) {
 
   const uploadPendingMediaFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
-    const pending = editingQuiz.pendingMediaUploads ?? [];
-    const assigned = new Set<number>();
+    const pending = resolvePendingUploads(editingQuiz);
+    const assigned = new Set<string>();
     let uploaded = 0;
     try {
       for (const file of files) {
         const namedIndex = /(?:q|question)[-_ ]?(\d+)/i.exec(file.name);
         const target = namedIndex
-          ? pending.find((item) => item.questionIndex + 1 === Number(namedIndex[1]) && !assigned.has(item.questionIndex))
-          : files.length === 1 && pending.length === 1 && !assigned.has(pending[0].questionIndex)
+          ? pending.find((item) => item.questionIndex + 1 === Number(namedIndex[1]) && !assigned.has(item.questionId))
+          : files.length === 1 && pending.length === 1 && !assigned.has(pending[0].questionId)
             ? pending[0]
             : undefined;
         if (!target) continue;
         const stored = await saveUploadedMedia(file);
-        assigned.add(target.questionIndex);
-        setEditingQuiz((current) => ({
-          ...current,
-          questions: current.questions.map((question, index) => index === target.questionIndex ? {
-            ...question,
-            audioSourceType: 'upload',
-            audioUrl: undefined,
-            youtubeVideoId: undefined,
-            uploadedMediaId: stored.id,
-            uploadedMediaName: stored.fileName,
-            uploadedMediaMimeType: stored.mimeType,
-          } : question),
-          pendingMediaUploads: current.pendingMediaUploads?.filter((item) => item.questionId !== target.questionId),
-        }));
+        assigned.add(target.questionId);
+        attachUpload(target.questionId, stored);
         uploaded += 1;
       }
       if (uploaded === 0) {
@@ -216,7 +337,7 @@ export function useQuizLibrary(state: AppState) {
         setNotice(`${new Intl.NumberFormat(locale).format(uploaded)} ${t('mediaFilesAdded')}`);
       }
     } catch (error) {
-      setEditorError(error instanceof Error ? error.message : t('cannotSaveMedia'));
+      setEditorError(mediaErrorMessage(error, t));
     } finally {
       event.target.value = '';
     }
@@ -233,13 +354,7 @@ export function useQuizLibrary(state: AppState) {
 
   const exportQuiz = (quiz: Quiz) => {
     const data = JSON.stringify(portableQuiz(quiz), null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `${quiz.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'tapquiz'}.json`;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadBlob(new Blob([data], { type: 'application/json' }), `${exportFileStem(quiz.title)}.json`);
     if (data.length > 1024 * 1024 || data.includes('data:')) {
       setNotice(t('largeQuizNotice'));
     }
@@ -259,27 +374,21 @@ export function useQuizLibrary(state: AppState) {
         files[path] = new Uint8Array(await stored.blob.arrayBuffer());
         media.push({ questionIndex, fileName: stored.fileName, path, mimeType: stored.mimeType });
       }
-      files['quiz.json'] = strToU8(JSON.stringify(portableQuiz(quiz), null, 2));
+      const portable = portableQuiz(quiz);
+      files['quiz.json'] = strToU8(JSON.stringify(portable, null, 2));
       files['manifest.json'] = strToU8(JSON.stringify({ version: 1, media }, null, 2));
-      const archive = zipSync(files);
-      const blob = new Blob([archive], { type: 'application/zip' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `${quiz.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'tapquiz'}.zip`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
-      if (blob.size > 1024 * 1024 || portableQuiz(quiz).questions.some((question) =>
+      const blob = new Blob([zipSync(files)], { type: 'application/zip' });
+      downloadBlob(blob, `${exportFileStem(quiz.title)}.zip`);
+      if (blob.size > 1024 * 1024 || portable.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:'))) {
         setNotice(t('packageOverLimitNotice'));
       }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t('cannotPackageQuiz'));
+      setNotice(error instanceof MediaError ? mediaErrorMessage(error, t) : t('cannotPackageQuiz'));
     }
   };
 
-
-  return { removeQuizEntry, leaveEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, uploadPendingMediaFiles, exportQuiz, exportQuizWithMedia };
+  return { removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
 }
 
 export type QuizLibraryApi = ReturnType<typeof useQuizLibrary>;
