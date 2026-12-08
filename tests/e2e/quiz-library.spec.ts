@@ -900,3 +900,15 @@ test('shows validation errors next to the failing question and reorders question
   await page.getByRole('button', { name: 'Move question up 2' }).click();
   await expect(page.getByRole('textbox', { name: 'Your question' }).first()).toHaveValue('Second question?');
 });
+
+test('saves a new quiz and goes straight to Room setup', async ({ page }) => {
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await expect(page.locator('.schema-status')).toContainText('issues');
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Quick Start');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('2 + 2?');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('4');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('5');
+  await expect(page.locator('.schema-status')).toContainText('Quiz is valid');
+  await page.getByRole('button', { name: /Save & use in Room/ }).click();
+  await expect(page.locator('.setup-quiz-card')).toContainText('Quick Start');
+});

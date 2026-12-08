@@ -1,0 +1,4 @@
+.char-counter { display: block; margin-top: 4px; text-align: right; color: var(--muted); font: 500 10px 'Space Mono', monospace; }
+.schema-status { margin-right: auto; align-self: center; padding: 6px 12px; border-radius: 999px; font: 700 11px 'Space Mono', monospace; }
+.schema-status.valid { background: #d1fae5; color: #00382d; }
+.schema-status.invalid { background: #fdecc8; color: #7a4b00; }
