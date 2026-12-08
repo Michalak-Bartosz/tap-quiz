@@ -1,3 +1,5 @@
+/* Inline confirmation banner (close Room, remove Player, discard changes, delete quiz). */
 .confirm-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--danger, #c0392b); border-radius: 14px; background: var(--panel, transparent); }
 .confirm-banner > span { flex: 1 1 240px; }
 .confirm-banner > div { display: flex; gap: 8px; margin-left: auto; }
+.confirm-banner > .library-banner-text { display: block; flex: 1 1 260px; margin-left: 0; }

@@ -11,9 +11,12 @@ import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { Icon } from './ui/Icon';
+import { UpdateBanner } from './pwa/UpdateBanner';
+import { usePwa } from './pwa/usePwa';
 
 function App() {
   const app = useAppModel();
+  const pwa = usePwa();
   const {
     currentQuestion,
     hapticsEnabled,
@@ -43,14 +46,18 @@ function App() {
           <span><strong>TapQuiz</strong><small>{t('playTogether')}</small></span>
         </button>
         <div className="topbar-actions">
+          {pwa.canInstall && <button type="button" className="install-button" onClick={() => void pwa.install()} title={t('installApp')}><Icon name="download" /><span>{t('installApp')}</span></button>}
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
-          <button className="theme-toggle haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')}
-            onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="bolt" /> <span>{t('haptics')}</span></button>
-          <button className="theme-toggle" aria-pressed={theme === 'dark'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
-            <Icon name={theme === 'light' ? 'moon' : 'sun'} /> <span>{theme === 'light' ? t('dark') : t('light')}</span>
+          <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
+            onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="vibration" /></button>
+          <button type="button" className="topbar-icon-button theme-toggle" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')} title={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} />
           </button>
         </div>
       </header>
+
+      <UpdateBanner pwa={pwa} t={t} />
 
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}><Icon name="close" /></button></div>}
 

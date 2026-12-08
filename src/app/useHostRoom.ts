@@ -1,13 +1,15 @@
 import { useCallback, useEffect } from 'react';
 import type { RoomPeer } from '../p2p';
 import { translate } from '../i18n';
-import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, sanitizeNickname, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot, type Team } from '../domain';
+import { buildRoundRecord } from '../gameResults';
+import { answerCount, correctAnswerCode, countRoundAnswers, getAnswerSubmissionRejection, rankTeams, rankPlayers, speedBonusFor, removeRoomPlayer, selectMvp, scoreAnswer, toPlayerSnapshot, type Phase, type Player, type RoomSnapshot } from '../domain';
 import { createHostPeerReady } from '../p2p';
 import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
-import { MAX_PLAYERS_PER_ROOM, HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
+import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
 import { readSavedHostSession, persistHostSession } from '../app/storage';
 import { makeTeams } from '../app/teams';
+import { admitPlayer, withPlayerAnswer } from './hostJoin';
 import type { AppState } from './useAppState';
 
 export function useHostRoom(state: AppState) {
@@ -194,6 +196,14 @@ export function useHostRoom(state: AppState) {
       podiumReadyEmitted: isFinalQuestion,
       roundAnswers: countRoundAnswers(runtime.snapshot.players, answers),
       ...(finalPodium ? { finalPodium } : {}),
+      history: [
+        ...(runtime.snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
+        buildRoundRecord({
+          questionIndex, question, players: rankedPlayers, answers,
+          answerWindowStart: runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime,
+          scoringMode: runtime.snapshot.scoringMode ?? 'DYNAMIC',
+        }),
+      ],
       players: rankedPlayers,
     };
     saveSnapshot(runtime, next);
@@ -358,82 +368,24 @@ export function useHostRoom(state: AppState) {
                 }, key, runtime.peer.id);
                 if (closeAfterSend) void response.finally(() => connection.close());
               };
-              const isReconnect = message.type === 'RECONNECT';
-              const token = typeof message.sessionToken === 'string' ? message.sessionToken : '';
-              let joined: Player | undefined;
-              if (isReconnect) {
-                joined = runtime.snapshot.players.find((person) => person.token === token);
-                if (!joined) {
-                  sendJoinError('SESSION_NOT_FOUND', 'This player session has expired.');
-                  return;
-                }
-                joined = { ...joined, connected: true };
-              } else {
-                if (runtime.snapshot.phase !== 'LOBBY') {
-                  sendJoinError('LOBBY_LOCKED', 'This Room has already started.');
-                  return;
-                }
-                if (runtime.snapshot.players.length >= MAX_PLAYERS_PER_ROOM) {
-                  sendJoinError('ROOM_FULL', 'This Room is full.');
-                  return;
-                }
-                const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
-                if (cleanName.length < 2 || cleanName.length > 20) {
-                  sendJoinError('INVALID_NICKNAME', 'Use a name between 2 and 20 characters.');
-                  return;
-                }
-                if (runtime.snapshot.players.some((person) => person.nickname.toLowerCase() === cleanName.toLowerCase())) {
-                  sendJoinError('NICK_DUPLICATE', 'That name is already in this Room.');
-                  return;
-                }
-                const playerId = crypto.randomUUID();
-                let team: Team | undefined;
-                if (runtime.snapshot.teamMode) {
-                  const counts = runtime.snapshot.teams.map((candidate) => ({
-                    team: candidate,
-                    count: runtime.snapshot.players.filter((person) => person.teamId === candidate.id).length,
-                  }));
-                  if (runtime.snapshot.teamAssignment === 'MANUAL') {
-                    const selectedId = typeof message.selectedTeamId === 'string' ? message.selectedTeamId : '';
-                    const selected = counts.find((candidate) => candidate.team.id === selectedId);
-                    const minimum = Math.min(...counts.map((candidate) => candidate.count));
-                    if (!selected) {
-                      sendJoinError('TEAM_SELECTION_REQUIRED', 'Choose a team before joining.', false);
-                      return;
-                    }
-                    if (selected.count + 1 > minimum + 1) {
-                      sendJoinError('INVALID_TEAM', 'Choose a team that is still within the allowed balance.', false);
-                      return;
-                    }
-                    team = selected.team;
-                  } else {
-                    team = counts.sort((a, b) => a.count - b.count)[0]?.team;
-                  }
-                }
-                joined = {
-                  id: playerId,
-                  token: crypto.randomUUID(),
-                  nickname: cleanName,
-                  score: 0,
-                  connected: true,
-                  teamId: team?.id,
-                  correctAnswers: 0,
-                  reactionMs: 0,
-                };
+              const decision = admitPlayer(runtime.snapshot, message);
+              if (!decision.ok) {
+                sendJoinError(decision.errorCode, decision.errorMessage, decision.closeAfterSend);
+                return;
               }
-              if (!joined) return;
-              const players = isReconnect
-                ? runtime.snapshot.players.map((person) => person.id === joined!.id ? joined! : person)
+              const joined = decision.player;
+              const players = message.type === 'RECONNECT'
+                ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
                 : [...runtime.snapshot.players, joined];
               const previousConnection = runtime.connections.get(joined.id);
               runtime.connections.set(joined.id, connection);
               runtime.lastPong.set(joined.id, Date.now());
               connection.on('close', () => {
-                if (runtime.connections.get(joined!.id) !== connection) return;
-                runtime.connections.delete(joined!.id);
-                runtime.lastPong.delete(joined!.id);
+                if (runtime.connections.get(joined.id) !== connection) return;
+                runtime.connections.delete(joined.id);
+                runtime.lastPong.delete(joined.id);
                 updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
-                  person.id === joined!.id ? { ...person, connected: false } : person));
+                  person.id === joined.id ? { ...person, connected: false } : person));
               });
               if (previousConnection && previousConnection !== connection) previousConnection.close();
               const next = { ...runtime.snapshot, players };
@@ -543,25 +495,7 @@ export function useHostRoom(state: AppState) {
               const linkedPerson = runtime.snapshot.players.find((person) => person.id === playerId);
               if (!linkedPerson) return;
               if (runtime.snapshot.answers?.[linkedPerson.token]?.selectedOption === option) return;
-              const timestamp = Date.now();
-              const answers = {
-                ...runtime.snapshot.answers,
-                [linkedPerson.token]: {
-                  selectedOption: option,
-                  timestamp,
-                  answeredDuringAudioClip: runtime.snapshot.audioClipActive === true,
-                },
-              };
-              const players = runtime.snapshot.players.map((person) => {
-                if (person.id !== playerId) return person;
-                return { ...person, lastAnswer: option };
-              });
-              const next = {
-                ...runtime.snapshot,
-                answers,
-                players,
-                roundAnswers: countRoundAnswers(players, answers),
-              };
+              const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now());
               saveSnapshot(runtime, next);
             }
             if (message.type === 'LEAVE') {

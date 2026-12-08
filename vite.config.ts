@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { tapquizPwa } from './pwa/vitePwaPlugin';
 
 // Content-Security-Policy for the production build only (Vite's dev server needs inline scripts).
 // Signalling uses arbitrary public Nostr relays, hence `wss:` in connect-src.
@@ -22,9 +23,10 @@ const csp = [
 export default defineConfig({
   base: '/tap-quiz/',
   // The e2e mock server swaps a dependency, so it needs its own optimized-deps cache.
-  cacheDir: process.env.TAPQUIZ_E2E_MOCK_PEER === 'true' ? 'node_modules/.vite-mock' : 'node_modules/.vite',
+  cacheDir: process.env.TAPQUIZ_E2E_MOCK_TRANSPORT === 'true' ? 'node_modules/.vite-mock' : 'node_modules/.vite',
   plugins: [
     react(),
+    tapquizPwa(fileURLToPath(new URL('./pwa/sw.template.js', import.meta.url))),
     {
       name: 'tapquiz-csp',
       apply: 'build',
@@ -36,12 +38,12 @@ export default defineConfig({
     },
   ],
   resolve: {
-    alias: process.env.TAPQUIZ_E2E_MOCK_PEER === 'true'
+    alias: process.env.TAPQUIZ_E2E_MOCK_TRANSPORT === 'true'
       ? { trystero: fileURLToPath(new URL('./tests/e2e/mocks/trystero.ts', import.meta.url)) }
       : {},
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'pwa/**/*.test.ts'],
   },
 });

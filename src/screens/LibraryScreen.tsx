@@ -15,7 +15,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     <main className="page library-page">
       <SavedRoomBanner app={app} />
       {pendingRemoval && (
-        <div className="discard-banner library-banner" role="alertdialog" aria-label={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}>
+        <div className="confirm-banner library-banner" role="alertdialog" aria-label={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}>
           <div className="library-banner-text"><strong>{t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}</strong><span>{t(restoring ? 'confirmRestoreBody' : 'confirmDeleteBody')}</span></div>
           <div>
             <button type="button" className="button button-quiet" autoFocus onClick={() => setPendingRemoval(null)}>{t('keepQuiz')}</button>
@@ -29,13 +29,13 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <h1>{t('heroTitle')}</h1>
           <p className="lede">{t('heroDescription')}</p>
         </div>
-        <div className="welcome-sticker" aria-hidden="true"><span>✦</span><strong>{t('readySetQuiz')}</strong><i>✳</i></div>
+        <div className="welcome-sticker" aria-hidden="true"><span><Icon name="sparkle" /></span><strong>{t('readySetQuiz')}</strong><i><Icon name="star" /></i></div>
       </div>
       <div className="section-heading">
         <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
         <div className="button-row">
           <label className="button button-quiet file-button"><Icon name="upload" /> {t('importQuiz')}<input type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} /></label>
-          <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}>{t('joinWithCode')}</button>
+          <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}><Icon name="qr" /> {t('joinWithCode')}</button>
           <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
@@ -71,7 +71,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
         })}
       </div>
       <div className="launch-banner">
-        <div><span className="live-icon">↗</span><div><strong>{t('upNext')}: {selectedQuiz.title}</strong><p>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('roomRules')}</p></div></div>
+        <div><span className="live-icon"><Icon name="arrowOutward" /></span><div><strong>{t('upNext')}: {selectedQuiz.title}</strong><p>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('roomRules')}</p></div></div>
         <button className="button button-primary" onClick={() => setScreen('setup')}>{t('setUpRoom')} <Icon name="arrowForward" /></button>
       </div>
       <footer className="page-foot"><span>{t('footerMade')}</span><span>{t('footerPrivacy')}</span></footer>

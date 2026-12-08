@@ -112,22 +112,3 @@ export async function deleteUploadedMedia(id: string): Promise<void> {
   transaction.objectStore(MEDIA_STORE).delete(id);
   await completeTransaction(transaction);
 }
-
-export async function listUploadedMediaIds(): Promise<string[]> {
-  const database = await openMediaDatabase();
-  const transaction = database.transaction(MEDIA_STORE, 'readonly');
-  const request = transaction.objectStore(MEDIA_STORE).getAllKeys();
-  const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new MediaError('load', request.error?.message ?? 'Could not list saved media.'));
-  });
-  await completeTransaction(transaction);
-  return keys.filter((key): key is string => typeof key === 'string');
-}
-
-/** Deletes every stored upload whose id is not in `retained`, returning how many were removed. */
-export async function pruneUploadedMedia(retained: ReadonlySet<string>): Promise<number> {
-  const stale = (await listUploadedMediaIds()).filter((id) => !retained.has(id));
-  await Promise.all(stale.map((id) => deleteUploadedMedia(id)));
-  return stale.length;
-}

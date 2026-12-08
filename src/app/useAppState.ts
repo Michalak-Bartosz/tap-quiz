@@ -6,10 +6,10 @@ import { demoQuiz, countConnectedPlayers, rankPlayers, type QuizIssue, type Play
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
-import { PLAYER_SESSION_KEY } from '../app/constants';
+import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
-import { readRoomInviteInfo, getRoomUrl } from '../app/roomUrl';
+import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
 
 export function useAppState() {
@@ -167,7 +167,7 @@ export function useAppState() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = locale;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled }));
   }, [theme, locale, hapticsEnabled]);
 
   useEffect(() => {

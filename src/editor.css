@@ -1,3 +1,9 @@
+/* Quiz and question editor. */
+.question-editor .image-field { display: block; margin-top: 16px; }
+.question-editor .image-field > label { display: block; }
+.question-editor .image-field input[type='text'], .question-editor .image-field > label input { margin-top: 7px; }
+.image-field-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.editor-image-preview { display: block; max-width: 100%; max-height: 160px; margin-top: 10px; border-radius: 12px; border: 1px solid var(--line); object-fit: contain; background: var(--panel, transparent); }
 .char-counter { display: block; margin-top: 4px; text-align: right; color: var(--muted); font: 500 10px 'Space Mono', monospace; }
 .schema-status { margin-right: auto; align-self: center; padding: 6px 12px; border-radius: 999px; font: 700 11px 'Space Mono', monospace; }
 .schema-status.valid { background: #d1fae5; color: #00382d; }
@@ -8,5 +14,3 @@
   .editor-form .form-actions .schema-status { flex: 1 0 100%; margin-right: 0; text-align: center; }
   .editor-form .form-actions .button { flex: 1 1 auto; }
 }
-.discard-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; padding: 14px 18px; border: 1px solid var(--danger, #c0392b); border-radius: 14px; background: var(--panel, transparent); }
-.discard-banner > div { display: flex; gap: 8px; margin-left: auto; }

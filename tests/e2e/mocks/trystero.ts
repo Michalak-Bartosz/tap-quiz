@@ -1,4 +1,4 @@
-// Minimal in-browser stand-in for Trystero, used only when TAPQUIZ_E2E_MOCK_PEER=true.
+// Minimal in-browser stand-in for Trystero, used only when TAPQUIZ_E2E_MOCK_TRANSPORT=true.
 // Rooms in different tabs of the same browser context discover each other through a
 // BroadcastChannel, so a Host tab and Player tabs can play a whole round in e2e tests.
 type PeerContext = { peerId: string };

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { admitPlayer, withPlayerAnswer } from './hostJoin';
+
+const person = (id: string, nickname: string, extra: Partial<Player> = {}): Player =>
+  ({ id, token: `t-${id}`, nickname, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
+const lobby = (extra: Partial<RoomSnapshot> = {}): RoomSnapshot => ({
+  phase: 'LOBBY', quiz: demoQuiz, questionIndex: 0, players: [], teams: [], teamMode: false,
+  teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 0, ...extra,
+});
+
+describe('admitPlayer', () => {
+  it('admits a new Player with a trimmed name', () => {
+    const decision = admitPlayer(lobby(), { type: 'JOIN', nickname: '  Ada ' });
+    expect(decision.ok && decision.player.nickname).toBe('Ada');
+  });
+  it('rejects duplicate names case-insensitively', () => {
+    const decision = admitPlayer(lobby({ players: [person('1', 'Ada')] }), { type: 'JOIN', nickname: 'ada' });
+    expect(decision).toMatchObject({ ok: false, errorCode: 'NICK_DUPLICATE' });
+  });
+  it('locks the lobby once the game started', () => {
+    expect(admitPlayer(lobby({ phase: 'QUESTION_ACTIVE' }), { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ errorCode: 'LOBBY_LOCKED' });
+  });
+  it('reconnects by token and rejects unknown tokens', () => {
+    const snapshot = lobby({ players: [person('1', 'Ada', { connected: false })] });
+    expect(admitPlayer(snapshot, { type: 'RECONNECT', sessionToken: 't-1' })).toMatchObject({ ok: true, player: { id: '1', connected: true } });
+    expect(admitPlayer(snapshot, { type: 'RECONNECT', sessionToken: 'nope' })).toMatchObject({ errorCode: 'SESSION_NOT_FOUND' });
+  });
+  it('requires a valid team in manual team Rooms and balances automatic ones', () => {
+    const teams = [{ id: 'a', name: 'A', color: '#000' }, { id: 'b', name: 'B', color: '#111' }];
+    const manual = lobby({ teamMode: true, teams, teamAssignment: 'MANUAL' });
+    expect(admitPlayer(manual, { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ errorCode: 'TEAM_SELECTION_REQUIRED', closeAfterSend: false });
+    const auto = lobby({ teamMode: true, teams, players: [person('1', 'Ada', { teamId: 'a' })] });
+    expect(admitPlayer(auto, { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ ok: true, player: { teamId: 'b' } });
+  });
+});
+
+describe('withPlayerAnswer', () => {
+  it('records the answer and counts it', () => {
+    const ada = person('1', 'Ada');
+    const next = withPlayerAnswer(lobby({ phase: 'QUESTION_ACTIVE', players: [ada] }), ada, 2, 1234);
+    expect(next.answers?.['t-1']).toMatchObject({ selectedOption: 2, timestamp: 1234, answeredDuringAudioClip: false });
+    expect(next.players[0].lastAnswer).toBe(2);
+    expect(next.roundAnswers).toBe(1);
+  });
+});

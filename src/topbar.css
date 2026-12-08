@@ -1,0 +1,37 @@
+/* Top bar controls have fixed geometry so switching language or theme never shifts them. */
+.topbar-actions { flex: none; gap: 10px; }
+.topbar-icon-button { flex: none; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--card); cursor: pointer; }
+.topbar-icon-button .ui-icon { width: 20px; height: 20px; vertical-align: 0; }
+.topbar-icon-button:hover { color: var(--ink); background: var(--low); }
+.topbar-icon-button[aria-pressed='true'] { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.language-toggle { flex: none; }
+.language-option { width: 34px; padding: 6px 0; text-align: center; }
+.brand { flex: 0 1 auto; min-width: 0; }
+.brand small { white-space: nowrap; }
+@media (max-width: 560px) {
+  .topbar-actions { gap: 8px; }
+  .topbar-icon-button { width: 38px; height: 38px; }
+  .language-option { width: 30px; }
+}
+
+/* Library hero and quiz cards: reserve space so the PL/EN copy does not resize them. */
+.welcome-row > div:first-child { align-self: flex-start; padding-top: 38px; }
+.quiz-description { min-height: 3em; }
+@media (max-width: 560px) {
+  .welcome-row { min-height: 300px; }
+  .welcome-row > div:first-child { padding-top: 0; }
+}
+
+/* SVG icons replacing text glyphs: same box as the glyph they replace. */
+.live-icon .ui-icon, .waiting-spark .ui-icon, .podium-medal .ui-icon, .trophy .ui-icon, .player-illustration .ui-icon { vertical-align: 0; }
+.live-icon .ui-icon { width: 20px; height: 20px; }
+.podium-medal .ui-icon { width: 60%; height: 60%; }
+.welcome-sticker .ui-icon { width: 1em; height: 1em; vertical-align: 0; }
+.team-select-chevron { display: inline-flex; }
+.team-select-chevron .ui-icon { vertical-align: 0; }
+.connection-state { display: inline-flex; align-items: center; gap: 3px; }
+.connection-state .ui-icon { width: 1em; height: 1em; vertical-align: 0; }
+.order-move button { display: inline-grid; place-items: center; padding: 0; color: inherit; }
+.answer-tile .ui-icon { vertical-align: -0.12em; }
+.player-clock { display: inline-flex; align-items: center; justify-content: center; }
+.player-clock .ui-icon { vertical-align: 0; }
