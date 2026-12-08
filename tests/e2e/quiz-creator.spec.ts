@@ -51,7 +51,6 @@ test('built-in demo quizzes cover every question type with embedded media', asyn
   expect(stored).toBeNull();
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
   const kind = (name: string) => page.locator('.kind-segmented').getByRole('button', { name });
-  const source = page.getByRole('group', { name: 'Audio/video source' });
   await page.locator('.sidebar-select').nth(1).click();
   await expect(kind('True / False')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.sidebar-select').nth(2).click();
@@ -60,7 +59,7 @@ test('built-in demo quizzes cover every question type with embedded media', asyn
   await expect(page.locator('.editor-image-preview')).toHaveCount(1);
   for (const index of [4, 5]) {
     await page.locator('.sidebar-select').nth(index).click();
-    await expect(source.getByRole('button', { name: 'Embedded Base64' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Base64' })).toHaveAttribute('aria-pressed', 'true');
   }
 });
 
