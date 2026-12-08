@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
 import type { RoomPeer } from '../p2p';
-import { applyFinalPodiumToPlayerSnapshot, questionSlotCount, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type PlayerRoomSnapshot, type Team } from '../domain';
-import { createPlayerPeerReady } from '../p2p';
+import { questionSlotCount, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type PlayerRoomSnapshot, type Team } from '../domain';
+import { applyFinalPodiumToPlayerSnapshot } from '../roomSnapshots';
 import { decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
@@ -200,7 +200,7 @@ export function usePlayerRoom(state: AppState) {
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
-      peer = await createPlayerPeerReady(id, keyText ?? '');
+      peer = await (await import('../p2p')).createPlayerPeerReady(id, keyText ?? '');
       const connection = peer.connect();
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };
       playerRef.current = runtime;

@@ -1,0 +1,311 @@
+import {
+  persistedHostSessionSchema,
+  toQuizPackage,
+  validateQuiz,
+  type FinalPodium,
+  type HostState,
+  type HostStatePersistence,
+  type Player,
+  type PlayerRoomSnapshot,
+  type PlayerUiPhase,
+  type Quiz,
+  type RoomSnapshot,
+  type RoundAnswerEntry,
+  type RoundResultSummary,
+  type TeamStanding,
+} from './domain';
+import { correctAnswerText, playerOptions, questionSlotCount } from './questionTypes';
+import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
+import { localizeQuiz, resolveQuizLanguage } from './translations';
+
+/** The quiz in the language a Player sees it: their own when translated and allowed, else the Room's. */
+export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLanguage'>, player: Pick<Player, 'language'>): Quiz {
+  if (snapshot.playerLanguage === 'ROOM' || !player.language) return snapshot.quiz;
+  return localizeQuiz(snapshot.quiz, resolveQuizLanguage(snapshot.quiz, player.language));
+}
+
+export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
+  const rankedPlayers = rankPlayers(roomSnapshot.players);
+  const self = rankedPlayers.find((player) => player.token === token);
+  if (!self) return null;
+  const snapshot = { ...roomSnapshot, quiz: quizForPlayer(roomSnapshot, self) };
+  const teamStanding = snapshot.teamMode
+    ? rankTeams(snapshot.teams, rankedPlayers).find((standing) => standing.team.id === self.teamId)
+    : undefined;
+  const ownTeam = snapshot.teamMode ? snapshot.teams.find((team) => team.id === self.teamId) : undefined;
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  const audioClipDurationSec = question?.audioDurationSec ??
+    (question?.audioEndSec !== undefined ? question.audioEndSec - question.audioStartSec : undefined);
+  const uiPhase: PlayerUiPhase = snapshot.phase === 'LOBBY'
+    ? 'LOBBY'
+    : snapshot.phase === 'QUESTION_ACTIVE'
+      ? self.lastAnswer === undefined ? 'ANSWERING' : 'ANSWER_SENT'
+      : snapshot.phase === 'FINAL_PODIUM' ? 'FINAL_PODIUM' : 'ROUND_RESULT';
+  const lastRoundResult: RoundResultSummary | null = snapshot.phase === 'LOBBY' ||
+    snapshot.phase === 'QUESTION_ACTIVE' || self.lastCorrect === undefined
+    ? null
+    : {
+      isCorrect: self.lastCorrect,
+      scoreGained: self.roundScore ?? 0,
+      currentScore: self.score,
+      currentRank: self.rank ?? 0,
+      correctAnswersCount: self.correctAnswers,
+      totalQuestions: snapshot.quiz.questions.length,
+      ...(self.lastCorrect && (self.roundReactionMs ?? 0) > 0 ? { answerTimeMs: self.roundReactionMs } : {}),
+      ...(self.lastCorrect ? { speedBonus: speedBonusFor(self.roundScore ?? 0, snapshot.scoringMode ?? 'DYNAMIC', question?.pointsWeight ?? 1) } : {}),
+      ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+    };
+  const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
+    roundScore: _roundScore, roundReactionMs: _reaction, ...player }) => player);
+  const { id, title, description, questions } = snapshot.quiz;
+  return {
+    phase: snapshot.phase,
+    quiz: {
+      id,
+      title,
+      description,
+      questions: questions.map((publicQuestion) => ({
+        id: publicQuestion.id,
+        text: publicQuestion.text,
+        options: playerOptions(publicQuestion),
+        timeLimit: publicQuestion.timeLimit,
+        ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
+        ...(publicQuestion.slider
+          ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
+          : {}),
+      })),
+    },
+    questionIndex: snapshot.questionIndex,
+    uiPhase,
+    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
+      ? {
+        currentQuestion: {
+          questionIndex: snapshot.questionIndex,
+          startTime: snapshot.startTime,
+          timeLimit: question.timeLimit,
+          optionsCount: questionSlotCount(question),
+          audioClipActive: snapshot.audioClipActive,
+          ...(audioClipDurationSec ? { audioClipDurationSec } : {}),
+          ...(snapshot.answerWindowStartTime !== undefined
+            ? { answerWindowStartTime: snapshot.answerWindowStartTime }
+            : {}),
+        },
+      }
+      : {}),
+    ...(ownTeam ? {
+      teamInfo: {
+        teamId: ownTeam.id,
+        teamName: ownTeam.name,
+        teamColor: ownTeam.color,
+        ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+      },
+      ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+    } : {}),
+    players,
+    teams: snapshot.teams,
+    teamMode: snapshot.teamMode,
+    ...(snapshot.teamAssignment ? { teamAssignment: snapshot.teamAssignment } : {}),
+    ...(snapshot.scoringMode ? { scoringMode: snapshot.scoringMode } : {}),
+    ...(snapshot.options?.showRoundRanking === false ? { showRoundRanking: false } : {}),
+    ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
+    ...(snapshot.startTime !== undefined ? { startTime: snapshot.startTime } : {}),
+    ...(snapshot.answerWindowStartTime !== undefined ? { answerWindowStartTime: snapshot.answerWindowStartTime } : {}),
+    ...(snapshot.audioClipActive !== undefined ? { audioClipActive: snapshot.audioClipActive } : {}),
+    ...(snapshot.clipPending !== undefined ? { clipPending: snapshot.clipPending } : {}),
+    roundAnswers: snapshot.roundAnswers,
+    podiumReadyEmitted: snapshot.podiumReadyEmitted,
+    ...(snapshot.phase !== 'QUESTION_ACTIVE'
+      ? {
+        lastCorrectOption: snapshot.correctOptionIndex ?? null,
+        lastCorrectText: question ? correctAnswerText(question) : null,
+      }
+      : {}),
+    ...(snapshot.phase !== 'QUESTION_ACTIVE' ? { lastRoundResult } : {}),
+    ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
+    self: {
+      id: self.id,
+      nickname: self.nickname,
+      score: self.score,
+      rank: self.rank,
+      connected: self.connected,
+      teamId: self.teamId,
+      lastAnswer: self.lastAnswer,
+      ...(self.lastAnswerText !== undefined ? { lastAnswerText: self.lastAnswerText } : {}),
+      correctAnswers: self.correctAnswers,
+      reactionMs: self.reactionMs,
+      roundScore: self.roundScore,
+      lastCorrect: self.lastCorrect,
+    },
+  };
+}
+
+export function applyFinalPodiumToPlayerSnapshot(
+  snapshot: PlayerRoomSnapshot,
+  finalPodium: FinalPodium,
+): PlayerRoomSnapshot {
+  const standingsById = new Map(finalPodium.finalStandings.map((standing) => [standing.playerId, standing]));
+  const players = snapshot.players.map((player) => {
+    const standing = standingsById.get(player.id);
+    return standing
+      ? {
+        ...player,
+        score: standing.score,
+        rank: standing.rank,
+        correctAnswers: standing.correctAnswersCount,
+      }
+      : player;
+  });
+  const selfStanding = standingsById.get(snapshot.self.id);
+  const self = selfStanding
+    ? {
+      ...snapshot.self,
+      score: selfStanding.score,
+      rank: selfStanding.rank,
+      correctAnswers: selfStanding.correctAnswersCount,
+    }
+    : snapshot.self;
+  return {
+    ...snapshot,
+    phase: 'ROUND_SUMMARY',
+    uiPhase: 'ROUND_RESULT',
+    questionIndex: snapshot.quiz.questions.length - 1,
+    endsAt: undefined,
+    podiumReadyEmitted: true,
+    players,
+    self,
+    finalPodium,
+  };
+}
+
+export function removeRoomPlayer(snapshot: RoomSnapshot, playerId: string): RoomSnapshot {
+  const departingPlayer = snapshot.players.find((player) => player.id === playerId);
+  if (!departingPlayer) return snapshot;
+  const preserveFinalStandings = snapshot.phase === 'FINAL_PODIUM' || Boolean(snapshot.finalPodium);
+  const players = preserveFinalStandings
+    ? snapshot.players.map((player) => player.id === playerId ? { ...player, connected: false } : player)
+    : snapshot.players.filter((player) => player.id !== playerId);
+  const answers = { ...snapshot.answers };
+  if (!preserveFinalStandings) delete answers[departingPlayer.token];
+  return {
+    ...snapshot,
+    players,
+    answers,
+    roundAnswers: countRoundAnswers(players, answers),
+  };
+}
+
+export function countRoundAnswers(
+  players: Array<Pick<Player, 'token'>>,
+  answers: Record<string, RoundAnswerEntry> = {},
+): number {
+  return players.filter((player) => answers[player.token] !== undefined).length;
+}
+
+export function countConnectedPlayers(
+  players: Array<Pick<Player, 'connected'>>,
+): number {
+  return players.filter((player) => player.connected).length;
+}
+
+export function countWaitingPlayers(
+  players: Array<Pick<Player, 'connected' | 'lastAnswer'>>,
+): number {
+  return players.filter((player) => player.connected && player.lastAnswer === undefined).length;
+}
+
+export function toPersistedHostState(
+  snapshot: RoomSnapshot,
+  lastActiveTimestamp: number,
+): HostStatePersistence {
+  const players = snapshot.players.reduce<Record<string, Player>>((result, player) => {
+    result[player.id] = player;
+    return result;
+  }, {});
+  const teamStandings = rankTeams(snapshot.teams, snapshot.players).reduce<Record<string, TeamStanding>>(
+    (result, standing) => {
+      result[standing.team.id] = standing;
+      return result;
+    },
+    {},
+  );
+  const currentQuestion = snapshot.quiz.questions[snapshot.questionIndex];
+  const currentQuestionTiming = snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && currentQuestion
+    ? {
+      startTime: snapshot.startTime,
+      ...(snapshot.answerWindowStartTime !== undefined
+        ? { answerWindowStartTime: snapshot.answerWindowStartTime }
+        : {}),
+      timeLimit: currentQuestion.timeLimit,
+      audioClipActive: snapshot.audioClipActive === true,
+    }
+    : null;
+  const hostState: HostState = {
+    status: snapshot.phase,
+    podiumReadyEmitted: snapshot.podiumReadyEmitted === true,
+    roomConfig: {
+      gameMode: snapshot.teamMode ? 'TEAMS' : 'SOLO',
+      teams: snapshot.teams,
+      teamAssignment: snapshot.teamAssignment ?? 'AUTO',
+    },
+    scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+    ...(snapshot.playerLanguage ? { playerLanguage: snapshot.playerLanguage } : {}),
+    quizData: toQuizPackage(snapshot.quiz),
+    currentQuestionIndex: snapshot.questionIndex,
+    players,
+    roundAnswers: snapshot.answers ?? {},
+    lastCorrectOption: snapshot.correctOptionIndex ?? null,
+    currentQuestionTiming,
+    ...(snapshot.teamMode ? { teamsState: teamStandings } : {}),
+    lastActiveTimestamp,
+  };
+  return {
+    hostState,
+    quizId: snapshot.quiz.id,
+    ...(snapshot.options ? { options: snapshot.options } : {}),
+    ...(snapshot.clipPending ? { audioClipPending: true } : {}),
+    ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
+    ...(snapshot.history?.length ? { history: snapshot.history } : {}),
+  };
+}
+
+export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
+  const parsed = persistedHostSessionSchema.safeParse(value);
+  if (!parsed.success) return null;
+  const { hostState: state } = parsed.data;
+  const validatedQuiz = validateQuiz({ ...state.quizData, id: parsed.data.quizId }).quiz;
+  if (!validatedQuiz || state.currentQuestionIndex >= validatedQuiz.questions.length) return null;
+  const players = Object.values(state.players);
+  const timing = state.currentQuestionTiming;
+  if (timing && timing.timeLimit !== validatedQuiz.questions[state.currentQuestionIndex].timeLimit) return null;
+  const audioClipPending = parsed.data.audioClipPending === true;
+  const endsAt = timing && !timing.audioClipActive && !audioClipPending
+    ? (timing.answerWindowStartTime ?? timing.startTime) + timing.timeLimit * 1000
+    : undefined;
+  return {
+    phase: state.status,
+    quiz: validatedQuiz,
+    questionIndex: state.currentQuestionIndex,
+    players,
+    teams: state.roomConfig.teams,
+    teamMode: state.roomConfig.gameMode === 'TEAMS',
+    teamAssignment: state.roomConfig.teamAssignment,
+    scoringMode: state.scoringMode,
+    ...(parsed.data.options ? { options: parsed.data.options } : {}),
+    ...(state.playerLanguage ? { playerLanguage: state.playerLanguage } : {}),
+    ...(endsAt !== undefined ? { endsAt } : {}),
+    ...(state.lastCorrectOption !== null ? { correctOptionIndex: state.lastCorrectOption } : {}),
+    roundAnswers: countRoundAnswers(players, state.roundAnswers),
+    podiumReadyEmitted: state.podiumReadyEmitted,
+    ...(parsed.data.finalPodium ? { finalPodium: parsed.data.finalPodium } : {}),
+    ...(timing ? {
+      startTime: timing.startTime,
+      ...(timing.answerWindowStartTime !== undefined
+        ? { answerWindowStartTime: timing.answerWindowStartTime }
+        : {}),
+      audioClipActive: timing.audioClipActive,
+    } : {}),
+    ...(audioClipPending ? { clipPending: true } : {}),
+    answers: state.roundAnswers,
+    ...(parsed.data.history ? { history: parsed.data.history } : {}),
+  };
+}

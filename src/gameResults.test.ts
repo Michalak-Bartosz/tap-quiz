@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, roomSnapshotFromHostState, toPersistedHostState, type Player, type RoomSnapshot } from './domain';
+import { demoQuiz, type Player, type RoomSnapshot } from './domain';
+import { roomSnapshotFromHostState, toPersistedHostState } from './roomSnapshots';
 import { buildResultsExport, buildRoundRecord, describeAnswer, resultsFileStem, resultsToCsv, resultsToJson } from './gameResults';
 
 const q0 = demoQuiz.questions[0];

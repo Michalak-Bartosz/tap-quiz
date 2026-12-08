@@ -1,30 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  demoQuiz,
-  demoQuizTwo,
-  applyFinalPodiumToPlayerSnapshot,
-  countRoundAnswers,
-  countConnectedPlayers,
-  countWaitingPlayers,
-  getAnswerSubmissionRejection,
-  hostStateSchema,
-  normalizeYouTubeVideoId,
-  persistedHostSessionSchema,
-  quizPackageSchema,
-  playerRoomSnapshotSchema,
-  rankPlayers,
-  rankTeams,
-  removeRoomPlayer,
-  sanitizeNickname,
-  selectMvp,
-  scoreAnswer,
-  speedBonusFor,
-  roomSnapshotFromHostState,
-  toPersistedHostState,
-  toQuizPackage,
-  toPlayerSnapshot,
-  validateQuiz,
-} from './domain';
+import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
+import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './roomSnapshots';
 import type { Quiz } from './domain';
 import {
   decodeMessage,

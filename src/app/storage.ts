@@ -1,4 +1,5 @@
-import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, persistedHostSessionSchema, roomSnapshotFromHostState, toPersistedHostState, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
+import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, persistedHostSessionSchema, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
+import { roomSnapshotFromHostState, toPersistedHostState } from '../roomSnapshots';
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';

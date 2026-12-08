@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  answerCount, correctAnswerCode, decodeSequence, encodeSequence, isAnswerCorrect,
-  orderingDisplayOrder, playerOptions, questionSchema, toPlayerSnapshot, validateQuiz,
-  type Question, type RoomSnapshot,
-} from './domain';
+import { answerCount, correctAnswerCode, decodeSequence, encodeSequence, isAnswerCorrect, orderingDisplayOrder, playerOptions, questionSchema, validateQuiz, type Question, type RoomSnapshot } from './domain';
+import { toPlayerSnapshot } from './roomSnapshots';
 
 const ordering = (overrides: Partial<Question> = {}): Question => questionSchema.parse({
   id: 'o1', text: 'Order the planets', kind: 'ORDERING',

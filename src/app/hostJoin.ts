@@ -1,4 +1,5 @@
-import { QUIZ_LANGUAGES, countRoundAnswers, type QuizLanguage, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
+import { QUIZ_LANGUAGES, type QuizLanguage, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
+import { countRoundAnswers } from '../roomSnapshots';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
 
 export type JoinRejection = {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toPlayerSnapshot, toQuizPackage, validateQuiz } from './domain';
+import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toQuizPackage, validateQuiz } from './domain';
+import { toPlayerSnapshot } from './roomSnapshots';
 import { emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
 
 describe('quiz translations', () => {
