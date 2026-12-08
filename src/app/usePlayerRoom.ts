@@ -726,7 +726,7 @@ export function usePlayerRoom(state: AppState) {
         (snapshot.endsAt === undefined || Date.now() + clockOffsetRef.current >= snapshot.endsAt))) return;
     if (!runtime.connection.open) {
       // Do not show an answer as sent when there is no live connection to send it over.
-      setNotice(t('answerNotSent'));
+      setNotice(t('answerNotSent'), 'error');
       return;
     }
     setSelectedOption(option);

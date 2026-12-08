@@ -253,7 +253,7 @@ test('rejects invalid quiz packages without adding them to the library', async (
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(packageData)),
   });
-  await expect(page.getByRole('status')).toContainText('correct answer');
+  await expect(page.getByRole('alert')).toContainText('correct answer');
   await expect(page.locator('.quiz-card').filter({ hasText: 'Invalid imported quiz' })).toHaveCount(0);
 });
 
