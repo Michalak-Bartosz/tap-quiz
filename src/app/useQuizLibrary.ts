@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { CUSTOM_QUIZZES_KEY, demoQuiz, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
+import { CUSTOM_QUIZZES_KEY, demoQuiz, pruneTranslations, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
@@ -143,7 +143,7 @@ export function useQuizLibrary(state: AppState) {
   };
 
   const saveEditedQuiz = (thenSetup = false) => {
-    const draft = { ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor };
+    const draft = pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor });
     const validation = validateQuiz(draft);
     if (!validation.quiz) {
       const issues = collectQuizIssues(draft);
@@ -171,7 +171,7 @@ export function useQuizLibrary(state: AppState) {
   };
 
   const editorLiveIssueCount = screen === 'editor'
-    ? collectQuizIssues({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor }).length
+    ? collectQuizIssues(pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor })).length
     : 0;
 
   const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }) => {
