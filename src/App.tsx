@@ -793,6 +793,15 @@ function App() {
   }, [joinRoomId]);
 
   useEffect(() => {
+    if (joinRoomId && isValidRoomId(joinRoomId) && !hasCompleteRoomInvite && !savedPlayerAtStart?.token &&
+      !(savedPlayerAtStart?.roomId === joinRoomId)) {
+      setJoinError({ kind: 'protocol', code: 'MISSING_OR_INVALID_KEY' });
+    }
+    // Evaluated once for the URL the tab was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
       const remaining = Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000));
@@ -2923,7 +2932,7 @@ function App() {
               <p className="small-note">{t('roomCodeHint')}</p>
             </section>}
             <section className="panel roster-panel">
-              <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
+              {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
                 aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}
                 title={t('connectedPlayersCount', { count: connectedPlayersCount })} role="img">
                 {connectedPlayersCount > 0 ? (
@@ -2939,8 +2948,8 @@ function App() {
                   </svg>
                 )}
                 <span>{connectedPlayersCount}</span>
-              </span></div>
-              {snapshot.players.length === 0 ? <div className="empty-roster"><span>♙</span><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
+              </span></div>}
+              {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <div className="empty-roster"><span>♙</span><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
                 <div className="player-list">{snapshot.players.map((person, index) => {
                   const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
                   return (
@@ -3271,7 +3280,7 @@ function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandi
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
   return (
     <div className="host-stage">
-      <div className="stage-question"><div className="timer-orb">{active ? countdown : snapshot.questionIndex + 1}</div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h3>{question.text}</h3></div></div>
+      <div className="stage-question"><div className="timer-orb" aria-live="off">{active ? countdown : snapshot.questionIndex + 1}</div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h3>{question.text}</h3></div></div>
       {active ? (
         <>
           {(question.imageUrl || question.audioSourceType) &&
@@ -3288,7 +3297,7 @@ function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandi
             <button className="button button-quiet" onClick={onSkipAudio}>{t('skipAudio')}</button>}
           <div className="host-answer-grid">{question.options.map((option, index) => <div key={index} className={`host-answer ${OPTION_CLASSES[index]}`}><span>{String.fromCharCode(65 + index)}</span><strong>{option}</strong></div>)}</div>
           <div className="active-player-list">{snapshot.players.map((person) => <div key={person.id}><span className={`player-dot ${person.connected ? '' : 'waiting'}`} />{person.nickname}<span>{person.connected ? t('here') : t('away')}</span><button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button></div>)}</div>
-          <div className="stage-footer"><span role="status">{t('waitingProgress', {
+          <div className="stage-footer"><span className="stage-progress" role="status">{t('waitingProgress', {
             waiting: new Intl.NumberFormat(locale).format(waitingCount),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),
           })}</span><button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <span>→</span></button></div>
