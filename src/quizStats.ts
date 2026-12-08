@@ -1,0 +1,161 @@
+/**
+ * Post-game quiz statistics, derived purely from the Host's round history
+ * (the same data the results export uses). No I/O, no React.
+ */
+import {
+  correctAnswerCode, normalizeAnswerText, questionKindOf, sliderStepCount, sliderValueAt,
+  type Question, type RoomSnapshot, type RoundRecord,
+} from './domain';
+import { describeAnswer } from './gameResults';
+
+/** One bar of an answer distribution. `kind` tells the chart how to label special bars. */
+export type AnswerBucket = { label: string; count: number; correct: boolean; kind?: 'answer' | 'none' | 'other' };
+
+export type QuestionStats = {
+  questionIndex: number;
+  number: number;
+  text: string;
+  kind: ReturnType<typeof questionKindOf>;
+  /** Players who were in the round (answered or not). */
+  participants: number;
+  answered: number;
+  correct: number;
+  /** Share of participants who answered correctly, 0..1. Unanswered counts as not correct. */
+  correctRate: number;
+  avgTimeSec: number | null;
+  topWrong: { label: string; count: number } | null;
+  distribution: AnswerBucket[];
+};
+
+export type QuizStats = {
+  questions: QuestionStats[];
+  hardest: QuestionStats[];
+  easiest: QuestionStats[];
+  summary: {
+    playedQuestions: number;
+    players: number;
+    correctRate: number;
+    answerRate: number;
+    avgTimeSec: number | null;
+  };
+};
+
+export const MAX_DISTRIBUTION_BARS = 5;
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+type Group = { label: string; count: number; correct: boolean };
+
+function groupedAnswers(question: Question, record: RoundRecord): Group[] {
+  const kind = questionKindOf(question);
+  const groups = new Map<string, Group>();
+  for (const result of record.results) {
+    if (!result.answered || result.selectedOption === undefined) continue;
+    const key = kind === 'TEXT' ? normalizeAnswerText(result.text ?? '') : String(result.selectedOption);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.count += 1;
+      existing.correct ||= result.correct;
+    } else {
+      groups.set(key, { label: describeAnswer(question, result.selectedOption, result.text), count: 1, correct: result.correct });
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count);
+}
+
+function sliderBuckets(question: Question, record: RoundRecord): AnswerBucket[] {
+  const slider = question.slider;
+  if (!slider) return [];
+  const positions = sliderStepCount(slider) + 1;
+  const bins = Math.min(MAX_DISTRIBUTION_BARS, positions);
+  const start = (bin: number) => Math.ceil((bin * positions) / bins);
+  const correctCode = correctAnswerCode(question);
+  return Array.from({ length: bins }, (_, bin) => {
+    const first = start(bin);
+    const last = start(bin + 1) - 1;
+    const count = record.results.filter((r) => r.answered && r.selectedOption !== undefined && r.selectedOption >= first && r.selectedOption <= last).length;
+    const low = sliderValueAt(slider, first);
+    const high = sliderValueAt(slider, last);
+    return { label: low === high ? String(low) : `${low}–${high}`, count, correct: correctCode >= first && correctCode <= last, kind: 'answer' as const };
+  });
+}
+
+function distributionFor(question: Question, record: RoundRecord, groups: Group[], missing: number): AnswerBucket[] {
+  const kind = questionKindOf(question);
+  let bars: AnswerBucket[];
+  if (kind === 'CHOICE') {
+    const correctCode = correctAnswerCode(question);
+    const counts = new Map<number, number>();
+    for (const result of record.results) {
+      if (result.answered && result.selectedOption !== undefined) counts.set(result.selectedOption, (counts.get(result.selectedOption) ?? 0) + 1);
+    }
+    bars = question.options.map((label, index) => ({ label, count: counts.get(index) ?? 0, correct: index === correctCode, kind: 'answer' as const }));
+  } else if (kind === 'SLIDER') {
+    bars = sliderBuckets(question, record);
+  } else {
+    const top = groups.slice(0, MAX_DISTRIBUTION_BARS).map((group) => ({ ...group, kind: 'answer' as const }));
+    const rest = groups.slice(MAX_DISTRIBUTION_BARS).reduce((sum, group) => sum + group.count, 0);
+    bars = rest > 0 ? [...top, { label: '', count: rest, correct: false, kind: 'other' as const }] : top;
+  }
+  return missing > 0 ? [...bars, { label: '', count: missing, correct: false, kind: 'none' }] : bars;
+}
+
+export function buildQuestionStats(question: Question, record: RoundRecord): QuestionStats {
+  const participants = record.results.length;
+  const answeredResults = record.results.filter((result) => result.answered);
+  const correct = record.results.filter((result) => result.correct).length;
+  const times = answeredResults.flatMap((result) => (result.elapsedMs === undefined ? [] : [result.elapsedMs]));
+  const groups = groupedAnswers(question, record);
+  const topWrong = groups.find((group) => !group.correct);
+  return {
+    questionIndex: record.questionIndex,
+    number: record.questionIndex + 1,
+    text: question.text,
+    kind: questionKindOf(question),
+    participants,
+    answered: answeredResults.length,
+    correct,
+    correctRate: participants ? round3(correct / participants) : 0,
+    avgTimeSec: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length / 100) / 10 : null,
+    topWrong: topWrong ? { label: topWrong.label, count: topWrong.count } : null,
+    distribution: distributionFor(question, record, groups, participants - answeredResults.length),
+  };
+}
+
+export function buildQuizStats(snapshot: Pick<RoomSnapshot, 'quiz' | 'history'>): QuizStats {
+  const questions = (snapshot.history ?? [])
+    .flatMap((record) => {
+      const question = snapshot.quiz.questions[record.questionIndex];
+      return question && record.results.length ? [buildQuestionStats(question, record)] : [];
+    })
+    .sort((a, b) => a.questionIndex - b.questionIndex);
+
+  const participantTotal = questions.reduce((sum, q) => sum + q.participants, 0);
+  const answeredTotal = questions.reduce((sum, q) => sum + q.answered, 0);
+  const correctTotal = questions.reduce((sum, q) => sum + q.correct, 0);
+  const timed = questions.filter((q) => q.avgTimeSec !== null);
+  const timedWeight = timed.reduce((sum, q) => sum + q.answered, 0);
+  const avgTimeSec = timedWeight
+    ? round1(timed.reduce((sum, q) => sum + (q.avgTimeSec as number) * q.answered, 0) / timedWeight)
+    : null;
+
+  // Hardest/easiest lists never overlap: each takes at most half of the questions.
+  const listSize = Math.min(3, Math.floor(questions.length / 2));
+  const byRate = [...questions].sort((a, b) => a.correctRate - b.correctRate || a.questionIndex - b.questionIndex);
+  const hardest = byRate.slice(0, listSize);
+  const easiest = [...byRate].reverse().slice(0, listSize)
+    .sort((a, b) => b.correctRate - a.correctRate || a.questionIndex - b.questionIndex);
+
+  return {
+    questions,
+    hardest,
+    easiest,
+    summary: {
+      playedQuestions: questions.length,
+      players: Math.max(0, ...questions.map((q) => q.participants)),
+      correctRate: participantTotal ? round3(correctTotal / participantTotal) : 0,
+      answerRate: participantTotal ? round3(answeredTotal / participantTotal) : 0,
+      avgTimeSec,
+    },
+  };
+}
