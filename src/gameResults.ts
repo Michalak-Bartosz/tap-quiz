@@ -3,7 +3,7 @@
  * Pure functions only; the download itself lives in the app layer.
  */
 import {
-  correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
+  baseLanguageOf, quizForPlayer, correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor,
   type Player, type Question, type RoomSnapshot, type RoundRecord,
 } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
@@ -66,7 +66,8 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
   return {
     formatVersion: RESULTS_FORMAT_VERSION,
     exportedAt: exportedAt.toISOString(),
-    quiz: { id: snapshot.quiz.id, title: snapshot.quiz.title },
+    quiz: { id: snapshot.quiz.id, title: snapshot.quiz.title, language: baseLanguageOf(snapshot.quiz) },
+    playerLanguage: snapshot.playerLanguage ?? 'OWN',
     scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
     teamMode: snapshot.teamMode,
     questions: snapshot.quiz.questions.map((question, index) => ({
@@ -105,6 +106,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
     players: ranked.map((person) => ({
       rank: person.rank,
       nickname: person.nickname,
+      language: baseLanguageOf(quizForPlayer(snapshot, person)),
       ...(person.teamId ? { team: teamName(person.teamId) ?? null } : {}),
       score: person.score,
       correctAnswers: person.correctAnswers,
@@ -144,7 +146,7 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   const sep = locale === 'pl' ? ';' : ',';
   const t = (key: TranslationKey) => translate(locale, key);
   const played = data.questions.filter((question) => question.played);
-  const header = [t('resultsColRank'), t('resultsColPlayer'), ...(data.teamMode ? [t('resultsColTeam')] : []),
+  const header = [t('resultsColRank'), t('resultsColPlayer'), t('resultsColLanguage'), ...(data.teamMode ? [t('resultsColTeam')] : []),
     t('resultsColScore'), t('resultsColCorrect')];
   for (const question of played) {
     const prefix = `Q${question.number}`;
@@ -152,7 +154,7 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
       `${prefix} ${t('resultsColPoints')}`, `${prefix} ${t('resultsColTime')}`);
   }
   const rows = data.players.map((person) => {
-    const row: Array<string | number | null> = [person.rank ?? '', person.nickname,
+    const row: Array<string | number | null> = [person.rank ?? '', person.nickname, person.language.toUpperCase(),
       ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers];
     for (const question of played) {
       const result = person.answers.find((item) => item.question === question.number);
