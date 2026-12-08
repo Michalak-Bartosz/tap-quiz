@@ -1,0 +1,102 @@
+import { forwardRef } from 'react';
+import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
+import { Icon, type IconName } from '../ui/Icon';
+import type { TranslationKey } from '../i18n';
+import type { EditorText } from './editorText';
+import { AnswerEditor } from './AnswerEditor';
+import { MediaPanel } from './MediaPanel';
+import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind } from './questionOps';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering' };
+const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle' };
+
+export const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
+
+type Props = {
+  question: Question;
+  index: number;
+  total: number;
+  /** Issue codes to show for this question (empty until the author touched it). */
+  issueCodes: ReadonlySet<string>;
+  pendingMedia?: PendingMediaUpload;
+  t: Translate;
+  tx: EditorText;
+  onChange: (question: Question) => void;
+  onUploadMedia: (file: File) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onMove: (direction: -1 | 1) => void;
+  canDelete: boolean;
+};
+
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, onChange, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
+  const kind = questionKindOf(question);
+  const issue = (code: string) => issueCodes.has(code) ? t(`issue_${code}` as TranslationKey) : undefined;
+  const answerIssues = ['answerCount', 'answerText', 'correctAnswer'].map(issue).filter(Boolean) as string[];
+  const settingsIssues = ['timeLimit', 'pointsWeight'].map(issue).filter(Boolean) as string[];
+  const mediaIssues = MEDIA_ISSUES.map(issue).filter(Boolean) as string[];
+  const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
+  const textIssue = issue('questionText') ?? issue('other');
+
+  return (
+    <div className={`question-editor${issueCodes.size ? ' has-issues' : ''}`}>
+      <header className="editor-head">
+        <div>
+          <p className="eyebrow">{tx('questionOf', { n: index + 1, total })}</p>
+          <h2>{question.text.trim() || tx('untitledQuestion')}</h2>
+        </div>
+        <div className="question-actions">
+          <button type="button" className="icon-button" disabled={index === 0} aria-label={`${t('moveUp')} ${index + 1}`} title={t('moveUp')} onClick={() => onMove(-1)}><Icon name="arrowUp" /></button>
+          <button type="button" className="icon-button" disabled={index === total - 1} aria-label={`${t('moveDown')} ${index + 1}`} title={t('moveDown')} onClick={() => onMove(1)}><Icon name="arrowDown" /></button>
+          <button type="button" className="icon-button" aria-label={tx('duplicate')} title={tx('duplicate')} onClick={onDuplicate}><Icon name="contentCopy" /></button>
+          {canDelete && <button type="button" className="icon-button danger" aria-label={tx('deleteQuestion')} title={tx('deleteQuestion')} onClick={onDelete}><Icon name="delete" /></button>}
+        </div>
+      </header>
+
+      <section className="editor-card" aria-label={tx('sectionQuestion')}>
+        <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
+          {QUESTION_KINDS.map((value) => (
+            <button key={value} type="button" aria-pressed={kind === value} onClick={() => onChange(changeQuestionKind(question, value, labels))}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
+          ))}
+        </div>
+        <label className="prompt-label">{t('yourQuestion')}
+          <textarea ref={promptRef} rows={3} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required aria-invalid={Boolean(textIssue)} />
+          <small className="char-counter">{question.text.length} / 300</small>
+        </label>
+        {textIssue ? <small className="form-error field-error" role="alert">{textIssue}</small> : !question.text && <small className="field-hint">{tx('promptHint')}</small>}
+      </section>
+
+      <MediaPanel question={question} index={index} pendingMedia={pendingMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
+
+      <section className="editor-card" aria-label={tx('sectionAnswers')}>
+        <h3>{tx('sectionAnswers')}</h3>
+        <AnswerEditor question={question} index={index} t={t} tx={tx} onChange={onChange} />
+        {answerIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
+      </section>
+
+      <section className="editor-card" aria-label={tx('sectionSettings')}>
+        <h3><Icon name="timer" /> {tx('sectionSettings')}</h3>
+        <div className="settings-grid">
+          <div className="setting">
+            <label className="setting-label" htmlFor={`time-${question.id}`}>{tx('timeLabel')}</label>
+            <div className="chip-row" role="group" aria-label={tx('timeLabel')}>
+              {TIME_PRESETS.map((seconds) => <button key={seconds} type="button" aria-pressed={question.timeLimit === seconds} onClick={() => onChange({ ...question, timeLimit: seconds })}>{seconds}{tx('seconds')}</button>)}
+            </div>
+            <div className="number-field"><input id={`time-${question.id}`} type="number" min={5} max={120} step={1} value={question.timeLimit} onChange={(event) => onChange({ ...question, timeLimit: Number(event.target.value) })} /><span>{tx('seconds')}</span></div>
+          </div>
+          <div className="setting">
+            <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
+            <div className="chip-row" role="group" aria-label={tx('pointsLabel')}>
+              {POINTS_PRESETS.map((weight) => <button key={weight} type="button" aria-pressed={question.pointsWeight === weight} onClick={() => onChange({ ...question, pointsWeight: weight })}>×{weight}</button>)}
+            </div>
+            <div className="number-field"><input id={`points-${question.id}`} type="number" min={0.01} step="any" value={question.pointsWeight} onChange={(event) => onChange({ ...question, pointsWeight: Number(event.target.value) })} /><span>×</span></div>
+          </div>
+        </div>
+        <small className="field-hint">{tx('pointsHint')}</small>
+        {settingsIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
+      </section>
+    </div>
+  );
+});

@@ -1,0 +1,144 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// 8x4 solid PNG so the crop dialog has something real to work with.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_settings_v1')) {
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    }
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+});
+
+const prompt = (page: Page) => page.getByRole('textbox', { name: 'Your question' });
+
+async function fillQuestion(page: Page, text: string) {
+  await prompt(page).fill(text);
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('Yes');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('No');
+}
+
+test('adds, duplicates and deletes questions, and undo brings a deleted one back', async ({ page }) => {
+  await fillQuestion(page, 'First question?');
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await expect(prompt(page)).toBeFocused();
+  await fillQuestion(page, 'Second question?');
+  await expect(page.locator('.sidebar-item')).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Duplicate question 2' }).click();
+  await expect(page.locator('.sidebar-item')).toHaveCount(3);
+  await expect(prompt(page)).toHaveValue('Second question?');
+
+  await page.getByRole('button', { name: 'Delete question 3' }).click();
+  await expect(page.locator('.sidebar-item')).toHaveCount(2);
+  await page.locator('.studio-toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.sidebar-item')).toHaveCount(3);
+});
+
+test('adds typed questions from the menu and switches kinds', async ({ page }) => {
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name: /True \/ False/ }).click();
+  await expect(page.locator('.tf-choice')).toHaveCount(2);
+  await page.locator('.tf-choice').nth(1).click();
+  await expect(page.locator('.tf-choice').nth(1)).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name: /Put in order/ }).click();
+  await expect(page.locator('.order-row')).toHaveCount(3);
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name: /Audio \/ video question/ }).click();
+  await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('reorders with the keyboard and keeps the list in sync with the editor', async ({ page }) => {
+  await fillQuestion(page, 'Alpha?');
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await fillQuestion(page, 'Beta?');
+  await page.locator('.sidebar-select').nth(1).focus();
+  await page.keyboard.press('Alt+Shift+ArrowUp');
+  await expect(page.locator('.sidebar-select').first()).toContainText('Beta?');
+  await expect(page.locator('.sidebar-select').nth(1)).toContainText('Alpha?');
+});
+
+test('shows a live preview for the Host screen and the Player phone', async ({ page }) => {
+  await fillQuestion(page, 'What is shown?');
+  const preview = page.locator('.studio-preview');
+  await expect(preview.locator('.host-stage')).toContainText('What is shown?');
+  await expect(preview.locator('.host-answer').first()).toContainText('Yes');
+  await preview.getByRole('button', { name: 'Player phone' }).click();
+  await expect(preview.locator('.answer-tile').first()).toContainText('Yes');
+});
+
+test('sets timer and points with presets', async ({ page }) => {
+  await fillQuestion(page, 'Quick one?');
+  await page.getByRole('group', { name: 'Time limit' }).getByRole('button', { name: '45s' }).click();
+  await page.getByRole('group', { name: 'Points multiplier' }).getByRole('button', { name: '×2' }).click();
+  await expect(page.locator('.sidebar-select').first()).toContainText('45s');
+  await expect(page.locator('.sidebar-select').first()).toContainText('×2');
+});
+
+test('shows validation hints only for fields the author touched', async ({ page }) => {
+  await expect(page.locator('.question-editor .field-error')).toHaveCount(0);
+  await prompt(page).fill('Hi');
+  await expect(page.locator('.question-editor .field-error')).toContainText('3–300');
+});
+
+test('undo and redo walk through edits', async ({ page }) => {
+  await fillQuestion(page, 'Undo me?');
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await expect(page.locator('.sidebar-item')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.sidebar-item')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(page.locator('.sidebar-item')).toHaveCount(2);
+});
+
+test('restores an autosaved draft after a reload', async ({ page }) => {
+  await page.getByRole('button', { name: /Back to library/ }).click();
+  const koala = () => page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' });
+  await koala().click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Koala draft title');
+  await expect(page.locator('.schema-status')).toContainText('Draft saved');
+  await page.reload();
+  await koala().click();
+  await expect(page.getByRole('alertdialog')).toContainText('unsaved draft');
+  await page.getByRole('button', { name: 'Restore draft' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Koala draft title');
+});
+
+test('crops an embedded picture', async ({ page }) => {
+  await fillQuestion(page, 'Which picture?');
+  await page.locator('input[type="file"][accept^="image/"]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.locator('.editor-image-preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Crop & resize' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Crop picture' });
+  await dialog.getByRole('button', { name: '1:1' }).click();
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.editor-image-preview')).toHaveAttribute('src', /^data:image\/jpeg/);
+});
+
+test('opens the shortcuts help and saves with Ctrl+S', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Shortcut quiz');
+  await fillQuestion(page, 'Saved by keyboard?');
+  await page.keyboard.press('Control+S');
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Shortcut quiz' })).toBeVisible();
+  await page.locator('.quiz-card').filter({ hasText: 'Shortcut quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toContainText('Ctrl+S');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('works on a phone-sized screen with tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fillQuestion(page, 'Phone question?');
+  await page.getByRole('button', { name: 'Questions', exact: true }).click();
+  await expect(page.locator('.studio-sidebar')).toBeVisible();
+  await page.locator('.sidebar-select').first().click();
+  await expect(prompt(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.locator('.studio-preview')).toBeVisible();
+});

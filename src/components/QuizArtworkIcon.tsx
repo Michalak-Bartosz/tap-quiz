@@ -1,53 +1,10 @@
 import { type ReactNode } from 'react';
 import { type QuizIconId } from '../domain';
 
-function QuizSpeciesIcon({ species }: { species: 'koala' | 'beaver' }) {
-  if (species === 'koala') {
-    return (
-      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-species="koala">
-        <g stroke="#34443f" strokeWidth="2.5" strokeLinejoin="round">
-          <ellipse cx="15.5" cy="24" rx="11" ry="13" fill="#dce4e1" />
-          <ellipse cx="48.5" cy="24" rx="11" ry="13" fill="#dce4e1" />
-          <ellipse cx="15.5" cy="24" rx="5.5" ry="7" fill="#e99f9a" stroke="none" />
-          <ellipse cx="48.5" cy="24" rx="5.5" ry="7" fill="#e99f9a" stroke="none" />
-          <path d="M16 28c0-12 7-19 16-19s16 7 16 19v12c0 11-7 17-16 17s-16-6-16-17z" fill="#c8d2ce" />
-          <ellipse cx="25" cy="31" rx="2.3" ry="3" fill="#263832" stroke="none" />
-          <ellipse cx="39" cy="31" rx="2.3" ry="3" fill="#263832" stroke="none" />
-          <circle cx="23.8" cy="29.8" r=".7" fill="#fff" stroke="none" />
-          <circle cx="37.8" cy="29.8" r=".7" fill="#fff" stroke="none" />
-          <ellipse cx="25" cy="39" rx="7.5" ry="6" fill="#edf0eb" stroke="none" />
-          <ellipse cx="39" cy="39" rx="7.5" ry="6" fill="#edf0eb" stroke="none" />
-          <path d="M27 34c0-4 2-6 5-6s5 2 5 6-2 7-5 7-5-3-5-7z" fill="#34413c" />
-          <path d="M32 41v3m0 0c-1.6 2-3.4 2-5 0m5 0c1.6 2 3.4 2 5 0" fill="none" stroke="#34413c" strokeWidth="1.7" strokeLinecap="round" />
-          <circle cx="20" cy="39" r="2" fill="#e99f9a" stroke="none" opacity=".8" />
-          <circle cx="44" cy="39" r="2" fill="#e99f9a" stroke="none" opacity=".8" />
-        </g>
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-species="beaver">
-      <g stroke="#47352d" strokeWidth="2.5" strokeLinejoin="round">
-        <ellipse cx="20" cy="20" rx="7" ry="7.5" fill="#9b5736" />
-        <ellipse cx="44" cy="20" rx="7" ry="7.5" fill="#9b5736" />
-        <ellipse cx="20" cy="20" rx="3.5" ry="4" fill="#e7a36f" stroke="none" />
-        <ellipse cx="44" cy="20" rx="3.5" ry="4" fill="#e7a36f" stroke="none" />
-        <path d="M13 30c0-12 8-20 19-20s19 8 19 20v10c0 11-8 17-19 17s-19-6-19-17z" fill="#bd713f" />
-        <path d="M17 38c1-5 5-8 10-8 3 0 5 1 5 3 0 5-5 10-11 10-3 0-5-2-4-5zm30 0c-1-5-5-8-10-8-3 0-5 1-5 3 0 5 5 10 11 10 3 0 5-2 4-5z" fill="#e2a36f" stroke="none" />
-        <ellipse cx="25" cy="27" rx="2.2" ry="2.8" fill="#302b28" stroke="none" />
-        <ellipse cx="39" cy="27" rx="2.2" ry="2.8" fill="#302b28" stroke="none" />
-        <circle cx="24.3" cy="26.2" r=".65" fill="#fff" stroke="none" />
-        <circle cx="38.3" cy="26.2" r=".65" fill="#fff" stroke="none" />
-        <path d="M26 35c0-3 2-5 6-5s6 2 6 5c0 3-3 5-6 5s-6-2-6-5z" fill="#382b27" />
-        <path d="M32 40v3m0 0c-2 0-4 1-5 3v6c0 2 2 3 5 3s5-1 5-3v-6c-1-2-3-3-5-3z" fill="#fff8e9" />
-        <path d="M32 43v11" fill="none" stroke="#c9b9a2" strokeWidth="1.2" />
-      </g>
-    </svg>
-  );
-}
-
 /** 24x24 line glyphs with a soft tinted fill; they inherit `currentColor` from the tile. */
 const GLYPHS: Partial<Record<QuizIconId, ReactNode>> = {
+  koala: <><circle cx="5" cy="8.5" r="3.4" fill="currentColor" fillOpacity=".3" /><circle cx="19" cy="8.5" r="3.4" fill="currentColor" fillOpacity=".3" /><circle cx="12" cy="12.8" r="7.2" fill="currentColor" fillOpacity=".3" /><path d="M9.3 11.6h.01M14.7 11.6h.01" strokeWidth="2.4" /><path d="M10.4 13.8c0-1.3.7-2.1 1.6-2.1s1.6.8 1.6 2.1-.7 2.4-1.6 2.4-1.6-1.1-1.6-2.4z" fill="currentColor" /></>,
+  beaver: <><circle cx="7.2" cy="5.8" r="2.2" fill="currentColor" fillOpacity=".3" /><circle cx="16.8" cy="5.8" r="2.2" fill="currentColor" fillOpacity=".3" /><path fill="currentColor" fillOpacity=".3" d="M5.2 12.2a6.8 6.8 0 0 1 13.6 0v1.3c0 3.6-3 6.2-6.800 6.200s-6.800-2.600-6.800-6.200z" /><path d="M9.3 10.4h.01M14.7 10.4h.01" strokeWidth="2.4" /><path d="M10.3 12.6h3.4l-.6 1.500h-2.200z" fill="currentColor" /><rect x="10.4" y="15" width="3.2" height="4.200" rx=".9" fill="#fff" fillOpacity=".85" /><path d="M12 15v4.200" /></>,
   sparkle: <><path fill="currentColor" fillOpacity=".3" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path fill="currentColor" d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" stroke="none" /></>,
   trophy: <><path fill="currentColor" fillOpacity=".3" d="M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 14v4M8 20h8M9.5 18h5" /></>,
   star: <><path fill="currentColor" fillOpacity=".3" d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></>,
@@ -99,9 +56,9 @@ const GLYPHS: Partial<Record<QuizIconId, ReactNode>> = {
 };
 
 export function QuizArtworkIcon({ icon }: { icon: QuizIconId }) {
-  if (icon === 'koala' || icon === 'beaver') return <QuizSpeciesIcon species={icon} />;
+  const species = icon === 'koala' || icon === 'beaver' ? icon : undefined;
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-icon={icon} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-icon={icon} {...(species ? { 'data-species': species } : {})} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       {GLYPHS[icon]}
     </svg>
   );

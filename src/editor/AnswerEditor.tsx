@@ -1,0 +1,83 @@
+import { useState, type DragEvent } from 'react';
+import { ORDERING_MAX_ITEMS, questionKindOf, type Question } from '../domain';
+import { Icon } from '../ui/Icon';
+import { OPTION_ICONS } from '../app/constants';
+import type { TranslationKey } from '../i18n';
+import type { EditorText } from './editorText';
+import { moveInList, removeOption } from './questionOps';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+type Props = { question: Question; index: number; t: Translate; tx: EditorText; onChange: (question: Question) => void };
+
+const letter = (index: number) => String.fromCharCode(65 + index);
+
+export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
+  const kind = questionKindOf(question);
+  const setOption = (i: number, value: string) => onChange({ ...question, options: question.options.map((item, k) => k === i ? value : item) });
+
+  if (kind === 'TRUE_FALSE') {
+    return (
+      <div className="tf-editor" role="radiogroup" aria-label={t('answerOptions')}>
+        {question.options.map((option, i) => (
+          <button key={i} type="button" role="radio" aria-checked={question.correctOptionIndex === i} className={`tf-choice option-editor-${i}${question.correctOptionIndex === i ? ' correct' : ''}`} onClick={() => onChange({ ...question, correctOptionIndex: i })}>
+            <span className="tf-shape"><Icon name={OPTION_ICONS[i] ?? 'dot'} size="1.1em" /></span>
+            <strong>{option}</strong>
+            {question.correctOptionIndex === i && <span className="tf-badge"><Icon name="check" size="1em" /> {tx('correctBadge')}</span>}
+          </button>
+        ))}
+        <small className="field-hint">{tx('tfHint')}</small>
+      </div>
+    );
+  }
+
+  if (kind === 'ORDERING') return <OrderingEditor question={question} index={index} t={t} tx={tx} onChange={onChange} setOption={setOption} />;
+
+  return (
+    <div className="answers-editor">
+      <div className="editor-options">
+        {question.options.map((option, i) => {
+          const correct = question.correctOptionIndex === i;
+          return (
+            <div key={i} className={`editor-option option-editor-${i}${correct ? ' correct' : ''}`}>
+              <span className="option-letter">{letter(i)}</span>
+              <input value={option} maxLength={150} aria-label={`${t('answerLabel')} ${letter(i)}`} onChange={(event) => setOption(i, event.target.value)} placeholder={`${t('answerLabel')} ${letter(i)}`} required />
+              <label className="correct-picker" title={tx('answerCorrect')}>
+                <input type="radio" name={`correct-${index}`} checked={correct} aria-label={`${tx('answerCorrect')}: ${letter(i)}`} onChange={() => onChange({ ...question, correctOptionIndex: i })} />
+                <Icon name="check" />
+              </label>
+              {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i))}><Icon name="close" /></button>}
+            </div>
+          );
+        })}
+      </div>
+      {question.options.length < 4 && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addAnswerOption')}</button>}
+    </div>
+  );
+}
+
+function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
+  const [from, setFrom] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const move = (a: number, b: number) => onChange({ ...question, options: moveInList(question.options, a, b) });
+  const onDrop = (event: DragEvent, to: number) => { event.preventDefault(); if (from !== null) move(from, to); setFrom(null); setOver(null); };
+  return (
+    <div className="answers-editor">
+      <p className="field-hint">{tx('orderHint')}</p>
+      <ol className="order-editor">
+        {question.options.map((option, i) => (
+          <li key={i} className={`order-row${over === i && from !== null && from !== i ? ' over' : ''}`} draggable onDragStart={(event) => { setFrom(i); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(i)); }} onDragOver={(event) => { if (from !== null) { event.preventDefault(); setOver(i); } }} onDrop={(event) => onDrop(event, i)} onDragEnd={() => { setFrom(null); setOver(null); }}>
+            <span className="order-grip" aria-hidden="true"><Icon name="dragIndicator" size="1.1em" /></span>
+            <span className="option-letter">{i + 1}</span>
+            <input value={option} maxLength={150} aria-label={`${t('orderItemLabel')} ${i + 1}`} onChange={(event) => setOption(i, event.target.value)} placeholder={`${t('orderItemLabel')} ${i + 1}`} required />
+            <span className="order-move">
+              <button type="button" disabled={i === 0} aria-label={`${t('moveUp')} ${i + 1}`} onClick={() => move(i, i - 1)}><Icon name="arrowUp" size="1.1em" /></button>
+              <button type="button" disabled={i === question.options.length - 1} aria-label={`${t('moveDown')} ${i + 1}`} onClick={() => move(i, i + 1)}><Icon name="arrowDown" size="1.1em" /></button>
+            </span>
+            {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i))}><Icon name="close" /></button>}
+          </li>
+        ))}
+      </ol>
+      {question.options.length < ORDERING_MAX_ITEMS && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addAnswerOption')}</button>}
+    </div>
+  );
+}
