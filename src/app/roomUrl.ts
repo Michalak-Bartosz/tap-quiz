@@ -1,0 +1,50 @@
+import { isValidRoomId } from '../transport';
+import { RoomInviteInfo } from './types';
+
+export function readRoomInviteInfo(hash: string): RoomInviteInfo {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const title = params.get('title')?.trim().slice(0, 80);
+  const mode = params.get('mode');
+  return {
+    ...(title ? { title } : {}),
+    ...(mode === 'teams' || mode === 'solo' ? { teamMode: mode === 'teams' } : {}),
+  };
+}
+
+export function getRoomUrl(roomId: string, key: string, info: RoomInviteInfo = {}): string {
+  const params = new URLSearchParams();
+  if (key) params.set('key', key);
+  if (info.title) params.set('title', info.title.slice(0, 80));
+  if (info.teamMode !== undefined) params.set('mode', info.teamMode ? 'teams' : 'solo');
+  const fragment = params.size ? `#${params.toString()}` : '';
+  return `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomId)}${fragment}`;
+}
+
+export function clearRoomAccessFromUrl(): void {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('join') && !url.hash) return;
+  url.searchParams.delete('join');
+  url.hash = '';
+  window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+}
+
+export function parseRoomAccessCode(value: string): { roomId: string; key: string; info?: RoomInviteInfo } | null {
+  const input = value.trim();
+  if (!input) return null;
+  try {
+    const url = new URL(input, window.location.origin);
+    const linkedRoomId = url.searchParams.get('join');
+    if (linkedRoomId !== null) {
+      if (!isValidRoomId(linkedRoomId)) return null;
+      return {
+        roomId: linkedRoomId.toLowerCase(),
+        key: new URLSearchParams(url.hash.slice(1)).get('key') ?? '',
+        info: readRoomInviteInfo(url.hash),
+      };
+    }
+  } catch {
+    return null;
+  }
+  const match = /^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:[.#](?:key=)?([A-Za-z0-9_-]{43}=?))?$/i.exec(input);
+  return match ? { roomId: match[1].toLowerCase(), key: match[2] ?? '' } : null;
+}
