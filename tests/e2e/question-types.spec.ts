@@ -59,7 +59,7 @@ test('the editor switches a question to true/false and ordering', async ({ page 
   await page.goto('/');
   await page.getByRole('button', { name: /Create quiz|New quiz|Create/i }).first().click();
   await page.getByRole('button', { name: 'True / False' }).click();
-  await expect(page.locator('.editor-option input[type=text], .editor-option input:not([type])')).toHaveCount(2);
+  await expect(page.locator('.tf-choice')).toHaveCount(2);
   await page.getByRole('button', { name: 'Put in order' }).click();
   await expect(page.locator('.order-move').first()).toBeVisible();
 });
