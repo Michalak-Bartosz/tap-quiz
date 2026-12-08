@@ -5,6 +5,8 @@ export type ProtocolErrorCode =
   | 'LOBBY_LOCKED'
   | 'ROOM_FULL'
   | 'NICK_DUPLICATE'
+  | 'NICK_PROFANITY'
+  | 'JOIN_REJECTED'
   | 'INVALID_TEAM'
   | 'TEAM_SELECTION_REQUIRED'
   | 'SESSION_NOT_FOUND'
@@ -23,6 +25,8 @@ export const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> =
     LOBBY_LOCKED: 'This Room has already started.',
     ROOM_FULL: 'This Room is full.',
     NICK_DUPLICATE: 'That name is already in this Room.',
+    NICK_PROFANITY: 'Please choose a different name.',
+    JOIN_REJECTED: 'The Host did not accept your request to join.',
     INVALID_TEAM: 'Choose a team that is still within the allowed balance.',
     TEAM_SELECTION_REQUIRED: 'Choose a team before joining.',
     SESSION_NOT_FOUND: 'This player session has expired.',
@@ -39,6 +43,8 @@ export const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> =
     LOBBY_LOCKED: 'Gra w tym pokoju już się rozpoczęła.',
     ROOM_FULL: 'Ten pokój jest pełny.',
     NICK_DUPLICATE: 'To imię jest już zajęte w tym pokoju.',
+    NICK_PROFANITY: 'Wybierz inne imię.',
+    JOIN_REJECTED: 'Prowadzący nie zaakceptował Twojej prośby o dołączenie.',
     INVALID_TEAM: 'Wybierz drużynę, której liczebność mieści się w dozwolonej granicy.',
     TEAM_SELECTION_REQUIRED: 'Wybierz drużynę przed dołączeniem.',
     SESSION_NOT_FOUND: 'Sesja gracza wygasła.',

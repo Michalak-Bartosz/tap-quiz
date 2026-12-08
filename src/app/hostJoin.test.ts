@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_ROOM_OPTIONS } from '../roomOptions';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
 
 const person = (id: string, nickname: string, extra: Partial<Player> = {}): Player =>
@@ -7,6 +8,27 @@ const person = (id: string, nickname: string, extra: Partial<Player> = {}): Play
 const lobby = (extra: Partial<RoomSnapshot> = {}): RoomSnapshot => ({
   phase: 'LOBBY', quiz: demoQuiz, questionIndex: 0, players: [], teams: [], teamMode: false,
   teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 0, ...extra,
+});
+
+describe('admitPlayer with Room options', () => {
+  const withOptions = (extra: Partial<NonNullable<RoomSnapshot['options']>>, snapshot: Partial<RoomSnapshot> = {}) =>
+    lobby({ options: { ...DEFAULT_ROOM_OPTIONS, ...extra }, ...snapshot });
+  it('enforces the player limit, counting pending requests', () => {
+    const snapshot = withOptions({ maxPlayers: 2 }, { players: [person('1', 'Ada')], pendingJoins: [{ id: 'p', nickname: 'Bea' }] });
+    expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'Cy' })).toMatchObject({ errorCode: 'ROOM_FULL' });
+  });
+  it('allows late joining only when the lock is off', () => {
+    expect(admitPlayer(withOptions({ lockJoinAfterStart: false }, { phase: 'QUESTION_ACTIVE' }), { type: 'JOIN', nickname: 'Bob' }).ok).toBe(true);
+    expect(admitPlayer(withOptions({ lockJoinAfterStart: false }, { phase: 'FINAL_PODIUM' }), { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ errorCode: 'LOBBY_LOCKED' });
+  });
+  it('allows duplicate nicknames when uniqueness is off', () => {
+    const snapshot = withOptions({ uniqueNicknames: false }, { players: [person('1', 'Ada')] });
+    expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'ada' }).ok).toBe(true);
+  });
+  it('rejects offensive nicknames only when the filter is on', () => {
+    expect(admitPlayer(withOptions({ profanityFilter: true }), { type: 'JOIN', nickname: 'kurwa' })).toMatchObject({ errorCode: 'NICK_PROFANITY' });
+    expect(admitPlayer(withOptions({}), { type: 'JOIN', nickname: 'kurwa' }).ok).toBe(true);
+  });
 });
 
 describe('admitPlayer', () => {

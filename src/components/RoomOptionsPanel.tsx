@@ -1,0 +1,55 @@
+import { useId } from 'react';
+import { matchingPreset, PLAYER_LIMIT_CHOICES, ROOM_PRESETS, TIME_LIMIT_CHOICES, type RoomOptions, type RoomPresetId } from '../roomOptions';
+import type { TranslationKey } from '../i18n';
+import { Select } from '../ui/Select';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty' };
+
+type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K : never }[keyof RoomOptions];
+const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[] = [
+  { key: 'lockJoinAfterStart', label: 'optionLockJoin', hint: 'optionLockJoinHint' },
+  { key: 'shuffleQuestions', label: 'optionShuffleQuestions' },
+  { key: 'shuffleAnswers', label: 'optionShuffleAnswers', hint: 'optionShuffleAnswersHint' },
+  { key: 'showRoundRanking', label: 'optionShowRanking' },
+  { key: 'uniqueNicknames', label: 'optionUniqueNicknames' },
+  { key: 'profanityFilter', label: 'optionProfanityFilter' },
+  { key: 'manualApproval', label: 'optionManualApproval', hint: 'optionManualApprovalHint' },
+];
+
+/** Presets and the collapsible "Advanced" Room rules on the setup screen. */
+export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOptions; onChange: (options: RoomOptions) => void; t: Translate }) {
+  const id = useId();
+  const preset = matchingPreset(options);
+  const set = <K extends keyof RoomOptions>(key: K, value: RoomOptions[K]) => onChange({ ...options, [key]: value });
+  return (
+    <div className="room-options">
+      <div className="room-presets" role="group" aria-label={t('roomOptionsPresets')}>
+        <span className="field-caption">{t('roomOptionsPresets')}</span>
+        {(Object.keys(ROOM_PRESETS) as RoomPresetId[]).map((presetId) => (
+          <button key={presetId} type="button" className={`chip ${preset === presetId ? 'active' : ''}`} aria-pressed={preset === presetId}
+            onClick={() => onChange(ROOM_PRESETS[presetId])}>{t(PRESET_LABELS[presetId])}</button>
+        ))}
+      </div>
+      <details className="room-advanced">
+        <summary>{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
+        <div className="field-label"><span id={`${id}-max`}>{t('maxPlayers')}</span>
+          <Select labelledBy={`${id}-max`} value={options.maxPlayers} onChange={(value) => set('maxPlayers', value)}
+            options={PLAYER_LIMIT_CHOICES.map((count) => ({ value: count as number, label: t('maxPlayersValue', { count }) }))} />
+        </div>
+        <div className="field-label"><span id={`${id}-time`}>{t('timePerQuestion')}</span>
+          <Select labelledBy={`${id}-time`} value={options.timeLimitOverride ?? 0} onChange={(value) => set('timeLimitOverride', value === 0 ? null : value)}
+            options={[{ value: 0, label: t('timePerQuestionOriginal') }, ...TIME_LIMIT_CHOICES.map((seconds) => ({ value: seconds as number, label: t('timePerQuestionValue', { seconds }) }))]} />
+        </div>
+        {TOGGLES.map(({ key, label, hint }) => (
+          <label key={key} className="room-toggle">
+            <input type="checkbox" checked={options[key]} onChange={(event) => set(key, event.target.checked)} />
+            <span><strong>{t(label)}</strong>{hint && <small>{t(hint)}</small>}</span>
+          </label>
+        ))}
+      </details>
+      <p className="small-note">{t('roomOptionsRemembered')}</p>
+    </div>
+  );
+}

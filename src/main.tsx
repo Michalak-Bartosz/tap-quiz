@@ -24,6 +24,7 @@ import './editor/free-answer-editor.css';
 import './pwa.css';
 import './polish.css';
 import './results-export.css';
+import './room-options.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

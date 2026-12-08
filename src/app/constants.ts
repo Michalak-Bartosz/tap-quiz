@@ -17,5 +17,4 @@ export const SETTINGS_KEY = 'tapquiz_settings_v1';
 export const PRESENCE_POLL_MS = 3_000;
 export const PRESENCE_TIMEOUT_MS = 7_000;
 
-// Each Player adds peer-to-peer connections (the Trystero Room is a mesh), so cap the Room size.
-export const MAX_PLAYERS_PER_ROOM = 60;
+export const ROOM_OPTIONS_KEY = 'tapquiz_room_options_v1';

@@ -1,7 +1,8 @@
 import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, persistedHostSessionSchema, roomSnapshotFromHostState, toPersistedHostState, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
-import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY } from './constants';
+import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
+import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../roomOptions';
 
 export function readCustomQuizzes(): Quiz[] {
   try {
@@ -163,5 +164,22 @@ export function readSettings(): SavedSettings {
     };
   } catch {
     return {};
+  }
+}
+
+/** The Host's last-used Room options, so the next game starts with the same rules. */
+export function readRoomOptions(): RoomOptions {
+  try {
+    return parseRoomOptions(JSON.parse(localStorage.getItem(ROOM_OPTIONS_KEY) ?? 'null'));
+  } catch {
+    return DEFAULT_ROOM_OPTIONS;
+  }
+}
+
+export function writeRoomOptions(options: RoomOptions): void {
+  try {
+    localStorage.setItem(ROOM_OPTIONS_KEY, JSON.stringify(options));
+  } catch (error) {
+    console.warn('Could not remember the Room options.', error);
   }
 }

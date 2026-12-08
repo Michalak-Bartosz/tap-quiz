@@ -1,0 +1,35 @@
+/* Host Room options: presets, collapsible advanced rules, and lobby approvals. */
+.room-options { display: flex; flex-direction: column; gap: 12px; }
+.room-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.room-presets .field-caption { margin-right: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.room-presets .chip {
+  min-height: 36px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--ink); background: var(--surface); font: 700 13px 'Work Sans', sans-serif; cursor: pointer;
+}
+.room-presets .chip:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.room-presets .chip.active { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.room-presets .chip:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--primary-soft); }
+.room-advanced { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.room-advanced > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 14px;
+  font: 700 14px 'Work Sans', sans-serif; cursor: pointer; list-style: none;
+}
+.room-advanced > summary::-webkit-details-marker { display: none; }
+.room-advanced > summary::after { content: '▾'; color: var(--muted); transition: transform .15s; }
+.room-advanced[open] > summary::after { transform: rotate(180deg); }
+.room-advanced > summary small { margin-left: auto; color: var(--muted); font-weight: 600; }
+.room-advanced[open] { display: flex; flex-direction: column; gap: 12px; padding-bottom: 14px; }
+.room-advanced[open] > :not(summary) { margin: 0 14px; }
+.room-toggle { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; color: var(--ink); }
+.room-toggle input { flex: none; margin-top: 2px; }
+.room-toggle span { display: flex; flex-direction: column; gap: 2px; }
+.room-toggle strong { font-size: 14px; font-weight: 600; }
+.room-toggle small { color: var(--muted); font-size: 12px; font-weight: 500; }
+
+.pending-joins { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; padding: 12px; border: 1px solid var(--primary); border-radius: 12px; background: var(--primary-soft); }
+.pending-joins-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pending-joins-head h3 { margin: 0; font-size: 14px; }
+.pending-join { display: flex; align-items: center; gap: 8px; }
+.pending-join strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pending-join .button { min-height: 36px; padding: 6px 12px; }
+.limit-note { color: var(--muted); font-size: 12px; font-weight: 600; }

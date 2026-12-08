@@ -1,5 +1,5 @@
 import { countRoundAnswers, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
-import { MAX_PLAYERS_PER_ROOM } from './constants';
+import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
 
 export type JoinRejection = {
   errorCode: string;
@@ -27,11 +27,17 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
     const existing = snapshot.players.find((person) => person.token === token);
     return existing ? { ok: true, player: { ...existing, connected: true } } : reject('SESSION_NOT_FOUND', 'This player session has expired.');
   }
-  if (snapshot.phase !== 'LOBBY') return reject('LOBBY_LOCKED', 'This Room has already started.');
-  if (snapshot.players.length >= MAX_PLAYERS_PER_ROOM) return reject('ROOM_FULL', 'This Room is full.');
+  const options = snapshot.options ?? DEFAULT_ROOM_OPTIONS;
+  const closed = snapshot.phase === 'FINAL_PODIUM' || (snapshot.phase !== 'LOBBY' && options.lockJoinAfterStart);
+  if (closed) return reject('LOBBY_LOCKED', 'This Room has already started.');
+  const pending = snapshot.pendingJoins ?? [];
+  if (snapshot.players.length + pending.length >= Math.min(options.maxPlayers, MAX_ROOM_PLAYERS)) return reject('ROOM_FULL', 'This Room is full.');
   const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
   if (cleanName.length < 2 || cleanName.length > 20) return reject('INVALID_NICKNAME', 'Use a name between 2 and 20 characters.');
-  if (snapshot.players.some((person) => person.nickname.toLowerCase() === cleanName.toLowerCase())) {
+  if (options.profanityFilter && containsProfanity(cleanName)) return reject('NICK_PROFANITY', 'Please choose a different name.');
+  const taken = (name: string) => name.toLowerCase() === cleanName.toLowerCase();
+  if (options.uniqueNicknames &&
+    (snapshot.players.some((person) => taken(person.nickname)) || pending.some((person) => taken(person.nickname)))) {
     return reject('NICK_DUPLICATE', 'That name is already in this Room.');
   }
   let team: Team | undefined;

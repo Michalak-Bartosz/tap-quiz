@@ -8,7 +8,8 @@ import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
+import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
+import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
 
@@ -62,6 +63,9 @@ export function useAppState() {
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
   const [otherTabActive, setOtherTabActive] = useState(false);
   const [playerBusy, setPlayerBusy] = useState(false);
+  /** True while the Host has not yet accepted this Player (manual approval). */
+  const [joinPending, setJoinPending] = useState(false);
+  useEffect(() => { if (!playerBusy) setJoinPending(false); }, [playerBusy]);
   const [playerConnectionState, setPlayerConnectionState] = useState<PlayerConnectionState>('disconnected');
   const [nickname, setNickname] = useState(() => readSavedPlayer()?.nickname ?? '');
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -82,6 +86,7 @@ export function useAppState() {
   const [teamCount, setTeamCount] = useState(3);
   const [teamAssignment, setTeamAssignment] = useState<TeamAssignmentMode>('MANUAL');
   const [scoringMode, setScoringMode] = useState<ScoringMode>('DYNAMIC');
+  const [roomOptions, setRoomOptions] = useState<RoomOptions>(readRoomOptions);
   const [showIndividualStandings, setShowIndividualStandings] = useState(false);
   const [playerError, setPlayerError] = useState<LocalizedError | null>(null);
   const [mediaPreload, setMediaPreload] = useState<{
@@ -332,6 +337,10 @@ export function useAppState() {
     teamAssignment,
     setTeamAssignment,
     scoringMode,
+    roomOptions,
+    setRoomOptions,
+    joinPending,
+    setJoinPending,
     setScoringMode,
     showIndividualStandings,
     setShowIndividualStandings,
