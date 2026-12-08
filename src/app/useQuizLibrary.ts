@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, type ChangeEvent, type FormEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { CUSTOM_QUIZZES_KEY, demoQuiz, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
