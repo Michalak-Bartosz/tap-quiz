@@ -40,3 +40,24 @@ test('a lone tab offers a plain resume when no other tab is hosting', async ({ p
   await expect(page.getByRole('button', { name: /Resume Room/ }).first()).toBeVisible();
   await expect(page.getByText(/Another tab is controlling this Room/)).toHaveCount(0);
 });
+
+test('a Host peer cut off from signalling reconnects when the browser comes back online', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.getByRole('button', { name: /Create Room/ }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).not.toBeNull();
+
+  await page.evaluate(() => {
+    const peers = (window as unknown as { __mockPeers: { disconnected: boolean }[] }).__mockPeers;
+    peers[peers.length - 1].disconnected = true;
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect.poll(() => page.evaluate(() => {
+    const peers = (window as unknown as { __mockPeers: { disconnected: boolean }[] }).__mockPeers;
+    return peers[peers.length - 1].disconnected;
+  })).toBe(false);
+});

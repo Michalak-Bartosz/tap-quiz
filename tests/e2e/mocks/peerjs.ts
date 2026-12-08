@@ -10,6 +10,7 @@ export default class Peer {
 
   constructor(id?: string) {
     this.id = id ?? crypto.randomUUID();
+    ((window as unknown as { __mockPeers?: Peer[] }).__mockPeers ??= []).push(this);
     setTimeout(() => this.emit('open', this.id), 0);
   }
 
