@@ -90,6 +90,8 @@ export const wireMessageSchema = z.union([
     teamRank: z.number().int().positive().optional(),
     isCorrect: z.boolean(),
     scoreGained: z.number().finite(),
+    answerTimeMs: z.number().finite().nonnegative().optional(),
+    speedBonus: z.number().finite().nonnegative().optional(),
     correctAnswersCount: z.number().int().nonnegative(),
     totalQuestions: z.number().int().positive(),
   }).passthrough(),
