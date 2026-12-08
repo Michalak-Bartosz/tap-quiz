@@ -50,11 +50,18 @@ test('built-in demo quizzes cover every question type with embedded media', asyn
   const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
   expect(stored).toBeNull();
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
-  await expect(page.getByRole('button', { name: 'True / False' }).nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Put in order' }).nth(2)).toHaveAttribute('aria-pressed', 'true');
+  const kind = (name: string) => page.locator('.kind-segmented').getByRole('button', { name });
+  const source = page.getByRole('group', { name: 'Audio/video source' });
+  await page.locator('.sidebar-select').nth(1).click();
+  await expect(kind('True / False')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.sidebar-select').nth(2).click();
+  await expect(kind('Put in order')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.sidebar-select').nth(3).click();
   await expect(page.locator('.editor-image-preview')).toHaveCount(1);
-  await expect(page.getByLabel('Audio/video source').nth(4)).toHaveValue('base64');
-  await expect(page.getByLabel('Audio/video source').nth(5)).toHaveValue('base64');
+  for (const index of [4, 5]) {
+    await page.locator('.sidebar-select').nth(index).click();
+    await expect(source.getByRole('button', { name: 'Embedded Base64' })).toHaveAttribute('aria-pressed', 'true');
+  }
 });
 
 test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {
@@ -68,7 +75,7 @@ test('keeps the editor open and explains it when browser storage is full', async
   });
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'storage is full' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Build your quiz' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
 });
 
 test('embeds a picked image, previews it and can remove it again', async ({ page }) => {
@@ -113,7 +120,7 @@ test('missing media follows its question after the quiz is reordered or trimmed'
   const card = page.locator('.quiz-card').filter({ hasText: title });
   await expect(card.locator('.quiz-badge-warning')).toContainText('Missing files: 2');
   await card.getByRole('button', { name: 'Edit quiz' }).click();
-  await page.getByRole('button', { name: 'Remove', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Delete question 1' }).click();
   await expect(page.locator('.inline-alert')).toHaveCount(1);
   await expect(page.locator('.inline-alert')).toContainText('second.mp3');
   await page.locator('input[type="file"][multiple]').setInputFiles({

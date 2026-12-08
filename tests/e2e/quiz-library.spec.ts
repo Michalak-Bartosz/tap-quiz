@@ -50,6 +50,7 @@ test('shows koala and beaver artwork on their quiz cards and setup summary', asy
 test('saves a quiz icon and color selection across reloads', async ({ page }) => {
   const koalaCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
   await koalaCard.getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByRole('button', { name: /Description, icon and color/ }).click();
   await page.getByRole('button', { name: 'Book' }).click();
   await page.getByRole('button', { name: 'Blue' }).click();
   await page.getByRole('button', { name: /Save quiz/ }).click();
@@ -69,6 +70,7 @@ test('assigns an icon and color while creating a quiz', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Your question' }).fill('Which color is on the board?');
   await page.getByRole('textbox', { name: 'Answer A' }).fill('Blue');
   await page.getByRole('textbox', { name: 'Answer B' }).fill('Green');
+  await page.getByRole('button', { name: /Description, icon and color/ }).click();
   await page.getByRole('button', { name: 'Globe' }).click();
   await page.getByRole('button', { name: 'Rose' }).click();
   await page.getByRole('button', { name: /Save quiz/ }).click();
@@ -136,7 +138,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await page.getByLabel('Your question').fill('Which sound is attached?');
   await page.getByPlaceholder('Answer A').fill('A bell');
   await page.getByPlaceholder('Answer B').fill('A drum');
-  await page.getByLabel('Audio/video source').selectOption('upload');
+  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'clip.mp3',
     mimeType: 'audio/mpeg',
@@ -278,7 +280,7 @@ test('defaults team rooms to player-selected teams', async ({ page }) => {
 
 test('rejects uploaded media larger than 10 MiB with a visible validation error', async ({ page }) => {
   await page.getByRole('button', { name: 'Create quiz' }).click();
-  await page.getByLabel('Audio/video source').selectOption('upload');
+  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'oversized.mp3',
     mimeType: 'audio/mpeg',
@@ -295,7 +297,7 @@ test('normalizes YouTube URLs in the editor and validates video IDs', async ({ p
   await page.getByLabel('Your question').fill('Which clip is attached?');
   await page.getByPlaceholder('Answer A').fill('First');
   await page.getByPlaceholder('Answer B').fill('Second');
-  await page.getByLabel('Audio/video source').selectOption('youtube');
+  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'YouTube' }).click();
   const videoInput = page.getByLabel('YouTube video ID or URL');
   await videoInput.fill(`https://www.youtube.com/watch?v=${videoId}&t=15`);
   await expect(videoInput).toHaveValue(videoId);
@@ -637,42 +639,46 @@ test('shows validation errors next to the failing question and reorders question
   await page.getByRole('textbox', { name: 'Your question' }).fill('First question?');
   await page.getByRole('textbox', { name: 'Answer A' }).fill('Yes');
   await page.getByRole('textbox', { name: 'Answer B' }).fill('No');
-  await page.getByRole('button', { name: /Add question/ }).click();
-  await page.getByRole('textbox', { name: 'Your question' }).nth(1).fill('Second question?');
-  await page.getByRole('textbox', { name: 'Answer A' }).nth(1).fill('Yes');
-  await page.getByRole('textbox', { name: 'Answer B' }).nth(1).fill('No');
-  await page.locator('.question-editor').nth(1).locator('input[type="number"]').first().fill('500');
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Second question?');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('Yes');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('No');
+  await page.locator('.question-editor input[type="number"]').first().fill('500');
   await page.getByRole('button', { name: /Save quiz/ }).click();
-  await expect(page.locator('.question-editor').nth(1).locator('.question-issues')).toBeVisible();
-  await expect(page.locator('.question-editor').nth(0).locator('.question-issues')).toHaveCount(0);
+  await expect(page.locator('.question-editor .field-error')).toBeVisible();
+  await expect(page.locator('.sidebar-item.invalid')).toHaveCount(1);
+  await page.locator('.sidebar-select').first().click();
+  await expect(page.locator('.question-editor .field-error')).toHaveCount(0);
+  await page.locator('.sidebar-select').nth(1).click();
 
   await page.getByRole('button', { name: 'Move question up 2' }).click();
-  await expect(page.getByRole('textbox', { name: 'Your question' }).first()).toHaveValue('Second question?');
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('Second question?');
+  await expect(page.locator('.sidebar-select').first()).toContainText('Second question?');
 });
 
 test('saves a new quiz and goes straight to Room setup', async ({ page }) => {
   await page.getByRole('button', { name: /Create quiz/ }).click();
-  await expect(page.locator('.schema-status')).toContainText('issues');
+  await expect(page.locator('.schema-status')).toContainText('to fix');
   await page.getByRole('textbox', { name: 'Quiz title' }).fill('Quick Start');
   await page.getByRole('textbox', { name: 'Your question' }).fill('2 + 2?');
   await page.getByRole('textbox', { name: 'Answer A' }).fill('4');
   await page.getByRole('textbox', { name: 'Answer B' }).fill('5');
-  await expect(page.locator('.schema-status')).toContainText('Quiz is valid');
+  await expect(page.locator('.schema-status')).not.toHaveClass(/invalid/);
   await page.getByRole('button', { name: /Save & use in Room/ }).click();
   await expect(page.locator('.setup-quiz-card')).toContainText('Quick Start');
 });
 
 test('asks before discarding unsaved editor changes', async ({ page }) => {
   await page.getByRole('button', { name: /Create quiz/ }).click();
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: /Back to library/ }).click();
   await expect(page.locator('.quiz-card').first()).toBeVisible();
   await page.getByRole('button', { name: /Create quiz/ }).click();
   await page.getByRole('textbox', { name: 'Quiz title' }).fill('Draft');
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: /Back to library/ }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: 'Keep editing' }).click();
   await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Draft');
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: /Back to library/ }).click();
   await page.getByRole('button', { name: 'Discard changes' }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Draft' })).toHaveCount(0);
 });

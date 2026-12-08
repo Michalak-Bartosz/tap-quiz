@@ -1,9 +1,4 @@
-.kind-picker { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
-.kind-picker button { border: 2px solid var(--container, #efeeec); background: var(--card, #fff); border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
-.kind-picker button[aria-pressed='true'] { border-color: #0d9488; background: #e6f6f4; }
 .order-hint { margin: 0 0 8px; font-size: 0.9rem; opacity: 0.75; }
-.editor-option .order-move { display: inline-flex; gap: 4px; }
-.editor-option .order-move button { border: 0; background: var(--low, #f4f3f1); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; }
 .answer-grid.tf-grid { grid-template-columns: 1fr; }
 .answer-grid.tf-grid .answer-tile { min-height: 110px; }
 .order-answer { display: grid; gap: 10px; }
