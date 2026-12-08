@@ -1,3 +1,4 @@
+import { setSoundEnabled as setSfxEnabled } from '../audio/sfx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { preloadMediaQuestion } from '../HostMediaPlayer';
 import { localizedDemoQuizzes } from '../demoQuizzes';
@@ -28,6 +29,7 @@ export function useAppState() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => readSettings().theme ?? 'light');
   const [locale, setLocale] = useState<Locale>(() => readSettings().locale ?? getBrowserLocale());
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
+  const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
   const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(readCustomQuizzes);
   const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
@@ -169,8 +171,9 @@ export function useAppState() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = locale;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled }));
-  }, [theme, locale, hapticsEnabled]);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled, soundEnabled }));
+    setSfxEnabled(soundEnabled);
+  }, [theme, locale, hapticsEnabled, soundEnabled]);
 
   useEffect(() => {
     if (preloadStartIndex < 0) return;
@@ -247,6 +250,8 @@ export function useAppState() {
     setLocale,
     hapticsEnabled,
     setHapticsEnabled,
+    soundEnabled,
+    setSoundEnabled,
     customQuizzes,
     setCustomQuizzes,
     selectedQuizId,

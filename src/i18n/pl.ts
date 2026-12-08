@@ -4,6 +4,7 @@ import type { en } from './en';
 export const pl: Record<keyof typeof en, string> = {
   language: 'Język',
   haptics: 'Wibracje',
+  sound: 'Dźwięk',
   dark: 'Ciemny',
   light: 'Jasny',
   quizLibrary: 'Biblioteka quizów',
