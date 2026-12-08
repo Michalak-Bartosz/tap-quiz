@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
-import type Peer from 'peerjs';
+import type { RoomPeer } from '../p2p';
 import { applyFinalPodiumToPlayerSnapshot, playerRoomSnapshotSchema, finalPodiumSchema, sanitizeNickname, type PlayerRoomSnapshot, type Team } from '../domain';
-import { connectToRoom, createPlayerPeerReady, decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, reconnectDisconnectedPeer, sendSecure } from '../transport';
+import { createPlayerPeerReady } from '../p2p';
+import { decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from '../app/constants';
@@ -12,7 +13,7 @@ import type { AppState } from './useAppState';
 import type { HostRoomApi } from './useHostRoom';
 
 export function usePlayerRoom(state: AppState, host: HostRoomApi) {
-  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, peerRateLimitUntilRef, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, activatePeerRateLimit, clearRejectedPlayerSession } = state;
+  const { joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, hostRef, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setPlayerError, clearRejectedPlayerSession } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -69,14 +70,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      const hostPeer = hostRef.current?.peer;
-      if (hostPeer && hostPeer.disconnected && !hostPeer.destroyed) {
-        try {
-          reconnectDisconnectedPeer(hostPeer);
-        } catch (error) {
-          console.warn('Could not reconnect the Host to the PeerJS signaling server.', error);
-        }
-      }
       if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' ||
         screen === 'playerPodium' || playerBusy) return;
       const saved = readSavedPlayer();
@@ -128,12 +121,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
 
   const connectPlayer = async (event?: FormEvent, roomAccess?: { roomId: string; key: string }) => {
     event?.preventDefault();
-    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) {
-      setPlayerBusy(false);
-      setPlayerConnectionState('disconnected');
-      setJoinError(null);
-      return;
-    }
     if (event) {
       reconnectAttemptsRef.current = 0;
       if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
@@ -181,9 +168,8 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
     setPlayerConnectionState(existingSession ? 'reconnecting' : 'connecting');
     setJoinError(null);
     setPlayerError(null);
-    let peer: Peer | null = null;
+    let peer: RoomPeer | null = null;
     let keyValidated = false;
-    let peerStartupAttempted = false;
     try {
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText ?? '') : null;
       keyValidated = true;
@@ -204,31 +190,24 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
-      peerStartupAttempted = true;
-      peer = await createPlayerPeerReady();
-      const connection = connectToRoom(peer, id);
+      peer = await createPlayerPeerReady(id, keyText ?? '');
+      const connection = peer.connect();
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };
       playerRef.current = runtime;
       setJoinTeams([]);
       setJoinTeamCounts({});
       setSelectedTeamId('');
-      const handshakeTimer = window.setTimeout(() => {
-        if (playerRef.current === runtime) playerRef.current = null;
-        connection.close();
-        peer?.destroy();
-        void (async () => {
-          if (await activatePeerRateLimit('network')) {
-            setJoinError(null);
-            setPlayerBusy(false);
-            setPlayerConnectionState('disconnected');
-            return;
-          }
+      let handshakeTimer: number | undefined;
+      const startHandshakeTimer = () => {
+        window.clearTimeout(handshakeTimer);
+        handshakeTimer = window.setTimeout(() => {
+          if (playerRef.current === runtime) playerRef.current = null;
+          connection.close();
+          peer?.destroy();
           retryPlayerConnection();
-        })();
-      }, 5000);
+        }, 8000);
+      };
       let roomUnavailableHandled = false;
-      let peerRateLimitCheck: Promise<boolean> | null = null;
-      let peerRateLimitHandled = false;
       const handleRoomUnavailable = () => {
         if (roomUnavailableHandled) return;
         roomUnavailableHandled = true;
@@ -254,35 +233,15 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
           setScreen('join');
         }
       };
-      const handlePeerRateLimit = (errorType: string): Promise<boolean> => {
-        if (peerRateLimitHandled) return Promise.resolve(true);
-        if (peerRateLimitCheck) return peerRateLimitCheck;
-        const check = (async () => {
-          if (!await activatePeerRateLimit(errorType)) return false;
-          peerRateLimitHandled = true;
-          window.clearTimeout(handshakeTimer);
-          if (playerRef.current === runtime) playerRef.current = null;
-          setJoinError(null);
-          setPlayerBusy(false);
-          setPlayerConnectionState('disconnected');
-          connection.close();
-          peer?.destroy();
-          return true;
-        })();
-        peerRateLimitCheck = check;
-        void check.then((rateLimited) => {
-          if (!rateLimited && peerRateLimitCheck === check) peerRateLimitCheck = null;
-        });
-        return check;
-      };
       connection.on('open', () => {
+        startHandshakeTimer();
         const message = existingSession
         ? { type: 'RECONNECT', sessionToken: existingSession.token }
         : { type: 'JOIN', nickname: cleanName, ...(selectedTeamId ? { selectedTeamId } : {}) };
         void sendSecure(connection, message, key, runtime.peer.id);
       });
       connection.on('data', (data) => {
-        void decodeMessage<WireMessage>(data, key, id).then((message) => {
+        void decodeMessage<WireMessage>(data, key, connection.peer).then((message) => {
           if (message.type === 'JOIN_ACK' && message.success === false) {
             window.clearTimeout(handshakeTimer);
             const errorCode = typeof message.errorCode === 'string' ? message.errorCode : 'SESSION_NOT_FOUND';
@@ -648,27 +607,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
           console.warn('Ignored an invalid room message.', error);
         });
       });
-      connection.on('error', (error) => {
-        window.clearTimeout(handshakeTimer);
-        const errorType = error.type || 'network';
-        if (playerRef.current === runtime && roomErrorForPeerError(errorType)) {
-          handleRoomUnavailable();
-          return;
-        }
-        void (async () => {
-          if (await handlePeerRateLimit(errorType)) return;
-          setJoinError({ kind: 'peer', code: errorType });
-          if (playerRef.current === runtime) {
-            playerRef.current = null;
-            setPlayerConnectionState('reconnecting');
-            peer?.destroy();
-            retryPlayerConnection();
-          } else if (reconnectTimerRef.current === null) {
-            setPlayerBusy(false);
-            if (!playerRef.current) setPlayerConnectionState('disconnected');
-          }
-        })();
-      });
       connection.on('close', () => {
         if (playerRef.current === runtime && readSavedPlayer()) {
           playerRef.current = null;
@@ -687,7 +625,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
           return;
         }
         void (async () => {
-          if (await handlePeerRateLimit(errorType)) return;
           setJoinError({ kind: 'peer', code: errorType });
           if (playerRef.current === runtime) {
             playerRef.current = null;
@@ -700,37 +637,11 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
           }
         })();
       });
-      peer.on('disconnected', () => {
-        void (async () => {
-          if (await handlePeerRateLimit('socket-closed')) return;
-          if (playerRef.current !== runtime) return;
-          try {
-            if (reconnectDisconnectedPeer(runtime.peer)) {
-              setPlayerConnectionState('reconnecting');
-              return;
-            }
-          } catch (error) {
-            console.warn('Could not reconnect the Player to the PeerJS signaling server.', error);
-          }
-        })();
-      });
-      peer.on('open', () => {
-        if (playerRef.current === runtime && runtime.connection.open && readSavedPlayer()?.token) {
-          setPlayerConnectionState('connected');
-        }
-      });
     } catch (error) {
       peer?.destroy();
       const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
         ? error.type
         : '';
-      if (keyValidated && peerStartupAttempted &&
-        await activatePeerRateLimit(code || 'network')) {
-        setPlayerBusy(false);
-        setPlayerConnectionState('disconnected');
-        setJoinError(null);
-        return;
-      }
       setJoinError(!keyValidated && payloadEncryptionEnabled
         ? { kind: 'protocol', code: 'MISSING_OR_INVALID_KEY' }
         : code ? { kind: 'peer', code } : { kind: 'protocol', code: 'INVALID_ROOM' });
@@ -769,12 +680,6 @@ export function usePlayerRoom(state: AppState, host: HostRoomApi) {
   };
 
   const retryPlayerConnection = () => {
-    if (peerRateLimitUntilRef.current !== null && peerRateLimitUntilRef.current > Date.now()) {
-      setPlayerBusy(false);
-      setPlayerConnectionState('disconnected');
-      setJoinError(null);
-      return;
-    }
     const retry = nextReconnectRetry(reconnectAttemptsRef.current);
     if (!retry) {
       setJoinError({ kind: 'protocol', code: 'HANDSHAKE_TIMEOUT' });

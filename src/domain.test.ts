@@ -36,7 +36,7 @@ import {
   sendSecure,
   wireMessageSchema,
 } from './transport';
-import { copy, errorCopy, formatPlayerCount, formatQuestionCount, formatRateLimitDuration, formatTeamCount, getBrowserLocale, localizeError, peerErrorCopy, translate } from './i18n';
+import { copy, errorCopy, formatPlayerCount, formatQuestionCount, formatTeamCount, getBrowserLocale, localizeError, peerErrorCopy, translate } from './i18n';
 
 describe('quiz rules', () => {
   it('accepts a valid quiz and rejects a correct answer outside its options', () => {
@@ -469,9 +469,6 @@ describe('quiz rules', () => {
     expect(formatQuestionCount(1, 'pl')).toBe('1 pytanie');
     expect(formatQuestionCount(5, 'pl')).toBe('5 pytań');
     expect(formatPlayerCount(2, 'en')).toBe('2 players');
-    expect(formatRateLimitDuration(2_644, 'en')).toBe('44 min 4 sec');
-    expect(formatRateLimitDuration(2_644, 'pl')).toBe('44 minuty 4 sekundy');
-    expect(formatRateLimitDuration(1, 'pl')).toBe('1 sekunda');
     expect(formatTeamCount(3, 'pl')).toBe('3 drużyny');
     expect(translate('pl', 'movePlayerToTeam', { name: 'Ada' })).toBe('Przenieś Ada do drużyny');
     expect(translate('en', 'waitingProgress', { waiting: 1, connected: 2 }))

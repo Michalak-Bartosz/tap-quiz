@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { strFromU8, unzipSync } from 'fflate';
 
@@ -8,6 +8,19 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto('/');
 });
+
+// Trystero signals over public Nostr relays (WebSockets); make every relay unreachable.
+async function blockSignaling(page: Page) {
+  await page.addInitScript(() => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = class extends NativeWebSocket {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        if (String(url).startsWith('wss://')) throw new Error('Simulated signaling failure.');
+        super(url, protocols);
+      }
+    };
+  });
+}
 
 test('switches languages with the branded segmented control', async ({ page }) => {
   const languageToggle = page.locator('.language-toggle').first();
@@ -76,168 +89,23 @@ test('returns from the Player join screen to the library and clears the invite U
   expect(new URL(page.url()).hash).toBe('');
 });
 
-test('shows a localized PeerJS rate-limit timer and blocks Host and Player retries', async ({ page }) => {
-  await page.evaluate(() => {
-    localStorage.setItem('tapquiz_peer_rate_limit_until_v1', String(Date.now() + 6_000));
-  });
-  await page.reload();
-
-  const banner = page.locator('.peer-rate-limit-banner');
-  await expect(banner).toContainText('Estimated retry time');
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
-  await expect(page.getByRole('button', { name: /Create Room/ })).toBeDisabled();
-
-  await page.goto('/?join=550e8400-e29b-41d4-a716-446655440000#key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-  await expect(page.getByRole('button', { name: /Join Room/ })).toBeDisabled();
-  await page.getByRole('button', { name: 'Polski' }).click();
-  await expect(banner).toContainText('Szacowany czas do ponownej próby');
-
-  await expect(banner).toBeHidden({ timeout: 8_000 });
-  await expect(page.getByRole('button', { name: /Dołącz do pokoju/ })).toBeEnabled();
-});
-
-test('offers a retry action when initial PeerJS signaling fails', async ({ page }) => {
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) => route.fulfill({
-    status: 200,
-    headers: { 'access-control-allow-origin': '*' },
-    body: '',
-  }));
-  await page.addInitScript(() => {
-    const NativeWebSocket = window.WebSocket;
-    window.WebSocket = class extends NativeWebSocket {
-      constructor(url: string | URL, protocols?: string | string[]) {
-        if (String(url).startsWith('wss://0.peerjs.com')) {
-          const error = new Error('Simulated PeerJS signaling failure.');
-          Object.assign(error, { type: 'network' });
-          throw error;
-        }
-        super(url, protocols);
-      }
-    };
-  });
+test('offers a retry action when initial signaling fails', async ({ page }) => {
+  await blockSignaling(page);
   await page.reload();
   await page.getByRole('button', { name: /Set up a Room/ }).click();
   await page.getByRole('button', { name: /Create Room/ }).click();
 
-  await expect(page.getByRole('alert')).toContainText('Could not connect to the PeerJS signaling server');
+  await expect(page.getByRole('alert')).toContainText('Could not reach the signaling relays', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Polski' }).click();
-  await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z serwerem sygnalizacyjnym PeerJS');
+  await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z przekaźnikami sygnalizacyjnymi');
   const retryButton = page.getByRole('button', { name: /Spróbuj ponownie uruchomić pokój/ });
   await expect(retryButton).toBeEnabled();
   await retryButton.click();
-  await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z serwerem sygnalizacyjnym PeerJS');
+  await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z przekaźnikami sygnalizacyjnymi');
   await expect(page.getByRole('button', { name: /Spróbuj ponownie uruchomić pokój/ })).toBeEnabled();
 });
 
-test('detects an HTTP 429 from PeerJS and disables retries until Retry-After', async ({ page }) => {
-  let rateLimitChecks = 0;
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) => {
-    rateLimitChecks += 1;
-    return route.fulfill({
-      status: 429,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-expose-headers': 'Retry-After',
-        'retry-after': '10',
-      },
-      body: '',
-    });
-  });
-  await page.addInitScript(() => {
-    const NativeWebSocket = window.WebSocket;
-    window.WebSocket = class extends NativeWebSocket {
-      constructor(url: string | URL, protocols?: string | string[]) {
-        if (String(url).startsWith('wss://0.peerjs.com')) {
-          const error = new Error('Simulated PeerJS rate limit.');
-          throw error;
-        }
-        super(url, protocols);
-      }
-    };
-  });
-  await page.reload();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
-  await page.getByRole('button', { name: /Create Room/ }).click();
-
-  const banner = page.locator('.peer-rate-limit-banner');
-  await expect(banner).toContainText('Estimated retry time: 10 sec');
-  await expect(page.locator('.setup-options .button-primary.button-wide')).toBeDisabled();
-  expect(rateLimitChecks).toBe(1);
-  await page.getByRole('button', { name: 'Polski' }).click();
-  await expect(banner).toContainText('Szacowany czas do ponownej próby');
-  await expect(banner).toContainText('10 sekund');
-});
-
-test('detects PeerJS rate limits while a Player is joining', async ({ page }) => {
-  let rateLimitChecks = 0;
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) => {
-    rateLimitChecks += 1;
-    return route.fulfill({
-      status: 429,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-expose-headers': 'Retry-After',
-        'retry-after': '15',
-      },
-      body: '',
-    });
-  });
-  await page.addInitScript(() => {
-    const NativeWebSocket = window.WebSocket;
-    window.WebSocket = class extends NativeWebSocket {
-      constructor(url: string | URL, protocols?: string | string[]) {
-        if (String(url).startsWith('wss://0.peerjs.com')) {
-          const error = new Error('Simulated PeerJS rate limit.');
-          throw error;
-        }
-        super(url, protocols);
-      }
-    };
-  });
-  await page.goto('/?join=550e8400-e29b-41d4-a716-446655440000#key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-  await page.locator('input[autocomplete="nickname"]').fill('Ada');
-  await page.getByRole('button', { name: /Join Room/ }).click();
-
-  const banner = page.locator('.peer-rate-limit-banner');
-  await expect(banner).toContainText('Estimated retry time: 15 sec');
-  await expect(page.getByRole('button', { name: /Join Room/ })).toBeDisabled();
-  expect(rateLimitChecks).toBe(2);
-});
-
-test('checks PeerJS cooldown before retrying a timed-out Player handshake', async ({ page }) => {
-  let idRequests = 0;
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) => {
-    idRequests += 1;
-    if (idRequests === 1) return route.fulfill({
-      status: 200,
-      headers: { 'access-control-allow-origin': '*' },
-      body: 'test-player-peer',
-    });
-    return route.fulfill({
-      status: 429,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-expose-headers': 'Retry-After',
-        'retry-after': '20',
-      },
-      body: '',
-    });
-  });
-  page.routeWebSocket('wss://0.peerjs.com/peerjs?**', (socket) => {
-    socket.send(JSON.stringify({ type: 'OPEN' }));
-  });
-  await page.goto('/?join=550e8400-e29b-41d4-a716-446655440000#key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
-  await page.locator('input[autocomplete="nickname"]').fill('Ada');
-  await page.getByRole('button', { name: /Join Room/ }).click();
-
-  await expect(page.locator('.peer-rate-limit-banner')).toContainText('Estimated retry time: 20 sec', {
-    timeout: 10_000,
-  });
-  await expect(page.getByRole('button', { name: /Join Room/ })).toBeDisabled();
-  expect(idRequests).toBe(2);
-});
-
-test('preserves a saved Host room and retries transient PeerJS errors on resume', async ({ page }) => {
+test('preserves a saved Host room and retries transient signaling errors on resume', async ({ page }) => {
   const roomId = '550e8400-e29b-41d4-a716-446655440000';
   await page.evaluate((savedRoomId) => {
     localStorage.setItem('tapquiz_host_session_v1', JSON.stringify({
@@ -269,26 +137,7 @@ test('preserves a saved Host room and retries transient PeerJS errors on resume'
       },
     }));
   }, roomId);
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) => route.fulfill({
-    status: 200,
-    headers: { 'access-control-allow-origin': '*' },
-    body: '',
-  }));
-  await page.addInitScript(() => {
-    const NativeWebSocket = window.WebSocket;
-    window.WebSocket = class extends NativeWebSocket {
-      constructor(url: string | URL, protocols?: string | string[]) {
-        if (String(url).startsWith('wss://0.peerjs.com')) {
-          const attempts = Number(sessionStorage.getItem('peerjs-test-attempts') ?? '0') + 1;
-          sessionStorage.setItem('peerjs-test-attempts', String(attempts));
-          const error = new Error('Simulated PeerJS signaling failure.');
-          Object.assign(error, { type: 'network' });
-          throw error;
-        }
-        super(url, protocols);
-      }
-    };
-  });
+  await blockSignaling(page);
   await page.reload();
 
   await expect(page.getByText('You have a Room in progress')).toBeVisible();
@@ -298,8 +147,7 @@ test('preserves a saved Host room and retries transient PeerJS errors on resume'
   await expect(setupRoomActions.getByRole('button', { name: 'Resume Room' })).toBeEnabled();
   await expect(setupRoomActions.getByRole('button', { name: 'Close Room' })).toBeEnabled();
   await setupRoomActions.getByRole('button', { name: 'Resume Room' }).click();
-  await expect(page.getByRole('alert')).toContainText('Could not connect to the PeerJS signaling server');
-  await expect.poll(() => page.evaluate(() => Number(sessionStorage.getItem('peerjs-test-attempts')))).toBe(3);
+  await expect(page.getByRole('alert')).toContainText('Could not reach the signaling relays', { timeout: 20_000 });
   await expect(setupRoomActions.getByRole('button', { name: 'Retry hosting' })).toBeEnabled();
   await expect(page.locator('.resume-banner')).toContainText('Saved Room Quiz');
   await setupRoomActions.getByRole('button', { name: 'Close Room' }).click();
@@ -774,24 +622,7 @@ test('requires explicit resume after refreshing a saved Player session', async (
       pendingJoin: false,
     }));
   });
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) => route.fulfill({
-    status: 200,
-    headers: { 'access-control-allow-origin': '*' },
-    body: '',
-  }));
-  await page.addInitScript(() => {
-    const NativeWebSocket = window.WebSocket;
-    window.WebSocket = class extends NativeWebSocket {
-      constructor(url: string | URL, protocols?: string | string[]) {
-        if (String(url).startsWith('wss://0.peerjs.com')) {
-          const error = new Error('Simulated PeerJS signaling failure.');
-          Object.assign(error, { type: 'network' });
-          throw error;
-        }
-        super(url, protocols);
-      }
-    };
-  });
+  await blockSignaling(page);
   await page.reload();
   await expect(page.getByText('Saved game')).toBeVisible();
   const resumeButton = page.getByRole('button', { name: 'Resume game' });
@@ -802,36 +633,6 @@ test('requires explicit resume after refreshing a saved Player session', async (
 
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
-});
-
-test('reports and clears a saved Player session when PeerJS says the Room is unavailable', async ({ page }) => {
-  const roomId = '550e8400-e29b-41d4-a716-446655440000';
-  let signalingConnections = 0;
-  await page.evaluate((savedRoomId) => {
-    sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
-      roomId: savedRoomId,
-      token: 'saved-player-token',
-      sessionKey: 'A'.repeat(43),
-      nickname: 'Ada',
-      pendingJoin: false,
-    }));
-  }, roomId);
-  await page.route('https://0.peerjs.com/peerjs/id**', (route) =>
-    route.fulfill({ status: 200, body: 'test-player-peer' }));
-  page.routeWebSocket('wss://0.peerjs.com/peerjs?**', (socket) => {
-    signalingConnections += 1;
-    socket.send(JSON.stringify({ type: 'OPEN' }));
-    setTimeout(() => socket.send(JSON.stringify({ type: 'EXPIRE', src: roomId })), 250);
-  });
-  await page.reload();
-
-  await page.getByRole('button', { name: 'Resume game' }).click();
-  await expect(page.getByRole('alert')).toHaveText('This Room is no longer available.');
-  await expect(page.locator('.player-resume')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
-  await page.waitForTimeout(1100);
-  expect(signalingConnections).toBe(1);
-  await expect(page.getByRole('alert')).toHaveText('This Room is no longer available.');
 });
 
 test('keeps explicit resume available when a saved session opens from a Room link', async ({ page }) => {

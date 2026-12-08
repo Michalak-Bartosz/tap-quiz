@@ -48,3 +48,25 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
   await phone.getByRole('button', { name: /Back to join|Back/ }).last().click();
   await expect(phone.locator('.join-page')).toBeVisible();
 });
+
+test('reports and clears a saved Player session when no Host answers in the Room', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  await page.goto('/');
+  await page.evaluate(() => {
+    sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
+      roomId: '550e8400-e29b-41d4-a716-446655440000',
+      token: 'saved-player-token',
+      sessionKey: 'A'.repeat(43),
+      nickname: 'Ada',
+      pendingJoin: false,
+    }));
+  });
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Resume game' }).click();
+  await expect(page.getByRole('alert')).toHaveText('This Room is no longer available.', { timeout: 10_000 });
+  await expect(page.locator('.player-resume')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
+});

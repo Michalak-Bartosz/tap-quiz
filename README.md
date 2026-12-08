@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL on the Host. For phones to connect, the app must be reachable from their network; production Rooms should use HTTPS. PeerJS Cloud signalling and STUN are used by default.
+Open the Vite URL on the Host. For phones to connect, the app must be reachable from their network; production Rooms should use HTTPS. Connections are peer-to-peer (WebRTC) and are set up through public Nostr relays using Trystero; STUN is used by default and a TURN relay can be added with `VITE_TURN_*`.
 
 ## Create and play
 
@@ -52,9 +52,9 @@ Copy `.env.example` to `.env.local` for local overrides:
 
 - `VITE_PAYLOAD_ENCRYPTION_ENABLED` and `VITE_PAYLOAD_COMPRESSION_ENABLED` default to `true`.
 - `VITE_ALLOW_INSECURE_NO_KEY` defaults to `false`; unencrypted Rooms are rejected unless explicitly enabled for development/testing.
-- `VITE_PEERJS_*` selects an optional custom signalling server. `VITE_TURN_*` configures optional TURN relays.
+- `VITE_TURN_URLS` (comma-separated), `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` configure an optional TURN relay. On GitHub Pages set them as repository Variables; the deploy workflow passes them to the build.
 
-Vite `VITE_*` values are compiled into the browser bundle. Do not put long-lived private credentials in them. TURN credentials should be short-lived; a static GitHub Pages deployment cannot keep browser-required TURN credentials secret.
+Vite `VITE_*` values are compiled into the browser bundle. Do not put long-lived private credentials in them. A static GitHub Pages deployment cannot keep browser-required TURN credentials secret, so use a free-tier relay account whose quota abuse is harmless (e.g. Metered Open Relay).
 
 ## Deployment
 

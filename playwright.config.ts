@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const mockPeerSpecs = /(host-takeover|player-flow)\.spec\.ts/;
+const mockPeerSpecs = /(host-takeover|player-flow|question-types)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -14,8 +14,8 @@ export default defineConfig({
   projects: [
     { name: 'default', testIgnore: mockPeerSpecs },
     {
-      // Specs that need a working Host Peer run against a build where `peerjs` is replaced by an
-      // in-memory stub (tests/e2e/mocks/peerjs.ts).
+      // Specs that need a working Room run against a build where `trystero` is replaced by an
+      // in-browser stub (tests/e2e/mocks/trystero.ts).
       name: 'mock-peer',
       testMatch: mockPeerSpecs,
       use: { baseURL: 'http://127.0.0.1:4175/tap-quiz/' },
@@ -30,7 +30,7 @@ export default defineConfig({
     },
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-      env: { TAPQUIZ_E2E_MOCK_PEER: 'true' },
+      env: { TAPQUIZ_E2E_MOCK_PEER: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
       url: 'http://127.0.0.1:4175/tap-quiz/',
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

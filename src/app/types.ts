@@ -1,5 +1,4 @@
-import type Peer from 'peerjs';
-import { type DataConnection } from 'peerjs';
+import type { RoomConnection, RoomPeer } from '../p2p';
 import { type Locale } from '../i18n';
 import { type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
 
@@ -20,17 +19,17 @@ export type Screen =
 export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 export type WireMessage = Record<string, unknown> & { type: string };
 export type HostRuntime = {
-  peer: Peer;
+  peer: RoomPeer;
   roomId: string;
   key: CryptoKey | null;
   keyText: string;
-  connections: Map<string, DataConnection>;
+  connections: Map<string, RoomConnection>;
   lastPong: Map<string, number>;
   snapshot: RoomSnapshot;
   suppressAutoplay: boolean;
 };
 
-export type PlayerRuntime = { peer: Peer; connection: DataConnection; key: CryptoKey | null; roomId: string };
+export type PlayerRuntime = { peer: RoomPeer; connection: RoomConnection; key: CryptoKey | null; roomId: string };
 export type SavedPlayerSession = {
   roomId: string;
   token: string;

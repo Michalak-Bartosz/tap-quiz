@@ -1,4 +1,3 @@
-import { formatRateLimitDuration } from './i18n';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
 import { AnsweringScreen } from './screens/AnsweringScreen';
@@ -19,12 +18,10 @@ function App() {
     currentQuestion,
     hapticsEnabled,
     hostRuntime,
-    isPeerRateLimited,
     isPlayerScreen,
     joinRoomId,
     locale,
     notice,
-    peerRateLimitRemainingSeconds,
     screen,
     setHapticsEnabled,
     setLocale,
@@ -56,17 +53,6 @@ function App() {
       </header>
 
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')} aria-label={t('dismiss')}><Icon name="close" /></button></div>}
-      {isPeerRateLimited && peerRateLimitRemainingSeconds > 0 && (
-        <div className="peer-rate-limit-banner" role="status" aria-live="off">
-          <Icon name="timer" size="1.6em" />
-          <div>
-            <strong>{t('peerRateLimitTitle')}</strong>
-            <p>{t('peerRateLimitMessage', {
-              time: formatRateLimitDuration(peerRateLimitRemainingSeconds, locale),
-            })}</p>
-          </div>
-        </div>
-      )}
 
       {screen === 'library' && <LibraryScreen app={app} />}
 
@@ -82,7 +68,7 @@ function App() {
 
       {screen === 'playerLobby' && snapshot && 'self' in snapshot && <PlayerLobbyScreen app={app} snapshot={snapshot}/>}
 
-      {screen === 'answering' && snapshot && 'self' in snapshot && currentQuestion && <AnsweringScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
+      {screen === 'answering' && snapshot && 'self' in snapshot && currentQuestion && <AnsweringScreen key={snapshot.questionIndex} app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 
       {screen === 'playerResult' && snapshot && 'self' in snapshot && currentQuestion && <PlayerResultScreen app={app} snapshot={snapshot} currentQuestion={currentQuestion}/>}
 

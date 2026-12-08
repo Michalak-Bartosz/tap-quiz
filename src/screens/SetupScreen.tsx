@@ -6,7 +6,7 @@ import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 
 export function SetupScreen({ app }: { app: AppModel }) {
-  const { beginHostRoom, closeSavedHostRoom, hostBusy, isPeerRateLimited, locale, otherTabActive, peerError, peerErrorMessage, savedHostSession, scoringMode, selectedQuiz, setScoringMode, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
+  const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, savedHostSession, scoringMode, selectedQuiz, setScoringMode, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
   return (
     <main className="page setup-page">
       <button className="back-link" onClick={() => setScreen('library')}><Icon name="arrowBack" /> {t('backToLibrary')}</button>
@@ -29,13 +29,13 @@ export function SetupScreen({ app }: { app: AppModel }) {
           {peerError && !savedHostSession && <p className="form-error" role="alert">{peerErrorMessage}</p>}
           {savedHostSession ? (
             <div className="setup-room-actions">
-              <button className="button button-primary button-wide" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom(savedHostSession)}>
+              <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom(savedHostSession)}>
                 {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')}
               </button>
               <button className="button button-quiet" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
             </div>
           ) : (
-            <button className="button button-primary button-wide" disabled={hostBusy || isPeerRateLimited} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : peerError ? <>{t('retryHosting')} <span>↻</span></> : <>{t('createRoom')} <Icon name="arrowForward" /></>}</button>
+            <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : peerError ? <>{t('retryHosting')} <Icon name="refresh" /></> : <>{t('createRoom')} <Icon name="arrowForward" /></>}</button>
           )}
           <p className="small-note">{t('roomLinkReady')}</p>
         </section>

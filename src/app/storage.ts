@@ -1,20 +1,7 @@
 import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, legacySavedHostSessionSchema, persistedHostSessionSchema, roomSnapshotFromHostState, toPersistedHostState, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
-import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, PEER_RATE_LIMIT_KEY } from './constants';
-
-export function readPeerRateLimitUntil(): number | null {
-  try {
-    const stored = localStorage.getItem(PEER_RATE_LIMIT_KEY);
-    if (!stored) return null;
-    const retryAt = Number(stored);
-    if (Number.isFinite(retryAt) && retryAt > Date.now()) return retryAt;
-    localStorage.removeItem(PEER_RATE_LIMIT_KEY);
-  } catch (error) {
-    console.warn('Could not restore the PeerJS rate-limit timer.', error);
-  }
-  return null;
-}
+import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY } from './constants';
 
 export function readCustomQuizzes(): Quiz[] {
   try {

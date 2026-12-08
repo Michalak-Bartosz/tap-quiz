@@ -3,12 +3,12 @@ import { preloadMediaQuestion } from '../HostMediaPlayer';
 import { localizedDemoQuizzes } from '../demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
 import { demoQuiz, countConnectedPlayers, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
-import { isValidRoomId, payloadEncryptionEnabled, peerRateLimitRetryDelayMs } from '../transport';
+import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
-import { PLAYER_SESSION_KEY, PEER_RATE_LIMIT_KEY } from '../app/constants';
+import { PLAYER_SESSION_KEY } from '../app/constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readPeerRateLimitUntil, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
+import { readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
 import { readRoomInviteInfo, getRoomUrl } from '../app/roomUrl';
 
 
@@ -46,7 +46,6 @@ export function useAppState() {
   const playerReconnectEnabledRef = useRef(false);
   const teamChangeTimerRef = useRef<number | null>(null);
   const clockOffsetRef = useRef(0);
-  const peerRateLimitProbeRef = useRef<Promise<number | null> | null>(null);
   const pendingRoundRef = useRef<{
     questionIndex: number;
     timeUp?: number;
@@ -61,9 +60,6 @@ export function useAppState() {
   const [hostBusy, setHostBusy] = useState(false);
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
   const [otherTabActive, setOtherTabActive] = useState(false);
-  const [peerRateLimitUntil, setPeerRateLimitUntil] = useState<number | null>(readPeerRateLimitUntil);
-  const peerRateLimitUntilRef = useRef(peerRateLimitUntil);
-  const [peerRateLimitClock, setPeerRateLimitClock] = useState(Date.now());
   const [playerBusy, setPlayerBusy] = useState(false);
   const [playerConnectionState, setPlayerConnectionState] = useState<PlayerConnectionState>('disconnected');
   const [nickname, setNickname] = useState(() => readSavedPlayer()?.nickname ?? '');
@@ -99,43 +95,6 @@ export function useAppState() {
   const joinErrorMessage = joinError ? localizeError(locale, joinError) : '';
   const playerErrorMessage = playerError ? localizeError(locale, playerError) : '';
   const teamChangeErrorMessage = teamChangeError ? localizeError(locale, teamChangeError) : '';
-  const activatePeerRateLimit = async (errorType: string, knownDelayMs?: number): Promise<boolean> => {
-    if (!['network', 'server-error', 'socket-error', 'socket-closed', 'webrtc'].includes(errorType)) return false;
-    let delayMs = knownDelayMs ?? null;
-    if (delayMs === null) {
-      let probe = peerRateLimitProbeRef.current;
-      if (!probe) {
-        probe = peerRateLimitRetryDelayMs();
-        peerRateLimitProbeRef.current = probe;
-      }
-      try {
-        delayMs = await probe;
-      } catch (error) {
-        console.warn('Could not check the PeerJS rate limit.', error);
-        return false;
-      } finally {
-        if (peerRateLimitProbeRef.current === probe) peerRateLimitProbeRef.current = null;
-      }
-    }
-    if (delayMs === null) return false;
-    const retryAt = Date.now() + delayMs;
-    peerRateLimitUntilRef.current = retryAt;
-    setPeerRateLimitUntil(retryAt);
-    setPeerRateLimitClock(Date.now());
-    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
-    reconnectTimerRef.current = null;
-    try {
-      localStorage.setItem(PEER_RATE_LIMIT_KEY, String(retryAt));
-    } catch (error) {
-      console.warn('Could not save the PeerJS rate-limit timer.', error);
-    }
-    return true;
-  };
-  const peerRateLimitRemainingSeconds = peerRateLimitUntil
-    ? Math.max(0, Math.ceil((peerRateLimitUntil - peerRateLimitClock) / 1000))
-    : 0;
-  const isPeerRateLimited = peerRateLimitUntilRef.current !== null &&
-    peerRateLimitUntilRef.current > Date.now();
   const clearRejectedPlayerSession = (errorCode: string, retryable = false) => {
     if (!shouldClearPlayerSessionForRejection(errorCode, retryable)) return;
     const savedSession = readSavedPlayer();
@@ -210,37 +169,6 @@ export function useAppState() {
     document.documentElement.lang = locale;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled }));
   }, [theme, locale, hapticsEnabled]);
-
-  useEffect(() => {
-    if (peerRateLimitUntil === null) return;
-    const interval = window.setInterval(() => {
-      const now = Date.now();
-      setPeerRateLimitClock(now);
-      if (peerRateLimitUntil <= now) {
-        peerRateLimitUntilRef.current = null;
-        setPeerRateLimitUntil(null);
-        try {
-          localStorage.removeItem(PEER_RATE_LIMIT_KEY);
-        } catch (error) {
-          console.warn('Could not clear the expired PeerJS rate-limit timer.', error);
-        }
-      }
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [peerRateLimitUntil]);
-
-  useEffect(() => {
-    const onRateLimitStorage = (event: StorageEvent) => {
-      if (event.key !== PEER_RATE_LIMIT_KEY && event.key !== null) return;
-      const retryAt = event.newValue ? Number(event.newValue) : NaN;
-      const activeRetryAt = Number.isFinite(retryAt) && retryAt > Date.now() ? retryAt : null;
-      peerRateLimitUntilRef.current = activeRetryAt;
-      setPeerRateLimitUntil(activeRetryAt);
-      setPeerRateLimitClock(Date.now());
-    };
-    window.addEventListener('storage', onRateLimitStorage);
-    return () => window.removeEventListener('storage', onRateLimitStorage);
-  }, []);
 
   useEffect(() => {
     if (preloadStartIndex < 0) return;
@@ -344,7 +272,6 @@ export function useAppState() {
     playerReconnectEnabledRef,
     teamChangeTimerRef,
     clockOffsetRef,
-    peerRateLimitProbeRef,
     pendingRoundRef,
     snapshot,
     setSnapshot,
@@ -362,11 +289,6 @@ export function useAppState() {
     setSavedHostSession,
     otherTabActive,
     setOtherTabActive,
-    peerRateLimitUntil,
-    setPeerRateLimitUntil,
-    peerRateLimitUntilRef,
-    peerRateLimitClock,
-    setPeerRateLimitClock,
     playerBusy,
     setPlayerBusy,
     playerConnectionState,
@@ -420,9 +342,6 @@ export function useAppState() {
     joinErrorMessage,
     playerErrorMessage,
     teamChangeErrorMessage,
-    activatePeerRateLimit,
-    peerRateLimitRemainingSeconds,
-    isPeerRateLimited,
     clearRejectedPlayerSession,
     connectedPlayersCount,
     playerConnectionStatusKey,

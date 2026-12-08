@@ -1,9 +1,14 @@
-import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
+import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 
 export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
+  const formatAnswer = (code: number | null | undefined) => {
+    if (code === undefined || code === null) return t('noAnswerSubmitted');
+    if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
+    return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');
+  };
   const { leaveRoom, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
   return (
     <main className="player-page result-page">
@@ -14,13 +19,11 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <div className="result-answers">
         <div className="correct-answer">
           <span className="correct-label">{t('yourAnswer')}</span>
-          <strong>{snapshot.self.lastAnswer === undefined
-            ? t('noAnswerSubmitted')
-            : currentQuestion.options[snapshot.self.lastAnswer] ?? t('noAnswerSubmitted')}</strong>
+          <strong>{formatAnswer(snapshot.self.lastAnswer)}</strong>
         </div>
         <div className="correct-answer">
           <span className="correct-label">{t('correctAnswer')}</span>
-          <strong>{currentQuestion.options[snapshot.lastCorrectOption ?? 0]}</strong>
+          <strong>{formatAnswer(snapshot.lastCorrectOption ?? 0)}</strong>
         </div>
       </div>
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: (snapshot.lastRoundResult.answerTimeMs / 1000).toFixed(1) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
