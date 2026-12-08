@@ -19,6 +19,8 @@ import {
 export * from './questionTypes';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 export * from './scoring';
+import { QUIZ_LANGUAGES, baseLanguageOf, quizTranslationsSchema } from './translations';
+export * from './translations';
 export { demoQuiz, demoQuizTwo } from './demoQuizDefinitions';
 
 const DEFAULT_TIME_LIMIT_SEC = 20;
@@ -223,7 +225,28 @@ export const quizPackageSchema = z.object({
   description: z.string().trim().default(''),
   icon: z.enum(QUIZ_ICON_IDS).optional(),
   color: z.enum(QUIZ_COLOR_IDS).optional(),
+  language: z.enum(QUIZ_LANGUAGES).optional(),
+  translations: quizTranslationsSchema.optional(),
   questions: z.array(questionSchema).min(1, 'Add at least one question.'),
+}).superRefine((quiz, context) => {
+  const byId = new Map(quiz.questions.map((question) => [question.id, question]));
+  for (const [language, translation] of Object.entries(quiz.translations ?? {})) {
+    if (language === baseLanguageOf(quiz)) {
+      context.addIssue({ code: 'custom', path: ['translations', language], message: 'A translation cannot use the quiz base language.' });
+      continue;
+    }
+    for (const [id, entry] of Object.entries(translation.questions)) {
+      const question = byId.get(id);
+      const path = ['translations', language, 'questions', id];
+      if (!question) {
+        context.addIssue({ code: 'custom', path, message: 'Translation refers to a question that does not exist.' });
+      } else if (entry.options.length !== 0 && entry.options.length !== question.options.length) {
+        context.addIssue({ code: 'custom', path: [...path, 'options'], message: 'A translation needs the same number of answers as the question.' });
+      } else if (entry.acceptedAnswers && questionKindOf(question) !== 'TEXT') {
+        context.addIssue({ code: 'custom', path: [...path, 'acceptedAnswers'], message: 'Only text questions have accepted answers.' });
+      }
+    }
+  }
 });
 const pendingMediaUploadSchema = z.object({
   questionId: z.string().min(1),
@@ -781,8 +804,12 @@ export function uploadedMediaIdsOf(quiz: Pick<Quiz, 'questions'>): string[] {
 }
 
 export function toQuizPackage(quiz: Quiz): QuizPackage {
-  const { title, description, questions, icon, color } = quiz;
-  return { title, description, questions, ...(icon ? { icon } : {}), ...(color ? { color } : {}) };
+  const { title, description, questions, icon, color, language, translations } = quiz;
+  return {
+    title, description, questions, language: language ?? 'en',
+    ...(translations && Object.keys(translations).length ? { translations } : {}),
+    ...(icon ? { icon } : {}), ...(color ? { color } : {}),
+  };
 }
 
 export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {

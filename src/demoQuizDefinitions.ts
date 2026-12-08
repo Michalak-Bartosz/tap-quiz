@@ -1,4 +1,5 @@
 import { DEMO_BEAVER_MP3, DEMO_BEAVER_PNG, DEMO_BEAVER_WEBM, DEMO_KOALA_MP3, DEMO_KOALA_PNG, DEMO_KOALA_WEBM } from './demoMedia';
+import { demoBeaverPl, demoKoalaPl } from './demoTranslationsPl';
 import type { Question, Quiz } from './domain';
 
 const demoQuestion = (id: string, text: string, options: string[], extra: Partial<Question> = {}): Question =>
@@ -8,6 +9,8 @@ const demoQuestion = (id: string, text: string, options: string[], extra: Partia
 export const demoQuiz: Quiz = {
   id: 'demo-koala',
   demoKey: 'koala',
+  language: 'en',
+  translations: { pl: demoKoalaPl },
   title: 'Koala quiz',
   description: 'A little quiz about Australia’s most famous marsupial.',
   questions: [
@@ -25,6 +28,8 @@ export const demoQuiz: Quiz = {
 export const demoQuizTwo: Quiz = {
   id: 'demo-beaver',
   demoKey: 'beaver',
+  language: 'en',
+  translations: { pl: demoBeaverPl },
   title: 'Beaver quiz',
   description: 'Discover the remarkable engineers of the animal kingdom.',
   questions: [
