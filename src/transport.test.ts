@@ -7,33 +7,9 @@ import {
   insecureNoKeyAllowed,
   payloadCompressionEnabled,
   payloadEncryptionEnabled,
-  reconnectDisconnectedPeer,
 } from './transport';
 
 describe('room message transport', () => {
-  it('reconnects only a disconnected PeerJS peer that has not been destroyed', () => {
-    const reconnect = vi.fn();
-
-    expect(reconnectDisconnectedPeer({
-      disconnected: true,
-      destroyed: false,
-      reconnect,
-    })).toBe(true);
-    expect(reconnect).toHaveBeenCalledOnce();
-
-    expect(reconnectDisconnectedPeer({
-      disconnected: false,
-      destroyed: false,
-      reconnect,
-    })).toBe(false);
-    expect(reconnectDisconnectedPeer({
-      disconnected: true,
-      destroyed: true,
-      reconnect,
-    })).toBe(false);
-    expect(reconnect).toHaveBeenCalledOnce();
-  });
-
   it('round-trips messages using the configured encryption and compression flags', async () => {
     const message = { type: 'PING', timestamp: 1234 };
     if (!payloadEncryptionEnabled && !insecureNoKeyAllowed) {

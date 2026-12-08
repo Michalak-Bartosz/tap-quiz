@@ -4,7 +4,7 @@ import { type PlayerRoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
-  const { changePlayerTeam, connectedPlayersCount, isPeerRateLimited, joinErrorMessage, leaveRoom, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
+  const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, leaveRoom, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
   return (
     <main className="player-page player-waiting">
       <div className="player-topline">
@@ -23,7 +23,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         {playerConnectionState === 'disconnected' && (
           <div className="connection-recovery">
             {joinErrorMessage && <p role="alert">{joinErrorMessage}</p>}
-            <button className="button button-primary" disabled={isPeerRateLimited} onClick={retryPlayerConnectionManually}>{t('retryRoomConnection')}</button>
+            <button className="button button-primary" onClick={retryPlayerConnectionManually}>{t('retryRoomConnection')}</button>
           </div>
         )}
         <div className="waiting-score"><span>{t('playersInRoom')}</span><strong>{formatPlayerCount(connectedPlayersCount, locale)}</strong></div>
