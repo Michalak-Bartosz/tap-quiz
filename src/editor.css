@@ -8,3 +8,5 @@
   .editor-form .form-actions .schema-status { flex: 1 0 100%; margin-right: 0; text-align: center; }
   .editor-form .form-actions .button { flex: 1 1 auto; }
 }
+.discard-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; padding: 14px 18px; border: 1px solid var(--danger, #c0392b); border-radius: 14px; background: var(--panel, transparent); }
+.discard-banner > div { display: flex; gap: 8px; margin-left: auto; }
