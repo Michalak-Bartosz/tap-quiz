@@ -28,6 +28,7 @@ export const CUSTOM_QUIZZES_KEY = 'tapquiz_custom_quizzes_v1';
 export const MAX_EMBEDDED_MEDIA_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOADED_MEDIA_BYTES = 10 * 1024 * 1024;
 import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS } from './quizIconCatalog';
+import { roomOptionsSchema, type RoomOptions } from './roomOptions';
 export { QUIZ_COLOR_IDS, QUIZ_ICON_IDS };
 
 const imageMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
@@ -305,6 +306,7 @@ export type GameMode = 'SOLO' | 'TEAMS';
 export type TeamAssignmentMode = 'AUTO' | 'MANUAL';
 export type ScoringMode = 'FIXED' | 'DYNAMIC';
 export type Phase = 'LOBBY' | 'QUESTION_ACTIVE' | 'ROUND_SUMMARY' | 'FINAL_PODIUM';
+export type PendingJoin = { id: string; nickname: string; teamId?: string };
 export type RoomSnapshot = {
   phase: Phase;
   quiz: Quiz;
@@ -314,6 +316,10 @@ export type RoomSnapshot = {
   teamMode: boolean;
   teamAssignment?: TeamAssignmentMode;
   scoringMode?: ScoringMode;
+  /** Host rules for this Room (player limit, late joining, shuffling, ...). Absent in Rooms saved before they existed. */
+  options?: RoomOptions;
+  /** Players waiting for the Host to accept them (manual approval); never sent to Players. */
+  pendingJoins?: PendingJoin[];
   playerLanguage?: PlayerLanguageMode;
   endsAt?: number;
   correctOptionIndex?: number;
@@ -385,7 +391,9 @@ export type RoundResultSummary = {
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex'> & {
+export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins'> & {
+  /** False when the Host hides the ranking after each question. */
+  showRoundRanking?: boolean;
   quiz: Pick<Quiz, 'id' | 'title' | 'description'> & { questions: PublicQuestion[] };
   players: PublicPlayer[];
   self: PublicPlayer;
@@ -580,6 +588,7 @@ const roundRecordSchema = z.object({
 });
 const hostStateExtrasSchema = z.object({
   quizId: z.string().min(1),
+  options: roomOptionsSchema.optional(),
   audioClipPending: z.boolean().optional(),
   finalPodium: finalPodiumSchema.optional(),
   history: z.array(roundRecordSchema).optional(),
@@ -657,6 +666,7 @@ export const playerRoomSnapshotSchema = z.object({
   teamMode: z.boolean(),
   teamAssignment: z.enum(['AUTO', 'MANUAL']).optional(),
   scoringMode: z.enum(['FIXED', 'DYNAMIC']).optional(),
+  showRoundRanking: z.boolean().optional(),
   endsAt: z.number().optional(),
   roundAnswers: z.number().int().nonnegative(),
   podiumReadyEmitted: z.boolean().optional(),
@@ -908,6 +918,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     teamMode: snapshot.teamMode,
     ...(snapshot.teamAssignment ? { teamAssignment: snapshot.teamAssignment } : {}),
     ...(snapshot.scoringMode ? { scoringMode: snapshot.scoringMode } : {}),
+    ...(snapshot.options?.showRoundRanking === false ? { showRoundRanking: false } : {}),
     ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
     ...(snapshot.startTime !== undefined ? { startTime: snapshot.startTime } : {}),
     ...(snapshot.answerWindowStartTime !== undefined ? { answerWindowStartTime: snapshot.answerWindowStartTime } : {}),
@@ -1062,6 +1073,7 @@ export function toPersistedHostState(
   return {
     hostState,
     quizId: snapshot.quiz.id,
+    ...(snapshot.options ? { options: snapshot.options } : {}),
     ...(snapshot.clipPending ? { audioClipPending: true } : {}),
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
     ...(snapshot.history?.length ? { history: snapshot.history } : {}),
@@ -1090,6 +1102,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     teamMode: state.roomConfig.gameMode === 'TEAMS',
     teamAssignment: state.roomConfig.teamAssignment,
     scoringMode: state.scoringMode,
+    ...(parsed.data.options ? { options: parsed.data.options } : {}),
     ...(state.playerLanguage ? { playerLanguage: state.playerLanguage } : {}),
     ...(endsAt !== undefined ? { endsAt } : {}),
     ...(state.lastCorrectOption !== null ? { correctOptionIndex: state.lastCorrectOption } : {}),

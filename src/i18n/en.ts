@@ -1,5 +1,8 @@
 /** English interface copy. The key set defined here is the source of truth for `TranslationKey`. */
+import { roomOptionsEn } from './roomOptions';
+
 export const en = {
+  ...roomOptionsEn,
   language: 'Language',
   haptics: 'Haptics',
   sound: 'Sound',

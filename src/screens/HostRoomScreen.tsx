@@ -9,7 +9,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { advanceHost, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
   const requestClose = () => {
@@ -73,6 +73,16 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           <p className="small-note">{t('roomCodeHint')}</p>
         </section>}
         <section className="panel roster-panel">
+          {(snapshot.pendingJoins?.length ?? 0) > 0 && <div className="pending-joins" role="region" aria-label={t('pendingJoinsTitle')}>
+            <div className="pending-joins-head"><h3>{t('pendingJoinsTitle')} ({snapshot.pendingJoins?.length})</h3>
+              {(snapshot.pendingJoins?.length ?? 0) > 1 && <button className="text-button" onClick={() => snapshot.pendingJoins?.forEach((person) => approveJoin(person.id))}>{t('approveAllJoins')}</button>}</div>
+            {snapshot.pendingJoins?.map((person) => <div className="pending-join" key={person.id}>
+              <strong>{person.nickname}</strong>
+              <button className="button button-quiet" onClick={() => rejectJoin(person.id)}>{t('rejectJoin')}</button>
+              <button className="button button-primary" onClick={() => approveJoin(person.id)}>{t('approveJoin')}</button>
+            </div>)}
+          </div>}
+          {snapshot.options && snapshot.players.length >= snapshot.options.maxPlayers && <p className="limit-note" role="status">{t('playerLimitReached', { count: snapshot.options.maxPlayers })}</p>}
           {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
             aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}
             title={t('connectedPlayersCount', { count: connectedPlayersCount })} role="img">
