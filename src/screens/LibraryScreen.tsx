@@ -6,6 +6,7 @@ import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomBanner } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { ConfirmDialog } from '../ui/notify';
 
 export function LibraryScreen({ app }: { app: AppModel }) {
   const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
@@ -16,13 +17,15 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     <main className="page library-page">
       <SavedRoomBanner app={app} />
       {pendingRemoval && (
-        <div className="confirm-banner library-banner" role="alertdialog" aria-label={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}>
-          <div className="library-banner-text"><strong>{t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}</strong><span>{t(restoring ? 'confirmRestoreBody' : 'confirmDeleteBody')}</span></div>
-          <div>
-            <button type="button" className="button button-quiet" autoFocus onClick={() => setPendingRemoval(null)}>{t('keepQuiz')}</button>
-            <button type="button" className="button button-primary" onClick={() => { removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}>{t(restoring ? 'confirmRestoreAction' : 'confirmDeleteAction')}</button>
-          </div>
-        </div>
+        <ConfirmDialog
+          tone={restoring ? 'default' : 'danger'}
+          title={t(restoring ? 'confirmRestoreTitle' : 'confirmDeleteTitle', { name: pendingRemoval.title })}
+          body={t(restoring ? 'confirmRestoreBody' : 'confirmDeleteBody')}
+          cancelLabel={t('keepQuiz')}
+          confirmLabel={t(restoring ? 'confirmRestoreAction' : 'confirmDeleteAction')}
+          onCancel={() => setPendingRemoval(null)}
+          onConfirm={() => { removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}
+        />
       )}
       <div className="welcome-row">
         <div>
@@ -37,7 +40,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
         <div className="button-row">
           <label className="button button-quiet file-button"><Icon name="upload" /> {t('importQuiz')}<input type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} /></label>
           <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}><Icon name="qr" /> {t('joinWithCode')}</button>
-          <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
+          <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
       <div className="quiz-grid">

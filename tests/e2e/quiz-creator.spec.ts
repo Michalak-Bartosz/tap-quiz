@@ -144,11 +144,11 @@ test('describes an invalid import in the interface language', async ({ page }) =
       questions: [{ id: 'q', text: 'Pytanie testowe', options: ['A', 'B'], correctOptionIndex: 5, timeLimit: 20, pointsWeight: 1 }],
     })),
   });
-  await expect(page.getByRole('status')).toContainText('Nie można zaimportować „Zepsuty quiz”: pytanie 1:');
+  await expect(page.getByRole('alert')).toContainText('Nie można zaimportować „Zepsuty quiz”: pytanie 1:');
   await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
     name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{ nope'),
   });
-  await expect(page.getByRole('status')).toContainText('nie jest poprawnym plikiem');
+  await expect(page.getByRole('alert').filter({ hasText: 'nie jest poprawnym' })).toContainText('nie jest poprawnym plikiem');
 });
 
 test('deleting a quiz needs a confirmation that can be dismissed', async ({ page }) => {

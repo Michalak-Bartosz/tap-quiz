@@ -34,7 +34,7 @@ test('adds, duplicates and deletes questions, and undo brings a deleted one back
 
   await page.getByRole('button', { name: 'Delete question 3' }).click();
   await expect(page.locator('.sidebar-item')).toHaveCount(2);
-  await page.locator('.studio-toast').getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.toast-item').getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('.sidebar-item')).toHaveCount(3);
 });
 
