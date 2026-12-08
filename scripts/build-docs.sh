@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Builds the MkDocs site into the given directory (default dist/docs) and adds raw Markdown copies under md/<lang>/
+# so AI assistants can fetch plain text. Requires: pip install -r docs-requirements.txt
+set -euo pipefail
+out="${1:-dist/docs}"
+cd "$(dirname "$0")/.."
+mkdocs build --strict --site-dir "$out"
+for lang in en pl; do
+  mkdir -p "$out/md/$lang"
+  (cd "docs/$lang" && find . -name '*.md' | tar -cf - -T -) | tar -xf - -C "$out/md/$lang"
+done

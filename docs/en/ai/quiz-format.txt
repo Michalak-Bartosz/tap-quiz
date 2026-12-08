@@ -1,0 +1,36 @@
+TapQuiz quiz format (JSON). Return ONE JSON object inside a single ```json code block.
+
+{
+  "title": "string, 1-70 chars",
+  "description": "string, up to 180 chars (may be empty)",
+  "language": "en" | "pl"            // language of title/questions/answers (required)
+  "icon": one of: sparkle trophy star bolt heart flag target bulb crown rocket gift question book globe atom flask calculator pencil cap chat code music film gamepad palette camera mic dice koala beaver leaf paw fish flower tree sun moon mountain drop fire ball bike coffee pizza pin compass landmark clock shield key   (optional, pick one that fits the topic)
+  "color": one of: teal green sky blue indigo violet plum rose crimson coral amber slate   (optional)
+  "translations": { "<other language, en|pl>": { "title": "", "description": "", "questions": { "<question id>": { "text": "", "options": [], "acceptedAnswers": [] } } } }   (optional)
+  "questions": [ ...1 or more question objects... ]
+}
+
+Question object, common fields:
+  "id": unique short string, e.g. "q1", "q2" ...
+  "kind": "CHOICE" | "TRUE_FALSE" | "ORDERING" | "SLIDER" | "TEXT"   (CHOICE if omitted)
+  "text": question, 3-300 chars
+  "options": array of answer strings, each 1-150 chars (see per kind)
+  "correctOptionIndex": integer, 0-based index into options (always 0 for ORDERING, SLIDER, TEXT)
+  "timeLimit": whole seconds 5-120 (default 20)
+  "pointsWeight": number > 0 (default 1; use 0.5 easy, 1 normal, 2-3 hard)
+
+Kinds:
+  CHOICE      2-4 options, exactly one correct = options[correctOptionIndex]. Put the correct answer at VARIED positions.
+  TRUE_FALSE  options exactly two, e.g. ["True","False"]; correctOptionIndex 0 or 1.
+  ORDERING    2-4 options written in the CORRECT order (the app shuffles them for players); correctOptionIndex 0.
+  SLIDER      "options": [], "correctOptionIndex": 0, "slider": {"min":0,"max":100,"step":1,"correct":42,"tolerance":5}
+              correct must lie on the grid min + k*step; at most 1000 steps; tolerance >= 0 (0 = exact).
+  TEXT        "options": [], "correctOptionIndex": 0, "acceptedAnswers": ["main answer","synonym"]  (1-10 strings, each up to 60 chars;
+              matching ignores case, accents and punctuation).
+
+Translations: only if the user asked for more than one language. Keys of "translations" are the OTHER languages (never the base
+language). Under "questions" use the same question ids; "options" must have exactly the same number and order of entries as the
+original question (use [] for SLIDER and TEXT); for TEXT questions add "acceptedAnswers" in that language.
+
+Rules: do not add media (no imageUrl, audio, YouTube) unless the user supplied the exact URL; no markdown inside strings;
+plain text only; no comments or trailing commas in the JSON; all facts must be accurate and the answers unambiguous.

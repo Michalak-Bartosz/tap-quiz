@@ -1,0 +1,33 @@
+# Punktacja
+
+Każda poprawna odpowiedź jest warta do **1000 punktów × waga punktów pytania**. Zła lub brakująca odpowiedź daje 0.
+
+## Tryby
+
+| Tryb | Wzór |
+| --- | --- |
+| **Stała** | `1000 × waga` za każdą poprawną odpowiedź. |
+| **Dynamiczna** (domyślna) | `1000 × (0,5 + 0,5 × pozostały czas / limit czasu) × waga`. Poprawna odpowiedź w ostatniej sekundzie daje nadal 50%. |
+
+Przykład: pytanie z limitem 20 s i wagą 2, odpowiedziane poprawnie po 5 s w trybie dynamicznym, jest warte `1000 × (0,5 + 0,5 × 15/20) × 2 = 1750` punktów.
+
+```mermaid
+xychart-beta
+    title "Punktacja dynamiczna, waga 1, limit 20 s"
+    x-axis "Czas odpowiedzi (s)" [0, 5, 10, 15, 20]
+    y-axis "Punkty" 0 --> 1000
+    line [1000, 875, 750, 625, 500]
+```
+
+W pytaniach z audio i wideo zegar zaczyna się liczyć dopiero po klipie, więc słuchanie nie obniża punktów.
+
+## Jak oceniane są odpowiedzi
+
+- **Wybór i Prawda/Fałsz:** indeks opcji musi się zgadzać.
+- **Kolejność:** cała kolejność musi być poprawna.
+- **Suwak:** wybrana wartość musi mieścić się w `tolerance` od poprawnej.
+- **Tekst:** odpowiedź po pominięciu wielkości liter, akcentów i interpunkcji musi równać się jednej z akceptowanych (w dowolnym języku quizu).
+
+## Drużyny
+
+W grze drużynowej każdy Gracz zdobywa punkty indywidualnie, a wynik drużyny to suma punktów jej członków, pokazana obok rankingu indywidualnego. Gracze są równoważeni automatycznie albo wybierają drużynę przy dołączaniu.

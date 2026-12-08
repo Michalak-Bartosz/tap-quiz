@@ -39,3 +39,11 @@ describe('manifest', () => {
     for (const icon of manifest.icons) expect(icon.src.startsWith('/')).toBe(false);
   });
 });
+
+describe('service worker and documentation', () => {
+  it('does not answer /docs/ or plain-text navigations with the app shell', () => {
+    const sw = renderServiceWorker(template, '/tap-quiz/', files);
+    expect(sw).toContain("const DOCS_PREFIX = SHELL_URL + 'docs/';");
+    expect(sw).toMatch(/url\.pathname\.startsWith\(DOCS_PREFIX\)/);
+  });
+});

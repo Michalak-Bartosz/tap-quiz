@@ -1,0 +1,33 @@
+# Scoring
+
+Every correct answer is worth up to **1,000 points × the question's points weight**. A wrong or missing answer scores 0.
+
+## Modes
+
+| Mode | Formula |
+| --- | --- |
+| **Fixed** | `1000 × pointsWeight` for any correct answer. |
+| **Dynamic** (default) | `1000 × (0.5 + 0.5 × timeRemaining / timeLimit) × pointsWeight`. A correct answer at the last second still gives 50%. |
+
+Example: a question with `timeLimit` 20 and `pointsWeight` 2, answered correctly after 5 seconds in Dynamic mode, is worth `1000 × (0.5 + 0.5 × 15/20) × 2 = 1750` points.
+
+```mermaid
+xychart-beta
+    title "Dynamic scoring, weight 1, 20 s limit"
+    x-axis "Seconds taken" [0, 5, 10, 15, 20]
+    y-axis "Points" 0 --> 1000
+    line [1000, 875, 750, 625, 500]
+```
+
+For audio and video questions the clock only starts to count after the clip, so Players are not penalised for listening.
+
+## How answers are judged
+
+- **Choice and True/False:** the option index must match.
+- **Ordering:** the whole order must be right.
+- **Slider:** the chosen value must be within `tolerance` of the correct one.
+- **Text:** the answer, after ignoring case, accents and punctuation, must equal one of the accepted answers (in any language of the quiz).
+
+## Teams
+
+In team games every Player scores individually and the team standing is the sum of its members' points, shown next to the individual leaderboard. Players are balanced automatically or choose their team on joining.

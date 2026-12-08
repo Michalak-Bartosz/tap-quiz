@@ -1,0 +1,25 @@
+# TapQuiz
+
+> TapQuiz is a free, browser-based live quiz (one Host screen, many phone Players, no accounts). Quizzes are JSON. If a user asks you to create a TapQuiz quiz about a topic, read the format below and reply with ONE JSON object in a single ```json code block; the user pastes it into TapQuiz (Generate with AI > Paste from AI).
+
+## Create a quiz (read these first)
+
+- [Quiz format, plain text (shortest, complete)](https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt): every field, limit and question kind.
+- [Quiz format, markdown](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/ai/format.md): same with explanations and common mistakes.
+- [Complete example quiz](https://michalak-bartosz.github.io/tap-quiz/docs/ai/example-quiz.json): all question kinds plus a Polish translation.
+- [JSON Schema](https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-schema.json)
+- [How the AI workflow works](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/ai/index.md)
+
+## User guides
+
+- [Hosting a game](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/hosting.md)
+- [Joining a game](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/joining.md)
+- [Creating quizzes](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/creator.md)
+- [Practice mode](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/practice.md)
+- [Import and export](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/import-export.md)
+
+## Optional
+
+- [Polish documentation (Dokumentacja po polsku)](https://michalak-bartosz.github.io/tap-quiz/docs/md/pl/index.md)
+- [Web docs](https://michalak-bartosz.github.io/tap-quiz/docs/)
+- [Source code](https://github.com/Michalak-Bartosz/tap-quiz)

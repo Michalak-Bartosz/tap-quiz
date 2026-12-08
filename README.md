@@ -66,6 +66,19 @@ Vite `VITE_*` values are compiled into the browser bundle. Do not put long-lived
 
 The GitHub Actions workflow builds, tests, and deploys the `main` branch to GitHub Pages. The Vite base path is `/tap-quiz/`; enable **GitHub Pages → Build and deployment → GitHub Actions** in repository settings.
 
+## Documentation
+
+User guides, concept pages (game flow, scoring, connectivity, security, PWA) and the AI quiz guide live in [`docs/`](docs) as a MkDocs Material site in English and Polish. The Pages workflow builds it into `dist/docs`, so it is served next to the app at `/tap-quiz/docs/`.
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r docs-requirements.txt
+mkdocs serve                      # live preview
+scripts/build-docs.sh dist/docs   # what CI runs (also writes raw Markdown to dist/docs/md/<lang>/)
+```
+
+AI assistants can read `docs/en/ai/quiz-format.txt`, `quiz-schema.json`, `example-quiz.json` and `llms.txt` (also published at `/tap-quiz/llms.txt`). The in-app **Generate with AI** screen builds a prompt from the same format text and imports the assistant's reply (tolerating code fences and extra prose). A unit test keeps the format text, JSON Schema and docs in sync with the code.
+
 ## Checks
 
 ```sh

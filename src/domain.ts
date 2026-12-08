@@ -763,7 +763,7 @@ export type QuizIssueCode =
   | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
   | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'acceptedAnswers' | 'other';
 
-function issueCode(path: PropertyKey[], message: string): QuizIssueCode {
+export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
   const [root, , field, sub] = path;
   if (root === 'title') return 'title';
   if (root !== 'questions') return 'other';
@@ -794,7 +794,7 @@ export function collectQuizIssues(value: unknown): QuizIssue[] {
   for (const issue of parsed.error.issues) {
     const [root, index] = issue.path;
     const questionIndex = root === 'questions' && typeof index === 'number' ? index : undefined;
-    const code = issueCode(issue.path, issue.message);
+    const code = issueCodeFor(issue.path, issue.message);
     const key = `${questionIndex ?? '-'}:${code}`;
     if (seen.has(key)) continue;
     seen.add(key);

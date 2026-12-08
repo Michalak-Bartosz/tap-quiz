@@ -9,7 +9,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
 
 export function LibraryScreen({ app }: { app: AppModel }) {
-  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
+  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
   const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
@@ -39,6 +39,8 @@ export function LibraryScreen({ app }: { app: AppModel }) {
         <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
         <div className="button-row">
           <label className="button button-quiet file-button"><Icon name="upload" /> {t('importQuiz')}<input type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} /></label>
+          <button className="button button-quiet" onClick={() => { setAiTab('build'); setScreen('aiQuiz'); }}><Icon name="sparkle" /> {t('aiGenerate')}</button>
+          <button className="button button-quiet" onClick={() => { setAiTab('paste'); setScreen('aiQuiz'); }}><Icon name="contentCopy" /> {t('aiPasteButton')}</button>
           <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}><Icon name="qr" /> {t('joinWithCode')}</button>
           <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
