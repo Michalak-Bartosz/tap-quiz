@@ -1,0 +1,183 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// 1x1 transparent PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_settings_v1')) {
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    }
+  });
+  await page.goto('/');
+});
+
+async function createQuiz(page: Page, title: string) {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill(title);
+  await page.getByLabel('Your question').fill('Which answer is correct?');
+  await page.getByPlaceholder('Answer A').fill('First');
+  await page.getByPlaceholder('Answer B').fill('Second');
+}
+
+test('duplicates a quiz into an independent copy that survives a reload', async ({ page }) => {
+  const title = `Original ${Date.now()}`;
+  await createQuiz(page, title);
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const card = page.locator('.quiz-card').filter({ hasText: title }).first();
+  await card.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: `${title} (copy)` })).toHaveCount(1);
+  await page.reload();
+  const copy = page.locator('.quiz-card').filter({ hasText: `${title} (copy)` });
+  await expect(copy).toHaveCount(1);
+  await copy.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete quiz', exact: true }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: `${title} (copy)` })).toHaveCount(0);
+  await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(1);
+});
+
+test('duplicates a built-in demo quiz as an editable user quiz', async ({ page }) => {
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Duplicate' }).click();
+  const copy = page.locator('.quiz-card').filter({ hasText: 'Koala quiz (copy)' });
+  await expect(copy).toContainText('Your quiz');
+  await expect(copy.getByRole('button', { name: 'Delete' })).toBeVisible();
+});
+
+test('built-in demo quizzes cover every question type and no longer link to missing media', async ({ page }) => {
+  const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
+  expect(stored).toBeNull();
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
+  await expect(page.getByRole('button', { name: 'True / False' }).nth(3)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Put in order' }).nth(4)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.editor-image-preview')).toHaveCount(0);
+  await expect(page.getByLabel('Audio/video source').first()).toHaveValue('');
+});
+
+test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {
+  await createQuiz(page, `Quota ${Date.now()}`);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'tapquiz_custom_quizzes_v1') throw new DOMException('full', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'storage is full' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Build your quiz' })).toBeVisible();
+});
+
+test('embeds a picked image, previews it and can remove it again', async ({ page }) => {
+  const title = `Image quiz ${Date.now()}`;
+  await createQuiz(page, title);
+  await page.locator('input[type="file"][accept^="image/"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.locator('.editor-image-preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1') ?? '');
+  expect(stored).toContain('data:image/png;base64,');
+  await page.locator('.quiz-card').filter({ hasText: title }).getByRole('button', { name: 'Edit quiz' }).click();
+  await expect(page.locator('.editor-image-preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove image' }).click();
+  await expect(page.locator('.editor-image-preview')).toHaveCount(0);
+});
+
+test('rejects a non-image file picked as the question image', async ({ page }) => {
+  await createQuiz(page, `Bad image ${Date.now()}`);
+  await page.locator('input[type="file"][accept^="image/"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(page.getByRole('alert').filter({ hasText: 'PNG, JPEG, WebP or GIF' })).toBeVisible();
+  await expect(page.locator('.editor-image-preview')).toHaveCount(0);
+});
+
+test('missing media follows its question after the quiz is reordered or trimmed', async ({ page }) => {
+  const title = `Pending ${Date.now()}`;
+  const question = (id: string) => ({
+    id,
+    text: `Question ${id}`,
+    options: ['A', 'B'],
+    correctOptionIndex: 0,
+    timeLimit: 20,
+    pointsWeight: 1,
+    audioSourceType: 'upload',
+    uploadedMediaName: `${id}.mp3`,
+    uploadedMediaMimeType: 'audio/mpeg',
+  });
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+    name: 'two-missing.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ title, description: '', questions: [question('first'), question('second')] })),
+  });
+  const card = page.locator('.quiz-card').filter({ hasText: title });
+  await expect(card.locator('.quiz-badge-warning')).toContainText('Missing files: 2');
+  await card.getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).first().click();
+  await expect(page.locator('.inline-alert')).toHaveCount(1);
+  await expect(page.locator('.inline-alert')).toContainText('second.mp3');
+  await page.locator('input[type="file"][multiple]').setInputFiles({
+    name: 'q1-clip.mp3',
+    mimeType: 'audio/mpeg',
+    buffer: Buffer.from([0x49, 0x44, 0x33, 0x04, 0x02]),
+  });
+  await expect(page.getByText('Saved: q1-clip.mp3')).toBeVisible();
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: title }).locator('.quiz-badge-warning')).toHaveCount(0);
+});
+
+test('describes an invalid import in the interface language', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
+  await page.reload();
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      title: 'Zepsuty quiz',
+      description: '',
+      questions: [{ id: 'q', text: 'Pytanie testowe', options: ['A', 'B'], correctOptionIndex: 5, timeLimit: 20, pointsWeight: 1 }],
+    })),
+  });
+  await expect(page.getByRole('status')).toContainText('Nie można zaimportować „Zepsuty quiz”: pytanie 1:');
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+    name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{ nope'),
+  });
+  await expect(page.getByRole('status')).toContainText('nie jest poprawnym plikiem');
+});
+
+test('deleting a quiz needs a confirmation that can be dismissed', async ({ page }) => {
+  const title = `Keep me ${Date.now()}`;
+  await createQuiz(page, title);
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const card = page.locator('.quiz-card').filter({ hasText: title });
+  await card.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(card).toHaveCount(1);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
+test('restoring a demo quiz asks first and then returns the factory version', async ({ page }) => {
+  const koala = () => page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
+  await koala().getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Koala quiz remix');
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Koala quiz remix' })).toBeVisible();
+  await page.getByRole('button', { name: 'Restore factory' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Your edits to this demo quiz will be lost');
+  await page.getByRole('button', { name: 'Restore factory', exact: true }).last().click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Koala quiz remix' })).toHaveCount(0);
+  await expect(koala()).toHaveCount(1);
+});
+
+test('only the saved quiz changes its last-modified time', async ({ page }) => {
+  const first = `First ${Date.now()}`;
+  await createQuiz(page, first);
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const readStamps = () => page.evaluate(() => (JSON.parse(localStorage.getItem('tapquiz_custom_quizzes_v1') ?? '[]') as Array<{ updatedAt: number; quiz: { title: string } }>)
+    .map((entry) => [entry.quiz.title, entry.updatedAt] as const));
+  const before = await readStamps();
+  await page.waitForTimeout(30);
+  await createQuiz(page, `Second ${Date.now()}`);
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const after = await readStamps();
+  expect(after.find(([name]) => name === first)?.[1]).toBe(before.find(([name]) => name === first)?.[1]);
+});

@@ -21,10 +21,20 @@ const supportedMimeTypes: Record<string, string> = {
   '.mp4': 'video/mp4',
 };
 
+export type MediaErrorCode = 'unsupported' | 'blocked' | 'open' | 'empty' | 'tooLarge' | 'type' | 'storage' | 'load';
+
+/** Media failures carry a code so the UI can show them in the active language. */
+export class MediaError extends Error {
+  constructor(readonly code: MediaErrorCode, message: string) {
+    super(message);
+    this.name = 'MediaError';
+  }
+}
+
 let databasePromise: Promise<IDBDatabase> | undefined;
 
 function openMediaDatabase(): Promise<IDBDatabase> {
-  if (!('indexedDB' in window)) return Promise.reject(new Error('This browser does not support persistent media storage.'));
+  if (!('indexedDB' in window)) return Promise.reject(new MediaError('unsupported', 'This browser does not support persistent media storage.'));
   if (!databasePromise) {
     databasePromise = new Promise((resolve, reject) => {
       const request = indexedDB.open(MEDIA_DB_NAME, 1);
@@ -37,11 +47,11 @@ function openMediaDatabase(): Promise<IDBDatabase> {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => {
         databasePromise = undefined;
-        reject(request.error ?? new Error('Could not open the media library.'));
+        reject(new MediaError('open', request.error?.message ?? 'Could not open the media library.'));
       };
       request.onblocked = () => {
         databasePromise = undefined;
-        reject(new Error('Media storage is blocked by another browser tab. Close it and retry.'));
+        reject(new MediaError('blocked', 'Media storage is blocked by another browser tab. Close it and retry.'));
       };
     });
   }
@@ -59,16 +69,16 @@ function normalizedMimeType(file: File): string {
 function completeTransaction(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error('Media storage failed.'));
-    transaction.onabort = () => reject(transaction.error ?? new Error('Media storage was interrupted.'));
+    transaction.onerror = () => reject(new MediaError('storage', transaction.error?.message ?? 'Media storage failed.'));
+    transaction.onabort = () => reject(new MediaError('storage', transaction.error?.message ?? 'Media storage was interrupted.'));
   });
 }
 
 export async function saveUploadedMedia(file: File): Promise<UploadedMediaRecord> {
-  if (file.size === 0) throw new Error('Choose a non-empty audio or video file.');
-  if (file.size > MAX_UPLOADED_MEDIA_BYTES) throw new Error('Audio and video uploads must be 10 MiB or smaller.');
+  if (file.size === 0) throw new MediaError('empty', 'Choose a non-empty audio or video file.');
+  if (file.size > MAX_UPLOADED_MEDIA_BYTES) throw new MediaError('tooLarge', 'Audio and video uploads must be 10 MiB or smaller.');
   const mimeType = normalizedMimeType(file);
-  if (!mimeType) throw new Error('Supported uploads are MP3, OGG, WAV, WEBM, and MP4.');
+  if (!mimeType) throw new MediaError('type', 'Supported uploads are MP3, OGG, WAV, WEBM, and MP4.');
   const record: UploadedMediaRecord = {
     id: crypto.randomUUID(),
     blob: file.slice(0, file.size, mimeType),
@@ -90,7 +100,7 @@ export async function getUploadedMedia(id: string): Promise<UploadedMediaRecord 
   const request = transaction.objectStore(MEDIA_STORE).get(id) as IDBRequest<UploadedMediaRecord | undefined>;
   const record = await new Promise<UploadedMediaRecord | null>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result ?? null);
-    request.onerror = () => reject(request.error ?? new Error('Could not load the saved media file.'));
+    request.onerror = () => reject(new MediaError('load', request.error?.message ?? 'Could not load the saved media file.'));
   });
   await completeTransaction(transaction);
   return record;
@@ -101,4 +111,23 @@ export async function deleteUploadedMedia(id: string): Promise<void> {
   const transaction = database.transaction(MEDIA_STORE, 'readwrite');
   transaction.objectStore(MEDIA_STORE).delete(id);
   await completeTransaction(transaction);
+}
+
+export async function listUploadedMediaIds(): Promise<string[]> {
+  const database = await openMediaDatabase();
+  const transaction = database.transaction(MEDIA_STORE, 'readonly');
+  const request = transaction.objectStore(MEDIA_STORE).getAllKeys();
+  const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(new MediaError('load', request.error?.message ?? 'Could not list saved media.'));
+  });
+  await completeTransaction(transaction);
+  return keys.filter((key): key is string => typeof key === 'string');
+}
+
+/** Deletes every stored upload whose id is not in `retained`, returning how many were removed. */
+export async function pruneUploadedMedia(retained: ReadonlySet<string>): Promise<number> {
+  const stale = (await listUploadedMediaIds()).filter((id) => !retained.has(id));
+  await Promise.all(stale.map((id) => deleteUploadedMedia(id)));
+  return stale.length;
 }
