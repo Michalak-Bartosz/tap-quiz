@@ -248,7 +248,22 @@ export type RoomSnapshot = {
   audioClipActive?: boolean;
   clipPending?: boolean;
   answers?: Record<string, RoundAnswerEntry>;
+  /** One record per finished question, in play order. */
+  history?: RoundRecord[];
 };
+/** What one Player did in one finished question; kept for the end-of-game results export. */
+export type RoundPlayerResult = {
+  playerId: string;
+  answered: boolean;
+  selectedOption?: number;
+  correct: boolean;
+  /** Milliseconds from the start of the answer window to the answer. */
+  elapsedMs?: number;
+  points: number;
+  speedBonus: number;
+  answeredDuringAudioClip?: boolean;
+};
+export type RoundRecord = { questionIndex: number; results: RoundPlayerResult[] };
 export type RoundAnswerEntry = {
   selectedOption: number;
   timestamp: number;
@@ -347,6 +362,7 @@ export type HostStatePersistence = {
   quizId: string;
   audioClipPending?: boolean;
   finalPodium?: FinalPodium;
+  history?: RoundRecord[];
 };
 export type TeamStanding = {
   team: Team;
@@ -461,49 +477,30 @@ export const hostStateSchema = z.object({
     }
   }
 });
+const roundRecordSchema = z.object({
+  questionIndex: z.number().int().nonnegative(),
+  results: z.array(z.object({
+    playerId: z.string().min(1),
+    answered: z.boolean(),
+    selectedOption: z.number().int().nonnegative().optional(),
+    correct: z.boolean(),
+    elapsedMs: z.number().nonnegative().optional(),
+    points: z.number(),
+    speedBonus: z.number(),
+    answeredDuringAudioClip: z.boolean().optional(),
+  })),
+});
 const hostStateExtrasSchema = z.object({
   quizId: z.string().min(1),
   audioClipPending: z.boolean().optional(),
   finalPodium: finalPodiumSchema.optional(),
+  history: z.array(roundRecordSchema).optional(),
 });
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
   roomKey: z.string(),
   hostState: hostStateSchema,
   ...hostStateExtrasSchema.shape,
-});
-const roomSnapshotSchema = z.object({
-  phase: z.enum(['LOBBY', 'QUESTION_ACTIVE', 'ROUND_SUMMARY', 'FINAL_PODIUM']),
-  quiz: quizPackageSchema.extend({
-    id: z.string().min(1),
-    createdAt: z.number().optional(),
-    updatedAt: z.number().optional(),
-    demoKey: z.enum(['koala', 'beaver']).optional(),
-  }),
-  questionIndex: z.number().int().nonnegative(),
-  players: z.array(playerStateSchema),
-  teams: z.array(teamSchema),
-  teamMode: z.boolean(),
-  teamAssignment: z.enum(['AUTO', 'MANUAL']).optional(),
-  scoringMode: z.enum(['FIXED', 'DYNAMIC']).optional(),
-  endsAt: z.number().optional(),
-  correctOptionIndex: z.number().int().nonnegative().optional(),
-  roundAnswers: z.number().int().nonnegative(),
-  podiumReadyEmitted: z.boolean().optional(),
-  finalPodium: finalPodiumSchema.optional(),
-  startTime: z.number().optional(),
-  answerWindowStartTime: z.number().optional(),
-  audioClipActive: z.boolean().optional(),
-  clipPending: z.boolean().optional(),
-  answers: z.record(z.string(), roundAnswerSchema).optional(),
-}).superRefine((snapshot, context) => {
-  if (snapshot.questionIndex >= snapshot.quiz.questions.length) {
-    context.addIssue({ code: 'custom', path: ['questionIndex'], message: 'Question index is outside the quiz.' });
-  }
-  if (snapshot.correctOptionIndex !== undefined &&
-    snapshot.correctOptionIndex >= answerCount(snapshot.quiz.questions[snapshot.questionIndex])) {
-    context.addIssue({ code: 'custom', path: ['correctOptionIndex'], message: 'Correct option is outside the question.' });
-  }
 });
 
 export const playerRoomSnapshotSchema = z.object({
@@ -983,6 +980,7 @@ export function toPersistedHostState(
     quizId: snapshot.quiz.id,
     ...(snapshot.clipPending ? { audioClipPending: true } : {}),
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
+    ...(snapshot.history?.length ? { history: snapshot.history } : {}),
   };
 }
 
@@ -1022,6 +1020,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     } : {}),
     ...(audioClipPending ? { clipPending: true } : {}),
     answers: state.roundAnswers,
+    ...(parsed.data.history ? { history: parsed.data.history } : {}),
   };
 }
 
