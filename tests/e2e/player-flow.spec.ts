@@ -21,24 +21,30 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 360, height: 640 });
   await phone.goto(link);
-  await phone.screenshot({ path: '/tmp/shots/1-join.png' });
   await expect(phone.getByText('Saved game')).toHaveCount(0);
   await expect(phone.locator('.join-room-info')).toContainText('Phone quiz');
   await phone.getByLabel('Your name').fill('Ola');
   await phone.getByRole('button', { name: /Join/ }).click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  await phone.screenshot({ path: '/tmp/shots/2-lobby.png' });
 
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await phone.screenshot({ path: '/tmp/shots/3-answering.png' });
   await phone.locator('.answer-tile').nth(1).click();
   await expect(phone.locator('.answer-selected .answer-check')).toBeVisible();
   await expect(phone.locator('.answer-tile.answer-selected')).toHaveCount(1);
-  await phone.screenshot({ path: '/tmp/shots/4-answered.png' });
-  await host.screenshot({ path: '/tmp/shots/h2.png' });
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
   await expect(phone.locator('.result-stats')).toContainText('#1 of 1');
-  await phone.screenshot({ path: '/tmp/shots/5-result.png' });
+
+  // Second and last question, then the Player reaches the final podium.
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await phone.locator('.answer-tile').nth(1).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
+  await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
+  await phone.getByRole('button', { name: /See the podium/ }).click({ timeout: 3000 }).catch(() => undefined);
+  await expect(phone.locator('.player-podium')).toBeVisible();
+  await expect(phone.locator('.player-self-score')).toContainText('pts');
+  await phone.getByRole('button', { name: /Back to join|Back/ }).last().click();
+  await expect(phone.locator('.join-page')).toBeVisible();
 });
