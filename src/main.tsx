@@ -14,6 +14,7 @@ import './editor/studio.css';
 import './editor/sidebar.css';
 import './editor/form.css';
 import './editor/preview.css';
+import './pwa.css';
 import './results-export.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
