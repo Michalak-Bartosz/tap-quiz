@@ -1,0 +1,50 @@
+/* Shared form-field styling: text inputs, number inputs, textareas, checkboxes, radios, ranges and the custom Select. */
+.join-card label, .field-label, .field-group { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.field-label > .field-caption { color: var(--muted); font-size: 12px; font-weight: 700; }
+
+.join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+.text-field {
+  width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px;
+  color: var(--ink); background: var(--surface); font-size: 14px; font-weight: 500;
+  transition: border-color .12s, box-shadow .12s;
+}
+.join-card input::placeholder, .text-field::placeholder { color: var(--muted); opacity: .75; }
+.join-card input:hover:not(:focus-visible) { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.join-card input:focus-visible, .text-field:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.join-card label .small-note { margin: 0; }
+
+/* Custom select (ui/Select.tsx) */
+.select-wrap { position: relative; display: block; width: 100%; }
+.select-trigger {
+  width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--ink); background: var(--surface);
+  font: 600 14px 'Work Sans', sans-serif; text-align: left; cursor: pointer; transition: border-color .12s, box-shadow .12s;
+}
+.select-trigger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.select-trigger:focus-visible, .select-trigger[aria-expanded='true'] { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.select-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.select-trigger .select-placeholder { color: var(--muted); font-weight: 500; }
+.select-value { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-chevron { flex: none; display: inline-flex; color: var(--muted); transition: transform .15s; }
+.select-chevron .ui-icon { vertical-align: 0; }
+.select-trigger[aria-expanded='true'] .select-chevron { transform: rotate(180deg); }
+.select-menu {
+  position: fixed; z-index: 1000; overflow-y: auto; padding: 5px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); box-shadow: 0 12px 30px rgba(20, 35, 29, .18); outline: 0;
+}
+.select-option {
+  min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+  color: var(--ink); font: 600 13px 'Work Sans', sans-serif; cursor: pointer;
+}
+.select-option > span:first-child { min-width: 0; flex: 1; }
+.select-option.is-active { background: var(--low); }
+.select-option[aria-selected='true'] { color: var(--primary); background: var(--primary-soft); }
+.select-option[aria-disabled='true'] { opacity: .45; cursor: not-allowed; }
+.select-option .ui-icon { flex: none; vertical-align: 0; }
+
+/* Checkbox / radio / range inherit the brand colour instead of the browser's blue. */
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--primary); }
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; }
+input[type=range] { width: 100%; height: 28px; cursor: pointer; }
+input[type=number] { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .select-trigger, .select-chevron, .join-card input { transition: none; } }

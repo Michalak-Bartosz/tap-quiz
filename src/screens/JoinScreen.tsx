@@ -2,6 +2,7 @@ import { readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { Select } from '../ui/Select';
 
 export function JoinScreen({ app }: { app: AppModel }) {
   const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
@@ -37,13 +38,8 @@ export function JoinScreen({ app }: { app: AppModel }) {
           <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} />
             <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
           {joinTeams.length > 0 && <>
-            <label>{t('chooseTeam')}<select required value={selectedTeamId} onChange={(event) => setSelectedTeamId(event.target.value)}>
-              <option value="" disabled>{t('chooseTeam')}</option>
-              {joinTeams.map((team) => {
-                const count = joinTeamCounts[team.id] ?? 0;
-                return <option key={team.id} value={team.id} disabled={count > minimumTeamSize}>{team.name} ({count})</option>;
-              })}
-            </select></label>
+            <div className="field-group"><span id="join-team-label">{t('chooseTeam')}</span><Select labelledBy="join-team-label" required placeholder={t('chooseTeam')} value={selectedTeamId} onChange={setSelectedTeamId}
+              options={joinTeams.map((team) => { const count = joinTeamCounts[team.id] ?? 0; return { value: team.id, label: `${team.name} (${count})`, disabled: count > minimumTeamSize }; })} /></div>
             <small className="small-note">{t('chooseTeamPrompt')}</small>
           </>}
           {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}
