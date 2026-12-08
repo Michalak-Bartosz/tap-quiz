@@ -9,6 +9,7 @@ import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
 import { makeTeams } from '../app/teams';
+import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
@@ -62,6 +63,7 @@ export function useHostRoom(state: AppState) {
       }
       if (!activeHost || event.data?.type !== 'TAKEOVER' || activeHost.roomId !== event.data.roomId) return;
       activeHost.peer.destroy();
+      disposeHostSync(activeHost);
       hostRef.current = null;
       setHostRuntime(null);
       setSnapshot(null);
@@ -100,23 +102,33 @@ export function useHostRoom(state: AppState) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const saveSnapshot = useCallback((runtime: HostRuntime, next: RoomSnapshot) => {
-    const previous = runtime.snapshot;
-    runtime.snapshot = next;
-    setSnapshot(next);
+  const persistNow = useCallback((runtime: HostRuntime) => {
     const persisted = {
       roomId: runtime.roomId,
       roomKey: runtime.keyText,
-      snapshot: next,
+      snapshot: runtime.snapshot,
       lastActiveTimestamp: Date.now(),
     };
     persistHostSession(persisted);
     setSavedHostSession(persisted);
+  }, []);
+
+  /** Sends each connected Player their own snapshot, skipping Players whose view did not change. */
+  const broadcastState = useCallback((runtime: HostRuntime) => {
+    if (hostRef.current !== runtime) return;
+    const sync = syncOf(runtime);
+    const previous = sync.base ?? runtime.snapshot;
+    sync.base = undefined;
+    const next = runtime.snapshot;
     for (const [playerId, connection] of runtime.connections) {
       const connectedPlayer = next.players.find((person) => person.id === playerId);
       const playerSnapshot = connectedPlayer ? toPlayerSnapshot(next, connectedPlayer.token) : null;
       if (!connectedPlayer || !playerSnapshot) continue;
-      void sendSecure(connection, { type: 'STATE', snapshot: playerSnapshot }, runtime.key, runtime.peer.id);
+      const serialized = JSON.stringify(playerSnapshot);
+      if (sync.lastSent.get(playerId) !== serialized) {
+        sync.lastSent.set(playerId, serialized);
+        void sendSecure(connection, { type: 'STATE', snapshot: playerSnapshot }, runtime.key, runtime.peer.id);
+      }
       const oldPlayer = previous.players.find((person) => person.id === playerId);
       const oldTeam = previous.teams.find((team) => team.id === oldPlayer?.teamId);
       const newTeam = next.teams.find((team) => team.id === connectedPlayer.teamId);
@@ -132,6 +144,48 @@ export function useHostRoom(state: AppState) {
         }, runtime.key, runtime.peer.id);
       }
     }
+  }, []);
+
+  function syncOf(runtime: HostRuntime) {
+    return hostSyncFor(runtime, () => ({
+      lastSent: new Map(),
+      ui: createCoalescer(() => { if (hostRef.current === runtime) setSnapshot(runtime.snapshot); }, UI_COALESCE_MS),
+      persist: createCoalescer(() => { if (hostRef.current === runtime) persistNow(runtime); }, PERSIST_COALESCE_MS),
+      broadcast: createCoalescer(() => broadcastState(runtime), STATE_COALESCE_MS),
+    }));
+  }
+
+  /**
+   * Applies a new Room snapshot. Phase changes are applied at once; high-frequency changes (answers, joins,
+   * presence) pass `deferred` so a burst is rendered, persisted and broadcast once instead of once per event.
+   */
+  const saveSnapshot = useCallback((runtime: HostRuntime, next: RoomSnapshot, deferred = false) => {
+    const sync = syncOf(runtime);
+    sync.base ??= runtime.snapshot;
+    runtime.snapshot = next;
+    if (deferred) {
+      sync.ui.schedule();
+      sync.persist.schedule();
+      sync.broadcast.schedule();
+      return;
+    }
+    sync.ui.cancel();
+    sync.persist.cancel();
+    sync.broadcast.cancel();
+    setSnapshot(next);
+    persistNow(runtime);
+    broadcastState(runtime);
+  }, []);
+
+  useEffect(() => {
+    // Do not lose the coalesced state when the tab goes away.
+    const flush = () => flushHostSync(hostRef.current);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+    };
   }, []);
 
   const finishRound = useCallback((runtime: HostRuntime) => {
@@ -242,7 +296,7 @@ export function useHostRoom(state: AppState) {
 
   const updatePlayerConnections = useCallback((runtime: HostRuntime, nextPlayers: Player[]) => {
     const roundAnswers = countRoundAnswers(nextPlayers, runtime.snapshot.answers);
-    saveSnapshot(runtime, { ...runtime.snapshot, players: nextPlayers, roundAnswers });
+    saveSnapshot(runtime, { ...runtime.snapshot, players: nextPlayers, roundAnswers }, true);
   }, [saveSnapshot]);
 
   useEffect(() => {
@@ -390,18 +444,11 @@ export function useHostRoom(state: AppState) {
         });
         if (previousConnection && previousConnection !== connection) previousConnection.close();
         const next = { ...runtime.snapshot, players };
-        runtime.snapshot = next;
-        setSnapshot(next);
-        const persistedSession = {
-          roomId: runtime.roomId,
-          roomKey: keyText,
-          snapshot: next,
-          lastActiveTimestamp: Date.now(),
-        };
-        persistHostSession(persistedSession);
-        setSavedHostSession(persistedSession);
         const playerSnapshot = toPlayerSnapshot(next, joined.token);
+        // Everyone else learns about the new Player through one coalesced broadcast instead of one STATE each.
+        saveSnapshot(runtime, next, true);
         if (!playerSnapshot) return;
+        syncOf(runtime).lastSent.set(joined.id, JSON.stringify(playerSnapshot));
         sendSecure(connection, {
           type: 'JOIN_ACK',
           success: true,
@@ -413,12 +460,6 @@ export function useHostRoom(state: AppState) {
           },
           playerSnapshot,
         }, key, runtime.peer.id);
-        for (const [otherId, other] of runtime.connections) {
-          if (other === connection) continue;
-          const otherPlayer = next.players.find((person) => person.id === otherId);
-          const otherSnapshot = otherPlayer ? toPlayerSnapshot(next, otherPlayer.token) : null;
-          if (otherSnapshot) sendSecure(other, { type: 'STATE', snapshot: otherSnapshot }, key, runtime.peer.id);
-        }
       };
       const setPendingJoins = (pendingJoins: PendingJoin[]) => {
         saveSnapshot(runtime, { ...runtime.snapshot, pendingJoins });
@@ -554,7 +595,7 @@ export function useHostRoom(state: AppState) {
               const previous = runtime.snapshot.answers?.[linkedPerson.token];
               if (previous?.selectedOption === option && previous.text === (text ?? undefined)) return;
               const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now(), text ?? undefined);
-              saveSnapshot(runtime, next);
+              saveSnapshot(runtime, next, true);
             }
             if (message.type === 'LEAVE') {
               const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
@@ -563,7 +604,7 @@ export function useHostRoom(state: AppState) {
               if (!activePlayer || message.sessionToken !== activePlayer.token) return;
               runtime.connections.delete(entry[0]);
               runtime.lastPong.delete(entry[0]);
-              saveSnapshot(runtime, removeRoomPlayer(runtime.snapshot, entry[0]));
+              saveSnapshot(runtime, removeRoomPlayer(runtime.snapshot, entry[0]), true);
               connection.close();
             }
           }).catch((error: unknown) => {
@@ -699,6 +740,7 @@ export function useHostRoom(state: AppState) {
     } else {
       runtime?.peer.destroy();
     }
+    if (runtime) disposeHostSync(runtime);
     hostRef.current = null;
     setHostRuntime(null);
     setPeerConnectionState('disconnected');

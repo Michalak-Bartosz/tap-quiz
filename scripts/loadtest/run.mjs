@@ -97,6 +97,9 @@ const seed = () => {
 // Counts data-channel traffic and event-loop lag in every page so the report can attribute them.
 const probes = () => {
   const lt = window.__lt = { sentMsgs: 0, sentBytes: 0, maxMsg: 0, lagMax: 0, lagSum: 0, lagN: 0, lagOver50: 0 };
+  lt.pcCreated = 0;
+  const NativePC = window.RTCPeerConnection;
+  window.RTCPeerConnection = new Proxy(NativePC, { construct(target, argv) { lt.pcCreated += 1; return Reflect.construct(target, argv); } });
   const send = RTCDataChannel.prototype.send;
   RTCDataChannel.prototype.send = function patched(data) {
     const size = typeof data === 'string' ? data.length : data.byteLength ?? data.size ?? 0;
@@ -325,7 +328,8 @@ report.hostCpuMemory = Object.fromEntries(Object.entries(perPhase).map(([phase, 
   heapMaxMb: Math.round(Math.max(...list.map((item) => item.heapMb))),
   domNodesMax: Math.round(Math.max(...list.map((item) => item.domNodes))),
 }]));
-const playerProbes = await readProbes(livePlayers.slice(0, 5));
+const playerProbes = await readProbes([livePlayers[0], livePlayers[livePlayers.length - 1]]);
+report.peerConnections = { host: (await readProbes([host]))[0]?.pcCreated, firstPlayer: playerProbes[0]?.pcCreated, lastPlayer: playerProbes[1]?.pcCreated };
 report.samplePlayerProbe = playerProbes[0] ?? null;
 report.relay = { ...relay.stats };
 report.hostConsole = hostConsole;
