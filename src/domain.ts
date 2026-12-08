@@ -261,6 +261,8 @@ export type RoundResultSummary = {
   currentRank: number;
   correctAnswersCount: number;
   totalQuestions: number;
+  answerTimeMs?: number;
+  speedBonus?: number;
   teamScore?: number;
   teamRank?: number;
 };
@@ -561,6 +563,8 @@ export const playerRoomSnapshotSchema = z.object({
     currentRank: z.number().int(),
     correctAnswersCount: z.number().int(),
     totalQuestions: z.number().int(),
+    answerTimeMs: z.number().nonnegative().optional(),
+    speedBonus: z.number().nonnegative().optional(),
     teamScore: z.number().optional(),
     teamRank: z.number().int().optional(),
   }).nullable().optional(),
@@ -706,6 +710,8 @@ export function toPlayerSnapshot(snapshot: RoomSnapshot, token: string): PlayerR
       currentRank: self.rank ?? 0,
       correctAnswersCount: self.correctAnswers,
       totalQuestions: snapshot.quiz.questions.length,
+      ...(self.lastCorrect && (self.roundReactionMs ?? 0) > 0 ? { answerTimeMs: self.roundReactionMs } : {}),
+      ...(self.lastCorrect ? { speedBonus: speedBonusFor(self.roundScore ?? 0, snapshot.scoringMode ?? 'DYNAMIC', question?.pointsWeight ?? 1) } : {}),
       ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastCorrect: _correct,
@@ -963,6 +969,12 @@ export function scoreAnswer(
     : Math.max(0, Math.min(timeLimitSeconds, timeLimitSeconds - elapsedMs / 1000));
   const score = Math.round(DEFAULT_BASE_POINTS * (0.5 + 0.5 * (timeRemaining / timeLimitSeconds)));
   return Math.round(score * pointsWeight);
+}
+
+/** Points above the guaranteed base that were earned purely for answering fast. */
+export function speedBonusFor(pointsGained: number, mode: ScoringMode = 'DYNAMIC', pointsWeight = 1): number {
+  if (mode === 'FIXED' || pointsGained <= 0) return 0;
+  return Math.max(0, pointsGained - Math.round(Math.round(DEFAULT_BASE_POINTS * 0.5) * pointsWeight));
 }
 
 export type AnswerSubmissionRejection =

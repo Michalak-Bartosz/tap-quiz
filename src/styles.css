@@ -575,6 +575,9 @@ h1, h2, h3, p { margin-top: 0; }
 
 .stage-scores > div > .round-delta { margin-left: auto; color: var(--success) !important; font-weight: 700; }
 .stage-scores > div > .total-score { min-width: 96px; text-align: right; color: var(--ink) !important; font-weight: 700; }
+
+.result-timing { margin: 6px 0 0; color: var(--muted); font: 700 11px 'Space Mono', monospace; text-align: center; }
+
 /* Player controller: comfortable touch targets and short-screen fit */
 .player-page .text-button, .player-page .button { min-height: 44px; }
 .player-page select, .player-page input { min-height: 44px; }
