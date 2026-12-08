@@ -1,7 +1,7 @@
 import { Icon } from '../ui/Icon';
 import { HostMediaPlayer } from '../HostMediaPlayer';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
-import { correctAnswerCode, countWaitingPlayers, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
+import { correctAnswerCode, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { OPTION_CLASSES } from '../app/constants';
 import { TeamSelector } from './TeamSelector';
 
@@ -27,7 +27,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
   const nextQuestionMissingMedia = nextQuestion?.audioSourceType === 'upload' && !nextQuestion.uploadedMediaId;
   const active = snapshot.phase === 'QUESTION_ACTIVE';
   const connectedPlayers = snapshot.players.filter((person) => person.connected);
-  const waitingCount = countWaitingPlayers(snapshot.players);
+  const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const isOrdering = question.kind === 'ORDERING';
   const correctCode = correctAnswerCode(question);
   const answerCounts = isOrdering
@@ -57,8 +57,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
             ? <p className="order-hint">{t('tapInOrder')}</p>
             : <div className="host-answer-grid">{question.options.map((option, index) => <div key={index} className={`host-answer ${OPTION_CLASSES[index]}`}><span>{String.fromCharCode(65 + index)}</span><strong>{option}</strong></div>)}</div>}
           <div className="active-player-list">{snapshot.players.map((person) => <div key={person.id}><span className={`player-dot ${person.connected ? '' : 'waiting'}`} />{person.nickname}<span>{person.connected ? t('here') : t('away')}</span><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></div>)}</div>
-          <div className="stage-footer"><span className="stage-progress" role="status">{t('waitingProgress', {
-            waiting: new Intl.NumberFormat(locale).format(waitingCount),
+          <div className="stage-footer"><span className="stage-progress" role="status">{t('answeredProgress', {
+            answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),
           })}</span><button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></div>
         </>

@@ -31,8 +31,9 @@ export function Podium({ players, teams, teamMode, totalQuestions, finalPodium, 
       members: person.nickname,
       membersCount: 1,
     }));
-  const places = [standings.find((item) => item.rank === 2), standings.find((item) => item.rank === 1),
-    standings.find((item) => item.rank === 3)].filter((item): item is typeof standings[number] => Boolean(item));
+  // Tied entries share a step, so every entry ranked 1-3 is shown, with rank 1 in the middle.
+  const byRank = (rank: number) => standings.filter((item) => item.rank === rank);
+  const places = [...byRank(2), ...byRank(1), ...byRank(3)].slice(0, 6);
   return (
     <div className="podium-stage">
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}

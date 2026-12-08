@@ -1,0 +1,84 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+async function setup(context: BrowserContext) {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'host-quiz',
+      quiz: { title: 'Host quiz', description: '', questions: [question('2 + 2?')] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Host quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  return { host, link };
+}
+
+async function joinPhone(context: BrowserContext, link: string, name: string): Promise<Page> {
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill(name);
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  return phone;
+}
+
+test('the Host shows answered progress, confirms removals, and the podium shows tied winners', async ({ context }) => {
+  const { host, link } = await setup(context);
+  const ola = await joinPhone(context, link, 'Ola');
+  const bob = await joinPhone(context, link, 'Bob');
+  const eve = await joinPhone(context, link, 'Eve');
+  await expect(host.locator('.roster-player')).toHaveCount(3);
+
+  // Removing a Player in the lobby needs no confirmation.
+  await host.locator('.roster-player').filter({ hasText: 'Eve' }).getByRole('button', { name: 'Remove player' }).click();
+  await expect(host.locator('.roster-player')).toHaveCount(2);
+  await expect(eve.locator('.join-page')).toBeVisible({ timeout: 10_000 });
+
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 2');
+  await ola.locator('.answer-tile').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2');
+  await bob.locator('.answer-tile').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 2 / 2');
+
+  // Removing a Player mid-game asks first; cancelling keeps them.
+  await host.locator('.active-player-list > div').filter({ hasText: 'Bob' }).getByRole('button', { name: 'Remove player' }).click();
+  await expect(host.getByRole('alertdialog')).toContainText('Remove Bob?');
+  await host.getByRole('button', { name: 'Cancel' }).click();
+  await expect(host.getByRole('alertdialog')).toHaveCount(0);
+  await expect(host.locator('.active-player-list > div')).toHaveCount(2);
+
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.answer-distribution')).toBeVisible();
+  await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
+
+  // Both Players answered correctly within the same second, so scores may differ, but the
+  // final standings must list every Player and the podium must render all tied winners.
+  await expect(host.locator('.final-standing-row')).toHaveCount(2);
+  const ranks = await host.locator('.final-standing-row .rank-number').allTextContents();
+  await expect(host.locator('.podium-card')).toHaveCount(ranks.filter((rank) => Number(rank) <= 3).length);
+
+  await host.getByRole('button', { name: /Exit to quiz library/ }).click();
+  await expect(host.locator('.library-page, .quiz-card').first()).toBeVisible();
+});
+
+test('closing a running Room asks for confirmation first', async ({ context }) => {
+  const { host, link } = await setup(context);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await expect(host.getByRole('alertdialog')).toContainText('Close this Room?');
+  await host.getByRole('button', { name: 'Cancel' }).click();
+  await expect(host.getByRole('button', { name: /Start game/ })).toBeVisible();
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
+  await expect(host.getByRole('button', { name: /Start game/ })).toHaveCount(0);
+  await expect(ola.locator('.join-page, .room-error, [role="alert"]').first()).toBeVisible({ timeout: 10_000 });
+});
