@@ -1,0 +1,4 @@
+/* Host display screens (round summary, podium). Kept separate from styles.css to avoid merge conflicts. */
+
+.stage-scores > div > .round-delta { margin-left: auto; color: var(--success) !important; font-weight: 700; }
+.stage-scores > div > .total-score { min-width: 96px; text-align: right; color: var(--ink) !important; font-weight: 700; }
