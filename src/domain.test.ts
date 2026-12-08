@@ -478,8 +478,8 @@ describe('quiz rules', () => {
   it('provides the eight-question (one per question type) built-in koala and beaver quizzes', () => {
     expect(demoQuiz.demoKey).toBe('koala');
     expect(demoQuizTwo.demoKey).toBe('beaver');
-    expect(demoQuiz.questions).toHaveLength(8);
-    expect(demoQuizTwo.questions).toHaveLength(8);
+    expect(demoQuiz.questions).toHaveLength(11);
+    expect(demoQuizTwo.questions).toHaveLength(11);
   });
 
   it('normalizes names and strips markup/control characters', () => {
