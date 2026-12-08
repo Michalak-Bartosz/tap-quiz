@@ -98,7 +98,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
               .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
-          <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <span>→</span></button>
+          <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
         </>
       )}
     </div>

@@ -53,7 +53,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             )}
             <span>{connectedPlayersCount}</span>
           </span></div>}
-          {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <div className="empty-roster"><span>♙</span><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
+          {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <div className="empty-roster"><Icon name="person" size="1.6em" /><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
             <div className="player-list">{snapshot.players.map((person, index) => {
               const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
               return (
@@ -82,7 +82,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             {mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey &&
               <div className="room-warning" role="status">{t('preloadFailed')} {mediaPreload.failedQuestion}.<button className="text-button" onClick={() => setMediaPreload((current) => ({ ...current, continueAnyway: true }))}>{t('continueDespiteError')}</button></div>}
             <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>
-            <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''} <span>→</span></button>
+            <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''} <Icon name="arrowForward" /></button>
           </div> : (
             <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoPlay={!hostRuntime?.suppressAutoplay}
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
