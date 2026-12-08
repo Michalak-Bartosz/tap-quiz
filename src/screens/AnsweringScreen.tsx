@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
-import { OPTION_SYMBOLS, OPTION_CLASSES } from '../app/constants';
+import { OPTION_ICONS, OPTION_CLASSES } from '../app/constants';
 import { decodeSequence, encodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { useState } from 'react';
 import type { AppModel } from '../app/useAppModel';
@@ -17,7 +17,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
   const locked = snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
   return (
     <main className="player-page answering-page">
-      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.audioClipActive ? '♪' : snapshot.endsAt === undefined ? '…' : `${countdown}s`}</span></div>
+      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.audioClipActive ? <Icon name="musicNote" /> : snapshot.endsAt === undefined ? '…' : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} />
       <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
@@ -48,7 +48,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       <div className={`answer-grid ${isTrueFalse ? 'tf-grid ' : ''} ${selectedOption !== null ? 'has-selection' : ''}`}>
         {currentQuestion.options.map((option, index) => (
           <button key={index} disabled={locked} aria-pressed={selectedOption === index} className={`answer-tile ${OPTION_CLASSES[index]} ${selectedOption === index ? 'answer-selected' : ''}`} onClick={() => submitAnswer(index)}>
-            <span>{OPTION_SYMBOLS[index]} <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check"><Icon name="check" size="1.2em" /></i>}
+            <span><Icon name={OPTION_ICONS[index]} size="1em" /> <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check"><Icon name="check" size="1.2em" /></i>}
           </button>
         ))}
       </div>

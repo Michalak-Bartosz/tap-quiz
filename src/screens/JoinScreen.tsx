@@ -13,7 +13,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
         setScreen('library');
       }}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
       <div className="join-card panel">
-        <span className="player-illustration">✳</span>
+        <span className="player-illustration" aria-hidden="true"><Icon name="sparkle" size="1em" /></span>
         <p className="eyebrow">{t('invited')}</p>
         <h1>{t('joinTitle')}</h1>
         <p className="lede">{t('joinSubtitle')}</p>

@@ -2,7 +2,7 @@ import { type TranslationKey } from '../i18n';
 import { type QuizColorId, type QuizIconId } from '../domain';
 
 
-export const OPTION_SYMBOLS = ['▲', '◆', '●', '■'];
+export const OPTION_ICONS = ['shapeTriangle', 'shapeDiamond', 'shapeCircle', 'shapeSquare'] as const;
 export const OPTION_CLASSES = ['option-a', 'option-b', 'option-c', 'option-d'];
 export const TEAM_PALETTE = [
   { name: 'Jade', color: '#16705e' },
