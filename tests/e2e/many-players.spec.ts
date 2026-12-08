@@ -31,10 +31,11 @@ test('Host roster shows every Player during a question and team mode works on a 
     await phone.bringToFront();
     await phone.getByLabel('Your name').fill(`Player ${index + 1}`);
     await phone.getByRole('button', { name: /Join/ }).click();
-    const teamSelect = phone.getByLabel('Choose your team');
+    const teamSelect = phone.getByRole('button', { name: /Choose your team/ });
     await expect(teamSelect).toBeVisible({ timeout: 30_000 });
-    const teamCount = await teamSelect.locator('option').count() - 1;
-    await teamSelect.selectOption({ index: 1 + (index % teamCount) });
+    await teamSelect.click();
+    const teamOptions = phone.getByRole('listbox').getByRole('option');
+    await teamOptions.nth(index % await teamOptions.count()).click();
     if (index === 0) {
       await phone.screenshot({ path: testInfo.outputPath('phone-team-join.png') });
       expect(await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
