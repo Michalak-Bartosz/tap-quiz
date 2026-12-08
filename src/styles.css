@@ -569,28 +569,6 @@ h1, h2, h3, p { margin-top: 0; }
 .row-menu > summary:hover, .row-menu[open] > summary { background: var(--card); }
 .row-menu > button { position: absolute; right: 0; top: 100%; z-index: 6; white-space: nowrap; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: 0 6px 18px rgba(20,35,29,.12); }
 .host-stage .stage-scores { max-height: none; overflow: visible; }
-.result-stats > div small { color: var(--muted); font-size: 10px; }
-.result-stats > div:nth-child(n+3) strong { font-size: 16px; }
-.join-card .nickname-counter { text-align: right !important; font-family: 'Space Mono', monospace; }
 
 .stage-scores > div > .round-delta { margin-left: auto; color: var(--success) !important; font-weight: 700; }
 .stage-scores > div > .total-score { min-width: 96px; text-align: right; color: var(--ink) !important; font-weight: 700; }
-
-
-.join-room-info { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 18px; border-radius: 12px; padding: 10px 12px; background: var(--low); }
-.join-room-info strong { font: 700 14px 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; }
-.join-room-info span { color: var(--muted); font: 700 10px 'Space Mono', monospace; letter-spacing: .5px; }
-.result-timing { margin: 6px 0 0; color: var(--muted); font: 700 11px 'Space Mono', monospace; text-align: center; }
-
-/* Player controller: comfortable touch targets and short-screen fit */
-.player-page .text-button, .player-page .button { min-height: 44px; }
-.player-page select, .player-page input { min-height: 44px; }
-@media (max-height: 640px) {
-  .answer-grid { grid-template-rows: repeat(2, minmax(104px, 1fr)); gap: 8px; }
-  .answer-tile { min-height: 104px; gap: 8px; padding: 10px 8px; }
-  .answer-status { min-height: 24px; }
-}
-@media (max-width: 360px) {
-  .player-page { padding-left: 14px; padding-right: 14px; }
-  .waiting-content h1, .player-podium-intro h1, .join-card h1 { font-size: 32px; }
-}

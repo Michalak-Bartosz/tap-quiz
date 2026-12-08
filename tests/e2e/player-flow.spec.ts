@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+
+test('a Player joins, answers and sees the round result from a phone-sized screen', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_settings_v1')) {
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+      const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 5 });
+      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+        storageId: 'phone-quiz',
+        quiz: { title: 'Phone quiz', description: '', questions: [question('2 + 2?'), question('1 + 3?')] },
+      }]));
+    }
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Phone quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.screenshot({ path: '/tmp/shots/1-join.png' });
+  await expect(phone.getByText('Saved game')).toHaveCount(0);
+  await expect(phone.locator('.join-room-info')).toContainText('Phone quiz');
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await phone.screenshot({ path: '/tmp/shots/2-lobby.png' });
+
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await phone.screenshot({ path: '/tmp/shots/3-answering.png' });
+  await phone.locator('.answer-tile').nth(1).click();
+  await expect(phone.locator('.answer-selected .answer-check')).toBeVisible();
+  await expect(phone.locator('.answer-tile.answer-selected')).toHaveCount(1);
+  await phone.screenshot({ path: '/tmp/shots/4-answered.png' });
+  await host.screenshot({ path: '/tmp/shots/h2.png' });
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
+  await expect(phone.getByText('You got it')).toBeVisible();
+  await expect(phone.locator('.result-stats')).toContainText('#1 of 1');
+  await phone.screenshot({ path: '/tmp/shots/5-result.png' });
+});

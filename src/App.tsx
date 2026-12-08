@@ -3101,7 +3101,7 @@ function App() {
               {joinInfo.title && <strong>{joinInfo.title}</strong>}
               {joinInfo.teamMode !== undefined && <span>{t(joinInfo.teamMode ? 'teamMode' : 'soloMode')}</span>}
             </div>}
-            {savedPlayerAtStart && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) && <div className="resume-banner player-resume">
+            {savedPlayerAtStart?.token && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) && <div className="resume-banner player-resume">
                 <div><strong>{t('savedGame')}</strong><small>{snapshot && 'self' in snapshot ? snapshot.quiz.title : savedPlayerAtStart.playerSnapshot?.quiz.title ?? t('reconnectRoomHint')}</small></div>
                 <button className="button button-primary" disabled={playerBusy || isPeerRateLimited} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
                 <button className="text-button danger" onClick={leaveRoom}>{t('leave')}</button>
@@ -3177,10 +3177,10 @@ function App() {
           <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
           <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
           <div className="answer-status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? t('tapAnswer') : `${String.fromCharCode(65 + selectedOption)} · ${t('answerSent')}`}</div>
-          <div className="answer-grid">
+          <div className={`answer-grid ${selectedOption !== null ? 'has-selection' : ''}`}>
             {currentQuestion.options.map((option, index) => (
               <button key={index} disabled={snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive)} className={`answer-tile ${OPTION_CLASSES[index]} ${selectedOption === index ? 'answer-selected' : ''}`} onClick={() => submitAnswer(index)}>
-                <span>{OPTION_SYMBOLS[index]} <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>
+                <span>{OPTION_SYMBOLS[index]} <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check" aria-hidden="true">✓</i>}
               </button>
             ))}
           </div>
