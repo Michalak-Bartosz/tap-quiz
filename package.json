@@ -11,6 +11,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@trystero-p2p/mqtt": "^0.27.0",
     "fflate": "^0.8.2",
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
@@ -19,10 +20,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
     "@playwright/test": "^1.65.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
     "typescript": "~5.7.2",
     "vite": "^6.0.7",
     "vitest": "^5.1.2"

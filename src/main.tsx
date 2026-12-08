@@ -4,6 +4,8 @@ import App from './App';
 import './styles.css';
 import './player.css';
 import './host.css';
+import './host-players.css';
+import './join-form.css';
 import './confirm-banner.css';
 import './question-types.css';
 import './free-answer.css';

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL on the Host. For phones to connect, the app must be reachable from their network; production Rooms should use HTTPS. Connections are peer-to-peer (WebRTC) and are set up through public Nostr relays using Trystero; STUN is used by default and a TURN relay can be added with `VITE_TURN_*` (see Configuration). The production build ships a Content-Security-Policy that allows `wss:` connections because the relays are arbitrary public Nostr servers.
+Open the Vite URL on the Host. For phones to connect, the app must be reachable from their network; production Rooms should use HTTPS. Connections are peer-to-peer (WebRTC) and are set up through public Nostr relays using Trystero, with public MQTT brokers as a fallback if the relays are down (the Host listens on both; a Player opens MQTT only when no Host answered on Nostr within 5 s); STUN is used by default and a TURN relay can be added with `VITE_TURN_*` (see Configuration). The production build ships a Content-Security-Policy that allows `wss:` connections because the relays are arbitrary public Nostr servers.
 
 ## Create and play
 
