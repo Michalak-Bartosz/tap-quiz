@@ -3430,7 +3430,7 @@ function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandi
           {( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span>+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span>{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button></details>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}>{t('kickPlayer')}</button></details>}</div>)}</div>}
           <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <span>→</span></button>
         </>
       )}
@@ -3640,10 +3640,10 @@ function Podium({ players, teams, teamMode, totalQuestions, finalPodium, locale 
   return (
     <div className="podium-stage">
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
-      <div className="podium-cards">{places.map((entry, visualIndex) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal">{entry.rank === 1 ? '✦' : entry.rank === 2 ? '✧' : '✳'}</span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{visualIndex === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
+      <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry, visualIndex) => {
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal">{entry.rank === 1 ? '✦' : entry.rank === 2 ? '✧' : '✳'}</span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
       })}</div>
-      <div className="podium-base"><span>2</span><span>1</span><span>3</span></div>
+      <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>
       <section className="final-standings">
         <h2>{t('finalStandings')}</h2>
         {standings.map((standing) => <div className="final-standing-row" key={standing.id}>

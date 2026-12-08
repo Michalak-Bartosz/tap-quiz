@@ -351,7 +351,6 @@ h1, h2, h3, p { margin-top: 0; }
 .podium-heading > p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
 .podium-stage { max-width: 800px; margin: 36px auto 28px; }
 .podium-cards { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 14px; }
-.podium-cards > :only-child { grid-column: 2; }
 .podium-card { min-width: 0; min-height: 230px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 16px 16px 7px 7px; padding: 20px 12px; text-align: center; background: var(--card); }
 .podium-card.place-1 { min-height: 275px; border: 2px solid var(--primary); padding-top: 30px; }
 .podium-card.place-2 { min-height: 215px; }
@@ -364,7 +363,7 @@ h1, h2, h3, p { margin-top: 0; }
 .podium-card > p { max-width: 100%; margin: 0; color: var(--muted); font-size: 9px; }
 .champion-ribbon { position: absolute; top: -11px; border-radius: 99px; padding: 5px 12px; color: #fff; background: #005445; font: 700 8px 'Space Mono', monospace; letter-spacing: .7px; }
 .podium-base { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; text-align: center; color: rgba(255,255,255,.9); font: 700 27px 'Bricolage Grotesque', sans-serif; }
-.podium-base span { height: 66px; padding-top: 13px; background: #a7b2ad; }.podium-base span:nth-child(2) { height: 91px; background: #005445; }.podium-base span:nth-child(3) { background: #bd8e74; }
+.podium-base span { height: 66px; padding-top: 13px; background: #a7b2ad; }.podium-base span.step-1 { height: 91px; background: #005445; }.podium-base span.step-3 { background: #bd8e74; }
 .mvp-callout { display: flex; justify-content: center; gap: 10px; margin: 0 0 18px; color: var(--primary); font-size: 13px; }
 .mvp-callout strong { font: 700 11px 'Space Mono', monospace; }
 .final-standings { margin-top: 24px; border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--card); }
@@ -463,7 +462,7 @@ h1, h2, h3, p { margin-top: 0; }
 .player-podium .podium-card h2 { font-size: 13px; }
 .player-podium .podium-card > strong { font-size: 11px; }
 .player-podium .podium-card > p { font-size: 8px; }
-.player-podium .podium-base { gap: 6px; }.player-podium .podium-base span { height: 39px; padding-top: 6px; font-size: 19px; }.player-podium .podium-base span:nth-child(2) { height: 53px; }
+.player-podium .podium-base { gap: 6px; }.player-podium .podium-base span { height: 39px; padding-top: 6px; font-size: 19px; }.player-podium .podium-base span.step-1 { height: 53px; }
 .player-self-score { display: flex; flex-direction: column; gap: 6px; align-items: center; border-radius: 12px; padding: 12px; background: var(--primary-soft); }
 .player-self-score strong { color: var(--primary); font: 700 18px 'Space Mono', monospace; }
 
@@ -524,7 +523,7 @@ h1, h2, h3, p { margin-top: 0; }
   .podium-heading h1 { font-size: 39px; }
   .podium-stage { margin-top: 28px; }.podium-cards { gap: 6px; }.podium-card { min-height: 180px; padding: 15px 6px; }.podium-card.place-1 { min-height: 220px; }
   .podium-card h2 { font-size: 15px; }.podium-card > strong { font-size: 12px; }.podium-card > p { font-size: 8px; }
-  .podium-medal { width: 36px; height: 36px; font-size: 19px; }.podium-base { gap: 6px; }.podium-base span { height: 45px; font-size: 21px; }.podium-base span:nth-child(2) { height: 64px; }
+  .podium-medal { width: 36px; height: 36px; font-size: 19px; }.podium-base { gap: 6px; }.podium-base span { height: 45px; font-size: 21px; }.podium-base span.step-1 { height: 64px; }
   .podium-actions { align-items: stretch; flex-direction: column; }
   .player-page { padding-right: 17px; padding-left: 17px; }
   .answer-grid { grid-template-rows: repeat(2, minmax(130px, 1fr)); gap: 9px; }
@@ -573,6 +572,11 @@ h1, h2, h3, p { margin-top: 0; }
 .result-stats > div small { color: var(--muted); font-size: 10px; }
 .result-stats > div:nth-child(n+3) strong { font-size: 16px; }
 .join-card .nickname-counter { text-align: right !important; font-family: 'Space Mono', monospace; }
+
+.stage-scores > div > .round-delta { margin-left: auto; color: var(--success) !important; font-weight: 700; }
+.stage-scores > div > .total-score { min-width: 96px; text-align: right; color: var(--ink) !important; font-weight: 700; }
+
+
 .join-room-info { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 18px; border-radius: 12px; padding: 10px 12px; background: var(--low); }
 .join-room-info strong { font: 700 14px 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; }
 .join-room-info span { color: var(--muted); font: 700 10px 'Space Mono', monospace; letter-spacing: .5px; }
