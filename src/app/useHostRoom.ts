@@ -67,7 +67,7 @@ export function useHostRoom(state: AppState) {
       setRoomId('');
       setRoomKeyText('');
       setScreen('library');
-      setNotice(translate(locale, 'hostMovedTabs'));
+      setNotice(translate(locale, 'hostMovedTabs'), 'warning');
     };
     return () => {
       channel.close();
@@ -273,7 +273,7 @@ export function useHostRoom(state: AppState) {
         const currentSession = readSavedHostSession();
         if (!currentSession || currentSession.roomId !== restored.roomId) {
           setSavedHostSession(null);
-          setNotice(t('savedRoomUnavailable'));
+          setNotice(t('savedRoomUnavailable'), 'error');
           setHostBusy(false);
           return;
         }
@@ -283,7 +283,7 @@ export function useHostRoom(state: AppState) {
         const activeRoom = readSavedHostSession();
         if (activeRoom) {
           setSavedHostSession(activeRoom);
-          setNotice(t('activeRoomCannotStart'));
+          setNotice(t('activeRoomCannotStart'), 'warning');
           setHostBusy(false);
           setScreen('library');
           return;
@@ -576,7 +576,7 @@ export function useHostRoom(state: AppState) {
     const question = runtime.snapshot.quiz.questions[questionIndex];
     const missingUpload = question.audioSourceType === 'upload' && !question.uploadedMediaId;
     if (missingUpload && !skipMissingMedia) {
-      setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }));
+      setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }), 'error');
       return;
     }
     const startTime = Date.now();
@@ -628,7 +628,7 @@ export function useHostRoom(state: AppState) {
       const questionIndex = runtime.snapshot.questionIndex + 1;
       const question = runtime.snapshot.quiz.questions[questionIndex];
       if (question.audioSourceType === 'upload' && !question.uploadedMediaId && !skipMissingMedia) {
-        setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }));
+        setNotice(t('missingQuestionUpload', { number: questionIndex + 1 }), 'error');
         return;
       }
       // Not persisted yet: the previous round's answers do not fit this question (an ordering code can exceed its
@@ -721,9 +721,8 @@ export function useHostRoom(state: AppState) {
     const person = runtime?.snapshot.players.find((player) => player.id === playerId);
     const team = runtime?.snapshot.teams.find((candidate) => candidate.id === teamId);
     if (!person || !team || person.teamId === teamId) return;
-    setNotice(applyTeamAssignments(new Map([[playerId, teamId]]))
-        ? t('playerMovedToTeam', { name: person.nickname, team: team.name })
-        : t('teamAssignmentUnavailable'));
+    const moved = applyTeamAssignments(new Map([[playerId, teamId]]));
+    setNotice(moved ? t('playerMovedToTeam', { name: person.nickname, team: team.name }) : t('teamAssignmentUnavailable'), moved ? 'success' : 'error');
   };
 
   const balanceTeams = (shuffle = false) => {
