@@ -523,7 +523,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           />
         )
       ) : question.audioSourceType === 'upload' ? (
-        <p className="media-error">{mediaError || t('noMediaForQuestion')}</p>
+        mediaError || !question.uploadedMediaId
+          ? <p className="media-error">{mediaError || t('noMediaForQuestion')}</p>
+          // The file is read from the browser's storage; until it arrives this is loading, not an error.
+          : <p className="media-loading" role="status">{t('mediaLoading')}</p>
       ) : null}
       {!isYouTube && mediaUrl && !mediaError && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t('mediaShortcutsHint')} />}
       {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}

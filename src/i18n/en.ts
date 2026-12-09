@@ -481,6 +481,7 @@ export const en = {
   youtubeVideoLoadError: 'The YouTube video could not be loaded. Skip the clip to continue.',
   mediaLoadError: 'The audio/video file could not be loaded.',
   audioLoadError: 'The audio file could not be loaded.',
+  mediaLoading: 'Loading the media file…',
   noMediaForQuestion: 'No uploaded media is attached to this question.',
   uploadedMediaMissing: 'The uploaded media file is missing from this browser.',
   uploadedMediaLoadError: 'The uploaded media could not be loaded.',

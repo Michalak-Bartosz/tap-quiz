@@ -482,6 +482,7 @@ export const pl: Record<keyof typeof en, string> = {
   youtubeVideoLoadError: 'Nie udało się wczytać filmu YouTube. Pomiń nagranie, aby kontynuować.',
   mediaLoadError: 'Nie udało się wczytać pliku audio/wideo.',
   audioLoadError: 'Nie udało się wczytać pliku audio.',
+  mediaLoading: 'Wczytywanie pliku multimedialnego…',
   noMediaForQuestion: 'Do pytania nie dodano pliku multimedialnego.',
   uploadedMediaMissing: 'Dodanego pliku multimedialnego brakuje w tej przeglądarce.',
   uploadedMediaLoadError: 'Nie udało się wczytać dodanego pliku multimedialnego.',

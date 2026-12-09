@@ -189,3 +189,31 @@ test('while an audio clip plays the Host timer shows the full time limit, and Sk
   await expect(host.locator('.timer-orb span')).toHaveText(/^(20|19)$/);
   expect(crashes).toEqual([]);
 });
+
+// Regression: for an uploaded clip the Host briefly showed "No uploaded media is attached" while the file was still loading.
+test('an uploaded clip shows loading, never "no media", while it is read from storage', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_custom_quizzes_v1')) {
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+      const question = { id: 'u', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'upload', uploadedMediaId: 'gone-from-this-browser', uploadedMediaName: 'clip.mp3', audioStartSec: 0 };
+      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'upload-quiz-2', quiz: { title: 'Upload loading quiz', description: '', questions: [question] } }]));
+    }
+    (window as unknown as { seenMediaTexts: string[] }).seenMediaTexts = [];
+    new MutationObserver(() => {
+      document.querySelectorAll('.host-media-player p').forEach((element) => (window as unknown as { seenMediaTexts: string[] }).seenMediaTexts.push(element.textContent ?? ''));
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Upload loading quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await joinPhone(context, link, 'Ola', /Join/, 'Your name');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.media-error')).toHaveText('The uploaded media file is missing from this browser.');
+  const seen = await host.evaluate(() => (window as unknown as { seenMediaTexts: string[] }).seenMediaTexts);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.some((text) => /No uploaded media is attached/.test(text))).toBe(false);
+});
