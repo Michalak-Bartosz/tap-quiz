@@ -1,9 +1,3 @@
 {
-  "_comment": "Known accessibility violations (axe rule ids) per screen. '*' applies to every screen. Remove an entry when the defect is fixed; never add one without a reason in tests/visual/README.md.",
-  "*": [
-    "label-content-name-mismatch"
-  ],
-  "player-answered": [
-    "color-contrast"
-  ]
+  "_comment": "Known accessibility violations (axe rule ids) per screen. '*' applies to every screen. Remove an entry when the defect is fixed; never add one without a reason in tests/visual/README.md."
 }

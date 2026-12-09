@@ -18,7 +18,7 @@ test('adds a Polish translation to a quiz and keeps it after saving', async ({ p
   await page.getByPlaceholder('Answer B').fill('Second');
 
   await page.getByRole('button', { name: /Add translation: Polish/ }).click();
-  const tab = page.getByRole('button', { name: /^PL/ });
+  const tab = page.locator('.language-tabs').getByRole('button', { name: /^PL/ });
   await expect(tab).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.language-status')).toContainText('0 / 4 translated');
 
@@ -41,7 +41,7 @@ test('adds a Polish translation to a quiz and keeps it after saving', async ({ p
 
 test('the built-in demo quizzes are fully translated', async ({ page }) => {
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
-  const pl = page.getByRole('button', { name: /^PL/ });
+  const pl = page.locator('.language-tabs').getByRole('button', { name: /^PL/ });
   await pl.click();
   await expect(page.locator('.language-status')).toContainText('Complete');
 });

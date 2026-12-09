@@ -156,7 +156,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await expect(persistedCard).toBeVisible();
 
   const jsonDownloadPromise = page.waitForEvent('download');
-  await cardAction(persistedCard, `Export ${title}`);
+  await cardAction(persistedCard, `Export file (JSON): ${title}`);
   const jsonDownload = await jsonDownloadPromise;
   expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
   const jsonPath = testInfo.outputPath('portable-quiz.json');
