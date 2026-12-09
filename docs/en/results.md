@@ -22,4 +22,4 @@ Under the statistics you can save the results:
 
 {{shot:export|The export buttons under the statistics}}
 
-Results stay on the Host device. Nothing is uploaded, so export them before you press **Exit to quiz library**.
+Results stay on the Host device. Nothing is uploaded, so export them before you press **End**.

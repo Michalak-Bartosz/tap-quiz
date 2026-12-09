@@ -315,7 +315,7 @@ export const pl: Record<keyof typeof en, string> = {
   statsCorrectMark: 'poprawna odpowiedź',
   statsCsvQuestion: 'Pytanie', statsCsvCorrectPct: 'poprawne (%)', statsCsvAvgTime: 'śr. czas (s)',
   statsCsvTopWrong: 'najczęstsza zła odpowiedź', statsCsvTopWrongCount: 'liczba wyborów',
-  exitToLibrary: 'Wróć do biblioteki quizów',
+  exitToLibrary: 'Zakończ',
   invited: 'ZAPROSZONO CIĘ DO GRY',
   reconnectRoomHint: 'Dotknij, aby ponownie połączyć się z pokojem.',
   reconnecting: 'Ponowne łączenie…',
