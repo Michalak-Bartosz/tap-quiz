@@ -484,6 +484,8 @@ export const pl: Record<keyof typeof en, string> = {
   uploadedMediaMissing: 'Dodanego pliku multimedialnego brakuje w tej przeglądarce.',
   uploadedMediaLoadError: 'Nie udało się wczytać dodanego pliku multimedialnego.',
   enableSound: 'Włącz dźwięk',
+  mediaPlayClip: 'Odtwórz fragment',
+  mediaPauseClip: 'Wstrzymaj fragment',
   practiceSolo: 'Ćwicz solo',
   practiceSoloLabel: 'Ćwicz solo: {name}',
   practiceEyebrow: 'Tryb ćwiczeniowy',
