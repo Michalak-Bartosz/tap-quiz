@@ -115,7 +115,9 @@ export const wireMessageSchema = z.union([
 ]);
 
 // Inflates with a hard output cap so a hostile peer cannot send a decompression bomb.
-function inflateLimited(bytes: Uint8Array, maxBytes: number): Uint8Array {
+type Bytes = Uint8Array<ArrayBuffer>;
+
+function inflateLimited(bytes: Bytes, maxBytes: number): Bytes {
   const chunks: Uint8Array[] = [];
   let total = 0;
   const inflater = new Inflate((chunk) => {
@@ -134,17 +136,17 @@ function inflateLimited(bytes: Uint8Array, maxBytes: number): Uint8Array {
 }
 
 // Binds the cleartext envelope fields to the ciphertext so they cannot be swapped or spoofed.
-function additionalData(senderId: string, type: string): Uint8Array {
+function additionalData(senderId: string, type: string): Bytes {
   return encoder.encode(`tapquiz-v1|${senderId}|${type}`);
 }
 
-function toBase64Url(bytes: Uint8Array): string {
+function toBase64Url(bytes: Bytes): string {
   let binary = '';
   bytes.forEach((byte) => (binary += String.fromCharCode(byte)));
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-function fromBase64Url(value: string): Uint8Array {
+function fromBase64Url(value: string): Bytes {
   if (!/^[A-Za-z0-9_-]{43}=?$/.test(value)) throw new Error('Invalid session key.');
   const normalized = value.replace(/=+$/, '');
   const binary = atob(normalized.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - normalized.length % 4) % 4));
@@ -153,13 +155,13 @@ function fromBase64Url(value: string): Uint8Array {
   return bytes;
 }
 
-function toBase64(bytes: Uint8Array): string {
+function toBase64(bytes: Bytes): string {
   let binary = '';
   bytes.forEach((byte) => (binary += String.fromCharCode(byte)));
   return btoa(binary);
 }
 
-function fromBase64(value: string): Uint8Array {
+function fromBase64(value: string): Bytes {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
     throw new Error('Malformed Base64 data.');
   }
@@ -241,7 +243,7 @@ export async function decodeMessage<T>(
   if (!payloadEncryptionEnabled && (!insecureNoKeyAllowed || envelope.iv !== '')) {
     throw new Error('Unencrypted room messages are not allowed.');
   }
-  let bytes: Uint8Array;
+  let bytes: Bytes;
   if (payloadEncryptionEnabled) {
     const iv = fromBase64(envelope.iv);
     if (iv.byteLength !== 12) throw new Error('Malformed room message IV.');
