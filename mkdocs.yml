@@ -95,6 +95,7 @@ plugins:
                 - Scoring: concepts/scoring.md
                 - Connectivity and TURN: concepts/connectivity.md
                 - Security model: concepts/security.md
+                - Architecture: concepts/architecture.md
                 - Offline and PWA: concepts/offline-pwa.md
                 - Deployment: deployment.md
             - Quizzes with AI:
@@ -125,6 +126,7 @@ plugins:
                 - Punktacja: concepts/scoring.md
                 - Łączność i TURN: concepts/connectivity.md
                 - Model bezpieczeństwa: concepts/security.md
+                - Architektura: concepts/architecture.md
                 - Offline i PWA: concepts/offline-pwa.md
                 - Wdrożenie: deployment.md
             - Quizy z AI:
