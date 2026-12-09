@@ -720,6 +720,7 @@ test('import messages count correctly and reject non-quiz JSON plainly', async (
   await expect(page.locator('.toast-item')).toContainText('1 quiz imported.');
   await input.setInputFiles({ name: 'null.json', mimeType: 'application/json', buffer: Buffer.from('null') });
   await expect(page.locator('.toast-item').filter({ hasText: 'No quizzes were found in this file.' })).toBeVisible();
+});
 
 test('searches a large library by title and description', async ({ page }) => {
   await page.addInitScript(() => {
