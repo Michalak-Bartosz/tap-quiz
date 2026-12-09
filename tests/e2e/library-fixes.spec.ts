@@ -111,6 +111,7 @@ test.describe('crop dialog', () => {
     await page.keyboard.press('ArrowRight');
     expect(await image.evaluate((el) => (el as HTMLElement).style.left)).not.toBe(before);
   });
+});
 
 test('library menus: Tab leaves the menu to the next control, delete keeps keyboard focus in the list', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false })));
