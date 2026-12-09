@@ -3,7 +3,7 @@ import { joinRoom as joinMqttRoom } from '@trystero-p2p/mqtt';
 
 // Thin peer layer over Trystero. Signalling goes through public Nostr relays (the Room
 // password is the Room key, so relays only see opaque encrypted blobs) and data flows over
-// WebRTC data channels. The Host is the only peer Players talk to; Players ignore each other.
+// WebRTC data channels. The Host is the only peer Players talk to: each Player gets a private room with the Host (a star).
 //
 // MQTT is a fallback signalling path for Nostr relay outages. The Host listens on both so it
 // is always reachable. A Player starts on Nostr only and opens MQTT too if no Host has shown
@@ -17,9 +17,9 @@ export const MQTT_FALLBACK_DELAY_MS = Number(import.meta.env.VITE_MQTT_FALLBACK_
 type SignalingKind = 'nostr' | 'mqtt';
 type Action = (data: never, options: { target: string }) => Promise<void>;
 /** One signalling path (a Trystero Room on one strategy) and its actions. */
-type Link = { kind: SignalingKind; room: Room; sendMsg: Action; sendControl: Action };
+type Link = { kind: SignalingKind; purpose: 'reception' | 'data'; room: Room; sendMsg: Action; sendControl: Action };
 
-type Control = { c: 'host' | 'player' | 'bye'; id: string };
+type Control = { c: 'host' | 'player' | 'bye' | 'door'; id: string; room?: string };
 type Role = 'host' | 'player';
 
 export type PeerError = Error & { type: string };
@@ -83,6 +83,10 @@ export function turnServers(env: Record<string, string | undefined> = import.met
 /** A remote app instance, reachable through one or more signalling paths (each path has its own Trystero peer id). */
 type Remote = { id: string; routes: Map<Link, string>; preferred: Link };
 
+/** How long the Host keeps a private room open for a Player that was sent there but never arrived. */
+export const DOOR_TIMEOUT_MS = 30_000;
+const MAX_OPEN_DOORS = 150;
+
 export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connection: [RoomConnection] }> {
   /**
    * Our app-level id. Trystero gives a peer a different id on each signalling path (Nostr, MQTT), so message
@@ -95,8 +99,12 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
   /** (path, Trystero peer id) -> remote app id, filled from control messages. */
   private readonly remoteByRoute = new Map<Link, Map<string, string>>();
   private readonly connections = new Map<string, RoomConnection>();
+  /** Host: the private room opened for each Player (by Player app id). */
+  private readonly doors = new Map<string, { roomId: string; kind: SignalingKind; link?: Link; timer: number }>();
   private hostConnection: RoomConnection | null = null;
+  private hostSeen = false;
   private hostId: string | null = null;
+  private doorOpened = false;
   private discoveryTimer: number | undefined;
   private connectFailure: { turnConfigured: boolean } | null = null;
   private relayFailures = 0;
@@ -107,9 +115,9 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
 
   /** Joins the signalling room(s); resolves once at least one path is ready. */
   async start(): Promise<void> {
-    const first = this.openLink('nostr');
+    const first = this.openLink('nostr', this.roomId, 'reception');
     // The Host is always reachable on both paths; a Player opens MQTT only when needed.
-    const second = this.role === 'host' ? this.openLink('mqtt') : this.fallbackLink(first);
+    const second = this.role === 'host' ? this.openLink('mqtt', this.roomId, 'reception') : this.fallbackLink(first);
     await new Promise<void>((resolve, reject) => {
       let pending = 2;
       let lastError: unknown;
@@ -126,16 +134,21 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
       const open = () => {
         window.clearTimeout(timer);
         if (this.destroyed || this.links.some((link) => link.kind === 'mqtt')) return resolve(null);
-        this.openLink('mqtt').then(resolve, reject);
+        this.openLink('mqtt', this.roomId, 'reception').then(resolve, reject);
       };
       const timer = window.setTimeout(() => {
-        if (!this.hostId) open(); else resolve(null);
+        if (!this.hostSeen) open(); else resolve(null);
       }, MQTT_FALLBACK_DELAY_MS);
       first.then(() => undefined, open);
     });
   }
 
-  private async openLink(kind: SignalingKind): Promise<Link> {
+  /**
+   * Joins one Trystero room. Trystero connects every peer in a room to every other peer, so the shared "reception"
+   * room is only a doorbell: the Host answers each Player with a private room that holds just the two of them,
+   * which keeps every connection Host<->Player (a star) instead of Player<->Player (a mesh of N^2 connections).
+   */
+  private async openLink(kind: SignalingKind, roomId: string, purpose: Link['purpose']): Promise<Link> {
     const join = kind === 'mqtt' ? joinMqttRoom : joinNostrRoom;
     // Self-hosted relays/brokers (and the load-test relay) replace the public defaults.
     const urls = signalingUrls(kind === 'mqtt' ? import.meta.env.VITE_MQTT_BROKER_URLS : import.meta.env.VITE_NOSTR_RELAY_URLS);
@@ -145,10 +158,10 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
       ...(urls ? { relayConfig: { urls } } : {}),
       ...(this.password ? { password: this.password } : {}),
       turnConfig: turnServers(),
-    }, this.roomId);
+    }, roomId);
     const msg = room.makeAction('msg');
     const control = room.makeAction<Control>('ctl');
-    const link: Link = { kind, room, sendMsg: msg.send as never, sendControl: control.send as never };
+    const link: Link = { kind, purpose, room, sendMsg: msg.send as never, sendControl: control.send as never };
     this.links.push(link);
     this.remoteByRoute.set(link, new Map());
 
@@ -174,6 +187,13 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     return link;
   }
 
+  private dropLink(link: Link): void {
+    const index = this.links.indexOf(link);
+    if (index >= 0) this.links.splice(index, 1);
+    this.remoteByRoute.delete(link);
+    void link.room.leave().catch(() => undefined);
+  }
+
   private allPeers(): string[] {
     return this.links.flatMap((link) => Object.keys(link.room.getPeers()));
   }
@@ -186,6 +206,7 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     const remote = this.remotes.get(remoteId);
     if (!remote) return;
     remote.routes.delete(link);
+    if (link.purpose === 'data' && this.role === 'host') this.closeDoor(remoteId);
     if (remote.routes.size > 0) {
       if (remote.preferred === link) remote.preferred = remote.routes.keys().next().value!;
       return;
@@ -197,11 +218,28 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     if (connection?.peer === remoteId) connection.markClosed();
   }
 
+  private closeDoor(playerId: string): void {
+    const door = this.doors.get(playerId);
+    if (!door) return;
+    window.clearTimeout(door.timer);
+    this.doors.delete(playerId);
+    if (door.link) this.dropLink(door.link);
+  }
+
   private onControl(link: Link, peerId: string, data: Control): void {
     if (!data || typeof data !== 'object' || typeof data.id !== 'string' || !data.id || data.id === this.id) return;
     const remoteId = data.id;
     const known = this.remoteByRoute.get(link)?.get(peerId);
     if (known !== undefined && known !== remoteId) return; // a Trystero peer cannot change identity
+    if (link.purpose === 'reception') {
+      if (this.role === 'host' && data.c === 'player') this.openDoor(link, peerId, remoteId);
+      else if (this.role === 'player' && data.c === 'host') {
+        this.hostSeen = true;
+        // Ring the doorbell (also covers a Host that was already in the Room before we were).
+        void link.sendControl({ c: 'player', id: this.id } as never, { target: peerId }).catch(() => undefined);
+      } else if (this.role === 'player' && data.c === 'door' && typeof data.room === 'string') this.enterDoor(link, data.room);
+      return;
+    }
     if (data.c !== 'bye') {
       this.remoteByRoute.get(link)?.set(peerId, remoteId);
       const remote = this.remotes.get(remoteId);
@@ -213,18 +251,51 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
       }
     }
     if (this.role === 'host' && data.c === 'player') {
+      const door = this.doors.get(remoteId);
+      if (door) window.clearTimeout(door.timer);
       if (this.connections.get(remoteId)?.open) return;
       const connection = new RoomConnection(remoteId, this);
       this.connections.set(remoteId, connection);
       this.emit('connection', connection);
       connection.markOpen();
     } else if (this.role === 'player' && data.c === 'host') {
+      // Introduce ourselves before anything else is sent, so the Host knows this peer before our first message.
+      void link.sendControl({ c: 'player', id: this.id } as never, { target: peerId }).catch(() => undefined);
       this.hostId ??= remoteId;
       this.bindHost();
     } else if (data.c === 'bye') {
       const connection = this.role === 'host' ? this.connections.get(remoteId) : this.hostConnection;
       if (connection?.peer === remoteId) connection.markClosed();
     }
+  }
+
+  /** Host: a Player rang the doorbell. Open a private room for them and tell them its name. */
+  private openDoor(reception: Link, peerId: string, playerId: string): void {
+    if (this.destroyed || this.connections.get(playerId)?.open) return;
+    let door = this.doors.get(playerId);
+    if (!door) {
+      if (this.doors.size >= MAX_OPEN_DOORS) return;
+      const bytes = crypto.getRandomValues(new Uint8Array(8));
+      const roomId = `${this.roomId}~${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+      const created = { roomId, kind: reception.kind, timer: window.setTimeout(() => this.closeDoor(playerId), DOOR_TIMEOUT_MS) } as
+        { roomId: string; kind: SignalingKind; link?: Link; timer: number };
+      door = created;
+      this.doors.set(playerId, created);
+      this.openLink(reception.kind, roomId, 'data').then((link) => {
+        if (this.doors.get(playerId) === created) created.link = link; else this.dropLink(link);
+      }, () => this.closeDoor(playerId));
+    }
+    void reception.sendControl({ c: 'door', id: this.id, room: door.roomId } as never, { target: peerId }).catch(() => undefined);
+  }
+
+  /** Player: join the private room the Host named and leave the shared reception room. */
+  private enterDoor(reception: Link, roomId: string): void {
+    if (this.doorOpened || this.destroyed) return;
+    this.doorOpened = true;
+    this.openLink(reception.kind, roomId, 'data').then(() => {
+      // Wait a moment so a pending control message is not cut off, then stop meshing with other Players.
+      window.setTimeout(() => { for (const link of [...this.links]) if (link.purpose === 'reception') this.dropLink(link); }, 500);
+    }, () => { this.doorOpened = false; });
   }
 
   /** Player side: a connection that opens as soon as a Host answers in the Room. */
@@ -282,6 +353,7 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     if (this.destroyed) return;
     this.destroyed = true;
     window.clearTimeout(this.discoveryTimer);
+    for (const door of this.doors.values()) window.clearTimeout(door.timer);
     for (const connection of this.connections.values()) connection.markClosed();
     this.hostConnection?.markClosed();
     // Give the "bye" control messages a moment to flush before tearing down the Room.
@@ -315,6 +387,10 @@ export function createHostPeerReady(roomId: string, roomKey: string): Promise<Ro
   return startPeer(new RoomPeer(roomId, 'host', roomKey));
 }
 
-export function createPlayerPeerReady(roomId: string, roomKey: string): Promise<RoomPeer> {
+/** A Room-wide drop makes every phone reconnect at once; spreading the retries keeps the shared reception room small. */
+export const RECONNECT_JITTER_MS = 3_000;
+
+export async function createPlayerPeerReady(roomId: string, roomKey: string, jitterMs = 0): Promise<RoomPeer> {
+  if (jitterMs > 0) await new Promise((resolve) => window.setTimeout(resolve, Math.random() * jitterMs));
   return startPeer(new RoomPeer(roomId, 'player', roomKey));
 }
