@@ -82,7 +82,7 @@ function dataUrlIsValid(value: string, allowedMimeTypes: string[]): boolean {
   const match = /^data:([^;,]+);base64,([A-Za-z0-9+/]*={0,2})$/.exec(value);
   if (!match || !allowedMimeTypes.includes(match[1])) return false;
   const size = decodedBase64Bytes(match[2]);
-  return size !== null && size <= MAX_EMBEDDED_MEDIA_BYTES;
+  return size !== null && size > 0 && size <= MAX_EMBEDDED_MEDIA_BYTES;
 }
 
 const optionalNonEmptyString = z.preprocess(
