@@ -87,6 +87,12 @@ type Remote = { id: string; routes: Map<Link, string>; preferred: Link };
 export const DOOR_TIMEOUT_MS = 30_000;
 const MAX_OPEN_DOORS = 150;
 
+/** A private room name the Host hands out is always the Room id plus a random suffix; anything else is refused. */
+export function isDoorRoomFor(roomId: string, room: unknown): room is string {
+  return typeof room === 'string' && room.length === roomId.length + 17 && room.startsWith(`${roomId}~`) &&
+    /^[0-9a-f]{16}$/.test(room.slice(roomId.length + 1));
+}
+
 export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connection: [RoomConnection] }> {
   /**
    * Our app-level id. Trystero gives a peer a different id on each signalling path (Nostr, MQTT), so message
@@ -237,7 +243,7 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
         this.hostSeen = true;
         // Ring the doorbell (also covers a Host that was already in the Room before we were).
         void link.sendControl({ c: 'player', id: this.id } as never, { target: peerId }).catch(() => undefined);
-      } else if (this.role === 'player' && data.c === 'door' && typeof data.room === 'string') this.enterDoor(link, data.room);
+      } else if (this.role === 'player' && data.c === 'door' && isDoorRoomFor(this.roomId, data.room)) this.enterDoor(link, data.room);
       return;
     }
     if (data.c !== 'bye') {
