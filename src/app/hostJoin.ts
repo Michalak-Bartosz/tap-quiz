@@ -34,7 +34,9 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
     return existing ? { ok: true, player: { ...existing, connected: true, ...(language ? { language } : {}) } } : reject('SESSION_NOT_FOUND', 'This player session has expired.');
   }
   const options = snapshot.options ?? DEFAULT_ROOM_OPTIONS;
-  const closed = snapshot.phase === 'FINAL_PODIUM' || (snapshot.phase !== 'LOBBY' && options.lockJoinAfterStart);
+  // Once the last question is scored the podium is fixed, so nobody can enter any more.
+  const closed = snapshot.phase === 'FINAL_PODIUM' || Boolean(snapshot.finalPodium) ||
+    (snapshot.phase !== 'LOBBY' && options.lockJoinAfterStart);
   if (closed) return reject('LOBBY_LOCKED', 'This Room has already started.');
   const pending = snapshot.pendingJoins ?? [];
   if (snapshot.players.length + pending.length >= Math.min(options.maxPlayers, MAX_ROOM_PLAYERS)) return reject('ROOM_FULL', 'This Room is full.');

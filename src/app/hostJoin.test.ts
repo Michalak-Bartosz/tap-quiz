@@ -66,3 +66,15 @@ describe('withPlayerAnswer', () => {
     expect(next.roundAnswers).toBe(1);
   });
 });
+
+describe('admitPlayer after the last question', () => {
+  it('stays closed once the final podium is fixed, even when late joining is allowed', () => {
+    const snapshot = lobby({
+      phase: 'ROUND_SUMMARY',
+      options: { ...DEFAULT_ROOM_OPTIONS, lockJoinAfterStart: false },
+      finalPodium: { finalStandings: [], mvp: null },
+    });
+    expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'Late' })).toMatchObject({ ok: false, errorCode: 'LOBBY_LOCKED' });
+    expect(admitPlayer({ ...snapshot, finalPodium: undefined }, { type: 'JOIN', nickname: 'Late' }).ok).toBe(true);
+  });
+});
