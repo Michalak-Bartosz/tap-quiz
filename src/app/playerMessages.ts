@@ -9,7 +9,7 @@ import type { PlayerRuntime, SavedPlayerSession, WireMessage } from './types';
 import type { AppState } from './useAppState';
 
 /** The connection-specific values a Player message handler needs on top of the app state. */
-export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'snapshot' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef'> & {
+export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'snapshot' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
   existingSession: SavedPlayerSession | null;
   connection: PlayerRuntime['connection'];
   peer: RoomPeer;
@@ -25,7 +25,7 @@ export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlaye
 
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
-  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, snapshot, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, existingSession, connection, peer, runtime, key, keyText, id, cleanName, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, snapshot, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, cleanName, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
   if (message.type === 'JOIN_PENDING') {
     clearHandshakeTimer();
     setJoinPending(true);
@@ -349,6 +349,14 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     }
     persistPlayerSnapshot(parsedSnapshot.data);
     setSnapshot(parsedSnapshot.data);
+    return;
+  }
+  if (message.type === 'ANSWER_REJECTED') {
+    if (snapshot && 'self' in snapshot && message.questionIndex === snapshot.questionIndex) {
+      setSelectedOption(null);
+      setSelectedText('');
+      setNotice(t('answerTooLate'), 'error');
+    }
     return;
   }
   if (message.type === 'PING') {

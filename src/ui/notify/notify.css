@@ -8,16 +8,17 @@
   pointer-events: auto; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) 14px;
   border: 1px solid var(--line); border-left: 5px solid var(--tone, var(--primary)); border-radius: var(--radius-md);
   color: var(--ink); background: var(--card); box-shadow: 0 10px 34px var(--shadow-tint-modal); font-size: var(--fs-md); line-height: 1.35;
+  flex-wrap: wrap;
 }
 .toast-item[data-tone='success'] { --tone: var(--success); }
 .toast-item[data-tone='warning'] { --tone: var(--secondary); }
 .toast-item[data-tone='error'] { --tone: var(--danger); }
 .toast-icon { flex: none; margin-top: 1px; color: var(--tone, var(--primary)); }
-.toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.toast-body { flex: 1 1 11em; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
 .toast-message { font-weight: 600; }
 .toast-count { margin-left: var(--space-2); padding: 1px 7px; border-radius:var(--radius-full); color: var(--ink); background: var(--high); font-size: var(--fs-2xs); }
 .toast-body small { color: var(--muted); font-size: var(--fs-xs); }
-.toast-action { flex: none; min-height: 36px; padding: var(--space-1h) var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-base); color: var(--primary); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
+.toast-action { flex: none; order: 3; margin-left: auto; min-height: 36px; padding: var(--space-1h) var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-base); color: var(--primary); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
 .toast-action:hover { background: var(--primary-soft); }
 .toast-close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -2px 0 0; border: 0; border-radius: var(--radius-sm); color: var(--muted); background: transparent; cursor: pointer; }
 .toast-close:hover { color: var(--ink); background: var(--low); }

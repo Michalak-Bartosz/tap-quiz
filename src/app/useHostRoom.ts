@@ -12,8 +12,10 @@ import { balancedTeamAssignments, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
+import { pendingGraceMs } from '../answerGrace';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
+import { useWakeLock } from './useWakeLock';
 
 export function useHostRoom(state: AppState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
@@ -22,8 +24,12 @@ export function useHostRoom(state: AppState) {
     const update = () => {
       const remaining = Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000));
       setCountdown(remaining);
-      if (remaining === 0 && hostRef.current?.snapshot.phase === 'QUESTION_ACTIVE') {
-        finishRound(hostRef.current);
+      const runtime = hostRef.current;
+      // The question closes once the longest grace of a Player who has not answered yet has passed, so a late-arriving answer
+      // can still be recorded. Each Player's own grace still decides whether their answer counts.
+      if (remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' &&
+        Date.now() >= snapshot.endsAt! + pendingGraceMs(runtime)) {
+        finishRound(runtime);
       }
     };
     update();
@@ -398,6 +404,7 @@ export function useHostRoom(state: AppState) {
         keyText,
         connections: new Map(),
         lastPong: new Map(),
+        rttSamples: new Map(),
         snapshot: initialSnapshot,
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
         pendingJoins: new Map(),
@@ -645,6 +652,9 @@ export function useHostRoom(state: AppState) {
     }
   };
 
+  // The Host screen is on a TV or laptop for the whole game; it must not dim between questions. No banner, no extra UI.
+  useWakeLock(['lobby', 'question', 'summary', 'podium'].includes(screen) && !!hostRuntime, 'Host screen');
+
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
@@ -694,6 +704,7 @@ export function useHostRoom(state: AppState) {
     const connection = runtime.connections.get(id);
     runtime.connections.delete(id);
     runtime.lastPong.delete(id);
+    runtime.rttSamples.delete(id);
     const removedPlayer = runtime.snapshot.players.find((person) => person.id === id);
     const answers = { ...runtime.snapshot.answers };
     if (removedPlayer) delete answers[removedPlayer.token];

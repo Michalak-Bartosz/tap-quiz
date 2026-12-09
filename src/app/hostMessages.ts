@@ -7,6 +7,7 @@ import {
   type Player,
   type RoomSnapshot,
 } from '../domain';
+import { addRttSample, answerGraceMs } from '../answerGrace';
 import { removeRoomPlayer } from '../roomSnapshots';
 import { sendSecure } from '../transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
@@ -49,7 +50,13 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
   if (message.type === 'PONG') {
     const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
     if (!entry) return;
-    runtime.lastPong.set(entry[0], Date.now());
+    const receivedAt = Date.now();
+    runtime.lastPong.set(entry[0], receivedAt);
+    // The Player echoes the Host's own timestamp, so the round trip is measured on the Host's clock alone.
+    if (typeof message.timestamp === 'number') {
+      runtime.rttSamples ??= new Map();
+      runtime.rttSamples.set(entry[0], addRttSample(runtime.rttSamples.get(entry[0]), receivedAt - message.timestamp));
+    }
     const player = runtime.snapshot.players.find((person) => person.id === entry[0]);
     if (player && !player.connected) {
       updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
@@ -105,7 +112,16 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       now: Date.now(),
       endsAt: runtime.snapshot.endsAt,
       audioClipActive: runtime.snapshot.audioClipActive,
+      graceMs: answerGraceMs(runtime.rttSamples?.get(linkedPlayer[0])),
     });
+    const closedForThisQuestion = rejection === 'answer-window-closed' ||
+      (rejection === 'inactive-round' && runtime.snapshot.phase === 'ROUND_SUMMARY' &&
+        message.questionIndex === runtime.snapshot.questionIndex);
+    if (closedForThisQuestion) {
+      // Tell the phone, otherwise a too-late tap looks like it was sent.
+      void sendSecure(connection, { type: 'ANSWER_REJECTED', questionIndex: message.questionIndex, reason: 'TOO_LATE' }, key, runtime.peer.id);
+      return;
+    }
     if (rejection === 'stale-question') {
       console.warn('Ignored an answer for a stale question.');
       return;
@@ -128,7 +144,9 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (!linkedPerson) return;
     const previous = runtime.snapshot.answers?.[linkedPerson.token];
     if (previous?.selectedOption === option && previous.text === (text ?? undefined)) return;
-    const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now(), text ?? undefined);
+    const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option,
+      // The time used for scoring never goes past the question's limit, however much grace the Player got.
+      runtime.snapshot.endsAt === undefined ? Date.now() : Math.min(Date.now(), runtime.snapshot.endsAt), text ?? undefined);
     saveSnapshot(runtime, next, true);
   }
   if (message.type === 'LEAVE') {

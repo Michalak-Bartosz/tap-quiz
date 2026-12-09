@@ -84,7 +84,7 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await host.getByRole('button', { name: /Full results \(JSON/ }).click();
   expect((await jsonDownload).suggestedFilename()).toMatch(/-results-.*\.json$/);
 
-  await host.getByRole('button', { name: /Exit to quiz library/ }).click();
+  await host.getByRole('button', { name: /^End/ }).click();
   await expect(host.locator('.library-page, .quiz-card').first()).toBeVisible();
 });
 
