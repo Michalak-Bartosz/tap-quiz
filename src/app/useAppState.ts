@@ -4,14 +4,15 @@ import { useNotify, type ToastTone } from '../ui/notify';
 import { preloadMediaQuestion } from '../HostMediaPlayer';
 import { localizedDemoQuizzes } from '../demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
-import { CUSTOM_QUIZZES_KEY, resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
+import { takeInitialLibrary, subscribeLibraryChanges } from './libraryStore';
+import { resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
 import { countConnectedPlayers } from '../roomSnapshots';
 import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
+import { readRoomOptions, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
 import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
@@ -34,16 +35,10 @@ export function useAppState() {
   const [locale, setLocale] = useState<Locale>(() => readSettings().locale ?? getBrowserLocale());
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
-  const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(readCustomQuizzes);
+  const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(takeInitialLibrary);
   const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
   // Another tab saved or deleted quizzes: follow it, otherwise the next save here would overwrite those changes.
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === CUSTOM_QUIZZES_KEY || event.key === null) setCustomQuizzes(readCustomQuizzes());
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  useEffect(() => subscribeLibraryChanges(setCustomQuizzes), []);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
   const [practiceQuiz, setPracticeQuiz] = useState<Quiz | null>(null);
   const [aiTab, setAiTab] = useState<'build' | 'paste'>('build');

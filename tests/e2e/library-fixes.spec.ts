@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cardAction } from './fixtures';
+import { cardAction, storedLibrary } from './fixtures';
 
 const PORTRAIT_PNG = 'iVBORw0KGgoAAAANSUhEUgAAACgAAABQCAIAAADk7aCWAAAAQklEQVR4nO3NQQEAQAQAsHNRlNRJSjF4bAUW2fU2/JVVLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8/GA6zaAeN48AQAAAAAAElFTkSuQmCC';
 
@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 test('duplicating a quiz keeps its language and translations', async ({ page }) => {
   await cardAction(page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }), 'Duplicate');
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('tapquiz_custom_quizzes_v1')!)[0].quiz);
+  const stored = (await storedLibrary(page))[0].quiz;
   expect(stored.language).toBe('en');
   const ids = stored.questions.map((question: { id: string }) => question.id);
   expect(Object.keys(stored.translations.pl.questions).sort()).toEqual([...ids].sort());

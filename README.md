@@ -56,7 +56,7 @@ Signalling goes through public Nostr relays using Trystero, with public MQTT bro
 
 Choose one of the included demo quizzes, import or create a quiz, configure solo or team play and scoring, then share the Room QR code. Players can also paste the full secure Room code (`room-id.key`) or invitation link on the join screen; the short Room ID alone is not a join credential. The Host controls round progression; Players answer from their own devices.
 
-Custom quizzes are stored in `localStorage` (`tapquiz_custom_quizzes_v1`), uploaded audio/video is stored in IndexedDB (`tapquiz_media_db_v1`), and active Host state is persisted in the canonical `HostState` shape for up to 24 hours. Player reconnect/final-podium state is scoped to the current tab in `sessionStorage`; active sessions automatically attempt to reconnect after a reload.
+Custom quizzes are stored in IndexedDB (`tapquiz_library_v1`; older `localStorage` libraries are migrated once), uploaded audio/video is stored in IndexedDB (`tapquiz_media_db_v1`), and active Host state is persisted in the canonical `HostState` shape for up to 24 hours. Player reconnect/final-podium state is scoped to the current tab in `sessionStorage`; active sessions automatically attempt to reconnect after a reload.
 
 The interface supports English and Polish, defaults to the browser language, and remembers language, theme, and haptics preferences on the device.
 

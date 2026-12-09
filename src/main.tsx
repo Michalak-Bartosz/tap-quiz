@@ -49,10 +49,11 @@ import './styles/touch-targets.css';
 import './styles/narrow-topbar.css';
 import { installAudioUnlock } from './audio/sfx';
 import { preloadStoredImages } from './app/imageStore';
+import { initLibrary } from './app/libraryStore';
 
 installAudioUnlock();
 
-void preloadStoredImages().then(() => {
+void preloadStoredImages().then(() => initLibrary()).then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <NotifyProvider>
