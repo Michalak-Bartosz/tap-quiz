@@ -3,6 +3,7 @@
   "short_name": "TapQuiz",
   "description": "Host a live quiz with friends. No accounts, installs, or servers required.",
   "id": "./",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
