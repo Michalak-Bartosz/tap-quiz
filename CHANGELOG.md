@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Host screens keep the display awake during a Room (Screen Wake Lock, silent, re-acquired when the tab returns); the button after the game is now simply "End" and clears the saved Host session.
 - Host and Practice: bigger question media in a two-column layout, plus cinema mode (button or F key) that gives a playing clip the whole stage.
 - Phones vibrate with the countdown ticks in the last five seconds (Player and Practice, when haptics are on).
 - Player notices a silently dead Host connection and recovers; text drafts that were not sent trigger a warning shortly before time runs out (no auto-send).

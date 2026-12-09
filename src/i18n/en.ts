@@ -314,7 +314,7 @@ export const en = {
   statsCorrectMark: 'correct answer',
   statsCsvQuestion: 'Question', statsCsvCorrectPct: 'correct (%)', statsCsvAvgTime: 'avg. time (s)',
   statsCsvTopWrong: 'most chosen wrong answer', statsCsvTopWrongCount: 'times chosen',
-  exitToLibrary: 'Exit to quiz library',
+  exitToLibrary: 'End',
   invited: 'YOU’RE INVITED',
   reconnectRoomHint: 'Tap to reconnect to your Room.',
   reconnecting: 'Reconnecting…',

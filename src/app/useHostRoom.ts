@@ -14,6 +14,7 @@ import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
+import { useWakeLock } from './useWakeLock';
 
 export function useHostRoom(state: AppState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
@@ -644,6 +645,9 @@ export function useHostRoom(state: AppState) {
       startQuestion(skipMissingMedia);
     }
   };
+
+  // The Host screen is on a TV or laptop for the whole game; it must not dim between questions. No banner, no extra UI.
+  useWakeLock(['lobby', 'question', 'summary', 'podium'].includes(screen) && !!hostRuntime, 'Host screen');
 
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
