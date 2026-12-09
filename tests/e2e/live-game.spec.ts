@@ -184,3 +184,35 @@ test('a Player removed mid-question disappears from the Host roster and the answ
   await expect(kuba.locator('.join-page')).toBeVisible({ timeout: 10_000 });
   await expect(ola.locator('.answering-page')).toBeVisible();
 });
+
+test('team mode: the team list on a joining phone updates while it is open', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'team-quiz', quiz: { title: 'Team quiz', description: '', questions: [q('2 + 2?')] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.mode-option').nth(1).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const waiting = await context.newPage();
+  await waiting.setViewportSize({ width: 360, height: 640 });
+  await waiting.goto(link);
+  await waiting.getByLabel('Your name').fill('Waiting');
+  await waiting.getByRole('button', { name: /Join/ }).click();
+  await waiting.getByRole('button', { name: /Choose your team/ }).click();
+  await expect(waiting.getByRole('listbox').getByRole('option').first()).toContainText('(0)');
+  await waiting.keyboard.press('Escape');
+  await joinPlayer(context, link, 'Ola', 0);
+  await waiting.getByRole('button', { name: /Choose your team/ }).click();
+  const first = waiting.getByRole('listbox').getByRole('option').first();
+  await expect(first).toContainText('(1)', { timeout: 10_000 });
+  await expect(first).toHaveAttribute('aria-disabled', 'true');
+});
