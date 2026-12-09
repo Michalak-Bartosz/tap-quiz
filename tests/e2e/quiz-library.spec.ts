@@ -577,7 +577,7 @@ test('shows the Player answer separately from the correct answer', async ({ page
   await expect(page.getByText('First choice', { exact: true })).toBeVisible();
 });
 
-test('requires explicit resume after refreshing a saved Player session', async ({ page }) => {
+test('resumes a saved Player session automatically after a refresh and Leave still clears it', async ({ page }) => {
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
       roomId: '550e8400-e29b-41d4-a716-446655440000',
@@ -590,17 +590,14 @@ test('requires explicit resume after refreshing a saved Player session', async (
   await blockSignaling(page);
   await page.reload();
   await expect(page.getByText('Saved game')).toBeVisible();
-  const resumeButton = page.getByRole('button', { name: 'Resume game' });
-  await expect(resumeButton).toBeEnabled();
   await expect(page.getByRole('heading', { name: 'Join the Room.' })).toBeVisible();
-  await resumeButton.click();
   await expect(page.getByRole('button', { name: 'Reconnecting' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
 });
 
-test('keeps explicit resume available when a saved session opens from a Room link', async ({ page }) => {
+test('shows the saved game banner when a saved session opens from a Room link', async ({ page }) => {
   const roomId = '550e8400-e29b-41d4-a716-446655440000';
   await page.evaluate((savedRoomId) => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
@@ -615,7 +612,7 @@ test('keeps explicit resume available when a saved session opens from a Room lin
 
   await expect(page.locator('.player-resume')).toBeVisible();
   await expect(page.locator('.player-resume')).toContainText('Saved game');
-  await expect(page.locator('.player-resume').getByRole('button', { name: 'Resume game' })).toBeEnabled();
+  await expect(page.locator('.player-resume').getByRole('button', { name: /Resume game|Reconnecting/ })).toBeVisible();
 });
 
 test('contains host question images within the media preview', async ({ page }) => {

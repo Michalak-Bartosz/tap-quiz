@@ -37,10 +37,12 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
       return;
     }
-    if (message.type === 'JOIN' && runtime.snapshot.options?.manualApproval) {
+    const alreadyApproved = runtime.approvedJoins?.has(connection) === true;
+    if (message.type === 'JOIN' && runtime.snapshot.options?.manualApproval && !alreadyApproved) {
       queueJoin(connection, message, decision.player);
       return;
     }
+    runtime.approvedJoins?.delete(connection);
     completeJoin(connection, decision.player, message.type === 'RECONNECT');
     return;
   }
