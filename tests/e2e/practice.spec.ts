@@ -76,7 +76,7 @@ test('practice from the launch banner works untimed in Polish on a phone', async
 
 test('practice quit dialog freezes the clock and the 1-4 shortcuts', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();
   await expect(page.getByText('Question 1 of 11')).toBeVisible();
   await page.getByRole('button', { name: /Quit practice/ }).click();
@@ -121,7 +121,7 @@ test('a 300-character question is shown in full in practice on a small phone', a
   }, text);
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Long quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Long quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();
   const heading = page.locator('.player-question-text');
   await expect(heading).toHaveText(text);
