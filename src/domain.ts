@@ -134,7 +134,7 @@ export const questionSchema = z.object({
   slider: sliderSchema.optional(),
   acceptedAnswers: z.array(z.string().trim().min(1).max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
   timeLimit: z.number().int().min(5).max(120).default(DEFAULT_TIME_LIMIT_SEC),
-  pointsWeight: z.number().positive().default(1),
+  pointsWeight: z.number().min(0.01).max(100).default(1),
 }).superRefine((question, context) => {
   const kind = questionKindOf(question);
   const answerless = kind === 'SLIDER' || kind === 'TEXT';

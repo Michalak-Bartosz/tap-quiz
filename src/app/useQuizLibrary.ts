@@ -93,6 +93,7 @@ export function useQuizLibrary(state: AppState) {
     const demoRestore = quiz.id.startsWith('demo-');
     const remaining = customQuizzes.filter((entry) => entry.id !== quiz.id);
     if (!persistQuizzes(remaining)) { setNotice(t('storageFull'), 'error'); return; }
+    clearEditorDraft(quiz.id);
     if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(demoQuiz.id);
     releaseMedia(uploadedMediaIdsOf(quiz), remaining);
     setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'), 'success');
