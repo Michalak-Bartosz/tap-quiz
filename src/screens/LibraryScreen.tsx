@@ -6,6 +6,7 @@ import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomBanner } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { findOrphanDraftId } from '../editor/draftStorage';
 import { ActionMenu } from '../ui/ActionMenu';
 import { ConfirmDialog } from '../ui/notify';
 
@@ -47,7 +48,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
             { label: t('joinWithCode'), icon: 'qr', onSelect: () => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); } },
           ]} />
           <button className="button button-quiet" onClick={() => { setAiTab('build'); setScreen('aiQuiz'); }}><Icon name="sparkle" /> {t('aiGenerate')}</button>
-          <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
+          <button className="button button-primary" onClick={() => editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
       <div className="quiz-grid">

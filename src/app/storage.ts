@@ -152,6 +152,13 @@ export function readSavedFinalSnapshot(roomId: string | null): PlayerRoomSnapsho
   }
 }
 
+/** The saved theme, else the one the system prefers. */
+export function getInitialTheme(): 'light' | 'dark' {
+  const saved = readSettings().theme;
+  if (saved) return saved;
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function readSettings(): SavedSettings {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { cropImageDataUrl, cropRect } from '../imageFile';
 import type { EditorText } from './editorText';
 
@@ -54,7 +54,7 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
         <div className="crop-aspects" role="group" aria-label={tx('cropTitle')}>
           {ASPECTS.map((item) => <button key={item.id} type="button" aria-pressed={aspect === item.id} onClick={() => setAspect(item.id)}>{item.label ?? tx('cropOriginal')}</button>)}
         </div>
-        <div className="crop-viewport" ref={viewport} style={{ aspectRatio: String(viewportRatio) }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+        <div className="crop-viewport" ref={viewport} style={{ aspectRatio: String(viewportRatio), '--crop-ratio': String(viewportRatio) } as CSSProperties} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
           {size && rect && <img src={src} alt="" draggable={false} style={{ width: `${size.w / rect.width * 100}%`, left: `${-rect.x / rect.width * 100}%`, top: `${-rect.y / rect.height * 100}%` }} />}
         </div>
         <label className="crop-zoom">{tx('cropZoom')}<input type="range" min={1} max={4} step={0.05} value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>

@@ -35,7 +35,7 @@
 .crop-aspects { display: flex; flex-wrap: wrap; gap: 6px; }
 .crop-aspects button { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--muted); background: var(--surface); font-weight: 700; font-size: 11px; font-family: inherit; cursor: pointer; }
 .crop-aspects button[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
-.crop-viewport { position: relative; width: 100%; max-height: 52vh; margin: 0 auto; overflow: hidden; border-radius: 12px; background: #111; cursor: grab; touch-action: none; user-select: none; }
+.crop-viewport { position: relative; width: min(100%, calc(52vh * var(--crop-ratio, 1))); margin: 0 auto; overflow: hidden; border-radius: 12px; background: #111; cursor: grab; touch-action: none; user-select: none; }
 .crop-viewport:active { cursor: grabbing; }
 .crop-viewport img { position: absolute; max-width: none; pointer-events: none; }
 .crop-zoom { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 700; color: var(--muted); }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toQuizPackage, validateQuiz } from './domain';
 import { toPlayerSnapshot } from './roomSnapshots';
-import { emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
+import { reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
 
 describe('quiz translations', () => {
   it.each([demoQuiz, demoQuizTwo])('demo quiz %# is fully translated into Polish', (quiz) => {
@@ -87,5 +87,36 @@ describe('translations at play time', () => {
     expect(isAnswerCorrect(merged, 0, 'eukaliptus')).toBe(true);
     expect(isAnswerCorrect(merged, 0, 'Eucalyptus')).toBe(true);
     expect(isAnswerCorrect(question, 0, 'eukaliptus')).toBe(false);
+  });
+});
+
+describe('copying translations', () => {
+  const translations = {
+    pl: { title: 'T', description: '', questions: { a: { text: 'Pytanie', options: ['x', 'y'] }, b: { text: 'Drugie', options: [] } } },
+  };
+
+  it('renames question ids and drops unmapped ones', () => {
+    const result = remapTranslationIds(translations, new Map([['a', 'a2']]));
+    expect(Object.keys(result?.pl?.questions ?? {})).toEqual(['a2']);
+    expect(result?.pl?.questions.a2.text).toBe('Pytanie');
+  });
+
+  it('copies one question translation under a new id without touching the source', () => {
+    const result = copyQuestionTranslation(translations, 'a', 'c');
+    expect(result?.pl?.questions.c).toEqual(translations.pl.questions.a);
+    expect(result?.pl?.questions.c).not.toBe(translations.pl.questions.a);
+    expect(result?.pl?.questions.a).toBeDefined();
+  });
+});
+
+describe('option translations follow the base answers', () => {
+  const translations = { pl: { title: '', description: '', questions: { a: { text: 'P', options: ['a', 'b', 'c', 'd'] } } } };
+
+  it('drops the translation of a removed answer and keeps the others aligned', () => {
+    expect(reorderOptionTranslations(translations, 'a', [0, 2, 3])?.pl?.questions.a.options).toEqual(['a', 'c', 'd']);
+  });
+
+  it('follows a reordering', () => {
+    expect(reorderOptionTranslations(translations, 'a', [1, 0, 2, 3])?.pl?.questions.a.options).toEqual(['b', 'a', 'c', 'd']);
   });
 });

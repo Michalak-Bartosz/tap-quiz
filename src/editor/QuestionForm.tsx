@@ -3,7 +3,7 @@ import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type Question,
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
-import { AnswerEditor } from './AnswerEditor';
+import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { MediaPanel } from './MediaPanel';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind } from './questionOps';
 
@@ -23,7 +23,7 @@ type Props = {
   pendingMedia?: PendingMediaUpload;
   t: Translate;
   tx: EditorText;
-  onChange: (question: Question) => void;
+  onChange: OnQuestionChange;
   onUploadMedia: (file: File) => void;
   onDuplicate: () => void;
   onDelete: () => void;

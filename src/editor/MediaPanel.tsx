@@ -75,7 +75,10 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setOver(false);
-    void pickImage(Array.from(event.dataTransfer.files).find((file) => file.type.startsWith('image/')));
+    const files = Array.from(event.dataTransfer.files);
+    const picked = files.find((file) => file.type.startsWith('image/'));
+    if (!picked && files.length) setImageError(t('imageNotImage'));
+    void pickImage(picked);
   };
   const onPaste = (event: React.ClipboardEvent) => {
     const file = Array.from(event.clipboardData.files).find((item) => item.type.startsWith('image/'));
