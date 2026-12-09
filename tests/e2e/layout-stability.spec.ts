@@ -96,3 +96,19 @@ for (const viewport of VIEWPORTS) {
     });
   }
 }
+
+for (const locale of ['en', 'pl']) {
+  test(`the brand is not truncated at 320px (${locale})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: l, theme: 'light', hapticsEnabled: false })), locale);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    const brand = page.locator('.brand strong');
+    await expect(brand).toBeVisible();
+    const fits = await brand.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= window.innerWidth);
+    expect(fits).toBe(true);
+    const noHScroll = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(noHScroll).toBe(true);
+    const actionsRight = await page.locator('.topbar-actions').evaluate((el) => el.getBoundingClientRect().right);
+    expect(actionsRight).toBeLessThanOrEqual(320);
+  });
+}
