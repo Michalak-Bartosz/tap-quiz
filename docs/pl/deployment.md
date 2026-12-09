@@ -42,5 +42,6 @@ Każde wydanie na [stronie Releases](https://github.com/Michalak-Bartosz/tap-qui
 Maintainerzy wydają wersje wyłącznie z interfejsu GitHuba:
 
 1. **Actions → Prepare release → Run workflow** z wersją (np. `1.2.0`); powstaje PR z podbitym `package.json`. Zmerguj go.
+   Jeśli workflow tylko wypchnie gałąź, a podsumowanie zadania pokaże link „compare", otwórz PR z tego linku. Aby PR powstawał automatycznie, włącz **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** (albo dodaj sekret `RELEASE_PAT`).
 2. **Releases → Draft a new release**, nowy tag `v1.2.0` na `main` (*Create new tag on publish*), **Generate release notes**, **Publish release**.
 3. Workflow *Release* zbuduje aplikację i dołączy zip oraz sumę. Aby dołączyć je ponownie, otwórz wydanie i użyj **Edit → Update release**.

@@ -42,5 +42,6 @@ Each release on the [Releases page](https://github.com/Michalak-Bartosz/tap-quiz
 Maintainers release from the GitHub UI only:
 
 1. **Actions → Prepare release → Run workflow** with the version (e.g. `1.2.0`); it opens a PR bumping `package.json`. Merge it.
+   If the workflow only pushes the branch and the job summary shows a compare link, open the PR from that link. To have the PR created automatically, enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** (or add a `RELEASE_PAT` secret).
 2. **Releases → Draft a new release**, new tag `v1.2.0` on `main` (*Create new tag on publish*), **Generate release notes**, **Publish release**.
 3. The *Release* workflow builds the app and attaches the zip and checksum. To re-attach them later, open the release and use **Edit → Update release**.
