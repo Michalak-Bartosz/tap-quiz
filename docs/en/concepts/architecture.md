@@ -79,7 +79,7 @@ Message handlers are pure-ish functions that receive a context object: `src/app/
 | `src/ui/` | Primitives: `Select`, `ActionMenu`, `Icon`, notifications (toasts and confirm dialogs) |
 | `src/i18n/` | EN and PL strings; `translate` and formatting helpers |
 | `src/audio/` | WebAudio synthesised sounds (no audio files) |
-| `src/styles/` | Global CSS: tokens first, then feature files |
+| `src/styles/` | Global CSS: `tokens.css` (design tokens, see the design system) first, then fonts and feature files |
 | `pwa/` | Service worker template and the Vite plugin that fills in the precache list |
 | `tests/` | `e2e` (Playwright, mock transport), `visual` (screenshots and axe), `docs-screenshots` |
 

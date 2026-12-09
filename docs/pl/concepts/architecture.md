@@ -79,7 +79,7 @@ Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/app/hostMess
 | `src/ui/` | Elementy bazowe: `Select`, `ActionMenu`, `Icon`, powiadomienia (toasty i okna potwierdzeń) |
 | `src/i18n/` | Teksty EN i PL oraz pomocniki `translate` i formatowania |
 | `src/audio/` | Dźwięki syntezowane w WebAudio (bez plików audio) |
-| `src/styles/` | Globalny CSS: najpierw tokeny, potem pliki funkcji |
+| `src/styles/` | Globalny CSS: najpierw `tokens.css` (tokeny designu, zob. system designu), potem czcionki i pliki funkcji |
 | `pwa/` | Szablon service workera i wtyczka Vite uzupełniająca listę precache |
 | `tests/` | `e2e` (Playwright, transport próbny), `visual` (zrzuty i axe), `docs-screenshots` |
 
