@@ -13,6 +13,7 @@ for (const demo of demos) {
   test(`the "${demo.title}" demo plays end to end, every question type`, async ({ context }) => {
     test.setTimeout(90_000);
     await context.addInitScript((locale) => {
+    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
       if (localStorage.getItem('tapquiz_settings_v1')) return;
       localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale, theme: 'light', hapticsEnabled: false }));
     }, demo.locale);

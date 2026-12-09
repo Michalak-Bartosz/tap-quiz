@@ -23,10 +23,10 @@ export function Podium(props: PodiumProps) {
 function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, locale }: PodiumProps) {
   const t = (key: TranslationKey) => translate(locale, key);
   const standings = teamMode
-    ? rankTeams(teams, players).map(({ team, totalScore, membersCount, rank }) => ({
+    ? rankTeams(teams, players).map(({ team, averageScore, membersCount, rank }) => ({
       id: team.id,
       name: team.name,
-      score: totalScore,
+      score: averageScore,
       rank,
       correctAnswers: undefined,
       members: players.filter((person) => person.teamId === team.id).map((person) => person.nickname).join(' · ') || t('noPlayersYet'),
@@ -62,7 +62,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
       {hasWinner && <Confetti count={48} delayMs={2200} />}
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
       })}</div>
       <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>
       <section className="final-standings">
@@ -70,7 +70,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
         {standings.map((standing) => <div className="final-standing-row" key={standing.id}>
           <span className="rank-number">{standing.rank}</span>
           <strong>{standing.name}</strong>
-          <span>{new Intl.NumberFormat(locale).format(standing.score)} {t('pointsUnit')}</span>
+          <span>{new Intl.NumberFormat(locale).format(standing.score)} {t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</span>
           <small>{teamMode ? formatPlayerCount(standing.membersCount, locale) : `${standing.correctAnswers ?? 0}/${totalQuestions} ${t('correctCount')}`}</small>
         </div>)}
       </section>

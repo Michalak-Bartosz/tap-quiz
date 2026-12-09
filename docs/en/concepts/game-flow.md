@@ -8,7 +8,7 @@ A game runs on the Host device, which is the single source of truth. Players sen
 stateDiagram-v2
     [*] --> LOBBY: Host creates Room
     LOBBY --> QUESTION_ACTIVE: Host starts game
-    QUESTION_ACTIVE --> ROUND_SUMMARY: timer ends or everyone answered
+    QUESTION_ACTIVE --> ROUND_SUMMARY: timer ends or every connected Player answered (Room rule)
     ROUND_SUMMARY --> QUESTION_ACTIVE: next question
     ROUND_SUMMARY --> FINAL_PODIUM: last question done
     FINAL_PODIUM --> [*]: Host closes the Room

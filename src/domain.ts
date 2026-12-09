@@ -453,7 +453,10 @@ export type HostStatePersistence = {
 };
 export type TeamStanding = {
   team: Team;
+  /** Sum of the members' points (informational). */
   totalScore: number;
+  /** Average points per member, rounded; the value teams are ranked and shown by. */
+  averageScore: number;
   membersCount: number;
   rank: number;
 };
@@ -485,6 +488,7 @@ const roundAnswerSchema = z.object({
 const teamStandingSchema = z.object({
   team: teamSchema,
   totalScore: z.number(),
+  averageScore: z.number().default(0),
   membersCount: z.number().int().nonnegative(),
   rank: z.number().int().positive(),
 });
@@ -697,6 +701,7 @@ export const playerRoomSnapshotSchema = z.object({
     teamStandings: z.array(z.object({
       team: z.object({ id: z.string(), name: z.string(), color: z.string() }),
       totalScore: z.number(),
+      averageScore: z.number().default(0),
       membersCount: z.number().int(),
       rank: z.number().int(),
     })).optional(),

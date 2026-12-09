@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('Players answer true/false and ordering questions', async ({ context }) => {
   await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
     if (localStorage.getItem('tapquiz_settings_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{

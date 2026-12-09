@@ -13,6 +13,8 @@ export const roomOptionsSchema = z.object({
   maxPlayers: z.number().int().min(MIN_ROOM_PLAYERS).max(MAX_ROOM_PLAYERS).default(MAX_ROOM_PLAYERS),
   /** When true, nobody can join once the first question starts. */
   lockJoinAfterStart: z.boolean().default(true),
+  /** End a question as soon as every connected Player has answered. */
+  autoEndWhenAllAnswered: z.boolean().default(true),
   shuffleQuestions: z.boolean().default(false),
   shuffleAnswers: z.boolean().default(false),
   /** Seconds applied to every question, or null to keep each question's own limit. */

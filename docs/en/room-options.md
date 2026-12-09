@@ -19,6 +19,7 @@ Pick a preset and then adjust single options; the label switches to **Custom**.
 | --- | --- |
 | Player limit | 10 to 60 Players (about 40 recommended; see [Connectivity](concepts/connectivity.md)). Players beyond the limit see "Player limit reached". |
 | Time per question | Use each question's own limit, or one limit for the whole quiz. |
+| End the question when everyone has answered | On by default. Closes the question as soon as every connected Player has answered; disconnected Players are not waited for, and the timer still applies. |
 | Lock joining after the game starts | Off lets latecomers join between questions. |
 | Shuffle question order / answer order | Different order each game. Answer shuffling applies to Choice questions only. |
 | Show ranking after each question | Turn off to keep suspense until the podium. |
@@ -31,4 +32,4 @@ Pick a preset and then adjust single options; the label switches to **Custom**.
 
 ## Teams
 
-Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose a team when they join. The podium shows both the individual and the team standings.
+Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose a team when they join. The podium shows both the individual and the team standings; a team's score is the average points per Player.
