@@ -15,6 +15,7 @@ import './styles/question-types.css';
 import './styles/free-answer.css';
 import './styles/long-text.css';
 import './styles/library.css';
+import './styles/library-search.css';
 import './ui/icons.css';
 import './ui/forms.css';
 import './styles/topbar.css';
