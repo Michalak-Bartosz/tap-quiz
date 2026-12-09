@@ -150,4 +150,4 @@ The e2e suite starts two dev servers itself; the second one sets `TAPQUIZ_E2E_MO
 
 ## Contributing, security and license
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Releases are published from `vX.Y.Z` tags; see the [changelog](CHANGELOG.md). TapQuiz is released under the [Apache License 2.0](LICENSE).
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Releases are published from the GitHub Releases UI (see CONTRIBUTING); see the [changelog](CHANGELOG.md). TapQuiz is released under the [Apache License 2.0](LICENSE).
