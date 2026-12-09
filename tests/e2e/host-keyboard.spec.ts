@@ -29,7 +29,7 @@ test('Host screens hand keyboard focus to their heading and results are reachabl
 
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('h1:focus')).toHaveText(/The room is playing/);
-  await phone.locator('.answer-tile').nth(1).click();
+  await phone.locator('.answer-option').nth(1).click();
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(host.locator('h1:focus')).toBeVisible();
   await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
