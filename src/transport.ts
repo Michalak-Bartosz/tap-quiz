@@ -287,3 +287,21 @@ export function sendSecure(
   connectionSendQueues.set(connection, queued);
   return queued;
 }
+
+/**
+ * Decrypts incoming envelopes concurrently but hands the messages to `handle` strictly in arrival order.
+ * WebCrypto may finish a small message before an earlier large one (e.g. a quiz STATE followed by TIME_UP), and
+ * handling them out of order showed stale state. A message that fails to decode never blocks the ones after it.
+ */
+export function createOrderedReceiver<T>(
+  key: CryptoKey | null,
+  handle: (message: T) => void,
+  onError: (error: unknown) => void,
+): (data: unknown, expectedSenderId?: string) => void {
+  let tail: Promise<void> = Promise.resolve();
+  return (data, expectedSenderId) => {
+    const decoded = decodeMessage<T>(data, key, expectedSenderId);
+    decoded.catch(() => undefined);
+    tail = tail.then(() => decoded).then(handle, onError).catch(onError);
+  };
+}

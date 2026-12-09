@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  createOrderedReceiver,
   decodeMessage,
   encodeMessage,
   generateRoomKey,
@@ -111,5 +112,32 @@ describe('room message transport', () => {
       const envelope = await encodeMessage(message, key, 'peer-host');
       await expect(decodeMessage(envelope, key, 'peer-host')).resolves.toEqual(message);
     }
+  });
+});
+
+describe('createOrderedReceiver', () => {
+  it('handles messages in arrival order even when an earlier one decrypts later, and survives bad messages', async () => {
+    if (!payloadEncryptionEnabled) return;
+    const key = await importRoomKey(await generateRoomKey());
+    const first = await encodeMessage({ type: 'PING', timestamp: 1 }, key, 'host');
+    const bad = { ...(await encodeMessage({ type: 'PING', timestamp: 2 }, key, 'host')), senderId: 'someone-else' };
+    const last = await encodeMessage({ type: 'PING', timestamp: 3 }, key, 'host');
+    const realDecrypt = crypto.subtle.decrypt.bind(crypto.subtle);
+    let calls = 0;
+    const spy = vi.spyOn(crypto.subtle, 'decrypt').mockImplementation(async (...args: Parameters<typeof realDecrypt>) => {
+      const slow = calls++ === 0;
+      if (slow) await new Promise((resolve) => setTimeout(resolve, 30));
+      return realDecrypt(...args);
+    });
+    const seen: number[] = [];
+    const errors: unknown[] = [];
+    const receive = createOrderedReceiver<{ timestamp: number }>(key, (message) => seen.push(message.timestamp), (error) => errors.push(error));
+    receive(first, 'host');
+    receive(bad, 'host');
+    receive(last, 'host');
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    spy.mockRestore();
+    expect(seen).toEqual([1, 3]);
+    expect(errors).toHaveLength(1);
   });
 });
