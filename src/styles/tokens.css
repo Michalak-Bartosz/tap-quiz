@@ -53,6 +53,8 @@
   --black-a25: rgba(0, 0, 0, .25);
   --black-a30: rgba(0, 0, 0, .3);
   --black-a35: rgba(0, 0, 0, .35);
+  --black-a70: rgba(0, 0, 0, .7);
+  --white-a35: rgba(255, 255, 255, .35);
   --scrim: rgba(10, 18, 15, .55);
   --danger-soft: rgba(190, 30, 45, .1);
   /* One-off translucent tints (glows, hairlines, shadows). */
