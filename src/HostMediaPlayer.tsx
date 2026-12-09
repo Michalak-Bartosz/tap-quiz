@@ -166,7 +166,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onClipStarted: () => void;
   onClipEnded: () => void;
 }) {
-  const t = (key: 'questionImageLoadError' | 'youtubeVideoLoadError' | 'mediaLoadError' | 'audioLoadError' | 'noMediaForQuestion' | 'enableSound') => translate(locale, key);
+  const t = (key: 'questionImageLoadError' | 'youtubeVideoLoadError' | 'mediaLoadError' | 'audioLoadError' | 'noMediaForQuestion' | 'enableSound' | 'uploadedMediaMissing' | 'uploadedMediaLoadError') => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -197,15 +197,15 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       void getUploadedMedia(question.uploadedMediaId).then((record) => {
         if (!active) return;
         if (!record) {
-          setMediaError('The uploaded media file is missing from this browser.');
+          setMediaError(t('uploadedMediaMissing'));
           return;
         }
         objectUrl = URL.createObjectURL(record.blob);
         setMimeType(record.mimeType);
         setMediaUrl(objectUrl);
-      }).catch((error: unknown) => {
+      }).catch(() => {
         if (!active) return;
-        setMediaError(error instanceof Error ? error.message : 'Could not load the uploaded media.');
+        setMediaError(t('uploadedMediaLoadError'));
       });
     } else if (question.audioSourceType === 'url' || question.audioSourceType === 'base64') {
       setMimeType(question.audioUrl?.match(/^data:([^;,]+)/)?.[1] ?? '');
@@ -266,8 +266,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           onError: () => setMediaError(t('youtubeVideoLoadError')),
         },
       });
-    }).catch((error: unknown) => {
-      if (!disposed) setMediaError(error instanceof Error ? error.message : t('youtubeVideoLoadError'));
+    }).catch(() => {
+      if (!disposed) setMediaError(t('youtubeVideoLoadError'));
     });
     return () => {
       disposed = true;

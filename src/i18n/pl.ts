@@ -481,6 +481,8 @@ export const pl: Record<keyof typeof en, string> = {
   mediaLoadError: 'Nie udało się wczytać pliku audio/wideo.',
   audioLoadError: 'Nie udało się wczytać pliku audio.',
   noMediaForQuestion: 'Do pytania nie dodano pliku multimedialnego.',
+  uploadedMediaMissing: 'Dodanego pliku multimedialnego brakuje w tej przeglądarce.',
+  uploadedMediaLoadError: 'Nie udało się wczytać dodanego pliku multimedialnego.',
   enableSound: 'Włącz dźwięk',
   practiceSolo: 'Ćwicz solo',
   practiceSoloLabel: 'Ćwicz solo: {name}',
