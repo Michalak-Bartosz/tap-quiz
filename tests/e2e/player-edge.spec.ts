@@ -207,3 +207,37 @@ test('choice answer tiles expose their pressed state to screen readers', async (
   await expect(phone.locator('.answer-option').first()).toHaveAttribute('aria-pressed', 'true');
   await expect(phone.locator('.answer-option').nth(1)).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('an unsent text draft warns in the last seconds and the warning goes away once it is sent', async ({ context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'unsent-warning',
+      quiz: { title: 'Unsent warning', description: '', questions: [
+        { id: 't', text: 'Type the word', kind: 'TEXT', options: [], acceptedAnswers: ['word'], correctOptionIndex: 0, timeLimit: 15 },
+      ] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Unsent warning' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.text-answer-input')).toBeVisible({ timeout: 10_000 });
+  // No draft, no warning, even with little time left.
+  await phone.waitForTimeout(11_000);
+  await expect(phone.locator('.text-answer-warning')).toHaveCount(0);
+  await phone.locator('.text-answer-input').fill('wor');
+  const warning = phone.getByRole('alert').filter({ hasText: 'Not sent yet' });
+  await expect(warning).toBeVisible({ timeout: 3_000 });
+  await expect(phone.locator('.text-answer-input')).toHaveClass(/is-unsent-warning/);
+  await phone.getByRole('button', { name: 'Send answer' }).click();
+  await expect(warning).toHaveCount(0);
+});
