@@ -13,7 +13,3 @@
 @media (min-width: 3400px) and (min-height: 1900px) {
   .host-room-page, .podium-page { zoom: 2.1; --host-zoom: 2.1; }
 }
-
-/* `vh` units ignore `zoom`, so the media height caps are divided by the zoom to keep the answers on screen. */
-.host-room-page .host-question-image,
-.host-room-page .host-media-player video { max-height: min(calc(34vh / var(--host-zoom, 1)), 360px); }

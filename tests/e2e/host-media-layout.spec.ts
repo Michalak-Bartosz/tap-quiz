@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function startYoutubeQuestion(context: import('@playwright/test').BrowserContext) {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const question = { id: 'a', text: 'Which song is this, and who sings it in the video?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Cinema quiz', description: '', questions: [question] } }]));
+    (window as unknown as { __ytVars?: unknown }).__ytVars = undefined;
+    (window as unknown as { __ytSeeks: number[] }).__ytSeeks = [];
+    (window as unknown as { YT: unknown }).YT = {
+      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
+      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { playerVars: unknown; events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
+        this.destroy = () => undefined;
+        this.getCurrentTime = () => 1;
+        this.getDuration = () => 30;
+        this.seekTo = (seconds: number) => { (window as unknown as { __ytSeeks: number[] }).__ytSeeks.push(seconds); };
+        if (element.style.left === '-10000px') {
+          this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
+        } else {
+          (window as unknown as { __ytVars: unknown }).__ytVars = options.playerVars;
+          (window as unknown as { __ytEnd: () => void }).__ytEnd = () => options.events.onStateChange({ data: 0 });
+          this.playVideo = () => options.events.onStateChange({ data: 1 });
+          this.pauseVideo = () => options.events.onStateChange({ data: 2 });
+        }
+        setTimeout(() => options.events.onReady(), 0);
+      },
+    };
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Cinema quiz' }).locator('.quiz-select').click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.getByRole('button', { name: /Create Room/ }).click();
+  const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await page.bringToFront();
+  await page.getByRole('button', { name: /Start game/ }).click();
+  await expect(page.locator('.youtube-player')).toBeVisible();
+  return page;
+}
+
+const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 3840, height: 2160 }]) {
+  test(`a clip starts in cinema mode, then settles into two columns and can return (${viewport.width}x${viewport.height})`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport });
+    const page = await startYoutubeQuestion(context);
+    // Cinema mode while the clip is pending/playing: the player dominates and the answers wait.
+    await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
+    await expect(page.locator('.answer-board')).toBeHidden();
+    const cinema = await box(page, '.youtube-player');
+    expect(cinema.height).toBeGreaterThanOrEqual(viewport.height * 0.4);
+    expect(cinema.width).toBeGreaterThanOrEqual(viewport.width * 0.4);
+    // The clip ends: answers appear, the media moves to the left column and stays big.
+    await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+    await expect(page.locator('.answer-board')).toBeVisible();
+    await expect(page.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+    const media = await box(page, '.youtube-player');
+    const tiles = await box(page, '.answer-board');
+    expect(media.x + media.width).toBeLessThanOrEqual(tiles.x + 1);
+    expect(media.width).toBeGreaterThanOrEqual(viewport.width * 0.4);
+    expect(media.height).toBeGreaterThanOrEqual(viewport.height * 0.3);
+    const lastTile = await box(page, '.answer-option:last-child');
+    const footer = await box(page, '.stage-footer');
+    expect(lastTile.y + lastTile.height).toBeLessThanOrEqual(viewport.height);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(viewport.height + 1);
+    await expect(page.locator('.stage-question h2')).toBeInViewport();
+    await expect(page.locator('.timer-orb')).toBeInViewport();
+    // The button and the F key switch back to cinema mode and again to the answers.
+    await page.getByRole('button', { name: /Cinema mode/ }).click();
+    await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
+    await page.keyboard.press('f');
+    await expect(page.locator('.answer-board')).toBeVisible();
+    // Replaying the clip returns to the big picture.
+    await page.keyboard.press('r');
+    await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
+    await context.close();
+  });
+}

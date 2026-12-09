@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { eventBelongsToOtherControl } from '../mediaClip';
 import { Icon } from '../ui/Icon';
 import { CountdownRing } from './CountdownRing';
 import { playSound } from '../audio/sfx';
@@ -44,16 +45,43 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
     : question.options.map((_, optionIndex) =>
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
+  const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
+  // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
+  // layout settles into media on the left, question and answers on the right. Pictures never use cinema mode.
+  const hasClip = Boolean(question.audioSourceType);
+  const [cinemaChoice, setCinemaChoice] = useState<{ index: number; value: boolean } | null>(null);
+  const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
+  const cinema = active && hasClip && (cinemaChoice?.index === snapshot.questionIndex ? cinemaChoice.value : clipRunning);
+  const setCinema = (value: boolean) => setCinemaChoice({ index: snapshot.questionIndex, value });
+  const toggleCinema = useRef<() => void>(() => undefined);
+  toggleCinema.current = () => setCinema(!cinema);
+  useEffect(() => {
+    if (!active || !hasClip) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (eventBelongsToOtherControl(event, true)) return;
+      event.preventDefault();
+      toggleCinema.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, hasClip]);
   const timed = active && snapshot.endsAt !== undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
   const shownSeconds = timed ? countdown : question.timeLimit;
   useCountdownSound(countdown, timed, { timeUp: true });
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
+  const stageHeader = (
+    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={question.timeLimit} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+  );
   return (
     <div className="host-stage">
-      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={question.timeLimit} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+      {!active && stageHeader}
       {active ? (
         <>
+          <div className={`host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
+            {stageHeader}
+            {hasMedia && <div className="host-question-media">
           {(question.imageUrl || question.audioSourceType) &&
             <HostMediaPlayer
               key={`${snapshot.questionIndex}:${question.id}`}
@@ -62,15 +90,22 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               stopPlayback={!snapshot.clipPending && !snapshot.audioClipActive}
               onClipStarted={onClipStarted}
               onClipEnded={onClipEnded}
+              onReplay={() => setCinema(true)}
               locale={locale}
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
+              {hasClip && <button type="button" className="button button-quiet cinema-toggle" aria-pressed={cinema} onClick={() => setCinema(!cinema)}>
+                <Icon name={cinema ? 'fullscreenExit' : 'fullscreen'} /> {cinema ? t('showAnswersView') : t('cinemaMode')} <kbd>F</kbd>
+              </button>}
+            </div>}
+            <div className="host-question-answers">
           {isFreeForm
             ? <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
             : isOrdering
             ? <p className="order-hint">{t('tapInOrder')}</p>
             : <div className="answer-board">{question.options.map((option, index) => <AnswerOption key={index} as="div" index={index} text={option} />)}</div>}
+            </div>
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => (
               <li key={person.id} className={`${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''}`}>
@@ -81,6 +116,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               </li>
             ))}
           </ul>
+          </div>
           <div className="stage-footer"><span className="stage-progress" role="status">{t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),

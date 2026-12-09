@@ -1,0 +1,75 @@
+/*
+ * Question media (picture, video, YouTube clip) is the main thing the room looks at, so it gets the most space.
+ * `--media-h` is the tallest the media may be; `vh` ignores `zoom`, so it is divided by the TV zoom (host-tv.css).
+ *
+ * - Narrow or portrait screens: one column (question, media, answers, players) with a taller cap than before.
+ * - Wide screens: two columns. Media on the left (~60%), question + timer, answer tiles and players on the right.
+ * - Cinema mode (a video or clip is playing, or the Host asked for it with the button or F): the media takes the
+ *   whole width and as much height as fits; the question stays above it and the footer stays pinned.
+ */
+.host-room-page { --media-h: min(calc(42vh / var(--host-zoom, 1)), 520px); }
+
+.host-question-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'media' 'answers' 'players';
+  gap: var(--space-3);
+  min-width: 0;
+}
+.host-question-body > .stage-question { grid-area: head; }
+.host-question-body > .host-question-media { grid-area: media; }
+.host-question-body > .host-question-answers { grid-area: answers; }
+.host-question-body > .active-player-list { grid-area: players; align-self: start; }
+.host-question-media, .host-question-answers { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.host-question-media { position: relative; }
+/* The cinema switch floats in the top corner of the media so it costs no height. */
+.cinema-toggle {
+  position: absolute; top: var(--space-4); right: var(--space-4); z-index: calc(var(--z-raised) + 2);
+  min-height: 0; gap: var(--space-2); padding: var(--space-1h) var(--space-3);
+  border-color: transparent; color: var(--white); background: var(--black-a62); font-size: var(--fs-xs);
+  opacity: .72; transition: opacity .15s ease;
+}
+.cinema-toggle:hover, .cinema-toggle:focus-visible { opacity: 1; color: var(--white); background: var(--black-a70); }
+.cinema-toggle kbd { border-color: var(--white-a35); color: inherit; }
+.cinema-toggle kbd { border: 1px solid var(--white-a35); border-radius: var(--radius-xs); padding: 0 var(--space-1h); font: 700 var(--fs-2xs) var(--font-mono); }
+
+.host-room-page .host-media-player { height: auto; }
+.host-room-page .host-question-image { width: 100%; max-height: var(--media-h); }
+.host-room-page .host-media-player video,
+.host-room-page .youtube-player {
+  width: min(100%, calc(var(--media-h) * 16 / 9));
+  max-height: var(--media-h);
+}
+.host-room-page .host-media-player audio { width: min(100%, 900px); }
+
+.host-question-body.is-cinema { --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 380px)); }
+.host-question-body.is-cinema > .host-question-answers,
+.host-question-body.is-cinema > .active-player-list { display: none; }
+
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  .host-room-page.host-room-media { max-width: 2200px; }
+  .host-question-body.has-media:not(.is-cinema) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'media head' 'media answers' 'media players';
+    column-gap: var(--space-4);
+    --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 260px));
+  }
+  .host-question-body.has-media:not(.is-cinema) > .host-question-media { position: sticky; top: var(--space-3); align-self: start; }
+  /* In the narrower right column the tiles stack so long answers stay readable. */
+  .host-question-body.has-media .host-question-answers .answer-board { grid-template-columns: 1fr; }
+  .host-question-body.has-media .host-question-answers .answer-board > .answer-option:last-child:nth-child(odd):not(:only-child) { grid-column: auto; }
+}
+
+/* While a question with media is on, the page chrome is trimmed so the media can use the height. */
+.host-room-page.host-room-media { padding-top: var(--space-3); padding-bottom: var(--space-2); }
+.host-room-media .room-heading { margin-bottom: var(--space-2); }
+.host-room-media .room-heading h1 { display: none; }
+.host-room-media .roster-panel { padding: var(--space-3) var(--space-4); }
+
+/* On a short wide screen the stacked tiles are slimmer so the players and the pinned footer stay clear of them. */
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) and (max-height: 860px) {
+  .host-question-body.has-media .host-question-answers { gap: var(--space-2); }
+  .host-question-body.has-media .host-question-answers .answer-option { min-height: 64px; padding-block: var(--space-2h); }
+  .host-question-body.has-media .host-question-answers .answer-option-text { font-size: var(--fs-lg); }
+}
