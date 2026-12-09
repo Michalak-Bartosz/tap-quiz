@@ -11,8 +11,8 @@ const customSignaling = [process.env.VITE_NOSTR_RELAY_URLS, process.env.VITE_MQT
 const csp = [
   "default-src 'self'",
   "script-src 'self' https://www.youtube.com https://s.ytimg.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",

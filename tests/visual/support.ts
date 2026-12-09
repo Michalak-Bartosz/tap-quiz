@@ -40,8 +40,6 @@ export async function seed(context: BrowserContext, opts: { locale: Locale; them
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale, theme, hapticsEnabled: false, soundEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([quiz]));
   }, { ...opts, quiz: VISUAL_QUIZ });
-  // Web fonts come from a CDN; block them so every run uses the same fallback fonts.
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
 }
 
 /** Everything that changes between runs: room ids and links, QR codes, timers, clocks, scores that depend on speed. */
