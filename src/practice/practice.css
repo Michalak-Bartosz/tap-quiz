@@ -9,8 +9,6 @@
 .practice-play, .practice-feedback { max-width: 640px; margin: 0 auto; }
 .practice-topline { gap: 12px; }
 .practice-score { margin: 0 0 8px; text-align: center; font-size: 0.95rem; }
-.practice-image { display: block; max-width: 100%; max-height: 220px; margin: 0 auto 12px; border-radius: 12px; object-fit: contain; }
-.practice-audio { width: 100%; margin-bottom: 12px; }
 .practice-question-recap { text-align: center; margin: 0 0 12px; opacity: 0.8; }
 .practice-big-score { display: grid; justify-items: center; }
 .practice-big-score strong { font-size: 3rem; line-height: 1; }
@@ -24,3 +22,4 @@
 .practice-actions .button { flex: 1 1 180px; }
 .launch-banner .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) { .practice-options { padding: 16px; } }
+.practice-media { margin-bottom: 12px; }
