@@ -37,6 +37,15 @@ export function exportFileStem(title: string): string {
   return stem || 'tapquiz';
 }
 
+/** Title for a duplicate: always ends with the suffix, trimming the original (by whole characters) to fit the 70-character limit. */
+export function duplicateTitle(title: string, suffix: string, limit = 70): string {
+  const tail = ` (${suffix})`;
+  const room = Math.max(0, limit - [...tail].length);
+  const chars = [...title];
+  const head = chars.length > room ? `${chars.slice(0, Math.max(0, room - 1)).join('').trimEnd()}…` : title;
+  return `${head}${tail}`;
+}
+
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -101,7 +110,7 @@ export function useQuizLibrary(state: AppState) {
 
   const duplicateQuiz = (quiz: Quiz) => {
     const idMap = new Map(quiz.questions.map((question) => [question.id, crypto.randomUUID()]));
-    const title = `${quiz.title || t('untitledQuiz')} (${t('duplicateSuffix')})`.slice(0, 70);
+    const title = duplicateTitle(quiz.title || t('untitledQuiz'), t('duplicateSuffix'));
     const pending = resolvePendingUploads(quiz).map((item) => ({ ...item, questionId: idMap.get(item.questionId) ?? item.questionId }));
     const copy: Quiz = {
       id: crypto.randomUUID(),
