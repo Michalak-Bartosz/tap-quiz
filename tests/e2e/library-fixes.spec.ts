@@ -132,3 +132,17 @@ test('library menus: Tab leaves the menu to the next control, delete keeps keybo
   await expect(page.locator('.quiz-card')).toHaveCount(2);
   await expect(page.locator('.quiz-select').last()).toBeFocused();
 });
+
+test('imports a Finder-style package and cuts over-long titles to the editor limit', async ({ page }) => {
+  const { zipSync, strToU8 } = await import('fflate');
+  const quiz = { title: 'T'.repeat(90), language: 'en', questions: [{ id: 'f1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
+  const packed = Buffer.from(zipSync({
+    '__MACOSX/pack/._quiz.json': strToU8('not json'),
+    'pack/manifest.json': strToU8('{"version":1,"media":[]}'),
+    'pack/quiz.json': strToU8(JSON.stringify(quiz)),
+  }));
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'pack.zip', mimeType: 'application/zip', buffer: packed });
+  await expect(page.locator('.toast-item')).toContainText('1 quiz imported.');
+  await expect(page.locator('.quiz-card', { hasText: 'T'.repeat(70) })).toHaveCount(1);
+  await expect(page.locator('.quiz-card', { hasText: 'T'.repeat(71) })).toHaveCount(0);
+});

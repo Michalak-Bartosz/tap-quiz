@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateQuiz } from '../domain';
 import { normalizedMimeType } from '../media';
-import { findArchiveEntry, looksLikeZip, ownEntry, parseJsonText, withoutForeignUploads } from './importedQuiz';
+import { findArchiveEntry, findQuizPath, looksLikeZip, ownEntry, parseJsonText, withoutForeignUploads } from './importedQuiz';
 
 describe('imported quiz hygiene', () => {
   it('drops foreign upload references', () => {
@@ -53,5 +53,20 @@ describe('import file sniffing', () => {
   it('parses JSON that starts with a byte-order mark', () => {
     expect(parseJsonText('\uFEFF{"a":1}')).toEqual({ a: 1 });
     expect(() => parseJsonText('nope')).toThrow();
+  });
+});
+
+describe('findQuizPath', () => {
+  it('prefers quiz.json at any depth over manifest.json and other files', () => {
+    expect(findQuizPath(['manifest.json', 'quiz.json'])).toBe('quiz.json');
+    expect(findQuizPath(['my-quiz/manifest.json', 'my-quiz/media/q1.mp3', 'my-quiz/quiz.json'])).toBe('my-quiz/quiz.json');
+  });
+  it('ignores macOS resource forks and hidden files', () => {
+    expect(findQuizPath(['__MACOSX/my-quiz/._quiz.json', 'my-quiz/quiz.json'])).toBe('my-quiz/quiz.json');
+    expect(findQuizPath(['__MACOSX/._other.json', '.hidden.json', 'other.json'])).toBe('other.json');
+  });
+  it('falls back to another json file and returns undefined when there is none', () => {
+    expect(findQuizPath(['manifest.json', 'geography.json'])).toBe('geography.json');
+    expect(findQuizPath(['manifest.json', 'media/q1.mp3'])).toBeUndefined();
   });
 });

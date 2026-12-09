@@ -7,10 +7,10 @@ import { clearEditorDraft } from '../editor/draftStorage';
 import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
 import { collectUnusedImages, externalizeImages, getImages, imageStoreUsable, isImageDataUrl, markImageStoreUnusable, pendingRefs, putImages } from './imageStore';
-import { findArchiveEntry, looksLikeZip, parseJsonText, withoutForeignUploads } from './importedQuiz';
+import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
-import { normalizeAiQuiz } from '../ai/normalizeAiQuiz';
+import { clampQuizText, normalizeAiQuiz } from '../ai/normalizeAiQuiz';
 import { fixRequestText, quizProblems, type QuizProblem } from '../ai/quizIssues';
 
 export type PasteImportResult =
@@ -308,10 +308,7 @@ export function useQuizLibrary(state: AppState) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (looksLikeZip(bytes)) {
           archiveFiles = unzipSync(bytes, { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 });
-          const quizPath = archiveFiles['quiz.json']
-            ? 'quiz.json'
-            : Object.keys(archiveFiles).find((path) => path.toLowerCase().endsWith('.json') &&
-              path.toLowerCase() !== 'manifest.json');
+          const quizPath = findQuizPath(Object.keys(archiveFiles));
           if (!quizPath) throw new ImportError('importErrZipNoQuiz');
           archiveQuizPath = quizPath;
           parsed = parseJsonText(strFromU8(archiveFiles[quizPath]));
@@ -339,13 +336,15 @@ export function useQuizLibrary(state: AppState) {
       if (!candidates.length) throw new Error(t('importErrNoQuizzes'));
       const valid: Quiz[] = [];
       let firstProblem = '';
+      let noQuizEntry = false;
       for (const candidate of candidates) {
         if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
           // null, a number, a string or a nested list is not a quiz at all; "invalid question value" would mislead.
-          firstProblem ||= t('importErrNoQuizzes');
+          // A real problem in another quiz of the same file is more useful to report than this one.
+          noQuizEntry = true;
           continue;
         }
-        const result = validateQuiz(candidate);
+        const result = validateQuiz(clampQuizText(candidate));
         if (!result.quiz) {
           if (!firstProblem) {
             const issue = collectQuizIssues(candidate)[0];
@@ -398,6 +397,7 @@ export function useQuizLibrary(state: AppState) {
           ...(pendingMediaUploads.length ? { pendingMediaUploads } : {}),
         });
       }
+      if (!firstProblem && noQuizEntry) firstProblem = t('importErrNoQuizzes');
       if (!valid.length) throw new Error(firstProblem || t('importErrNoQuizzes'));
       if (!persistQuizzes([...customQuizzes, ...valid], valid.map((quiz) => quiz.id))) throw new Error(t('storageFull'));
       storedIds.length = 0;
