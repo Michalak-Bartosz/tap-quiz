@@ -1,9 +1,11 @@
 name: Prepare release
 
 # Step 1 of a release: Actions -> Prepare release -> Run workflow -> version (e.g. 1.2.0).
-# Opens a PR that sets that version in package.json / package-lock.json.
+# Opens a PR (or, if Actions may not create PRs, pushes the branch and prints a compare link) that sets that version in package.json / package-lock.json.
 # Step 2: merge the PR. Step 3: Releases -> Draft a new release -> tag vX.Y.Z on main
 # -> Publish (the Release workflow then attaches the build).
+#
+# Alternative: enable Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
 #
 # Optional secret RELEASE_PAT (fine-grained token: Contents + Pull requests write):
 # PRs opened with the default token do not start CI, so without it close and
@@ -50,7 +52,18 @@ jobs:
           git checkout -b "$branch"
           git commit -am "chore: release v$VERSION"
           git push origin "$branch"
-          url="$(gh pr create --base main --head "$branch" \
-            --title "chore: release v$VERSION" \
-            --body "Sets the version to $VERSION. After merging, publish release v$VERSION (tag on main) in the GitHub Releases UI.")"
-          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+          body="Sets the version to $VERSION. After merging, publish release v$VERSION (tag on main) in the GitHub Releases UI."
+          if url="$(gh pr create --base main --head "$branch" --title "chore: release v$VERSION" --body "$body" 2>err.txt)"; then
+            echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat err.txt
+            compare="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+            {
+              echo "### Branch \`$branch\` pushed, but the PR could not be created"
+              echo
+              echo "Open the PR manually: $compare"
+              echo
+              echo "To make this automatic, enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**, or add a \`RELEASE_PAT\` secret."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::Branch $branch pushed; PR not created (see job summary for the compare link and the fix)."
+          fi

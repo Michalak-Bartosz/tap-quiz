@@ -41,6 +41,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:
 ### Releasing (GitHub UI only)
 
 1. **Actions → Prepare release → Run workflow**, enter the version (e.g. `1.2.0`). It opens a PR "chore: release v1.2.0" that bumps `package.json`/`package-lock.json`.
+   If the workflow only pushes the branch and the job summary shows a compare link, open the PR from that link. To have the PR created automatically, enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** (or add a `RELEASE_PAT` secret).
 2. Merge that PR (if its checks did not start, close and reopen it once, or add a `RELEASE_PAT` secret to avoid this).
 3. **Releases → Draft a new release**, new tag `v1.2.0` with **Create new tag on publish** (target `main`), **Generate release notes**, **Publish release**.
 4. The *Release* workflow builds the app and attaches `tapquiz-v1.2.0.zip` and its `.sha256`. The tag and `package.json` then carry the same version.
@@ -50,6 +51,7 @@ To (re)attach assets to an already published release, open it, press **Edit** an
 ### Wydawanie wersji (tylko GitHub UI)
 
 1. **Actions → Prepare release → Run workflow**, wpisz wersję (np. `1.2.0`). Powstaje PR „chore: release v1.2.0" z podbitym `package.json`/`package-lock.json`.
+   Jeśli workflow tylko wypchnie gałąź, a podsumowanie zadania pokaże link „compare", otwórz PR z tego linku. Aby PR powstawał automatycznie, włącz **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** (albo dodaj sekret `RELEASE_PAT`).
 2. Zmerguj ten PR (jeśli checki się nie uruchomiły, zamknij i otwórz PR ponownie albo dodaj sekret `RELEASE_PAT`).
 3. **Releases → Draft a new release**, nowy tag `v1.2.0` (**Create new tag on publish**, cel `main`), **Generate release notes**, **Publish release**.
 4. Workflow *Release* zbuduje aplikację i dołączy `tapquiz-v1.2.0.zip` oraz `.sha256`. Tag i `package.json` mają tę samą wersję.
