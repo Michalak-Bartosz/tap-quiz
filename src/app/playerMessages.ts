@@ -273,6 +273,18 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setSnapshot(parsedSnapshot.data);
     return;
   }
+  if (message.type === 'TEAM_COUNTS' && Array.isArray(message.teams) && Array.isArray(message.teamCounts)) {
+    // The Host keeps this Player's connection open while they pick a team: refresh the counts they see.
+    const teams = message.teams as Team[];
+    const counts: Record<string, number> = {};
+    for (const entry of message.teamCounts as Array<{ teamId: string; count: number }>) counts[entry.teamId] = entry.count;
+    setJoinTeams(teams);
+    setJoinTeamCounts(counts);
+    const minimum = Math.min(...teams.map((team) => counts[team.id] ?? 0));
+    setSelectedTeamId((current) =>
+      teams.some((team) => team.id === current && (counts[team.id] ?? 0) + 1 <= minimum + 1) ? current : '');
+    return;
+  }
   if (message.type === 'TEAM_CHANGE_ACK' && typeof message.success === 'boolean') {
     if (teamChangeTimerRef.current !== null) window.clearTimeout(teamChangeTimerRef.current);
     teamChangeTimerRef.current = null;
