@@ -60,6 +60,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   useEffect(() => setExpanded(false), [index]);
   const image = question.imageUrl;
   const isData = Boolean(image?.startsWith('data:'));
+  const isGif = Boolean(image?.startsWith('data:image/gif'));
   const validImage = Boolean(image && /^(https?:|data:image\/)/i.test(image));
 
   const pickImage = async (file: File | undefined) => {
@@ -123,10 +124,11 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             <img className="editor-image-preview" src={image} alt={t('imagePreviewAlt')} onError={() => setBrokenImage(image ?? '')} />
             <div className="image-actions">
               <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {tx('imageReplace')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} /></label>
-              {isData && <button type="button" className="button button-quiet" onClick={() => setCropping(true)}><Icon name="crop" size="1em" /> {tx('imageCrop')}</button>}
+              {isData && !isGif && <button type="button" className="button button-quiet" onClick={() => setCropping(true)}><Icon name="crop" size="1em" /> {tx('imageCrop')}</button>}
               <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined }); }}>{t('imageRemove')}</button>
             </div>
             {!isData && <small className="field-hint">{tx('imageCropExternal')}</small>}
+            {isGif && <small className="field-hint">{tx('imageCropGif')}</small>}
           </div>
         )}
         {image && brokenImage === image && <small className="form-error">{t('imageLoadErrorEditor')}</small>}
