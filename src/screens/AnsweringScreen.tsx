@@ -27,13 +27,13 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       {slider ? (
         <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
       ) : isText ? (
-        <TextAnswer key={currentQuestion.id} sentText={selectedOption === null ? null : selectedText} locked={locked} onSubmit={(text) => submitAnswer(0, text)} t={t} />
+        <TextAnswer key={currentQuestion.id} sentText={selectedOption === null ? null : selectedText} locked={locked} secondsLeft={snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending ? countdown : null} onSubmit={(text) => submitAnswer(0, text)} t={t} />
       ) : isOrdering ? (
         <OrderingAnswer key={currentQuestion.id} options={currentQuestion.options} sentCode={selectedOption} locked={locked} onSubmit={(code) => submitAnswer(code)} t={t} />
       ) : (
       <div className={`answer-board ${isTrueFalse ? 'is-true-false' : ''}`}>
         {currentQuestion.options.map((option, index) => (
-          <AnswerOption key={index} index={index} text={option} disabled={locked} state={selectedOption === null ? undefined : selectedOption === index ? 'selected' : 'dim'} onClick={() => submitAnswer(index)} />
+          <AnswerOption key={index} index={index} text={option} disabled={locked} state={selectedOption === null ? undefined : selectedOption === index ? 'selected' : 'dim'} aria-pressed={selectedOption === index} onClick={() => submitAnswer(index)} />
         ))}
       </div>
       )}
