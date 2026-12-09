@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { tapquizPwa } from './pwa/vitePwaPlugin';
+import { tapquizPwa } from './pwa/vitePwaPlugin.ts';
 
 // Content-Security-Policy for the production build only (Vite's dev server needs inline scripts).
 // Signalling uses arbitrary public Nostr relays (and MQTT brokers as a fallback), hence `wss:` in connect-src.
