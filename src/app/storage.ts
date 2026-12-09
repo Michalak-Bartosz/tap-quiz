@@ -5,28 +5,47 @@ import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../roomOptions';
 
+/** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
+export const CUSTOM_QUIZZES_BACKUP_KEY = `${CUSTOM_QUIZZES_KEY}_unreadable_backup`;
+
+function keepUnreadableBackup(raw: string | null): void {
+  if (!raw) return;
+  try { localStorage.setItem(CUSTOM_QUIZZES_BACKUP_KEY, raw); } catch { /* storage is full; nothing more to do */ }
+}
+
 export function readCustomQuizzes(): Quiz[] {
+  let raw: string | null = null;
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_QUIZZES_KEY) ?? '[]');
-    if (!Array.isArray(saved)) return [];
-    return saved.flatMap((entry): Quiz[] => {
+    raw = localStorage.getItem(CUSTOM_QUIZZES_KEY);
+    const saved: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(saved)) { keepUnreadableBackup(raw); return []; }
+    const seenIds = new Set<string>();
+    let dropped = false;
+    const quizzes = saved.flatMap((entry): Quiz[] => {
+      let quiz: Quiz | undefined;
       if (entry && typeof entry === 'object' && 'quiz' in entry &&
         entry.quiz && typeof entry.quiz === 'object' && 'storageId' in entry &&
         typeof entry.storageId === 'string') {
-        const normalized = validateQuiz({
+        quiz = validateQuiz({
           ...entry.quiz,
           id: entry.storageId,
           ...(typeof entry.createdAt === 'number' ? { createdAt: entry.createdAt } : {}),
           ...(typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),
           ...(entry.demoKey === 'koala' || entry.demoKey === 'beaver' ? { demoKey: entry.demoKey } : {}),
           ...(Array.isArray(entry.pendingMediaUploads) ? { pendingMediaUploads: entry.pendingMediaUploads } : {}),
-        });
-        return normalized.quiz ? [normalized.quiz] : [];
+        }).quiz;
+      } else {
+        quiz = validateQuiz(entry).quiz;
       }
-      const normalized = validateQuiz(entry);
-      return normalized.quiz ? [normalized.quiz] : [];
+      // Two entries with one id would be edited, deleted and keyed as one quiz.
+      if (!quiz || seenIds.has(quiz.id)) { dropped = true; return []; }
+      seenIds.add(quiz.id);
+      return [quiz];
     });
+    if (dropped) keepUnreadableBackup(raw);
+    return quizzes;
   } catch (error) {
+    keepUnreadableBackup(raw);
     console.warn('Could not restore the saved quiz library.', error);
     return [];
   }
