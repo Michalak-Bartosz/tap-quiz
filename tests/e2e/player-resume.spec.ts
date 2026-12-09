@@ -93,3 +93,54 @@ test('an INVALID_TEAM answer after the Host accepts lets the Player pick another
   await expect(kuba.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
 });
+
+test('a reload mid-question keeps a sent text, slider and ordering answer', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'kinds-resume',
+      quiz: { title: 'Kinds resume', description: '', questions: [
+        { id: 't', text: 'Type the word', kind: 'TEXT', options: [], acceptedAnswers: ['word'], correctOptionIndex: 0, timeLimit: 60 },
+        { id: 's', text: 'Slide it', kind: 'SLIDER', options: [], slider: { min: 0, max: 10, step: 1, correct: 5, tolerance: 0 }, correctOptionIndex: 0, timeLimit: 60 },
+        { id: 'o', text: 'Order them', kind: 'ORDERING', options: ['One', 'Two', 'Three'], correctOptionIndex: 0, timeLimit: 60 },
+      ] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Kinds resume' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await phone.locator('.text-answer-input').fill('wrong');
+  await phone.getByRole('button', { name: 'Send answer' }).click();
+  await phone.reload();
+  await expect(phone.locator('.text-answer-input')).toHaveValue('wrong', { timeout: 15_000 });
+  await expect(phone.getByRole('button', { name: 'Answer sent' })).toBeDisabled();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Next question/ }).click();
+
+  await phone.locator('.slider-input').fill('7');
+  await phone.locator('.free-answer button').click();
+  await phone.reload();
+  await expect(phone.locator('.slider-value')).toHaveText('7', { timeout: 15_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Next question/ }).click();
+
+  for (const name of ['Three', 'One', 'Two']) await phone.locator('.order-pool button', { hasText: name }).click();
+  await phone.getByRole('button', { name: 'Send order' }).click();
+  await phone.reload();
+  await expect(phone.locator('.order-slot-item')).toHaveText(['Three', 'One', 'Two'], { timeout: 15_000 });
+  await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
+});
