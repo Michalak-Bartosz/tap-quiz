@@ -1,0 +1,137 @@
+import type { RoomConnection } from '../p2p';
+import {
+  answerCount,
+  cleanSubmittedText,
+  getAnswerSubmissionRejection,
+  questionKindOf,
+  type Player,
+  type RoomSnapshot,
+} from '../domain';
+import { removeRoomPlayer } from '../roomSnapshots';
+import { sendSecure } from '../transport';
+import { admitPlayer, withPlayerAnswer } from './hostJoin';
+import type { HostRuntime, WireMessage } from './types';
+
+/** What the Host's message handler needs from the surrounding hook. */
+export type HostMessageContext = {
+  runtime: HostRuntime;
+  key: CryptoKey | null;
+  saveSnapshot: (runtime: HostRuntime, next: RoomSnapshot, deferred?: boolean) => void;
+  updatePlayerConnections: (runtime: HostRuntime, players: Player[]) => void;
+  sendJoinFailure: (connection: RoomConnection, errorCode: string, errorMessage: string, closeAfterSend?: boolean) => void;
+  queueJoin: (connection: RoomConnection, message: WireMessage, player: Player) => void;
+  completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
+};
+
+/** Handles one decoded wire message from a Player's connection to the Host. */
+export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
+  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin } = context;
+  if (message.type === 'JOIN' || message.type === 'RECONNECT') {
+    const decision = admitPlayer(runtime.snapshot, message);
+    if (!decision.ok) {
+      sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
+      return;
+    }
+    if (message.type === 'JOIN' && runtime.snapshot.options?.manualApproval) {
+      queueJoin(connection, message, decision.player);
+      return;
+    }
+    completeJoin(connection, decision.player, message.type === 'RECONNECT');
+    return;
+  }
+  if (message.type === 'PONG') {
+    const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
+    if (!entry) return;
+    runtime.lastPong.set(entry[0], Date.now());
+    const player = runtime.snapshot.players.find((person) => person.id === entry[0]);
+    if (player && !player.connected) {
+      updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
+        person.id === entry[0] ? { ...person, connected: true } : person));
+    }
+    return;
+  }
+  if (message.type === 'TEAM_CHANGE') {
+    const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
+    if (!entry) return;
+    const player = runtime.snapshot.players.find((person) =>
+      person.id === entry[0] && person.token === message.sessionToken);
+    const targetTeam = runtime.snapshot.teams.find((team) => team.id === message.teamId);
+    if (runtime.snapshot.phase !== 'LOBBY') {
+      void sendSecure(connection, {
+        type: 'TEAM_CHANGE_ACK',
+        success: false,
+        errorCode: 'LOBBY_LOCKED',
+      }, key, runtime.peer.id);
+      return;
+    }
+    if (!runtime.snapshot.teamMode || !player || !targetTeam) {
+      void sendSecure(connection, {
+        type: 'TEAM_CHANGE_ACK',
+        success: false,
+        errorCode: 'INVALID_TEAM',
+      }, key, runtime.peer.id);
+      return;
+    }
+    if (player.teamId !== targetTeam.id) {
+      saveSnapshot(runtime, {
+        ...runtime.snapshot,
+        players: runtime.snapshot.players.map((person) =>
+          person.id === player.id ? { ...person, teamId: targetTeam.id } : person),
+      });
+    }
+    void sendSecure(connection, {
+      type: 'TEAM_CHANGE_ACK',
+      success: true,
+    }, key, runtime.peer.id);
+    return;
+  }
+  if (message.type === 'SUBMIT_ANSWER') {
+    const linkedPlayer = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
+    const q = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
+    if (!linkedPlayer) return;
+    const rejection = getAnswerSubmissionRejection({
+      phase: runtime.snapshot.phase,
+      questionIndex: runtime.snapshot.questionIndex,
+      submittedQuestionIndex: message.questionIndex,
+      selectedOption: message.selectedOption,
+      optionCount: answerCount(q),
+      now: Date.now(),
+      endsAt: runtime.snapshot.endsAt,
+      audioClipActive: runtime.snapshot.audioClipActive,
+    });
+    if (rejection === 'stale-question') {
+      console.warn('Ignored an answer for a stale question.');
+      return;
+    }
+    if (rejection === 'invalid-option') {
+      console.warn('Ignored an answer with an invalid option index.');
+      return;
+    }
+    if (rejection) return;
+    const option = message.selectedOption;
+    if (typeof option !== 'number') return;
+    const isTextQuestion = questionKindOf(q) === 'TEXT';
+    const text = isTextQuestion ? cleanSubmittedText(message.text) : null;
+    if (isTextQuestion && text === null) {
+      console.warn('Ignored a text answer that is empty or too long.');
+      return;
+    }
+    const [playerId] = linkedPlayer;
+    const linkedPerson = runtime.snapshot.players.find((person) => person.id === playerId);
+    if (!linkedPerson) return;
+    const previous = runtime.snapshot.answers?.[linkedPerson.token];
+    if (previous?.selectedOption === option && previous.text === (text ?? undefined)) return;
+    const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now(), text ?? undefined);
+    saveSnapshot(runtime, next, true);
+  }
+  if (message.type === 'LEAVE') {
+    const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
+    if (!entry) return;
+    const activePlayer = runtime.snapshot.players.find((person) => person.id === entry[0]);
+    if (!activePlayer || message.sessionToken !== activePlayer.token) return;
+    runtime.connections.delete(entry[0]);
+    runtime.lastPong.delete(entry[0]);
+    saveSnapshot(runtime, removeRoomPlayer(runtime.snapshot, entry[0]), true);
+    connection.close();
+  }
+}
