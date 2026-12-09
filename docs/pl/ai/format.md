@@ -11,7 +11,7 @@ Quiz to jeden obiekt JSON (przy imporcie pliku można też podać tablicę takic
 | `language` | `"en"` lub `"pl"` | Język tytułu, pytań i odpowiedzi. |
 | `icon` | tekst | Opcjonalne, jedna z ikon poniżej. |
 | `color` | tekst | Opcjonalne: `teal green sky blue indigo violet plum rose crimson coral amber slate`. |
-| `translations` | obiekt | Opcjonalne, patrz [Tłumaczenia](#tlumaczenia). |
+| `translations` | obiekt | Opcjonalne, patrz [Tłumaczenia](#tumaczenia). |
 | `questions` | tablica | Wymagane, co najmniej jedno pytanie. |
 
 Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift question book globe atom flask calculator pencil cap chat code music film gamepad palette camera mic dice koala beaver leaf paw fish flower tree sun moon mountain drop fire ball bike coffee pizza pin compass landmark clock shield key`.
