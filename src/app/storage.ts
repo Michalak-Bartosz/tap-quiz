@@ -94,17 +94,28 @@ export function readSavedHostSession(): SavedHostSession | null {
   }
 }
 
-export function persistHostSession(session: SavedHostSession): void {
-  const persisted = toPersistedHostState(session.snapshot, session.lastActiveTimestamp);
-  const parsed = persistedHostSessionSchema.safeParse({
-    roomId: session.roomId,
-    roomKey: session.roomKey,
-    ...persisted,
-  });
-  if (!parsed.success) {
-    throw new Error(`Could not persist an invalid HostState: ${parsed.error.issues[0]?.message ?? 'unknown shape'}`);
+/**
+ * Saves the Host's Room so it survives a reload. Storage can refuse (quota exceeded by a quiz with embedded media,
+ * private mode), and that must never abort the game: callers persist in the middle of a phase change, right before
+ * the Players are sent their new state. Returns whether the session was stored.
+ */
+export function persistHostSession(session: SavedHostSession): boolean {
+  try {
+    const persisted = toPersistedHostState(session.snapshot, session.lastActiveTimestamp);
+    const parsed = persistedHostSessionSchema.safeParse({
+      roomId: session.roomId,
+      roomKey: session.roomKey,
+      ...persisted,
+    });
+    if (!parsed.success) {
+      throw new Error(`Could not persist an invalid HostState: ${parsed.error.issues[0]?.message ?? 'unknown shape'}`);
+    }
+    localStorage.setItem(HOST_SESSION_KEY, JSON.stringify(parsed.data));
+    return true;
+  } catch (error) {
+    console.warn('Could not save the Host session.', error);
+    return false;
   }
-  localStorage.setItem(HOST_SESSION_KEY, JSON.stringify(parsed.data));
 }
 
 export function readSavedPlayer(): SavedPlayerSession | null {
@@ -140,11 +151,16 @@ export function readSavedPlayer(): SavedPlayerSession | null {
 export function persistPlayerSnapshot(snapshot: PlayerRoomSnapshot, finalPodium = false): void {
   const saved = readSavedPlayer();
   if (!saved) return;
-  sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({
-    ...saved,
-    playerSnapshot: snapshot,
-    ...(finalPodium ? { finalPodiumSnapshot: snapshot } : {}),
-  }));
+  try {
+    sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({
+      ...saved,
+      playerSnapshot: snapshot,
+      ...(finalPodium ? { finalPodiumSnapshot: snapshot } : {}),
+    }));
+  } catch (error) {
+    // A full or blocked storage must not stop the Player from seeing the live game.
+    console.warn('Could not save the player session.', error);
+  }
 }
 
 export function readSavedFinalSnapshot(roomId: string | null): PlayerRoomSnapshot | null {
