@@ -6,7 +6,7 @@ import { localizedDemoQuizzes } from '../demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
 import { CUSTOM_QUIZZES_KEY, resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
 import { countConnectedPlayers } from '../roomSnapshots';
-import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
+import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
@@ -17,7 +17,8 @@ import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
 
 export function useAppState() {
-  const joinRoomId = new URLSearchParams(window.location.search).get('join');
+  const rawJoinRoomId = new URLSearchParams(window.location.search).get('join');
+  const joinRoomId = rawJoinRoomId === null ? null : normalizeRoomId(rawJoinRoomId);
   const [initialInviteInfo] = useState<RoomInviteInfo>(() => readRoomInviteInfo(window.location.hash));
   const invitationKey = new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '';
   const hasCompleteRoomInvite = Boolean(joinRoomId && isValidRoomId(joinRoomId) &&

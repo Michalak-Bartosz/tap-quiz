@@ -6,6 +6,7 @@ import {
   generateRoomKey,
   importRoomKey,
   insecureNoKeyAllowed,
+  normalizeRoomId,
   payloadCompressionEnabled,
   payloadEncryptionEnabled,
 } from './transport';
@@ -139,5 +140,11 @@ describe('createOrderedReceiver', () => {
     spy.mockRestore();
     expect(seen).toEqual([1, 3]);
     expect(errors).toHaveLength(1);
+  });
+});
+
+describe('normalizeRoomId', () => {
+  it('maps a capitalised link or code onto the Host\'s lowercase Room id', () => {
+    expect(normalizeRoomId(' 123E4567-E89B-42D3-A456-426614174000 ')).toBe('123e4567-e89b-42d3-a456-426614174000');
   });
 });
