@@ -25,7 +25,7 @@ flowchart LR
 
 ## Page security
 
-The production build ships a Content-Security-Policy. It allows `wss:` connections (public relays are arbitrary servers) and the YouTube player, and nothing else beyond the app's own files and Google Fonts.
+The production build ships a Content-Security-Policy. It allows `wss:` connections (public relays are arbitrary servers) and the YouTube player, and nothing else beyond the app's own files (fonts are bundled, no external CDN).
 
 ## Reporting problems
 

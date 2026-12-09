@@ -2,3 +2,7 @@ TapQuiz
 Copyright 2026 Michalak-Bartosz
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Bundled fonts (src/assets/fonts), all under the SIL Open Font License 1.1:
+Work Sans (The Work Sans Project Authors), Bricolage Grotesque (The Bricolage Grotesque Project Authors),
+Space Mono (The Space Mono Project Authors). Packaged from the Fontsource distribution.
