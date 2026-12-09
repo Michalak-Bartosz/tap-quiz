@@ -148,7 +148,7 @@ export const pl: Record<keyof typeof en, string> = {
   niceOne: 'ŚWIETNIE',
   notThisTime: 'NIE TYM RAZEM',
   youGotIt: 'Dobra odpowiedź!',
-  answerWas: 'Poprawna odpowiedź:',
+  answerWas: 'Niestety nie.',
   yourAnswer: 'TWOJA ODPOWIEDŹ',
   noAnswerSubmitted: 'Nie udzielono odpowiedzi',
   correctAnswer: 'POPRAWNA ODPOWIEDŹ',
