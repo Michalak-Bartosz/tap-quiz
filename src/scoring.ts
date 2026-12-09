@@ -70,9 +70,25 @@ function compareNames(left: string, right: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/**
+ * Average time to a correct answer, the tie-break between Players with equal scores (lower is better).
+ * A Player with no correct answers has nothing to average and sorts after everyone who has.
+ */
+export function averageCorrectMs(player: Pick<Player, 'correctAnswers' | 'reactionMs'>): number {
+  return player.correctAnswers > 0 ? player.reactionMs / player.correctAnswers : Number.POSITIVE_INFINITY;
+}
+
+function compareTieBreak(a: Pick<Player, 'nickname' | 'correctAnswers' | 'reactionMs'>, b: Pick<Player, 'nickname' | 'correctAnswers' | 'reactionMs'>): number {
+  const left = averageCorrectMs(a);
+  const right = averageCorrectMs(b);
+  // Subtraction would give NaN for two infinities, so compare explicitly.
+  return (left === right ? 0 : left < right ? -1 : 1) || compareNames(a.nickname, b.nickname);
+}
+
+/** Players ordered by score; equal scores go to whoever answers correctly faster on average. Tied scores share a rank. */
 export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }>(players: T[]): Array<T & { rank: number }> {
   const sorted = [...players].sort((a, b) =>
-    b.score - a.score || compareNames(a.nickname, b.nickname));
+    b.score - a.score || compareTieBreak(a, b));
   let rank = 0;
   let previousScore: number | undefined;
   return sorted.map((player, index) => {
@@ -115,7 +131,7 @@ export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 
 export function selectMvp(players: Player[]): Player | null {
   if (!players.length || players.every((player) => player.score === 0)) return null;
   return [...players].sort((a, b) =>
-    b.score - a.score || a.reactionMs - b.reactionMs || compareNames(a.nickname, b.nickname))[0] ?? null;
+    b.score - a.score || compareTieBreak(a, b))[0] ?? null;
 }
 
 /**

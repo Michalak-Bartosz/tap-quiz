@@ -44,6 +44,8 @@ test('the question ends by itself once every connected Player has answered', asy
   await expect(ola.locator('.result-page')).toHaveCount(0);
   await expect(kuba.locator('.answering-page')).toBeVisible();
   await kuba.locator('.answer-option').nth(0).click();
+  // A short visible pause comes first, so a last-moment change of mind is still possible.
+  await expect(host.locator('.auto-end-note')).toBeVisible();
   await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
   await expect(kuba.locator('.result-page')).toBeVisible({ timeout: 10_000 });
 });

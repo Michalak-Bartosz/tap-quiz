@@ -42,3 +42,22 @@ export async function cardAction(card: Locator, name: string | RegExp) {
 export async function openMedia(page: Page) {
   await page.getByRole('button', { name: 'Add media' }).click();
 }
+
+/** The saved quiz library as IndexedDB holds it (one entry per quiz). Polls until at least `minimum` entries are stored. */
+export async function storedLibrary(page: Page, minimum = 1): Promise<Array<{ storageId: string; createdAt: number; updatedAt: number; quiz: { title: string; language?: string; translations?: any; questions: Array<{ id: string; imageUrl?: string }> } }>> {
+  const read = () => page.evaluate(() => new Promise<unknown[]>((resolve, reject) => {
+    const open = indexedDB.open('tapquiz_library_v1', 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const request = open.result.transaction('quizzes', 'readonly').objectStore('quizzes').getAll();
+      request.onsuccess = () => { open.result.close(); resolve(request.result); };
+      request.onerror = () => reject(request.error);
+    };
+  })) as Promise<never[]>;
+  let entries = await read();
+  for (let attempt = 0; attempt < 40 && entries.length < minimum; attempt += 1) {
+    await page.waitForTimeout(100);
+    entries = await read();
+  }
+  return entries;
+}

@@ -89,7 +89,8 @@ Ekrany edytora, quizu AI i treningu oraz biblioteka P2P to osobne paczki ładowa
 
 | Dane | Gdzie | Uwagi |
 |---|---|---|
-| Quizy, ustawienia, opcje Pokoju | `localStorage` (klucze `tapquiz_*_v1`) | Walidowane zod przy odczycie; nieczytelna lista jest kopiowana, nigdy nadpisywana |
+| Biblioteka quizów | IndexedDB (`tapquiz_library_v1`) | Walidowana zod przy odczycie; jednorazowo przenoszona ze starej kopii w `localStorage`, którą usuwamy dopiero po weryfikacji; nieczytelne dane są zachowywane, nigdy nadpisywane |
+| Ustawienia, opcje Pokoju | `localStorage` (klucze `tapquiz_*_v1`) | Walidowane zod przy odczycie |
 | Aktywna sesja Hosta | `localStorage` | Ważna 24 godziny, pozwala wznowić grę po odświeżeniu |
 | Sesja Gracza | `sessionStorage` | Osobna dla karty; umożliwia powrót z tokenem sesji |
 | Wgrane media | IndexedDB | Nigdy nie trafiają na serwer |

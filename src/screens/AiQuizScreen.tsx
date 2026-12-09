@@ -51,7 +51,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
   const toggleKind = (kind: QuestionKind) => setKinds((current) => current.includes(kind)
     ? current.length > 1 ? current.filter((entry) => entry !== kind) : current
     : QUESTION_KINDS.filter((entry) => entry === kind || current.includes(entry)));
-  const submit = () => setResult(pasted.trim() ? importQuizText(pasted) : { ok: false, kind: 'empty', problems: [], fixRequest: '' });
+  const submit = async () => setResult(pasted.trim() ? await importQuizText(pasted) : { ok: false, kind: 'empty', problems: [], fixRequest: '' });
   const failureText = (failure: Extract<PasteImportResult, { ok: false }>) => {
     switch (failure.kind) {
       case 'empty': return t('aiErrEmpty');

@@ -8,6 +8,7 @@ import './styles/styles.css';
 import './styles/brand.css';
 import './styles/player.css';
 import './styles/host.css';
+import './styles/auto-end.css';
 import './styles/host-players.css';
 import './styles/host-lobby.css';
 import './styles/host-tv.css';
@@ -49,10 +50,11 @@ import './styles/touch-targets.css';
 import './styles/narrow-topbar.css';
 import { installAudioUnlock } from './audio/sfx';
 import { preloadStoredImages } from './app/imageStore';
+import { initLibrary } from './app/libraryStore';
 
 installAudioUnlock();
 
-void preloadStoredImages().then(() => {
+void preloadStoredImages().then(() => initLibrary()).then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <NotifyProvider>

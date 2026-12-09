@@ -173,6 +173,25 @@ describe('quiz rules', () => {
     }))).map(({ rank }) => rank)).toEqual([1, 1, 3, 4]);
   });
 
+  it('breaks score ties by average time per correct answer, not by total time or name', () => {
+    const base = { token: 't', connected: true, score: 300 };
+    const players = [
+      // Slow on average (900 ms) though total time is the smallest.
+      { ...base, id: 'a', nickname: 'Amy', correctAnswers: 1, reactionMs: 900 },
+      // Fast on average (400 ms) with a bigger total.
+      { ...base, id: 'b', nickname: 'Zed', correctAnswers: 3, reactionMs: 1200 },
+      // No correct answers sorts after anyone who has one.
+      { ...base, id: 'c', nickname: 'Bob', correctAnswers: 0, reactionMs: 0 },
+      // Same average as Zed: shares the rank, alphabetical order inside it.
+      { ...base, id: 'd', nickname: 'Cleo', correctAnswers: 2, reactionMs: 800 },
+    ];
+    expect(rankPlayers(players).map(({ nickname, rank }) => [nickname, rank])).toEqual([
+      ['Cleo', 1], ['Zed', 1], ['Amy', 1], ['Bob', 1],
+    ]);
+    expect(selectMvp(players)?.nickname).toBe('Cleo');
+    expect(selectMvp(players.filter((player) => player.id !== 'd'))?.nickname).toBe('Zed');
+  });
+
   it('counts valid answers from disconnected players until they leave or are kicked', () => {
     const players = [
       { id: 'a', token: 'token-a', nickname: 'Ada', score: 0, connected: false, correctAnswers: 0, reactionMs: 0 },

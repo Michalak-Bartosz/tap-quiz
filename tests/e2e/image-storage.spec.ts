@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMedia } from './fixtures';
+import { openMedia, storedLibrary } from './fixtures';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
 const KEY = 'tapquiz_custom_quizzes_v1';
@@ -11,7 +11,8 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const savedLibrary = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '', KEY);
+const savedLibrary = async (page: Page) => JSON.stringify(await storedLibrary(page));
+const legacyKey = (page: Page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 
 async function createQuizWithPicture(page: Page, title: string) {
   await page.goto('/');
@@ -35,15 +36,15 @@ async function pictureInEditorAfterReload(page: Page, title: string) {
   return page.locator('.editor-image-preview');
 }
 
-test('keeps pictures in IndexedDB, not in the localStorage library, and restores them after reload', async ({ page }) => {
+test('keeps the library with its pictures in IndexedDB, nothing in localStorage, and restores them after reload', async ({ page }) => {
   await createQuizWithPicture(page, 'Picture quiz');
-  await expect.poll(() => savedLibrary(page)).toContain('tqimg:');
-  expect(await savedLibrary(page)).not.toContain('data:image');
+  await expect.poll(() => savedLibrary(page)).toContain('data:image/png');
+  expect(await legacyKey(page)).toBeNull();
   const preview = await pictureInEditorAfterReload(page, 'Picture quiz');
   await expect(preview).toHaveAttribute('src', /^data:image\/png/);
 });
 
-test('moves pictures saved inline by an older version into IndexedDB without losing them', async ({ page }) => {
+test('migrates a library saved by an older version into IndexedDB without losing pictures', async ({ page }) => {
   await page.addInitScript(([key, url]) => {
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, JSON.stringify([{
@@ -53,8 +54,8 @@ test('moves pictures saved inline by an older version into IndexedDB without los
   }, [KEY, dataUrl]);
   await page.goto('/');
   await expect(page.locator('.quiz-card').filter({ hasText: 'Legacy picture quiz' })).toBeVisible();
-  await expect.poll(() => savedLibrary(page)).toContain('tqimg:');
-  expect(await savedLibrary(page)).not.toContain('data:image');
+  await expect.poll(() => savedLibrary(page)).toContain('data:image/png');
+  await expect.poll(() => legacyKey(page)).toBeNull(); // the old copy is dropped once the new one is verified
   const preview = await pictureInEditorAfterReload(page, 'Legacy picture quiz');
   await expect(preview).toHaveAttribute('src', dataUrl);
 });
@@ -67,7 +68,7 @@ test('practice shows a stored picture after reload', async ({ page }) => {
   await expect(page.locator('.practice-media .host-question-image')).toHaveAttribute('src', /^data:image\/png/);
 });
 
-test('falls back to inline pictures when IndexedDB refuses the image store', async ({ page }) => {
+test('keeps working when IndexedDB refuses the image store', async ({ page }) => {
   await page.addInitScript(() => {
     const open = indexedDB.open.bind(indexedDB);
     indexedDB.open = ((name: string, version?: number) => {
@@ -77,7 +78,6 @@ test('falls back to inline pictures when IndexedDB refuses the image store', asy
   });
   await createQuizWithPicture(page, 'Inline picture');
   await expect.poll(() => savedLibrary(page)).toContain('data:image/png');
-  expect(await savedLibrary(page)).not.toContain('tqimg:');
   const preview = await pictureInEditorAfterReload(page, 'Inline picture');
   await expect(preview).toHaveAttribute('src', /^data:image\/png/);
 });
