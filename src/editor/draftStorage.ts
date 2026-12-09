@@ -4,12 +4,23 @@ const PREFIX = 'tapquiz_editor_draft_v1:';
 
 export type EditorDraft = { quiz: Quiz; savedAt: number };
 
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** A draft is untrusted input (old schema, hand-edited, half-written): the editor assumes this shape, so reject anything else. */
+function looksLikeQuiz(value: unknown): value is Quiz {
+  if (!isRecord(value) || typeof value.title !== 'string' || typeof value.description !== 'string' || !Array.isArray(value.questions)) return false;
+  return value.questions.every((question) => isRecord(question) && typeof question.id === 'string' && typeof question.text === 'string' &&
+    Array.isArray(question.options) && question.options.every((option) => typeof option === 'string'));
+}
+
 export function readEditorDraft(quizId: string): EditorDraft | null {
   try {
     const raw = localStorage.getItem(PREFIX + quizId);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as EditorDraft;
-    return parsed && typeof parsed.savedAt === 'number' && parsed.quiz && Array.isArray(parsed.quiz.questions) ? parsed : null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || typeof parsed.savedAt !== 'number' || !looksLikeQuiz(parsed.quiz)) return null;
+    // The key decides which quiz a draft belongs to; a mismatching id inside must never redirect a save to another quiz.
+    return { quiz: { ...parsed.quiz, id: quizId }, savedAt: parsed.savedAt };
   } catch {
     return null;
   }
