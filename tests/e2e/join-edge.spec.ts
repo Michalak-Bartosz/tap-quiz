@@ -40,6 +40,9 @@ test('a Player who dropped in the lobby can rejoin under the same name', async (
   await first.close();
   await expect(host.locator('.player-chip, .roster-player, .lobby-player').filter({ hasText: 'Ola' }).first()).toBeVisible();
 
+  // The saved session is gone (cleared storage, other browser): the name alone brings the Player back.
+  await host.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:'))
+    .forEach((key) => localStorage.removeItem(key)));
   const second = await context.newPage();
   await second.goto(link);
   await second.getByLabel('Your name').fill('Ola');
