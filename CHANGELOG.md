@@ -4,6 +4,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Host and Practice: bigger question media in a two-column layout, plus cinema mode (button or F key) that gives a playing clip the whole stage.
+- Phones vibrate with the countdown ticks in the last five seconds (Player and Practice, when haptics are on).
+- Player notices a silently dead Host connection and recovers; text drafts that were not sent trigger a warning shortly before time runs out (no auto-send).
 - Questions end as soon as every connected Player has answered (Room rule, on by default); team standings are ranked by average points per Player.
 - Editor drafts and the saved Host session keep their pictures in IndexedDB too (inline fallback when it is unavailable).
 - Quiz pictures are stored in IndexedDB instead of localStorage (older libraries migrate automatically), so a library with many pictures no longer runs out of space; if IndexedDB is unavailable they stay inline as before.

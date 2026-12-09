@@ -8,7 +8,6 @@
 .order-pool button:disabled { opacity: 0.35; }
 .order-actions { display: flex; gap: var(--space-2); }
 .order-actions .button { flex: 1; }
-.order-result { margin: 0; padding-left: 1.4em; text-align: left; }
 .host-order-list { display: grid; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; counter-reset: pos; }
 .host-order-list li { counter-increment: pos; display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md-plus); background: var(--low); font-size: 1.2rem; font-weight: 600; }
 .host-order-list li::before { content: counter(pos); width: 32px; height: 32px; border-radius:var(--radius-round); background: var(--order-badge); color: var(--white); display: grid; place-items: center; flex: none; }
