@@ -101,3 +101,16 @@ test('closing a running Room asks for confirmation first', async ({ context }) =
   await expect(host.getByRole('button', { name: /Start game/ })).toHaveCount(0);
   await expect(ola.locator('.join-page, .room-error, [role="alert"]').first()).toBeVisible({ timeout: 10_000 });
 });
+
+test('the lobby roster uses the height next to the invite panel instead of a fixed cap', async ({ context }) => {
+  test.setTimeout(90_000);
+  const { host, link } = await setup(context);
+  await host.setViewportSize({ width: 1600, height: 1000 });
+  for (let index = 1; index <= 7; index += 1) await joinPhone(context, link, `Player ${index}`);
+  await host.bringToFront();
+  await expect(host.locator('.roster-player')).toHaveCount(7);
+  const list = host.locator('.player-list');
+  const metrics = await list.evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }));
+  // Seven rows are about 350px tall: a fixed 260px cap would hide the last two behind a scrollbar.
+  expect(metrics.scroll).toBeLessThanOrEqual(metrics.client);
+});
