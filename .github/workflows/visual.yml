@@ -1,0 +1,54 @@
+name: Visual
+
+# Slow suite (screenshots, accessibility, overflow). Not part of the PR check: nightly, on demand,
+# and on PRs that touch the suite itself.
+on:
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: Re-record screenshot baselines and upload them as an artifact
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 2 * * *'
+  pull_request:
+    paths:
+      - 'tests/visual/**'
+      - 'playwright.visual.config.ts'
+      - '.github/workflows/visual.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - if: ${{ inputs.update_snapshots }}
+        run: npm run test:visual:update
+      - if: ${{ !inputs.update_snapshots }}
+        run: npm run test:visual
+      - if: ${{ inputs.update_snapshots }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/visual/__snapshots__
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: |
+            playwright-report
+            test-results
