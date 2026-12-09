@@ -16,6 +16,13 @@ const read = (path: string): string => {
 const example = JSON.parse(read('docs/en/ai/example-quiz.json')) as Record<string, unknown>;
 const t = (key: Parameters<typeof copy>[1]) => copy('en', key);
 
+describe('extractQuizJson comments before closing brackets', () => {
+  it('removes a trailing comma followed by a comment', () => {
+    expect(extractQuizJson('{"title":"x","questions":[1,2, // c\n],}')).toEqual({ ok: true, value: { title: 'x', questions: [1, 2] } });
+    expect(extractQuizJson('{"questions":[1, /* c */ ]}')).toEqual({ ok: true, value: { questions: [1] } });
+  });
+});
+
 describe('extractQuizJson', () => {
   const quiz = { title: 'Q', questions: [{ id: 'q1', text: 'abc', options: ['a', 'b'], correctOptionIndex: 0 }] };
   it('reads bare JSON', () => expect(extractQuizJson(JSON.stringify(quiz))).toEqual({ ok: true, value: quiz }));
