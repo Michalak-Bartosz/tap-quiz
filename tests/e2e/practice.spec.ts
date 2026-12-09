@@ -67,3 +67,26 @@ test('practice from the launch banner works untimed in Polish on a phone', async
   await expect(page.locator('.practice-feedback')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('practice shows the audio, video, YouTube and image of media questions', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.getByLabel(/Shuffle questions/).uncheck();
+  await page.getByLabel(/Countdown/).uncheck();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  const seen = new Set<string>();
+  for (let i = 0; i < 11; i += 1) {
+    await expect(page.getByText(new RegExp(`Question ${i + 1} of`))).toBeVisible();
+    const media = page.locator('.practice-media');
+    if (await media.count()) {
+      // Wait until the player has resolved its source (uploads/base64 are set after mount).
+      await expect(media.locator('video, audio, .youtube-player, img').first()).toBeVisible();
+      for (const [name, selector] of [['video', 'video'], ['audio', 'audio'], ['youtube', '.youtube-player'], ['image', 'img']]) {
+        if (await media.locator(selector).count()) { await expect(media.locator(selector).first()).toBeVisible(); seen.add(name); }
+      }
+    }
+    await answerCurrent(page);
+    await page.getByRole('button', { name: i + 1 === 11 ? /See results/ : /Next question/ }).click();
+  }
+  expect([...seen].sort()).toEqual(['audio', 'image', 'video', 'youtube']);
+});

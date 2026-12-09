@@ -278,7 +278,7 @@ export function useQuizLibrary(state: AppState) {
           const bundledMedia = archiveManifest.find((item) => item.questionIndex === questionIndex);
           const mediaBytes = bundledMedia ? archiveFiles?.[bundledMedia.path] : undefined;
           if (bundledMedia && mediaBytes && archiveFiles) {
-            const mediaFile = new File([mediaBytes], bundledMedia.fileName, { type: bundledMedia.mimeType });
+            const mediaFile = new File([new Uint8Array(mediaBytes)], bundledMedia.fileName, { type: bundledMedia.mimeType });
             const stored = await saveUploadedMedia(mediaFile);
             storedIds.push(stored.id);
             questions[questionIndex] = {
