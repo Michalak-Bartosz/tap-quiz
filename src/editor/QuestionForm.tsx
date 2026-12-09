@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useRef } from 'react';
 import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
@@ -6,7 +6,7 @@ import type { EditorText } from './editorText';
 import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { NumberInput } from './NumberInput';
 import { MediaPanel } from './MediaPanel';
-import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind } from './questionOps';
+import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
@@ -34,11 +34,18 @@ type Props = {
 
 export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, onChange, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
   const kind = questionKindOf(question);
+  // Answers typed before switching to slider / short answer come back when the author switches back.
+  const savedAnswers = useRef(new Map<string, SavedAnswers>());
+  const switchKind = (next: QuestionKind) => {
+    const saved = savedAnswersOf(question);
+    if (saved && (next === 'SLIDER' || next === 'TEXT')) savedAnswers.current.set(question.id, saved);
+    const changed = changeQuestionKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') });
+    onChange(kind === 'SLIDER' || kind === 'TEXT' ? withSavedAnswers(changed, savedAnswers.current.get(question.id)) : changed);
+  };
   const issue = (code: string) => issueCodes.has(code) ? t(`issue_${code}` as TranslationKey) : undefined;
   const answerIssues = ['answerCount', 'answerText', 'correctAnswer', 'slider', 'acceptedAnswers'].map(issue).filter(Boolean) as string[];
   const settingsIssues = ['timeLimit', 'pointsWeight'].map(issue).filter(Boolean) as string[];
   const mediaIssues = MEDIA_ISSUES.map(issue).filter(Boolean) as string[];
-  const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
   const textIssue = issue('questionText') ?? issue('other');
 
   return (
@@ -59,7 +66,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
       <section className="editor-card" aria-label={tx('sectionQuestion')}>
         <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
           {QUESTION_KINDS.map((value) => (
-            <button key={value} type="button" aria-pressed={kind === value} onClick={() => onChange(changeQuestionKind(question, value, labels))}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
+            <button key={value} type="button" aria-pressed={kind === value} onClick={() => switchKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
           ))}
         </div>
         <label className="prompt-label">{t('yourQuestion')}

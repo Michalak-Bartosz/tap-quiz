@@ -209,3 +209,13 @@ test('time and points fields can be cleared and retyped without a stray leading 
   await time.blur();
   await expect(time).toHaveValue('45');
 });
+
+test('answers survive a detour through the slider or short-answer kind', async ({ page }) => {
+  await createQuiz(page, `Detour ${Date.now()}`);
+  const kind = (name: string) => page.locator('.kind-segmented').getByRole('button', { name });
+  await kind('Number slider').click();
+  await kind('Short answer').click();
+  await kind('Multiple choice').click();
+  await expect(page.getByPlaceholder('Answer A')).toHaveValue('First');
+  await expect(page.getByPlaceholder('Answer B')).toHaveValue('Second');
+});

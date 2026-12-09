@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion, questionSchema } from '../domain';
-import { changeQuestionKind, createQuestion, duplicateQuestion, moveInList, removeOption, totalSeconds } from './questionOps';
+import { savedAnswersOf, withSavedAnswers, changeQuestionKind, createQuestion, duplicateQuestion, moveInList, removeOption, totalSeconds } from './questionOps';
 
 const labels = { trueLabel: 'True', falseLabel: 'False' };
 
@@ -57,5 +57,19 @@ describe('editor text', () => {
   it('interpolates values in both languages', () => {
     expect(editorText('en')('questionOf', { n: 2, total: 5 })).toBe('Question 2 of 5');
     expect(editorText('pl')('questionOf', { n: 2, total: 5 })).toBe('Pytanie 2 z 5');
+  });
+});
+
+describe('saved answers across slider / short answer', () => {
+  const labels = { trueLabel: 'True', falseLabel: 'False' };
+  it('restores typed answers when switching back to choice or ordering', () => {
+    const choice = { ...newQuestion(), options: ['a', 'b', 'c'], correctOptionIndex: 2 };
+    const saved = savedAnswersOf(choice);
+    const slider = changeQuestionKind(choice, 'SLIDER', labels);
+    const back = withSavedAnswers(changeQuestionKind(slider, 'CHOICE', labels), saved);
+    expect(back.options).toEqual(['a', 'b', 'c']);
+    expect(back.correctOptionIndex).toBe(2);
+    expect(withSavedAnswers(changeQuestionKind(slider, 'TRUE_FALSE', labels), saved).options).toEqual(['True', 'False']);
+    expect(savedAnswersOf(newQuestion())).toBeUndefined();
   });
 });
