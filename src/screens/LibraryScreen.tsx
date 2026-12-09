@@ -15,6 +15,11 @@ export function LibraryScreen({ app }: { app: AppModel }) {
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase(locale);
+  const visibleQuizzes = needle
+    ? allQuizzes.filter((quiz) => `${quiz.title}\n${quiz.description}`.toLocaleLowerCase(locale).includes(needle))
+    : allQuizzes;
   const gridRef = useRef<HTMLDivElement>(null);
   const focusCardAt = useRef<{ index: number; count: number } | null>(null);
   // A deleted card takes its menu button with it; keep keyboard focus in the list instead of dropping it on <body>.
@@ -39,7 +44,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           cancelLabel={t('keepQuiz')}
           confirmLabel={t(restoring ? 'confirmRestoreAction' : 'confirmDeleteAction')}
           onCancel={() => setPendingRemoval(null)}
-          onConfirm={() => { if (!restoring) focusCardAt.current = { index: allQuizzes.findIndex((quiz) => quiz.id === pendingRemoval.id), count: allQuizzes.length }; removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}
+          onConfirm={() => { if (!restoring) focusCardAt.current = { index: visibleQuizzes.findIndex((quiz) => quiz.id === pendingRemoval.id), count: allQuizzes.length }; removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}
         />
       )}
       <div className="welcome-row">
@@ -63,8 +68,15 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <button className="button button-primary" onClick={() => editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
+      {allQuizzes.length > 6 && (
+        <div className="library-search">
+          <input className="text-field" type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t('librarySearchLabel')} placeholder={t('librarySearchPlaceholder')} />
+          <span className="library-search-count" role="status">{needle ? t('librarySearchCount', { shown: visibleQuizzes.length, total: allQuizzes.length }) : ''}</span>
+        </div>
+      )}
+      {needle && !visibleQuizzes.length && <p className="library-empty">{t('librarySearchEmpty')}</p>}
       <div className="quiz-grid" ref={gridRef}>
-        {allQuizzes.map((quiz) => {
+        {visibleQuizzes.map((quiz) => {
           const overridden = quiz.id === demoQuiz.id || quiz.id === demoQuizTwo.id
             ? customQuizzes.find((entry) => entry.id === quiz.id)
             : undefined;

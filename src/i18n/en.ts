@@ -480,6 +480,8 @@ export const en = {
   uploadedMediaMissing: 'The uploaded media file is missing from this browser.',
   uploadedMediaLoadError: 'The uploaded media could not be loaded.',
   enableSound: 'Enable sound',
+  mediaPlayClip: 'Play clip',
+  mediaPauseClip: 'Pause clip',
   practiceSolo: 'Practice solo',
   practiceSoloLabel: 'Practice solo: {name}',
   practiceEyebrow: 'Practice mode',
@@ -516,4 +518,8 @@ export const en = {
   practicePlayAgain: 'Play again',
   practiceNoAnswer: 'No answer',
   practiceMaxScore: 'of {max}',
+  librarySearchLabel: 'Search quizzes',
+  librarySearchPlaceholder: 'Search by title or description',
+  librarySearchCount: 'Showing {shown} of {total}',
+  librarySearchEmpty: 'No quiz matches this search.',
 } as const satisfies Record<string, string>;

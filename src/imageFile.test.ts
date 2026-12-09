@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropRect, effectiveRatio } from './imageFile';
+import { cropRect, effectiveRatio, hasTransparentPixels, imageMimeType } from './imageFile';
 
 describe('cropRect', () => {
   it('fits the ratio and stays inside the image', () => {
@@ -40,5 +40,18 @@ describe('imageFileToDataUrl', () => {
   it('rejects a zero-byte image', async () => {
     const { imageFileToDataUrl, ImageFileError } = await import('./imageFile');
     await expect(imageFileToDataUrl(new File([], 'a.png', { type: 'image/png' }))).rejects.toBeInstanceOf(ImageFileError);
+  });
+});
+
+describe('transparency and file types', () => {
+  it('detects any non-opaque pixel', () => {
+    expect(hasTransparentPixels(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255]))).toBe(false);
+    expect(hasTransparentPixels(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 0]))).toBe(true);
+  });
+  it('falls back to the extension when the type is empty, but not when it is wrong', () => {
+    expect(imageMimeType({ name: 'a.PNG', type: '' })).toBe('image/png');
+    expect(imageMimeType({ name: 'a.jpg', type: '' })).toBe('image/jpeg');
+    expect(imageMimeType({ name: 'a.png', type: 'application/pdf' })).toBe('');
+    expect(imageMimeType({ name: 'noext', type: '' })).toBe('');
   });
 });

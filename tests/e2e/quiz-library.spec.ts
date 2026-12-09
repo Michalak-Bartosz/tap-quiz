@@ -720,4 +720,24 @@ test('import messages count correctly and reject non-quiz JSON plainly', async (
   await expect(page.locator('.toast-item')).toContainText('1 quiz imported.');
   await input.setInputFiles({ name: 'null.json', mimeType: 'application/json', buffer: Buffer.from('null') });
   await expect(page.locator('.toast-item').filter({ hasText: 'No quizzes were found in this file.' })).toBeVisible();
+
+test('searches a large library by title and description', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(Array.from({ length: 30 }, (_, i) => ({
+      storageId: `bulk-${i}`, createdAt: 1000 + i, updatedAt: 1000 + i,
+      quiz: { title: `Bulk quiz ${i}`, description: i === 7 ? 'about Żółwie' : 'filler', language: 'en', questions: [{ id: `b${i}`, text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] },
+    }))));
+  });
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search quizzes' });
+  await search.fill('bulk quiz 2');
+  await expect(page.locator('.quiz-card')).toHaveCount(11);
+  await expect(page.getByRole('status').filter({ hasText: 'Showing 11 of' })).toBeVisible();
+  await search.fill('żółwie');
+  await expect(page.locator('.quiz-card')).toHaveCount(1);
+  await search.fill('zzzz');
+  await expect(page.getByText('No quiz matches this search.')).toBeVisible();
+  await search.fill('');
+  await expect(page.locator('.quiz-card')).toHaveCount(32);
 });

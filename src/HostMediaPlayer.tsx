@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Question } from './domain';
 import { translate, type Locale } from './i18n';
 import { getUploadedMedia } from './media';
+import { YouTubeIdleControls } from './YouTubeIdleControls';
+import './styles/youtube-controls.css';
 
 type YouTubePlayerState = { data: number };
-type YouTubePlayerInstance = {
+export type YouTubePlayerInstance = {
   destroy: () => void;
   cueVideoById: (videoId: string, startSeconds?: number) => void;
   getCurrentTime: () => number;
+  getDuration: () => number;
   pauseVideo: () => void;
   playVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
@@ -178,7 +181,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onClipStarted: () => void;
   onClipEnded: () => void;
 }) {
-  const t = (key: 'questionImageLoadError' | 'youtubeVideoLoadError' | 'mediaLoadError' | 'audioLoadError' | 'noMediaForQuestion' | 'enableSound' | 'uploadedMediaMissing' | 'uploadedMediaLoadError') => translate(locale, key);
+  const t = (key: 'questionImageLoadError' | 'youtubeVideoLoadError' | 'mediaLoadError' | 'audioLoadError' | 'noMediaForQuestion' | 'enableSound' | 'mediaPlayClip' | 'mediaPauseClip' | 'uploadedMediaMissing' | 'uploadedMediaLoadError') => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -190,6 +193,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [imageError, setImageError] = useState(false);
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [youtubeReady, setYoutubeReady] = useState(false);
+  const [youtubePlaying, setYoutubePlaying] = useState(false);
   const finishClip = useCallback(() => {
     if (clipEndedRef.current) return;
     clipEndedRef.current = true;
@@ -205,6 +209,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     setImageError(false);
     setNeedsUserGesture(false);
     setYoutubeReady(false);
+    setYoutubePlaying(false);
     if (question.audioSourceType === 'upload' && question.uploadedMediaId) {
       void getUploadedMedia(question.uploadedMediaId).then((record) => {
         if (!active) return;
@@ -244,6 +249,13 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           start: Math.floor(question.audioStartSec),
           ...(clipEnd !== undefined ? { end: Math.ceil(clipEnd) } : {}),
           playsinline: 1,
+          // YouTube's own bar never auto-hides in a paused or covered embed, so the Host draws its own idle-hiding controls.
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          rel: 0,
+          modestbranding: 1,
+          iv_load_policy: 3,
         },
         events: {
           onReady: () => {
@@ -251,6 +263,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             setYoutubeReady(true);
           },
           onStateChange: ({ data }) => {
+            setYoutubePlaying(data === api.PlayerState.PLAYING);
             if (data !== api.PlayerState.PLAYING) {
               window.clearInterval(interval);
               interval = 0;
@@ -312,7 +325,19 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       {question.imageUrl && imageError && <div className="media-error" role="status">{t('questionImageLoadError')}</div>}
       {isYouTube ? (
         <>
-          <div className="youtube-player"><div ref={containerRef} /></div>
+          <div className="youtube-player">
+            <div ref={containerRef} />
+            {youtubeReady && (
+              <YouTubeIdleControls
+                playerRef={playerRef}
+                playing={youtubePlaying && !stopPlayback}
+                clipStart={question.audioStartSec}
+                clipEnd={clipEnd}
+                playLabel={t('mediaPlayClip')}
+                pauseLabel={t('mediaPauseClip')}
+              />
+            )}
+          </div>
           {youtubeReady && !stopPlayback && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
         </>
       ) : mediaUrl ? (
