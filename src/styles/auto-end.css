@@ -2,7 +2,7 @@
 .auto-end-note {
   margin: 0.5rem 0 0;
   font-weight: 700;
-  color: var(--color-muted, #5b5b6b);
+  color: var(--muted);
 }
 .auto-end-bar {
   display: block;
