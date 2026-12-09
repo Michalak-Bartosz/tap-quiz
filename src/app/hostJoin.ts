@@ -9,6 +9,14 @@ export type JoinRejection = {
   closeAfterSend: boolean;
 };
 
+/** How many Players each team has: what a joining Player needs to pick a team that is still within the balance. */
+export function teamCountsOf(snapshot: Pick<RoomSnapshot, 'teams' | 'players'>): Array<{ teamId: string; count: number }> {
+  return snapshot.teams.map((team) => ({
+    teamId: team.id,
+    count: snapshot.players.filter((person) => person.teamId === team.id).length,
+  }));
+}
+
 export type JoinDecision = { ok: true; player: Player } | ({ ok: false } & JoinRejection);
 
 type JoinRequest = {
