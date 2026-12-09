@@ -6,6 +6,7 @@ import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import type { TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
+import { ownEntry, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
 import { normalizeAiQuiz } from '../ai/normalizeAiQuiz';
@@ -222,7 +223,7 @@ export function useQuizLibrary(state: AppState) {
       let archiveManifest: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
       try {
         if (file.name.toLowerCase().endsWith('.zip')) {
-          archiveFiles = unzipSync(new Uint8Array(await file.arrayBuffer()));
+          archiveFiles = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 });
           const quizPath = archiveFiles['quiz.json']
             ? 'quiz.json'
             : Object.keys(archiveFiles).find((path) => path.toLowerCase().endsWith('.json') &&
@@ -270,31 +271,37 @@ export function useQuizLibrary(state: AppState) {
           }
           continue;
         }
-        const questions = [...result.quiz.questions];
+        const cleaned = withoutForeignUploads(result.quiz);
+        const questions = [...cleaned.questions];
         const pendingMediaUploads: PendingMediaUpload[] = [];
         for (let questionIndex = 0; questionIndex < questions.length; questionIndex += 1) {
           const question = questions[questionIndex];
           if (question.audioSourceType !== 'upload') continue;
           const bundledMedia = archiveManifest.find((item) => item.questionIndex === questionIndex);
-          const mediaBytes = bundledMedia ? archiveFiles?.[bundledMedia.path] : undefined;
+          const mediaBytes = bundledMedia && archiveFiles ? ownEntry(archiveFiles, bundledMedia.path) : undefined;
           if (bundledMedia && mediaBytes && archiveFiles) {
             const mediaFile = new File([new Uint8Array(mediaBytes)], bundledMedia.fileName, { type: bundledMedia.mimeType });
-            const stored = await saveUploadedMedia(mediaFile);
-            storedIds.push(stored.id);
-            questions[questionIndex] = {
-              ...question,
-              uploadedMediaId: stored.id,
-              uploadedMediaName: stored.fileName,
-              uploadedMediaMimeType: stored.mimeType,
-            };
-            continue;
+            try {
+              const stored = await saveUploadedMedia(mediaFile);
+              storedIds.push(stored.id);
+              questions[questionIndex] = {
+                ...question,
+                uploadedMediaId: stored.id,
+                uploadedMediaName: stored.fileName,
+                uploadedMediaMimeType: stored.mimeType,
+              };
+              continue;
+            } catch (error) {
+              // A broken bundled file only costs that one clip; it falls back to a pending upload.
+              if (!(error instanceof MediaError) || error.code === 'storage' || error.code === 'unsupported' || error.code === 'blocked' || error.code === 'open') throw error;
+            }
           }
           const expectedName = question.uploadedMediaName || `question-${questionIndex + 1}.mp3`;
           questions[questionIndex] = { ...question, uploadedMediaId: undefined };
           pendingMediaUploads.push({ questionId: question.id, questionIndex, expectedName });
         }
         valid.push({
-          ...result.quiz,
+          ...cleaned,
           id: crypto.randomUUID(),
           questions,
           ...(pendingMediaUploads.length ? { pendingMediaUploads } : {}),
