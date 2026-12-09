@@ -217,3 +217,21 @@ export function copyQuestionTranslation(translations: QuizTranslations | undefin
   }
   return result;
 }
+
+/**
+ * Keeps translated answers attached to their base answers after the base options were removed or
+ * reordered: `order[newIndex]` is the index the option had before.
+ */
+export function reorderOptionTranslations(translations: QuizTranslations | undefined, questionId: string, order: readonly number[]): QuizTranslations | undefined {
+  if (!translations) return undefined;
+  const result: QuizTranslations = {};
+  for (const language of QUIZ_LANGUAGES) {
+    const translation = translations[language];
+    if (!translation) continue;
+    const entry = translation.questions[questionId];
+    result[language] = entry && entry.options.length
+      ? { ...translation, questions: { ...translation.questions, [questionId]: { ...entry, options: order.map((from) => entry.options[from] ?? '') } } }
+      : translation;
+  }
+  return result;
+}

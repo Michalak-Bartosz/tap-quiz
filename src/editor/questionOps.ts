@@ -51,6 +51,11 @@ export function moveInList<T>(items: readonly T[], from: number, to: number): T[
   return next;
 }
 
+/** Old index of every remaining option after removing option `index`. */
+export function orderAfterRemoval(length: number, index: number): number[] {
+  return Array.from({ length }, (_, i) => i).filter((i) => i !== index);
+}
+
 export function removeOption(question: Question, index: number): Question {
   const options = question.options.filter((_, i) => i !== index);
   const correct = question.correctOptionIndex;

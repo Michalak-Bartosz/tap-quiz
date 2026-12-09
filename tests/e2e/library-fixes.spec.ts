@@ -59,3 +59,12 @@ test('offers to restore the draft of a new quiz that was never saved', async ({ 
   await page.getByRole('button', { name: 'Restore draft' }).click();
   await expect(page.getByLabel('Quiz title')).toHaveValue('Draft survivor');
 });
+
+test('removing a base answer removes the matching translated answer', async ({ page }) => {
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByRole('button', { name: 'Remove answer 2' }).click();
+  await page.getByRole('button', { name: /^PL/ }).click();
+  await expect(page.locator('.translation-form input[value="Pędami bambusa"]')).toHaveCount(0);
+  await expect(page.locator('.translation-form input[value="Korą drzew"]')).toHaveCount(1);
+  await expect(page.locator('.language-status')).toContainText('Complete');
+});
