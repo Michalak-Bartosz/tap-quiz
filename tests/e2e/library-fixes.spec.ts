@@ -17,14 +17,14 @@ test('duplicating a quiz keeps its language and translations', async ({ page }) 
   const ids = stored.questions.map((question: { id: string }) => question.id);
   expect(Object.keys(stored.translations.pl.questions).sort()).toEqual([...ids].sort());
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz (copy)' }).getByRole('button', { name: 'Edit quiz' }).click();
-  await page.getByRole('button', { name: /^PL/ }).click();
+  await page.locator('.language-tabs').getByRole('button', { name: /^PL/ }).click();
   await expect(page.locator('.language-status')).toContainText('Complete');
 });
 
 test('duplicating a question copies its translation', async ({ page }) => {
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
   await page.getByRole('button', { name: 'Duplicate question 1' }).click();
-  await page.getByRole('button', { name: /^PL/ }).click();
+  await page.locator('.language-tabs').getByRole('button', { name: /^PL/ }).click();
   await expect(page.locator('.language-status')).toContainText('Complete');
 });
 
@@ -63,7 +63,7 @@ test('offers to restore the draft of a new quiz that was never saved', async ({ 
 test('removing a base answer removes the matching translated answer', async ({ page }) => {
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
   await page.getByRole('button', { name: 'Remove answer 2' }).click();
-  await page.getByRole('button', { name: /^PL/ }).click();
+  await page.locator('.language-tabs').getByRole('button', { name: /^PL/ }).click();
   await expect(page.locator('.translation-form input[value="Pędami bambusa"]')).toHaveCount(0);
   await expect(page.locator('.translation-form input[value="Korą drzew"]')).toHaveCount(1);
   await expect(page.locator('.language-status')).toContainText('Complete');
