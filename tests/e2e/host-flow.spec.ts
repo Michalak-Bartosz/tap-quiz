@@ -122,6 +122,19 @@ test('while an audio clip plays the Host timer shows the full time limit, and Sk
     const question = { id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10 };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'audio-quiz', quiz: { title: 'Audio quiz', description: '', questions: [question] } }]));
   });
+  // A YouTube API stub: the hidden preloader cues at once, the visible embed never becomes ready (a slow connection),
+  // so its Player object has no methods yet when Skip audio is pressed.
+  await context.addInitScript(() => {
+    (window as unknown as { YT: unknown }).YT = {
+      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
+      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
+        if (element.style.left !== '-10000px') return;
+        this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
+        this.destroy = () => undefined;
+        setTimeout(() => options.events.onReady(), 0);
+      },
+    };
+  });
   const host = await context.newPage();
   const crashes: string[] = [];
   host.on('pageerror', (error) => crashes.push(error.message));
