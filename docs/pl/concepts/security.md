@@ -25,7 +25,7 @@ flowchart LR
 
 ## Bezpieczeństwo strony
 
-Wersja produkcyjna ma Content-Security-Policy. Dopuszcza połączenia `wss:` (publiczne przekaźniki to dowolne serwery) i odtwarzacz YouTube, a poza tym tylko pliki aplikacji i Google Fonts.
+Wersja produkcyjna ma Content-Security-Policy. Dopuszcza połączenia `wss:` (publiczne przekaźniki to dowolne serwery) i odtwarzacz YouTube, a poza tym tylko pliki aplikacji (czcionki są w paczce, bez zewnętrznych CDN).
 
 ## Zgłaszanie problemów
 
