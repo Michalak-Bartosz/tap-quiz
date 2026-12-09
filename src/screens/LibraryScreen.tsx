@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatQuestionCount } from '../i18n';
 import { demoQuiz, demoQuizTwo, newQuestion, type Quiz } from '../domain';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
@@ -15,6 +15,18 @@ export function LibraryScreen({ app }: { app: AppModel }) {
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const focusCardAt = useRef<{ index: number; count: number } | null>(null);
+  // A deleted card takes its menu button with it; keep keyboard focus in the list instead of dropping it on <body>.
+  useEffect(() => {
+    const pending = focusCardAt.current;
+    if (!pending) return;
+    focusCardAt.current = null;
+    if (allQuizzes.length >= pending.count) return;
+    const { index } = pending;
+    const cards = gridRef.current?.querySelectorAll<HTMLElement>('.quiz-select');
+    cards?.[Math.min(index, cards.length - 1)]?.focus();
+  }, [allQuizzes]);
   const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
   return (
     <main className="page library-page">
@@ -27,7 +39,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           cancelLabel={t('keepQuiz')}
           confirmLabel={t(restoring ? 'confirmRestoreAction' : 'confirmDeleteAction')}
           onCancel={() => setPendingRemoval(null)}
-          onConfirm={() => { removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}
+          onConfirm={() => { if (!restoring) focusCardAt.current = { index: allQuizzes.findIndex((quiz) => quiz.id === pendingRemoval.id), count: allQuizzes.length }; removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}
         />
       )}
       <div className="welcome-row">
@@ -51,7 +63,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <button className="button button-primary" onClick={() => editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
-      <div className="quiz-grid">
+      <div className="quiz-grid" ref={gridRef}>
         {allQuizzes.map((quiz, index) => {
           const overridden = quiz.id === demoQuiz.id || quiz.id === demoQuizTwo.id
             ? customQuizzes.find((entry) => entry.id === quiz.id)

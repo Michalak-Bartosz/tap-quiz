@@ -111,4 +111,23 @@ test.describe('crop dialog', () => {
     await page.keyboard.press('ArrowRight');
     expect(await image.evaluate((el) => (el as HTMLElement).style.left)).not.toBe(before);
   });
+
+test('library menus: Tab leaves the menu to the next control, delete keeps keyboard focus in the list', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false })));
+  await page.goto('/');
+  const triggers = page.getByRole('button', { name: /^More actions for/ });
+  await triggers.first().focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.quiz-select').nth(1)).toBeFocused();
+  await triggers.first().focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: /^Duplicate/ }).click();
+  await expect(page.locator('.quiz-card')).toHaveCount(3);
+  await triggers.last().focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: /Delete/ }).click();
+  await page.getByRole('alertdialog').getByRole('button').last().click();
+  await expect(page.locator('.quiz-card')).toHaveCount(2);
+  await expect(page.locator('.quiz-select').last()).toBeFocused();
 });
