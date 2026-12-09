@@ -200,7 +200,7 @@ export function usePlayerRoom(state: AppState) {
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
-      peer = await (await import('../p2p')).createPlayerPeerReady(id, keyText ?? '');
+      peer = await (await import('../p2p')).createPlayerPeerReady(id, keyText ?? '', existingSession ? 3_000 : 0);
       const connection = peer.connect();
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };
       playerRef.current = runtime;

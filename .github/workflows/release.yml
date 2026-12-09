@@ -1,0 +1,56 @@
+name: Release
+
+# Publish a release by pushing a version tag, e.g.:
+#   npm version minor   # bumps package.json and creates the vX.Y.Z tag
+#   git push --follow-tags
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the GitHub Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check tag matches package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Package build
+        run: |
+          cd dist && zip -qr "../tapquiz-${GITHUB_REF_NAME}.zip" . && cd ..
+          sha256sum "tapquiz-${GITHUB_REF_NAME}.zip" | tee "tapquiz-${GITHUB_REF_NAME}.zip.sha256"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            "tapquiz-${GITHUB_REF_NAME}.zip" "tapquiz-${GITHUB_REF_NAME}.zip.sha256" \
+            --title "TapQuiz $GITHUB_REF_NAME" --generate-notes --verify-tag $flags
+      - name: Job summary
+        run: echo "Released $GITHUB_REF_NAME - $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"

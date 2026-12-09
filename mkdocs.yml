@@ -27,11 +27,13 @@ theme:
     - search.suggest
     - toc.follow
   palette:
-    - scheme: default
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
       primary: teal
       accent: teal
       toggle: { icon: material/weather-night, name: Dark mode }
-    - scheme: slate
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
       primary: teal
       accent: teal
       toggle: { icon: material/weather-sunny, name: Light mode }
