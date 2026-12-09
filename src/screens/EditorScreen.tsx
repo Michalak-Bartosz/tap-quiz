@@ -108,7 +108,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
   useEffect(() => {
     if (draftOffer) return;
     if (!dirty) { clearEditorDraft(quiz.id); setDraftAt(null); return; }
-    const timer = window.setTimeout(() => { writeEditorDraft(draftQuiz); setDraftAt(Date.now()); }, 800);
+    const timer = window.setTimeout(() => { setDraftAt(writeEditorDraft(draftQuiz) ? Date.now() : null); }, 800);
     return () => window.clearTimeout(timer);
   }, [dirty, draftQuiz, draftOffer, quiz.id]);
 
