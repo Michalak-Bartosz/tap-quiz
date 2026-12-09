@@ -2,3 +2,11 @@
 @media (min-width: 561px) {
   .roster-panel .player-list { flex: 1 1 0; min-height: 260px; max-height: none; }
 }
+
+/* A QR code must stay dark on light in every theme: scanners often fail on an inverted (light on dark) code. */
+.qr-wrap { border-color: #d7dedb; color: #000; background: #fff; }
+
+/* Projector: the code is scanned from across a room, so give it the room it has. */
+@media (min-width: 1500px) and (min-height: 950px) {
+  .qr-wrap svg { width: 300px; height: 300px; }
+}

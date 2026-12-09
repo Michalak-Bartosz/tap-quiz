@@ -133,3 +133,21 @@ test('a missing uploaded media file is reported in the Host language', async ({ 
   await host.getByRole('button', { name: /Rozpocznij grę/ }).click();
   await expect(host.locator('.media-error')).toHaveText('Dodanego pliku multimedialnego brakuje w tej przeglądarce.');
 });
+
+test('the QR code stays dark on white in the dark theme so every scanner reads it', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'dark', hapticsEnabled: false }));
+    const question = { id: 'q', text: '2 + 2?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'host-quiz', quiz: { title: 'Host quiz', description: '', questions: [question] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Host quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const qr = host.locator('.qr-wrap');
+  await expect(qr.locator('svg')).toBeVisible();
+  await expect(qr).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(qr).toHaveCSS('color', 'rgb(0, 0, 0)');
+});
