@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { baseLanguageOf, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -140,9 +140,15 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
-  const patchQuestion = (id: string, next: typeof quiz.questions[number]) => {
+  const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
     const before = quiz.questions.find((question) => question.id === id);
-    setEditingQuiz((c) => ({ ...c, questions: c.questions.map((question) => question.id === id ? next : question) }));
+    setEditingQuiz((c) => ({
+      ...c,
+      questions: c.questions.map((question) => question.id === id ? next : question),
+      ...(c.translations && (optionOrder || (before && questionKindOf(before) !== questionKindOf(next)))
+        ? { translations: reorderOptionTranslations(c.translations, id, optionOrder ?? []) }
+        : {}),
+    }));
     if (before) touch(id, touchedIssueCodes(before, next));
   };
   const addQuestion = (preset: NewQuestionPreset) => {
@@ -167,7 +173,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       const at = c.questions.findIndex((question) => question.id === id);
       const questions = [...c.questions];
       questions.splice(at + 1, 0, copy);
-      return { ...c, questions };
+      return { ...c, questions, ...(c.translations ? { translations: copyQuestionTranslation(c.translations, id, copy.id) } : {}) };
     });
     select(copy.id);
   };
@@ -318,7 +324,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
               pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
               t={t}
               tx={tx}
-              onChange={(next) => patchQuestion(current.id, next)}
+              onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
               onUploadMedia={(file) => void uploadQuestionMedia(current.id, file)}
               onDuplicate={() => duplicate(current.id)}
               onDelete={() => remove(current.id)}

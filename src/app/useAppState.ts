@@ -11,7 +11,7 @@ import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings } from '../app/storage';
+import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
 import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
@@ -29,7 +29,7 @@ export function useAppState() {
     savedFinalAtStart
       ? savedFinalAtStart.uiPhase === 'ROUND_RESULT' ? 'playerResult' : 'playerPodium'
       : joinRoomId || savedPlayerAtStart ? 'join' : 'library');
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => readSettings().theme ?? 'light');
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [locale, setLocale] = useState<Locale>(() => readSettings().locale ?? getBrowserLocale());
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
@@ -184,6 +184,7 @@ export function useAppState() {
     question.audioSourceType === 'upload' && !question.uploadedMediaId ? [questionIndex + 1] : []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121413' : '#faf9f7');
     document.documentElement.lang = locale;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled, soundEnabled }));
     setSfxEnabled(soundEnabled);

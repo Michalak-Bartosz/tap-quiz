@@ -4,11 +4,13 @@ import { Icon } from '../ui/Icon';
 import { OPTION_ICONS } from '../app/constants';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
-import { DEFAULT_SLIDER, moveInList, removeOption } from './questionOps';
+import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
 import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../domain';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
-type Props = { question: Question; index: number; t: Translate; tx: EditorText; onChange: (question: Question) => void };
+type Props = { question: Question; index: number; t: Translate; tx: EditorText; onChange: OnQuestionChange };
+/** `optionOrder[newIndex]` is the previous index of each answer when answers were removed or reordered. */
+export type OnQuestionChange = (question: Question, optionOrder?: number[]) => void;
 
 const letter = (index: number) => String.fromCharCode(65 + index);
 
@@ -49,7 +51,7 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
                 <input type="radio" name={`correct-${index}`} checked={correct} aria-label={`${tx('answerCorrect')}: ${letter(i)}`} onChange={() => onChange({ ...question, correctOptionIndex: i })} />
                 <Icon name="check" />
               </label>
-              {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i))}><Icon name="close" /></button>}
+              {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i), orderAfterRemoval(question.options.length, i))}><Icon name="close" /></button>}
             </div>
           );
         })}
@@ -62,7 +64,7 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
 function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
-  const move = (a: number, b: number) => onChange({ ...question, options: moveInList(question.options, a, b) });
+  const move = (a: number, b: number) => onChange({ ...question, options: moveInList(question.options, a, b) }, moveInList(question.options.map((_, k) => k), a, b));
   const onDrop = (event: DragEvent, to: number) => { event.preventDefault(); if (from !== null) move(from, to); setFrom(null); setOver(null); };
   return (
     <div className="answers-editor">
@@ -77,7 +79,7 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
               <button type="button" disabled={i === 0} aria-label={`${t('moveUp')} ${i + 1}`} onClick={() => move(i, i - 1)}><Icon name="arrowUp" size="1.1em" /></button>
               <button type="button" disabled={i === question.options.length - 1} aria-label={`${t('moveDown')} ${i + 1}`} onClick={() => move(i, i + 1)}><Icon name="arrowDown" size="1.1em" /></button>
             </span>
-            {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i))}><Icon name="close" /></button>}
+            {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i), orderAfterRemoval(question.options.length, i))}><Icon name="close" /></button>}
           </li>
         ))}
       </ol>
@@ -86,7 +88,7 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
   );
 }
 
-type FreeProps = { question: Question; tx: EditorText; onChange: (question: Question) => void };
+type FreeProps = { question: Question; tx: EditorText; onChange: OnQuestionChange };
 
 function SliderEditor({ question, tx, onChange }: FreeProps) {
   const slider = question.slider ?? { ...DEFAULT_SLIDER };
