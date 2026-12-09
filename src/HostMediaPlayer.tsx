@@ -35,6 +35,18 @@ declare global {
   }
 }
 
+/**
+ * A YouTube Player object only gets its methods once the embedded iframe reports ready, so calling one earlier
+ * (for instance Skip audio on a slow connection) throws and would take the whole Host screen down.
+ */
+function callYouTubePlayer(player: YouTubePlayerInstance | null, method: 'destroy' | 'pauseVideo' | 'playVideo'): void {
+  try {
+    if (typeof player?.[method] === 'function') player[method]();
+  } catch {
+    // The embed is already torn down; there is nothing left to stop.
+  }
+}
+
 let youtubeApiPromise: Promise<YouTubeApi> | undefined;
 
 function loadYouTubeApi(): Promise<YouTubeApi> {
@@ -94,7 +106,7 @@ export async function preloadMediaQuestion(
         settled = true;
         window.clearTimeout(timeout);
         signal?.removeEventListener('abort', onAbort);
-        player?.destroy();
+        callYouTubePlayer(player, 'destroy');
         container.remove();
         if (error) reject(error);
         else resolve();
@@ -259,7 +271,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             if (data === api.PlayerState.ENDED) {
               window.clearInterval(interval);
               interval = 0;
-              playerRef.current?.pauseVideo();
+              callYouTubePlayer(playerRef.current, 'pauseVideo');
               finishClip();
             }
           },
@@ -272,7 +284,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     return () => {
       disposed = true;
       window.clearInterval(interval);
-      playerRef.current?.destroy();
+      callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
   }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, finishClip, onClipStarted, locale]);
@@ -291,7 +303,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     if (!stopPlayback) return;
     videoRef.current?.pause();
     audioRef.current?.pause();
-    playerRef.current?.pauseVideo();
+    callYouTubePlayer(playerRef.current, 'pauseVideo');
   }, [stopPlayback]);
 
   return (
@@ -301,7 +313,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       {isYouTube ? (
         <>
           <div className="youtube-player"><div ref={containerRef} /></div>
-          {youtubeReady && !stopPlayback && <button className="button button-quiet" onClick={() => playerRef.current?.playVideo()}>{t('enableSound')}</button>}
+          {youtubeReady && !stopPlayback && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
         </>
       ) : mediaUrl ? (
         video ? (

@@ -178,6 +178,11 @@ export function isValidRoomId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+/** Room ids are lowercase UUIDs; a link or code typed in capitals must still name the same signalling room. */
+export function normalizeRoomId(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 export async function generateRoomKey(): Promise<string> {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
@@ -286,4 +291,22 @@ export function sendSecure(
   });
   connectionSendQueues.set(connection, queued);
   return queued;
+}
+
+/**
+ * Decrypts incoming envelopes concurrently but hands the messages to `handle` strictly in arrival order.
+ * WebCrypto may finish a small message before an earlier large one (e.g. a quiz STATE followed by TIME_UP), and
+ * handling them out of order showed stale state. A message that fails to decode never blocks the ones after it.
+ */
+export function createOrderedReceiver<T>(
+  key: CryptoKey | null,
+  handle: (message: T) => void,
+  onError: (error: unknown) => void,
+): (data: unknown, expectedSenderId?: string) => void {
+  let tail: Promise<void> = Promise.resolve();
+  return (data, expectedSenderId) => {
+    const decoded = decodeMessage<T>(data, key, expectedSenderId);
+    decoded.catch(() => undefined);
+    tail = tail.then(() => decoded).then(handle, onError).catch(onError);
+  };
 }

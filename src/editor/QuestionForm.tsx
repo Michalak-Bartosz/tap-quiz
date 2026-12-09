@@ -90,7 +90,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
             <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
             <div className="chip-row" role="group" aria-label={tx('pointsLabel')}>
               {POINTS_PRESETS.map((weight) => <button key={weight} type="button" aria-pressed={question.pointsWeight === weight} onClick={() => onChange({ ...question, pointsWeight: weight })}>×{weight}</button>)}
-              <div className="number-field chip-number"><input id={`points-${question.id}`} type="number" min={0.01} step="any" value={question.pointsWeight} onChange={(event) => onChange({ ...question, pointsWeight: Number(event.target.value) })} /><span>×</span></div>
+              <div className="number-field chip-number"><input id={`points-${question.id}`} type="number" min={0.01} max={100} step="any" value={question.pointsWeight} onChange={(event) => onChange({ ...question, pointsWeight: Number(event.target.value) })} /><span>×</span></div>
             </div>
           </div>
         </div>

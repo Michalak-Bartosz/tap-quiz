@@ -11,6 +11,7 @@ import './styles/host-lobby.css';
 import './styles/join-form.css';
 import './styles/question-types.css';
 import './styles/free-answer.css';
+import './styles/long-text.css';
 import './styles/library.css';
 import './ui/icons.css';
 import './ui/forms.css';
@@ -34,6 +35,7 @@ import './styles/effects.css';
 import './styles/ux-final.css';
 import './styles/answer-option.css';
 import './styles/focus.css';
+import './styles/touch-targets.css';
 import { installAudioUnlock } from './audio/sfx';
 
 installAudioUnlock();

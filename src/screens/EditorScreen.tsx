@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -146,7 +146,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       ...c,
       questions: c.questions.map((question) => question.id === id ? next : question),
       ...(c.translations && (optionOrder || (before && questionKindOf(before) !== questionKindOf(next)))
-        ? { translations: reorderOptionTranslations(c.translations, id, optionOrder ?? []) }
+        ? { translations: reorderOptionTranslations(c.translations, id, optionOrder ?? (before ? optionOrderAfterKindChange(before, next) : [])) }
         : {}),
     }));
     if (before) touch(id, touchedIssueCodes(before, next));

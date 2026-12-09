@@ -5,28 +5,47 @@ import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../roomOptions';
 
+/** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
+export const CUSTOM_QUIZZES_BACKUP_KEY = `${CUSTOM_QUIZZES_KEY}_unreadable_backup`;
+
+function keepUnreadableBackup(raw: string | null): void {
+  if (!raw) return;
+  try { localStorage.setItem(CUSTOM_QUIZZES_BACKUP_KEY, raw); } catch { /* storage is full; nothing more to do */ }
+}
+
 export function readCustomQuizzes(): Quiz[] {
+  let raw: string | null = null;
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_QUIZZES_KEY) ?? '[]');
-    if (!Array.isArray(saved)) return [];
-    return saved.flatMap((entry): Quiz[] => {
+    raw = localStorage.getItem(CUSTOM_QUIZZES_KEY);
+    const saved: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(saved)) { keepUnreadableBackup(raw); return []; }
+    const seenIds = new Set<string>();
+    let dropped = false;
+    const quizzes = saved.flatMap((entry): Quiz[] => {
+      let quiz: Quiz | undefined;
       if (entry && typeof entry === 'object' && 'quiz' in entry &&
         entry.quiz && typeof entry.quiz === 'object' && 'storageId' in entry &&
         typeof entry.storageId === 'string') {
-        const normalized = validateQuiz({
+        quiz = validateQuiz({
           ...entry.quiz,
           id: entry.storageId,
           ...(typeof entry.createdAt === 'number' ? { createdAt: entry.createdAt } : {}),
           ...(typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),
           ...(entry.demoKey === 'koala' || entry.demoKey === 'beaver' ? { demoKey: entry.demoKey } : {}),
           ...(Array.isArray(entry.pendingMediaUploads) ? { pendingMediaUploads: entry.pendingMediaUploads } : {}),
-        });
-        return normalized.quiz ? [normalized.quiz] : [];
+        }).quiz;
+      } else {
+        quiz = validateQuiz(entry).quiz;
       }
-      const normalized = validateQuiz(entry);
-      return normalized.quiz ? [normalized.quiz] : [];
+      // Two entries with one id would be edited, deleted and keyed as one quiz.
+      if (!quiz || seenIds.has(quiz.id)) { dropped = true; return []; }
+      seenIds.add(quiz.id);
+      return [quiz];
     });
+    if (dropped) keepUnreadableBackup(raw);
+    return quizzes;
   } catch (error) {
+    keepUnreadableBackup(raw);
     console.warn('Could not restore the saved quiz library.', error);
     return [];
   }
@@ -75,17 +94,28 @@ export function readSavedHostSession(): SavedHostSession | null {
   }
 }
 
-export function persistHostSession(session: SavedHostSession): void {
-  const persisted = toPersistedHostState(session.snapshot, session.lastActiveTimestamp);
-  const parsed = persistedHostSessionSchema.safeParse({
-    roomId: session.roomId,
-    roomKey: session.roomKey,
-    ...persisted,
-  });
-  if (!parsed.success) {
-    throw new Error(`Could not persist an invalid HostState: ${parsed.error.issues[0]?.message ?? 'unknown shape'}`);
+/**
+ * Saves the Host's Room so it survives a reload. Storage can refuse (quota exceeded by a quiz with embedded media,
+ * private mode), and that must never abort the game: callers persist in the middle of a phase change, right before
+ * the Players are sent their new state. Returns whether the session was stored.
+ */
+export function persistHostSession(session: SavedHostSession): boolean {
+  try {
+    const persisted = toPersistedHostState(session.snapshot, session.lastActiveTimestamp);
+    const parsed = persistedHostSessionSchema.safeParse({
+      roomId: session.roomId,
+      roomKey: session.roomKey,
+      ...persisted,
+    });
+    if (!parsed.success) {
+      throw new Error(`Could not persist an invalid HostState: ${parsed.error.issues[0]?.message ?? 'unknown shape'}`);
+    }
+    localStorage.setItem(HOST_SESSION_KEY, JSON.stringify(parsed.data));
+    return true;
+  } catch (error) {
+    console.warn('Could not save the Host session.', error);
+    return false;
   }
-  localStorage.setItem(HOST_SESSION_KEY, JSON.stringify(parsed.data));
 }
 
 export function readSavedPlayer(): SavedPlayerSession | null {
@@ -121,11 +151,16 @@ export function readSavedPlayer(): SavedPlayerSession | null {
 export function persistPlayerSnapshot(snapshot: PlayerRoomSnapshot, finalPodium = false): void {
   const saved = readSavedPlayer();
   if (!saved) return;
-  sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({
-    ...saved,
-    playerSnapshot: snapshot,
-    ...(finalPodium ? { finalPodiumSnapshot: snapshot } : {}),
-  }));
+  try {
+    sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify({
+      ...saved,
+      playerSnapshot: snapshot,
+      ...(finalPodium ? { finalPodiumSnapshot: snapshot } : {}),
+    }));
+  } catch (error) {
+    // A full or blocked storage must not stop the Player from seeing the live game.
+    console.warn('Could not save the player session.', error);
+  }
 }
 
 export function readSavedFinalSnapshot(roomId: string | null): PlayerRoomSnapshot | null {

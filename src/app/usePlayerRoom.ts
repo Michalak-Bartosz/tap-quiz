@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
 import type { RoomPeer } from '../p2p';
 import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
-import { decodeMessage, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
+import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from './constants';
@@ -134,8 +134,8 @@ export function usePlayerRoom(state: AppState) {
       if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
     }
     const saved = readSavedPlayer();
-    const id = roomAccess?.roomId ??
-      new URLSearchParams(window.location.search).get('join') ?? joinRoomId ?? saved?.roomId ?? '';
+    const id = normalizeRoomId(roomAccess?.roomId ??
+      new URLSearchParams(window.location.search).get('join') ?? joinRoomId ?? saved?.roomId ?? '');
     if (!isValidRoomId(id)) {
       setJoinError({ kind: 'protocol', code: 'INVALID_ROOM' });
       return;
@@ -249,18 +249,19 @@ export function usePlayerRoom(state: AppState) {
         : { type: 'JOIN', nickname: cleanName, language: locale, ...(selectedTeamId ? { selectedTeamId } : {}) };
         void sendSecure(connection, message, key, runtime.peer.id);
       });
-      connection.on('data', (data) => {
-        void decodeMessage<WireMessage>(data, key, connection.peer).then((message) => {
-          handlePlayerMessage({
-            ...state, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id, cleanName,
-            commitPendingRound, retryPlayerConnection,
-            clearHandshakeTimer: () => window.clearTimeout(handshakeTimer),
-          }, message);
-        }).catch((error: unknown) => {
-          console.warn('Ignored an invalid room message.', error);
-        });
-      });
+      const receive = createOrderedReceiver<WireMessage>(key, (message) => {
+        // A superseded connection (handshake timeout, retry) must not overwrite the state of its successor.
+        if (playerRef.current !== runtime) return;
+        handlePlayerMessage({
+          ...state, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id, cleanName,
+          commitPendingRound, retryPlayerConnection,
+          clearHandshakeTimer: () => window.clearTimeout(handshakeTimer),
+        }, message);
+      }, (error) => console.warn('Ignored an invalid room message.', error));
+      connection.on('data', (data) => receive(data, connection.peer));
       connection.on('close', () => {
+        // The signalling rooms of a dead connection are useless; leaving them avoids piling up relay subscriptions on retries.
+        peer?.destroy();
         if (playerRef.current === runtime && readSavedPlayer()) {
           playerRef.current = null;
           setPlayerConnectionState('reconnecting');

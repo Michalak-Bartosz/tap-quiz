@@ -21,6 +21,12 @@ describe('slider questions', () => {
     expect(() => slider({ slider: undefined })).toThrow();
   });
 
+  it('keeps tiny steps written in exponent notation instead of rounding them to zero', () => {
+    expect(sliderValueAt({ min: 0, max: 0.0001, step: 1e-7 }, 3)).toBe(3e-7);
+    expect(sliderValueAt({ min: 1e-7, max: 1e-5, step: 1.5e-7 }, 2)).toBe(4.0e-7);
+    expect(sliderValueAt({ min: 0, max: 1, step: 0.1 }, 3)).toBe(0.3);
+  });
+
   it('encodes values as step indexes and scores within the tolerance', () => {
     const q = slider();
     expect(answerCount(q)).toBe(41);
