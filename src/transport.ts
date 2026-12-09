@@ -59,6 +59,11 @@ export const wireMessageSchema = z.union([
   z.object({ type: z.literal('TEAM_CHANGE_ACK'), success: z.boolean(), errorCode: z.string().optional() }).passthrough(),
   joinAckSuccessSchema,
   joinAckFailureSchema,
+  z.object({
+    type: z.literal('TEAM_COUNTS'),
+    teams: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
+    teamCounts: z.array(z.object({ teamId: z.string(), count: z.number().int().nonnegative() })),
+  }).passthrough(),
   z.object({ type: z.literal('STATE'), snapshot: playerRoomSnapshotSchema }).passthrough(),
   z.object({
     type: z.literal('QUESTION_START'),
