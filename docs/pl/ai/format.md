@@ -38,7 +38,22 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Opcjonalne media
 
-Pomiń media, chyba że użytkownik podał dokładne adresy URL. Pola: `imageUrl` (adres HTTPS), `audioSourceType` (`"url"` lub `"youtube"`) z `audioUrl` albo `youtubeVideoId` oraz `audioStartSec` / `audioEndSec`.
+Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik podał dokładne linki; nigdy nie wymyślaj linków. Na ekranie AI włącz „Dodaj obrazy, dźwięk lub YouTube” i wklej linki w „Dodatkowych życzeniach”.
+
+| Pole | Uwagi |
+| --- | --- |
+| `imageUrl` | Link HTTPS do obrazu pokazywanego z pytaniem. |
+| `audioSourceType` | `"url"` (z `audioUrl`, bezpośredni plik audio lub wideo) albo `"youtube"` (z `youtubeVideoId`, 11-znakowy identyfikator lub link YouTube). Uzupełniane automatycznie, gdy brak. |
+| `audioStartSec` | Początek odtwarzania, 0 lub więcej. |
+| `audioEndSec` lub `audioDurationSec` | Opcjonalny koniec fragmentu (po początku) albo jego długość. Użyj jednego z nich, nigdy obu. |
+
+Plików wgranych i Base64 asystent nie dostarczy; TapQuiz pomija je przy imporcie.
+
+```json
+{ "id": "q9", "kind": "CHOICE", "text": "Z jakiego filmu pochodzi ten fragment?",
+  "options": ["Sintel", "Big Buck Bunny"], "correctOptionIndex": 1,
+  "audioSourceType": "youtube", "youtubeVideoId": "aqz-KE-bpKQ", "audioStartSec": 60, "audioDurationSec": 6 }
+```
 
 ## Tłumaczenia
 

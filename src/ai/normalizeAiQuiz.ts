@@ -1,5 +1,5 @@
 /** Gentle clean-up of quizzes written by AI assistants, applied before strict validation. */
-import { QUESTION_KINDS, baseLanguageOf, type QuizLanguage } from '../domain';
+import { QUESTION_KINDS, baseLanguageOf, normalizeYouTubeVideoId, type QuizLanguage } from '../domain';
 
 type Record_ = Record<string, unknown>;
 const isRecord = (value: unknown): value is Record_ => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -40,7 +40,7 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (typeof question.id === 'number') question.id = String(question.id);
   if (typeof question.id !== 'string' || !question.id.trim()) question.id = `q${index + 1}`;
   normalizeKind(question);
-  for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec']) {
+  for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec']) {
     question[key] = toNumber(question[key]);
   }
   if (typeof question.timeLimit === 'number') question.timeLimit = Math.min(120, Math.max(5, Math.round(question.timeLimit)));
@@ -49,11 +49,25 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
     for (const [key, value] of Object.entries(question.slider)) if (value !== null) slider[key] = toNumber(value);
     question.slider = slider;
   }
+  if (question.kind === 'TRUE_FALSE' && typeof question.correctOptionIndex === 'boolean') {
+    question.correctOptionIndex = question.correctOptionIndex ? 0 : 1;
+  }
   const answerless = question.kind === 'SLIDER' || question.kind === 'TEXT';
   if (answerless || question.kind === 'ORDERING') {
     question.correctOptionIndex ??= 0;
     if (answerless && question.options === undefined) question.options = [];
   }
+  if (question.audioSourceType === undefined) {
+    if (typeof question.youtubeVideoId === 'string') question.audioSourceType = 'youtube';
+    else if (typeof question.audioUrl === 'string') {
+      question.audioSourceType = normalizeYouTubeVideoId(question.audioUrl) && /youtu/i.test(question.audioUrl) ? 'youtube' : 'url';
+      if (question.audioSourceType === 'youtube') {
+        question.youtubeVideoId = question.audioUrl;
+        delete question.audioUrl;
+      }
+    }
+  }
+  if (typeof question.audioSourceType === 'string') question.audioSourceType = question.audioSourceType.trim().toLowerCase();
   // AI assistants cannot supply files, only links.
   if (question.audioSourceType === 'upload' || question.audioSourceType === 'base64') {
     delete question.audioSourceType;

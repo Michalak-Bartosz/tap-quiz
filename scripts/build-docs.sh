@@ -4,6 +4,9 @@
 set -euo pipefail
 out="${1:-dist/docs}"
 cd "$(dirname "$0")/.."
+# Self-hosted docs fonts: reuse the app's woff2 files (see docs/assets/fonts.css).
+mkdir -p docs/assets/fonts
+cp src/assets/fonts/work-sans-*.woff2 src/assets/fonts/bricolage-grotesque-*.woff2 docs/assets/fonts/
 mkdocs build --strict --site-dir "$out"
 for lang in en pl; do
   mkdir -p "$out/md/$lang"
