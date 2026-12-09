@@ -178,6 +178,11 @@ export function isValidRoomId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+/** Room ids are lowercase UUIDs; a link or code typed in capitals must still name the same signalling room. */
+export function normalizeRoomId(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 export async function generateRoomKey(): Promise<string> {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }

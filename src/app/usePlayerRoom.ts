@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
 import type { RoomPeer } from '../p2p';
 import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
-import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
+import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from './constants';
@@ -134,8 +134,8 @@ export function usePlayerRoom(state: AppState) {
       if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
     }
     const saved = readSavedPlayer();
-    const id = roomAccess?.roomId ??
-      new URLSearchParams(window.location.search).get('join') ?? joinRoomId ?? saved?.roomId ?? '';
+    const id = normalizeRoomId(roomAccess?.roomId ??
+      new URLSearchParams(window.location.search).get('join') ?? joinRoomId ?? saved?.roomId ?? '');
     if (!isValidRoomId(id)) {
       setJoinError({ kind: 'protocol', code: 'INVALID_ROOM' });
       return;
