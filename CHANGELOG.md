@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Quiz pictures are stored in IndexedDB instead of localStorage (older libraries migrate automatically), so a library with many pictures no longer runs out of space; if IndexedDB is unavailable they stay inline as before.
 - AI quiz generation: the prompt describes and mixes all five question types with a ready example for each, optional image/audio/YouTube links, and import infers media sources.
 - Documentation site no longer loads fonts from Google (self-hosted, shared with the app).
 

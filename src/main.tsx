@@ -46,13 +46,16 @@ import './styles/player-mobile.css';
 import './styles/touch-targets.css';
 import './styles/narrow-topbar.css';
 import { installAudioUnlock } from './audio/sfx';
+import { preloadStoredImages } from './app/imageStore';
 
 installAudioUnlock();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <NotifyProvider>
-      <App />
-    </NotifyProvider>
-  </React.StrictMode>,
-);
+void preloadStoredImages().then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <NotifyProvider>
+        <App />
+      </NotifyProvider>
+    </React.StrictMode>,
+  );
+});

@@ -3,6 +3,7 @@ import { roomSnapshotFromHostState, toPersistedHostState } from '../roomSnapshot
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
+import { isImageRef, pendingRefs, resolveRef } from './imageStore';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../roomOptions';
 
 /** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
@@ -13,8 +14,24 @@ function keepUnreadableBackup(raw: string | null): void {
   try { localStorage.setItem(CUSTOM_QUIZZES_BACKUP_KEY, raw); } catch { /* storage is full; nothing more to do */ }
 }
 
+/** Swaps stored picture references for their Data URLs (or notes them as still to be loaded from IndexedDB). */
+function withLoadedImages(quizId: string, quiz: object): object {
+  if (!('questions' in quiz) || !Array.isArray(quiz.questions)) return quiz;
+  return {
+    ...quiz,
+    questions: quiz.questions.map((question: unknown) => {
+      if (!question || typeof question !== 'object' || !('imageUrl' in question) || !isImageRef(question.imageUrl)) return question;
+      const id = 'id' in question && typeof question.id === 'string' ? question.id : '';
+      const { imageUrl, ...rest } = question;
+      const data = resolveRef(quizId, id, imageUrl);
+      return data === undefined ? rest : { ...rest, imageUrl: data };
+    }),
+  };
+}
+
 export function readCustomQuizzes(): Quiz[] {
   let raw: string | null = null;
+  pendingRefs.clear();
   try {
     raw = localStorage.getItem(CUSTOM_QUIZZES_KEY);
     const saved: unknown = JSON.parse(raw ?? '[]');
@@ -27,7 +44,7 @@ export function readCustomQuizzes(): Quiz[] {
         entry.quiz && typeof entry.quiz === 'object' && 'storageId' in entry &&
         typeof entry.storageId === 'string') {
         quiz = validateQuiz({
-          ...entry.quiz,
+          ...withLoadedImages(entry.storageId, entry.quiz),
           id: entry.storageId,
           ...(typeof entry.createdAt === 'number' ? { createdAt: entry.createdAt } : {}),
           ...(typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),

@@ -6,6 +6,7 @@ import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
+import { collectUnusedImages, externalizeImages, getImages, imageStoreUsable, isImageDataUrl, markImageStoreUnusable, pendingRefs, putImages } from './imageStore';
 import { findArchiveEntry, looksLikeZip, parseJsonText, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
@@ -64,6 +65,39 @@ export function useQuizLibrary(state: AppState) {
   /** Uploads stored during the current editor session, so a discarded session can drop them again. */
   const sessionUploadsRef = useRef<Set<string>>(new Set());
 
+  const latestLibraryRef = useRef<Quiz[]>(customQuizzes);
+
+  /** Serialises the library into localStorage. Pictures go to `images` (for IndexedDB) when `useStore` is on, else stay inline. */
+  const writeLibrary = (quizzes: Quiz[], useStore: boolean): Map<string, string> | null => {
+    const now = Date.now();
+    const images = new Map<string, string>();
+    const entries: StoredQuizEntry[] = quizzes.map((quiz) => {
+      const packaged = toQuizPackage(quiz);
+      return {
+        storageId: quiz.id,
+        createdAt: quiz.createdAt ?? now,
+        updatedAt: quiz.updatedAt ?? now,
+        ...(quiz.demoKey ? { demoKey: quiz.demoKey } : {}),
+        ...(quiz.pendingMediaUploads?.length ? { pendingMediaUploads: quiz.pendingMediaUploads } : {}),
+        quiz: { ...packaged, questions: externalizeImages(quiz.id, packaged.questions, images, useStore) },
+      };
+    });
+    try {
+      localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(entries));
+    } catch (error) {
+      console.warn('Could not store the quiz library.', error);
+      return null;
+    }
+    return images;
+  };
+
+  /** IndexedDB refused the pictures: keep them inline in localStorage instead, so nothing is lost. */
+  const keepImagesInline = () => {
+    markImageStoreUnusable();
+    if (writeLibrary(latestLibraryRef.current, false)) setNotice(t('imagesKeptInline'), 'warning');
+    else setNotice(t('imagesNotSaved'), 'error');
+  };
+
   /** Writes the library; only quizzes listed in `touchedIds` get a new `updatedAt`. Returns false when storage refuses. */
   const persistQuizzes = (quizzes: Quiz[], touchedIds: string[] = []): boolean => {
     const now = Date.now();
@@ -73,23 +107,57 @@ export function useQuizLibrary(state: AppState) {
       createdAt: quiz.createdAt ?? now,
       updatedAt: touched.has(quiz.id) || quiz.updatedAt === undefined ? now : quiz.updatedAt,
     }));
-    const entries: StoredQuizEntry[] = updatedQuizzes.map((quiz) => ({
-      storageId: quiz.id,
-      createdAt: quiz.createdAt ?? now,
-      updatedAt: quiz.updatedAt ?? now,
-      ...(quiz.demoKey ? { demoKey: quiz.demoKey } : {}),
-      ...(quiz.pendingMediaUploads?.length ? { pendingMediaUploads: quiz.pendingMediaUploads } : {}),
-      quiz: toQuizPackage(quiz),
-    }));
-    try {
-      localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(entries));
-    } catch (error) {
-      console.warn('Could not store the quiz library.', error);
-      return false;
-    }
+    const useStore = imageStoreUsable();
+    const images = writeLibrary(updatedQuizzes, useStore);
+    if (!images) return false;
+    latestLibraryRef.current = updatedQuizzes;
     setCustomQuizzes(updatedQuizzes);
+    if (useStore) {
+      void putImages(images).then(() => collectUnusedImages()).catch(() => keepImagesInline());
+    }
     return true;
   };
+
+  // Pictures saved by an earlier visit live in IndexedDB: load them into the quizzes, and move pictures
+  // that an older version kept inline in localStorage over to IndexedDB.
+  const migratedRef = useRef(false);
+  useEffect(() => {
+    latestLibraryRef.current = customQuizzes;
+    if (pendingRefs.size) {
+      let cancelled = false;
+      void (async () => {
+        let found = new Map<string, string>();
+        for (let attempt = 0; attempt < 4 && !cancelled; attempt += 1) {
+          try { found = await getImages(pendingRefs.values()); } catch { /* IndexedDB unavailable: handled below */ }
+          if ([...pendingRefs.values()].every((ref) => found.has(ref))) break;
+          // Another tab may still be writing the pictures it just referenced.
+          await new Promise((resolve) => window.setTimeout(resolve, 600));
+        }
+        if (cancelled) return;
+        const waiting = new Map(pendingRefs);
+        pendingRefs.clear();
+        const lost = [...waiting.values()].filter((ref) => !found.has(ref)).length;
+        setCustomQuizzes((current) => current.map((quiz) => {
+          if (!quiz.questions.some((question) => waiting.has(`${quiz.id}:${question.id}`))) return quiz;
+          return {
+            ...quiz,
+            questions: quiz.questions.map((question) => {
+              const ref = waiting.get(`${quiz.id}:${question.id}`);
+              const data = ref ? found.get(ref) : undefined;
+              return data && !question.imageUrl ? { ...question, imageUrl: data } : question;
+            }),
+          };
+        }));
+        if (lost) setNotice(t('imagesMissing', { count: lost }), 'warning');
+      })();
+      return () => { cancelled = true; };
+    }
+    if (!migratedRef.current && imageStoreUsable() && customQuizzes.some((quiz) => quiz.questions.some((question) => isImageDataUrl(question.imageUrl)))) {
+      migratedRef.current = true;
+      persistQuizzes(customQuizzes);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customQuizzes]);
 
   /** Deletes uploads that no saved quiz or active/saved Host session still uses. */
   const releaseMedia = (candidateIds: Iterable<string>, remaining: Quiz[]) => {
