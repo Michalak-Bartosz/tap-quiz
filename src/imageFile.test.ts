@@ -21,3 +21,10 @@ describe('cropRect', () => {
     expect(r.y + r.height).toBe(1000);
   });
 });
+
+describe('imageFileToDataUrl', () => {
+  it('rejects a zero-byte image', async () => {
+    const { imageFileToDataUrl, ImageFileError } = await import('./imageFile');
+    await expect(imageFileToDataUrl(new File([], 'a.png', { type: 'image/png' }))).rejects.toBeInstanceOf(ImageFileError);
+  });
+});
