@@ -49,6 +49,7 @@ export function volatile(page: Page) {
     page.locator('.stage-score, .player-self-score, .result-stats, .score-value, .final-standing-row > span:nth-last-child(2)'),
     page.getByRole('textbox', { name: /room link|link do pokoju/i }),
     page.locator('.room-code, .room-id'),
+    page.locator('.secure-room-code input'),
   ];
 }
 
