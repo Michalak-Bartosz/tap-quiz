@@ -1,17 +1,61 @@
 # Prowadzenie gry
 
-1. Otwórz TapQuiz na urządzeniu Hosta (zwykle laptop podłączony do telewizora lub projektora).
-2. W **bibliotece** wybierz kartę quizu. Quizy demo są zawsze dostępne, Twoje quizy pojawiają się obok.
-3. Kliknij **Skonfiguruj pokój** i wybierz:
-    - **Solo lub drużyny** („Każdy gra dla siebie” albo „Gra drużynowa”). W grze drużynowej ustaw liczbę drużyn oraz to, czy gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu.
-    - **Punktację.** *Stała*: 1000 punktów za poprawną odpowiedź. *Dynamiczna*: szybsza odpowiedź daje więcej punktów.
-    - **Język.** Jeśli quiz ma tłumaczenia, wybierz język na ekranie Hosta i to, czy Gracze widzą własny język, czy język Hosta.
-4. Kliknij **Utwórz pokój**. W lobby zobaczysz **kod QR** i link. Gracze dołączają jednym z nich.
-5. Gdy wszyscy są w środku, kliknij **Rozpocznij grę**. Każde pytanie ma limit czasu; ekran Hosta pokazuje odliczanie i liczbę odpowiedzi.
-6. Po każdej rundzie widać poprawną odpowiedź i wyniki. Gra kończy się **podium**, a potem statystykami quizu i eksportem wyników.
+**Host** to urządzenie, na którym działa gra, zwykle laptop podłączony do telewizora lub projektora. Prowadzi punktację, ocenia odpowiedzi i pokazuje pytania. Gracze potrzebują tylko telefonu.
+
+```mermaid
+flowchart LR
+    A[Wybierz quiz] --> B[Skonfiguruj pokój]
+    B --> C[Utwórz pokój: kod QR i link]
+    C --> D[Gracze dołączają do lobby]
+    D --> E[Rozpocznij grę]
+    E --> F[Pytanie, potem podsumowanie rundy]
+    F -- kolejne pytania --> E2[Następne pytanie]
+    E2 --> F
+    F -- ostatnie pytanie --> G[Podium, statystyki, eksport]
+```
+
+## 1. Wybierz quiz
+
+Otwórz TapQuiz na urządzeniu Hosta. **Biblioteka** pokazuje quizy demo i Twoje własne. Wybierz kartę, a potem kliknij **Skonfiguruj pokój**.
+
+{{shot:library|Biblioteka quizów z kartą quizu o kosmosie}}
+
+## 2. Skonfiguruj pokój
+
+{{shot:setup|Konfiguracja pokoju: tryb gry, punktacja i gotowe zestawy}}
+
+- **Solo lub drużyny** („Każdy gra dla siebie” albo „Gra drużynowa”). W grze drużynowej ustaw liczbę drużyn oraz to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu.
+- **Punktacja.** *Stała*: 1000 punktów za poprawną odpowiedź. *Dynamiczna*: szybsza odpowiedź daje więcej punktów. Zobacz [Punktacja](concepts/scoring.md).
+- **Gotowe zestawy i zasady zaawansowane**, np. limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady nicków i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
+- **Język.** Jeśli quiz ma tłumaczenia, wybierz język ekranu Hosta i to, czy Gracze widzą własny język, czy język Hosta.
+
+## 3. Otwórz lobby
+
+Kliknij **Utwórz pokój**. W lobby zobaczysz **kod QR** i link; Gracze dołączają jednym z nich. Przycisk **Kopiuj bezpieczny kod** daje pełny kod pokoju dla osób, które nie mogą zeskanować kodu.
+
+{{shot:lobby|Lobby z kodem QR i trzema Graczami}}
+
+Gracza możesz usunąć przyciskiem obok jego imienia. Gdy wszyscy są na miejscu, kliknij **Rozpocznij grę**.
+
+## 4. Prowadź pytania
+
+Każde pytanie ma limit czasu. Ekran Hosta pokazuje pytanie, media, pierścień odliczania i liczbę Graczy, którzy już odpowiedzieli. Runda kończy się po upływie czasu lub gdy wszyscy odpowiedzą; możesz też kliknąć **Zakończ pytanie**.
+
+{{shot:host-question|Ekran Hosta podczas pytania}}
+
+Po każdej rundzie Host widzi poprawną odpowiedź, rozkład odpowiedzi i ranking. Gdy będziesz gotów, kliknij **Następne pytanie**.
+
+{{shot:host-round|Podsumowanie rundy z rozkładem odpowiedzi}}
+
+## 5. Podium, statystyki i eksport
+
+Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md).
+
+{{shot:podium|Podium końcowe}}
 
 ## Wskazówki
 
-- Trzymaj kartę Hosta otwartą i widoczną. Po odświeżeniu pokój można wznowić z banera w bibliotece (stan jest trzymany 24 godziny).
-- Połączenia są peer-to-peer (WebRTC). W bardzo restrykcyjnych sieciach może być potrzebny przekaźnik TURN; zobacz README repozytorium.
-- Dźwięki wyciszysz przyciskiem głośnika na górnym pasku.
+- Trzymaj kartę Hosta otwartą i widoczną w trakcie gry. Jeśli Host się odświeży, pokój można wznowić z banera w bibliotece (stan jest pamiętany 24 godziny).
+- Połączenia są peer-to-peer (WebRTC). W bardzo restrykcyjnych sieciach może być potrzebny przekaźnik TURN; zobacz [Łączność i TURN](concepts/connectivity.md).
+- Dźwięk wyciszysz przyciskiem głośnika na górnym pasku. Motyw jasny/ciemny i język interfejsu są na tym samym pasku.
+- Chcesz sprawdzić quiz przed lekcją lub imprezą? Użyj [trybu treningowego](practice.md).

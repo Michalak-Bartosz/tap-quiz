@@ -10,7 +10,10 @@ TapQuiz to quiz na żywo działający w przeglądarce. Jedno urządzenie to **Ho
 - [Dołączanie do gry](joining.md): co robią Gracze na telefonach.
 - [Tworzenie quizów](creator.md): edytor, typy pytań, tłumaczenia.
 - [Tryb treningowy](practice.md): quiz w pojedynkę.
+- [Opcje pokoju](room-options.md): gotowe zestawy, limit graczy, zasady nicków, ręczna akceptacja.
+- [Statystyki i eksport](results.md): statystyki pytań, wyniki w CSV i JSON.
 - [Import i eksport](import-export.md): przenoszenie quizów między urządzeniami.
+- [Instalacja aplikacji](install.md): dodaj TapQuiz do komputera lub telefonu.
 
 ## Quizy z AI
 

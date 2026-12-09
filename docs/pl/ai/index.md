@@ -16,10 +16,14 @@ flowchart LR
     H --> C
 ```
 
+{{shot:ai-generate|Generuj z AI: temat, język, trudność i prompt}}
+
 1. W TapQuiz otwórz bibliotekę i kliknij **Generuj z AI**. Wybierz temat, język, liczbę pytań i trudność. TapQuiz zbuduje prompt.
 2. Wklej prompt do Gemini, ChatGPT, Claude lub innego asystenta.
 3. Skopiuj odpowiedź asystenta (może być cała) i wklej ją w pole **Wklej od AI**. TapQuiz znajdzie JSON, sprawdzi go i zaimportuje quiz.
 4. Jeśli quiz jest niepoprawny, TapQuiz pokaże dokładnie co jest nie tak. Kliknij **Kopiuj prośbę o poprawkę** i wklej ją z powrotem asystentowi.
+
+{{shot:ai-paste|Pole Wklej od AI}}
 
 ## Gotowy prompt
 
