@@ -15,8 +15,11 @@ export function joinRoom(_config: unknown, roomId: string) {
   const leaveHandlers: Array<(context: PeerContext) => void> = [];
   const actionHandlers = new Map<string, Array<Handler<unknown>>>();
   let left = false;
+  const globals = window as unknown as { __tapquizMockOffline?: boolean };
+  // A room opened while the tab is "offline" (a reconnect attempt during an outage) starts cut off too.
+  let partitioned = globals.__tapquizMockOffline === true;
 
-  const post = (message: Wire) => { if (!left) channel.postMessage(message); };
+  const post = (message: Wire) => { if (!left && !partitioned) channel.postMessage(message); };
   const addPeer = (peerId: string) => {
     if (peers.has(peerId)) return;
     peers.add(peerId);
@@ -25,7 +28,7 @@ export function joinRoom(_config: unknown, roomId: string) {
 
   channel.onmessage = (event: MessageEvent<Wire>) => {
     const message = event.data;
-    if (left || message.room !== roomId || message.from === selfId) return;
+    if (left || partitioned || message.room !== roomId || message.from === selfId) return;
     if (message.t === 'join') {
       addPeer(message.from);
       post({ t: 'hello', room: roomId, from: selfId, to: message.from });
@@ -40,6 +43,28 @@ export function joinRoom(_config: unknown, roomId: string) {
   post({ t: 'join', room: roomId, from: selfId });
   // A closed or reloaded tab drops its peer connections, as a real WebRTC peer would.
   window.addEventListener('pagehide', () => post({ t: 'leave', room: roomId, from: selfId }));
+
+  // Tests can cut and restore this tab's network: `drop()` loses every peer (as a dead Wi-Fi would), `restore()` rediscovers them.
+  const net = ((window as unknown as { __tapquizMockNet?: Array<{ drop: () => void; restore: () => void }> }).__tapquizMockNet ??= []);
+  const control = {
+    drop: () => {
+      globals.__tapquizMockOffline = true;
+      if (partitioned || left) return;
+      partitioned = true;
+      const lost = [...peers];
+      peers.clear();
+      lost.forEach((peerId) => leaveHandlers.forEach((handler) => handler({ peerId })));
+    },
+    // A silent failure: nothing is delivered either way, but no peer is reported lost (a dead data channel that still looks open).
+    blackhole: () => { globals.__tapquizMockOffline = true; partitioned = true; },
+    restore: () => {
+      globals.__tapquizMockOffline = false;
+      if (!partitioned || left) return;
+      partitioned = false;
+      post({ t: 'join', room: roomId, from: selfId });
+    },
+  };
+  net.push(control);
 
   return {
     ready: Promise.resolve(),

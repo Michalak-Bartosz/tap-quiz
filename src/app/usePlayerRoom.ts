@@ -12,6 +12,9 @@ import { handlePlayerMessage } from './playerMessages';
 
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
+/** The Host pings every 5 s; this long without any message from it means the connection is dead. */
+const HOST_SILENCE_LIMIT_MS = 15_000;
+
 export function usePlayerRoom(state: AppState) {
   const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
@@ -121,10 +124,29 @@ export function usePlayerRoom(state: AppState) {
     };
   }, [screen]);
 
+  // A dead connection is not always reported: after a Wi-Fi/mobile switch the data channel can stay "open" for a long time while
+  // nothing arrives. The Host pings every 5 s, so silence for 15 s means the Host is unreachable: close the connection so the normal
+  // reconnect (and the visible "reconnecting" state) takes over instead of letting the Player tap answers into the void.
+  useEffect(() => {
+    if (!['playerLobby', 'answering', 'playerResult'].includes(screen)) return;
+    const interval = window.setInterval(() => {
+      const runtime = playerRef.current;
+      if (!runtime?.connection.open || !playerReconnectEnabledRef.current || document.visibilityState !== 'visible') return;
+      if (Date.now() - lastHostSeenRef.current > HOST_SILENCE_LIMIT_MS) runtime.connection.close();
+    }, 3_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') lastHostSeenRef.current = Date.now(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [screen]);
+
   // A reload restores the saved Player session: on the Join screen (mid-question, lobby, ...) or the result screen.
   // Reconnect on its own instead of waiting for a tap on "Resume game". Failures are bounded: a missing Host ends in
   // the existing error (no automatic loop) and the explicit Resume/Leave buttons stay available.
   const autoResumedRef = useRef(false);
+  const lastHostSeenRef = useRef(Date.now());
   useEffect(() => {
     if (autoResumedRef.current || playerRef.current) return;
     const saved = readSavedPlayer();
@@ -210,6 +232,7 @@ export function usePlayerRoom(state: AppState) {
       const connection = peer.connect();
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };
       playerRef.current = runtime;
+      lastHostSeenRef.current = Date.now();
       setJoinTeams([]);
       setJoinTeamCounts({});
       setSelectedTeamId('');
@@ -257,6 +280,7 @@ export function usePlayerRoom(state: AppState) {
         void sendSecure(connection, message, key, runtime.peer.id);
       });
       const receive = createOrderedReceiver<WireMessage>(key, (message) => {
+        lastHostSeenRef.current = Date.now();
         // A superseded connection (handshake timeout, retry) must not overwrite the state of its successor.
         if (playerRef.current !== runtime) return;
         handlePlayerMessage({

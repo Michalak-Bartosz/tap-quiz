@@ -144,3 +144,118 @@ test('a reload mid-question keeps a sent text, slider and ordering answer', asyn
   await expect(phone.locator('.order-slot-item')).toHaveText(['Three', 'One', 'Two'], { timeout: 15_000 });
   await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
 });
+
+type MockNet = { __tapquizMockNet?: Array<{ drop: () => void; blackhole: () => void; restore: () => void }> };
+const cutNetwork = (page: Page) => page.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.drop()));
+const restoreNetwork = (page: Page) => page.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.restore()));
+
+async function joinedPhone(context: BrowserContext, link: string, host: Page) {
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  return phone;
+}
+
+test('a network drop mid-question keeps the sent answer and the Player recovers on its own', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await joinedPhone(context, link, host);
+  await phone.locator('.answer-option').nth(1).click();
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
+  await cutNetwork(phone);
+  await expect(phone.locator('.toast, .toast-viewport [role]').first()).toBeVisible({ timeout: 10_000 });
+  await restoreNetwork(phone);
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 20_000 });
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 20_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
+  await expect(phone.getByText('You got it')).toBeVisible();
+});
+
+test('tapping an answer while offline does not pretend it was sent, and works after recovery', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await joinedPhone(context, link, host);
+  await cutNetwork(phone);
+  await phone.waitForTimeout(500);
+  await phone.locator('.answer-option').nth(1).click();
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(0);
+  await restoreNetwork(phone);
+  // Tapping before the connection is back is refused; once it is back the same tap goes through.
+  await expect(async () => {
+    await phone.locator('.answer-option').nth(1).click();
+    await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
+  await expect(phone.getByText('You got it')).toBeVisible();
+});
+
+test('a Player offline when the question ends lands on the result after recovery', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await joinedPhone(context, link, host);
+  await phone.locator('.answer-option').nth(1).click();
+  await cutNetwork(phone);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await phone.waitForTimeout(1000);
+  await restoreNetwork(phone);
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
+  await expect(phone.getByText('You got it')).toBeVisible();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 15_000 });
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(0);
+});
+
+test('after a long outage the Player shows a retry action and recovers when the network returns', async ({ context }) => {
+  test.setTimeout(90_000);
+  const { host, link } = await startRoom(context);
+  const phone = await joinedPhone(context, link, host);
+  await cutNetwork(phone);
+  // The automatic retries are bounded; the Player is then told so and can retry by hand.
+  const retry = phone.getByRole('button', { name: /Retry/i });
+  await expect(retry.first()).toBeVisible({ timeout: 20_000 });
+  await restoreNetwork(phone);
+  await retry.first().click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 20_000 });
+  await expect(retry).toHaveCount(0, { timeout: 20_000 });
+  await expect(async () => {
+    await phone.locator('.answer-option').nth(1).click();
+    await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+});
+
+test('a returning network (online event) reconnects a Player whose retries ran out', async ({ context }) => {
+  test.setTimeout(90_000);
+  const { host, link } = await startRoom(context);
+  const phone = await joinedPhone(context, link, host);
+  await cutNetwork(phone);
+  await expect(phone.getByRole('button', { name: /Retry/i }).first()).toBeVisible({ timeout: 20_000 });
+  await restoreNetwork(phone);
+  await phone.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(phone.getByRole('button', { name: /Retry/i })).toHaveCount(0, { timeout: 20_000 });
+  await expect(async () => {
+    await phone.locator('.answer-option').nth(1).click();
+    await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+});
+
+test('a silently dead connection is noticed within seconds and recovers when the Host is reachable again', async ({ context }) => {
+  test.setTimeout(90_000);
+  const { host, link } = await startRoom(context);
+  const phone = await joinedPhone(context, link, host);
+  await phone.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.blackhole()));
+  // No close event is ever delivered; the Player must notice that the Host went quiet and say so.
+  await expect(phone.getByRole('button', { name: /Retry/i }).first()).toBeVisible({ timeout: 40_000 });
+  await restoreNetwork(phone);
+  await phone.getByRole('button', { name: /Retry/i }).first().click();
+  await expect(phone.getByRole('button', { name: /Retry/i })).toHaveCount(0, { timeout: 20_000 });
+  await expect(async () => {
+    await phone.locator('.answer-option').nth(1).click();
+    await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
+});
