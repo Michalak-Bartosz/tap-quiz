@@ -49,10 +49,13 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   useEffect(() => {
     if (!hasWinner) return;
     const ranks = new Set(places.map((entry) => entry.rank));
-    if (ranks.has(3)) playSound('place', 0.2);
-    if (ranks.has(2)) playSound('place', 0.9);
-    playSound('drumroll', 1.2);
-    playSound('fanfare', 2.2);
+    // Reduced motion shows the whole podium at once (effects.css), so the sounds must not trail behind it.
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const at = (seconds: number) => (still ? 0 : seconds);
+    if (ranks.has(3)) playSound('place', at(0.2));
+    if (ranks.has(2)) playSound('place', at(0.9));
+    playSound('drumroll', at(1.2));
+    playSound('fanfare', at(2.2));
   }, [hasWinner]);
   return (
     <div className="podium-stage">
