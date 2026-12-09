@@ -17,6 +17,11 @@ describe('admitPlayer with Room options', () => {
     const snapshot = withOptions({ maxPlayers: 2 }, { players: [person('1', 'Ada')], pendingJoins: [{ id: 'p', nickname: 'Bea' }] });
     expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'Cy' })).toMatchObject({ errorCode: 'ROOM_FULL' });
   });
+  it('lets a disconnected lobby Player rejoin a full Room under their own name', () => {
+    const snapshot = withOptions({ maxPlayers: 2 }, { players: [person('1', 'Ada'), person('2', 'Bea', { connected: false })] });
+    expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'bea' }).ok).toBe(true);
+    expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'Cy' })).toMatchObject({ errorCode: 'ROOM_FULL' });
+  });
   it('allows late joining only when the lock is off', () => {
     expect(admitPlayer(withOptions({ lockJoinAfterStart: false }, { phase: 'QUESTION_ACTIVE' }), { type: 'JOIN', nickname: 'Bob' }).ok).toBe(true);
     expect(admitPlayer(withOptions({ lockJoinAfterStart: false }, { phase: 'FINAL_PODIUM' }), { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ errorCode: 'LOBBY_LOCKED' });
