@@ -11,8 +11,9 @@ import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { Icon } from './ui/Icon';
-import { ToastViewport, useStickyToast } from './ui/notify';
+import { ToastViewport, useNotify, useStickyToast } from './ui/notify';
 import { usePwa } from './pwa/usePwa';
+import { useBackButton } from './app/useBackButton';
 
 const AiQuizScreen = lazy(() => import('./screens/AiQuizScreen').then((m) => ({ default: m.AiQuizScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
@@ -27,6 +28,7 @@ function App() {
     hostRuntime,
     isPlayerScreen,
     joinRoomId,
+    leaveEditor,
     locale,
     screen,
     setHapticsEnabled,
@@ -54,6 +56,12 @@ function App() {
     heading.setAttribute('tabindex', '-1');
     heading.focus({ preventScroll: true });
   }, [focusKey]);
+
+  const notify = useNotify();
+  useBackButton({
+    screen, setScreen, leaveEditor,
+    onBlocked: () => notify.show({ id: 'back-blocked', tone: 'info', message: t('backBlocked') })
+  });
 
   // A new version is offered, never forced: reloading mid-game would drop the Room.
   useStickyToast('pwa-update', pwa.updateReady ? {

@@ -63,6 +63,7 @@ export const en = {
   roomConnectionDisconnected: 'CONNECTION LOST',
   retryRoomConnection: 'Retry connection',
   leaveRoom: 'Leave Room',
+  backBlocked: 'Use “Leave Room” to exit the game.',
   leaveRoomConfirm: 'Tap again to leave',
   youreIn: 'You’re in',
   playersInRoom: 'Players in the Room',
