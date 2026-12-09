@@ -484,7 +484,7 @@ export const pl: Record<keyof typeof en, string> = {
   cannotStartRoom: 'Nie udało się uruchomić pokoju.',
   missingQuestionUpload: 'W pytaniu {number} brakuje pliku multimedialnego. Dodaj plik albo jawnie pomiń to pytanie.',
   questionImageLoadError: 'Nie udało się wczytać obrazu pytania.',
-  youtubeVideoLoadError: 'Nie udało się wczytać filmu YouTube. Pomiń nagranie, aby kontynuować.',
+  youtubeVideoLoadError: 'Nie udało się wczytać filmu YouTube. Sprawdź link albo połączenie.',
   mediaLoadError: 'Nie udało się wczytać pliku audio/wideo.',
   audioLoadError: 'Nie udało się wczytać pliku audio.',
   mediaLoading: 'Wczytywanie pliku multimedialnego…',
