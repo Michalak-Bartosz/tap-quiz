@@ -9,7 +9,7 @@
 .practice-play, .practice-feedback { max-width: 640px; margin: 0 auto; }
 .practice-topline { gap: var(--space-3); }
 .practice-score { margin: 0 0 var(--space-2); text-align: center; font-size: 0.95rem; }
-.practice-question-recap { text-align: center; margin: 0 0 var(--space-3); opacity: 0.8; }
+.practice-question-recap { text-align: center; margin: 0 0 var(--space-3); opacity: 0.8; overflow-wrap: anywhere; }
 .practice-big-score { display: grid; justify-items: center; }
 .practice-big-score strong { font-size: 3rem; line-height: 1; }
 .practice-mistakes { display: grid; gap: var(--space-2h); margin: 0; padding: 0; list-style: none; }
@@ -26,3 +26,8 @@
 /* There is no Host display in practice, so a long question must never be clipped like on the Player controller. */
 .practice-play .player-question-text { display: block; overflow: visible; max-height: none; -webkit-line-clamp: unset; line-clamp: unset; }
 .practice-media { margin-bottom: var(--space-3); }
+
+/* 320px: long questions and answers in the mistakes list and the per-question recap wrap instead of widening the page. */
+.practice-mistakes li { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.practice-wrong, .practice-right { min-width: 0; align-items: flex-start; }
+.practice-wrong svg, .practice-right svg { flex: none; margin-top: 0.2em; }
