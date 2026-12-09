@@ -36,14 +36,25 @@ reloads at once). Results go to `loadtest-results/*.json`.
    broke sender binding ("sender does not match the connected peer") and the cross-path routing. The app now uses its own
    id, exchanged in the control messages.
 3. **Reload on the result screen left the phone disconnected** (fixed); it now reconnects automatically.
-4. **Full-mesh WebRTC (open).** Trystero connects every peer to every other peer, although Players only talk to the
-   Host. A late joiner at N=60 opens ~100 `RTCPeerConnection`s (Host 133), so joining slows linearly and a reconnect
-   storm does not settle. This is the real limit; phones also pay it in memory and battery. Planned fix: a star topology
-   (Players connect only to the Host) in a separate change.
+4. **Full-mesh WebRTC** (fixed, with a trade-off). Trystero connects every peer in a room to every other peer, although
+   Players only talk to the Host. Players now join the shared "reception" room only to ring a doorbell; the Host answers
+   with a private room for that Player and the Player leaves reception, so steady-state connections are Host<->Player
+   (`src/p2p.ts`). Reconnects after a Room-wide drop are jittered by up to 3 s to keep reception small.
+   Trade-off: every join is two handshakes, and a mass reconnect still funnels through reception (and Nostr event
+   signing on the Host, the top CPU item in a profile).
 5. Per-message cost is small: a STATE is ~6 KB JSON, ~1-2 KB on the wire, encode ~0.6 ms at 40 Players.
+
+### After the star topology
+
+| Players | Join, last batch p50 | Answer burst p50 | Reconnect storm (all phones reload) |
+|---|---|---|---|
+| 20 | 1.7 s (mesh 2.3 s) | 0.05 s | 3.7 s |
+| 40 | 4 s | 0.08 s | 18 s (mesh 13.5 s) |
+| 60 | 5 s (mesh 11.9 s); whole Room joined in 43 s (mesh 70 s) | 0.2 s | did not finish in 40 s (mesh: 56/60) |
 
 ## Recommended cap
 
-With the mesh, plan for **about 30 Players per Room** for comfortable joins on real phones; up to 60 works for
-joining and answering when Players arrive gradually, but expect slow joins and fragile mass reconnects. The code cap
-stays 60 until the star topology lands, after which it can be re-measured.
+Joining and answering are fine up to the code cap of 60. Plan for about 40 Players when a mass reconnect is likely
+(shaky venue Wi-Fi), since a Room-wide drop takes tens of seconds to heal at that size. Numbers come from one shared
+4-core machine (Host and all Players compete for CPU) and a local relay, so real phones and public relays will differ;
+rerun the script on target hardware before raising the cap.

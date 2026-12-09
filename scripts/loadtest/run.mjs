@@ -139,6 +139,8 @@ const host = await hostContext.newPage();
 await host.setViewportSize({ width: 1280, height: 720 });
 const hostCdp = await hostContext.newCDPSession(host);
 await hostCdp.send('Performance.enable');
+const PROFILE = args.profile === 'true';
+if (PROFILE) { await hostCdp.send('Profiler.enable'); await hostCdp.send('Profiler.setSamplingInterval', { interval: 1000 }); }
 const hostConsole = { warnings: 0, errors: 0 };
 const hostTail = [];
 host.on('console', (message) => {
@@ -293,10 +295,21 @@ for (let question = 0; question < QUESTIONS; question += 1) {
 }
 report.phases.rounds = roundStats;
 
+const startProfile = () => PROFILE && hostCdp.send('Profiler.start');
+const stopProfile = async (label) => {
+  if (!PROFILE) return;
+  const { profile } = await hostCdp.send('Profiler.stop');
+  const self = new Map();
+  const dt = profile.timeDeltas; const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  profile.samples.forEach((id, i) => { const n = byId.get(id); const key = `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`; self.set(key, (self.get(key) ?? 0) + (dt[i] ?? 0)); });
+  const top = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => `${(v / 1000).toFixed(0)}ms ${k}`);
+  log(`profile ${label} (self time):\n  ` + top.join('\n  '));
+};
 // ---- Reconnect storm: every phone reloads at once (the app resumes saved sessions automatically).
 setPhase('reconnect-storm');
 await resetProbes([host]);
 const stormStarted = Date.now();
+await startProfile();
 await Promise.all(livePlayers.map(async (page) => {
   await page.reload();
   await page.getByRole('button', { name: 'Resume game' }).click({ timeout: 3_000 }).catch(() => undefined);
@@ -309,6 +322,7 @@ const reconnectMs = await waitFor(async () => {
   return state && state.connected >= livePlayers.length;
 }, 40_000, 'reconnect storm').catch(() => -1);
 clearInterval(stormWatch);
+await stopProfile('storm');
 if (reconnectMs < 0) {
   log('storm state', JSON.stringify(await readHostState()));
   log('host console tail:\n  ' + hostTail.filter((line) => !line.includes('WebSocket connection') && !line.includes('59999')).slice(-12).join('\n  '));
