@@ -17,6 +17,8 @@ Cheap, always-on companions: `src/i18n/i18n.test.ts` (vitest: same keys in EN/PL
 - `a11y.spec.ts` - axe-core (WCAG 2 A/AA + best practice) on the same screens, desktop/light/EN and phone/dark/PL.
 - `overflow.spec.ts` - no horizontal page scroll, nothing outside the viewport, no clipped text; PL and EN, phone/tablet/desktop.
 
+Volatile fields (QR, room link, room code) are masked in `volatile()` in `support.ts`.
+
 Room flow note: a question ends by itself once every connected Player answered (auto-end), so the walk lets the last Player answer instead of clicking "End question".
 
 ## Baselines
