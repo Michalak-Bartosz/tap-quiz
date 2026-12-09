@@ -11,6 +11,7 @@ type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K 
 const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[] = [
   { key: 'lockJoinAfterStart', label: 'optionLockJoin', hint: 'optionLockJoinHint' },
   { key: 'autoEndWhenAllAnswered', label: 'optionAutoEnd', hint: 'optionAutoEndHint' },
+  { key: 'lockAnswerAfterFirstChoice', label: 'optionLockAnswer', hint: 'optionLockAnswerHint' },
   { key: 'shuffleQuestions', label: 'optionShuffleQuestions' },
   { key: 'shuffleAnswers', label: 'optionShuffleAnswers', hint: 'optionShuffleAnswersHint' },
   { key: 'showRoundRanking', label: 'optionShowRanking' },

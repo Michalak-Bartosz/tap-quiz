@@ -390,6 +390,8 @@ export type RoundResultSummary = {
 export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins'> & {
   /** False when the Host hides the ranking after each question. */
   showRoundRanking?: boolean;
+  /** True when the Host does not let Players change an answer once sent. */
+  answerLocked?: boolean;
   quiz: Pick<Quiz, 'id' | 'title' | 'description'> & { questions: PublicQuestion[] };
   players: PublicPlayer[];
   self: PublicPlayer;
@@ -667,6 +669,7 @@ export const playerRoomSnapshotSchema = z.object({
   teamAssignment: z.enum(['AUTO', 'MANUAL']).optional(),
   scoringMode: z.enum(['FIXED', 'DYNAMIC']).optional(),
   showRoundRanking: z.boolean().optional(),
+  answerLocked: z.boolean().optional(),
   endsAt: z.number().optional(),
   roundAnswers: z.number().int().nonnegative(),
   podiumReadyEmitted: z.boolean().optional(),
