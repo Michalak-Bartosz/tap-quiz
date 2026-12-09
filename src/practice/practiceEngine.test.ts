@@ -59,6 +59,8 @@ describe('practice engine', () => {
     expect(summary.mistakes).toHaveLength(2);
     expect(summary.accuracy).toBe(33);
     expect(summary.score).toBe(1000);
+    expect(summary.answeredCount).toBe(2);
+    expect(summarizePractice([missed] as PracticeResult[], DEFAULT_PRACTICE_OPTIONS).answeredCount).toBe(0);
   });
 
   it('plays the demo quiz in its translation', () => {

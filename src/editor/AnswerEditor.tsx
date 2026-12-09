@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { OPTION_ICONS } from '../app/constants';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
+import { NumberInput } from './NumberInput';
 import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
 import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../domain';
 
@@ -90,20 +91,8 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
 
 type FreeProps = { question: Question; tx: EditorText; onChange: OnQuestionChange };
 
-/** Number input that keeps its raw text, so clearing it or typing "-" / "0." does not snap back mid-edit. */
 function NumberField({ label, value, min, onCommit }: { label: string; value: number; min?: number; onCommit: (value: number) => void }) {
-  const [text, setText] = useState(String(value));
-  const shown = text === '' || text === '-' || Number(text) === value ? text : String(value);
-  return (
-    <label className="slider-field">{label}
-      <input type="number" step="any" min={min} value={shown} onChange={(event) => {
-        const raw = event.target.value;
-        setText(raw);
-        const parsed = Number(raw);
-        if (raw !== '' && raw !== '-' && Number.isFinite(parsed)) onCommit(parsed);
-      }} onBlur={() => setText(String(value))} />
-    </label>
-  );
+  return <label className="slider-field">{label}<NumberInput step="any" min={min} value={value} onCommit={(next) => next !== undefined && onCommit(next)} /></label>;
 }
 
 function SliderEditor({ question, tx, onChange }: FreeProps) {
