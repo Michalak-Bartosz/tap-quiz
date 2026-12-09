@@ -18,7 +18,7 @@ on:
       - '.github/workflows/visual.yml'
 
 permissions:
-  contents: read
+  contents: write # only used to commit re-recorded baselines on manual runs
 
 concurrency:
   group: visual-${{ github.ref }}
@@ -41,10 +41,12 @@ jobs:
       - if: ${{ !inputs.update_snapshots }}
         run: npm run test:visual
       - if: ${{ inputs.update_snapshots }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: visual-baselines
-          path: tests/visual/__snapshots__
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/__snapshots__
+          git diff --cached --quiet || git commit -m "Record visual baselines (Linux CI)"
+          git push
       - if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:

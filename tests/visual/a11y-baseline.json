@@ -1,12 +1,9 @@
 {
   "_comment": "Known accessibility violations (axe rule ids) per screen. '*' applies to every screen. Remove an entry when the defect is fixed; never add one without a reason in tests/visual/README.md.",
-  "*": ["label-content-name-mismatch"],
-  "creator": ["page-has-heading-one"],
-  "host-lobby": ["svg-img-alt"],
-  "host-question": ["heading-order"],
-  "host-results": ["heading-order"],
-  "host-podium": ["color-contrast"],
-  "host-statistics": ["color-contrast"],
-  "player-podium": ["color-contrast"],
-  "player-answered": ["color-contrast"]
+  "*": [
+    "label-content-name-mismatch"
+  ],
+  "player-answered": [
+    "color-contrast"
+  ]
 }
