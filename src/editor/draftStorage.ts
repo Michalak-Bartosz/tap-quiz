@@ -1,4 +1,5 @@
 import type { Quiz } from '../domain';
+import { externalizeImages, imageStoreUsable, markImageStoreUnusable, restoreImages, storeImagesInBackground } from '../app/imageStore';
 
 const PREFIX = 'tapquiz_editor_draft_v1:';
 
@@ -20,20 +21,32 @@ export function readEditorDraft(quizId: string): EditorDraft | null {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || typeof parsed.savedAt !== 'number' || !looksLikeQuiz(parsed.quiz)) return null;
     // The key decides which quiz a draft belongs to; a mismatching id inside must never redirect a save to another quiz.
-    return { quiz: { ...parsed.quiz, id: quizId }, savedAt: parsed.savedAt };
+    return { quiz: { ...parsed.quiz, id: quizId, questions: restoreImages(parsed.quiz.questions) }, savedAt: parsed.savedAt };
   } catch {
     return null;
   }
 }
 
-/** Best effort: a draft is a convenience, so a full storage must never interrupt editing. Returns whether it was stored. */
+/**
+ * Best effort: a draft is a convenience, so a full storage must never interrupt editing. Returns whether it was stored.
+ * Pictures are kept in IndexedDB (the draft holds references); if that fails the draft is rewritten with them inline.
+ */
 export function writeEditorDraft(quiz: Quiz): boolean {
-  try {
-    localStorage.setItem(PREFIX + quiz.id, JSON.stringify({ quiz, savedAt: Date.now() } satisfies EditorDraft));
-    return true;
-  } catch {
-    return false; // quota or private mode
-  }
+  const save = (useStore: boolean): Map<string, string> | null => {
+    const images = new Map<string, string>();
+    const questions = externalizeImages(quiz.id, quiz.questions, images, useStore, false);
+    try {
+      localStorage.setItem(PREFIX + quiz.id, JSON.stringify({ quiz: { ...quiz, questions }, savedAt: Date.now() } satisfies EditorDraft));
+      return images;
+    } catch {
+      return null; // quota or private mode
+    }
+  };
+  const useStore = imageStoreUsable();
+  const images = save(useStore);
+  if (!images) return false;
+  storeImagesInBackground(images, () => { markImageStoreUnusable(); save(false); });
+  return true;
 }
 
 export function clearEditorDraft(quizId: string): void {

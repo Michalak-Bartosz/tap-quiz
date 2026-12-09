@@ -3,7 +3,7 @@ import { roomSnapshotFromHostState, toPersistedHostState } from '../roomSnapshot
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
-import { isImageRef, pendingRefs, resolveRef } from './imageStore';
+import { externalizeImages, imageStoreUsable, isImageRef, markImageStoreUnusable, pendingRefs, resolveRef, restoreImages, storeImagesInBackground } from './imageStore';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../roomOptions';
 
 /** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
@@ -69,11 +69,23 @@ export function readCustomQuizzes(): Quiz[] {
 }
 
 
+/** A saved Host session keeps its quiz pictures in IndexedDB; put them back before the session is validated. */
+function withRestoredHostImages(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || !('hostState' in raw)) return raw;
+  const state = raw.hostState;
+  if (!state || typeof state !== 'object' || !('quizData' in state) || !state.quizData || typeof state.quizData !== 'object' ||
+    !('questions' in state.quizData) || !Array.isArray(state.quizData.questions)) return raw;
+  return {
+    ...raw,
+    hostState: { ...state, quizData: { ...state.quizData, questions: restoreImages(state.quizData.questions as Array<{ imageUrl?: string }>) } },
+  };
+}
+
 export function readSavedHostSession(): SavedHostSession | null {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(HOST_SESSION_KEY) ?? 'null');
     if (!raw) return null;
-    const parsed = persistedHostSessionSchema.safeParse(raw);
+    const parsed = persistedHostSessionSchema.safeParse(withRestoredHostImages(raw));
     const snapshot = parsed.success ? roomSnapshotFromHostState(parsed.data) : null;
     if (!parsed.success || !snapshot) {
       localStorage.removeItem(HOST_SESSION_KEY);
@@ -127,7 +139,16 @@ export function persistHostSession(session: SavedHostSession): boolean {
     if (!parsed.success) {
       throw new Error(`Could not persist an invalid HostState: ${parsed.error.issues[0]?.message ?? 'unknown shape'}`);
     }
-    localStorage.setItem(HOST_SESSION_KEY, JSON.stringify(parsed.data));
+    const write = (useStore: boolean): Map<string, string> => {
+      const images = new Map<string, string>();
+      const quizData = parsed.data.hostState.quizData;
+      const questions = externalizeImages(session.snapshot.quiz.id, quizData.questions, images, useStore, false);
+      localStorage.setItem(HOST_SESSION_KEY, JSON.stringify({ ...parsed.data, hostState: { ...parsed.data.hostState, quizData: { ...quizData, questions } } }));
+      return images;
+    };
+    const images = write(imageStoreUsable());
+    // Pictures go to IndexedDB after the session is written; if that fails, write the session again with them inline.
+    storeImagesInBackground(images, () => { markImageStoreUnusable(); try { write(false); } catch { /* storage full: the session stays without pictures */ } });
     return true;
   } catch (error) {
     console.warn('Could not save the Host session.', error);

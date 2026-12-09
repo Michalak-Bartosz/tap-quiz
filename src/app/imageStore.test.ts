@@ -104,3 +104,58 @@ describe('when IndexedDB is unavailable', () => {
     expect(imageStoreUsable()).toBe(false);
   });
 });
+
+describe('drafts and the saved Host session keep pictures out of localStorage', () => {
+  const quizWithPicture = (id: string) => ({
+    id, title: 'T', description: '', language: 'en' as const,
+    questions: [{ id: 'q1', text: 'Question?', options: ['x', 'y'], correctOptionIndex: 0, imageUrl: PNG, timeLimit: 20, pointsWeight: 1 }],
+  });
+
+  it('writes a draft with a reference and restores the picture', async () => {
+    const { writeEditorDraft, readEditorDraft } = await import('../editor/draftStorage');
+    expect(writeEditorDraft(quizWithPicture('d1') as never)).toBe(true);
+    const raw = store.get('tapquiz_editor_draft_v1:d1') ?? '';
+    expect(raw).toContain('tqimg:');
+    expect(raw).not.toContain('data:image');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(readEditorDraft('d1')?.quiz.questions[0].imageUrl).toBe(PNG);
+  });
+
+  it('drops a draft picture that cannot be found instead of rejecting the draft', async () => {
+    const { readEditorDraft } = await import('../editor/draftStorage');
+    store.set('tapquiz_editor_draft_v1:d2', JSON.stringify({ savedAt: 1, quiz: { ...quizWithPicture('d2'), questions: [{ id: 'q1', text: 'Question?', options: ['x', 'y'], imageUrl: 'tqimg:ff-1' }] } }));
+    expect(readEditorDraft('d2')?.quiz.questions[0].imageUrl).toBeUndefined();
+  });
+
+  it('keeps a draft picture inline when IndexedDB is unusable', async () => {
+    const { writeEditorDraft } = await import('../editor/draftStorage');
+    const { markImageStoreUnusable } = await import('./imageStore');
+    markImageStoreUnusable();
+    writeEditorDraft(quizWithPicture('d3') as never);
+    expect(store.get('tapquiz_editor_draft_v1:d3')).toContain('data:image/png');
+  });
+
+  it('saves and reads back the Host session with its pictures', async () => {
+    const { persistHostSession, readSavedHostSession } = await import('./storage');
+    const { demoQuiz } = await import('../domain');
+    const quiz = { ...demoQuiz, questions: demoQuiz.questions.map((question, index) => index === 0 ? { ...question, imageUrl: PNG } : question) };
+    const session = {
+      roomId: '123e4567-e89b-42d3-a456-426614174000', roomKey: 'k', lastActiveTimestamp: Date.now(),
+      snapshot: { phase: 'LOBBY' as const, quiz, questionIndex: 0, players: [], teams: [], teamMode: false, teamAssignment: 'AUTO' as const, scoringMode: 'DYNAMIC' as const, roundAnswers: 0 },
+    };
+    expect(persistHostSession(session)).toBe(true);
+    const raw = store.get('tapquiz_host_session_v1') ?? '';
+    expect(raw).toContain('tqimg:');
+    expect(raw).not.toContain('data:image/png');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(readSavedHostSession()?.snapshot.quiz.questions[0].imageUrl).toBe(PNG);
+  });
+
+  it('counts pictures referenced by drafts and the Host session as in use', async () => {
+    const { referencedImageRefs } = await import('./imageStore');
+    store.set('tapquiz_editor_draft_v1:x', '{"imageUrl":"tqimg:aa-1"}');
+    store.set('tapquiz_host_session_v1', '{"imageUrl":"tqimg:bb-2"}');
+    store.set('other_app_key', '{"imageUrl":"tqimg:cc-3"}');
+    expect([...referencedImageRefs()].sort()).toEqual(['tqimg:aa-1', 'tqimg:bb-2']);
+  });
+});
