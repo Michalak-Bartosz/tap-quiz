@@ -7,7 +7,7 @@
  * - Cinema mode (a video or clip is playing, or the Host asked for it with the button or F): the media takes the
  *   whole width and as much height as fits; the question stays above it and the footer stays pinned.
  */
-.host-room-page { --media-h: min(calc(42vh / var(--host-zoom, 1)), 520px); }
+:is(.host-room-page, .practice-play) { --media-h: min(calc(42vh / var(--host-zoom, 1)), 520px); }
 
 .host-question-body {
   display: grid;
@@ -21,7 +21,7 @@
 .host-question-body > .host-question-answers { grid-area: answers; }
 .host-question-body > .active-player-list { grid-area: players; align-self: start; }
 .host-question-media, .host-question-answers { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.host-question-media { position: relative; }
+.host-question-media, .practice-media { position: relative; }
 /* The cinema switch floats in the top corner of the media so it costs no height. */
 .cinema-toggle {
   position: absolute; top: var(--space-4); right: var(--space-4); z-index: calc(var(--z-raised) + 2);
@@ -33,16 +33,16 @@
 .cinema-toggle kbd { border-color: var(--white-a35); color: inherit; }
 .cinema-toggle kbd { border: 1px solid var(--white-a35); border-radius: var(--radius-xs); padding: 0 var(--space-1h); font: 700 var(--fs-2xs) var(--font-mono); }
 
-.host-room-page .host-media-player { height: auto; }
-.host-room-page .host-question-image { width: 100%; max-height: var(--media-h); }
-.host-room-page .host-media-player video,
-.host-room-page .youtube-player {
+:is(.host-room-page, .practice-play) .host-media-player { height: auto; }
+:is(.host-room-page, .practice-play) .host-question-image { width: 100%; max-height: var(--media-h); }
+:is(.host-room-page, .practice-play) .host-media-player video,
+:is(.host-room-page, .practice-play) .youtube-player {
   width: min(100%, calc(var(--media-h) * 16 / 9));
   max-height: var(--media-h);
 }
-.host-room-page .host-media-player audio { width: min(100%, 900px); }
+:is(.host-room-page, .practice-play) .host-media-player audio { width: min(100%, 900px); }
 
-.host-question-body.is-cinema { --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 380px)); }
+.host-question-body.is-cinema, .practice-play.is-cinema { --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 380px)); }
 .host-question-body.is-cinema > .host-question-answers,
 .host-question-body.is-cinema > .active-player-list { display: none; }
 
@@ -72,4 +72,16 @@
   .host-question-body.has-media .host-question-answers { gap: var(--space-2); }
   .host-question-body.has-media .host-question-answers .answer-option { min-height: 64px; padding-block: var(--space-2h); }
   .host-question-body.has-media .host-question-answers .answer-option-text { font-size: var(--fs-lg); }
+}
+
+/*
+ * Practice: the same cinema mode on the single-player screen. The page is a phone-width column by default; with media
+ * it widens on a big screen so the picture or clip is not postage-stamp sized, and in cinema mode the answers wait.
+ */
+.practice-media { margin-bottom: var(--space-3); }
+.practice-play.is-cinema .answer-board,
+.practice-play.is-cinema .player-question-text ~ * { display: none; }
+@media (min-width: 900px) {
+  .practice-play.has-media { width: min(100%, 960px); }
+  .practice-play.has-media .answer-board { grid-template-columns: 1fr 1fr; }
 }

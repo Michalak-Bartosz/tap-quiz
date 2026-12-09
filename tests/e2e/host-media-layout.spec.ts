@@ -126,3 +126,34 @@ test('a video file clip starts in cinema mode and settles into two columns when 
   await expect(body).toHaveClass(/is-cinema/);
   await context.close();
 });
+
+test('Practice has the same cinema mode for a video clip', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const video = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
+  await context.route('**/tapquiz-test-clip.webm', (route) => route.fulfill({ body: video, contentType: 'video/webm' }));
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const question = { id: 'v', text: 'What colour is the screen?', options: ['Red', 'Blue', 'Yellow', 'Green'], correctOptionIndex: 0, timeLimit: 60, audioSourceType: 'url', audioUrl: `${location.origin}/tapquiz-test-clip.webm`, audioStartSec: 0, audioEndSec: 2 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'v', quiz: { title: 'Video quiz', description: '', questions: [question] } }]));
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Video quiz' }).getByRole('button', { name: /Practice/ }).first().click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  const play = page.locator('.practice-play');
+  await expect(page.locator('.practice-media video')).toBeVisible();
+  // The clip starts (autoplay, or the Enable sound button where the browser blocks it) and goes big.
+  const sound = page.getByRole('button', { name: 'Enable sound' });
+  if (await sound.isVisible()) await sound.click();
+  await expect(play).toHaveClass(/is-cinema/);
+  await expect(page.locator('.answer-board')).toBeHidden();
+  expect((await page.locator('.practice-media video').boundingBox())!.height).toBeGreaterThanOrEqual(800 * 0.4);
+  await expect(page.locator('.answer-board')).toBeVisible({ timeout: 15_000 });
+  await expect(play).not.toHaveClass(/is-cinema/);
+  await page.keyboard.press('f');
+  await expect(play).toHaveClass(/is-cinema/);
+  await page.getByRole('button', { name: /Show answers/ }).click();
+  await expect(page.locator('.answer-board')).toBeVisible();
+  await context.close();
+});

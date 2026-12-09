@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { eventBelongsToOtherControl } from '../mediaClip';
+import { useEffect } from 'react';
+import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { CountdownRing } from './CountdownRing';
 import { playSound } from '../audio/sfx';
@@ -49,23 +49,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
   // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
   // layout settles into media on the left, question and answers on the right. Pictures never use cinema mode.
   const hasClip = Boolean(question.audioSourceType);
-  const [cinemaChoice, setCinemaChoice] = useState<{ index: number; value: boolean } | null>(null);
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
-  const cinema = active && hasClip && (cinemaChoice?.index === snapshot.questionIndex ? cinemaChoice.value : clipRunning);
-  const setCinema = (value: boolean) => setCinemaChoice({ index: snapshot.questionIndex, value });
-  const toggleCinema = useRef<() => void>(() => undefined);
-  toggleCinema.current = () => setCinema(!cinema);
-  useEffect(() => {
-    if (!active || !hasClip) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (eventBelongsToOtherControl(event, true)) return;
-      event.preventDefault();
-      toggleCinema.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [active, hasClip]);
+  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasClip, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
   const timed = active && snapshot.endsAt !== undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
   const shownSeconds = timed ? countdown : question.timeLimit;
@@ -96,9 +81,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
-              {hasClip && <button type="button" className="button button-quiet cinema-toggle" aria-pressed={cinema} onClick={() => setCinema(!cinema)}>
-                <Icon name={cinema ? 'fullscreenExit' : 'fullscreen'} /> {cinema ? t('showAnswersView') : t('cinemaMode')} <kbd>F</kbd>
-              </button>}
+              {hasClip && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
           {isFreeForm
