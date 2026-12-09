@@ -78,3 +78,13 @@ test('double-tapping an answer registers exactly one answer', async ({ context }
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
 });
+
+test('Player fields are at least 16px on touch devices so iOS does not zoom on focus', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
+  await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false })));
+  const page = await context.newPage();
+  await page.goto('/?join=ABCDEFGH');
+  const size = await page.getByLabel('Your name').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
+  await context.close();
+});

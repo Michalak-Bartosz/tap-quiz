@@ -39,6 +39,7 @@ import './styles/ux-final.css';
 import './styles/answer-option.css';
 import './styles/focus.css';
 import './styles/player-fixes.css';
+import './styles/player-mobile.css';
 import './styles/touch-targets.css';
 import './styles/narrow-topbar.css';
 import { installAudioUnlock } from './audio/sfx';

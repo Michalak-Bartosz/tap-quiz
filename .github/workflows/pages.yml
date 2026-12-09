@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false # never cancel a deployment that is already running; a newer run waits and replaces the queued one
 
 jobs:
   build:

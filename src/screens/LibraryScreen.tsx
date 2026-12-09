@@ -77,12 +77,11 @@ export function LibraryScreen({ app }: { app: AppModel }) {
       {needle && !visibleQuizzes.length && <p className="library-empty">{t('librarySearchEmpty')}</p>}
       <div className="quiz-grid" ref={gridRef}>
         {visibleQuizzes.map((quiz) => {
-          const index = allQuizzes.indexOf(quiz);
           const overridden = quiz.id === demoQuiz.id || quiz.id === demoQuizTwo.id
             ? customQuizzes.find((entry) => entry.id === quiz.id)
             : undefined;
           return (
-            <article key={quiz.id} className={`quiz-card ${selectedQuizId === quiz.id ? 'selected' : ''} accent-${index % 4}`}>
+            <article key={quiz.id} className={`quiz-card ${selectedQuizId === quiz.id ? 'selected' : ''}`}>
               <button className="quiz-select" onClick={() => setSelectedQuizId(quiz.id)} aria-pressed={selectedQuizId === quiz.id}>
                 <span className="quiz-art" data-color={quizColorFor(quiz)}>
                   <QuizArtworkIcon icon={quizIconFor(quiz)} />
