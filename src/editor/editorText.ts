@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Locale } from '../i18n';
 
 const en = {
+  editorHeading: 'Quiz editor',
   tabQuestions: 'Questions',
   tabEdit: 'Edit',
   tabPreview: 'Preview',
@@ -53,6 +54,9 @@ const en = {
   sectionSettings: 'Timer and points',
   questionOf: 'Question {n} of {total}',
   promptHint: 'Write the question the way you would say it out loud.',
+  mediaOptionalTitle: 'Picture, audio or video',
+  mediaOptionalHint: 'Optional. Show something on the Host screen with this question.',
+  mediaAdd: 'Add media',
   imageTitle: 'Picture',
   imageDrop: 'Drop a picture here, paste it, or',
   imageReplace: 'Replace',
@@ -121,6 +125,7 @@ const en = {
 export type EditorTextKey = keyof typeof en;
 
 const pl: Record<EditorTextKey, string> = {
+  editorHeading: 'Edytor quizu',
   tabQuestions: 'Pytania',
   tabEdit: 'Edycja',
   tabPreview: 'Podgląd',
@@ -172,6 +177,9 @@ const pl: Record<EditorTextKey, string> = {
   sectionSettings: 'Czas i punkty',
   questionOf: 'Pytanie {n} z {total}',
   promptHint: 'Napisz pytanie tak, jak zadałbyś je na głos.',
+  mediaOptionalTitle: 'Obraz, dźwięk lub film',
+  mediaOptionalHint: 'Opcjonalnie. Pokaż coś na ekranie Hosta razem z pytaniem.',
+  mediaAdd: 'Dodaj media',
   imageTitle: 'Obraz',
   imageDrop: 'Upuść tu obraz, wklej go lub',
   imageReplace: 'Zamień',

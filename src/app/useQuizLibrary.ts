@@ -13,7 +13,7 @@ import { fixRequestText, quizProblems, type QuizProblem } from '../ai/quizIssues
 
 export type PasteImportResult =
   | { ok: true; title: string; count: number }
-  | { ok: false; kind: 'empty' | 'noJson' | 'syntax' | 'invalid' | 'storage'; detail?: string; problems: QuizProblem[]; fixRequest: string };
+  | { ok: false; kind: 'empty' | 'noJson' | 'syntax' | 'truncated' | 'invalid' | 'storage'; detail?: string; problems: QuizProblem[]; fixRequest: string };
 
 class ImportError extends Error {
   constructor(readonly key: TranslationKey) {
@@ -325,7 +325,9 @@ export function useQuizLibrary(state: AppState) {
         ok: false, kind: extracted.reason, detail: extracted.detail, problems: [],
         fixRequest: extracted.reason === 'syntax'
           ? fixRequestText([], base, extracted.detail)
-          : 'I could not find a JSON quiz in your reply. Reply with the quiz as one JSON object in a single ```json code block, as described at ' + base + 'format/',
+          : extracted.reason === 'truncated'
+            ? 'Your reply was cut off before the JSON ended. Send the complete quiz again as one JSON object in a single ```json code block, with fewer questions if needed, as described at ' + base + 'format/'
+            : 'I could not find a JSON quiz in your reply. Reply with the quiz as one JSON object in a single ```json code block, as described at ' + base + 'format/',
       };
     }
     const normalized = normalizeAiQuiz(extracted.value);

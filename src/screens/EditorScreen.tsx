@@ -230,6 +230,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
   return (
     <main className="page editor-page editor-studio" data-pane={pane}>
+      <h1 className="sr-only">{tx('editorHeading')}</h1>
       {draftOffer && (
         <ConfirmDialog
           dismissible={false}

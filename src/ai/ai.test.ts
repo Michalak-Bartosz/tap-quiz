@@ -47,6 +47,12 @@ describe('extractQuizJson', () => {
     const result = extractQuizJson('```json\n{"title": "x" "questions": []}\n```');
     expect(result).toMatchObject({ ok: false, reason: 'syntax' });
   });
+  it('recognises a reply that was cut off instead of importing a fragment', () => {
+    const cut = JSON.stringify({ title: 'Space', questions: [{ text: 'Q?', options: ['a', 'b'], correctOptionIndex: 0 }] }).slice(0, 60);
+    expect(extractQuizJson(cut)).toEqual({ ok: false, reason: 'truncated' });
+    expect(extractQuizJson('Here it is:\n```json\n' + cut)).toEqual({ ok: false, reason: 'truncated' });
+  });
+  it('accepts typographic quotes', () => expect(extractQuizJson('{\u201Ctitle\u201D: \u201CX\u201D, \u201Cquestions\u201D: []}')).toEqual({ ok: true, value: { title: 'X', questions: [] } }));
   it('repairs only outside strings', () => expect(repairJson('{"a": "x,}"}')).toBe('{"a": "x,}"}'));
 });
 
