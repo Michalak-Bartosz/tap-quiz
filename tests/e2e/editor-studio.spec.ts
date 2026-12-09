@@ -67,9 +67,9 @@ test('shows a live preview for the Host screen and the Player phone', async ({ p
   await fillQuestion(page, 'What is shown?');
   const preview = page.locator('.studio-preview');
   await expect(preview.locator('.host-stage')).toContainText('What is shown?');
-  await expect(preview.locator('.host-answer').first()).toContainText('Yes');
+  await expect(preview.locator('.answer-option').first()).toContainText('Yes');
   await preview.getByRole('button', { name: 'Player phone' }).click();
-  await expect(preview.locator('.answer-tile').first()).toContainText('Yes');
+  await expect(preview.locator('.answer-option').first()).toContainText('Yes');
 });
 
 test('sets timer and points with presets', async ({ page }) => {

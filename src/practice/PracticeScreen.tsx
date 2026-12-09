@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatQuestionCount, type Locale } from '../i18n';
 import { baseLanguageOf, hasTranslations, playerOptions, questionKindOf, quizLanguages, type Question, type Quiz, type QuizLanguage } from '../domain';
-import { OPTION_CLASSES, OPTION_ICONS } from '../app/constants';
+import { AnswerOption } from '../components/AnswerOption';
 import type { AppModel } from '../app/useAppModel';
 import { OrderingAnswer } from '../components/OrderingAnswer';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
@@ -182,11 +182,9 @@ function QuestionView({ question, index, total, score, timed, paused, locale, t,
           : kind === 'ORDERING'
             ? <OrderingAnswer options={options} sentCode={null} locked={false} onSubmit={(code) => submit({ code })} t={t} />
             : (
-              <div className={`answer-grid ${kind === 'TRUE_FALSE' ? 'tf-grid' : ''}`}>
+              <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
                 {options.map((option, optionIndex) => (
-                  <button key={optionIndex} className={`answer-tile ${OPTION_CLASSES[optionIndex]}`} onClick={() => submit({ code: optionIndex })}>
-                    <span><Icon name={OPTION_ICONS[optionIndex]} size="1em" /> <b>{String.fromCharCode(65 + optionIndex)}</b></span><strong>{option}</strong>
-                  </button>
+                  <AnswerOption key={optionIndex} index={optionIndex} text={option} onClick={() => submit({ code: optionIndex })} />
                 ))}
               </div>
             )}

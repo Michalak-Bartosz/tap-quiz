@@ -25,10 +25,10 @@ test('a Polish Player sees the translated quiz while the Host stays in English',
 
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await expect(phone.locator('.answering-page')).toContainText('Czym głównie żywią się koale?');
-  await expect(phone.locator('.answer-tile').first()).toContainText('Liśćmi eukaliptusa');
+  await expect(phone.locator('.answer-option').first()).toContainText('Liśćmi eukaliptusa');
   await expect(host.locator('body')).toContainText('What do koalas mainly eat?');
   // Answer codes are language independent: option A is correct in both languages.
-  await phone.locator('.answer-tile').first().click();
+  await phone.locator('.answer-option').first().click();
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
   await expect(phone.locator('.result-page')).toContainText(/Brawo|Dobrze|Poprawn|Trafione|Udało/i);

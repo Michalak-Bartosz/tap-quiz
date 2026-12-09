@@ -29,9 +29,9 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
 
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await phone.locator('.answer-tile').nth(1).click();
-  await expect(phone.locator('.answer-selected .answer-check')).toBeVisible();
-  await expect(phone.locator('.answer-tile.answer-selected')).toHaveCount(1);
+  await phone.locator('.answer-option').nth(1).click();
+  await expect(phone.locator('.answer-option.is-selected .answer-option-mark')).toBeVisible();
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
   await expect(phone.locator('.result-stats')).toContainText('#1 of 1');
@@ -39,7 +39,7 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
   // Second and last question, then the Player reaches the final podium.
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await phone.locator('.answer-tile').nth(1).click();
+  await phone.locator('.answer-option').nth(1).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
   await phone.getByRole('button', { name: /See the podium/ }).click({ timeout: 3000 }).catch(() => undefined);

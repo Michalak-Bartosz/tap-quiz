@@ -8,7 +8,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 async function answerCurrent(page: Page) {
-  const tile = page.locator('.answer-tile').first();
+  const tile = page.locator('.answer-option').first();
   if (await tile.count()) { await tile.click(); return; }
   if (await page.locator('.order-answer').count()) {
     const pool = page.locator('.order-pool button');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
-import { OPTION_CLASSES, OPTION_ICONS } from '../app/constants';
+import { AnswerOption } from '../components/AnswerOption';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 
@@ -39,7 +39,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t }: Pr
               ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${slider.min} – ${slider.max}` : tx('previewTextHint')}</p>
               : kind === 'ORDERING'
               ? <ol className="host-order-list preview-order">{options.map((option, i) => <li key={i}>{option}</li>)}</ol>
-              : <div className="host-answer-grid">{options.map((option, i) => <div key={i} className={`host-answer ${OPTION_CLASSES[i]}${i === question.correctOptionIndex ? ' is-correct' : ''}`}><span>{letter(i)}</span><strong>{option}</strong>{i === question.correctOptionIndex && <Icon name="checkCircle" size="1.2em" />}</div>)}</div>}
+              : <div className="answer-board">{options.map((option, i) => <AnswerOption key={i} as="div" index={i} text={option} state={i === question.correctOptionIndex ? 'correct' : undefined} />)}</div>}
           </div>
         </div>
       ) : (
@@ -56,8 +56,8 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t }: Pr
             ) : kind === 'ORDERING' ? (
               <ul className="order-pool">{options.map((option, i) => <li key={i}><button type="button" tabIndex={-1}>{option}</button></li>)}</ul>
             ) : (
-              <div className={`answer-grid ${kind === 'TRUE_FALSE' ? 'tf-grid' : ''}`}>
-                {options.map((option, i) => <button key={i} type="button" tabIndex={-1} className={`answer-tile ${OPTION_CLASSES[i]}`}><span><Icon name={OPTION_ICONS[i] ?? 'dot'} size="1em" /> <b>{letter(i)}</b></span><strong>{option}</strong></button>)}
+              <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
+                {options.map((option, i) => <AnswerOption key={i} index={i} text={option} tabIndex={-1} />)}
               </div>
             )}
           </div>

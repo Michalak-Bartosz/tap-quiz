@@ -45,9 +45,9 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 2');
   await expect(host.locator('.timer-orb .countdown-ring')).toBeVisible();
-  await ola.locator('.answer-tile').nth(1).click();
+  await ola.locator('.answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2');
-  await bob.locator('.answer-tile').nth(1).click();
+  await bob.locator('.answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 2 / 2');
 
   // Removing a Player mid-game asks first; cancelling keeps them.

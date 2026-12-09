@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
-import { OPTION_ICONS, OPTION_CLASSES } from '../app/constants';
+import { AnswerOption } from '../components/AnswerOption';
 import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { OrderingAnswer } from '../components/OrderingAnswer';
 import { useCountdownSound } from '../audio/useCountdownSound';
@@ -31,11 +31,9 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       ) : isOrdering ? (
         <OrderingAnswer key={currentQuestion.id} options={currentQuestion.options} sentCode={selectedOption} locked={locked} onSubmit={(code) => submitAnswer(code)} t={t} />
       ) : (
-      <div className={`answer-grid ${isTrueFalse ? 'tf-grid ' : ''} ${selectedOption !== null ? 'has-selection' : ''}`}>
+      <div className={`answer-board ${isTrueFalse ? 'is-true-false' : ''}`}>
         {currentQuestion.options.map((option, index) => (
-          <button key={index} disabled={locked} aria-pressed={selectedOption === index} className={`answer-tile ${OPTION_CLASSES[index]} ${selectedOption === index ? 'answer-selected' : ''}`} onClick={() => submitAnswer(index)}>
-            <span><Icon name={OPTION_ICONS[index]} size="1em" /> <b>{String.fromCharCode(65 + index)}</b></span><strong>{option}</strong>{selectedOption === index && <i className="answer-check"><Icon name="check" size="1.2em" /></i>}
-          </button>
+          <AnswerOption key={index} index={index} text={option} disabled={locked} state={selectedOption === null ? undefined : selectedOption === index ? 'selected' : 'dim'} onClick={() => submitAnswer(index)} />
         ))}
       </div>
       )}

@@ -262,7 +262,7 @@ for (let question = 0; question < QUESTIONS; question += 1) {
   const clicks = await Promise.all(livePlayers.map((page) => page.evaluate(async (at) => {
     await new Promise((resolve) => setTimeout(resolve, Math.max(0, at - Date.now())));
     const clickedAt = Date.now();
-    document.querySelectorAll('.answer-tile')[1]?.click();
+    document.querySelectorAll('.answer-option')[1]?.click();
     return clickedAt;
   }, fireAt)));
   await resetProbes([host]);
