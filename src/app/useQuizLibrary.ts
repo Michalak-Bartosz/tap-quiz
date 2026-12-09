@@ -6,7 +6,7 @@ import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import type { TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
-import { ownEntry, withoutForeignUploads } from './importedQuiz';
+import { findArchiveEntry, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
 import { normalizeAiQuiz } from '../ai/normalizeAiQuiz';
@@ -51,8 +51,12 @@ export function downloadBlob(blob: Blob, fileName: string) {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = fileName;
+  anchor.hidden = true;
+  // Firefox ignores clicks on detached links, and revoking at once can cancel the download of a big package.
+  document.body.append(anchor);
   anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export function useQuizLibrary(state: AppState) {
@@ -230,6 +234,7 @@ export function useQuizLibrary(state: AppState) {
     try {
       let parsed: unknown;
       let archiveFiles: Record<string, Uint8Array> | null = null;
+      let archiveQuizPath = '';
       let archiveManifest: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
       try {
         if (file.name.toLowerCase().endsWith('.zip')) {
@@ -239,9 +244,11 @@ export function useQuizLibrary(state: AppState) {
             : Object.keys(archiveFiles).find((path) => path.toLowerCase().endsWith('.json') &&
               path.toLowerCase() !== 'manifest.json');
           if (!quizPath) throw new ImportError('importErrZipNoQuiz');
+          archiveQuizPath = quizPath;
           parsed = JSON.parse(strFromU8(archiveFiles[quizPath]));
-          if (archiveFiles['manifest.json']) {
-            const manifest: unknown = JSON.parse(strFromU8(archiveFiles['manifest.json']));
+          const manifestFile = findArchiveEntry(archiveFiles, quizPath, 'manifest.json');
+          if (manifestFile) {
+            const manifest: unknown = JSON.parse(strFromU8(manifestFile));
             if (manifest && typeof manifest === 'object' && 'media' in manifest && Array.isArray(manifest.media)) {
               archiveManifest = manifest.media.flatMap((item): Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> => {
                 if (!item || typeof item !== 'object' || !('questionIndex' in item) ||
@@ -288,7 +295,7 @@ export function useQuizLibrary(state: AppState) {
           const question = questions[questionIndex];
           if (question.audioSourceType !== 'upload') continue;
           const bundledMedia = archiveManifest.find((item) => item.questionIndex === questionIndex);
-          const mediaBytes = bundledMedia && archiveFiles ? ownEntry(archiveFiles, bundledMedia.path) : undefined;
+          const mediaBytes = bundledMedia && archiveFiles ? findArchiveEntry(archiveFiles, archiveQuizPath, bundledMedia.path) : undefined;
           if (bundledMedia && mediaBytes && archiveFiles) {
             const mediaFile = new File([new Uint8Array(mediaBytes)], bundledMedia.fileName, { type: bundledMedia.mimeType });
             try {
