@@ -188,7 +188,7 @@ export async function preloadMediaQuestion(
   });
 }
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, cinemaKey = false, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -197,6 +197,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onClipEnded: () => void;
   /** Called when the Host restarts the clip, so the layout can go back to the big picture. */
   onReplay?: () => void;
+  /** The Host screen has a cinema mode (F key); Practice has none, so its hint leaves F out. */
+  cinemaKey?: boolean;
 }) {
   const t = (key: TranslationKey) => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -484,7 +486,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             )}
           </div>
           {youtubeReady && !stopPlayback && !youtubeStarted && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
-          {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t('mediaShortcutsHint')} />}
+          {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
         </>
       ) : mediaUrl ? (
         video ? (
@@ -530,7 +532,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           // The file is read from the browser's storage; until it arrives this is loading, not an error.
           : <p className="media-loading" role="status">{t('mediaLoading')}</p>
       ) : null}
-      {!isYouTube && mediaUrl && !mediaError && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t('mediaShortcutsHint')} />}
+      {!isYouTube && mediaUrl && !mediaError && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
       {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
       {mediaError && question.audioSourceType !== 'upload' && <p className="media-error" role="status">{mediaError}</p>}
     </div>
