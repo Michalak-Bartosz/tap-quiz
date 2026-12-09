@@ -428,6 +428,8 @@ export const pl: Record<keyof typeof en, string> = {
   cannotReadQuiz: 'Nie udało się odczytać tego pliku quizu.',
   mediaFilenameHint: 'Nazwij pliki q1-, q2- lub question-1-, question-2-, aby dopasować je do brakujących pytań.',
   cannotSaveMedia: 'Nie udało się zapisać wybranych plików.',
+  exportJsonNoMedia: 'JSON nie zawiera wgranych plików audio ani wideo. Użyj eksportu ZIP, aby je zabrać.',
+  exportMissingMedia: 'Utworzono ZIP, ale nie znaleziono w tej przeglądarce plików: {count}. Nie zostały dołączone.',
   largeQuizNotice: 'Quiz zawiera duży plik JSON lub osadzone multimedia; pobieranie może potrwać dłużej.',
   packageOverLimitNotice: 'Paczka quizu przekracza 1 MiB lub zawiera osadzone multimedia.',
   cannotPackageQuiz: 'Nie udało się przygotować quizu i multimediów.',

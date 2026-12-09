@@ -427,20 +427,23 @@ export function useQuizLibrary(state: AppState) {
   const exportQuiz = (quiz: Quiz) => {
     const data = JSON.stringify(portableQuiz(quiz), null, 2);
     downloadBlob(new Blob([data], { type: 'application/json' }), `${exportFileStem(quiz.title)}.json`);
-    if (data.length > 1024 * 1024 || data.includes('data:')) {
+    if (quiz.questions.some((question) => question.audioSourceType === 'upload')) {
+      setNotice(t('exportJsonNoMedia'), 'warning');
+    } else if (data.length > 1024 * 1024 || data.includes('data:')) {
       setNotice(t('largeQuizNotice'), 'warning');
     }
   };
 
   const exportQuizWithMedia = async (quiz: Quiz) => {
     try {
+      let missing = 0;
       const media: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
       const files: Record<string, Uint8Array> = {};
       for (let questionIndex = 0; questionIndex < quiz.questions.length; questionIndex += 1) {
         const question = quiz.questions[questionIndex];
         if (question.audioSourceType !== 'upload' || !question.uploadedMediaId) continue;
         const stored = await getUploadedMedia(question.uploadedMediaId);
-        if (!stored) continue;
+        if (!stored) { missing += 1; continue; }
         const safeName = stored.fileName.replace(/[\\/:*?"<>|]/g, '-');
         const path = `media/q${questionIndex + 1}-${safeName}`;
         files[path] = new Uint8Array(await stored.blob.arrayBuffer());
@@ -451,7 +454,9 @@ export function useQuizLibrary(state: AppState) {
       files['manifest.json'] = strToU8(JSON.stringify({ version: 1, media }, null, 2));
       const blob = new Blob([zipSync(files)], { type: 'application/zip' });
       downloadBlob(blob, `${exportFileStem(quiz.title)}.zip`);
-      if (blob.size > 1024 * 1024 || portable.questions.some((question) =>
+      if (missing) {
+        setNotice(t('exportMissingMedia', { count: missing }), 'warning');
+      } else if (blob.size > 1024 * 1024 || portable.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:'))) {
         setNotice(t('packageOverLimitNotice'), 'warning');
       }

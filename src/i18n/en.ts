@@ -427,6 +427,8 @@ export const en = {
   cannotReadQuiz: 'Could not read that quiz file.',
   mediaFilenameHint: 'Name files with q1-, q2-, or question-1-, question-2- to match them to pending questions.',
   cannotSaveMedia: 'Could not save the selected media files.',
+  exportJsonNoMedia: 'JSON does not include uploaded audio or video files. Use the ZIP export to take them along.',
+  exportMissingMedia: 'ZIP created, but {count} uploaded file(s) were not found in this browser and are not included.',
   largeQuizNotice: 'This quiz contains a large JSON or embedded media resource; the download may take longer.',
   packageOverLimitNotice: 'This quiz package is larger than 1 MiB or contains embedded media.',
   cannotPackageQuiz: 'Could not package this quiz and its media.',

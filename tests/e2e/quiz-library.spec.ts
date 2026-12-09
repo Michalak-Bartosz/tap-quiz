@@ -168,6 +168,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   const exportedQuiz = JSON.parse(await readFile(jsonPath, 'utf8'));
   expect(exportedQuiz.questions[0].audioSourceType).toBe('upload');
   expect(exportedQuiz.questions[0]).not.toHaveProperty('uploadedMediaId');
+  await expect(page.locator('.toast-item').filter({ hasText: 'JSON does not include uploaded audio or video files' })).toBeVisible();
 
   const zipDownloadPromise = page.waitForEvent('download');
   await cardAction(persistedCard, 'Export ZIP');
