@@ -270,11 +270,11 @@ test('uses a secure invitation link without asking for the same code again', asy
 
   await expect(page.locator('.player-shell .topbar')).toBeVisible();
   await expect(page.locator('.mobile-preferences')).toHaveCount(0);
-  await expect(page.getByLabel('Room code or invitation link')).toHaveCount(0);
-  await expect(page.getByText('Invitation link detected. You do not need to enter the security code separately.')).toBeVisible();
+  await expect(page.getByLabel('Invitation link')).toHaveCount(0);
+  await expect(page.getByText('Invitation link detected. Just enter your name.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Enter a different Room code' }).click();
-  await expect(page.getByLabel('Room code or invitation link')).toBeVisible();
+  await page.getByRole('button', { name: 'Paste a different link' }).click();
+  await expect(page.getByLabel('Invitation link')).toBeVisible();
 });
 
 test('defaults team rooms to player-selected teams', async ({ page }) => {
@@ -376,11 +376,11 @@ test('stores invitation credentials in session storage and clears them from the 
   })).toEqual({ roomId, sessionKey: key, search: '', hash: '' });
 });
 
-test('joins through a pasted full secure Room code', async ({ page }) => {
+test('joins through an invitation link pasted with surrounding text', async ({ page }) => {
   const roomId = '550e8400-e29b-41d4-a716-446655440000';
   const key = 'A'.repeat(43);
   await page.goto('/?join=550e8400-e29b-41d4-a716-446655440001');
-  await page.getByLabel('Room code or invitation link').fill(`${roomId}.${key}`);
+  await page.getByLabel('Invitation link').fill(`Join my quiz: http://localhost/?join=${roomId}#key=${key} See you!`);
   await page.getByLabel('Your name').fill('Alex');
   await page.getByRole('button', { name: 'Join Room' }).click();
 
@@ -392,14 +392,14 @@ test('joins through a pasted full secure Room code', async ({ page }) => {
     .toEqual({ search: '', hash: '' });
 });
 
-test('rejects the short display Room ID as a join code', async ({ page }) => {
+test('rejects the short display Room ID as an invitation', async ({ page }) => {
   await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
-  await page.getByRole('menuitem', { name: 'Join with a room code' }).click();
-  await page.getByLabel('Room code or invitation link').fill('550e8400');
+  await page.getByRole('menuitem', { name: 'Join with an invitation link' }).click();
+  await page.getByLabel('Invitation link').fill('550e8400');
   await page.getByLabel('Your name').fill('Alex');
   await page.getByRole('button', { name: 'Join Room' }).click();
 
-  await expect(page.getByRole('alert')).toHaveText('That Room code or link is invalid. Ask the Host for a fresh one.');
+  await expect(page.getByRole('alert')).toHaveText('That invitation link is invalid. Paste the whole link or ask the Host for a fresh one.');
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
 });
 
@@ -753,4 +753,21 @@ test('searches a large library by title and description', async ({ page }) => {
   await expect(page.getByText('No quiz matches this search.')).toBeVisible();
   await search.fill('');
   await expect(page.locator('.quiz-card')).toHaveCount(32);
+});
+
+test('Host lobby has copy and share link buttons and no manual room code', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: unknown[] = [];
+    (window as unknown as { __shared: unknown[] }).__shared = shared;
+    Object.defineProperty(navigator, 'share', { value: (data: unknown) => { shared.push(data); return Promise.resolve(); }, configurable: true });
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: /Set up a Room/i }).first().click();
+  await page.getByRole('button', { name: /Create Room/i }).first().click();
+  await expect(page.getByRole('heading', { name: 'Bring your people in.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+  await expect(page.getByText('Secure room code')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Share link' }).click();
+  const shared = await page.evaluate(() => (window as unknown as { __shared: { url: string }[] }).__shared);
+  expect(shared[0].url).toContain('?join=');
 });

@@ -9,7 +9,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
@@ -46,6 +46,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     tone: 'warning', message: `${t('preloadFailed')} ${mediaPreload.failedQuestion}.`,
     action: { label: t('continueDespiteError'), onClick: () => setMediaPreload((current) => ({ ...current, continueAnyway: true })) }
   } : null);
+  const canShareLink = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''}`}>
       <div className="room-heading">
@@ -71,9 +72,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           <div className="qr-wrap">{roomUrl && <QRCodeSVG role="img" aria-label={t('qrAlt')} value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
           <label className="share-link">{t('roomLink')}<input readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
           <button className="button button-primary button-wide" onClick={() => void copyRoomLink()}>{t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')} <Icon name="copy" /></button>
-          <label className="share-link secure-room-code">{t('roomCode')}<input readOnly value={secureRoomCode} onFocus={(event) => event.target.select()} /></label>
-          <button className="button button-quiet button-wide" onClick={() => void copyRoomCode()}>{t(roomCodeCopyState === 'copy' ? 'copyRoomCode' : roomCodeCopyState === 'copied' ? 'copied' : 'selectCopyRoomCode')} <Icon name="copy" /></button>
-          <p className="small-note">{t('roomCodeHint')}</p>
+          {canShareLink && <button className="button button-quiet button-wide" onClick={() => void shareRoomLink()}>{t('shareLink')} <Icon name="share" /></button>}
+          <p className="small-note">{t('roomLinkHint')}</p>
         </section>}
         <section className="panel roster-panel">
           {(snapshot.pendingJoins?.length ?? 0) > 0 && <div className="pending-joins" role="region" aria-label={t('pendingJoinsTitle')}>

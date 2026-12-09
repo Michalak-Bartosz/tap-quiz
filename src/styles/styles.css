@@ -153,8 +153,6 @@ h1, h2, h3, p { margin-top: 0; }
 .qr-wrap { width: fit-content; margin: 18px auto; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-2h); color: var(--ink); background: var(--card); }
 .share-link { display: block; margin-bottom: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: .8px; }
 .share-link input { width: 100%; margin-top: var(--space-1h); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px; color: var(--muted); background: var(--surface); font: var(--fs-2xs) var(--font-mono); }
-.secure-room-code { margin-top: 14px; }
-.secure-room-code input { font-size: var(--fs-2xs); }
 .roster-panel { display: flex; flex-direction: column; }
 .roster-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
 .roster-head h2 { margin: 0; }.roster-head .eyebrow { margin: 0 0 5px; }

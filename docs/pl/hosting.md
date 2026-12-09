@@ -31,7 +31,7 @@ Otwórz TapQuiz na urządzeniu Hosta. **Biblioteka** pokazuje quizy demo i Twoje
 
 ## 3. Otwórz lobby
 
-Kliknij **Utwórz pokój**. W lobby zobaczysz **kod QR** i link; Gracze dołączają jednym z nich. Przycisk **Kopiuj bezpieczny kod** daje pełny kod pokoju dla osób, które nie mogą zeskanować kodu.
+Kliknij **Utwórz pokój**. W lobby zobaczysz **kod QR** i link; Gracze dołączają jednym z nich. Użyj **Kopiuj link** (lub **Udostępnij link**, jeśli urządzenie to oferuje), aby wysłać zaproszenie osobom, które nie mogą zeskanować kodu.
 
 {{shot:lobby|Lobby z kodem QR i trzema Graczami}}
 

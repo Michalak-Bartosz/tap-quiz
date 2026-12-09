@@ -13,7 +13,7 @@ flowchart LR
 
 ## Dołączanie
 
-1. Zeskanuj kod QR z ekranu Hosta albo otwórz link z zaproszenia. Możesz też kliknąć **Dołącz za pomocą kodu pokoju** w bibliotece i wkleić pełny kod pokoju.
+1. Zeskanuj kod QR z ekranu Hosta albo otwórz link z zaproszenia. Możesz też kliknąć **Dołącz przez link z zaproszeniem** w bibliotece i wkleić cały link od prowadzącego.
 2. Wpisz imię (do 20 znaków) i, w grze drużynowej, wybierz drużynę.
 3. Kliknij **Dołącz do pokoju** i poczekaj w lobby. Jeśli Host akceptuje Graczy ręcznie, najpierw zobaczysz komunikat o oczekiwaniu na akceptację.
 

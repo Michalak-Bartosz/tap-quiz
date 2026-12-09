@@ -28,7 +28,7 @@ Pick a preset and then adjust single options; the label switches to **Custom**.
 | Approve each Player manually | New Players wait until you press **Accept** in the lobby (or **Decline**). |
 
 !!! tip "Teaching a class"
-    Use **Lesson**, switch on **Approve each Player manually** and show the Room code only to your class. See also [Security model](concepts/security.md).
+    Use **Lesson**, switch on **Approve each Player manually** and show the QR code or link only to your class. See also [Security model](concepts/security.md).
 
 ## Teams
 

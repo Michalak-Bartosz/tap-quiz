@@ -29,8 +29,9 @@ export function clearRoomAccessFromUrl(): void {
 }
 
 export function parseRoomAccessCode(value: string): { roomId: string; key: string; info?: RoomInviteInfo } | null {
-  const input = value.trim();
-  if (!input) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const input = /^https?:\/\//i.test(trimmed) ? trimmed : /https?:\/\/\S+/i.exec(trimmed)?.[0] ?? trimmed;
   try {
     const url = new URL(input, window.location.origin);
     const linkedRoomId = url.searchParams.get('join');

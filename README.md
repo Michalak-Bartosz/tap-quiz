@@ -13,7 +13,7 @@ TapQuiz is a browser-based live quiz for a shared Host display and mobile Player
 
 ## Features
 
-- **Serverless and private**: Rooms are peer-to-peer (WebRTC, star topology: Players connect only to the Host) and end-to-end encrypted with a key carried in the Room code.
+- **Serverless and private**: Rooms are peer-to-peer (WebRTC, star topology: Players connect only to the Host) and end-to-end encrypted with a key carried in the invitation link.
 - **Host display + phone controllers**: the Host shows questions on a big screen, Players answer from their own devices.
 - **Question types**: multiple choice, true/false and ordering, with images, audio, video and YouTube.
 - **Solo or team play**, configurable scoring, Room presets, advanced rules and join approvals.
@@ -54,7 +54,7 @@ Signalling goes through public Nostr relays using Trystero, with public MQTT bro
 
 ## Create and play
 
-Choose one of the included demo quizzes, import or create a quiz, configure solo or team play and scoring, then share the Room QR code. Players can also paste the full secure Room code (`room-id.key`) or invitation link on the join screen; the short Room ID alone is not a join credential. The Host controls round progression; Players answer from their own devices.
+Choose one of the included demo quizzes, import or create a quiz, configure solo or team play and scoring, then share the Room QR code. Players can also paste the invitation link on the join screen (the Host has Copy link and Share link buttons); the short Room ID alone is not a join credential. The Host controls round progression; Players answer from their own devices.
 
 Custom quizzes are stored in IndexedDB (`tapquiz_library_v1`; older `localStorage` libraries are migrated once), uploaded audio/video is stored in IndexedDB (`tapquiz_media_db_v1`), and active Host state is persisted in the canonical `HostState` shape for up to 24 hours. Player reconnect/final-podium state is scoped to the current tab in `sessionStorage`; active sessions automatically attempt to reconnect after a reload.
 
