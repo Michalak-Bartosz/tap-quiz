@@ -2,7 +2,7 @@
 
 <div class="grid cards" markdown>
 
-- **Live quiz, no install.** One Host screen, up to 60 phones, join by QR code or link. [Hosting](hosting.md)
+- **Live quiz, no install.** One Host screen, up to 60 phones (about 40 recommended), join by QR code or link. [Hosting](hosting.md)
 - **Five question types.** Choice, true/false, ordering, slider, text. [Creating quizzes](creator.md)
 - **Bilingual quizzes.** English and Polish in one quiz. [Translations](#translations)
 - **Fair scoring.** Fixed or dynamic points, weights per question. [Scoring](concepts/scoring.md)
@@ -27,7 +27,7 @@ A quiz has a base language and optional translations (English, Polish). The Host
 
 ## Statistics and results export
 
-After a game the podium links to **quiz statistics**: per-question correctness rate, average answer time and the distribution of chosen answers, so you can see which questions were too easy or too hard. Results can be exported as **CSV** or **JSON**.
+After a game the podium links to **quiz statistics**: per-question correctness rate, average answer time and the distribution of chosen answers, so you can see which questions were too easy or too hard. Results can be exported as **CSV** or **JSON**. See [Statistics and export](results.md).
 
 ## Sounds, effects and haptics
 
@@ -36,6 +36,14 @@ Synthesised sound effects (countdown, correct, wrong, podium), animations and co
 ## Light and dark mode
 
 Both Host and Player screens support light and dark themes that follow the TapQuiz design system (Warm Alabaster and Deep Jade in light mode, Obsidian and Mint Jade in dark mode).
+
+## Room options
+
+Presets (Lesson, Party), a Player limit, one time limit for all questions, shuffling, nickname rules and manual approval. See [Room options](room-options.md).
+
+## Install
+
+TapQuiz installs like an app on computers and phones and keeps the library, the studio and practice mode available offline. See [Install the app](install.md).
 
 ## Reliability
 

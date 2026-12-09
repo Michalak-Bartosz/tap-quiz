@@ -16,7 +16,10 @@
 - [Joining a game](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/joining.md)
 - [Creating quizzes](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/creator.md)
 - [Practice mode](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/practice.md)
+- [Room options](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/room-options.md)
+- [Statistics and results export](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/results.md)
 - [Import and export](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/import-export.md)
+- [Install the app](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/install.md)
 
 ## Optional
 

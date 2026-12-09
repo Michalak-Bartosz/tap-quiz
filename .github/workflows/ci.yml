@@ -49,3 +49,23 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  docs:
+    # The documentation embeds screenshots of the real app: generate them and build the site in strict mode.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: docs-requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run docs:screenshots
+      - run: pip install -r docs-requirements.txt
+      - run: scripts/build-docs.sh dist/docs

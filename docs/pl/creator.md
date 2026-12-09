@@ -1,6 +1,19 @@
 # Tworzenie quizów
 
-Kliknij **Utwórz quiz** w bibliotece, aby otworzyć edytor. Wszystko zapisuje się na Twoim urządzeniu (w pamięci przeglądarki); nic nie jest wysyłane na serwer.
+Kliknij **Utwórz quiz** w bibliotece, aby otworzyć studio quizów. Wszystko zapisuje się na Twoim urządzeniu (w pamięci przeglądarki); nic nie jest wysyłane na serwer.
+
+```mermaid
+flowchart LR
+    A[Utwórz quiz] --> B[Tytuł, ikona, kolor]
+    B --> C[Dodaj pytania]
+    C --> D[Opcjonalnie: tłumaczenie]
+    D --> E[Zapisz quiz]
+    E --> F[Ćwicz solo albo skonfiguruj pokój]
+```
+
+Studio ma listę pytań po lewej, edytor pośrodku i podgląd na żywo po prawej (przełączany między ekranem Hosta a telefonem Gracza). Edytor ostrzega o wszystkim, co uniemożliwiłoby grę, a Twoja praca jest zachowywana jako wersja robocza w trakcie pisania.
+
+{{shot:editor-choice|Studio quizów podczas edycji pytania wyboru}}
 
 ## Podstawy
 
@@ -18,12 +31,38 @@ Dodawaj pytania przyciskiem **+**; zmieniaj ich kolejność lub duplikuj w panel
 | Suwak | Zakres liczbowy, krok, poprawna wartość i tolerancja. |
 | Tekst | Gracze wpisują odpowiedź; dodaj wszystkie akceptowane warianty i synonimy. |
 
+=== "Kolejność"
+
+    Wpisz elementy w **poprawnej** kolejności. Gracze dostaną je pomieszane.
+
+    {{shot:editor-ordering|Edycja pytania o kolejność}}
+
+=== "Suwak"
+
+    Ustaw zakres i krok, poprawną wartość oraz to, jak bardzo odpowiedź może się mylić i nadal być zaliczona.
+
+    {{shot:editor-slider|Edycja pytania z suwakiem}}
+
+=== "Tekst"
+
+    Wypisz wszystkie akceptowane odpowiedzi. Dopasowanie ignoruje wielkość liter, akcenty i interpunkcję.
+
+    {{shot:editor-text|Edycja pytania tekstowego}}
+
 Opcjonalne media: obraz, klip audio lub wideo (URL, plik osadzony do 2 MiB albo przesłany do 10 MiB) lub fragment z YouTube z czasem startu i końca.
 
 ## Tłumaczenia
 
-Dodaj drugi język, aby grać w ten sam quiz po polsku i angielsku. Kolejność odpowiedzi jest taka sama we wszystkich językach, więc punktacja się nie zmienia.
+Dodaj drugi język, aby grać w ten sam quiz po polsku i angielsku. Kolejność odpowiedzi jest taka sama we wszystkich językach, więc punktacja się nie zmienia. Gracze widzą własny język (lub język Hosta, zależnie od ustawień pokoju). Pasek języków pokazuje, ile z każdego tłumaczenia jest gotowe.
+
+{{shot:editor-translations|Tłumaczenie quizu na angielski z podglądem na żywo}}
 
 ## Szybciej: niech napisze to AI
 
 Użyj **Generuj z AI** w bibliotece, zbuduj prompt, wklej go do asystenta AI i zaimportuj odpowiedź. Zobacz [Quizy z AI](ai/index.md).
+
+## Co dalej
+
+- Sprawdź quiz samodzielnie w [trybie treningowym](practice.md).
+- Przenieś go na inne urządzenie: [Import i eksport](import-export.md).
+- Poprowadź go dla grupy: [Prowadzenie gry](hosting.md).

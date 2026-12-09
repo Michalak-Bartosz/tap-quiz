@@ -1,17 +1,61 @@
 # Hosting a game
 
-1. Open TapQuiz on the Host device (usually a laptop connected to a TV or projector).
-2. In the **library**, select a quiz card. The demo quizzes are always there; your own quizzes appear next to them.
-3. Press **Set up a Room**. Choose:
-    - **Solo or Teams** ("Everyone for themselves" or "Team up"). With teams, choose the number of teams and whether players are balanced automatically or choose when joining.
-    - **Scoring mode.** *Fixed* gives 1,000 points per correct answer; *Dynamic* gives more points for faster answers.
-    - **Language.** If the quiz has translations, choose the language on the Host screen and whether Players see their own language or the Host's.
-4. Press **Create Room**. The lobby shows a **QR code** and a link. Players join with either.
-5. When everyone is in, press **Start game**. Each question has a time limit; the Host screen shows a countdown ring and how many Players answered.
-6. After each round the Host sees the correct answer and scores. Continue until the **podium**. Afterwards you can see quiz statistics and export the results.
+The **Host** is the device that runs the game, usually a laptop connected to a TV or projector. It keeps the scores, judges the answers and shows the questions. Players only need a phone.
+
+```mermaid
+flowchart LR
+    A[Pick a quiz] --> B[Set up a Room]
+    B --> C[Create Room: QR code and link]
+    C --> D[Players join the lobby]
+    D --> E[Start game]
+    E --> F[Question, then round summary]
+    F -- more questions --> E2[Next question]
+    E2 --> F
+    F -- last question --> G[Podium, statistics, export]
+```
+
+## 1. Pick a quiz
+
+Open TapQuiz on the Host device. The **library** lists the demo quizzes and your own quizzes. Select a card, then press **Set up a Room**.
+
+{{shot:library|The quiz library with the Space quiz card}}
+
+## 2. Set up the Room
+
+{{shot:setup|Room setup: game mode, scoring mode and presets}}
+
+- **Solo or Teams** ("Everyone for themselves" or "Team up"). With teams, choose the number of teams and whether Players are balanced automatically or pick a team when joining.
+- **Scoring mode.** *Fixed* gives 1,000 points per correct answer; *Dynamic* gives more points for faster answers. See [Scoring](concepts/scoring.md).
+- **Presets and advanced rules** such as a Player limit, one time limit for every question, shuffling, nickname rules and manual approval. See [Room options](room-options.md).
+- **Language.** If the quiz has translations, choose the language of the Host screen and whether Players see their own language or the Host's.
+
+## 3. Open the lobby
+
+Press **Create Room**. The lobby shows a **QR code** and a link; Players join with either. The **Copy secure code** button gives the full Room code for people who cannot scan.
+
+{{shot:lobby|The lobby with a QR code and three Players}}
+
+You can remove a Player with the button next to their name. When everyone is in, press **Start game**.
+
+## 4. Run the questions
+
+Each question has a time limit. The Host screen shows the question, any media, a countdown ring and how many Players have answered. The round ends when the time is up or everybody has answered; you can also press **End question**.
+
+{{shot:host-question|The Host screen during a question}}
+
+After every round the Host sees the correct answer, how the Players answered and the leaderboard. Press **Next question** when you are ready.
+
+{{shot:host-round|Round summary with the answer distribution}}
+
+## 5. Podium, statistics and export
+
+After the last question the **podium** shows the winners with the full standings. Below it you find the [quiz statistics and the results export](results.md).
+
+{{shot:podium|The final podium}}
 
 ## Tips
 
 - Keep the Host tab open and visible during the game. If the Host reloads, the Room can be resumed from the library banner (state is kept for 24 hours).
-- Connections are peer-to-peer (WebRTC). On very restrictive networks a TURN relay may be needed; see the repository README.
-- Sounds can be muted with the speaker button in the top bar.
+- Connections are peer-to-peer (WebRTC). On very restrictive networks a TURN relay may be needed; see [Connectivity and TURN](concepts/connectivity.md).
+- Sounds can be muted with the speaker button in the top bar. Light or dark theme and the interface language are in the same bar.
+- Want to check a quiz before the lesson or party? Try [Practice mode](practice.md).

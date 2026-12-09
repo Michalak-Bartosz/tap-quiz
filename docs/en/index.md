@@ -10,7 +10,10 @@ TapQuiz is a live quiz that runs in the browser. One device is the **Host** (a l
 - [Joining a game](joining.md): what Players do on their phones.
 - [Creating quizzes](creator.md): the quiz editor, question types, translations.
 - [Practice mode](practice.md): play any quiz alone.
+- [Room options](room-options.md): presets, Player limit, nickname rules, manual approval.
+- [Statistics and export](results.md): per-question statistics, CSV and JSON results.
 - [Import and export](import-export.md): move quizzes between devices as JSON or ZIP.
+- [Install the app](install.md): add TapQuiz to your computer or phone.
 
 ## Quizzes with AI
 
