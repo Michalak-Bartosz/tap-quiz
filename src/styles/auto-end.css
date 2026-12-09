@@ -1,0 +1,17 @@
+/* Pause after the last answer: a short bar drains before the question closes (Host can still see it coming). */
+.auto-end-note {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+  color: var(--color-muted, #5b5b6b);
+}
+.auto-end-bar {
+  display: block;
+  height: 4px;
+  margin-top: 0.35rem;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  animation: auto-end-drain var(--auto-end-ms, 1800ms) linear forwards;
+}
+@keyframes auto-end-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .auto-end-bar { animation: none; } }

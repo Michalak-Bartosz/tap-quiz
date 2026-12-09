@@ -1,9 +1,9 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
 import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
+import { AUTO_END_DELAY_MS, autoEndDelayMs, countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
@@ -31,10 +31,23 @@ export function useHostRoom(state: AppState) {
     return () => window.clearInterval(interval);
   }, [snapshot?.endsAt, snapshot?.phase]);
 
-  // Early end: once every connected Player has answered (or the rest drop out), close the question.
+  // Early end: once every connected Player has answered (or the rest drop out), close the question after a short
+  // visible pause. Any change (a new answer, a Player joining) restarts the check, so a changed answer cancels it.
+  // The pause is capped by the time left, so it never delays the end past the question's own deadline.
+  const [autoEndMs, setAutoEndMs] = useState<number | null>(null);
   useEffect(() => {
     const runtime = hostRef.current;
-    if (runtime && everyActivePlayerAnswered(runtime.snapshot)) finishRound(runtime);
+    if (!runtime || !everyActivePlayerAnswered(runtime.snapshot)) {
+      setAutoEndMs(null);
+      return;
+    }
+    const delay = autoEndDelayMs(Date.now() + clockOffsetRef.current, runtime.snapshot.endsAt, AUTO_END_DELAY_MS);
+    setAutoEndMs(delay);
+    const timer = window.setTimeout(() => {
+      setAutoEndMs(null);
+      if (hostRef.current === runtime) finishRound(runtime);
+    }, delay);
+    return () => window.clearTimeout(timer);
   }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
 
   useEffect(() => {
@@ -770,7 +783,7 @@ export function useHostRoom(state: AppState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
+  return { autoEndMs, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
 }
 
 export type HostRoomApi = ReturnType<typeof useHostRoom>;
