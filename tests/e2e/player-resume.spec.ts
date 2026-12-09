@@ -57,6 +57,8 @@ test('a reload with a saved session but no Host shows the error once and Leave c
   await expect(page.getByRole('button', { name: 'Resume game' })).toBeEnabled();
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
+  await expect.poll(() => page.evaluate(() =>
+    Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:')).length)).toBe(0);
 });
 
 test('an INVALID_TEAM answer after the Host accepts lets the Player pick another team and keep their spot', async ({ context }) => {
@@ -260,4 +262,39 @@ test('a silently dead connection is noticed within seconds and recovers when the
   }).toPass({ timeout: 15_000 });
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
+});
+
+test('a Player who closed the tab comes back as the same Player, and leaving forgets them', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await phone.locator('.answer-option').nth(1).click();
+
+  await phone.close();
+  const reopened = await context.newPage();
+  await reopened.setViewportSize({ width: 360, height: 640 });
+  await reopened.goto(link);
+  await expect(reopened.locator('.answering-page')).toBeVisible({ timeout: 15_000 });
+  await expect(reopened.locator('.answer-option.is-selected')).toHaveCount(1);
+});
+
+test('the last nickname is the default for the next quiz, and can be changed', async ({ context }) => {
+  const { link } = await startRoom(context);
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await phone.close();
+  const next = await context.newPage();
+  await next.goto(link.replace(/join=[^&#]+/, 'join=550e8400-e29b-41d4-a716-446655440000'));
+  await expect(next.getByLabel('Your name')).toHaveValue('Ola');
+  await next.getByLabel('Your name').fill('Ela');
+  await expect(next.getByLabel('Your name')).toHaveValue('Ela');
 });

@@ -9,9 +9,9 @@ import { countConnectedPlayers } from '../roomSnapshots';
 import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
-import { PLAYER_SESSION_KEY, SETTINGS_KEY } from './constants';
+import { SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
+import { readRoomOptions, readCustomQuizzes, readSavedHostSession, readSavedPlayer, readLastNickname, writePlayerSession, clearPlayerSession, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
 import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
@@ -84,7 +84,7 @@ export function useAppState() {
   const [joinPending, setJoinPending] = useState(false);
   useEffect(() => { if (!playerBusy) setJoinPending(false); }, [playerBusy]);
   const [playerConnectionState, setPlayerConnectionState] = useState<PlayerConnectionState>('disconnected');
-  const [nickname, setNickname] = useState(() => readSavedPlayer()?.nickname ?? '');
+  const [nickname, setNickname] = useState(() => readSavedPlayer()?.nickname || readLastNickname());
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [showRoomCodeInput, setShowRoomCodeInput] = useState(!hasCompleteRoomInvite);
   const [joinError, setJoinError] = useState<LocalizedError | null>(null);
@@ -126,10 +126,10 @@ export function useAppState() {
     const savedSession = readSavedPlayer();
     if (savedSession?.finalPodiumSnapshot) {
       const preservedSession = { ...savedSession, token: '' };
-      sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(preservedSession));
+      writePlayerSession(preservedSession);
       setSavedPlayerAtStart(preservedSession);
     } else {
-      sessionStorage.removeItem(PLAYER_SESSION_KEY);
+      clearPlayerSession(savedSession?.roomId);
       setSavedPlayerAtStart(null);
     }
   };
