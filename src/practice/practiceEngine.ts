@@ -104,6 +104,8 @@ export type PracticeSummary = {
   accuracy: number;
   mistakes: PracticeResult[];
   averageMs: number;
+  /** Questions that got an answer before time ran out; the average time is meaningless without any. */
+  answeredCount: number;
 };
 
 export function summarizePractice(results: PracticeResult[], options: PracticeOptions): PracticeSummary {
@@ -117,6 +119,7 @@ export function summarizePractice(results: PracticeResult[], options: PracticeOp
     total: results.length,
     accuracy: results.length ? Math.round((correctCount / results.length) * 100) : 0,
     mistakes: results.filter((result) => !result.correct),
+    answeredCount: answered.length,
     averageMs: answered.length ? Math.round(answered.reduce((total, result) => total + result.elapsedMs, 0) / answered.length) : 0,
   };
 }
