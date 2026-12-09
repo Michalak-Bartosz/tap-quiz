@@ -66,3 +66,21 @@ describe('practice engine', () => {
     expect(questions).toHaveLength(demoQuiz.questions.length);
   });
 });
+
+describe('practice text answers across languages', () => {
+  it('accepts the base-language answers when the quiz is practised in a translation', () => {
+    const quiz = {
+      id: 'z', title: 'Z', description: '', language: 'en' as const,
+      questions: [{
+        id: 't1', text: 'Capital of Poland?', kind: 'TEXT' as const, options: [], correctOptionIndex: 0,
+        acceptedAnswers: ['Warsaw'], timeLimit: 20, pointsWeight: 1, audioStartSec: 0,
+      }],
+      translations: { pl: { title: 'Z', description: '', questions: { t1: { text: 'Stolica Polski?', options: [], acceptedAnswers: ['Warszawa'] } } } },
+    };
+    const [question] = buildPracticeQuestions(quiz, { ...DEFAULT_PRACTICE_OPTIONS, language: 'pl' });
+    expect(question.text).toBe('Stolica Polski?');
+    expect(evaluatePracticeAnswer(question, { code: 0, text: 'warszawa' }, 1000, DEFAULT_PRACTICE_OPTIONS).correct).toBe(true);
+    expect(evaluatePracticeAnswer(question, { code: 0, text: 'Warsaw' }, 1000, DEFAULT_PRACTICE_OPTIONS).correct).toBe(true);
+    expect(evaluatePracticeAnswer(question, { code: 0, text: 'Krakow' }, 1000, DEFAULT_PRACTICE_OPTIONS).correct).toBe(false);
+  });
+});
