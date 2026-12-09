@@ -722,6 +722,7 @@ test('imports a JSON file with a byte-order mark and a package whose name is not
   const renamed = Buffer.from(zipSync({ 'pack/quiz.json': strToU8(JSON.stringify({ ...quiz, title: 'Renamed package' })) }));
   await page.locator('input[type=file]').first().setInputFiles({ name: 'package.bin', mimeType: 'application/octet-stream', buffer: renamed });
   await expect(page.locator('.quiz-card', { hasText: 'Renamed package' })).toHaveCount(1);
+});
 
 test('searches a large library by title and description', async ({ page }) => {
   await page.addInitScript(() => {
