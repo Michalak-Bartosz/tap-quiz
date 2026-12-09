@@ -27,6 +27,8 @@ export type HostRuntime = {
   keyText: string;
   connections: Map<string, RoomConnection>;
   lastPong: Map<string, number>;
+  /** Recent PING/PONG round-trip times (ms) per Player id; they decide each Player's answer grace. */
+  rttSamples: Map<string, number[]>;
   snapshot: RoomSnapshot;
   suppressAutoplay: boolean;
   /** Join requests waiting for the Host's decision (manual approval), by pending Player id. */

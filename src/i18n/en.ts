@@ -147,6 +147,7 @@ export const en = {
   listenClip: 'LISTEN TO THE CLIP',
   tapAnswer: 'TAP YOUR ANSWER',
   answerNotSent: 'Answer not sent: the connection is down. Reconnecting…',
+  answerTooLate: 'Too late: your answer arrived after time ran out and did not count.',
   answerSent: 'SENT · TAP AGAIN TO CHANGE',
   niceOne: 'NICE ONE',
   notThisTime: 'NOT THIS TIME',
