@@ -522,4 +522,8 @@ export const pl: Record<keyof typeof en, string> = {
   practicePlayAgain: 'Zagraj jeszcze raz',
   practiceNoAnswer: 'Brak odpowiedzi',
   practiceMaxScore: 'z {max}',
+  librarySearchLabel: 'Szukaj quizów',
+  librarySearchPlaceholder: 'Szukaj po tytule lub opisie',
+  librarySearchCount: 'Pokazano {shown} z {total}',
+  librarySearchEmpty: 'Żaden quiz nie pasuje do wyszukiwania.',
 };

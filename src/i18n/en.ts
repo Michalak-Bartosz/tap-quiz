@@ -521,4 +521,8 @@ export const en = {
   practicePlayAgain: 'Play again',
   practiceNoAnswer: 'No answer',
   practiceMaxScore: 'of {max}',
+  librarySearchLabel: 'Search quizzes',
+  librarySearchPlaceholder: 'Search by title or description',
+  librarySearchCount: 'Showing {shown} of {total}',
+  librarySearchEmpty: 'No quiz matches this search.',
 } as const satisfies Record<string, string>;
