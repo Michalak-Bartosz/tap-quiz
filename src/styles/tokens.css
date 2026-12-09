@@ -1,4 +1,4 @@
-/* Design tokens: the single source of truth for TapQuiz visuals (see system_design/tapquiz_design_system.md).
+/* Design tokens: the single source of truth for TapQuiz visuals (see docs/en/concepts/design-system.md).
    Loaded before every other stylesheet. Components use these variables instead of literal values.
    Sections: palette (theme independent) / semantic colours (light, dark) / answers and states /
    typography / radius / spacing / z-index / motion / elevation. */
