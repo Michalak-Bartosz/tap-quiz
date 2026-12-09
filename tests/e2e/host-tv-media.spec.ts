@@ -41,7 +41,9 @@ test('a tall question image leaves the answer tiles on screen at 1080p', async (
   const image = host.locator('.host-question-image');
   await expect(image).toBeVisible();
   const box = await image.boundingBox();
-  expect(box!.height).toBeLessThanOrEqual(1080 * 0.34 + 2);
+  // Two columns at 1080p: the picture is big (it used to be capped at 34% of the height) but never pushes the tiles off screen.
+  expect(box!.height).toBeGreaterThanOrEqual(1080 * 0.4);
+  expect(box!.height).toBeLessThanOrEqual(1080 * 0.75);
   const lastTile = await host.locator('.answer-option').last().boundingBox();
   expect(lastTile!.y + lastTile!.height).toBeLessThanOrEqual(1080);
   await context.close();

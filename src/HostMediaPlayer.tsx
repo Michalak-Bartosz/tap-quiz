@@ -188,13 +188,15 @@ export async function preloadMediaQuestion(
   });
 }
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
   stopPlayback?: boolean;
   onClipStarted: () => void;
   onClipEnded: () => void;
+  /** Called when the Host restarts the clip, so the layout can go back to the big picture. */
+  onReplay?: () => void;
 }) {
   const t = (key: TranslationKey) => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -352,6 +354,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
   const mediaElement = () => audioRef.current ?? videoRef.current;
   const replayClip = () => {
+    onReplay?.();
     setClipEnded(false);
     if (isYouTube) {
       const player = playerRef.current;

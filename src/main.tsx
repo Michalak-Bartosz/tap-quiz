@@ -12,6 +12,7 @@ import './styles/host-players.css';
 import './styles/host-lobby.css';
 import './styles/host-tv.css';
 import './styles/host-reveal.css';
+import './styles/host-media-layout.css';
 import './styles/join-form.css';
 import './styles/question-types.css';
 import './styles/free-answer.css';

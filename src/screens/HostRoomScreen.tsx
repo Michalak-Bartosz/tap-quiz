@@ -11,6 +11,8 @@ import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomCode, copyRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomCodeCopyState, roomId, roomUrl, secureRoomCode, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
+  const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
+  const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
   const requestClose = () => {
     if (snapshot.phase === 'LOBBY' && snapshot.players.length === 0) endHostRoom(true);
@@ -44,7 +46,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     action: { label: t('continueDespiteError'), onClick: () => setMediaPreload((current) => ({ ...current, continueAnyway: true })) }
   } : null);
   return (
-    <main className="page host-room-page">
+    <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
         <button className="button button-quiet" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
