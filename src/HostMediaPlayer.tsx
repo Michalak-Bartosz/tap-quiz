@@ -464,25 +464,17 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 onToggle={toggleClip}
                 onReplay={replayClip}
                 onSeek={seekToClipSecond}
+                extras={{
+                  muted, volume, rate, captions,
+                  onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
+                  labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
+                }}
                 labels={{ play: t('mediaPlayClip'), pause: t('mediaPauseClip'), replay: t('mediaReplayClip'), finished: t('mediaClipFinished'), progress: t('mediaClipProgress') }}
               />
             )}
           </div>
           {youtubeReady && !stopPlayback && !youtubeStarted && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
-          {youtubeReady && (
-            <MediaClipActions
-              ended={clipEnded}
-              onReplay={replayClip}
-              replayLabel={t('mediaReplayClip')}
-              finishedLabel={t('mediaClipFinished')}
-              hint={t('mediaShortcutsHint')}
-              extras={{
-                muted, volume, rate, captions,
-                onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
-                labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
-              }}
-            />
-          )}
+          {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t('mediaShortcutsHint')} />}
         </>
       ) : mediaUrl ? (
         video ? (

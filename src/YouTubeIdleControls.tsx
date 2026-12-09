@@ -7,6 +7,18 @@ const IDLE_HIDE_MS = 2500;
 /** YouTube paints its own title, pause button and logo for the first moments of playback, even with controls=0. */
 const SETTLE_MS = 3200;
 
+export type ClipExtras = {
+  muted: boolean;
+  volume: number;
+  rate: number;
+  captions: boolean;
+  onToggleMute: () => void;
+  onVolume: (volume: number) => void;
+  onCycleRate: () => void;
+  onToggleCaptions: () => void;
+  labels: { mute: string; unmute: string; volume: string; speed: string; captions: string };
+};
+
 export type YouTubeControlLabels = { play: string; pause: string; replay: string; finished: string; progress: string };
 
 
@@ -15,7 +27,7 @@ export type YouTubeControlLabels = { play: string; pause: string; replay: string
  * short idle while the clip plays; a paused or finished clip keeps them visible. Progress and time describe the clip
  * only (start..end), never the whole video. When the clip is over a panel covers the embed so no YouTube end screen shows.
  */
-export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clipEnd, onToggle, onReplay, onSeek, labels }: {
+export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clipEnd, onToggle, onReplay, onSeek, extras, labels }: {
   playerRef: MutableRefObject<YouTubePlayerInstance | null>;
   playing: boolean;
   ended: boolean;
@@ -24,6 +36,7 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
   onToggle: () => void;
   onReplay: () => void;
   onSeek: (secondsIntoClip: number) => void;
+  extras: ClipExtras;
   labels: YouTubeControlLabels;
 }) {
   const [active, setActive] = useState(true);
@@ -102,9 +115,12 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
         </div>
       )}
       <div className="youtube-controls-bar">
-        <button type="button" className="youtube-controls-toggle" onClick={press(ended ? onReplay : onToggle)} aria-label={mainLabel}>
-          <Icon name={ended ? 'replay' : playing ? 'pause' : 'playArrow'} size="1.4em" />
+        <button type="button" className="youtube-controls-button" onClick={press(ended ? onReplay : onToggle)} aria-label={mainLabel} title={mainLabel}>
+          <Icon name={ended ? 'replay' : playing ? 'pause' : 'playArrow'} size="1.35em" />
         </button>
+        <span className="youtube-controls-time" aria-hidden="true">
+          {formatClock(position.elapsed)}{position.span > 0 && <span className="youtube-controls-total"> / {formatClock(position.span)}</span>}
+        </span>
         <input
           type="range"
           className="youtube-controls-seek"
@@ -123,9 +139,25 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
             wake();
           }}
         />
-        <span className="youtube-controls-time" aria-hidden="true">
-          {formatClock(position.elapsed)}{position.span > 0 ? ` / ${formatClock(position.span)}` : ''}
-        </span>
+        <div className="youtube-controls-volume">
+          <button type="button" className="youtube-controls-button" onClick={press(extras.onToggleMute)} aria-pressed={extras.muted}
+            aria-label={extras.muted ? extras.labels.unmute : extras.labels.mute} title={extras.muted ? extras.labels.unmute : extras.labels.mute}>
+            <Icon name={extras.muted || extras.volume === 0 ? 'volumeOff' : 'volumeUp'} size="1.35em" />
+          </button>
+          <input type="range" className="youtube-controls-seek youtube-controls-level" min={0} max={100} step={5}
+            value={extras.muted ? 0 : extras.volume} aria-label={extras.labels.volume}
+            style={{ '--seek-progress': `${extras.muted ? 0 : extras.volume}%` } as CSSProperties}
+            onChange={(event) => { extras.onVolume(Number(event.currentTarget.value)); wake(); }} />
+        </div>
+        <button type="button" className="youtube-controls-button youtube-controls-speed" onClick={press(extras.onCycleRate)}
+          aria-label={`${extras.labels.speed}: ${extras.rate}×`} title={extras.labels.speed}>{extras.rate}×</button>
+        <button type="button" className="youtube-controls-button youtube-controls-cc" onClick={press(extras.onToggleCaptions)}
+          aria-pressed={extras.captions} aria-label={extras.labels.captions} title={extras.labels.captions}>CC</button>
+        {!ended && (
+          <button type="button" className="youtube-controls-button" onClick={press(onReplay)} aria-label={labels.replay} title={labels.replay}>
+            <Icon name="replay" size="1.25em" />
+          </button>
+        )}
       </div>
     </div>
   );
