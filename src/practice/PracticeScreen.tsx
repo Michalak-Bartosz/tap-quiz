@@ -244,7 +244,7 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
         <div className="result-stats">
           <div><span>{t('practiceAccuracy')}</span><strong>{summary.accuracy}%</strong></div>
           <div><span>{t('practiceCorrectCount', { correct: summary.correctCount, total: summary.total })}</span><strong>{summary.correctCount}/{summary.total}</strong></div>
-          {timed && <div><span>{t('practiceAvgTime')}</span><strong>{formatSeconds(summary.averageMs, locale)} s</strong></div>}
+          {timed && <div><span>{t('practiceAvgTime')}</span><strong>{summary.answeredCount > 0 ? `${formatSeconds(summary.averageMs, locale)} s` : '—'}</strong></div>}
         </div>
         {mistakes.length === 0
           ? <p className="practice-flawless">{t('practiceAllCorrect')}</p>
