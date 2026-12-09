@@ -1,0 +1,21 @@
+import type { Question } from './domain';
+
+/** End of the playable clip in seconds, or undefined when the clip runs to the end of the media. */
+export function clipEndOf(question: Question): number | undefined {
+  return question.audioEndSec ??
+    (question.audioDurationSec !== undefined ? question.audioStartSec + question.audioDurationSec : undefined);
+}
+
+/** m:ss for clip positions; negative or non-finite input reads as 0:00. */
+export function formatClock(seconds: number): string {
+  const whole = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+/** Keyboard events aimed at a text field, a menu or a dialog belong to that control, not to the clip. */
+export function eventBelongsToOtherControl(event: KeyboardEvent, allowButtons: boolean): boolean {
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="listbox"], [role="dialog"], dialog')) return true;
+  if (!allowButtons && target?.closest('button, a[href], summary, [role="button"]')) return true;
+  return !!document.querySelector('[aria-modal="true"], dialog[open]');
+}

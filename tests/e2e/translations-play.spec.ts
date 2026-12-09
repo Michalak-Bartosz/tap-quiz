@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('a Polish Player sees the translated quiz while the Host stays in English', async ({ context }) => {
   await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
     if (!localStorage.getItem('tapquiz_settings_v1')) {
       localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     }

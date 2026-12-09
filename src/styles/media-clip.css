@@ -1,0 +1,56 @@
+/* Clip chrome shared by YouTube, audio and video questions: masks over the embed, finished state, replay row. */
+
+/* The embed never receives the pointer, so YouTube cannot reveal its hover title, channel or logo overlays. */
+.youtube-player iframe { pointer-events: none; }
+/* Opaque strips hide the title/channel header (top) and the logo/watermark (bottom) that YouTube paints even with controls=0. */
+.youtube-player::before,
+.youtube-player::after {
+  content: ''; position: absolute; left: 0; right: 0; z-index: var(--z-raised); pointer-events: none;
+}
+.youtube-player::before { top: 0; height: 20%; background: linear-gradient(var(--black) 55%, transparent); }
+.youtube-player::after { bottom: 0; height: 14%; background: linear-gradient(transparent, var(--black) 60%); }
+.youtube-player .youtube-controls { z-index: calc(var(--z-raised) + 1); }
+
+.youtube-controls-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-3); pointer-events: none;
+}
+.youtube-controls-big {
+  display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border: 0; border-radius: 50%;
+  background: var(--black-a62); color: var(--white); cursor: pointer; pointer-events: auto;
+}
+.youtube-controls-big:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+.youtube-controls-finished { color: var(--white); font-size: var(--fs-lg); font-weight: 700; text-shadow: 0 1px 4px var(--black-a70); }
+/* A finished clip is covered by a blurred panel, which also hides YouTube's own end screen. */
+.youtube-controls.is-ended { background: var(--black-a70); backdrop-filter: blur(18px); }
+.youtube-controls-time { color: var(--white); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.youtube-controls-toggle svg { display: block; margin: auto; }
+
+.media-clip-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2h) var(--space-4); }
+.media-clip-replay { display: inline-flex; align-items: center; gap: var(--space-1h); }
+.media-clip-status { color: var(--muted); font-size: var(--fs-sm); font-weight: 700; }
+.media-clip-status { min-width: 9em; text-align: center; }
+.media-clip-hint { color: var(--muted); font-size: var(--fs-xs); }
+@media (hover: none) { .media-clip-hint { display: none; } }
+
+.media-clip-settings { display: inline-flex; align-items: center; gap: var(--space-1); }
+.media-clip-icon {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: var(--surface); color: inherit; cursor: pointer;
+}
+.media-clip-icon[aria-pressed="true"] { border-color: var(--red-700); font-weight: 800; }
+.media-clip-text { padding: 0 var(--space-2h); font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.media-clip-icon:focus-visible, .media-clip-volume:focus-visible, .youtube-controls-seek:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.media-clip-volume { width: 88px; accent-color: var(--red-700); }
+@media (max-width: 480px) { .media-clip-volume { display: none; } }
+
+/* Seek bar limited to the clip: it starts at the clip start and ends at the clip end. */
+.youtube-controls-seek {
+  flex: 1; min-width: 0; height: 24px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.youtube-controls-seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--red-700) var(--seek-progress, 0%), var(--white-a35) var(--seek-progress, 0%)); }
+.youtube-controls-seek::-moz-range-track { height: 4px; border-radius: 2px; background: var(--white-a35); }
+.youtube-controls-seek::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--red-700); }
+.youtube-controls-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: var(--white); }
+.youtube-controls-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--white); }
+.youtube-controls-seek:disabled { cursor: default; opacity: .6; }

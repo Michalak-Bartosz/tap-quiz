@@ -5,6 +5,7 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - Questions end as soon as every connected Player has answered (Room rule, on by default); team standings are ranked by average points per Player.
+- YouTube, audio and video clips: replay button, finished state, clip-only seek bar and time, volume, speed and captions for YouTube, shortcuts (Space, R, M, arrows), and masks that hide YouTube's title and logo overlays.
 - AI quiz generation: the prompt describes and mixes all five question types with a ready example for each, optional image/audio/YouTube links, and import infers media sources.
 - Documentation site no longer loads fonts from Google (self-hosted, shared with the app).
 
