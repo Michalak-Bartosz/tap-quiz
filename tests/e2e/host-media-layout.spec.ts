@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 async function startYoutubeQuestion(context: import('@playwright/test').BrowserContext) {
@@ -83,3 +84,45 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 72
     await context.close();
   });
 }
+
+// A plain video file (not YouTube) must follow the same flow: cinema while it plays, two columns once it ends.
+test('a video file clip starts in cinema mode and settles into two columns when it ends', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const video = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
+  await context.route('**/tapquiz-test-clip.webm', (route) => route.fulfill({ body: video, contentType: 'video/webm' }));
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'dark', hapticsEnabled: false }));
+    const question = { id: 'v', text: 'What colour is the screen?', options: ['Red', 'Blue', 'Yellow', 'Green'], correctOptionIndex: 0, timeLimit: 20, audioSourceType: 'url', audioUrl: `${location.origin}/tapquiz-test-clip.webm`, audioStartSec: 0, audioEndSec: 2 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'v', quiz: { title: 'Video quiz', description: '', questions: [question] } }]));
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Video quiz' }).locator('.quiz-select').click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.getByRole('button', { name: /Create Room/ }).click();
+  const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await page.bringToFront();
+  await page.getByRole('button', { name: /Start game/ }).click();
+  const body = page.locator('.host-question-body');
+  await expect(page.locator('.host-media-player video')).toBeVisible();
+  await expect(body).toHaveClass(/is-cinema/);
+  await expect(page.locator('.answer-board')).toBeHidden();
+  const cinema = (await page.locator('.host-media-player video').boundingBox())!;
+  expect(cinema.height).toBeGreaterThanOrEqual(1080 * 0.4);
+  const sound = page.getByRole('button', { name: 'Enable sound' });
+  if (await sound.isVisible()) await sound.click();
+  await expect(page.locator('.answer-board')).toBeVisible({ timeout: 15_000 });
+  await expect(body).not.toHaveClass(/is-cinema/);
+  const media = (await page.locator('.host-media-player video').boundingBox())!;
+  const tiles = (await page.locator('.answer-board').boundingBox())!;
+  expect(media.x + media.width).toBeLessThanOrEqual(tiles.x + 1);
+  await page.keyboard.press('f');
+  await expect(body).toHaveClass(/is-cinema/);
+  await context.close();
+});

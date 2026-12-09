@@ -91,6 +91,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               onClipStarted={onClipStarted}
               onClipEnded={onClipEnded}
               onReplay={() => setCinema(true)}
+              cinemaKey
               locale={locale}
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
