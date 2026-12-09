@@ -483,7 +483,7 @@ export const en = {
   cannotStartRoom: 'Could not start the Room.',
   missingQuestionUpload: 'Question {number} is missing its uploaded media. Add the file or explicitly skip it.',
   questionImageLoadError: 'The question image could not be loaded.',
-  youtubeVideoLoadError: 'The YouTube video could not be loaded. Skip the clip to continue.',
+  youtubeVideoLoadError: 'The YouTube video could not be loaded. Check the link or the connection.',
   mediaLoadError: 'The audio/video file could not be loaded.',
   audioLoadError: 'The audio file could not be loaded.',
   mediaLoading: 'Loading the media file…',

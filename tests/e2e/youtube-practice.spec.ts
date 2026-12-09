@@ -34,3 +34,27 @@ test('Practice keeps one YouTube player across clock ticks and starts the clip b
   expect(state.plays).toBe(1);
   await expect(page.locator('.youtube-controls')).toHaveClass(/is-playing/);
 });
+
+test('A YouTube link that cannot load shows a plain message, no dead player controls, and the answers stay reachable', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const question = { id: 'a', text: 'Which film?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'zzzzzzzzzzz', audioStartSec: 0, audioDurationSec: 10 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Broken clip quiz', description: '', questions: [question] } }]));
+    (window as unknown as { YT: unknown }).YT = {
+      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
+      Player: function StubPlayer(this: Record<string, unknown>, _element: HTMLElement, options: { events: { onReady: () => void; onError: () => void } }) {
+        this.destroy = () => undefined;
+        this.seekTo = () => undefined;
+        setTimeout(() => { options.events.onReady(); options.events.onError(); }, 0);
+      },
+    };
+  });
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Broken clip quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByText('The YouTube video could not be loaded.')).toBeVisible();
+  await expect(page.locator('.youtube-controls')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Enable sound' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^B/ }).first().click();
+});

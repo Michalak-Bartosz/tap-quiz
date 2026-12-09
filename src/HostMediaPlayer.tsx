@@ -478,7 +478,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     <div className="host-media-player">
       {question.imageUrl && !imageError && <img className="host-question-image" src={question.imageUrl} alt="" onError={() => setImageError(true)} />}
       {question.imageUrl && imageError && <div className="media-error" role="status">{t('questionImageLoadError')}</div>}
-      {isYouTube ? (
+      {isYouTube && mediaError ? null : isYouTube ? (
         <>
           <div className="youtube-player">
             <div ref={containerRef} />
