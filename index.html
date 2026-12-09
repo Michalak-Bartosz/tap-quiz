@@ -19,6 +19,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="TapQuiz" />
+    <script>
+      // Apply the saved (or system) theme before first paint so dark mode never flashes light.
+      try {
+        var saved = JSON.parse(localStorage.getItem('tapquiz_settings_v1') || '{}').theme;
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121413');
+      } catch (e) { /* default light theme */ }
+    </script>
     <title>TapQuiz — Play together</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

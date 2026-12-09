@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { CUSTOM_QUIZZES_KEY, demoQuiz, pruneTranslations, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
+import { CUSTOM_QUIZZES_KEY, demoQuiz, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
@@ -107,6 +107,8 @@ export function useQuizLibrary(state: AppState) {
       description: quiz.description,
       icon: quizIconFor(quiz),
       color: quizColorFor(quiz),
+      ...(quiz.language ? { language: quiz.language } : {}),
+      ...(quiz.translations ? { translations: remapTranslationIds(quiz.translations, idMap) } : {}),
       questions: structuredClone(quiz.questions).map((question) => ({ ...question, id: idMap.get(question.id) ?? crypto.randomUUID() })),
       ...(pending.length ? { pendingMediaUploads: pending } : {}),
     };

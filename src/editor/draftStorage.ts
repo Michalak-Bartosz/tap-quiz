@@ -25,3 +25,22 @@ export function writeEditorDraft(quiz: Quiz): void {
 export function clearEditorDraft(quizId: string): void {
   try { localStorage.removeItem(PREFIX + quizId); } catch { /* ignore */ }
 }
+
+/** Id of an autosaved draft of a quiz that was never saved, so "Create quiz" can offer to restore it after a reload. */
+export function findOrphanDraftId(knownQuizIds: Iterable<string>): string | null {
+  try {
+    const known = new Set(knownQuizIds);
+    let newest: { id: string; savedAt: number } | null = null;
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(PREFIX)) continue;
+      const id = key.slice(PREFIX.length);
+      if (known.has(id)) continue;
+      const draft = readEditorDraft(id);
+      if (draft && (!newest || draft.savedAt > newest.savedAt)) newest = { id, savedAt: draft.savedAt };
+    }
+    return newest?.id ?? null;
+  } catch {
+    return null;
+  }
+}

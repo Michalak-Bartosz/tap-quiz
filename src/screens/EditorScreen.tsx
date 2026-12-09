@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { baseLanguageOf, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -167,7 +167,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       const at = c.questions.findIndex((question) => question.id === id);
       const questions = [...c.questions];
       questions.splice(at + 1, 0, copy);
-      return { ...c, questions };
+      return { ...c, questions, ...(c.translations ? { translations: copyQuestionTranslation(c.translations, id, copy.id) } : {}) };
     });
     select(copy.id);
   };
