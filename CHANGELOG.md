@@ -4,7 +4,19 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Repository polish: contributing guide, security policy, issue/PR templates, Dependabot, pinned and hardened workflows, release automation.
+- Documentation site no longer loads fonts from Google (self-hosted, shared with the app).
+
+## 1.0.2
+
+- Host and Player hardening: double-click guards, ordered transport messages, stale connection handling, Room id normalisation, auto-resume of a Player session after reload, nicknames without invisible characters, NaN-safe scoring.
+- Practice mode: text answers accepted in every language like a live Room, no speed-bonus loss while the exit dialog is open.
+- Editor, library and import/export fixes (media, AI import, drafts, crop dialog, library focus handling).
+- Fonts bundled with the app and precached by the PWA; design tokens in a single CSS file; architecture documentation (PL + EN).
+- Release automation: Prepare release workflow and publishing from the GitHub Releases UI.
+
+## 1.0.1
+
+- Fixed the Content-Security-Policy (no inline script), 404 on assets after a deploy, and the `mobile-web-app-capable` meta tag; Release workflow works for an already existing release.
 
 ## 1.0.0
 
