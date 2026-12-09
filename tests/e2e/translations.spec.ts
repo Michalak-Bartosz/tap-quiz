@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { storedLibrary } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -33,8 +34,7 @@ test('adds a Polish translation to a quiz and keeps it after saving', async ({ p
   await expect(page.locator('.language-status')).toContainText('Complete');
 
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
-  const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
-  const quiz = JSON.parse(stored!)[0].quiz;
+  const quiz = (await storedLibrary(page))[0].quiz;
   expect(quiz.language).toBe('en');
   expect(quiz.translations.pl.questions[quiz.questions[0].id].options).toEqual(['Pierwsza', 'Druga']);
 });

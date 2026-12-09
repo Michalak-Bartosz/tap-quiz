@@ -4,7 +4,7 @@ TapQuiz is designed so that nothing about your game lives on a server.
 
 ## Data stays on devices
 
-- Quizzes are stored in your browser (`localStorage`), uploaded media in IndexedDB. There is no account and no upload.
+- Quizzes and uploaded media are stored in your browser (IndexedDB). There is no account and no upload.
 - The active Host state is kept locally for up to 24 hours so a reload can resume the game. Players keep their session per tab.
 - Importing a quiz validates it against a strict schema before anything is stored.
 

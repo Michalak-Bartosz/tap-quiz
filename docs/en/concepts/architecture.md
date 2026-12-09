@@ -89,7 +89,8 @@ The editor, AI quiz and practice screens and the P2P library are separate chunks
 
 | Data | Where | Notes |
 |---|---|---|
-| Quizzes, settings, Room options | `localStorage` (`tapquiz_*_v1` keys) | Validated with zod when read; an unreadable list is backed up, never overwritten |
+| Quiz library | IndexedDB (`tapquiz_library_v1`) | Validated with zod when read; migrated once from the older `localStorage` copy, which is removed only after verification; unreadable data is kept, never overwritten |
+| Settings, Room options | `localStorage` (`tapquiz_*_v1` keys) | Validated with zod when read |
 | Active Host session | `localStorage` | Valid for 24 hours, lets the Host resume after a refresh |
 | Player session | `sessionStorage` | One per tab; allows reconnecting with the session token |
 | Uploaded media | IndexedDB | Never sent to a server |

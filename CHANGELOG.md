@@ -10,7 +10,7 @@ Release notes for each version are generated from merged pull requests when a `v
 - Player notices a silently dead Host connection and recovers; text drafts that were not sent trigger a warning shortly before time runs out (no auto-send).
 - Questions end as soon as every connected Player has answered (Room rule, on by default); team standings are ranked by average points per Player.
 - Editor drafts and the saved Host session keep their pictures in IndexedDB too (inline fallback when it is unavailable).
-- Quiz pictures are stored in IndexedDB instead of localStorage (older libraries migrate automatically), so a library with many pictures no longer runs out of space; if IndexedDB is unavailable they stay inline as before.
+- The whole quiz library (with pictures) is stored in IndexedDB instead of localStorage, so it no longer runs into the ~5 MB limit. Older libraries migrate once and automatically; the old copy is removed only after the new one is read back and verified, and if IndexedDB is unavailable or the move fails the library stays in localStorage with a message.
 - YouTube, audio and video clips: replay button, finished state, clip-only seek bar and time, volume, speed and captions for YouTube, shortcuts (Space, R, M, arrows), and masks that hide YouTube's title and logo overlays.
 - AI quiz generation: the prompt describes and mixes all five question types with a ready example for each, optional image/audio/YouTube links, and import infers media sources.
 - Documentation site no longer loads fonts from Google (self-hosted, shared with the app).

@@ -1,12 +1,12 @@
 import { useEffect, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { CUSTOM_QUIZZES_KEY, demoQuiz, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz, type StoredQuizEntry } from '../domain';
+import { demoQuiz, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
-import { collectUnusedImages, externalizeImages, getImages, imageStoreUsable, isImageDataUrl, markImageStoreUnusable, pendingRefs, putImages } from './imageStore';
+import { saveLibrary, takeLibraryNotices } from './libraryStore';
 import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
@@ -67,97 +67,41 @@ export function useQuizLibrary(state: AppState) {
 
   const latestLibraryRef = useRef<Quiz[]>(customQuizzes);
 
-  /** Serialises the library into localStorage. Pictures go to `images` (for IndexedDB) when `useStore` is on, else stay inline. */
-  const writeLibrary = (quizzes: Quiz[], useStore: boolean): Map<string, string> | null => {
-    const now = Date.now();
-    const images = new Map<string, string>();
-    const entries: StoredQuizEntry[] = quizzes.map((quiz) => {
-      const packaged = toQuizPackage(quiz);
-      return {
-        storageId: quiz.id,
-        createdAt: quiz.createdAt ?? now,
-        updatedAt: quiz.updatedAt ?? now,
-        ...(quiz.demoKey ? { demoKey: quiz.demoKey } : {}),
-        ...(quiz.pendingMediaUploads?.length ? { pendingMediaUploads: quiz.pendingMediaUploads } : {}),
-        quiz: { ...packaged, questions: externalizeImages(quiz.id, packaged.questions, images, useStore) },
-      };
-    });
-    try {
-      localStorage.setItem(CUSTOM_QUIZZES_KEY, JSON.stringify(entries));
-    } catch (error) {
-      console.warn('Could not store the quiz library.', error);
-      return null;
-    }
-    return images;
+  /**
+   * Library changes run one at a time: each reads the library as the previous one left it, so two quick actions
+   * (say, two duplicates) can never overwrite each other while the first is still being written.
+   */
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = <T,>(job: () => Promise<T>): Promise<T> => {
+    const result = queueRef.current.then(job, job);
+    queueRef.current = result.catch(() => undefined);
+    return result;
   };
 
-  /** IndexedDB refused the pictures: keep them inline in localStorage instead, so nothing is lost. */
-  const keepImagesInline = () => {
-    markImageStoreUnusable();
-    if (writeLibrary(latestLibraryRef.current, false)) setNotice(t('imagesKeptInline'), 'warning');
-    else setNotice(t('imagesNotSaved'), 'error');
-  };
-
-  /** Writes the library; only quizzes listed in `touchedIds` get a new `updatedAt`. Returns false when storage refuses. */
-  const persistQuizzes = (quizzes: Quiz[], touchedIds: string[] = []): boolean => {
+  /** Writes the library; only quizzes in `touchedIds` get a new `updatedAt`. Resolves false when storage refuses. */
+  const persistQuizzes = async (quizzes: Quiz[], touchedIds: string[] = []): Promise<boolean> => {
     const now = Date.now();
     const touched = new Set(touchedIds);
+    let fresh = 0;
     const updatedQuizzes = quizzes.map((quiz) => ({
       ...quiz,
-      createdAt: quiz.createdAt ?? now,
+      createdAt: quiz.createdAt ?? now + fresh++,
       updatedAt: touched.has(quiz.id) || quiz.updatedAt === undefined ? now : quiz.updatedAt,
     }));
-    const useStore = imageStoreUsable();
-    const images = writeLibrary(updatedQuizzes, useStore);
-    if (!images) return false;
+    if (!await saveLibrary(updatedQuizzes, touchedIds)) return false;
     latestLibraryRef.current = updatedQuizzes;
     setCustomQuizzes(updatedQuizzes);
-    if (useStore) {
-      void putImages(images).then(() => collectUnusedImages()).catch(() => keepImagesInline());
-    }
     return true;
   };
 
-  // Pictures saved by an earlier visit live in IndexedDB: load them into the quizzes, and move pictures
-  // that an older version kept inline in localStorage over to IndexedDB.
-  const migratedRef = useRef(false);
+  // Keep the reference current when another tab (or the first load) replaced the library, and report what the first load found.
   useEffect(() => {
     latestLibraryRef.current = customQuizzes;
-    if (pendingRefs.size) {
-      let cancelled = false;
-      void (async () => {
-        let found = new Map<string, string>();
-        for (let attempt = 0; attempt < 4 && !cancelled; attempt += 1) {
-          try { found = await getImages(pendingRefs.values()); } catch { /* IndexedDB unavailable: handled below */ }
-          if ([...pendingRefs.values()].every((ref) => found.has(ref))) break;
-          // Another tab may still be writing the pictures it just referenced.
-          await new Promise((resolve) => window.setTimeout(resolve, 600));
-        }
-        if (cancelled) return;
-        const waiting = new Map(pendingRefs);
-        pendingRefs.clear();
-        const lost = [...waiting.values()].filter((ref) => !found.has(ref)).length;
-        setCustomQuizzes((current) => current.map((quiz) => {
-          if (!quiz.questions.some((question) => waiting.has(`${quiz.id}:${question.id}`))) return quiz;
-          return {
-            ...quiz,
-            questions: quiz.questions.map((question) => {
-              const ref = waiting.get(`${quiz.id}:${question.id}`);
-              const data = ref ? found.get(ref) : undefined;
-              return data && !question.imageUrl ? { ...question, imageUrl: data } : question;
-            }),
-          };
-        }));
-        if (lost) setNotice(t('imagesMissing', { count: lost }), 'warning');
-      })();
-      return () => { cancelled = true; };
-    }
-    if (!migratedRef.current && imageStoreUsable() && customQuizzes.some((quiz) => quiz.questions.some((question) => isImageDataUrl(question.imageUrl)))) {
-      migratedRef.current = true;
-      persistQuizzes(customQuizzes);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customQuizzes]);
+  useEffect(() => {
+    for (const notice of takeLibraryNotices()) setNotice(t(notice.key, notice.values), notice.tone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Deletes uploads that no saved quiz or active/saved Host session still uses. */
   const releaseMedia = (candidateIds: Iterable<string>, remaining: Quiz[]) => {
@@ -170,17 +114,17 @@ export function useQuizLibrary(state: AppState) {
       .catch((error: unknown) => setNotice(mediaErrorMessage(error, t), 'error'));
   };
 
-  const removeQuizEntry = (quiz: Quiz) => {
+  const removeQuizEntry = (quiz: Quiz) => enqueue(async () => {
     const demoRestore = quiz.id.startsWith('demo-');
-    const remaining = customQuizzes.filter((entry) => entry.id !== quiz.id);
-    if (!persistQuizzes(remaining)) { setNotice(t('storageFull'), 'error'); return; }
+    const remaining = latestLibraryRef.current.filter((entry) => entry.id !== quiz.id);
+    if (!await persistQuizzes(remaining)) { setNotice(t('storageFull'), 'error'); return; }
     clearEditorDraft(quiz.id);
     if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(demoQuiz.id);
     releaseMedia(uploadedMediaIdsOf(quiz), remaining);
     setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'), 'success');
-  };
+  });
 
-  const duplicateQuiz = (quiz: Quiz) => {
+  const duplicateQuiz = (quiz: Quiz) => enqueue(async () => {
     const idMap = new Map(quiz.questions.map((question) => [question.id, crypto.randomUUID()]));
     const title = duplicateTitle(quiz.title || t('untitledQuiz'), t('duplicateSuffix'));
     const pending = resolvePendingUploads(quiz).map((item) => ({ ...item, questionId: idMap.get(item.questionId) ?? item.questionId }));
@@ -195,10 +139,10 @@ export function useQuizLibrary(state: AppState) {
       questions: structuredClone(quiz.questions).map((question) => ({ ...question, id: idMap.get(question.id) ?? crypto.randomUUID() })),
       ...(pending.length ? { pendingMediaUploads: pending } : {}),
     };
-    if (!persistQuizzes([...customQuizzes, copy], [copy.id])) { setNotice(t('storageFull'), 'error'); return; }
+    if (!await persistQuizzes([...latestLibraryRef.current, copy], [copy.id])) { setNotice(t('storageFull'), 'error'); return; }
     setSelectedQuizId(copy.id);
     setNotice(t('quizDuplicatedNotice'), 'success');
-  };
+  });
 
   const editorDirty = screen === 'editor' &&
     JSON.stringify({ q: editingQuiz, i: editingQuizIcon, c: editingQuizColor }) !== editorBaseline;
@@ -235,7 +179,7 @@ export function useQuizLibrary(state: AppState) {
     setScreen('editor');
   };
 
-  const saveEditedQuiz = (thenSetup = false) => {
+  const saveEditedQuiz = (thenSetup = false) => enqueue(async () => {
     const draft = pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor });
     const validation = validateQuiz(draft);
     if (!validation.quiz) {
@@ -248,11 +192,12 @@ export function useQuizLibrary(state: AppState) {
     const { pendingMediaUploads: _stale, ...validated } = validation.quiz;
     const pending = resolvePendingUploads(validation.quiz);
     const quiz: Quiz = { ...validated, ...(pending.length ? { pendingMediaUploads: pending } : {}) };
-    const previous = customQuizzes.find((item) => item.id === quiz.id);
+    const library = latestLibraryRef.current;
+    const previous = library.find((item) => item.id === quiz.id);
     const next = previous
-      ? customQuizzes.map((item) => item.id === quiz.id ? quiz : item)
-      : [...customQuizzes, quiz];
-    if (!persistQuizzes(next, [quiz.id])) { setEditorError(t('storageFull')); return; }
+      ? library.map((item) => item.id === quiz.id ? quiz : item)
+      : [...library, quiz];
+    if (!await persistQuizzes(next, [quiz.id])) { setEditorError(t('storageFull')); return; }
     releaseMedia([...(previous ? uploadedMediaIdsOf(previous) : []), ...sessionUploadsRef.current]
       .filter((id) => !uploadedMediaIdsOf(quiz).includes(id)), next);
     sessionUploadsRef.current.clear();
@@ -261,7 +206,7 @@ export function useQuizLibrary(state: AppState) {
     setConfirmDiscard(false);
     setScreen(thenSetup ? 'setup' : 'library');
     setNotice(t('quizSavedNotice'), 'success');
-  };
+  });
 
   const editorLiveIssueCount = screen === 'editor'
     ? collectQuizIssues(pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor })).length
@@ -399,7 +344,7 @@ export function useQuizLibrary(state: AppState) {
       }
       if (!firstProblem && noQuizEntry) firstProblem = t('importErrNoQuizzes');
       if (!valid.length) throw new Error(firstProblem || t('importErrNoQuizzes'));
-      if (!persistQuizzes([...customQuizzes, ...valid], valid.map((quiz) => quiz.id))) throw new Error(t('storageFull'));
+      if (!await enqueue(() => persistQuizzes([...latestLibraryRef.current, ...valid], valid.map((quiz) => quiz.id)))) throw new Error(t('storageFull'));
       storedIds.length = 0;
       const hasEmbeddedMedia = valid.some((quiz) => quiz.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));
@@ -417,7 +362,7 @@ export function useQuizLibrary(state: AppState) {
   };
 
   /** Imports quizzes from text copied out of an AI chat: finds the JSON, tidies it, validates it strictly. */
-  const importQuizText = (text: string): PasteImportResult => {
+  const importQuizText = async (text: string): Promise<PasteImportResult> => {
     const base = docsUrl();
     const extracted = extractQuizJson(text);
     if (!extracted.ok) {
@@ -444,7 +389,7 @@ export function useQuizLibrary(state: AppState) {
       const list = problems.length ? problems : [{ path: 'quiz', message: t('importErrNoQuizzes'), raw: 'No quiz found.' }];
       return { ok: false, kind: 'invalid', problems: list, fixRequest: fixRequestText(list, base) };
     }
-    if (!persistQuizzes([...customQuizzes, ...valid], valid.map((quiz) => quiz.id))) {
+    if (!await enqueue(() => persistQuizzes([...latestLibraryRef.current, ...valid], valid.map((quiz) => quiz.id)))) {
       return { ok: false, kind: 'storage', problems: [], fixRequest: '' };
     }
     setSelectedQuizId(valid[0].id);

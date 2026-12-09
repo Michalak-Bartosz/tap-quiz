@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardAction, openMedia } from './fixtures';
+import { cardAction, openMedia, storedLibrary } from './fixtures';
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -69,10 +69,10 @@ test('built-in demo quizzes cover every question type with embedded media', asyn
 test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {
   await createQuiz(page, `Quota ${Date.now()}`);
   await page.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key: string, value: string) {
-      if (key === 'tapquiz_custom_quizzes_v1') throw new DOMException('full', 'QuotaExceededError');
-      return original.call(this, key, value);
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+      if (this.name === 'quizzes') throw new DOMException('full', 'QuotaExceededError');
+      return original.call(this, value, key);
     };
   });
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
@@ -87,8 +87,7 @@ test('embeds a picked image, previews it and can remove it again', async ({ page
   await page.locator('input[type="file"][accept^="image/"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('.editor-image-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
-  const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1') ?? '');
-  expect(stored).toContain('tqimg:'); // pictures live in IndexedDB, the library keeps a reference
+  expect(JSON.stringify(await storedLibrary(page))).toContain('data:image/png'); // the picture is saved with the quiz in IndexedDB
   await page.locator('.quiz-card').filter({ hasText: title }).getByRole('button', { name: 'Edit quiz' }).click();
   await expect(page.locator('.editor-image-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Remove image' }).click();
@@ -184,13 +183,13 @@ test('only the saved quiz changes its last-modified time', async ({ page }) => {
   const first = `First ${Date.now()}`;
   await createQuiz(page, first);
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
-  const readStamps = () => page.evaluate(() => (JSON.parse(localStorage.getItem('tapquiz_custom_quizzes_v1') ?? '[]') as Array<{ updatedAt: number; quiz: { title: string } }>)
-    .map((entry) => [entry.quiz.title, entry.updatedAt] as const));
-  const before = await readStamps();
+  const readStamps = async (minimum: number) => (await storedLibrary(page, minimum)).map((entry) => [entry.quiz.title, entry.updatedAt] as const);
+  const before = await readStamps(1);
   await page.waitForTimeout(30);
   await createQuiz(page, `Second ${Date.now()}`);
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
-  const after = await readStamps();
+  const after = await readStamps(2);
+  expect(before.find(([name]) => name === first)?.[1]).toBeDefined();
   expect(after.find(([name]) => name === first)?.[1]).toBe(before.find(([name]) => name === first)?.[1]);
 });
 

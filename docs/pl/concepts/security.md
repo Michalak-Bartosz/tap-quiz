@@ -4,7 +4,7 @@ TapQuiz zaprojektowano tak, by nic o Twojej grze nie leżało na serwerze.
 
 ## Dane zostają na urządzeniach
 
-- Quizy są w pamięci przeglądarki (`localStorage`), wgrane media w IndexedDB. Nie ma konta ani wysyłania na serwer.
+- Quizy i wgrane media są w pamięci przeglądarki (IndexedDB). Nie ma konta ani wysyłania na serwer.
 - Aktywny stan Hosta jest trzymany lokalnie do 24 godzin, aby po odświeżeniu można było wznowić grę. Gracze trzymają sesję per karta.
 - Import quizu jest walidowany ścisłym schematem, zanim cokolwiek zostanie zapisane.
 
