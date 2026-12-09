@@ -1,0 +1,12 @@
+/* Phone fixes: the whole question stays readable instead of being cut off with an ellipsis. */
+.player-question-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  max-height: 7.5em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-height: 640px) {
+  .player-question-text { -webkit-line-clamp: unset; line-clamp: unset; max-height: 6.25em; }
+}

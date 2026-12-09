@@ -33,6 +33,7 @@ import './styles/effects.css';
 import './styles/ux-final.css';
 import './styles/answer-option.css';
 import './styles/focus.css';
+import './styles/player-fixes.css';
 import { installAudioUnlock } from './audio/sfx';
 
 installAudioUnlock();
