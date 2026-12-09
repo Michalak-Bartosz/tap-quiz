@@ -29,6 +29,25 @@ export function changeQuestionKind(question: Question, next: QuestionKind, label
   return { ...rest, kind: next, options: base.length < 2 ? ['', ''] : base, correctOptionIndex: Math.min(question.correctOptionIndex, Math.max(0, base.length - 1)) };
 }
 
+export type SavedAnswers = { options: string[]; correctOptionIndex: number };
+
+/** Answers worth keeping when the author switches to a kind without options (slider, short answer) and back. */
+export function savedAnswersOf(question: Question): SavedAnswers | undefined {
+  const kind = questionKindOf(question);
+  if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'TRUE_FALSE' || !question.options.some((option) => option.trim())) return undefined;
+  return { options: [...question.options], correctOptionIndex: question.correctOptionIndex };
+}
+
+/** Puts previously written answers back after a switch from slider / short answer to choice or ordering. */
+export function withSavedAnswers(question: Question, saved: SavedAnswers | undefined): Question {
+  const kind = questionKindOf(question);
+  if (!saved || (kind !== 'CHOICE' && kind !== 'ORDERING')) return question;
+  const max = kind === 'ORDERING' ? ORDERING_MAX_ITEMS : 4;
+  const options = saved.options.slice(0, max);
+  if (options.length < 2) return question;
+  return { ...question, options, correctOptionIndex: kind === 'ORDERING' ? 0 : Math.min(saved.correctOptionIndex, options.length - 1) };
+}
+
 export function createQuestion(preset: NewQuestionPreset, labels: { trueLabel: string; falseLabel: string }): Question {
   const blank = newQuestion();
   if (preset === 'TRUE_FALSE') return changeQuestionKind(blank, 'TRUE_FALSE', labels);
