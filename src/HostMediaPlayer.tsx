@@ -385,6 +385,13 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     const target = question.audioStartSec + Math.max(0, secondsIntoClip);
     const limit = clipEnd !== undefined ? clipEnd - 0.1 : undefined;
     const position = limit !== undefined ? Math.min(target, limit) : target;
+    if (limit !== undefined && target >= limit) {
+      // Seeking to the very end finishes the clip, exactly like playing it out.
+      if (isYouTube) callYouTubePlayer(playerRef.current, 'pauseVideo');
+      else mediaElement()?.pause();
+      finishClip();
+      return;
+    }
     setClipEnded(false);
     if (isYouTube) callYouTubePlayer(playerRef.current, 'seekTo', position, true);
     else if (mediaElement()) mediaElement()!.currentTime = position;
