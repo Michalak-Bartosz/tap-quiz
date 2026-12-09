@@ -5,6 +5,7 @@ import { getUploadedMedia } from '../media';
 import { normalizeYouTubeVideoId, type PendingMediaUpload, type Question } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
+import { NumberInput } from './NumberInput';
 import { ImageCropper } from './ImageCropper';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -181,9 +182,9 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
         {source && (
           <fieldset className="clip-settings">
             <legend>{tx('clipTitle')}</legend>
-            <label>{tx('clipStart')}<input type="number" min={0} step="any" value={question.audioStartSec} onChange={(event) => onChange({ ...question, audioStartSec: Number(event.target.value) })} /></label>
-            <label>{tx('clipEnd')}<input type="number" min={0} step="any" value={question.audioEndSec ?? ''} onChange={(event) => onChange({ ...question, audioEndSec: event.target.value === '' ? undefined : Number(event.target.value), audioDurationSec: undefined })} /></label>
-            <label>{tx('clipLength')}<input type="number" min={0.01} step="any" value={question.audioDurationSec ?? ''} onChange={(event) => onChange({ ...question, audioDurationSec: event.target.value === '' ? undefined : Number(event.target.value), audioEndSec: undefined })} /></label>
+            <label>{tx('clipStart')}<NumberInput min={0} step="any" value={question.audioStartSec} onCommit={(value) => value !== undefined && onChange({ ...question, audioStartSec: value })} /></label>
+            <label>{tx('clipEnd')}<NumberInput min={0} step="any" value={question.audioEndSec} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></label>
+            <label>{tx('clipLength')}<NumberInput min={0.01} step="any" value={question.audioDurationSec} onCommit={(value) => onChange({ ...question, audioDurationSec: value, audioEndSec: undefined })} optional /></label>
             <small className="field-hint">{tx('clipHint')}</small>
           </fieldset>
         )}

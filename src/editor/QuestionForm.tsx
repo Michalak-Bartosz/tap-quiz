@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
+import { NumberInput } from './NumberInput';
 import { MediaPanel } from './MediaPanel';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind } from './questionOps';
 
@@ -83,14 +84,14 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
             <label className="setting-label" htmlFor={`time-${question.id}`}>{tx('timeLabel')}</label>
             <div className="chip-row" role="group" aria-label={tx('timeLabel')}>
               {TIME_PRESETS.map((seconds) => <button key={seconds} type="button" aria-pressed={question.timeLimit === seconds} onClick={() => onChange({ ...question, timeLimit: seconds })}>{seconds}{tx('seconds')}</button>)}
-              <div className="number-field chip-number"><input id={`time-${question.id}`} type="number" min={5} max={120} step={1} value={question.timeLimit} onChange={(event) => onChange({ ...question, timeLimit: Number(event.target.value) })} /><span>{tx('seconds')}</span></div>
+              <div className="number-field chip-number"><NumberInput id={`time-${question.id}`} min={5} max={120} step={1} value={question.timeLimit} onCommit={(value) => value !== undefined && onChange({ ...question, timeLimit: value })} /><span>{tx('seconds')}</span></div>
             </div>
           </div>
           <div className="setting">
             <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
             <div className="chip-row" role="group" aria-label={tx('pointsLabel')}>
               {POINTS_PRESETS.map((weight) => <button key={weight} type="button" aria-pressed={question.pointsWeight === weight} onClick={() => onChange({ ...question, pointsWeight: weight })}>×{weight}</button>)}
-              <div className="number-field chip-number"><input id={`points-${question.id}`} type="number" min={0.01} max={100} step="any" value={question.pointsWeight} onChange={(event) => onChange({ ...question, pointsWeight: Number(event.target.value) })} /><span>×</span></div>
+              <div className="number-field chip-number"><NumberInput id={`points-${question.id}`} min={0.01} max={100} step="any" value={question.pointsWeight} onCommit={(value) => value !== undefined && onChange({ ...question, pointsWeight: value })} /><span>×</span></div>
             </div>
           </div>
         </div>
