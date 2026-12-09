@@ -65,7 +65,7 @@ test('keeps a saved Player session and reports a clear error when no Host answer
   });
   await page.reload();
 
-  await page.getByRole('button', { name: 'Resume game' }).click();
+  // No tap needed: the saved session reconnects on its own and ends in a clear error.
   await expect(page.getByRole('alert')).toContainText('No Host answered in this Room', { timeout: 30_000 });
   // A timeout is not proof the Room is gone, so the saved session must survive for a retry.
   expect(await page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).not.toBeNull();

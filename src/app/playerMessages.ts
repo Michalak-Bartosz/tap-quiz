@@ -61,6 +61,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       return;
     }
     if (errorCode === 'TEAM_SELECTION_REQUIRED' && teams.length > 0) {
+      setJoinPending(false);
       setJoinError(null);
       setJoinTeams(teams);
       setJoinTeamCounts(teamCounts);
@@ -71,6 +72,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     }
     setJoinError({ kind: 'protocol', code: errorCode });
     if (errorCode === 'INVALID_TEAM' && teams.length > 0) {
+      // The Host kept this connection (and its approval): the Player picks another team and resubmits.
+      setJoinPending(false);
       setJoinTeams(teams);
       setJoinTeamCounts(teamCounts);
       const minimum = Math.min(...teams.map((team) => teamCounts[team.id] ?? 0));

@@ -386,6 +386,7 @@ export function useHostRoom(state: AppState) {
         snapshot: initialSnapshot,
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
         pendingJoins: new Map(),
+        approvedJoins: new WeakSet(),
         approveJoin: () => undefined,
         rejectJoin: () => undefined,
       };
@@ -474,7 +475,9 @@ export function useHostRoom(state: AppState) {
         const decision = admitPlayer(runtime.snapshot, entry.message);
         if (!decision.ok) {
           setPendingJoins(rest);
-          sendJoinFailure(entry.connection, decision.errorCode, decision.errorMessage, true);
+          // A team problem is recoverable: keep the connection and the Host's approval so the Player picks again.
+          if (!decision.closeAfterSend) runtime.approvedJoins?.add(entry.connection);
+          sendJoinFailure(entry.connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
           return;
         }
         completeJoin(entry.connection, decision.player, false);
