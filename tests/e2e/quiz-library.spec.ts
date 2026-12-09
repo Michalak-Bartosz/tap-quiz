@@ -708,3 +708,14 @@ test('shows Polish demo quizzes when the interface is Polish', async ({ page }) 
   await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o koalach' })).toBeVisible();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o bobrach' })).toBeVisible();
 });
+
+test('imports a JSON file with a byte-order mark and a package whose name is not .zip', async ({ page }) => {
+  const quiz = { title: 'Windows quiz', language: 'en', questions: [{ id: 'w1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
+  const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(JSON.stringify(quiz))]);
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'windows.json', mimeType: 'application/json', buffer: bom });
+  await expect(page.locator('.quiz-card', { hasText: 'Windows quiz' })).toHaveCount(1);
+  const { zipSync, strToU8 } = await import('fflate');
+  const renamed = Buffer.from(zipSync({ 'pack/quiz.json': strToU8(JSON.stringify({ ...quiz, title: 'Renamed package' })) }));
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'package.bin', mimeType: 'application/octet-stream', buffer: renamed });
+  await expect(page.locator('.quiz-card', { hasText: 'Renamed package' })).toHaveCount(1);
+});
