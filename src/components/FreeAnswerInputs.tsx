@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfig } from '../questionTypes';
 import type { TranslationKey } from '../i18n';
 
+/** Seconds before the deadline at which an unsent text draft starts to warn. */
+export const TEXT_UNSENT_WARNING_SEC = 5;
+
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 /** Slider answer: pick a value on the track, then send it; stays editable until time is up. */
@@ -39,21 +42,25 @@ export function SliderAnswer({ slider, sentIndex, locked, onSubmit, t }: {
 }
 
 /** Short text answer: type, then send; stays editable until time is up. */
-export function TextAnswer({ sentText, locked, onSubmit, t }: {
+export function TextAnswer({ sentText, locked, secondsLeft = null, onSubmit, t }: {
   sentText: string | null;
   locked: boolean;
+  /** Whole seconds left while the clock runs; null while it does not (clip playing, no deadline). */
+  secondsLeft?: number | null;
   onSubmit: (text: string) => void;
   t: Translate;
 }) {
   const [text, setText] = useState(sentText ?? '');
   const trimmed = text.trim();
   const sent = sentText !== null && sentText === trimmed;
+  const unsent = !locked && trimmed !== '' && !sent;
+  const warn = unsent && secondsLeft !== null && secondsLeft > 0 && secondsLeft <= TEXT_UNSENT_WARNING_SEC;
   return (
     <form className="free-answer text-answer" onSubmit={(event) => { event.preventDefault(); if (!locked && trimmed && !sent) onSubmit(trimmed); }}>
       <label>
         <span className="sr-only">{t('textInputLabel')}</span>
         <input
-          className="text-answer-input"
+          className={`text-answer-input${warn ? ' is-unsent-warning' : ''}`}
           value={text}
           maxLength={TEXT_MAX_LENGTH}
           disabled={locked}
@@ -68,6 +75,8 @@ export function TextAnswer({ sentText, locked, onSubmit, t }: {
       <button type="submit" className="button button-primary" disabled={locked || !trimmed || sent}>
         {sent ? t('textSent') : sentText !== null ? t('textUpdate') : t('textSend')}
       </button>
+      {/* The sentence is announced once when it appears; the changing seconds stay silent for screen readers. */}
+      {warn && <p className="text-answer-warning" role="alert">{t('textUnsentWarning')} <b aria-hidden="true">{secondsLeft}s</b></p>}
     </form>
   );
 }

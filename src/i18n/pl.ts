@@ -360,6 +360,7 @@ export const pl: Record<keyof typeof en, string> = {
   textSend: 'Wyślij odpowiedź',
   textUpdate: 'Zmień odpowiedź',
   textSent: 'Odpowiedź wysłana',
+  textUnsentWarning: 'Jeszcze nie wysłano. Dotknij Wyślij.',
   textInputLabel: 'Twoja odpowiedź',
   textInputPlaceholder: 'Wpisz krótką odpowiedź',
   sliderCorrectRange: 'Poprawnie: {value} (±{tolerance})',

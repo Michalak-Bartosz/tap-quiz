@@ -359,6 +359,7 @@ export const en = {
   textSend: 'Send answer',
   textUpdate: 'Update answer',
   textSent: 'Answer sent',
+  textUnsentWarning: 'Not sent yet. Tap Send.',
   textInputLabel: 'Your answer',
   textInputPlaceholder: 'Type a short answer',
   sliderCorrectRange: 'Correct: {value} (±{tolerance})',
