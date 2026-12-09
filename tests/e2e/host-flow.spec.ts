@@ -150,6 +150,8 @@ test('the QR code stays dark on white in the dark theme so every scanner reads i
   await expect(qr.locator('svg')).toBeVisible();
   await expect(qr).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(qr).toHaveCSS('color', 'rgb(0, 0, 0)');
+});
+
 test('while an audio clip plays the Host timer shows the full time limit, and Skip audio before the player is ready keeps the screen alive', async ({ context }) => {
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
