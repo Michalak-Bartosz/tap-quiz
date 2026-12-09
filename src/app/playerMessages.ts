@@ -2,9 +2,8 @@ import type { RoomPeer } from '../p2p';
 import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type Team } from '../domain';
 import { applyFinalPodiumToPlayerSnapshot } from '../roomSnapshots';
 import { sendSecure } from '../transport';
-import { PLAYER_SESSION_KEY } from './constants';
 import { screenForPlayerPhase } from './screens';
-import { persistPlayerSnapshot, readSavedPlayer } from './storage';
+import { clearPlayerSession, persistPlayerSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
 import { clearRoomAccessFromUrl } from './roomUrl';
 import type { PlayerRuntime, SavedPlayerSession, WireMessage } from './types';
 import type { AppState } from './useAppState';
@@ -111,7 +110,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       playerSnapshot: parsedSnapshot.data,
       ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
     };
-    sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(session));
+    writePlayerSession(session);
+    rememberNickname(session.nickname ?? '');
     setSavedPlayerAtStart(session);
     clearRoomAccessFromUrl();
     setPlayerToken(token);
@@ -395,7 +395,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     return;
   }
   if (message.type === 'SESSION_ENDED' && message.reason === 'HOST_ENDED_EARLY') {
-    sessionStorage.removeItem(PLAYER_SESSION_KEY);
+    clearPlayerSession();
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
@@ -407,7 +407,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setScreen('join');
   }
   if (message.type === 'KICK') {
-    sessionStorage.removeItem(PLAYER_SESSION_KEY);
+    clearPlayerSession();
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'PLAYER_KICKED' });

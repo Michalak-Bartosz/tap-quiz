@@ -5,7 +5,7 @@ import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoom
 import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from './constants';
-import { readSavedPlayer, persistPlayerSnapshot } from '../app/storage';
+import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession } from '../app/storage';
 import { clearRoomAccessFromUrl, parseRoomAccessCode } from './roomUrl';
 import type { AppState } from './useAppState';
 import { handlePlayerMessage } from './playerMessages';
@@ -197,7 +197,7 @@ export function usePlayerRoom(state: AppState) {
         ...(existingSession?.playerSnapshot ? { playerSnapshot: existingSession.playerSnapshot } : {}),
         ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
       };
-      sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(pendingSession));
+      writePlayerSession(pendingSession);
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
@@ -405,7 +405,7 @@ export function usePlayerRoom(state: AppState) {
         .finally(() => runtime.peer.destroy());
     }
     playerRef.current = null;
-    sessionStorage.removeItem(PLAYER_SESSION_KEY);
+    clearPlayerSession();
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setSnapshot(null);
