@@ -88,3 +88,33 @@ test('Player fields are at least 16px on touch devices so iOS does not zoom on f
   expect(size).toBeGreaterThanOrEqual(16);
   await context.close();
 });
+
+test('the answer status line wraps a long typed answer on a 320px phone', async ({ context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'wide-text',
+      quiz: { title: 'Wide text', description: '', questions: [{
+        id: 't', text: 'Type the word', kind: 'TEXT', options: [], acceptedAnswers: ['word'], correctOptionIndex: 0, timeLimit: 30,
+      }] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Wide text' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 320, height: 568 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Wide');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.text-answer-input').fill('Pneumonoultramicroscopicsilicovolcanoconiosis');
+  await phone.locator('.text-answer button').click();
+  const status = phone.locator('.answer-status');
+  await expect(status).toContainText('Pneumono');
+  const fits = await status.evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(fits).toBe(true);
+});
