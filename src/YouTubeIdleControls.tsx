@@ -4,6 +4,8 @@ import { formatClock } from './mediaClip';
 import { Icon } from './ui/Icon';
 
 const IDLE_HIDE_MS = 2500;
+/** YouTube paints its own title, pause button and logo for the first moments of playback, even with controls=0. */
+const SETTLE_MS = 3200;
 
 export type YouTubeControlLabels = { play: string; pause: string; replay: string; finished: string; progress: string };
 
@@ -26,6 +28,7 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
 }) {
   const [active, setActive] = useState(true);
   const [position, setPosition] = useState({ elapsed: 0, span: clipEnd !== undefined ? clipEnd - clipStart : 0 });
+  const [settling, setSettling] = useState(false);
   const timer = useRef(0);
 
   const wake = useCallback(() => {
@@ -44,6 +47,16 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
   }, [playing, wake]);
 
   useEffect(() => {
+    if (!playing) {
+      setSettling(false);
+      return undefined;
+    }
+    setSettling(true);
+    const id = window.setTimeout(() => setSettling(false), SETTLE_MS);
+    return () => window.clearTimeout(id);
+  }, [playing]);
+
+  useEffect(() => {
     const sync = () => {
       try {
         const player = playerRef.current;
@@ -51,7 +64,7 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
         const end = clipEnd ?? player.getDuration();
         const span = Math.max(0, end - clipStart);
         const elapsed = ended ? span : Math.min(span || Infinity, Math.max(0, player.getCurrentTime() - clipStart));
-        setPosition((previous) => previous.span === span && Math.abs(previous.elapsed - elapsed) < 0.2 ? previous : { elapsed, span });
+        setPosition((previous) => previous.span === span && ((!ended && Math.abs(previous.elapsed - elapsed) < 0.2) || previous.elapsed === elapsed) ? previous : { elapsed, span });
       } catch {
         // The embed is being torn down.
       }
@@ -73,11 +86,12 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
 
   return (
     <div
-      className={`youtube-controls${active || !playing ? ' is-active' : ''}${ended ? ' is-ended' : ''}${playing ? ' is-playing' : ''}`}
+      className={`youtube-controls${active || !playing ? ' is-active' : ''}${ended ? ' is-ended' : ''}${playing ? ' is-playing' : ''}${!playing || settling ? ' is-veiled' : ''}`}
       onPointerMove={onPointer}
       onPointerDown={onPointer}
       onFocusCapture={wake}
     >
+      <div className="youtube-controls-veil" aria-hidden="true" />
       <button type="button" className="youtube-controls-surface" tabIndex={-1} aria-hidden="true" onClick={press(mainAction)} />
       {!playing && (
         <div className="youtube-controls-center" aria-hidden={ended ? undefined : true}>
