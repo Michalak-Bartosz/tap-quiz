@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
+  { name: 'tablet', width: 820, height: 1180 },
   { name: 'phone', width: 390, height: 844 },
 ];
 
@@ -56,6 +57,7 @@ const SCREENS: Record<string, (page: Page) => Promise<void>> = {
   library: async () => {},
   creator: async (page) => { await page.locator('.quiz-grid, .welcome-row').first().waitFor(); await page.getByRole('button', { name: /Create quiz|Utwórz quiz/ }).first().click(); },
   join: async (page) => { await page.goto('/?join=ABCD1234#key=abc'); },
+  practice: async (page) => { await page.locator('.quiz-card').first().getByRole('button', { name: /Practice|Ćwicz|Trening/ }).first().click(); await page.getByRole('button', { name: /Start practice|Zacznij|Rozpocznij/ }).waitFor(); },
 };
 
 for (const viewport of VIEWPORTS) {

@@ -10,6 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:visual": "playwright test -c playwright.visual.config.ts",
+    "test:a11y": "playwright test -c playwright.visual.config.ts a11y overflow",
+    "test:visual:update": "VISUAL_UPDATE=1 playwright test -c playwright.visual.config.ts screens --update-snapshots",
     "docs:screenshots": "playwright test -c playwright.docs.config.ts"
   },
   "dependencies": {
@@ -22,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
