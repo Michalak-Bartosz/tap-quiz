@@ -7,6 +7,7 @@ import { OrderingAnswer } from '../components/OrderingAnswer';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
+import { HostMediaPlayer } from '../HostMediaPlayer';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import {
@@ -20,6 +21,8 @@ import {
   type PracticeResult,
 } from './practiceEngine';
 import { formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
+
+const noop = () => undefined;
 
 type Phase = 'options' | 'playing' | 'feedback' | 'summary';
 
@@ -154,8 +157,7 @@ function QuestionView({ question, index, total, score, timed, locale, t, onAnswe
         {timed && <span role="timer" aria-label={`${remaining}s`} className={`player-clock ${remaining <= 5 ? 'urgent' : ''}`}>{remaining}s</span>}
       </Header>
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / question.timeLimit * 100))}%` }} /></div>}
-      {question.imageUrl && <img className="practice-image" src={question.imageUrl} alt="" />}
-      {question.audioUrl && (question.audioSourceType === 'url' || question.audioSourceType === 'base64' || question.audioSourceType === undefined) && <audio className="practice-audio" controls src={question.audioUrl} />}
+      {(question.imageUrl || question.audioSourceType) && <div className="practice-media"><HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={noop} onClipEnded={noop} /></div>}
       <h1 className="player-question-text">{question.text}</h1>
       {kind === 'SLIDER' && question.slider
         ? <SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} />
