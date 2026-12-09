@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateQuiz } from '../domain';
 import { normalizedMimeType } from '../media';
-import { ownEntry, withoutForeignUploads } from './importedQuiz';
+import { findArchiveEntry, ownEntry, withoutForeignUploads } from './importedQuiz';
 
 describe('imported quiz hygiene', () => {
   it('drops foreign upload references', () => {
@@ -25,5 +25,20 @@ describe('normalizedMimeType', () => {
     expect(normalizedMimeType({ name: 'clip.webm', type: 'video/webm' })).toBe('video/webm');
     expect(normalizedMimeType({ name: 'mp3', type: '' })).toBe('');
     expect(normalizedMimeType({ name: 'a.WAV', type: 'audio/x-wav' })).toBe('audio/wav');
+  });
+});
+
+describe('findArchiveEntry', () => {
+  const files = { 'pack/quiz.json': 1, 'pack/media/q1.mp3': 2, 'media/q2.mp3': 3 };
+  it('finds media next to a nested quiz.json', () => {
+    expect(findArchiveEntry(files, 'pack/quiz.json', 'media/q1.mp3')).toBe(2);
+  });
+  it('prefers the exact path and tolerates ./ and backslashes', () => {
+    expect(findArchiveEntry(files, 'pack/quiz.json', 'media/q2.mp3')).toBe(3);
+    expect(findArchiveEntry(files, 'pack/quiz.json', '.\\media\\q1.mp3')).toBe(2);
+  });
+  it('returns nothing for unknown or prototype keys', () => {
+    expect(findArchiveEntry(files, 'quiz.json', 'media/q9.mp3')).toBeUndefined();
+    expect(findArchiveEntry(files, 'pack/quiz.json', 'constructor')).toBeUndefined();
   });
 });
