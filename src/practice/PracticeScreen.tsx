@@ -37,29 +37,25 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<PracticeResult[]>([]);
-  const startedAt = useRef(0);
 
   const begin = (list: Question[]) => {
     setQuestions(list);
     setResults([]);
     setIndex(0);
-    startedAt.current = Date.now();
     setPhase('playing');
   };
   const start = () => begin(buildPracticeQuestions(quiz, options));
   const [confirmingExit, setConfirmingExit] = useState(false);
   const exit = () => setScreen('library');
   const askExit = () => setConfirmingExit(true);
-  const answer = (given: PracticeAnswer) => {
+  const answer = (given: PracticeAnswer, elapsed: number) => {
     const question = questions[index];
-    const elapsed = given === null ? question.timeLimit * 1000 : Math.min(Date.now() - startedAt.current, question.timeLimit * 1000);
     setResults((previous) => [...previous, evaluatePracticeAnswer(question, given, options.timed ? elapsed : 0, options)]);
     setPhase('feedback');
   };
   const next = () => {
     if (index + 1 >= questions.length) { setPhase('summary'); return; }
     setIndex(index + 1);
-    startedAt.current = Date.now();
     setPhase('playing');
   };
 
@@ -132,13 +128,19 @@ function Header({ index, total, score, locale, t, onExit, children }: { index: n
 }
 
 function QuestionView({ question, index, total, score, timed, paused, locale, t, onAnswer, onExit }: {
-  question: Question; index: number; total: number; score: number; timed: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer) => void; onExit: () => void;
+  question: Question; index: number; total: number; score: number; timed: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer, elapsedMs: number) => void; onExit: () => void;
 }) {
   const kind = questionKindOf(question);
   const [remaining, setRemaining] = useState(question.timeLimit);
   const answered = useRef(false);
-  const submit = (answer: PracticeAnswer) => { if (answered.current) return; answered.current = true; onAnswer(answer); };
   const deadline = useRef(Date.now() + question.timeLimit * 1000);
+  // Time spent thinking: the quit dialog's pause is already shifted out of the deadline, so it never costs speed bonus.
+  const submit = (answer: PracticeAnswer) => {
+    if (answered.current) return;
+    answered.current = true;
+    const limitMs = question.timeLimit * 1000;
+    onAnswer(answer, answer === null ? limitMs : Math.min(limitMs, Math.max(0, limitMs - (deadline.current - Date.now()))));
+  };
   const pausedAt = useRef<number | null>(null);
   useEffect(() => {
     // The clock stands still while the quit dialog is open.
