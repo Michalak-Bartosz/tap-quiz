@@ -38,7 +38,6 @@ let databasePromise: Promise<IDBDatabase> | undefined;
 /** False once IndexedDB proved unavailable or refused a write; the library then keeps pictures inline. */
 export const imageStoreUsable = (): boolean => usable;
 export const markImageStoreUnusable = (): void => { usable = false; };
-export const cachedImage = (ref: string): string | undefined => cache.get(ref);
 export const rememberImage = (ref: string, dataUrl: string): void => { cache.set(ref, dataUrl); };
 
 function openDatabase(): Promise<IDBDatabase> {

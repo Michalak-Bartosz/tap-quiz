@@ -173,7 +173,6 @@ h1, h2, h3, p { margin-top: 0; }
 .roster-player > .icon-button { flex: 0 0 30px; margin-left: 0; }
 .avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--avatar-default); font: 700 var(--fs-xs) var(--font-display); }
 .avatar-1 { background: var(--avatar-1); }.avatar-2 { background: var(--avatar-2); }.avatar-3 { background: var(--avatar-3); }.avatar-4 { background: var(--avatar-4); }
-.team-chip { border: 1px solid currentColor; border-radius:var(--radius-full); padding: var(--space-1) 7px; color: var(--primary); background: var(--primary-soft); font-size: var(--fs-2xs); }
 .team-select-wrap { position: relative; display: block; flex: 0 0 116px; min-width: 0; color: var(--primary); }
 .team-select { width: 100%; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-1h); border: 1px solid currentColor; border-left-width: 3px; border-radius: var(--radius-base); padding: 7px var(--space-2); color: inherit; background: var(--card); font: 700 var(--fs-2xs) var(--font-body); text-align: left; cursor: pointer; transition: background var(--dur-base), box-shadow var(--dur-base); }
 .team-select:hover { background: var(--low); }

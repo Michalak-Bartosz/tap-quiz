@@ -47,6 +47,12 @@ After every round the Host sees the correct answer, how the Players answered and
 
 {{shot:host-round|Round summary with the answer distribution}}
 
+## Media clips and cinema mode
+
+Questions with a video, audio or YouTube clip get a compact control bar in the player: play/pause, a seek bar limited to the clip, time, volume, speed and (YouTube) captions, plus **Replay** once the clip has finished. Keyboard shortcuts: **Space** play/pause, **R** replay, **M** mute, **←/→** seek 5 s.
+
+While a video or clip plays, **cinema mode** gives the media the whole screen and the answers wait. Switch with the button or the **F** key; the choice applies to one question. Practice mode has the same controls.
+
 ## 5. Podium, statistics and export
 
 After the last question the **podium** shows the winners with the full standings. Below it you find the [quiz statistics and the results export](results.md).

@@ -47,6 +47,12 @@ Po każdej rundzie Host widzi poprawną odpowiedź, rozkład odpowiedzi i rankin
 
 {{shot:host-round|Podsumowanie rundy z rozkładem odpowiedzi}}
 
+## Klipy multimedialne i tryb kinowy
+
+Pytania z wideo, audio lub klipem YouTube mają kompaktowy pasek sterowania: odtwarzanie/pauza, pasek przewijania ograniczony do klipu, czas, głośność, prędkość i (YouTube) napisy, a po zakończeniu klipu przycisk **Powtórz**. Skróty: **Spacja** odtwarzanie/pauza, **R** powtórz, **M** wyciszenie, **←/→** przewinięcie o 5 s.
+
+Gdy gra wideo lub klip, **tryb kinowy** oddaje całą scenę mediom, a odpowiedzi czekają. Przełączasz go przyciskiem lub klawiszem **F**; wybór dotyczy jednego pytania. Tryb treningowy ma te same sterowanie.
+
 ## 5. Podium, statystyki i eksport
 
 Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md).
