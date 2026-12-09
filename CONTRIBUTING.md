@@ -29,7 +29,7 @@ Guidelines:
 
 - Keep pull requests focused: one topic per PR, one PR per branch.
 - Add or update tests for behavior changes (unit tests next to the code, e2e in `tests/e2e`).
-- New styles go into their own CSS file next to the feature, not at the end of `src/styles.css`.
+- New styles go into their own CSS file next to the feature, not at the end of `src/styles/styles.css`; shared stylesheets live in `src/styles/`.
 - UI strings live in the i18n dictionaries; add both English and Polish.
 - Update the docs (`docs/en`, `docs/pl`) and the README when user-visible behavior or configuration changes.
 - Do not commit secrets. `VITE_*` values are compiled into the public bundle.

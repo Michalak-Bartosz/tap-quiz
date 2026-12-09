@@ -13,7 +13,7 @@ TapQuiz is a browser-based live quiz for a shared Host display and mobile Player
 
 ## Features
 
-- **Serverless and private**: Rooms are peer-to-peer (WebRTC) and end-to-end encrypted with a key carried in the Room code.
+- **Serverless and private**: Rooms are peer-to-peer (WebRTC, star topology: Players connect only to the Host) and end-to-end encrypted with a key carried in the Room code.
 - **Host display + phone controllers**: the Host shows questions on a big screen, Players answer from their own devices.
 - **Question types**: multiple choice, true/false and ordering, with images, audio, video and YouTube.
 - **Solo or team play**, configurable scoring, Room presets, advanced rules and join approvals.
