@@ -114,3 +114,28 @@ test('the lobby roster uses the height next to the invite panel instead of a fix
   // Seven rows are about 350px tall: a fixed 260px cap would hide the last two behind a scrollbar.
   expect(metrics.scroll).toBeLessThanOrEqual(metrics.client);
 });
+
+test('while an audio clip plays the Host timer shows the full time limit, and Skip audio before the player is ready keeps the screen alive', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const question = { id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'audio-quiz', quiz: { title: 'Audio quiz', description: '', questions: [question] } }]));
+  });
+  const host = await context.newPage();
+  const crashes: string[] = [];
+  host.on('pageerror', (error) => crashes.push(error.message));
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Audio quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.getByRole('button', { name: /Skip audio/ })).toBeVisible();
+  await expect(host.locator('.timer-orb span')).toHaveText('20');
+  await host.getByRole('button', { name: /Skip audio/ }).click();
+  await expect(host.locator('.timer-orb span')).toHaveText(/^(20|19)$/);
+  expect(crashes).toEqual([]);
+});
