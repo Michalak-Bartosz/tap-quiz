@@ -626,7 +626,9 @@ export function useHostRoom(state: AppState) {
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
-      const notifications = [...runtime.connections.values()].map((connection) =>
+      // Players still waiting for approval are told too, instead of being left to a silent disconnect.
+      const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
+      const notifications = [...runtime.connections.values(), ...waiting].map((connection) =>
         sendSecure(connection, {
           type: 'SESSION_ENDED',
           reason: 'HOST_ENDED_EARLY',
