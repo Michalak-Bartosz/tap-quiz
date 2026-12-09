@@ -38,6 +38,22 @@ Guidelines:
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`). Release notes are generated from merged pull requests and grouped by their labels (see `.github/release.yml`). Pull requests are squash-merged.
 
+### Releasing (GitHub UI only)
+
+1. Open **Releases → Draft a new release**, type a new tag `vX.Y.Z` and pick **Create new tag on publish** (target: `main`).
+2. Click **Generate release notes** (edit them if you like) and press **Publish release**.
+3. The *Release* workflow builds the app and attaches `tapquiz-vX.Y.Z.zip` and its `.sha256` to the release (a few minutes). No terminal tags and no manual workflow runs are needed.
+
+To (re)attach assets to an already published release, open it, press **Edit** and **Update release**.
+
+### Wydawanie wersji (tylko GitHub UI)
+
+1. **Releases → Draft a new release**, wpisz nowy tag `vX.Y.Z`, wybierz **Create new tag on publish** (cel: `main`).
+2. **Generate release notes** (możesz poprawić opis) i **Publish release**.
+3. Workflow *Release* zbuduje aplikację i dołączy `tapquiz-vX.Y.Z.zip` oraz `.sha256` do wydania. Nie trzeba pushować tagów ani ręcznie uruchamiać workflowów.
+
+Aby dołączyć pliki do już opublikowanego wydania: **Edit → Update release**.
+
 ## Reporting bugs and ideas
 
 Use the issue templates. For security problems, do **not** open a public issue: see [SECURITY.md](SECURITY.md).
