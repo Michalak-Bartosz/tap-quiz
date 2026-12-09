@@ -14,7 +14,8 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';
   const slider = currentQuestion.kind === 'SLIDER' ? currentQuestion.slider : undefined;
   const isText = currentQuestion.kind === 'TEXT';
-  const locked = snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
+  const answerFrozen = snapshot.answerLocked === true && selectedOption !== null;
+  const locked = snapshot.clipPending || answerFrozen || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
   // Vibration follows the Haptics setting and stops once this Player has answered (nothing left to hurry for).
   const answered = selectedOption !== null || selectedText !== '';
   useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending, { haptics: hapticsEnabled && !answered });
@@ -25,7 +26,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status" role="status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t('tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}</div>
+      <div className="answer-status" role="status">{snapshot.clipPending ? t('listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t('tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t('answerSent')}`}{answerFrozen && ` · ${t('answerLockedNote')}`}</div>
       {slider ? (
         <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
       ) : isText ? (

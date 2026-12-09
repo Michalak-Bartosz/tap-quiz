@@ -18,7 +18,7 @@ import type { AppState } from './useAppState';
 import { useWakeLock } from './useWakeLock';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
@@ -780,13 +780,11 @@ export function useHostRoom(state: AppState) {
     }
   };
 
-  const copyRoomCode = async () => {
+  const shareRoomLink = async () => {
     try {
-      await navigator.clipboard.writeText(secureRoomCode);
-      setRoomCodeCopyState('copied');
-      window.setTimeout(() => setRoomCodeCopyState('copy'), 1800);
-    } catch {
-      setRoomCodeCopyState('select');
+      await navigator.share({ title: selectedQuiz?.title, url: roomUrl });
+    } catch (error) {
+      if ((error as { name?: string }).name !== 'AbortError') void copyRoomLink();
     }
   };
 
@@ -794,7 +792,7 @@ export function useHostRoom(state: AppState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { autoEndMs, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
+  return { autoEndMs, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 
 export type HostRoomApi = ReturnType<typeof useHostRoom>;

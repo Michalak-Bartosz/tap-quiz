@@ -28,7 +28,7 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 | Ręcznie akceptuj graczy | Nowi Gracze czekają, aż klikniesz **Akceptuj** w lobby (lub **Odrzuć**). |
 
 !!! tip "Lekcja w klasie"
-    Użyj zestawu **Lekcja**, włącz **Ręcznie akceptuj graczy** i pokaż kod pokoju tylko klasie. Zobacz też [Model bezpieczeństwa](concepts/security.md).
+    Użyj zestawu **Lekcja**, włącz **Ręcznie akceptuj graczy** i pokaż kod QR lub link tylko klasie. Zobacz też [Model bezpieczeństwa](concepts/security.md).
 
 ## Drużyny
 

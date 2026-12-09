@@ -60,7 +60,7 @@ test('a removed Player gets a code field and can rejoin with the room link', asy
   await host.getByRole('button', { name: /Remove player: Bob/ }).click();
   await expect(phone.getByText('The Host removed you from this Room.')).toBeVisible();
   await expect(phone.getByRole('button', { name: /Join Room/ })).toBeDisabled();
-  await phone.getByLabel(/Room code or invitation link/).fill(link);
+  await phone.getByLabel(/Invitation link/).fill(link);
   await phone.getByRole('button', { name: /Join Room/ }).click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
 });

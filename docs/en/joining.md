@@ -13,7 +13,7 @@ flowchart LR
 
 ## Join
 
-1. Scan the QR code on the Host screen, or open the invitation link. You can also press **Join with a room code** in the library and paste the full Room code.
+1. Scan the QR code on the Host screen, or open the invitation link. You can also press **Join with an invitation link** in the library and paste the whole link the Host sent you.
 2. Enter a name (up to 20 characters) and, in team mode, choose a team.
 3. Press **Join Room** and wait in the lobby. If the Host approves Players manually, you will see "Waiting for the Host to accept you…" first.
 
