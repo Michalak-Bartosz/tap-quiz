@@ -2,6 +2,7 @@ import { CUSTOM_QUIZZES_KEY, toQuizPackage, validateQuiz, type Quiz, type Stored
 import { CUSTOM_QUIZZES_BACKUP_KEY, readCustomQuizzes } from './storage';
 import { getImages, pendingRefs } from './imageStore';
 import type { TranslationKey } from '../i18n';
+import { requestPersistentStorage } from './persistentStorage';
 
 /**
  * The quiz library lives in IndexedDB (no 5 MB cap, pictures stay inline in each record).
@@ -269,6 +270,7 @@ export function saveLibrary(quizzes: Quiz[], touchedIds: Iterable<string> = []):
       console.warn('Could not store the quiz library.', error);
       return false;
     }
+    if (quizzes.length > 0) void requestPersistentStorage();
     try { channel?.postMessage('changed'); } catch { /* the other tabs find out on their next load */ }
     return true;
   };

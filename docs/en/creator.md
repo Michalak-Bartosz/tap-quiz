@@ -2,6 +2,8 @@
 
 Press **Create quiz** in the library to open the quiz studio. Everything is saved on your device (browser storage); nothing is uploaded.
 
+The app quietly asks the browser to keep this storage persistent (so it is not cleared when the device runs low on space). Some browsers may ask for permission once; refusing is harmless, but exporting a backup now and then is still wise.
+
 ```mermaid
 flowchart LR
     A[Create quiz] --> B[Title, icon, colour]

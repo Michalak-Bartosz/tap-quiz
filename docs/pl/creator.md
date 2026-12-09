@@ -2,6 +2,8 @@
 
 Kliknij **Utwórz quiz** w bibliotece, aby otworzyć studio quizów. Wszystko zapisuje się na Twoim urządzeniu (w pamięci przeglądarki); nic nie jest wysyłane na serwer.
 
+Aplikacja po cichu prosi przeglądarkę o trwałe przechowywanie danych (żeby nie zostały usunięte, gdy urządzeniu brakuje miejsca). Niektóre przeglądarki mogą raz zapytać o zgodę; odmowa nic nie psuje, ale warto od czasu do czasu wyeksportować kopię zapasową.
+
 ```mermaid
 flowchart LR
     A[Utwórz quiz] --> B[Tytuł, ikona, kolor]
