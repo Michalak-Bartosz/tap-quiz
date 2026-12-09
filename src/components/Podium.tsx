@@ -22,8 +22,10 @@ export function Podium(props: PodiumProps) {
 
 function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, locale }: PodiumProps) {
   const t = (key: TranslationKey) => translate(locale, key);
+  // A team nobody joined has nothing to celebrate (or a 0-point 'winner'): leave it off the podium and the standings.
+  const playedTeams = teams.filter((team) => players.some((person) => person.teamId === team.id));
   const standings = teamMode
-    ? rankTeams(teams, players).map(({ team, totalScore, membersCount, rank }) => ({
+    ? rankTeams(playedTeams.length ? playedTeams : teams, players).map(({ team, totalScore, membersCount, rank }) => ({
       id: team.id,
       name: team.name,
       score: totalScore,
@@ -45,7 +47,8 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   const byRank = (rank: number) => standings.filter((item) => item.rank === rank);
   const places = [...byRank(2), ...byRank(1), ...byRank(3)].slice(0, 6);
   // Mirrors the CSS reveal delays in effects.css: 3rd place, 2nd place, drumroll, then the winner.
-  const hasWinner = places.some((entry) => entry.rank === 1);
+  // When nobody scored, everyone ties for first at 0 points: show the podium without crowning champions.
+  const hasWinner = places.some((entry) => entry.rank === 1 && entry.score > 0);
   useEffect(() => {
     if (!hasWinner) return;
     const ranks = new Set(places.map((entry) => entry.rank));
@@ -62,7 +65,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
       {hasWinner && <Confetti count={48} delayMs={2200} />}
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && entry.score > 0 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
       })}</div>
       <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>
       <section className="final-standings">
