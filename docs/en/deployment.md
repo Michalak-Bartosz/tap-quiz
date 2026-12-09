@@ -34,3 +34,13 @@ scripts/build-docs.sh dist/docs   # what the workflow runs
 ## Base path
 
 The Vite base is `/tap-quiz/`. To host elsewhere change `base` in `vite.config.ts` and `site_url` in `mkdocs.yml`.
+
+## Releases
+
+Each release on the [Releases page](https://github.com/Michalak-Bartosz/tap-quiz/releases) has a ready-to-host `tapquiz-vX.Y.Z.zip` (the contents of `dist/`) and a `.sha256` checksum.
+
+Maintainers release from the GitHub UI only:
+
+1. **Actions → Prepare release → Run workflow** with the version (e.g. `1.2.0`); it opens a PR bumping `package.json`. Merge it.
+2. **Releases → Draft a new release**, new tag `v1.2.0` on `main` (*Create new tag on publish*), **Generate release notes**, **Publish release**.
+3. The *Release* workflow builds the app and attaches the zip and checksum. To re-attach them later, open the release and use **Edit → Update release**.
