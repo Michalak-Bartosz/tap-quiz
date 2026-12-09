@@ -279,14 +279,14 @@ Each component lists its code location, variants and the states it must handle. 
 
 | Component | Code | States and rules |
 |---|---|---|
-| Card | `.card`, `.join-card`, library cards | Static, interactive (hover lifts, whole card is a button), selected; 16px radius, `--shadow` |
+| Card | `.quiz-card`, `.join-card`, `.setup-quiz-card`, `.quiz-stats-card` | Static, interactive (hover lifts, whole card is a button), selected; 16px radius, `--shadow` |
 | Status pill | `.secure-pill[data-status]` | `connected` (jade), `connecting` (persimmon), `disconnected` / `error` (danger); text plus dot, never colour alone |
 | Connection banner | `PlayerConnectionBanner`, `SavedRoomBanner` | Reconnecting, lost, saved Room available (resume or forget) |
 | Countdown ring | `src/components/CountdownRing.tsx` | Running, `urgent` (last seconds, persimmon), finished; digits use `tabular-nums` |
 | Podium | `src/components/Podium.tsx`, `Confetti.tsx` | Places 1–3 with medals, empty place, team and solo variants; confetti is off under reduced motion |
 | Player row / avatar | `.avatar`, `.avatar-1…4` | Connected, waiting, disconnected, kicked; waiting approval shows approve and reject actions |
-| Toast | `src/ui/notify` (`ToastViewport`) | Info, success, error; auto-dismiss, with action, grouped counter (`.toast-count`), closable; sits on `--z-toast` |
-| Confirm dialog | `src/ui/notify/ConfirmDialog.tsx` | Neutral and destructive; focus trapped, Escape cancels; sits on `--z-dialog` |
+| Toast | `src/ui/notify` (`ToastViewport`) | Tones info, success, warning, error; auto-dismiss, with action, grouped counter (`.toast-count`), closable; sits on `--z-toast` |
+| Confirm dialog | `src/ui/notify/ConfirmDialog.tsx` | Neutral and destructive (focus starts on the safe button); focus trapped, Escape and backdrop cancel; sits on `--z-dialog` |
 | Quiz artwork | `QuizArtworkIcon`, `.quiz-art` | Colour and icon chosen by the author; text on it stays at 4.5:1 |
 
 ### Screens
