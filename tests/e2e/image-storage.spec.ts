@@ -107,3 +107,22 @@ test('exports a stored picture inside the JSON file after a reload', async ({ pa
   const { readFile } = await import('node:fs/promises');
   expect(JSON.parse(await readFile(file, 'utf8')).questions[0].imageUrl).toMatch(/^data:image\/png;base64,/);
 });
+
+test('an autosaved draft keeps its picture in IndexedDB and restores it after a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Draft with picture');
+  await page.getByLabel('Your question').fill('Which picture?');
+  await page.getByPlaceholder('Answer A').fill('This one');
+  await page.getByPlaceholder('Answer B').fill('That one');
+  await openMedia(page);
+  await page.locator('input[type="file"][accept^="image/"]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG });
+  await expect(page.locator('.schema-status')).toContainText('Draft saved');
+  const draft = await page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith('tapquiz_editor_draft_v1:')).map(([, value]) => value).join(''));
+  expect(draft).toContain('tqimg:');
+  expect(draft).not.toContain('data:image');
+  await page.reload();
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByRole('button', { name: 'Restore draft' }).click();
+  await expect(page.locator('.editor-image-preview')).toHaveAttribute('src', /^data:image\/png/);
+});

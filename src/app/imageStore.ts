@@ -1,4 +1,3 @@
-import { CUSTOM_QUIZZES_KEY } from '../domain';
 
 /**
  * Quiz pictures are embedded as Data URLs (up to 2 MiB each), which exhausts localStorage's ~5 MB
@@ -69,9 +68,9 @@ function finished(transaction: IDBTransaction): Promise<void> {
 }
 
 /** Writes pictures that are not stored yet. Rejects (and marks the store unusable) when IndexedDB refuses. */
-export async function putImages(images: ReadonlyMap<string, string>): Promise<void> {
+export async function putImages(images: ReadonlyMap<string, string>): Promise<number> {
   const fresh = [...images].filter(([ref]) => !stored.has(ref));
-  if (!fresh.length) return;
+  if (!fresh.length) return 0;
   try {
     const database = await openDatabase();
     const transaction = database.transaction(IMAGE_STORE, 'readwrite');
@@ -79,6 +78,7 @@ export async function putImages(images: ReadonlyMap<string, string>): Promise<vo
     for (const [ref, dataUrl] of fresh) store.put({ id: ref, dataUrl, createdAt: Date.now() });
     await finished(transaction);
     for (const [ref] of fresh) stored.add(ref);
+    return fresh.length;
   } catch (error) {
     usable = false;
     throw error;
@@ -113,11 +113,17 @@ export async function getImages(refs: Iterable<string>): Promise<Map<string, str
   return result;
 }
 
-/** References still present in the saved library text (this tab's or another tab's). */
+/** References still present in anything TapQuiz saved in localStorage (library, editor drafts, Host session; this tab or another). */
 export function referencedImageRefs(): Set<string> {
+  const refs = new Set<string>();
   try {
-    return new Set(localStorage.getItem(CUSTOM_QUIZZES_KEY)?.match(/tqimg:[0-9a-f]+-[0-9a-f]+/g) ?? []);
-  } catch { return new Set(); }
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith('tapquiz_')) continue;
+      for (const ref of localStorage.getItem(key)?.match(/tqimg:[0-9a-f]+-[0-9a-f]+/g) ?? []) refs.add(ref);
+    }
+  } catch { /* storage unreadable: nothing is referenced as far as we can tell */ }
+  return refs;
 }
 
 let cleanup: Promise<void> = Promise.resolve();
@@ -151,11 +157,11 @@ export function resetImageStoreForTests(): void {
  * in `images` for IndexedDB). Questions whose picture is still being loaded keep their reference.
  */
 export function externalizeImages<Q extends { id: string; imageUrl?: string }>(
-  quizId: string, questions: Q[], images: Map<string, string>, enabled: boolean,
+  quizId: string, questions: Q[], images: Map<string, string>, enabled: boolean, usePending = true,
 ): Q[] {
   return questions.map((question) => {
     if (!question.imageUrl) {
-      const pending = pendingRefs.get(`${quizId}:${question.id}`);
+      const pending = usePending ? pendingRefs.get(`${quizId}:${question.id}`) : undefined;
       return pending ? { ...question, imageUrl: pending } : question;
     }
     if (!enabled || !isImageDataUrl(question.imageUrl)) return question;
@@ -186,4 +192,23 @@ export async function preloadStoredImages(timeoutMs = 3000): Promise<void> {
     getImages(refs).then(() => undefined, () => undefined),
     new Promise<void>((resolve) => { setTimeout(resolve, timeoutMs); }),
   ]);
+}
+
+/**
+ * For records that are only a convenience copy (editor drafts, a saved Host session): puts the Data URLs back
+ * in place of references. A picture that cannot be found is dropped rather than failing the whole record.
+ */
+export function restoreImages<Q extends { imageUrl?: string }>(questions: Q[]): Q[] {
+  return questions.map((question) => {
+    if (!isImageRef(question.imageUrl)) return question;
+    const { imageUrl, ...rest } = question;
+    const data = cache.get(imageUrl);
+    return (data === undefined ? rest : { ...rest, imageUrl: data }) as Q;
+  });
+}
+
+/** Writes pictures to IndexedDB after a localStorage record that refers to them; `onFail` keeps them inline instead. */
+export function storeImagesInBackground(images: Map<string, string>, onFail: () => void): void {
+  if (!images.size) return;
+  void putImages(images).then((written) => (written ? collectUnusedImages() : undefined)).catch(onFail);
 }
