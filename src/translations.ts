@@ -117,9 +117,7 @@ export function localizeQuiz<T extends TranslatableQuiz>(quiz: T, language: Quiz
       ...question,
       text: pick(entry.text, question.text),
       options: question.options.map((option, index) => pick(entry.options[index], option)),
-      ...(question.acceptedAnswers && accepted.length
-        ? { acceptedAnswers: [...accepted, ...question.acceptedAnswers.filter((answer) => !accepted.includes(answer))] }
-        : {}),
+      ...(question.acceptedAnswers && accepted.length ? { acceptedAnswers: accepted } : {}),
     };
   });
   const former: QuizTranslation = {
@@ -234,4 +232,13 @@ export function reorderOptionTranslations(translations: QuizTranslations | undef
       : translation;
   }
   return result;
+}
+
+/**
+ * Option order to pass to `reorderOptionTranslations` when a question changed kind: translated
+ * answers survive only when the base answers were kept as they were, otherwise they are cleared.
+ */
+export function optionOrderAfterKindChange(before: Pick<QuestionLike, 'options'>, after: Pick<QuestionLike, 'options'>): number[] {
+  const kept = after.options.length <= before.options.length && after.options.every((option, index) => option === before.options[index]);
+  return kept ? after.options.map((_option, index) => index) : [];
 }
