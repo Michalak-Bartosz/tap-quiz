@@ -30,14 +30,15 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
   const [difficulty, setDifficulty] = useState<Difficulty>('mixed');
   const [kinds, setKinds] = useState<QuestionKind[]>([...QUESTION_KINDS]);
   const [notes, setNotes] = useState('');
+  const [useMedia, setUseMedia] = useState(false);
   const [includeFormat, setIncludeFormat] = useState(true);
   const [pasted, setPasted] = useState('');
   const [result, setResult] = useState<PasteImportResult | null>(null);
 
   const prompt = useMemo(() => buildPrompt({
-    topic, language, extraLanguages: translateTo ? [translateTo] : [], count, difficulty, kinds, notes,
+    topic, language, extraLanguages: translateTo ? [translateTo] : [], count, difficulty, kinds, notes, useMedia,
     includeFormat, docsUrl: docsUrl(), formatText: QUIZ_FORMAT_TEXT, locale,
-  }), [topic, language, translateTo, count, difficulty, kinds, notes, includeFormat, locale]);
+  }), [topic, language, translateTo, count, difficulty, kinds, notes, useMedia, includeFormat, locale]);
 
   const copy = async (text: string, success: TranslationKey) => {
     try {
@@ -112,7 +113,11 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
                   ))}
                 </div></div>
               <label className="ai-wide">{t('aiNotes')}
-                <input value={notes} maxLength={200} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
+                <input value={notes} maxLength={600} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
+              </label>
+              <label className="ai-check ai-wide">
+                <input type="checkbox" checked={useMedia} onChange={(event) => setUseMedia(event.target.checked)} />
+                <span><strong>{t('aiUseMedia')}</strong><small>{t('aiUseMediaHint')}</small></span>
               </label>
               <label className="ai-check ai-wide">
                 <input type="checkbox" checked={includeFormat} onChange={(event) => setIncludeFormat(event.target.checked)} />

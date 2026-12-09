@@ -119,7 +119,7 @@ test('crops an embedded picture', async ({ page }) => {
   await dialog.getByRole('button', { name: '1:1' }).click();
   await dialog.getByRole('button', { name: 'Apply' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator('.editor-image-preview')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await expect(page.locator('.editor-image-preview')).toHaveAttribute('src', /^data:image\/(webp|png)/); // the sample picture has transparency, which a crop must keep
 });
 
 test('opens the shortcuts help and saves with Ctrl+S', async ({ page }) => {

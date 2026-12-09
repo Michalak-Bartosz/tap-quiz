@@ -117,6 +117,58 @@ describe('buildPrompt', () => {
   });
 });
 
+describe('every question type and option from the prompt imports', () => {
+  const importText = (value: unknown) => validateQuiz(normalizeAiQuiz(value));
+  const kindExamples = QUIZ_FORMAT_TEXT.split('\n').filter((line) => line.startsWith('  {"id"')).map((line) => JSON.parse(line) as Record<string, unknown>);
+  it('the format text has an example for each kind and each one is valid', () => {
+    expect(kindExamples.map((entry) => entry.kind)).toEqual([...QUESTION_KINDS]);
+    for (const entry of kindExamples) {
+      const result = importText({ title: 'T', language: 'en', questions: [entry] });
+      expect(result.error, String(entry.kind)).toBeUndefined();
+    }
+    expect(importText({ title: 'T', language: 'en', questions: kindExamples }).quiz?.questions).toHaveLength(QUESTION_KINDS.length);
+  });
+  it('the prompt describes every selected kind and asks to mix them', () => {
+    const prompt = buildPrompt({ topic: 'x', language: 'en', extraLanguages: [], count: 10, difficulty: 'mixed', kinds: [...QUESTION_KINDS],
+      notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' });
+    for (const kind of QUESTION_KINDS) expect(prompt).toContain(`- ${kind}:`);
+    expect(prompt).toContain('at least once');
+    const only = buildPrompt({ topic: 'x', language: 'pl', extraLanguages: [], count: 5, difficulty: 'easy', kinds: ['TEXT'],
+      notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'pl' });
+    expect(only).toContain('- TEXT:');
+    expect(only).not.toContain('- SLIDER:');
+    expect(only).not.toContain('co najmniej raz');
+  });
+  it('mentions media only when requested', () => {
+    const options = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 5, difficulty: 'easy' as const, kinds: ['CHOICE' as const],
+      notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
+    expect(buildPrompt(options)).not.toContain('Media:');
+    expect(buildPrompt({ ...options, useMedia: true })).toContain('ONLY links I supplied');
+  });
+  it('accepts media on any kind, with sloppy source types', () => {
+    const base = { text: 'What do you see?', options: ['a', 'b'], correctOptionIndex: 0 };
+    const result = importText({ title: 'T', language: 'en', questions: [
+      { id: 'q1', ...base, imageUrl: 'https://example.com/a.png' },
+      { id: 'q2', ...base, audioUrl: 'https://example.com/a.mp3', audioStartSec: 2, audioEndSec: 8 },
+      { id: 'q3', ...base, youtubeVideoId: 'https://youtu.be/dQw4w9WgXcQ', audioStartSec: '5', audioDurationSec: '6' },
+      { id: 'q4', ...base, audioUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+      { id: 'q5', kind: 'TEXT', text: 'Name it', acceptedAnswers: ['x'], audioSourceType: 'URL', audioUrl: 'https://example.com/b.ogg', imageUrl: 'https://example.com/b.jpg' },
+    ] });
+    expect(result.error).toBeUndefined();
+    const questions = result.quiz?.questions ?? [];
+    expect(questions[2]).toMatchObject({ audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioDurationSec: 6 });
+    expect(questions[3]).toMatchObject({ audioSourceType: 'youtube' });
+    expect(questions[4]).toMatchObject({ audioSourceType: 'url' });
+  });
+  it('drops uploads the assistant cannot provide and accepts boolean true/false answers', () => {
+    const result = importText({ title: 'T', language: 'en', questions: [
+      { id: 'q1', kind: 'TRUE_FALSE', text: 'Water is wet', options: ['True', 'False'], correctOptionIndex: false, audioSourceType: 'upload', uploadedMediaId: 'x' },
+    ] });
+    expect(result.error).toBeUndefined();
+    expect(result.quiz?.questions[0]).toMatchObject({ correctOptionIndex: 1 });
+  });
+});
+
 describe('published AI documentation', () => {
   it('example quiz is valid and covers every question kind', () => {
     const result = validateQuiz(example);

@@ -78,3 +78,44 @@ test('double-tapping an answer registers exactly one answer', async ({ context }
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
 });
+
+test('Player fields are at least 16px on touch devices so iOS does not zoom on focus', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
+  await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false })));
+  const page = await context.newPage();
+  await page.goto('/?join=ABCDEFGH');
+  const size = await page.getByLabel('Your name').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(16);
+  await context.close();
+});
+
+test('a long unbroken word in an ordering item does not widen the phone page', async ({ context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'wide-quiz',
+      quiz: { title: 'Wide quiz', description: '', questions: [{
+        id: 'o', text: 'Put these in order', kind: 'ORDERING', correctOptionIndex: 0, timeLimit: 30,
+        options: ['Pneumonoultramicroscopicsilicovolcanoconiosis', 'Two', 'Three'],
+      }] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Wide quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 320, height: 568 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Wide');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.order-answer')).toBeVisible({ timeout: 10_000 });
+  const widths = await phone.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+  // The long item is tappable (not covered by the slots) and lands in the first slot.
+  await phone.locator('.order-pool button', { hasText: 'Pneumono' }).click();
+  await expect(phone.locator('.order-slot-item')).toHaveCount(1);
+});

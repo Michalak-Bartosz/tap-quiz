@@ -32,7 +32,7 @@ You can also use this prompt by hand. Replace the text in brackets.
 ```text
 Create a TapQuiz quiz about: [TOPIC]
 Language: [English or Polish]. Number of questions: [10]. Difficulty: [medium].
-Use a mix of question types (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT).
+Use every question type (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT) at least once, spread roughly evenly.
 
 Read the format specification at https://michalak-bartosz.github.io/tap-quiz/docs/ai/format/
 (plain text version: https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt)
