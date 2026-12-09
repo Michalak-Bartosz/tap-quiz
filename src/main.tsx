@@ -39,6 +39,7 @@ import './styles/ux-final.css';
 import './styles/answer-option.css';
 import './styles/focus.css';
 import './styles/player-fixes.css';
+import './styles/result-fit.css';
 import './styles/order-answer-fit.css';
 import './styles/player-mobile.css';
 import './styles/touch-targets.css';
