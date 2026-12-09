@@ -2,15 +2,15 @@ import { useCallback, useEffect } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
-import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
+import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
-import { decodeMessage, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
+import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
 import { balancedTeamAssignments, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
-import { admitPlayer } from './hostJoin';
+import { admitPlayer, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
@@ -432,7 +432,7 @@ export function useHostRoom(state: AppState) {
       const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
         const players = reconnect
           ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
-          : [...runtime.snapshot.players, joined];
+          : withJoinedPlayer(runtime.snapshot, joined);
         const previousConnection = runtime.connections.get(joined.id);
         runtime.connections.set(joined.id, connection);
         runtime.lastPong.set(joined.id, Date.now());
@@ -498,13 +498,10 @@ export function useHostRoom(state: AppState) {
       };
 
       peer.on('connection', (connection) => {
-        connection.on('data', (data) => {
-          void decodeMessage<WireMessage>(data, key, connection.peer).then((message) => {
-            handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin }, connection, message);
-          }).catch((error: unknown) => {
-            console.warn('Ignored an invalid room message.', error);
-          });
-        });
+        const receive = createOrderedReceiver<WireMessage>(key, (message) => {
+          handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin }, connection, message);
+        }, (error) => console.warn('Ignored an invalid room message.', error));
+        connection.on('data', (data) => receive(data, connection.peer));
       });
       peer.on('error', (error) => {
         setPeerConnectionState('error');
@@ -555,6 +552,8 @@ export function useHostRoom(state: AppState) {
   const startQuestion = (skipMissingMedia = false) => {
     if (!hostRef.current) return;
     const runtime = hostRef.current;
+    // A double click must not restart a running question or start one after the podium.
+    if (runtime.snapshot.phase !== 'LOBBY' && runtime.snapshot.phase !== 'ROUND_SUMMARY') return;
     runtime.suppressAutoplay = false;
     const questionIndex = runtime.snapshot.questionIndex;
     const question = runtime.snapshot.quiz.questions[questionIndex];
@@ -604,6 +603,8 @@ export function useHostRoom(state: AppState) {
   const advanceHost = (skipMissingMedia = false) => {
     if (!hostRef.current) return;
     const runtime = hostRef.current;
+    // Only a scored round can be left: a double click on "Next" would otherwise skip an unscored question.
+    if (runtime.snapshot.phase !== 'ROUND_SUMMARY') return;
     if (runtime.snapshot.questionIndex + 1 >= runtime.snapshot.quiz.questions.length) {
       const next = { ...runtime.snapshot, phase: 'FINAL_PODIUM' as Phase, endsAt: undefined };
       saveSnapshot(runtime, next);
@@ -625,7 +626,9 @@ export function useHostRoom(state: AppState) {
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
-      const notifications = [...runtime.connections.values()].map((connection) =>
+      // Players still waiting for approval are told too, instead of being left to a silent disconnect.
+      const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
+      const notifications = [...runtime.connections.values(), ...waiting].map((connection) =>
         sendSecure(connection, {
           type: 'SESSION_ENDED',
           reason: 'HOST_ENDED_EARLY',
@@ -678,6 +681,9 @@ export function useHostRoom(state: AppState) {
       players,
       answers,
       roundAnswers: countRoundAnswers(players, answers),
+      ...(runtime.snapshot.finalPodium
+        ? { finalPodium: removePlayerFromPodium(runtime.snapshot.finalPodium, id, players, runtime.snapshot.teams) }
+        : {}),
     });
     if (connection) {
       void sendSecure(connection, { type: 'KICK' }, runtime.key, runtime.peer.id).finally(() => connection.close());

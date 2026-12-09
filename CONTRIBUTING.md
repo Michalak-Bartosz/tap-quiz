@@ -38,6 +38,24 @@ Guidelines:
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`). Release notes are generated from merged pull requests and grouped by their labels (see `.github/release.yml`). Pull requests are squash-merged.
 
+### Releasing (GitHub UI only)
+
+1. **Actions → Prepare release → Run workflow**, enter the version (e.g. `1.2.0`). It opens a PR "chore: release v1.2.0" that bumps `package.json`/`package-lock.json`.
+2. Merge that PR (if its checks did not start, close and reopen it once, or add a `RELEASE_PAT` secret to avoid this).
+3. **Releases → Draft a new release**, new tag `v1.2.0` with **Create new tag on publish** (target `main`), **Generate release notes**, **Publish release**.
+4. The *Release* workflow builds the app and attaches `tapquiz-v1.2.0.zip` and its `.sha256`. The tag and `package.json` then carry the same version.
+
+To (re)attach assets to an already published release, open it, press **Edit** and **Update release**.
+
+### Wydawanie wersji (tylko GitHub UI)
+
+1. **Actions → Prepare release → Run workflow**, wpisz wersję (np. `1.2.0`). Powstaje PR „chore: release v1.2.0" z podbitym `package.json`/`package-lock.json`.
+2. Zmerguj ten PR (jeśli checki się nie uruchomiły, zamknij i otwórz PR ponownie albo dodaj sekret `RELEASE_PAT`).
+3. **Releases → Draft a new release**, nowy tag `v1.2.0` (**Create new tag on publish**, cel `main`), **Generate release notes**, **Publish release**.
+4. Workflow *Release* zbuduje aplikację i dołączy `tapquiz-v1.2.0.zip` oraz `.sha256`. Tag i `package.json` mają tę samą wersję.
+
+Aby dołączyć pliki do już opublikowanego wydania: **Edit → Update release**.
+
 ## Reporting bugs and ideas
 
 Use the issue templates. For security problems, do **not** open a public issue: see [SECURITY.md](SECURITY.md).

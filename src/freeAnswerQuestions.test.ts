@@ -21,6 +21,12 @@ describe('slider questions', () => {
     expect(() => slider({ slider: undefined })).toThrow();
   });
 
+  it('keeps tiny steps written in exponent notation instead of rounding them to zero', () => {
+    expect(sliderValueAt({ min: 0, max: 0.0001, step: 1e-7 }, 3)).toBe(3e-7);
+    expect(sliderValueAt({ min: 1e-7, max: 1e-5, step: 1.5e-7 }, 2)).toBe(4.0e-7);
+    expect(sliderValueAt({ min: 0, max: 1, step: 0.1 }, 3)).toBe(0.3);
+  });
+
   it('encodes values as step indexes and scores within the tolerance', () => {
     const q = slider();
     expect(answerCount(q)).toBe(41);
@@ -90,5 +96,17 @@ describe('results export of free-form answers', () => {
     expect(describeAnswer(slider(), 17)).toBe('8.5');
     expect(describeAnswer(text(), 0, 'Warszawa')).toBe('Warszawa');
     expect(describeAnswer(text(), undefined)).toBe('');
+  });
+});
+
+describe('normalizeAnswerText keeps distinguishing symbols', () => {
+  it('does not equate negative and positive numbers', () => {
+    expect(normalizeAnswerText('-5')).not.toBe(normalizeAnswerText('5'));
+    expect(normalizeAnswerText('temperatura -5')).not.toBe(normalizeAnswerText('temperatura 5'));
+    expect(normalizeAnswerText('2020-2021')).toBe('2020 2021');
+  });
+  it('does not equate C#, C++ and C', () => {
+    const forms = new Set(['C', 'C#', 'C++'].map(normalizeAnswerText));
+    expect(forms.size).toBe(3);
   });
 });

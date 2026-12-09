@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
+import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
 import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './roomSnapshots';
-import type { Quiz } from './domain';
+import type { FinalPodium, Player, Quiz } from './domain';
 import {
   decodeMessage,
   encodeMessage,
@@ -464,6 +464,21 @@ describe('quiz rules', () => {
     expect(sanitizeNickname('a'.repeat(21))).toHaveLength(21);
   });
 
+  it('removes invisible characters so names cannot be blank or impersonate another Player', () => {
+    expect(sanitizeNickname('Ada\u200b')).toBe('Ada');
+    expect(sanitizeNickname('\u200b\u200b\u3164\u2800')).toBe('');
+    expect(sanitizeNickname('A\u202ebc')).toBe('Abc');
+    expect(sanitizeNickname('e\u0301')).toBe('\u00e9');
+    expect(sanitizeNickname('\u2764\ufe0f Ola')).toBe('\u2764\ufe0f Ola');
+  });
+
+  it('never scores NaN, even with a broken clock or time limit', () => {
+    expect(scoreAnswer(true, Number.NaN, 20)).toBe(500);
+    expect(scoreAnswer(true, 1000, 0)).toBe(500);
+    expect(scoreAnswer(true, -5000, 20)).toBe(1000);
+    expect(scoreAnswer(true, Number.POSITIVE_INFINITY, 20, 'DYNAMIC', 2)).toBe(1000);
+  });
+
   it('accepts only version-4 room UUIDs', () => {
     expect(isValidRoomId('550e8400-e29b-41d4-a716-446655440000')).toBe(true);
     expect(isValidRoomId('not-a-room')).toBe(false);
@@ -520,6 +535,30 @@ describe('quiz rules', () => {
   });
 });
 
+describe('removePlayerFromPodium', () => {
+  const player = (id: string, score: number, teamId: string): Player =>
+    ({ id, token: `t-${id}`, nickname: id, score, connected: true, teamId, correctAnswers: 1, reactionMs: 10 });
+  const teams = [{ id: 'a', name: 'A', color: '#111' }, { id: 'b', name: 'B', color: '#222' }];
+  it('drops the Player, re-ranks, and recomputes team standings and MVP', () => {
+    const all = [player('x', 900, 'a'), player('y', 500, 'b'), player('z', 500, 'b')];
+    const podium: FinalPodium = {
+      finalStandings: [
+        { playerId: 'x', nickname: 'x', score: 900, rank: 1, correctAnswersCount: 1, totalQuestions: 1, teamId: 'a' },
+        { playerId: 'y', nickname: 'y', score: 500, rank: 2, correctAnswersCount: 1, totalQuestions: 1, teamId: 'b' },
+        { playerId: 'z', nickname: 'z', score: 500, rank: 2, correctAnswersCount: 1, totalQuestions: 1, teamId: 'b' },
+      ],
+      teamStandings: rankTeams(teams, all),
+      mvp: { playerId: 'x', nickname: 'x' },
+    };
+    const next = removePlayerFromPodium(podium, 'x', all.slice(1), teams);
+    expect(next.finalStandings.map((standing) => [standing.playerId, standing.rank])).toEqual([['y', 1], ['z', 1]]);
+    expect(next.teamStandings?.[0]).toMatchObject({ totalScore: 1000, rank: 1 });
+    expect(next.teamStandings?.[1]).toMatchObject({ totalScore: 0, membersCount: 0 });
+    expect(next.mvp).toEqual({ playerId: 'y', nickname: 'y' });
+    expect(removePlayerFromPodium(podium, 'nobody', all, teams)).toBe(podium);
+  });
+});
+
 describe('speedBonusFor', () => {
   it('is the part of the score above the guaranteed base', () => {
     expect(speedBonusFor(1000, 'DYNAMIC')).toBe(500);
@@ -541,5 +580,12 @@ describe('collectQuizIssues', () => {
     const codes = issues.filter((issue) => issue.questionIndex === 0).map((issue) => issue.code);
     expect(codes).toContain('questionText');
     expect(new Set(codes).size).toBe(codes.length);
+  });
+});
+
+describe('empty media data URLs', () => {
+  it('rejects an image Data URL without payload', () => {
+    const quiz = { title: 'T', questions: [{ id: 'a', text: 'abc', options: ['a', 'b'], correctOptionIndex: 0, imageUrl: 'data:image/png;base64,' }] };
+    expect(validateQuiz(quiz).quiz).toBeUndefined();
   });
 });

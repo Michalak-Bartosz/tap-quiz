@@ -15,7 +15,7 @@ export type PwaState = {
   install: () => Promise<void>;
 };
 
-/** True when the page is a freshly activated worker's first controlled load (no previous controller). */
+/** True when a new worker is already waiting while the page is controlled by an older one (an update, not a first install). */
 export function isUpdate(registration: ServiceWorkerRegistration, hadController: boolean): boolean {
   return hadController && Boolean(registration.waiting);
 }
@@ -43,6 +43,7 @@ export function usePwa(): PwaState {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let interval: number | undefined;
     let cancelled = false;
+    let onVisible: (() => void) | undefined;
 
     const onControllerChange = () => {
       if (reloadingRef.current || !hadController) return;
@@ -64,12 +65,14 @@ export function usePwa(): PwaState {
       });
       const check = () => { void registration.update().catch(() => undefined); };
       interval = window.setInterval(check, UPDATE_CHECK_INTERVAL_MS);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      onVisible = () => { if (document.visibilityState === 'visible') check(); };
+      document.addEventListener('visibilitychange', onVisible);
     }).catch(() => undefined);
 
     return () => {
       cancelled = true;
       if (interval) window.clearInterval(interval);
+      if (onVisible) document.removeEventListener('visibilitychange', onVisible);
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
     };
   }, []);

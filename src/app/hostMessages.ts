@@ -27,6 +27,11 @@ export type HostMessageContext = {
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
   const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin } = context;
   if (message.type === 'JOIN' || message.type === 'RECONNECT') {
+    // One connection is one Player: a repeated JOIN/RECONNECT (double tap, retry on a slow link) must not create a
+    // second Player or a second pending request that share this connection.
+    const linkedId = [...runtime.connections.entries()].find(([, linked]) => linked === connection)?.[0];
+    const isPending = [...runtime.pendingJoins.values()].some((entry) => entry.connection === connection);
+    if (isPending || linkedId !== undefined) return;
     const decision = admitPlayer(runtime.snapshot, message);
     if (!decision.ok) {
       sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);

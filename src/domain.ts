@@ -82,7 +82,7 @@ function dataUrlIsValid(value: string, allowedMimeTypes: string[]): boolean {
   const match = /^data:([^;,]+);base64,([A-Za-z0-9+/]*={0,2})$/.exec(value);
   if (!match || !allowedMimeTypes.includes(match[1])) return false;
   const size = decodedBase64Bytes(match[2]);
-  return size !== null && size <= MAX_EMBEDDED_MEDIA_BYTES;
+  return size !== null && size > 0 && size <= MAX_EMBEDDED_MEDIA_BYTES;
 }
 
 const optionalNonEmptyString = z.preprocess(
@@ -134,7 +134,7 @@ export const questionSchema = z.object({
   slider: sliderSchema.optional(),
   acceptedAnswers: z.array(z.string().trim().min(1).max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
   timeLimit: z.number().int().min(5).max(120).default(DEFAULT_TIME_LIMIT_SEC),
-  pointsWeight: z.number().positive().default(1),
+  pointsWeight: z.number().min(0.01).max(100).default(1),
 }).superRefine((question, context) => {
   const kind = questionKindOf(question);
   const answerless = kind === 'SLIDER' || kind === 'TEXT';
@@ -713,8 +713,11 @@ export const playerRoomSnapshotSchema = z.object({
 
 export function sanitizeNickname(value: string): string {
   return value
+    .normalize('NFC')
     .replace(/<[^>]*>/g, '')
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+    // Control, zero-width, bidi and filler characters render as nothing: they would allow blank names
+    // and impostors that look identical to an existing Player.
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }

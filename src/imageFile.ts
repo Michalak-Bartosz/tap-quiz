@@ -40,6 +40,7 @@ function dataUrlBytes(dataUrl: string): number {
 /** Turns a picked image file into a Data URL the quiz schema accepts (<= 2 MiB), shrinking big photos. */
 export async function imageFileToDataUrl(file: File): Promise<string> {
   if (!IMAGE_TYPES.includes(file.type.toLowerCase())) throw new ImageFileError('type');
+  if (file.size === 0) throw new ImageFileError('read');
   const original = await readAsDataUrl(file);
   const animated = file.type.toLowerCase() === 'image/gif';
   if (animated || file.size <= SHRINK_ABOVE_BYTES) {
@@ -63,12 +64,22 @@ export async function imageFileToDataUrl(file: File): Promise<string> {
 
 export interface CropRect { x: number; y: number; width: number; height: number }
 
+/** The crop window never gets more extreme than this (width / height or its inverse), so it stays big enough to grab. */
+export const MAX_CROP_RATIO = 4;
+
+/** The ratio of the crop window: the chosen one, or the picture's own clamped to 1:4 .. 4:1 (a 1x4000 strip would be an unusable sliver). */
+export function effectiveRatio(naturalWidth: number, naturalHeight: number, ratio: number | null): number {
+  if (ratio) return ratio;
+  const own = naturalHeight > 0 ? naturalWidth / naturalHeight : 1;
+  return Math.min(MAX_CROP_RATIO, Math.max(1 / MAX_CROP_RATIO, own));
+}
+
 /**
  * The visible window for a crop: the largest `ratio` (width / height) rectangle that fits the
  * image, shrunk by `zoom` and centred on (cx, cy) in image pixels, never leaving the image.
  */
 export function cropRect(naturalWidth: number, naturalHeight: number, ratio: number | null, zoom: number, cx: number, cy: number): CropRect {
-  const r = ratio ?? naturalWidth / naturalHeight;
+  const r = effectiveRatio(naturalWidth, naturalHeight, ratio);
   const baseWidth = naturalWidth / naturalHeight > r ? naturalHeight * r : naturalWidth;
   const baseHeight = baseWidth / r;
   const z = Math.max(1, zoom);

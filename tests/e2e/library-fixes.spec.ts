@@ -68,3 +68,67 @@ test('removing a base answer removes the matching translated answer', async ({ p
   await expect(page.locator('.translation-form input[value="Korą drzew"]')).toHaveCount(1);
   await expect(page.locator('.language-status')).toContainText('Complete');
 });
+
+test.describe('crop dialog', () => {
+  async function openCrop(page: import('@playwright/test').Page, width: number, height: number) {
+    await page.getByRole('button', { name: 'Create quiz' }).click();
+    await page.getByRole('button', { name: 'Add media' }).click();
+    const buffer = Buffer.from(await page.evaluate(async ([w, h]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = 'teal'; context.fillRect(0, 0, w, h);
+      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'));
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    }, [width, height]));
+    await page.locator('.image-drop input[type=file]').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer });
+    await page.getByRole('button', { name: /Crop/ }).click();
+  }
+
+  test('an extremely thin picture still gets a crop window that can be grabbed', async ({ page }) => {
+    await openCrop(page, 1, 400);
+    const box = await page.locator('.crop-viewport').boundingBox();
+    expect(box!.width).toBeGreaterThan(40);
+    expect(box!.height / box!.width).toBeLessThan(4.2);
+  });
+
+  test('returns focus to the Crop button and traps Tab inside the dialog', async ({ page }) => {
+    await openCrop(page, 80, 40);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.crop-dialog')))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.crop-dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Crop/ })).toBeFocused();
+  });
+
+  test('arrow keys pan the picture inside the crop window', async ({ page }) => {
+    await openCrop(page, 400, 200);
+    await page.getByRole('button', { name: '1:1', exact: true }).click();
+    const image = page.locator('.crop-viewport img');
+    const before = await image.evaluate((el) => (el as HTMLElement).style.left);
+    await page.locator('.crop-viewport').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    expect(await image.evaluate((el) => (el as HTMLElement).style.left)).not.toBe(before);
+  });
+});
+
+test('library menus: Tab leaves the menu to the next control, delete keeps keyboard focus in the list', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false })));
+  await page.goto('/');
+  const triggers = page.getByRole('button', { name: /^More actions for/ });
+  await triggers.first().focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.quiz-select').nth(1)).toBeFocused();
+  await triggers.first().focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: /^Duplicate/ }).click();
+  await expect(page.locator('.quiz-card')).toHaveCount(3);
+  await triggers.last().focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: /Delete/ }).click();
+  await page.getByRole('alertdialog').getByRole('button').last().click();
+  await expect(page.locator('.quiz-card')).toHaveCount(2);
+  await expect(page.locator('.quiz-select').last()).toBeFocused();
+});

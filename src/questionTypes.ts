@@ -130,9 +130,14 @@ export function sliderTrackIsValid(slider: PublicSliderConfig): boolean {
   return steps <= SLIDER_MAX_STEPS && Math.abs(steps - Math.round(steps)) < 1e-9;
 }
 
+/** Decimal places needed to write `value` exactly, also for exponent notation such as 1e-7 or 1.5e-9. */
+function decimalPlaces(value: number): number {
+  const [mantissa = '', exponent = '0'] = String(value).toLowerCase().split('e');
+  return Math.min(100, Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent)));
+}
+
 export function sliderValueAt(slider: PublicSliderConfig, index: number): number {
-  const decimals = (String(slider.step).split('.')[1] ?? '').length;
-  return Number((slider.min + index * slider.step).toFixed(Math.max(decimals, (String(slider.min).split('.')[1] ?? '').length)));
+  return Number((slider.min + index * slider.step).toFixed(Math.max(decimalPlaces(slider.step), decimalPlaces(slider.min))));
 }
 
 export function sliderIndexOf(slider: PublicSliderConfig, value: number): number {
@@ -148,7 +153,11 @@ export function normalizeAnswerText(value: string): string {
     .normalize('NFKD')
     .replace(/\p{M}+/gu, '')
     .replace(/[łŁ]/g, 'l').replace(/[øØ]/g, 'o').replace(/[đĐ]/g, 'd').replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe')
-    .toLowerCase();
+    .toLowerCase()
+    // Keep what tells answers apart: "-5" is not "5", "C#" and "C++" are not "C".
+    .replace(/(^|\s)[-\u2212](?=\p{N})/gu, '$1minus ')
+    .replace(/\+/g, ' plus ')
+    .replace(/#/g, ' sharp ');
   return folded.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 

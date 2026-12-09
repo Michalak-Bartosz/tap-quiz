@@ -88,6 +88,20 @@ test('practice quit dialog freezes the clock and the 1-4 shortcuts', async ({ pa
   await expect(page.getByText('Question 1 of 11')).toBeVisible();
 });
 
+test('time spent in the quit dialog does not cost the speed bonus', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await page.getByRole('button', { name: /Quit practice/ }).click();
+  await page.clock.runFor(19_900);
+  await page.keyboard.press('Escape');
+  await page.locator('.answer-option').first().click();
+  await expect(page.locator('.practice-feedback')).toBeVisible();
+  await expect(page.locator('.result-timing')).toContainText(/bonus/i);
+});
+
 test('Polish practice times use a decimal comma; untimed practice shows no average time', async ({ page, context }) => {
   await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
   const finish = async () => {

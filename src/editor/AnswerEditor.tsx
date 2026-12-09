@@ -90,17 +90,26 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
 
 type FreeProps = { question: Question; tx: EditorText; onChange: OnQuestionChange };
 
+/** Number input that keeps its raw text, so clearing it or typing "-" / "0." does not snap back mid-edit. */
+function NumberField({ label, value, min, onCommit }: { label: string; value: number; min?: number; onCommit: (value: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const shown = text === '' || text === '-' || Number(text) === value ? text : String(value);
+  return (
+    <label className="slider-field">{label}
+      <input type="number" step="any" min={min} value={shown} onChange={(event) => {
+        const raw = event.target.value;
+        setText(raw);
+        const parsed = Number(raw);
+        if (raw !== '' && raw !== '-' && Number.isFinite(parsed)) onCommit(parsed);
+      }} onBlur={() => setText(String(value))} />
+    </label>
+  );
+}
+
 function SliderEditor({ question, tx, onChange }: FreeProps) {
   const slider = question.slider ?? { ...DEFAULT_SLIDER };
-  // Number inputs keep their raw text so typing "-" or "0." does not snap away mid-edit.
-  const set = (field: keyof typeof slider, raw: string) => {
-    const value = raw === '' || raw === '-' ? Number.NaN : Number(raw);
-    onChange({ ...question, slider: { ...slider, [field]: Number.isFinite(value) ? value : slider[field] } });
-  };
   const field = (name: keyof typeof slider, label: string, min?: number) => (
-    <label className="slider-field">{label}
-      <input type="number" step="any" min={min} value={slider[name]} onChange={(event) => set(name, event.target.value)} />
-    </label>
+    <NumberField label={label} value={slider[name]} min={min} onCommit={(value) => onChange({ ...question, slider: { ...slider, [name]: value } })} />
   );
   return (
     <div className="answers-editor slider-editor">

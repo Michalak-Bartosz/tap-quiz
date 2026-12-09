@@ -45,11 +45,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
   const timed = active && snapshot.endsAt !== undefined;
+  // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
+  const shownSeconds = timed ? countdown : question.timeLimit;
   useCountdownSound(countdown, timed, { timeUp: true });
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
   return (
     <div className="host-stage">
-      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={countdown} total={question.timeLimit} />}<span>{active ? countdown : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={question.timeLimit} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
       {active ? (
         <>
           {(question.imageUrl || question.audioSourceType) &&
