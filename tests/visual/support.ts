@@ -49,6 +49,7 @@ export function volatile(page: Page) {
     page.locator('.stage-score, .player-self-score, .result-stats, .score-value, .final-standing-row > span:nth-last-child(2)'),
     page.getByRole('textbox', { name: /room link|link do pokoju/i }),
     page.locator('.room-code, .room-id'),
+    page.locator('.secure-room-code input'),
   ];
 }
 
@@ -127,17 +128,16 @@ export async function walkRoomScreens(context: BrowserContext, hostViewport: { w
   await visit(host, 'host-lobby');
   await visit(ola, 'player-lobby');
 
-  const endQuestion = /End question|Zakończ pytanie/;
   await host.getByRole('button', { name: /Start game|Rozpocznij grę|Start/ }).first().click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await visit(host, 'host-question');
   await visit(ola, 'player-answering');
 
+  // The question ends by itself once every connected Player has answered, so Bob answers last.
   await ola.locator('.answer-option').nth(1).click();
-  await bob.locator('.answer-option').nth(0).click();
   await expect(ola.locator('.answer-option.is-selected .answer-option-mark')).toBeVisible();
   await visit(ola, 'player-answered');
-  await host.getByRole('button', { name: endQuestion }).click();
+  await bob.locator('.answer-option').nth(0).click();
   await expect(host.locator('.answer-distribution')).toBeVisible();
   await visit(host, 'host-results');
   await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
@@ -147,7 +147,7 @@ export async function walkRoomScreens(context: BrowserContext, hostViewport: { w
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await ola.locator('.answer-option').nth(0).click();
   await bob.locator('.answer-option').nth(0).click();
-  await host.getByRole('button', { name: endQuestion }).click();
+  await expect(host.locator('.answer-distribution')).toBeVisible();
   await host.getByRole('button', { name: /podium|finish|results|wyniki|zakończ/i }).first().click();
   await expect(host.locator('.podium-card').first()).toBeVisible();
   await visit(host, 'host-podium');
