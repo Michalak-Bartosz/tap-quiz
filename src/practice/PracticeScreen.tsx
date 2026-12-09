@@ -9,6 +9,8 @@ import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../HostMediaPlayer';
 import { Icon } from '../ui/Icon';
+import { ConfirmDialog } from '../ui/notify';
+import { formatSeconds } from '../i18n/format';
 import { Select } from '../ui/Select';
 import {
   DEFAULT_PRACTICE_OPTIONS,
@@ -45,7 +47,9 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     setPhase('playing');
   };
   const start = () => begin(buildPracticeQuestions(quiz, options));
+  const [confirmingExit, setConfirmingExit] = useState(false);
   const exit = () => setScreen('library');
+  const askExit = () => setConfirmingExit(true);
   const answer = (given: PracticeAnswer) => {
     const question = questions[index];
     const elapsed = given === null ? question.timeLimit * 1000 : Math.min(Date.now() - startedAt.current, question.timeLimit * 1000);
@@ -62,16 +66,20 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
   if (phase === 'options') return <OptionsView quiz={quiz} locale={locale} options={options} setOptions={setOptions} onStart={start} onExit={exit} t={t} />;
   if (phase === 'summary') {
     const summary = summarizePractice(results, options);
-    return <SummaryView summary={summary} locale={locale} t={t} onRetry={() => begin(summary.mistakes.map((result) => result.question))}
+    return <SummaryView summary={summary} timed={options.timed} locale={locale} t={t} onRetry={() => begin(summary.mistakes.map((result) => result.question))}
       onAgain={start} onExit={exit} />;
   }
   const question = questions[index];
   const totalScore = results.reduce((sum, result) => sum + result.points, 0);
+  const dialog = confirmingExit && (
+    <ConfirmDialog tone="danger" title={t('practiceExitTitle')} body={t('practiceExitBody')} cancelLabel={t('practiceKeepGoing')} confirmLabel={t('practiceExitConfirm')}
+      onCancel={() => setConfirmingExit(false)} onConfirm={exit} />
+  );
   if (phase === 'feedback') {
-    return <FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} locale={locale} t={t} onNext={next} onExit={exit} />;
+    return <>{dialog}<FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} locale={locale} t={t} onNext={next} onExit={askExit} /></>;
   }
-  return <QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore}
-    timed={options.timed} locale={locale} t={t} onAnswer={answer} onExit={exit} />;
+  return <>{dialog}<QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore}
+    timed={options.timed} locale={locale} t={t} onAnswer={answer} onExit={askExit} paused={confirmingExit} /></>;
 }
 
 type T = AppModel['t'];
@@ -123,33 +131,41 @@ function Header({ index, total, score, locale, t, onExit, children }: { index: n
   );
 }
 
-function QuestionView({ question, index, total, score, timed, locale, t, onAnswer, onExit }: {
-  question: Question; index: number; total: number; score: number; timed: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer) => void; onExit: () => void;
+function QuestionView({ question, index, total, score, timed, paused, locale, t, onAnswer, onExit }: {
+  question: Question; index: number; total: number; score: number; timed: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer) => void; onExit: () => void;
 }) {
   const kind = questionKindOf(question);
   const [remaining, setRemaining] = useState(question.timeLimit);
   const answered = useRef(false);
   const submit = (answer: PracticeAnswer) => { if (answered.current) return; answered.current = true; onAnswer(answer); };
+  const deadline = useRef(Date.now() + question.timeLimit * 1000);
+  const pausedAt = useRef<number | null>(null);
   useEffect(() => {
+    // The clock stands still while the quit dialog is open.
+    if (paused) { pausedAt.current = Date.now(); return undefined; }
+    if (pausedAt.current !== null) { deadline.current += Date.now() - pausedAt.current; pausedAt.current = null; }
     if (!timed) return undefined;
-    const deadline = Date.now() + question.timeLimit * 1000;
     const timer = window.setInterval(() => {
-      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
       setRemaining(left);
       if (left <= 0) { window.clearInterval(timer); submit(null); }
     }, 200);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [timed, paused]);
   useEffect(() => {
     if (!isInstantAnswerKind(question)) return undefined;
+    if (paused) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const number = Number(event.key);
       if (Number.isInteger(number) && number >= 1 && number <= question.options.length && !event.ctrlKey && !event.metaKey && !event.altKey && !(event.target instanceof HTMLInputElement)) submit({ code: number - 1 });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [paused]);
   useCountdownSound(remaining, timed, { timeUp: true });
+  // Keyboard and screen-reader users land on the new question instead of an empty page.
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { questionRef.current?.focus({ preventScroll: true }); }, []);
   const options = playerOptions(question);
   return (
     <main className="player-page answering-page practice-play">
@@ -158,7 +174,7 @@ function QuestionView({ question, index, total, score, timed, locale, t, onAnswe
       </Header>
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / question.timeLimit * 100))}%` }} /></div>}
       {(question.imageUrl || question.audioSourceType) && <div className="practice-media"><HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={noop} onClipEnded={noop} /></div>}
-      <h1 className="player-question-text">{question.text}</h1>
+      <h1 ref={questionRef} tabIndex={-1} className="player-question-text">{question.text}</h1>
       {kind === 'SLIDER' && question.slider
         ? <SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} />
         : kind === 'TEXT'
@@ -198,14 +214,14 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
         <div><span>{t('roundPoints')}</span><strong>{t('practicePoints', { points: new Intl.NumberFormat(locale).format(result.points) })}</strong></div>
         <div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(score)}</strong></div>
       </div>
-      {result.correct && result.speedBonus > 0 && <p className="result-timing">{t('answeredIn', { time: (result.elapsedMs / 1000).toFixed(1) })} · {t('speedBonus', { points: result.speedBonus })}</p>}
+      {result.correct && result.speedBonus > 0 && <p className="result-timing">{t('answeredIn', { time: formatSeconds(result.elapsedMs, locale) })} · {t('speedBonus', { points: result.speedBonus })}</p>}
       <button className="button button-primary button-wide" onClick={onNext}>{last ? t('practiceSeeResults') : t('practiceNext')} <Icon name="arrowForward" /></button>
     </main>
   );
 }
 
-function SummaryView({ summary, locale, t, onRetry, onAgain, onExit }: {
-  summary: ReturnType<typeof summarizePractice>; locale: Locale; t: T; onRetry: () => void; onAgain: () => void; onExit: () => void;
+function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
+  summary: ReturnType<typeof summarizePractice>; timed: boolean; locale: Locale; t: T; onRetry: () => void; onAgain: () => void; onExit: () => void;
 }) {
   const format = (value: number) => new Intl.NumberFormat(locale).format(value);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -220,7 +236,7 @@ function SummaryView({ summary, locale, t, onRetry, onAgain, onExit }: {
         <div className="result-stats">
           <div><span>{t('practiceAccuracy')}</span><strong>{summary.accuracy}%</strong></div>
           <div><span>{t('practiceCorrectCount', { correct: summary.correctCount, total: summary.total })}</span><strong>{summary.correctCount}/{summary.total}</strong></div>
-          <div><span>{t('practiceAvgTime')}</span><strong>{(summary.averageMs / 1000).toFixed(1)}s</strong></div>
+          {timed && <div><span>{t('practiceAvgTime')}</span><strong>{formatSeconds(summary.averageMs, locale)} s</strong></div>}
         </div>
         {mistakes.length === 0
           ? <p className="practice-flawless">{t('practiceAllCorrect')}</p>

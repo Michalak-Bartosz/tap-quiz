@@ -127,11 +127,17 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
   };
 }
 
+/** A plain number (a slider value such as -5) cannot run as a formula, so it stays a number. */
+const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
+
 /** Neutralises spreadsheet formula injection from user-controlled text (nicknames, answers). */
 function cell(value: string | number | boolean | null | undefined, sep: string): string {
   if (value === null || value === undefined) return '';
+  // Polish spreadsheets expect a decimal comma, which is also what the ";" separator is there for.
   let text = typeof value === 'string' ? value : String(value);
-  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  const plainNumber = typeof value === 'number' || PLAIN_NUMBER.test(text);
+  if (!plainNumber && typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  if (plainNumber && sep === ';') text = text.replace('.', ',');
   return /["\r\n]/.test(text) || text.includes(sep) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

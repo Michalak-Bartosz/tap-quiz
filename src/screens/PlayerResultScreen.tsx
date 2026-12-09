@@ -6,6 +6,7 @@ import type { AppModel } from '../app/useAppModel';
 import { playSound } from '../audio/sfx';
 import { Confetti } from '../components/Confetti';
 import { Icon } from '../ui/Icon';
+import { formatSeconds } from '../i18n/format';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 
@@ -42,7 +43,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           <strong>{formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText)}</strong>
         </div>
       </div>
-      {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: (snapshot.lastRoundResult.answerTimeMs / 1000).toFixed(1) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
+      {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>+{new Intl.NumberFormat(locale).format(player?.roundScore ?? 0)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
         {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{t('rankOf', { rank: player.rank, total: snapshot.players.length })}</strong></div>}
         {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{playerTeam.name}</small></div>}
