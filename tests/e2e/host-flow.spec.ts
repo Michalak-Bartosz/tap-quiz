@@ -19,12 +19,12 @@ async function setup(context: BrowserContext) {
   return { host, link };
 }
 
-async function joinPhone(context: BrowserContext, link: string, name: string): Promise<Page> {
+async function joinPhone(context: BrowserContext, link: string, name: string, joinLabel: RegExp = /Join/, nameLabel = 'Your name'): Promise<Page> {
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 360, height: 640 });
   await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
+  await phone.getByLabel(nameLabel).fill(name);
+  await phone.getByRole('button', { name: joinLabel }).click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
   return phone;
 }
@@ -113,6 +113,43 @@ test('the lobby roster uses the height next to the invite panel instead of a fix
   const metrics = await list.evaluate((element) => ({ client: element.clientHeight, scroll: element.scrollHeight }));
   // Seven rows are about 350px tall: a fixed 260px cap would hide the last two behind a scrollbar.
   expect(metrics.scroll).toBeLessThanOrEqual(metrics.client);
+});
+
+test('a missing uploaded media file is reported in the Host language', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false }));
+    const question = { id: 'u', text: 'Jaki utwór?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'upload', uploadedMediaId: 'gone-from-this-browser', uploadedMediaName: 'clip.mp3', audioStartSec: 0 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'upload-quiz', quiz: { title: 'Quiz z plikiem', description: '', questions: [question] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Quiz z plikiem' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Skonfiguruj pokój/ }).click();
+  await host.getByRole('button', { name: /Utwórz pokój/ }).click();
+  const link = await host.getByRole('textbox', { name: /link do pokoju/i }).inputValue();
+  await joinPhone(context, link, 'Ola', /Dołącz/, 'Twoje imię');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Rozpocznij grę/ }).click();
+  await expect(host.locator('.media-error')).toHaveText('Dodanego pliku multimedialnego brakuje w tej przeglądarce.');
+});
+
+test('the QR code stays dark on white in the dark theme so every scanner reads it', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'dark', hapticsEnabled: false }));
+    const question = { id: 'q', text: '2 + 2?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'host-quiz', quiz: { title: 'Host quiz', description: '', questions: [question] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Host quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const qr = host.locator('.qr-wrap');
+  await expect(qr.locator('svg')).toBeVisible();
+  await expect(qr).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(qr).toHaveCSS('color', 'rgb(0, 0, 0)');
 });
 
 test('while an audio clip plays the Host timer shows the full time limit, and Skip audio before the player is ready keeps the screen alive', async ({ context }) => {

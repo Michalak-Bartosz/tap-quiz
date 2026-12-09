@@ -480,6 +480,8 @@ export const en = {
   mediaLoadError: 'The audio/video file could not be loaded.',
   audioLoadError: 'The audio file could not be loaded.',
   noMediaForQuestion: 'No uploaded media is attached to this question.',
+  uploadedMediaMissing: 'The uploaded media file is missing from this browser.',
+  uploadedMediaLoadError: 'The uploaded media could not be loaded.',
   enableSound: 'Enable sound',
   practiceSolo: 'Practice solo',
   practiceSoloLabel: 'Practice solo: {name}',
