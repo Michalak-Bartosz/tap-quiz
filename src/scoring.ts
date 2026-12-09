@@ -98,12 +98,14 @@ export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 
       rank: 0,
       exactAverage,
     };
-  }).sort((a, b) => b.exactAverage - a.exactAverage || compareNames(a.team.name, b.team.name));
+  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.exactAverage - a.exactAverage || compareNames(a.team.name, b.team.name));
   let rank = 0;
-  let previousScore: number | undefined;
+  let previousKey: string | undefined;
   return standings.map(({ exactAverage, ...standing }, index) => {
-    if (exactAverage !== previousScore) rank = index + 1;
-    previousScore = exactAverage;
+    // Empty teams never tie with teams that have Players, even at 0 points.
+    const key = `${standing.membersCount > 0}:${exactAverage}`;
+    if (key !== previousKey) rank = index + 1;
+    previousKey = key;
     return { ...standing, rank };
   });
 }

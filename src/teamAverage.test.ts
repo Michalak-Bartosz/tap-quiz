@@ -61,4 +61,10 @@ describe('everyActivePlayerAnswered', () => {
   it('counts a late joiner as active until they answer', () => {
     expect(everyActivePlayerAnswered(base([player('a', true), player('late', true)], ['a']))).toBe(false);
   });
+
+  it('ranks an empty team below a populated team, even when both have 0 points', () => {
+    const standings = rankTeams(teams, [{ teamId: 'b', score: 0 }]);
+    expect(standings[0].team.id).toBe('b');
+    expect(standings.slice(1).every((standing) => standing.rank === 2)).toBe(true);
+  });
 });
