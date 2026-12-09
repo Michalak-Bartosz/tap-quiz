@@ -17,7 +17,7 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 
 | Opcja | Efekt |
 | --- | --- |
-| Limit graczy | Od 10 do 60 Graczy. Nadmiarowi Gracze zobaczą „Osiągnięto limit graczy”. |
+| Limit graczy | Od 10 do 60 Graczy (zalecane około 40; zobacz [Łączność](concepts/connectivity.md)). Nadmiarowi Gracze zobaczą „Osiągnięto limit graczy”. |
 | Czas na pytanie | Limit z każdego pytania albo jeden limit dla całego quizu. |
 | Blokuj dołączanie po starcie gry | Wyłączone pozwala spóźnialskim dołączyć między pytaniami. |
 | Losowa kolejność pytań / odpowiedzi | Inna kolejność w każdej grze. Mieszanie odpowiedzi dotyczy tylko pytań wyboru. |

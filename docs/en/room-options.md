@@ -17,7 +17,7 @@ Pick a preset and then adjust single options; the label switches to **Custom**.
 
 | Option | Effect |
 | --- | --- |
-| Player limit | 10 to 60 Players. Players beyond the limit see "Player limit reached". |
+| Player limit | 10 to 60 Players (about 40 recommended; see [Connectivity](concepts/connectivity.md)). Players beyond the limit see "Player limit reached". |
 | Time per question | Use each question's own limit, or one limit for the whole quiz. |
 | Lock joining after the game starts | Off lets latecomers join between questions. |
 | Shuffle question order / answer order | Different order each game. Answer shuffling applies to Choice questions only. |

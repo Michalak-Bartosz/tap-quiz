@@ -2,7 +2,7 @@
 
 <div class="grid cards" markdown>
 
-- **Quiz na żywo bez instalacji.** Jeden ekran Hosta, do 60 telefonów, dołączanie kodem QR lub linkiem. [Prowadzenie gry](hosting.md)
+- **Quiz na żywo bez instalacji.** Jeden ekran Hosta, do 60 telefonów (zalecane około 40), dołączanie kodem QR lub linkiem. [Prowadzenie gry](hosting.md)
 - **Pięć typów pytań.** Wybór, prawda/fałsz, kolejność, suwak, tekst. [Tworzenie quizów](creator.md)
 - **Quizy dwujęzyczne.** Angielski i polski w jednym quizie. [Tłumaczenia](#tumaczenia)
 - **Uczciwa punktacja.** Stała lub dynamiczna, wagi pytań. [Punktacja](concepts/scoring.md)

@@ -2,7 +2,7 @@
 
 <div class="grid cards" markdown>
 
-- **Live quiz, no install.** One Host screen, up to 60 phones, join by QR code or link. [Hosting](hosting.md)
+- **Live quiz, no install.** One Host screen, up to 60 phones (about 40 recommended), join by QR code or link. [Hosting](hosting.md)
 - **Five question types.** Choice, true/false, ordering, slider, text. [Creating quizzes](creator.md)
 - **Bilingual quizzes.** English and Polish in one quiz. [Translations](#translations)
 - **Fair scoring.** Fixed or dynamic points, weights per question. [Scoring](concepts/scoring.md)
