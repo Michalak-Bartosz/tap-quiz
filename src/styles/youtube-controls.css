@@ -10,6 +10,4 @@
 .youtube-controls.is-active .youtube-controls-bar { opacity: 1; pointer-events: auto; }
 .youtube-controls-toggle { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--white); font-size: var(--fs-md); cursor: pointer; }
 .youtube-controls-toggle:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
-.youtube-controls-progress { flex: 1; height: 4px; border-radius: 2px; background: var(--white-a35); overflow: hidden; }
-.youtube-controls-progress span { display: block; height: 100%; background: var(--red-700); }
 @media (prefers-reduced-motion: reduce) { .youtube-controls-bar { transition: none; } }

@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Question } from './domain';
-import { translate, type Locale } from './i18n';
+import { translate, type Locale, type TranslationKey } from './i18n';
 import { getUploadedMedia } from './media';
+import { clipEndOf } from './mediaClip';
+import { MediaClipActions } from './MediaClipActions';
+import { useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
 import './styles/youtube-controls.css';
+import './styles/media-clip.css';
 
 type YouTubePlayerState = { data: number };
+const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export type YouTubePlayerInstance = {
   destroy: () => void;
   cueVideoById: (videoId: string, startSeconds?: number) => void;
@@ -14,13 +19,22 @@ export type YouTubePlayerInstance = {
   pauseVideo: () => void;
   playVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  mute: () => void;
+  unMute: () => void;
+  isMuted: () => boolean;
+  setVolume: (volume: number) => void;
+  getVolume: () => number;
+  setPlaybackRate: (rate: number) => void;
+  getAvailablePlaybackRates: () => number[];
+  loadModule: (module: string) => void;
+  unloadModule: (module: string) => void;
 };
 type YouTubeApi = {
   Player: new (
     element: HTMLElement,
     options: {
       videoId: string;
-      playerVars: Record<string, number>;
+      playerVars: Record<string, number | string>;
       events: {
         onReady: () => void;
         onStateChange: (event: YouTubePlayerState) => void;
@@ -42,9 +56,10 @@ declare global {
  * A YouTube Player object only gets its methods once the embedded iframe reports ready, so calling one earlier
  * (for instance Skip audio on a slow connection) throws and would take the whole Host screen down.
  */
-function callYouTubePlayer(player: YouTubePlayerInstance | null, method: 'destroy' | 'pauseVideo' | 'playVideo'): void {
+function callYouTubePlayer<M extends keyof YouTubePlayerInstance>(player: YouTubePlayerInstance | null, method: M, ...args: Parameters<YouTubePlayerInstance[M]>): void {
   try {
-    if (typeof player?.[method] === 'function') player[method]();
+    const fn = player?.[method] as ((...rest: unknown[]) => unknown) | undefined;
+    if (typeof fn === 'function') fn.apply(player, args);
   } catch {
     // The embed is already torn down; there is nothing left to stop.
   }
@@ -181,7 +196,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onClipStarted: () => void;
   onClipEnded: () => void;
 }) {
-  const t = (key: 'questionImageLoadError' | 'youtubeVideoLoadError' | 'mediaLoadError' | 'audioLoadError' | 'noMediaForQuestion' | 'enableSound' | 'mediaPlayClip' | 'mediaPauseClip' | 'uploadedMediaMissing' | 'uploadedMediaLoadError') => translate(locale, key);
+  const t = (key: TranslationKey) => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -194,7 +209,14 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
+  const [youtubeStarted, setYoutubeStarted] = useState(false);
+  const [clipEnded, setClipEnded] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(100);
+  const [rate, setRate] = useState(1);
+  const [captions, setCaptions] = useState(false);
   const finishClip = useCallback(() => {
+    setClipEnded(true);
     if (clipEndedRef.current) return;
     clipEndedRef.current = true;
     onClipEnded();
@@ -210,6 +232,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     setNeedsUserGesture(false);
     setYoutubeReady(false);
     setYoutubePlaying(false);
+    setYoutubeStarted(false);
+    setClipEnded(false);
+    setRate(1);
+    setCaptions(false);
     if (question.audioSourceType === 'upload' && question.uploadedMediaId) {
       void getUploadedMedia(question.uploadedMediaId).then((record) => {
         if (!active) return;
@@ -241,8 +267,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     clipEndedRef.current = false;
     void loadYouTubeApi().then((api) => {
       if (disposed || !containerRef.current) return;
-      const clipEnd = question.audioEndSec ??
-        (question.audioDurationSec !== undefined ? question.audioStartSec + question.audioDurationSec : undefined);
+      const clipEnd = clipEndOf(question);
       playerRef.current = new api.Player(containerRef.current, {
         videoId: question.youtubeVideoId!,
         playerVars: {
@@ -256,10 +281,19 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           rel: 0,
           modestbranding: 1,
           iv_load_policy: 3,
+          cc_load_policy: 0,
+          cc_lang_pref: locale,
+          hl: locale,
         },
         events: {
           onReady: () => {
             playerRef.current?.seekTo(question.audioStartSec, true);
+            try {
+              setMuted(playerRef.current?.isMuted() === true);
+              setVolume(playerRef.current?.getVolume() ?? 100);
+            } catch {
+              // Volume stays at its default when the embed cannot report it.
+            }
             setYoutubeReady(true);
           },
           onStateChange: ({ data }) => {
@@ -269,6 +303,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               interval = 0;
             }
             if (data === api.PlayerState.PLAYING) {
+              setYoutubeStarted(true);
+              setClipEnded(false);
               onClipStarted();
               window.clearInterval(interval);
               interval = window.setInterval(() => {
@@ -302,16 +338,107 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     };
   }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, finishClip, onClipStarted, locale]);
 
-  const clipEnd = question.audioEndSec ??
-    (question.audioDurationSec !== undefined ? question.audioStartSec + question.audioDurationSec : undefined);
+  const clipEnd = clipEndOf(question);
   const isYouTube = question.audioSourceType === 'youtube';
   const video = mediaIsVideo(question, mimeType);
   const requestPlayback = () => {
-    const playback = (audioRef.current ?? videoRef.current)?.play();
+    const element = audioRef.current ?? videoRef.current;
+    // A clip that already reached its end restarts from the start instead of stopping again at once.
+    if (element && (element.ended || (clipEnd !== undefined && element.currentTime >= clipEnd))) element.currentTime = question.audioStartSec;
+    const playback = element?.play();
     if (playback) {
       void playback.then(() => setNeedsUserGesture(false)).catch(() => setNeedsUserGesture(true));
     }
   };
+  const mediaElement = () => audioRef.current ?? videoRef.current;
+  const replayClip = () => {
+    setClipEnded(false);
+    if (isYouTube) {
+      const player = playerRef.current;
+      if (!youtubeReady || !player) return;
+      try {
+        player.seekTo(question.audioStartSec, true);
+        player.playVideo();
+      } catch {
+        // The embed is not ready or already torn down.
+      }
+      return;
+    }
+    const element = mediaElement();
+    if (!element) return;
+    element.currentTime = question.audioStartSec;
+    requestPlayback();
+  };
+  const toggleClip = () => {
+    if (isYouTube) {
+      if (!youtubeReady) return;
+      if (clipEnded) replayClip();
+      else callYouTubePlayer(playerRef.current, youtubePlaying ? 'pauseVideo' : 'playVideo');
+      return;
+    }
+    const element = mediaElement();
+    if (!element) return;
+    if (element.paused) requestPlayback();
+    else element.pause();
+  };
+  const seekToClipSecond = (secondsIntoClip: number) => {
+    const target = question.audioStartSec + Math.max(0, secondsIntoClip);
+    const limit = clipEnd !== undefined ? clipEnd - 0.1 : undefined;
+    const position = limit !== undefined ? Math.min(target, limit) : target;
+    setClipEnded(false);
+    if (isYouTube) callYouTubePlayer(playerRef.current, 'seekTo', position, true);
+    else if (mediaElement()) mediaElement()!.currentTime = position;
+  };
+  const seekByClip = (delta: number) => {
+    if (isYouTube) {
+      try {
+        seekToClipSecond((playerRef.current?.getCurrentTime() ?? question.audioStartSec) + delta - question.audioStartSec);
+      } catch {
+        // The embed is not ready.
+      }
+      return;
+    }
+    const element = mediaElement();
+    if (element) seekToClipSecond(element.currentTime + delta - question.audioStartSec);
+  };
+  const toggleMute = () => {
+    if (isYouTube) {
+      callYouTubePlayer(playerRef.current, muted ? 'unMute' : 'mute');
+      setMuted(!muted);
+      return;
+    }
+    const element = mediaElement();
+    if (element) element.muted = !element.muted;
+  };
+  const changeVolume = (next: number) => {
+    callYouTubePlayer(playerRef.current, 'setVolume', next);
+    if (next > 0 && muted) callYouTubePlayer(playerRef.current, 'unMute');
+    setVolume(next);
+    setMuted(next === 0);
+  };
+  const cycleRate = () => {
+    let rates = PLAYBACK_RATES;
+    try {
+      const offered = playerRef.current?.getAvailablePlaybackRates?.();
+      if (offered?.length) rates = PLAYBACK_RATES.filter((candidate) => offered.includes(candidate));
+    } catch {
+      // Keep the default list.
+    }
+    const next = rates[(rates.indexOf(rate) + 1) % rates.length] ?? 1;
+    callYouTubePlayer(playerRef.current, 'setPlaybackRate', next);
+    setRate(next);
+  };
+  const toggleCaptions = () => {
+    callYouTubePlayer(playerRef.current, captions ? 'unloadModule' : 'loadModule', 'captions');
+    setCaptions(!captions);
+  };
+  const hasClip = isYouTube ? youtubeReady : !!mediaUrl && !mediaError;
+  useClipShortcuts({
+    toggle: () => { if (hasClip) toggleClip(); },
+    replay: () => { if (hasClip) replayClip(); },
+    mute: () => { if (hasClip) toggleMute(); },
+    seekBy: (delta) => { if (hasClip) seekByClip(delta); },
+  });
   useEffect(() => {
     if (!stopPlayback) return;
     videoRef.current?.pause();
@@ -330,15 +457,32 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             {youtubeReady && (
               <YouTubeIdleControls
                 playerRef={playerRef}
-                playing={youtubePlaying && !stopPlayback}
+                playing={youtubePlaying}
+                ended={clipEnded}
                 clipStart={question.audioStartSec}
                 clipEnd={clipEnd}
-                playLabel={t('mediaPlayClip')}
-                pauseLabel={t('mediaPauseClip')}
+                onToggle={toggleClip}
+                onReplay={replayClip}
+                onSeek={seekToClipSecond}
+                labels={{ play: t('mediaPlayClip'), pause: t('mediaPauseClip'), replay: t('mediaReplayClip'), finished: t('mediaClipFinished'), progress: t('mediaClipProgress') }}
               />
             )}
           </div>
-          {youtubeReady && !stopPlayback && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+          {youtubeReady && !stopPlayback && !youtubeStarted && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+          {youtubeReady && (
+            <MediaClipActions
+              ended={clipEnded}
+              onReplay={replayClip}
+              replayLabel={t('mediaReplayClip')}
+              finishedLabel={t('mediaClipFinished')}
+              hint={t('mediaShortcutsHint')}
+              extras={{
+                muted, volume, rate, captions,
+                onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
+                labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
+              }}
+            />
+          )}
         </>
       ) : mediaUrl ? (
         video ? (
@@ -349,7 +493,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
             onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
-            onPlay={() => { setNeedsUserGesture(false); onClipStarted(); }}
+            onPlay={() => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
                 event.currentTarget.pause();
@@ -367,7 +511,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
             onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
-            onPlay={() => { setNeedsUserGesture(false); onClipStarted(); }}
+            onPlay={() => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
                 event.currentTarget.pause();
@@ -381,6 +525,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       ) : question.audioSourceType === 'upload' ? (
         <p className="media-error">{mediaError || t('noMediaForQuestion')}</p>
       ) : null}
+      {!isYouTube && mediaUrl && !mediaError && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t('mediaShortcutsHint')} />}
       {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
       {mediaError && question.audioSourceType !== 'upload' && <p className="media-error" role="status">{mediaError}</p>}
     </div>

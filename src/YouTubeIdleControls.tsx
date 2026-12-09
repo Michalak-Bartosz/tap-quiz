@@ -1,22 +1,31 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent } from 'react';
 import type { YouTubePlayerInstance } from './HostMediaPlayer';
+import { formatClock } from './mediaClip';
+import { Icon } from './ui/Icon';
 
 const IDLE_HIDE_MS = 2500;
 
+export type YouTubeControlLabels = { play: string; pause: string; replay: string; finished: string; progress: string };
+
+
 /**
- * Host-drawn controls over a chromeless YouTube embed. Like YouTube's own player they show on pointer or keyboard
- * activity and fade out after a short idle while the clip plays; a paused clip keeps them visible.
+ * Host-drawn controls over a chromeless YouTube embed. They show on pointer or keyboard activity and fade out after a
+ * short idle while the clip plays; a paused or finished clip keeps them visible. Progress and time describe the clip
+ * only (start..end), never the whole video. When the clip is over a panel covers the embed so no YouTube end screen shows.
  */
-export function YouTubeIdleControls({ playerRef, playing, clipStart, clipEnd, playLabel, pauseLabel }: {
+export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clipEnd, onToggle, onReplay, onSeek, labels }: {
   playerRef: MutableRefObject<YouTubePlayerInstance | null>;
   playing: boolean;
+  ended: boolean;
   clipStart: number;
   clipEnd?: number;
-  playLabel: string;
-  pauseLabel: string;
+  onToggle: () => void;
+  onReplay: () => void;
+  onSeek: (secondsIntoClip: number) => void;
+  labels: YouTubeControlLabels;
 }) {
   const [active, setActive] = useState(true);
-  const [progress, setProgress] = useState(0);
+  const [position, setPosition] = useState({ elapsed: 0, span: clipEnd !== undefined ? clipEnd - clipStart : 0 });
   const timer = useRef(0);
 
   const wake = useCallback(() => {
@@ -35,51 +44,74 @@ export function YouTubeIdleControls({ playerRef, playing, clipStart, clipEnd, pl
   }, [playing, wake]);
 
   useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => {
+    const sync = () => {
       try {
         const player = playerRef.current;
         if (!player || typeof player.getCurrentTime !== 'function') return;
         const end = clipEnd ?? player.getDuration();
-        const span = end - clipStart;
-        if (span > 0) setProgress(Math.min(1, Math.max(0, (player.getCurrentTime() - clipStart) / span)));
+        const span = Math.max(0, end - clipStart);
+        const elapsed = ended ? span : Math.min(span || Infinity, Math.max(0, player.getCurrentTime() - clipStart));
+        setPosition((previous) => previous.span === span && Math.abs(previous.elapsed - elapsed) < 0.2 ? previous : { elapsed, span });
       } catch {
         // The embed is being torn down.
       }
-    }, 250);
+    };
+    sync();
+    if (!playing) return undefined;
+    const id = window.setInterval(sync, 250);
     return () => window.clearInterval(id);
-  }, [playing, playerRef, clipStart, clipEnd]);
-
-  const toggle = () => {
-    const player = playerRef.current;
-    if (!player) return;
-    try {
-      if (playing) player.pauseVideo();
-      else player.playVideo();
-    } catch {
-      // Not ready yet.
-    }
-    wake();
-  };
+  }, [playing, ended, playerRef, clipStart, clipEnd]);
 
   const onPointer = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && event.type === 'pointerleave') return;
     wake();
   };
+  const press = (action: () => void) => () => { action(); wake(); };
+  const progress = position.span > 0 ? Math.min(1, position.elapsed / position.span) : 0;
+  const mainLabel = ended ? labels.replay : playing ? labels.pause : labels.play;
+  const mainAction = ended ? onReplay : onToggle;
 
   return (
     <div
-      className={`youtube-controls${active || !playing ? ' is-active' : ''}`}
+      className={`youtube-controls${active || !playing ? ' is-active' : ''}${ended ? ' is-ended' : ''}${playing ? ' is-playing' : ''}`}
       onPointerMove={onPointer}
       onPointerDown={onPointer}
       onFocusCapture={wake}
     >
-      <button type="button" className="youtube-controls-surface" tabIndex={-1} aria-hidden="true" onClick={toggle} />
+      <button type="button" className="youtube-controls-surface" tabIndex={-1} aria-hidden="true" onClick={press(mainAction)} />
+      {!playing && (
+        <div className="youtube-controls-center" aria-hidden={ended ? undefined : true}>
+          {ended && <span className="youtube-controls-finished">{labels.finished}</span>}
+          <button type="button" className="youtube-controls-big" tabIndex={ended ? 0 : -1} aria-label={mainLabel} onClick={press(mainAction)}>
+            <Icon name={ended ? 'replay' : 'playArrow'} size="1.6em" />
+          </button>
+        </div>
+      )}
       <div className="youtube-controls-bar">
-        <button type="button" className="youtube-controls-toggle" onClick={toggle} aria-label={playing ? pauseLabel : playLabel}>
-          {playing ? '❚❚' : '▶'}
+        <button type="button" className="youtube-controls-toggle" onClick={press(ended ? onReplay : onToggle)} aria-label={mainLabel}>
+          <Icon name={ended ? 'replay' : playing ? 'pause' : 'playArrow'} size="1.4em" />
         </button>
-        <div className="youtube-controls-progress" aria-hidden="true"><span style={{ width: `${progress * 100}%` }} /></div>
+        <input
+          type="range"
+          className="youtube-controls-seek"
+          aria-label={labels.progress}
+          min={0}
+          max={Math.max(position.span, 0.1)}
+          step={0.1}
+          value={Math.min(position.elapsed, Math.max(position.span, 0.1))}
+          disabled={position.span <= 0}
+          aria-valuetext={position.span > 0 ? `${formatClock(position.elapsed)} / ${formatClock(position.span)}` : formatClock(position.elapsed)}
+          style={{ '--seek-progress': `${progress * 100}%` } as CSSProperties}
+          onChange={(event) => {
+            const seconds = Number(event.currentTarget.value);
+            setPosition((previous) => ({ ...previous, elapsed: seconds }));
+            onSeek(seconds);
+            wake();
+          }}
+        />
+        <span className="youtube-controls-time" aria-hidden="true">
+          {formatClock(position.elapsed)}{position.span > 0 ? ` / ${formatClock(position.span)}` : ''}
+        </span>
       </div>
     </div>
   );
