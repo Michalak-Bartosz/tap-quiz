@@ -1,7 +1,7 @@
 /* TapQuiz service worker. Generated into dist/sw.js by pwa/vitePwaPlugin.ts, which fills in the placeholders below.
  * Strategy:
  *  - the app shell and all bundled assets are precached, so Hosts can open the app, library and creator offline;
- *  - navigations are served from the precached index.html (consistent with the precached hashed assets),
+ *  - navigations are network-first (fresh index.html after a redeploy) with the precached index.html as offline fallback,
  *    except /docs/ (the MkDocs site, built into the same Pages artifact) and plain-text files, which go to the network;
  *  - Google Fonts are cached at runtime (stale-while-revalidate);
  *  - everything else (relays, YouTube, remote media) goes straight to the network.
@@ -44,6 +44,20 @@ async function staleWhileRevalidate(request) {
   return refresh;
 }
 
+// Navigations go network-first so a redeploy is picked up at once and the page never references hashed assets that
+// no longer exist; the precached shell (consistent with the precached assets) is the offline / slow-network fallback.
+async function navigationResponse(request) {
+  const shell = () => caches.match(SHELL_URL, MATCH);
+  try {
+    const response = await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000)),
+    ]);
+    if (response.ok) return response;
+  } catch { /* offline or slow: fall through to the shell */ }
+  return (await shell()) || fetch(request);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -52,7 +66,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     if (url.origin !== self.location.origin) return;
     if (url.pathname.startsWith(DOCS_PREFIX) || /\.(txt|json|md|xml)$/i.test(url.pathname)) return;
-    event.respondWith(caches.match(SHELL_URL, MATCH).then((shell) => shell || fetch(request)));
+    event.respondWith(navigationResponse(request));
     return;
   }
   if (url.origin === self.location.origin) {
