@@ -1,0 +1,80 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+async function startRoom(context: BrowserContext, lateJoin = false) {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'pe-quiz',
+      quiz: { title: 'Edge player quiz', description: '', questions: [q('2 + 2?'), q('1 + 3?')] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Edge player quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  if (lateJoin) {
+    await host.locator('.room-advanced > summary').click();
+    await host.getByLabel('Lock joining after the game starts').uncheck();
+  }
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  return { host, link };
+}
+
+async function phoneAt(context: BrowserContext, link: string, name: string): Promise<Page> {
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill(name);
+  await phone.getByRole('button', { name: /Join/ }).click();
+  return phone;
+}
+
+test('a Player joining during a question gets the question and can answer it', async ({ context }) => {
+  const { host, link } = await startRoom(context, true);
+  const ola = await phoneAt(context, link, 'Ola');
+  await expect(ola.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+
+  const late = await phoneAt(context, link, 'Latecomer');
+  await expect(late.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await expect(late.locator('.answer-option')).toHaveCount(4);
+  await late.locator('.answer-option').nth(1).click();
+  await expect(late.locator('.answer-option.is-selected')).toHaveCount(1);
+  await ola.locator('.answer-option').nth(1).click();
+  await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(late.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await expect(late.getByText('You got it')).toBeVisible();
+});
+
+test('a kicked Player sees a clear removed message and can go back to the join form', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await phoneAt(context, link, 'Kuba');
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: 'Remove player' }).click();
+  await expect(phone.getByRole('alert')).toContainText('The Host removed you from this Room.', { timeout: 10_000 });
+  await expect(phone.locator('.join-page')).toBeVisible();
+  await expect(phone.getByLabel('Your name')).toBeVisible();
+  await expect(phone.getByRole('button', { name: /Join/ })).toBeVisible();
+  await expect(phone.locator('.player-waiting, .answering-page')).toHaveCount(0);
+});
+
+test('double-tapping an answer registers exactly one answer', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await phoneAt(context, link, 'Ola');
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await phone.locator('.answer-option').nth(1).dblclick();
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
+  await expect(phone.locator('.answer-option').nth(1)).toHaveClass(/is-selected/);
+  await expect(phone.locator('.answering-page')).toBeVisible();
+  await expect(host.locator('.stage-progress')).toContainText('1 / 1', { timeout: 10_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await expect(phone.getByText('You got it')).toBeVisible();
+});
