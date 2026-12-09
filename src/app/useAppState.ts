@@ -98,7 +98,6 @@ export function useAppState() {
   const [selectedText, setSelectedText] = useState('');
   const [countdown, setCountdown] = useState(0);
   const [copyState, setCopyState] = useState<'copy' | 'copied' | 'select'>('copy');
-  const [roomCodeCopyState, setRoomCodeCopyState] = useState<'copy' | 'copied' | 'select'>('copy');
   const [teamMode, setTeamMode] = useState(false);
   const [teamCount, setTeamCount] = useState(3);
   const [teamAssignment, setTeamAssignment] = useState<TeamAssignmentMode>('MANUAL');
@@ -188,7 +187,6 @@ export function useAppState() {
     (mediaPreload.key === mediaPreloadKey &&
       (mediaPreload.status === 'ready' || mediaPreload.continueAnyway === true));
   const roomUrl = roomId ? getRoomUrl(roomId, roomKeyText, { title: hostQuiz.title, teamMode }) : '';
-  const secureRoomCode = roomId ? `${roomId}${roomKeyText ? `.${roomKeyText}` : ''}` : '';
   const missingMediaQuestions = hostQuiz.questions.flatMap((question, questionIndex) =>
     question.audioSourceType === 'upload' && !question.uploadedMediaId ? [questionIndex + 1] : []);
   useEffect(() => {
@@ -352,8 +350,6 @@ export function useAppState() {
     setCountdown,
     copyState,
     setCopyState,
-    roomCodeCopyState,
-    setRoomCodeCopyState,
     teamMode,
     setTeamMode,
     teamCount,
@@ -405,7 +401,6 @@ export function useAppState() {
     mediaPreloadKey,
     canStartAfterPreload,
     roomUrl,
-    secureRoomCode,
     missingMediaQuestions,
     isPlayerScreen,
     minimumTeamSize,

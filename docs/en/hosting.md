@@ -31,7 +31,7 @@ Open TapQuiz on the Host device. The **library** lists the demo quizzes and your
 
 ## 3. Open the lobby
 
-Press **Create Room**. The lobby shows a **QR code** and a link; Players join with either. The **Copy secure code** button gives the full Room code for people who cannot scan.
+Press **Create Room**. The lobby shows a **QR code** and a link; Players join with either. Use **Copy link** (or **Share link** where your device offers it) to send the invitation to people who cannot scan.
 
 {{shot:lobby|The lobby with a QR code and three Players}}
 
