@@ -210,6 +210,14 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const clipEndedRef = useRef(false);
   // When the clip ended: a click or key that lands just after (the layout moves under the pointer, a remote key repeats) must not restart it.
   const clipEndedAtRef = useRef(0);
+  // Callbacks and flags the embed's events read live. Parents often pass fresh arrow functions every render (Practice re-renders each
+  // second while the clock runs); listing them as effect dependencies would tear the YouTube player down and rebuild it every time.
+  const onClipStartedRef = useRef(onClipStarted);
+  const onClipEndedRef = useRef(onClipEnded);
+  const autoStartRef = useRef(false);
+  onClipStartedRef.current = onClipStarted;
+  onClipEndedRef.current = onClipEnded;
+  autoStartRef.current = autoPlay && !stopPlayback;
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
@@ -228,8 +236,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     clipEndedAtRef.current = Date.now();
     if (clipEndedRef.current) return;
     clipEndedRef.current = true;
-    onClipEnded();
-  }, [onClipEnded]);
+    onClipEndedRef.current();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -304,6 +312,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               // Volume stays at its default when the embed cannot report it.
             }
             setYoutubeReady(true);
+            // The Host or player just pressed a button to get here, so the browser allows sound; a blocked start leaves the play button.
+            if (autoStartRef.current) callYouTubePlayer(playerRef.current, 'playVideo');
           },
           onStateChange: ({ data }) => {
             setYoutubePlaying(data === api.PlayerState.PLAYING);
@@ -314,7 +324,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             if (data === api.PlayerState.PLAYING) {
               setYoutubeStarted(true);
               setClipEnded(false);
-              onClipStarted();
+              onClipStartedRef.current();
               window.clearInterval(interval);
               interval = window.setInterval(() => {
                 const player = playerRef.current;
@@ -345,7 +355,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
-  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, finishClip, onClipStarted, locale]);
+  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, finishClip, locale]);
 
   const clipEnd = clipEndOf(question);
   const isYouTube = question.audioSourceType === 'youtube';

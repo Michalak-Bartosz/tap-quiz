@@ -46,7 +46,8 @@ test('YouTube clip controls hide when the pointer is idle during playback and re
   await expect(player).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __ytVars: { controls: number } }).__ytVars.controls)).toBe(0);
   await expect(controls).toHaveClass(/is-active/);
-  await controls.getByRole('button', { name: 'Play clip', exact: true }).click();
+  // The clip starts by itself; the play button only comes back after a pause.
+  await expect(controls).toHaveClass(/is-playing/);
   await expect(controls).toHaveClass(/is-active/);
   await expect(controls).not.toHaveClass(/is-active/, { timeout: 6000 });
   await expect(page.locator('.youtube-controls-bar')).toHaveCSS('opacity', '0');
