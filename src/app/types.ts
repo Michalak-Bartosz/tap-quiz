@@ -31,6 +31,8 @@ export type HostRuntime = {
   suppressAutoplay: boolean;
   /** Join requests waiting for the Host's decision (manual approval), by pending Player id. */
   pendingJoins: Map<string, { connection: RoomConnection; message: WireMessage }>;
+  /** Connections whose JOIN the Host already accepted but that must pick another team before they are admitted. */
+  approvedJoins?: WeakSet<RoomConnection>;
   approveJoin: (id: string) => void;
   rejectJoin: (id: string) => void;
 };

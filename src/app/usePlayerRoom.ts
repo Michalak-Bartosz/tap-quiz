@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type FormEvent } from 'react';
 import type { RoomPeer } from '../p2p';
 import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
 import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
@@ -121,10 +121,17 @@ export function usePlayerRoom(state: AppState) {
     };
   }, [screen]);
 
-  // A reload on the result screen restores it from the saved snapshot but used to leave the phone disconnected
-  // until the Player tapped "Retry connection" (and so deaf to the next question).
+  // A reload restores the saved Player session: on the Join screen (mid-question, lobby, ...) or the result screen.
+  // Reconnect on its own instead of waiting for a tap on "Resume game". Failures are bounded: a missing Host ends in
+  // the existing error (no automatic loop) and the explicit Resume/Leave buttons stay available.
+  const autoResumedRef = useRef(false);
   useEffect(() => {
-    if (screen === 'playerResult' && readSavedPlayer()?.token && !playerRef.current) void connectPlayer();
+    if (autoResumedRef.current || playerRef.current) return;
+    const saved = readSavedPlayer();
+    if (!saved?.token) return;
+    if (screen === 'join' ? Boolean(joinRoomId) && saved.roomId !== joinRoomId : screen !== 'playerResult') return;
+    autoResumedRef.current = true;
+    void connectPlayer();
   }, []);
 
   const connectPlayer = async (event?: FormEvent, roomAccess?: { roomId: string; key: string }) => {

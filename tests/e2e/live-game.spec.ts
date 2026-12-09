@@ -44,7 +44,7 @@ test('a Player who reloads keeps the answer, the round result and the podium', a
   await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
 
   await phone.reload();
-  await phone.getByRole('button', { name: 'Resume game' }).click();
+  // The saved session resumes on its own, with no tap on "Resume game".
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 15_000 });
   await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
 
@@ -53,7 +53,7 @@ test('a Player who reloads keeps the answer, the round result and the podium', a
   await expect(phone.getByText('You got it')).toBeVisible();
 
   await phone.reload();
-  await phone.getByRole('button', { name: 'Resume game' }).click();
+  // The saved session resumes on its own, with no tap on "Resume game".
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
   await expect(phone.locator('.result-stats')).toContainText('#1 of 1');
