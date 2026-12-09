@@ -12,9 +12,7 @@ theme:
   language: en
   logo: assets/icon.svg
   favicon: assets/icon.svg
-  font:
-    text: Work Sans
-    code: Space Mono
+  font: false # fonts are self-hosted in assets/fonts.css (no Google Fonts requests)
   features:
     - navigation.tabs
     - navigation.sections
@@ -43,6 +41,7 @@ hooks:
   - docs_hooks/screenshots.py
 
 extra_css:
+  - assets/fonts.css
   - assets/extra.css
 
 markdown_extensions:
