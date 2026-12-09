@@ -31,7 +31,7 @@ type Phase = 'options' | 'playing' | 'feedback' | 'summary';
 const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
 
 export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
-  const { locale, setScreen, t } = app;
+  const { hapticsEnabled, locale, setScreen, t } = app;
   const [options, setOptions] = useState<PracticeOptions>(() => ({ ...DEFAULT_PRACTICE_OPTIONS, language: baseLanguageOf(quiz) }));
   const [phase, setPhase] = useState<Phase>('options');
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -75,7 +75,7 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     return <>{dialog}<FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} locale={locale} t={t} onNext={next} onExit={askExit} /></>;
   }
   return <>{dialog}<QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore}
-    timed={options.timed} locale={locale} t={t} onAnswer={answer} onExit={askExit} paused={confirmingExit} /></>;
+    timed={options.timed} haptics={hapticsEnabled} locale={locale} t={t} onAnswer={answer} onExit={askExit} paused={confirmingExit} /></>;
 }
 
 type T = AppModel['t'];
@@ -127,8 +127,8 @@ function Header({ index, total, score, locale, t, onExit, children }: { index: n
   );
 }
 
-function QuestionView({ question, index, total, score, timed, paused, locale, t, onAnswer, onExit }: {
-  question: Question; index: number; total: number; score: number; timed: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer, elapsedMs: number) => void; onExit: () => void;
+function QuestionView({ question, index, total, score, timed, haptics, paused, locale, t, onAnswer, onExit }: {
+  question: Question; index: number; total: number; score: number; timed: boolean; haptics: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer, elapsedMs: number) => void; onExit: () => void;
 }) {
   const kind = questionKindOf(question);
   const [remaining, setRemaining] = useState(question.timeLimit);
@@ -164,7 +164,7 @@ function QuestionView({ question, index, total, score, timed, paused, locale, t,
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [paused]);
-  useCountdownSound(remaining, timed, { timeUp: true });
+  useCountdownSound(remaining, timed && !paused, { timeUp: true, haptics });
   // Keyboard and screen-reader users land on the new question instead of an empty page.
   const questionRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { questionRef.current?.focus({ preventScroll: true }); }, []);
