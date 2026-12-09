@@ -50,5 +50,6 @@ describe('room options', () => {
     expect(containsProfanity('Sh1t')).toBe(true);
     expect(containsProfanity('Ola')).toBe(false);
     expect(containsProfanity('Dickens')).toBe(false);
+    expect(containsProfanity('Shiitake')).toBe(false);
   });
 });

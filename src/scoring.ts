@@ -44,12 +44,14 @@ export function getAnswerSubmissionRejection(input: {
   now: number;
   endsAt?: number;
   audioClipActive?: boolean;
+  /** Extra ms after `endsAt` in which this Player's answer still counts (measured latency). */
+  graceMs?: number;
 }): AnswerSubmissionRejection | null {
   if (input.phase !== 'QUESTION_ACTIVE') return 'inactive-round';
   if (input.submittedQuestionIndex !== input.questionIndex) return 'stale-question';
   const answerWindowOpen = input.endsAt === undefined
     ? input.audioClipActive === true
-    : input.now <= input.endsAt;
+    : input.now <= input.endsAt + Math.max(0, input.graceMs ?? 0);
   if (!answerWindowOpen) return 'answer-window-closed';
   if (typeof input.selectedOption !== 'number' ||
     !Number.isInteger(input.selectedOption) ||

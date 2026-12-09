@@ -22,4 +22,4 @@ Pod statystykami możesz zapisać wyniki:
 
 {{shot:export|Przyciski eksportu pod statystykami}}
 
-Wyniki zostają na urządzeniu Hosta. Nic nie jest wysyłane, więc wyeksportuj je przed kliknięciem **Wróć do biblioteki quizów**.
+Wyniki zostają na urządzeniu Hosta. Nic nie jest wysyłane, więc wyeksportuj je przed kliknięciem **Zakończ**.

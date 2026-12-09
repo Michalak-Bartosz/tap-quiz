@@ -128,28 +128,4 @@ function permuteTranslations(original: Quiz, shuffledQuestions: Quiz['questions'
   return result;
 }
 
-const PROFANITY_STEMS = [
-  // Polish
-  'kurw', 'chuj', 'huj', 'pierdol', 'pierdal', 'jebi', 'jeban', 'jebac', 'pizd', 'skurwy', 'spierdal', 'dupek', 'dziwk', 'szmat', 'pedal', 'ssij',
-  // English
-  'fuck', 'shit', 'bitch', 'cunt', 'dickhead', 'pussy', 'asshole', 'nigg', 'fag', 'whore', 'slut', 'nazi',
-];
-
-const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i' };
-
-function foldNickname(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/ł/g, 'l')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[013457@$!]/g, (char) => LEET[char] ?? char)
-    .replace(/[^a-z]/g, '')
-    .replace(/(.)\1+/g, '$1');
-}
-
-/** True when a nickname contains a blocked word, ignoring case, accents, digit/symbol substitutions and repeats. */
-export function containsProfanity(nickname: string): boolean {
-  const folded = foldNickname(nickname);
-  return PROFANITY_STEMS.some((stem) => folded.includes(stem.replace(/(.)\1+/g, '$1')));
-}
+export { containsProfanity } from './nicknameFilter';

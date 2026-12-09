@@ -214,6 +214,18 @@ export function everyActivePlayerAnswered(snapshot: Pick<RoomSnapshot, 'phase' |
   return active.length > 0 && active.every((player) => snapshot.answers?.[player.token] !== undefined);
 }
 
+/** Pause between the last answer and closing the question, so a Player can still change their mind. */
+export const AUTO_END_DELAY_MS = 1800;
+
+/**
+ * How long to wait before auto-ending a question. Never longer than the time left, so the pause can only
+ * bring the end closer and never pushes it past `endsAt`; the question's own timer is untouched.
+ */
+export function autoEndDelayMs(now: number, endsAt: number | undefined, delayMs = AUTO_END_DELAY_MS): number {
+  if (endsAt === undefined) return delayMs;
+  return Math.max(0, Math.min(delayMs, endsAt - now));
+}
+
 export function countConnectedPlayers(
   players: Array<Pick<Player, 'connected'>>,
 ): number {
