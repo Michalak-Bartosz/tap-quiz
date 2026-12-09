@@ -64,6 +64,7 @@ export const pl: Record<keyof typeof en, string> = {
   roomConnectionDisconnected: 'UTRACONO POŁĄCZENIE',
   retryRoomConnection: 'Ponów połączenie',
   leaveRoom: 'Opuść pokój',
+  backBlocked: 'Aby wyjść z gry, użyj przycisku „Opuść pokój”.',
   leaveRoomConfirm: 'Dotknij ponownie, aby wyjść',
   youreIn: 'Jesteś w grze',
   playersInRoom: 'Gracze w pokoju',
