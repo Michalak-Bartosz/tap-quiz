@@ -1,0 +1,5 @@
+/* Player result screen: long answers (unbroken words, ordering chains) wrap inside the column instead of widening the page. */
+.result-answers { grid-template-columns: minmax(0, 1fr); }
+.result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.correct-answer, .result-stats > div { min-width: 0; }
+.correct-answer strong, .result-stats strong { overflow-wrap: anywhere; }

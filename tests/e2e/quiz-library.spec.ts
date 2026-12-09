@@ -168,6 +168,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   const exportedQuiz = JSON.parse(await readFile(jsonPath, 'utf8'));
   expect(exportedQuiz.questions[0].audioSourceType).toBe('upload');
   expect(exportedQuiz.questions[0]).not.toHaveProperty('uploadedMediaId');
+  await expect(page.locator('.toast-item').filter({ hasText: 'JSON does not include uploaded audio or video files' })).toBeVisible();
 
   const zipDownloadPromise = page.waitForEvent('download');
   await cardAction(persistedCard, 'Export ZIP');
@@ -711,6 +712,15 @@ test('shows Polish demo quizzes when the interface is Polish', async ({ page }) 
   await page.locator('.language-toggle').first().getByRole('button', { name: 'Polski' }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o koalach' })).toBeVisible();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o bobrach' })).toBeVisible();
+});
+
+test('import messages count correctly and reject non-quiz JSON plainly', async ({ page }) => {
+  const input = page.locator('input[type="file"][accept*=".json"]');
+  const quiz = { title: 'One', language: 'en', questions: [{ id: 'o1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
+  await input.setInputFiles({ name: 'one.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quiz)) });
+  await expect(page.locator('.toast-item')).toContainText('1 quiz imported.');
+  await input.setInputFiles({ name: 'null.json', mimeType: 'application/json', buffer: Buffer.from('null') });
+  await expect(page.locator('.toast-item').filter({ hasText: 'No quizzes were found in this file.' })).toBeVisible();
 });
 
 test('searches a large library by title and description', async ({ page }) => {

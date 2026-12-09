@@ -4,7 +4,7 @@ import { CUSTOM_QUIZZES_KEY, demoQuiz, pruneTranslations, remapTranslationIds, t
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
-import type { TranslationKey } from '../i18n';
+import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
 import { findArchiveEntry, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
@@ -271,6 +271,11 @@ export function useQuizLibrary(state: AppState) {
       const valid: Quiz[] = [];
       let firstProblem = '';
       for (const candidate of candidates) {
+        if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+          // null, a number, a string or a nested list is not a quiz at all; "invalid question value" would mislead.
+          firstProblem ||= t('importErrNoQuizzes');
+          continue;
+        }
         const result = validateQuiz(candidate);
         if (!result.quiz) {
           if (!firstProblem) {
@@ -331,7 +336,7 @@ export function useQuizLibrary(state: AppState) {
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));
       const large = file.size > 1024 * 1024 || hasEmbeddedMedia;
       const skipped = candidates.length - valid.length;
-      setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}${skipped && firstProblem ? ` ${firstProblem}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`, skipped || large ? 'warning' : 'success');
+      setNotice(`${formatImportedQuizzes(valid.length, locale)}${skipped && firstProblem ? ` ${firstProblem}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`, skipped || large ? 'warning' : 'success');
     } catch (error) {
       releaseMedia(storedIds, customQuizzes);
       setNotice(error instanceof ImportError ? t(error.key)
@@ -374,7 +379,7 @@ export function useQuizLibrary(state: AppState) {
       return { ok: false, kind: 'storage', problems: [], fixRequest: '' };
     }
     setSelectedQuizId(valid[0].id);
-    setNotice(`${new Intl.NumberFormat(locale).format(valid.length)} ${t('importedQuizzes')}`, 'success');
+    setNotice(formatImportedQuizzes(valid.length, locale), 'success');
     return { ok: true, title: valid[0].title, count: valid.length };
   };
 
@@ -401,7 +406,7 @@ export function useQuizLibrary(state: AppState) {
         setEditorError(t('mediaFilenameHint'));
       } else {
         setEditorError('');
-        setNotice(`${new Intl.NumberFormat(locale).format(uploaded)} ${t('mediaFilesAdded')}`, 'success');
+        setNotice(formatMediaFilesAdded(uploaded, locale), 'success');
       }
     } catch (error) {
       setEditorError(mediaErrorMessage(error, t));
@@ -422,20 +427,23 @@ export function useQuizLibrary(state: AppState) {
   const exportQuiz = (quiz: Quiz) => {
     const data = JSON.stringify(portableQuiz(quiz), null, 2);
     downloadBlob(new Blob([data], { type: 'application/json' }), `${exportFileStem(quiz.title)}.json`);
-    if (data.length > 1024 * 1024 || data.includes('data:')) {
+    if (quiz.questions.some((question) => question.audioSourceType === 'upload')) {
+      setNotice(t('exportJsonNoMedia'), 'warning');
+    } else if (data.length > 1024 * 1024 || data.includes('data:')) {
       setNotice(t('largeQuizNotice'), 'warning');
     }
   };
 
   const exportQuizWithMedia = async (quiz: Quiz) => {
     try {
+      let missing = 0;
       const media: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
       const files: Record<string, Uint8Array> = {};
       for (let questionIndex = 0; questionIndex < quiz.questions.length; questionIndex += 1) {
         const question = quiz.questions[questionIndex];
         if (question.audioSourceType !== 'upload' || !question.uploadedMediaId) continue;
         const stored = await getUploadedMedia(question.uploadedMediaId);
-        if (!stored) continue;
+        if (!stored) { missing += 1; continue; }
         const safeName = stored.fileName.replace(/[\\/:*?"<>|]/g, '-');
         const path = `media/q${questionIndex + 1}-${safeName}`;
         files[path] = new Uint8Array(await stored.blob.arrayBuffer());
@@ -446,7 +454,9 @@ export function useQuizLibrary(state: AppState) {
       files['manifest.json'] = strToU8(JSON.stringify({ version: 1, media }, null, 2));
       const blob = new Blob([zipSync(files)], { type: 'application/zip' });
       downloadBlob(blob, `${exportFileStem(quiz.title)}.zip`);
-      if (blob.size > 1024 * 1024 || portable.questions.some((question) =>
+      if (missing) {
+        setNotice(t('exportMissingMedia', { count: missing }), 'warning');
+      } else if (blob.size > 1024 * 1024 || portable.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:'))) {
         setNotice(t('packageOverLimitNotice'), 'warning');
       }

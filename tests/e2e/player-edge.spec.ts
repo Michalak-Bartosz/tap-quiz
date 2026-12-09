@@ -120,6 +120,36 @@ test('a long unbroken word in an ordering item does not widen the phone page', a
   await expect(phone.locator('.order-slot-item')).toHaveCount(1);
 });
 
+test('a long answer on the result screen does not widen the phone page', async ({ context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'wide-result',
+      quiz: { title: 'Wide result', description: '', questions: [{
+        id: 'o', text: 'Pick the right one', correctOptionIndex: 0, timeLimit: 30,
+        options: ['Pneumonoultramicroscopicsilicovolcanoconiosis', 'Two'],
+      }] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Wide result' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 320, height: 568 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Wide');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  const widths = await phone.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+});
+
 test('the answer status line wraps a long typed answer on a 320px phone', async ({ context }) => {
   await context.addInitScript(() => {
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
