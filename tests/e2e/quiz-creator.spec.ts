@@ -193,3 +193,19 @@ test('only the saved quiz changes its last-modified time', async ({ page }) => {
   const after = await readStamps();
   expect(after.find(([name]) => name === first)?.[1]).toBe(before.find(([name]) => name === first)?.[1]);
 });
+
+test('time and points fields can be cleared and retyped without a stray leading zero', async ({ page }) => {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  const time = page.locator('input[id^=time-]');
+  const points = page.locator('input[id^=points-]');
+  await time.fill('');
+  await time.pressSequentially('45');
+  await expect(time).toHaveValue('45');
+  await expect(page.getByRole('button', { name: '45s', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await points.fill('');
+  await points.pressSequentially('0.5');
+  await expect(points).toHaveValue('0.5');
+  await time.fill('');
+  await time.blur();
+  await expect(time).toHaveValue('45');
+});
