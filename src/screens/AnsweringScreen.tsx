@@ -9,13 +9,15 @@ import { sliderValueAt } from '../questionTypes';
 import type { AppModel } from '../app/useAppModel';
 
 export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
-  const { countdown, locale, player, selectedOption, selectedText, submitAnswer, t } = app;
+  const { countdown, hapticsEnabled, locale, player, selectedOption, selectedText, submitAnswer, t } = app;
   const isOrdering = currentQuestion.kind === 'ORDERING';
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';
   const slider = currentQuestion.kind === 'SLIDER' ? currentQuestion.slider : undefined;
   const isText = currentQuestion.kind === 'TEXT';
   const locked = snapshot.clipPending || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
-  useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending);
+  // Vibration follows the Haptics setting and stops once this Player has answered (nothing left to hurry for).
+  const answered = selectedOption !== null || selectedText !== '';
+  useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending, { haptics: hapticsEnabled && !answered });
   return (
     <main className="player-page answering-page">
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.audioClipActive ? <Icon name="musicNote" /> : snapshot.endsAt === undefined ? '…' : `${countdown}s`}</span></div>
