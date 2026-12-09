@@ -1,7 +1,7 @@
 # Visual, accessibility and overflow suite
 
 Slow checks that are **not** part of `npm run test:e2e` or the default PR CI. Config: `playwright.visual.config.ts`
-(mock-transport dev server on :4175, reduced motion, sound/haptics off, Google Fonts blocked so fallback fonts are used).
+(mock-transport dev server on :4175, reduced motion, sound/haptics off, fonts are bundled with the app, so renders use the real Work Sans, Bricolage Grotesque and Space Mono).
 
 | Script | What it does |
 | --- | --- |
