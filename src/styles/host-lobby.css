@@ -1,0 +1,4 @@
+/* Side by side with the invite panel the lobby roster fills the panel's height instead of stopping at a fixed cap. */
+@media (min-width: 561px) {
+  .roster-panel .player-list { flex: 1 1 0; min-height: 260px; max-height: none; }
+}
