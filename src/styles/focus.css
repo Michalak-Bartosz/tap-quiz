@@ -1,0 +1,2 @@
+/* Headings that receive focus programmatically (screen changes) are not controls, so they show no ring. */
+h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }

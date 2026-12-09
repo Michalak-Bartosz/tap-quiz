@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
 import { AnsweringScreen } from './screens/AnsweringScreen';
@@ -39,6 +39,21 @@ function App() {
     t,
     theme
   } = app;
+
+  // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
+  // the top of the page. Move focus to the new screen's heading, unless something already holds it.
+  const focusKey = `${screen}|${snapshot?.phase ?? ''}|${snapshot?.questionIndex ?? ''}`;
+  const firstFocusKey = useRef(focusKey);
+  useEffect(() => {
+    if (firstFocusKey.current === focusKey) return;
+    firstFocusKey.current = '';
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const heading = document.querySelector<HTMLElement>('main h1');
+    if (!heading) return;
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }, [focusKey]);
 
   // A new version is offered, never forced: reloading mid-game would drop the Room.
   useStickyToast('pwa-update', pwa.updateReady ? {
