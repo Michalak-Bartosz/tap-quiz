@@ -464,25 +464,17 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 onToggle={toggleClip}
                 onReplay={replayClip}
                 onSeek={seekToClipSecond}
+                extras={{
+                  muted, volume, rate, captions,
+                  onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
+                  labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
+                }}
                 labels={{ play: t('mediaPlayClip'), pause: t('mediaPauseClip'), replay: t('mediaReplayClip'), finished: t('mediaClipFinished'), progress: t('mediaClipProgress') }}
               />
             )}
           </div>
           {youtubeReady && !stopPlayback && !youtubeStarted && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
-          {youtubeReady && (
-            <MediaClipActions
-              ended={clipEnded}
-              onReplay={replayClip}
-              replayLabel={t('mediaReplayClip')}
-              finishedLabel={t('mediaClipFinished')}
-              hint={t('mediaShortcutsHint')}
-              extras={{
-                muted, volume, rate, captions,
-                onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
-                labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
-              }}
-            />
-          )}
+          {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t('mediaShortcutsHint')} />}
         </>
       ) : mediaUrl ? (
         video ? (
@@ -523,7 +515,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           />
         )
       ) : question.audioSourceType === 'upload' ? (
-        <p className="media-error">{mediaError || t('noMediaForQuestion')}</p>
+        mediaError || !question.uploadedMediaId
+          ? <p className="media-error">{mediaError || t('noMediaForQuestion')}</p>
+          // The file is read from the browser's storage; until it arrives this is loading, not an error.
+          : <p className="media-loading" role="status">{t('mediaLoading')}</p>
       ) : null}
       {!isYouTube && mediaUrl && !mediaError && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t('mediaShortcutsHint')} />}
       {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}

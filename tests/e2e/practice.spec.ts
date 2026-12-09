@@ -164,3 +164,29 @@ test('practice shows the audio, video, YouTube and image of media questions', as
   }
   expect([...seen].sort()).toEqual(['audio', 'image', 'video', 'youtube']);
 });
+
+test('practice with long unbroken words stays inside a 320px phone on every screen', async ({ page }) => {
+  await page.addInitScript(() => {
+    const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis';
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'wide-practice',
+      quiz: { title: 'Wide practice', description: '', questions: [
+        { id: 'a', text: `${word}_${word}_${word}`, options: [`${word}${word}`, 'B'], correctOptionIndex: 1, timeLimit: 30 },
+      ] },
+    }]));
+  });
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Practice solo: Wide practice/ }).click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.locator('.answer-option').first()).toBeVisible();
+  expect(await fits()).toBe(true);
+  await page.locator('.answer-option').first().click();
+  await expect(page.locator('.practice-question-recap')).toBeVisible();
+  expect(await fits()).toBe(true);
+  await page.getByRole('button', { name: /See results|Finish|Next question/ }).click();
+  await expect(page.locator('.practice-mistakes')).toBeVisible();
+  expect(await fits()).toBe(true);
+});

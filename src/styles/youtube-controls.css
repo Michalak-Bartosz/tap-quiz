@@ -1,13 +1,31 @@
-/* Host-drawn controls over the chromeless YouTube embed; they fade out when the pointer is idle during playback. */
+/* Host-drawn controls over the chromeless YouTube embed; one compact bar that fades out when the pointer is idle during playback. */
+.youtube-player { container-type: inline-size; }
 .youtube-controls { position: absolute; inset: 0; z-index: var(--z-raised); }
 .youtube-controls-surface { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .youtube-controls:not(.is-active) .youtube-controls-surface { cursor: none; }
 .youtube-controls-bar {
-  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2) var(--space-2h); background: linear-gradient(transparent, var(--black-a70));
-  opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-5) var(--space-2) var(--space-1h); background: linear-gradient(transparent, var(--black-a70));
+  color: var(--white); opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
 }
 .youtube-controls.is-active .youtube-controls-bar { opacity: 1; pointer-events: auto; }
-.youtube-controls-toggle { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--white); font-size: var(--fs-md); cursor: pointer; }
-.youtube-controls-toggle:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .youtube-controls-bar { transition: none; } }
+.youtube-controls-button {
+  position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 var(--space-1);
+  border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer;
+}
+/* A 44px hit area around the 32px visual button. */
+.youtube-controls-button::after { content: ''; position: absolute; inset: -6px; }
+.youtube-controls-button:hover { background: var(--white-a22); }
+.youtube-controls-button[aria-pressed="true"].youtube-controls-cc { background: var(--white); color: var(--black); }
+.youtube-controls-button:focus-visible, .youtube-controls-seek:focus-visible { outline: 2px solid var(--white); outline-offset: 1px; }
+.youtube-controls-time { flex: none; margin: 0 var(--space-1); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .9; }
+.youtube-controls-volume { display: flex; flex: none; align-items: center; }
+.youtube-controls-level { flex: none; width: 0; opacity: 0; transition: width 0.2s ease, opacity 0.2s ease; }
+.youtube-controls-volume:hover .youtube-controls-level, .youtube-controls-volume:focus-within .youtube-controls-level { width: 64px; opacity: 1; }
+.youtube-controls-speed { min-width: 36px; }
+@container (max-width: 420px) {
+  .youtube-controls-level, .youtube-controls-speed, .youtube-controls-total { display: none; }
+  .youtube-controls-time { font-size: var(--fs-2xs); }
+}
+@media (pointer: coarse) { .youtube-controls-volume:hover .youtube-controls-level { width: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .youtube-controls-bar, .youtube-controls-level { transition: none; } }

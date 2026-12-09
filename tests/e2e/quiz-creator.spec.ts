@@ -88,7 +88,7 @@ test('embeds a picked image, previews it and can remove it again', async ({ page
   await expect(page.locator('.editor-image-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1') ?? '');
-  expect(stored).toContain('data:image/png;base64,');
+  expect(stored).toContain('tqimg:'); // pictures live in IndexedDB, the library keeps a reference
   await page.locator('.quiz-card').filter({ hasText: title }).getByRole('button', { name: 'Edit quiz' }).click();
   await expect(page.locator('.editor-image-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Remove image' }).click();
