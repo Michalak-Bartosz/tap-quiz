@@ -10,6 +10,7 @@ import './styles/player.css';
 import './styles/host.css';
 import './styles/host-players.css';
 import './styles/host-lobby.css';
+import './styles/host-tv.css';
 import './styles/join-form.css';
 import './styles/question-types.css';
 import './styles/free-answer.css';
