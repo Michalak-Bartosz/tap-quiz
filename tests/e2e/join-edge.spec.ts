@@ -46,3 +46,18 @@ test('a Player who dropped in the lobby can rejoin under the same name', async (
   await second.getByRole('button', { name: /Join/ }).click();
   await expect(second.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
 });
+
+test('a removed Player gets a code field and can rejoin with the room link', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Bob');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Remove player: Bob/ }).click();
+  await expect(phone.getByText('The Host removed you from this Room.')).toBeVisible();
+  await expect(phone.getByRole('button', { name: /Join Room/ })).toBeDisabled();
+  await phone.getByLabel(/Room code or invitation link/).fill(link);
+  await phone.getByRole('button', { name: /Join Room/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+});

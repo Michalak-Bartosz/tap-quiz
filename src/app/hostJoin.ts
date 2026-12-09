@@ -56,8 +56,10 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
     (snapshot.phase !== 'LOBBY' && options.lockJoinAfterStart);
   if (closed) return reject('LOBBY_LOCKED', 'This Room has already started.');
   const pending = snapshot.pendingJoins ?? [];
-  if (snapshot.players.length + pending.length >= Math.min(options.maxPlayers, MAX_ROOM_PLAYERS)) return reject('ROOM_FULL', 'This Room is full.');
   const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
+  // A lobby ghost with the same name is replaced by the newcomer, so it must not count towards the limit.
+  const roster = snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && person.nickname.toLowerCase() === cleanName.toLowerCase()));
+  if (roster.length + pending.length >= Math.min(options.maxPlayers, MAX_ROOM_PLAYERS)) return reject('ROOM_FULL', 'This Room is full.');
   if (cleanName.length < 2 || cleanName.length > 20) return reject('INVALID_NICKNAME', 'Use a name between 2 and 20 characters.');
   if (options.profanityFilter && containsProfanity(cleanName)) return reject('NICK_PROFANITY', 'Please choose a different name.');
   const taken = (name: string) => name.toLowerCase() === cleanName.toLowerCase();
@@ -70,7 +72,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   if (snapshot.teamMode) {
     const counts = snapshot.teams.map((candidate) => ({
       team: candidate,
-      count: snapshot.players.filter((person) => person.teamId === candidate.id).length,
+      count: roster.filter((person) => person.teamId === candidate.id).length,
     }));
     if (snapshot.teamAssignment === 'MANUAL') {
       const selectedId = typeof message.selectedTeamId === 'string' ? message.selectedTeamId : '';

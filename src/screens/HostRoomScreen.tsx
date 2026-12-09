@@ -118,7 +118,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
                     onChange={(teamId) => movePlayerToTeam(person.id, teamId)}
                   />}
                   <span className="connection-state">{person.connected ? <><Icon name="dot" size="1em" /> {t('here')}</> : <><Icon name="dotOutline" size="1em" /> {t('away')}</>}</span>
-                  {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={t('kickPlayer')} onClick={() => kickPlayer(person.id)}><Icon name="personRemove" /></button>}
+                  {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => kickPlayer(person.id)}><Icon name="personRemove" /></button>}
                 </div>
               );
             })}</div>

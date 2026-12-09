@@ -29,7 +29,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
         </div>}
         {playerError && !(joinError && joinErrorMessage === playerErrorMessage) && <div className="inline-alert" role="alert">{playerErrorMessage}</div>}
         <form onSubmit={submitJoin}>
-          {showRoomCodeInput
+          {showRoomCodeInput || !joinRoomId
             ? <label>{t('roomCodeOrLink')}<input autoCapitalize="off" autoComplete="url" spellCheck={false} value={roomCodeInput}
                 onChange={(event) => { setRoomCodeInput(event.target.value); setJoinError(null); }} placeholder={t('roomCodePlaceholder')} />
                 <small className="small-note">{t('roomCodeHelp')}</small>
