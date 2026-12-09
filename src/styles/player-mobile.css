@@ -3,3 +3,9 @@
   .join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
   .text-answer-input { font-size: max(16px, 1em); }
 }
+
+/* Landscape phones with a notch: keep Player content out of the side safe areas. */
+.player-page {
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
