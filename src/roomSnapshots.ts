@@ -53,7 +53,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       totalQuestions: snapshot.quiz.questions.length,
       ...(self.lastCorrect && (self.roundReactionMs ?? 0) > 0 ? { answerTimeMs: self.roundReactionMs } : {}),
       ...(self.lastCorrect ? { speedBonus: speedBonusFor(self.roundScore ?? 0, snapshot.scoringMode ?? 'DYNAMIC', question?.pointsWeight ?? 1) } : {}),
-      ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+      ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
     roundScore: _roundScore, roundReactionMs: _reaction, ...player }) => player);
@@ -97,9 +97,9 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         teamId: ownTeam.id,
         teamName: ownTeam.name,
         teamColor: ownTeam.color,
-        ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+        ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
       },
-      ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+      ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
     } : {}),
     players,
     teams: snapshot.teams,
@@ -199,6 +199,18 @@ export function countRoundAnswers(
   answers: Record<string, RoundAnswerEntry> = {},
 ): number {
   return players.filter((player) => answers[player.token] !== undefined).length;
+}
+
+/**
+ * True when the open question can end early: every Player who is connected has answered. Disconnected
+ * Players are not waited for (they may rejoin and answer while time remains, but never hold the game up).
+ * Never true with nobody connected, while an audio clip is still playing, or if the Host turned it off.
+ */
+export function everyActivePlayerAnswered(snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending'>): boolean {
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.options?.autoEndWhenAllAnswered === false) return false;
+  if (snapshot.audioClipActive || snapshot.clipPending) return false;
+  const active = snapshot.players.filter((player) => player.connected);
+  return active.length > 0 && active.every((player) => snapshot.answers?.[player.token] !== undefined);
 }
 
 export function countConnectedPlayers(

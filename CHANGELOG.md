@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Questions end as soon as every connected Player has answered (Room rule, on by default); team standings are ranked by average points per Player.
 - Editor drafts and the saved Host session keep their pictures in IndexedDB too (inline fallback when it is unavailable).
 - Quiz pictures are stored in IndexedDB instead of localStorage (older libraries migrate automatically), so a library with many pictures no longer runs out of space; if IndexedDB is unavailable they stay inline as before.
 - YouTube, audio and video clips: replay button, finished state, clip-only seek bar and time, volume, speed and captions for YouTube, shortcuts (Space, R, M, arrows), and masks that hide YouTube's title and logo overlays.

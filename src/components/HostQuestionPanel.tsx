@@ -105,7 +105,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
-              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{standing.team.name}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.totalScore)} {t('pointsUnit')}</b></div>
+              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{standing.team.name}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
             ))}</div>}
             <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (

@@ -30,4 +30,4 @@ For audio and video questions the clock only starts to count after the clip, so 
 
 ## Teams
 
-In team games every Player scores individually and the team standing is the sum of its members' points, shown next to the individual leaderboard. Players are balanced automatically or choose their team on joining.
+In team games every Player scores individually and the team standing is the **average points per Player** of its members, so a team with more Players has no advantage. Teams are ranked by that average, shown next to the individual leaderboard. Players are balanced automatically or choose their team on joining.

@@ -552,7 +552,7 @@ describe('removePlayerFromPodium', () => {
     };
     const next = removePlayerFromPodium(podium, 'x', all.slice(1), teams);
     expect(next.finalStandings.map((standing) => [standing.playerId, standing.rank])).toEqual([['y', 1], ['z', 1]]);
-    expect(next.teamStandings?.[0]).toMatchObject({ totalScore: 1000, rank: 1 });
+    expect(next.teamStandings?.[0]).toMatchObject({ totalScore: 1000, averageScore: 500, rank: 1 });
     expect(next.teamStandings?.[1]).toMatchObject({ totalScore: 0, membersCount: 0 });
     expect(next.mvp).toEqual({ playerId: 'y', nickname: 'y' });
     expect(removePlayerFromPodium(podium, 'nobody', all, teams)).toBe(podium);

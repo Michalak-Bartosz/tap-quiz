@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('Host screens hand keyboard focus to their heading and results are reachable by Tab', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{

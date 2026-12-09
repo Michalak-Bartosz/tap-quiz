@@ -80,21 +80,30 @@ export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }
   });
 }
 
+/**
+ * Team standings ranked by the average points per Player, so a team with more Players has no advantage.
+ * `averageScore` is rounded for display; ties are decided on the exact average, then by name. A team with
+ * no Players scores 0 and ranks last.
+ */
 export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score'>>): TeamStanding[] {
   const standings = teams.map((team) => {
     const members = players.filter((player) => player.teamId === team.id);
+    const totalScore = members.reduce((total, player) => total + player.score, 0);
+    const exactAverage = members.length ? totalScore / members.length : 0;
     return {
       team,
-      totalScore: members.reduce((total, player) => total + player.score, 0),
+      totalScore,
+      averageScore: Math.round(exactAverage),
       membersCount: members.length,
       rank: 0,
+      exactAverage,
     };
-  }).sort((a, b) => b.totalScore - a.totalScore || compareNames(a.team.name, b.team.name));
+  }).sort((a, b) => b.exactAverage - a.exactAverage || compareNames(a.team.name, b.team.name));
   let rank = 0;
   let previousScore: number | undefined;
-  return standings.map((standing, index) => {
-    if (standing.totalScore !== previousScore) rank = index + 1;
-    previousScore = standing.totalScore;
+  return standings.map(({ exactAverage, ...standing }, index) => {
+    if (exactAverage !== previousScore) rank = index + 1;
+    previousScore = exactAverage;
     return { ...standing, rank };
   });
 }

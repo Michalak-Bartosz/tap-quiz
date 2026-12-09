@@ -3,7 +3,7 @@ import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
 import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
+import { countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
@@ -30,6 +30,12 @@ export function useHostRoom(state: AppState) {
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
   }, [snapshot?.endsAt, snapshot?.phase]);
+
+  // Early end: once every connected Player has answered (or the rest drop out), close the question.
+  useEffect(() => {
+    const runtime = hostRef.current;
+    if (runtime && everyActivePlayerAnswered(runtime.snapshot)) finishRound(runtime);
+  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
 
   useEffect(() => {
     const runtime = hostRef.current;
@@ -141,7 +147,7 @@ export function useHostRoom(state: AppState) {
           teamId: newTeam.id,
           teamName: newTeam.name,
           teamColor: newTeam.color,
-          ...(standing ? { teamScore: standing.totalScore, teamRank: standing.rank } : {}),
+          ...(standing ? { teamScore: standing.averageScore, teamRank: standing.rank } : {}),
         }, runtime.key, runtime.peer.id);
       }
     }
@@ -281,7 +287,7 @@ export function useHostRoom(state: AppState) {
         phase: 'ROUND_SUMMARY',
         currentScore: person.score,
         rank: person.rank,
-        ...(teamStanding ? { teamScore: teamStanding.totalScore, teamRank: teamStanding.rank } : {}),
+        ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
         isCorrect: person.lastCorrect === true,
         scoreGained: person.roundScore ?? 0,
         ...(person.lastCorrect === true && (person.roundReactionMs ?? 0) > 0 ? { answerTimeMs: person.roundReactionMs } : {}),

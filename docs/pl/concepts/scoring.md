@@ -30,4 +30,4 @@ W pytaniach z audio i wideo zegar zaczyna się liczyć dopiero po klipie, więc 
 
 ## Drużyny
 
-W grze drużynowej każdy Gracz zdobywa punkty indywidualnie, a wynik drużyny to suma punktów jej członków, pokazana obok rankingu indywidualnego. Gracze są równoważeni automatycznie albo wybierają drużynę przy dołączaniu.
+W grze drużynowej każdy Gracz zdobywa punkty indywidualnie, a wynik drużyny to **średnia punktów na gracza** jej członków, więc liczniejsza drużyna nie ma przewagi. Drużyny są rangowane po tej średniej i pokazane obok rankingu indywidualnego. Gracze są równoważeni automatycznie albo wybierają drużynę przy dołączaniu.

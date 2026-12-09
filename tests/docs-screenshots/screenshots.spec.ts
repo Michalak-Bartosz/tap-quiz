@@ -14,6 +14,7 @@ for (const locale of ['en', 'pl'] as const) {
       const quiz = showcaseQuiz(locale);
       const context = await browser.newContext({ viewport: HOST_VIEWPORT, colorScheme: theme, locale });
       await context.addInitScript(({ locale: l, theme: th, quiz: q }) => {
+        localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
         if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
         localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: l, theme: th, hapticsEnabled: false }));
         localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'docs-quiz', quiz: q }]));

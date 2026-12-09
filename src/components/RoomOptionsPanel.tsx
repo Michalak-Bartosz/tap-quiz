@@ -10,6 +10,7 @@ const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLes
 type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K : never }[keyof RoomOptions];
 const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[] = [
   { key: 'lockJoinAfterStart', label: 'optionLockJoin', hint: 'optionLockJoinHint' },
+  { key: 'autoEndWhenAllAnswered', label: 'optionAutoEnd', hint: 'optionAutoEndHint' },
   { key: 'shuffleQuestions', label: 'optionShuffleQuestions' },
   { key: 'shuffleAnswers', label: 'optionShuffleAnswers', hint: 'optionShuffleAnswersHint' },
   { key: 'showRoundRanking', label: 'optionShowRanking' },

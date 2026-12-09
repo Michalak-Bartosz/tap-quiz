@@ -98,7 +98,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
     })(),
     teams: snapshot.teamMode
       ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
-        rank: standing.rank, name: standing.team.name, score: standing.totalScore, members: standing.membersCount,
+        rank: standing.rank, name: standing.team.name, score: standing.averageScore, totalScore: standing.totalScore, members: standing.membersCount,
       }))
       : [],
     players: ranked.map((person) => ({

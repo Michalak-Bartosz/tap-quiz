@@ -19,6 +19,7 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 | --- | --- |
 | Limit graczy | Od 10 do 60 Graczy (zalecane około 40; zobacz [Łączność](concepts/connectivity.md)). Nadmiarowi Gracze zobaczą „Osiągnięto limit graczy”. |
 | Czas na pytanie | Limit z każdego pytania albo jeden limit dla całego quizu. |
+| Zakończ pytanie, gdy wszyscy odpowiedzą | Domyślnie włączone. Pytanie kończy się, gdy odpowiedzą wszyscy połączeni Gracze; rozłączeni nie są czekani, a limit czasu nadal obowiązuje. |
 | Blokuj dołączanie po starcie gry | Wyłączone pozwala spóźnialskim dołączyć między pytaniami. |
 | Losowa kolejność pytań / odpowiedzi | Inna kolejność w każdej grze. Mieszanie odpowiedzi dotyczy tylko pytań wyboru. |
 | Pokazuj ranking po każdym pytaniu | Wyłącz, aby zachować napięcie do podium. |
@@ -31,4 +32,4 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 
 ## Drużyny
 
-Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu. Podium pokazuje ranking indywidualny i drużynowy.
+Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu. Podium pokazuje ranking indywidualny i drużynowy; wynik drużyny to średnia punktów na gracza.
