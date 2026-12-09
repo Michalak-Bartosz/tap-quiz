@@ -56,7 +56,8 @@ export function ActionMenu({ items, label, className = '' }: { items: ActionMenu
       case 'End': event.preventDefault(); setActive(items.length - 1); break;
       case 'Enter': case ' ': event.preventDefault(); choose(active); break;
       case 'Escape': event.preventDefault(); close(); break;
-      case 'Tab': close(false); break;
+      // Focus goes back to the trigger first, so the browser's own Tab step continues from there, not from the end of <body>.
+      case 'Tab': close(); break;
     }
   };
 
