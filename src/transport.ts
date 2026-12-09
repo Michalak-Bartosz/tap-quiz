@@ -86,6 +86,7 @@ export const wireMessageSchema = z.union([
     text: z.string().max(TEXT_MAX_LENGTH * 4).optional(),
     clientTimestamp: z.number().finite().optional(),
   }).passthrough(),
+  z.object({ type: z.literal('ANSWER_REJECTED'), questionIndex: z.number().int().nonnegative(), reason: z.literal('TOO_LATE') }).passthrough(),
   z.object({ type: z.literal('TIME_UP'), correctOption: z.number().int().nonnegative(), correctText: z.string().max(200).optional() }).passthrough(),
   z.object({
     type: z.literal('SCORE_UPDATE'),

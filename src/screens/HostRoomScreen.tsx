@@ -9,7 +9,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
@@ -40,7 +40,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     if (manyPlayers) notify.show({ id: 'host-many-players', tone: 'warning', message: t('moreThan20Players'), duration: 10000 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manyPlayers, notify]);
-  const preloadFailed = mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
+  // Only the lobby gates the start on preloading; mid-game the upcoming clips are preloaded quietly and a failed one reports itself when its question comes.
+  const preloadFailed = snapshot.phase === 'LOBBY' && mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
   useStickyToast('host-preload-failed', preloadFailed ? {
     tone: 'warning', message: `${t('preloadFailed')} ${mediaPreload.failedQuestion}.`,
     action: { label: t('continueDespiteError'), onClick: () => setMediaPreload((current) => ({ ...current, continueAnyway: true })) }
@@ -131,7 +132,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>
             <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''} <Icon name="arrowForward" /></button>
           </div> : (
-            <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoPlay={!hostRuntime?.suppressAutoplay}
+            <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoEndMs={autoEndMs} autoPlay={!hostRuntime?.suppressAutoplay}
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
               onEnd={() => hostRef.current && finishRound(hostRef.current)} onAdvance={advanceHost} onKick={requestKick}
               onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}

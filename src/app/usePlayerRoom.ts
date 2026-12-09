@@ -9,6 +9,7 @@ import { readSavedPlayer, persistPlayerSnapshot } from '../app/storage';
 import { clearRoomAccessFromUrl, parseRoomAccessCode } from './roomUrl';
 import type { AppState } from './useAppState';
 import { handlePlayerMessage } from './playerMessages';
+import { useWakeLock } from './useWakeLock';
 
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
@@ -94,35 +95,7 @@ export function usePlayerRoom(state: AppState) {
     };
   }, [screen, playerBusy]);
 
-  useEffect(() => {
-    if (!['playerLobby', 'answering', 'playerResult', 'playerPodium'].includes(screen)) return;
-    type WakeLockController = {
-      request: (type: 'screen') => Promise<{ release: () => Promise<void> }>;
-    };
-    const wakeLock = (navigator as Navigator & { wakeLock?: WakeLockController }).wakeLock;
-    if (!wakeLock) return;
-    let active = true;
-    let sentinel: { release: () => Promise<void> } | null = null;
-    const request = async () => {
-      if (!active || document.visibilityState !== 'visible' || sentinel) return;
-      try {
-        sentinel = await wakeLock.request('screen');
-      } catch (error) {
-        console.warn('Could not keep the player screen awake.', error);
-      }
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void request();
-      else sentinel = null;
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    void request();
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (sentinel) void sentinel.release();
-    };
-  }, [screen]);
+  useWakeLock(['playerLobby', 'answering', 'playerResult', 'playerPodium'].includes(screen), 'player screen');
 
   // A dead connection is not always reported: after a Wi-Fi/mobile switch the data channel can stay "open" for a long time while
   // nothing arrives. The Host pings every 5 s, so silence for 15 s means the Host is unreachable: close the connection so the normal
