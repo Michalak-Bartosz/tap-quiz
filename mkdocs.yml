@@ -39,6 +39,7 @@ theme:
 hooks:
   - docs_hooks/panzoom_i18n_fix.py
   - docs_hooks/screenshots.py
+  - docs_hooks/mermaid_local.py
 
 extra_css:
   - assets/fonts.css
