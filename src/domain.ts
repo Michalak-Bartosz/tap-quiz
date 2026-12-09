@@ -713,8 +713,11 @@ export const playerRoomSnapshotSchema = z.object({
 
 export function sanitizeNickname(value: string): string {
   return value
+    .normalize('NFC')
     .replace(/<[^>]*>/g, '')
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+    // Control, zero-width, bidi and filler characters render as nothing: they would allow blank names
+    // and impostors that look identical to an existing Player.
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
