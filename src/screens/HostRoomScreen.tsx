@@ -40,7 +40,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     if (manyPlayers) notify.show({ id: 'host-many-players', tone: 'warning', message: t('moreThan20Players'), duration: 10000 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manyPlayers, notify]);
-  const preloadFailed = mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
+  // Only the lobby gates the start on preloading; mid-game the upcoming clips are preloaded quietly and a failed one reports itself when its question comes.
+  const preloadFailed = snapshot.phase === 'LOBBY' && mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
   useStickyToast('host-preload-failed', preloadFailed ? {
     tone: 'warning', message: `${t('preloadFailed')} ${mediaPreload.failedQuestion}.`,
     action: { label: t('continueDespiteError'), onClick: () => setMediaPreload((current) => ({ ...current, continueAnyway: true })) }
