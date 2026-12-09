@@ -21,8 +21,13 @@
 }
 .youtube-controls-big:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
 .youtube-controls-finished { color: var(--white); font-size: var(--fs-lg); font-weight: 700; text-shadow: 0 1px 4px var(--black-a70); }
-/* A finished clip is covered by a blurred panel, which also hides YouTube's own end screen. */
-.youtube-controls.is-ended { background: var(--black-a70); backdrop-filter: blur(18px); }
+/* While paused, finished or just started, a blurred veil hides YouTube's own title, pause button, logo and end screen. */
+.youtube-controls-veil {
+  position: absolute; inset: 0; background: var(--black-a62); backdrop-filter: blur(16px); opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+}
+.youtube-controls.is-veiled .youtube-controls-veil { opacity: 1; }
+.youtube-controls.is-ended .youtube-controls-veil { background: var(--black-a70); }
+@media (prefers-reduced-motion: reduce) { .youtube-controls-veil { transition: none; } }
 .youtube-controls-time { color: var(--white); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .youtube-controls-toggle svg { display: block; margin: auto; }
 
