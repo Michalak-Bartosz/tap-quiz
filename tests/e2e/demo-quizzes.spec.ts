@@ -75,13 +75,13 @@ async function answer(host: Page, phone: Page, orderNames: string[], index: numb
     phone.locator('.order-answer').waitFor({ timeout: 15_000 }).then(() => 'order'),
     phone.locator('.slider-answer').waitFor({ timeout: 15_000 }).then(() => 'slider'),
     phone.locator('.text-answer').waitFor({ timeout: 15_000 }).then(() => 'text'),
-    phone.locator('.tf-grid').waitFor({ timeout: 15_000 }).then(() => 'tf'),
-    phone.locator('.answer-tile').first().waitFor({ timeout: 15_000 }).then(() => 'tiles'),
+    phone.locator('.is-true-false').waitFor({ timeout: 15_000 }).then(() => 'tf'),
+    phone.locator('.answer-option').first().waitFor({ timeout: 15_000 }).then(() => 'tiles'),
   ]);
   if (kind === 'tiles' && index === 8) {
     // The remote YouTube clip never starts in this run; the Host skips it to open the answers.
     await host.getByRole('button', { name: 'Skip audio' }).click();
-    await phone.locator('.answer-tile').nth(0).click();
+    await phone.locator('.answer-option').nth(0).click();
     return 'youtube';
   }
   if (kind === 'order') {
@@ -99,12 +99,12 @@ async function answer(host: Page, phone: Page, orderNames: string[], index: numb
     return 'text';
   }
   if (kind === 'tf') {
-    await phone.locator('.answer-tile').nth(0).click();
+    await phone.locator('.answer-option').nth(0).click();
     return 'tf';
   }
   const media = host.locator('.host-media-player');
   if (index < 3) {
-    await phone.locator('.answer-tile').nth(0).click();
+    await phone.locator('.answer-option').nth(0).click();
     return 'choice';
   }
   // The Host renders the picture or the clip for the current question.
@@ -116,8 +116,8 @@ async function answer(host: Page, phone: Page, orderNames: string[], index: numb
   // Media questions wait for the clip; start it from the Host if the browser blocked autoplay.
   if (hasVideo || hasAudio) {
     await media.evaluate((root) => { void (root.querySelector('video, audio') as HTMLMediaElement | null)?.play(); });
-    await expect(phone.locator('.answer-tile').first()).toBeEnabled({ timeout: 20_000 });
+    await expect(phone.locator('.answer-option').first()).toBeEnabled({ timeout: 20_000 });
   }
-  await phone.locator('.answer-tile').nth(0).click();
+  await phone.locator('.answer-option').nth(0).click();
   return hasImage && hasAudio ? 'imageaudio' : hasImage ? 'image' : hasVideo ? 'video' : hasAudio ? 'audio' : 'choice';
 }

@@ -40,13 +40,13 @@ test('a Player who reloads keeps the answer, the round result and the podium', a
   await expect(host.getByRole('button', { name: 'Remove player' })).toBeVisible();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await phone.locator('.answer-tile').nth(1).click();
-  await expect(phone.locator('.answer-tile.answer-selected')).toHaveCount(1);
+  await phone.locator('.answer-option').nth(1).click();
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
 
   await phone.reload();
   await phone.getByRole('button', { name: 'Resume game' }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 15_000 });
-  await expect(phone.locator('.answer-tile.answer-selected')).toHaveCount(1);
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
 
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
@@ -72,7 +72,7 @@ test('the Host resumes a room after a reload and the Player reconnects', async (
   const phone = await joinPlayer(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await phone.locator('.answer-tile').nth(1).click();
+  await phone.locator('.answer-option').nth(1).click();
   await host.reload();
   await host.getByRole('button', { name: /Resume Room/ }).first().click();
   await expect(host.getByRole('button', { name: /End question/ })).toBeVisible({ timeout: 15_000 });
@@ -92,8 +92,8 @@ test('two Players finish a game, the ranking is right and the podium survives a 
     else await host.getByRole('button', { name: /Next question|podium/i }).click();
     await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
     await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-    await ola.locator('.answer-tile').nth(1).click();
-    await kuba.locator('.answer-tile').nth(round === 2 ? 0 : 1).click();
+    await ola.locator('.answer-option').nth(1).click();
+    await kuba.locator('.answer-option').nth(round === 2 ? 0 : 1).click();
     await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
     await host.getByRole('button', { name: /End question/ }).click();
     await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
@@ -133,8 +133,8 @@ test('team mode: manual teams, team standings in the round summary and on the fi
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await ola.locator('.answer-tile').nth(1).click();
-  await kuba.locator('.answer-tile').nth(0).click();
+  await ola.locator('.answer-option').nth(1).click();
+  await kuba.locator('.answer-option').nth(0).click();
   await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(host.locator('.team-standings > div')).toHaveCount(3);
@@ -151,7 +151,7 @@ test('the Host can resume from the round summary and carry on with the next ques
   const phone = await joinPlayer(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await phone.locator('.answer-tile').nth(1).click();
+  await phone.locator('.answer-option').nth(1).click();
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
 
@@ -161,7 +161,7 @@ test('the Host can resume from the round summary and carry on with the next ques
   await expect(host.locator('.stage-scores')).toContainText('Ola');
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 20_000 });
-  await phone.locator('.answer-tile').nth(1).click();
+  await phone.locator('.answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toContainText('1 / 1', { timeout: 10_000 });
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-stats')).toContainText('#1 of 1', { timeout: 10_000 });
@@ -174,7 +174,7 @@ test('a Player removed mid-question disappears from the Host roster and the answ
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await kuba.locator('.answer-tile').nth(1).click();
+  await kuba.locator('.answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toContainText('1 / 2', { timeout: 10_000 });
   await host.getByRole('button', { name: /Remove player: Kuba/ }).click();
   await host.getByRole('button', { name: /Remove|Kick/ }).last().click();

@@ -30,8 +30,8 @@ test('Players answer true/false and ordering questions', async ({ context }) => 
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
 
   await host.getByRole('button', { name: /Start game/ }).click();
-  await expect(phone.locator('.tf-grid .answer-tile')).toHaveCount(2, { timeout: 10_000 });
-  await phone.locator('.answer-tile').nth(0).click();
+  await expect(phone.locator('.is-true-false .answer-option')).toHaveCount(2, { timeout: 10_000 });
+  await phone.locator('.answer-option').nth(0).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
 

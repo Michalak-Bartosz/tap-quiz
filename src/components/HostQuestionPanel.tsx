@@ -6,7 +6,7 @@ import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../HostMediaPlayer';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
-import { OPTION_CLASSES } from '../app/constants';
+import { AnswerOption } from './AnswerOption';
 import { TeamSelector } from './TeamSelector';
 
 export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, locale }: {
@@ -68,7 +68,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
             ? <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
             : isOrdering
             ? <p className="order-hint">{t('tapInOrder')}</p>
-            : <div className="host-answer-grid">{question.options.map((option, index) => <div key={index} className={`host-answer ${OPTION_CLASSES[index]}`}><span>{String.fromCharCode(65 + index)}</span><strong>{option}</strong></div>)}</div>}
+            : <div className="answer-board">{question.options.map((option, index) => <AnswerOption key={index} as="div" index={index} text={option} />)}</div>}
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => (
               <li key={person.id} className={`${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''}`}>

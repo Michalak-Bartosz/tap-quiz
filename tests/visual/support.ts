@@ -113,7 +113,7 @@ export async function walkStaticScreens(page: Page, visit: Visit) {
   await page.locator('.quiz-card').filter({ hasText: VISUAL_QUIZ.quiz.title }).getByRole('button', { name: /Practice|Ćwicz|Trening/ }).first().click();
   await visit(page, 'practice-setup');
   await page.getByRole('button', { name: /Start practice|Zacznij|Rozpocznij/ }).click();
-  await page.locator('.answer-tile, .practice-question, main').first().waitFor();
+  await page.locator('.answer-option, .practice-question, main').first().waitFor();
   await visit(page, 'practice-question');
 }
 
@@ -135,9 +135,9 @@ export async function walkRoomScreens(context: BrowserContext, hostViewport: { w
   await visit(host, 'host-question');
   await visit(ola, 'player-answering');
 
-  await ola.locator('.answer-tile').nth(1).click();
-  await bob.locator('.answer-tile').nth(0).click();
-  await expect(ola.locator('.answer-selected .answer-check')).toBeVisible();
+  await ola.locator('.answer-option').nth(1).click();
+  await bob.locator('.answer-option').nth(0).click();
+  await expect(ola.locator('.answer-option.is-selected .answer-option-mark')).toBeVisible();
   await visit(ola, 'player-answered');
   await host.getByRole('button', { name: endQuestion }).click();
   await expect(host.locator('.answer-distribution')).toBeVisible();
@@ -147,8 +147,8 @@ export async function walkRoomScreens(context: BrowserContext, hostViewport: { w
 
   await host.getByRole('button', { name: /Next question|Następne pytanie/ }).click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await ola.locator('.answer-tile').nth(0).click();
-  await bob.locator('.answer-tile').nth(0).click();
+  await ola.locator('.answer-option').nth(0).click();
+  await bob.locator('.answer-option').nth(0).click();
   await host.getByRole('button', { name: endQuestion }).click();
   await host.getByRole('button', { name: /podium|finish|results|wyniki|zakończ/i }).first().click();
   await expect(host.locator('.podium-card').first()).toBeVisible();

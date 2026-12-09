@@ -78,7 +78,7 @@ for (const locale of ['en', 'pl'] as const) {
       await lib.getByRole('button', { name: t('practiceStart') }).click();
       await settle(lib);
       await shot(lib, 'practice-question');
-      await lib.locator('.answer-tile').first().click();
+      await lib.locator('.answer-option').first().click();
       await expect(lib.locator('.practice-feedback')).toBeVisible();
       await settle(lib);
       await shot(lib, 'practice-feedback');
@@ -116,8 +116,8 @@ for (const locale of ['en', 'pl'] as const) {
       await host.getByRole('button', { name: t('startGame') }).click();
       const phones = [first.phone, bob.phone, eve.phone];
       await expect(first.phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-      await first.phone.locator('.answer-tile').nth(1).click();
-      await bob.phone.locator('.answer-tile').nth(1).click();
+      await first.phone.locator('.answer-option').nth(1).click();
+      await bob.phone.locator('.answer-option').nth(1).click();
       await settle(host);
       await shot(host, 'host-question');
       await shot(first.phone, 'player-choice');
@@ -128,10 +128,10 @@ for (const locale of ['en', 'pl'] as const) {
       await shot(first.phone, 'player-result');
 
       await host.getByRole('button', { name: t('nextQuestion') }).click();
-      await expect(first.phone.locator('.tf-grid .answer-tile')).toHaveCount(2, { timeout: 10_000 });
+      await expect(first.phone.locator('.is-true-false .answer-option')).toHaveCount(2, { timeout: 10_000 });
       await settle(first.phone);
       await shot(first.phone, 'player-truefalse');
-      for (const p of phones) await p.locator('.answer-tile').nth(0).click();
+      for (const p of phones) await p.locator('.answer-option').nth(0).click();
       await host.getByRole('button', { name: t('endQuestion') }).click();
 
       await host.getByRole('button', { name: t('nextQuestion') }).click();
