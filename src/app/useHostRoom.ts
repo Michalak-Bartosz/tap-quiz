@@ -555,6 +555,8 @@ export function useHostRoom(state: AppState) {
   const startQuestion = (skipMissingMedia = false) => {
     if (!hostRef.current) return;
     const runtime = hostRef.current;
+    // A double click must not restart a running question or start one after the podium.
+    if (runtime.snapshot.phase !== 'LOBBY' && runtime.snapshot.phase !== 'ROUND_SUMMARY') return;
     runtime.suppressAutoplay = false;
     const questionIndex = runtime.snapshot.questionIndex;
     const question = runtime.snapshot.quiz.questions[questionIndex];
@@ -604,6 +606,8 @@ export function useHostRoom(state: AppState) {
   const advanceHost = (skipMissingMedia = false) => {
     if (!hostRef.current) return;
     const runtime = hostRef.current;
+    // Only a scored round can be left: a double click on "Next" would otherwise skip an unscored question.
+    if (runtime.snapshot.phase !== 'ROUND_SUMMARY') return;
     if (runtime.snapshot.questionIndex + 1 >= runtime.snapshot.quiz.questions.length) {
       const next = { ...runtime.snapshot, phase: 'FINAL_PODIUM' as Phase, endsAt: undefined };
       saveSnapshot(runtime, next);
