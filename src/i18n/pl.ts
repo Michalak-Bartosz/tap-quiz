@@ -148,6 +148,7 @@ export const pl: Record<keyof typeof en, string> = {
   listenClip: 'POSŁUCHAJ NAGRANIA',
   tapAnswer: 'WYBIERZ ODPOWIEDŹ',
   answerNotSent: 'Odpowiedź niewysłana: brak połączenia. Łączę ponownie…',
+  answerTooLate: 'Za późno: odpowiedź dotarła po czasie i nie została policzona.',
   answerSent: 'WYSŁANO · DOTKNIJ, ABY ZMIENIĆ',
   niceOne: 'ŚWIETNIE',
   notThisTime: 'NIE TYM RAZEM',
