@@ -18,6 +18,6 @@ Cheap, always-on companions: `src/i18n/i18n.test.ts` (vitest: same keys in EN/PL
 - `overflow.spec.ts` - no horizontal page scroll, nothing outside the viewport, no clipped text; PL and EN, phone/tablet/desktop.
 
 ## Baselines
-- **Screenshots** live in `tests/visual/__snapshots__` (one PNG per screen and variant, Linux only, no platform suffix). Until that folder exists the screenshot spec is skipped. Record them on Linux/CI (the `Visual` workflow with `update_snapshots`) and commit in a dedicated PR so UI changes do not churn them. ~64 PNGs; keep it that way (do not add more variants lightly).
+- **Screenshots** live in `tests/visual/__snapshots__` (one PNG per screen and variant, Linux only, no platform suffix). Until that folder exists the screenshot spec is skipped. Record them on Linux/CI (run the `Visual` workflow manually on a branch with `update_snapshots`: it commits the PNGs to that branch) and commit in a dedicated PR so UI changes do not churn them. ~64 PNGs; keep it that way (do not add more variants lightly).
 - **Accessibility** known violations live in `a11y-baseline.json` (axe rule ids, per screen name, `*` = all screens). A screen fails on any rule *not* listed. Fixing a defect? delete its entry. `A11Y_REPORT=1 npm run test:a11y` prints every current violation with selectors.
 - **Overflow** known defects: `KNOWN` list at the top of `overflow.spec.ts` (currently empty).
