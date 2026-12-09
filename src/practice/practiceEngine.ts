@@ -11,6 +11,7 @@ import {
   resolveQuizLanguage,
   scoreAnswer,
   speedBonusFor,
+  withAllAcceptedAnswers,
   type Question,
   type Quiz,
   type QuizLanguage,
@@ -64,7 +65,9 @@ export function shuffleChoiceOptions(question: Question, rng: Rng = Math.random)
 /** The questions of one practice round: translated, optionally shuffled. */
 export function buildPracticeQuestions(quiz: Quiz, options: PracticeOptions, rng: Rng = Math.random): Question[] {
   const language = resolveQuizLanguage(quiz, options.language);
-  const questions = localizeQuiz(quiz, language).questions;
+  const localized = localizeQuiz(quiz, language);
+  // Like in a live Room, a short text answer is judged against the accepted answers of every language.
+  const questions = localized.questions.map((question) => withAllAcceptedAnswers(localized, question));
   const ordered = options.shuffleQuestions ? shuffled(questions, rng) : questions;
   return options.shuffleOptions ? ordered.map((question) => shuffleChoiceOptions(question, rng)) : ordered;
 }
