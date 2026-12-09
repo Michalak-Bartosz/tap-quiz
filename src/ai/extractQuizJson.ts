@@ -27,7 +27,17 @@ export function repairJson(text: string): string {
     }
     if (char === ',') {
       let j = i + 1;
-      while (j < text.length && /\s/.test(text[j])) j += 1;
+      // A comment between the comma and the closing bracket must not hide the trailing comma.
+      for (;;) {
+        while (j < text.length && /\s/.test(text[j])) j += 1;
+        if (text[j] === '/' && text[j + 1] === '/') { while (j < text.length && text[j] !== '\n') j += 1; continue; }
+        if (text[j] === '/' && text[j + 1] === '*') {
+          const end = text.indexOf('*/', j + 2);
+          j = end < 0 ? text.length : end + 2;
+          continue;
+        }
+        break;
+      }
       if (text[j] === '}' || text[j] === ']') continue;
     }
     out += char;
