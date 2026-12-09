@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatQuestionCount } from '../i18n';
 import { demoQuiz, demoQuizTwo, newQuestion, type Quiz } from '../domain';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
@@ -6,11 +6,13 @@ import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomBanner } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
+import { ActionMenu } from '../ui/ActionMenu';
 import { ConfirmDialog } from '../ui/notify';
 
 export function LibraryScreen({ app }: { app: AppModel }) {
   const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
+  const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
   const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
   return (
@@ -37,11 +39,14 @@ export function LibraryScreen({ app }: { app: AppModel }) {
       </div>
       <div className="section-heading">
         <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
-        <div className="button-row">
-          <label className="button button-quiet file-button"><Icon name="upload" /> {t('importQuiz')}<input type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} /></label>
+        <div className="button-row library-actions">
+          <input ref={fileInput} className="visually-hidden-input" type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} tabIndex={-1} aria-hidden="true" />
+          <ActionMenu label={t('moreWaysToAdd')} items={[
+            { label: t('importQuiz'), icon: 'upload', onSelect: () => fileInput.current?.click() },
+            { label: t('aiPasteButton'), icon: 'contentCopy', onSelect: () => { setAiTab('paste'); setScreen('aiQuiz'); } },
+            { label: t('joinWithCode'), icon: 'qr', onSelect: () => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); } },
+          ]} />
           <button className="button button-quiet" onClick={() => { setAiTab('build'); setScreen('aiQuiz'); }}><Icon name="sparkle" /> {t('aiGenerate')}</button>
-          <button className="button button-quiet" onClick={() => { setAiTab('paste'); setScreen('aiQuiz'); }}><Icon name="contentCopy" /> {t('aiPasteButton')}</button>
-          <button className="button button-quiet" onClick={() => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); }}><Icon name="qr" /> {t('joinWithCode')}</button>
           <button className="button button-primary" onClick={() => editQuiz({ id: crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
@@ -64,14 +69,14 @@ export function LibraryScreen({ app }: { app: AppModel }) {
               <div className="quiz-card-footer">
                 <button className="text-button" onClick={() => practice(quiz)} aria-label={t('practiceSoloLabel', { name: quiz.title })}>{t('practiceSolo')}</button>
                 <button className="text-button" onClick={() => editQuiz(quiz)} aria-label={t('editQuizLabel', { name: quiz.title })}>{t('editQuiz')}</button>
-                <button className="text-button" onClick={() => duplicateQuiz(quiz)} aria-label={t('duplicateQuizLabel', { name: quiz.title })}>{t('duplicateQuiz')}</button>
-                <button className="icon-button" onClick={() => exportQuiz(quiz)} aria-label={t('exportQuiz', { name: quiz.title })}><Icon name="arrowDown" /></button>
-                <button className="text-button" onClick={() => void exportQuizWithMedia(quiz)} aria-label={t('exportZipLabel', { name: quiz.title })}>{t('exportZip')}</button>
-                {quiz.id.startsWith('demo-') ? (
-                  overridden && <button className="text-button muted" onClick={() => setPendingRemoval(quiz)} aria-label={t('restoreFactoryLabel', { name: quiz.title })}>{t('restoreFactory')}</button>
-                ) : (
-                  <button className="text-button danger" onClick={() => setPendingRemoval(quiz)} aria-label={t('deleteQuizLabel', { name: quiz.title })}>{t('deleteQuiz')}</button>
-                )}
+                <ActionMenu className="quiz-more" label={t('moreActionsLabel', { name: quiz.title })} items={[
+                  { label: t('duplicateQuiz'), icon: 'copy', ariaLabel: t('duplicateQuizLabel', { name: quiz.title }), onSelect: () => duplicateQuiz(quiz) },
+                  { label: t('exportJson'), icon: 'download', ariaLabel: t('exportQuiz', { name: quiz.title }), onSelect: () => exportQuiz(quiz) },
+                  { label: t('exportZip'), icon: 'download', ariaLabel: t('exportZipLabel', { name: quiz.title }), onSelect: () => void exportQuizWithMedia(quiz) },
+                  ...(quiz.id.startsWith('demo-')
+                    ? (overridden ? [{ label: t('restoreFactory'), icon: 'refresh' as const, ariaLabel: t('restoreFactoryLabel', { name: quiz.title }), onSelect: () => setPendingRemoval(quiz) }] : [])
+                    : [{ label: t('deleteQuiz'), icon: 'delete' as const, danger: true, ariaLabel: t('deleteQuizLabel', { name: quiz.title }), onSelect: () => setPendingRemoval(quiz) }]),
+                ]} />
               </div>
             </article>
           );

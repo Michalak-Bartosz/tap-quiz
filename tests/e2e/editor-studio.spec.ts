@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openMedia } from './fixtures';
 
 // 8x4 solid PNG so the crop dialog has something real to work with.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
@@ -110,6 +111,7 @@ test('restores an autosaved draft after a reload', async ({ page }) => {
 
 test('crops an embedded picture', async ({ page }) => {
   await fillQuestion(page, 'Which picture?');
+  await openMedia(page);
   await page.locator('input[type="file"][accept^="image/"]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('.editor-image-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Crop & resize' }).click();

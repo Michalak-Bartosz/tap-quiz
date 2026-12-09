@@ -53,8 +53,8 @@ function App() {
       <header className="topbar">
         <button className="brand" onClick={() => {
           if (!hostRuntime && (!isPlayerScreen || screen === 'join')) setScreen(joinRoomId ? 'join' : 'library');
-        }} aria-label={t('tapquizHome')}>
-          <span className="brand-mark">T</span>
+        }} title={t('tapquizHome')}>
+          <span className="brand-mark" aria-hidden="true">T</span>
           <span><strong>TapQuiz</strong><small>{t('playTogether')}</small></span>
         </button>
         <div className="topbar-actions">

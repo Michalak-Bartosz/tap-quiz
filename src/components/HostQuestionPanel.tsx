@@ -49,7 +49,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
   return (
     <div className="host-stage">
-      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={countdown} total={question.timeLimit} />}<span>{active ? countdown : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h3>{question.text}</h3></div></div>
+      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={countdown} total={question.timeLimit} />}<span>{active ? countdown : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
       {active ? (
         <>
           {(question.imageUrl || question.audioSourceType) &&

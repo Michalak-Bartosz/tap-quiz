@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 /** A persisted Host session in the canonical `HostState` shape, as saved in localStorage. */
 export function savedHostSession(lastActiveTimestamp = Date.now()) {
   return {
@@ -29,4 +30,15 @@ export function savedHostSession(lastActiveTimestamp = Date.now()) {
       lastActiveTimestamp,
     },
   };
+}
+
+/** Opens a quiz card's "more actions" menu and picks an item. */
+export async function cardAction(card: Locator, name: string | RegExp) {
+  await card.getByRole('button', { name: /More actions/ }).click();
+  await card.page().getByRole('menuitem', { name }).click();
+}
+
+/** Questions without media fold their picture/audio cards away; this opens them. */
+export async function openMedia(page: Page) {
+  await page.getByRole('button', { name: 'Add media' }).click();
 }

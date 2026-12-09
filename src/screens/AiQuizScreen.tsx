@@ -55,6 +55,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
     switch (failure.kind) {
       case 'empty': return t('aiErrEmpty');
       case 'noJson': return t('aiErrNoJson');
+      case 'truncated': return t('aiErrTruncated');
       case 'syntax': return t('aiErrSyntax', { detail: failure.detail ?? '' });
       case 'storage': return t('aiErrStorage');
       default: return '';
@@ -88,32 +89,37 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
             <div className="field-group"><span id="ai-lang-label">{t('aiQuizLanguage')}</span>
               <Select labelledBy="ai-lang-label" value={language} onChange={setLanguage}
                 options={QUIZ_LANGUAGES.map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))} /></div>
+            <label>{t('aiQuestionCount')}
+              <input type="number" min={3} max={30} value={count} onChange={(event) => setCount(Math.min(30, Math.max(3, Number(event.target.value) || 10)))} />
+            </label>
+            <details className="room-advanced ai-wide ai-more">
+              <summary>{t('aiMoreOptions')}<small>{t(DIFFICULTY_LABELS[difficulty])}{kinds.length < QUESTION_KINDS.length ? ` · ${kinds.length}/${QUESTION_KINDS.length}` : ''}</small></summary>
+              <div className="ai-form ai-more-body">
             <div className="field-group"><span id="ai-trans-label">{t('aiTranslateTo')}</span>
               <Select labelledBy="ai-trans-label" value={translateTo} onChange={(value) => setTranslateTo(value)}
                 options={[{ value: '', label: t('aiTranslateNone') } as { value: QuizLanguage | ''; label: string },
                   ...QUIZ_LANGUAGES.filter((entry) => entry !== language).map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))]} /></div>
-            <label>{t('aiQuestionCount')}
-              <input type="number" min={3} max={30} value={count} onChange={(event) => setCount(Math.min(30, Math.max(3, Number(event.target.value) || 10)))} />
-            </label>
             <div className="field-group"><span id="ai-diff-label">{t('aiDifficulty')}</span>
-              <div className="ai-chips" role="group" aria-labelledby="ai-diff-label">
-                {DIFFICULTIES.map((entry) => (
-                  <button key={entry} type="button" className={`ai-chip ${difficulty === entry ? 'active' : ''}`} aria-pressed={difficulty === entry} onClick={() => setDifficulty(entry)}>{t(DIFFICULTY_LABELS[entry])}</button>
-                ))}
-              </div></div>
-            <div className="field-group ai-wide"><span id="ai-kinds-label">{t('aiKinds')}</span>
-              <div className="ai-chips" role="group" aria-labelledby="ai-kinds-label">
-                {QUESTION_KINDS.map((kind) => (
-                  <button key={kind} type="button" className={`ai-chip ${kinds.includes(kind) ? 'active' : ''}`} aria-pressed={kinds.includes(kind)} onClick={() => toggleKind(kind)}>{t(KIND_LABELS[kind])}</button>
-                ))}
-              </div></div>
-            <label className="ai-wide">{t('aiNotes')}
-              <input value={notes} maxLength={200} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
-            </label>
-            <label className="ai-check ai-wide">
-              <input type="checkbox" checked={includeFormat} onChange={(event) => setIncludeFormat(event.target.checked)} />
-              <span><strong>{t('aiIncludeFormat')}</strong><small>{t('aiIncludeFormatHint')}</small></span>
-            </label>
+                <div className="ai-chips" role="group" aria-labelledby="ai-diff-label">
+                  {DIFFICULTIES.map((entry) => (
+                    <button key={entry} type="button" className={`ai-chip ${difficulty === entry ? 'active' : ''}`} aria-pressed={difficulty === entry} onClick={() => setDifficulty(entry)}>{t(DIFFICULTY_LABELS[entry])}</button>
+                  ))}
+                </div></div>
+              <div className="field-group ai-wide"><span id="ai-kinds-label">{t('aiKinds')}</span>
+                <div className="ai-chips" role="group" aria-labelledby="ai-kinds-label">
+                  {QUESTION_KINDS.map((kind) => (
+                    <button key={kind} type="button" className={`ai-chip ${kinds.includes(kind) ? 'active' : ''}`} aria-pressed={kinds.includes(kind)} onClick={() => toggleKind(kind)}>{t(KIND_LABELS[kind])}</button>
+                  ))}
+                </div></div>
+              <label className="ai-wide">{t('aiNotes')}
+                <input value={notes} maxLength={200} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
+              </label>
+              <label className="ai-check ai-wide">
+                <input type="checkbox" checked={includeFormat} onChange={(event) => setIncludeFormat(event.target.checked)} />
+                <span><strong>{t('aiIncludeFormat')}</strong><small>{t('aiIncludeFormatHint')}</small></span>
+              </label>
+                </div>
+            </details>
           </div>
           <div className="ai-prompt">
             <div className="ai-prompt-head"><h2>{t('aiPromptTitle')}</h2>
@@ -149,7 +155,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
                 <small className="small-note">{t('aiPasteHint')}</small>
               </label>
               {result && !result.ok && result.kind !== 'invalid' && <p className="form-error" role="alert">{failureText(result)}</p>}
-              {result && !result.ok && (result.kind === 'invalid' || result.kind === 'syntax' || result.kind === 'noJson') && (
+              {result && !result.ok && (result.kind === 'invalid' || result.kind === 'syntax' || result.kind === 'noJson' || result.kind === 'truncated') && (
                 <div className="ai-problems" role="alert">
                   <h2>{t('aiProblemsTitle')}</h2>
                   <p>{t('aiProblemsLede')}</p>

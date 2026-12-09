@@ -56,6 +56,8 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   const [over, setOver] = useState(false);
   const [cropping, setCropping] = useState(false);
   const [showUrl, setShowUrl] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => setExpanded(false), [index]);
   const image = question.imageUrl;
   const isData = Boolean(image?.startsWith('data:'));
   const validImage = Boolean(image && /^(https?:|data:image\/)/i.test(image));
@@ -92,6 +94,16 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
     });
   };
   const source = question.audioSourceType ?? '';
+
+  const nothingYet = !image && !source && !pendingMedia && !imageIssue && mediaIssues.length === 0;
+  if (nothingYet && !expanded) {
+    return (
+      <section className="editor-card media-collapsed" aria-label={tx('mediaOptionalTitle')}>
+        <div><h3><Icon name="image" /> {tx('mediaOptionalTitle')}</h3><small className="field-hint">{tx('mediaOptionalHint')}</small></div>
+        <button type="button" className="button button-quiet" onClick={() => setExpanded(true)}><Icon name="add" size="1em" /> {tx('mediaAdd')}</button>
+      </section>
+    );
+  }
 
   return (
     <div className="media-grid">

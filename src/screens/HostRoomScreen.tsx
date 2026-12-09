@@ -65,7 +65,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           </div>
           <h2>{t('scanToJoin')}</h2>
           <p>{t('cameraInstruction')}</p>
-          <div className="qr-wrap">{roomUrl && <QRCodeSVG value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
+          <div className="qr-wrap">{roomUrl && <QRCodeSVG role="img" aria-label={t('qrAlt')} value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
           <label className="share-link">{t('roomLink')}<input readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
           <button className="button button-primary button-wide" onClick={() => void copyRoomLink()}>{t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')} <Icon name="copy" /></button>
           <label className="share-link secure-room-code">{t('roomCode')}<input readOnly value={secureRoomCode} onFocus={(event) => event.target.select()} /></label>

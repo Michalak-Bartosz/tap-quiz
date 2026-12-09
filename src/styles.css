@@ -246,7 +246,7 @@ h1, h2, h3, p { margin-top: 0; }
 .stage-question { display: flex; align-items: center; gap: 13px; }
 .timer-orb { width: 76px; height: 76px; flex: 0 0 76px; display: grid; place-items: center; border: 2px solid var(--primary); border-radius: 50%; color: var(--primary); font: 700 30px 'Space Mono', monospace; }
 .stage-question .eyebrow { margin: 0 0 5px; font-size: 11px; }
-.stage-question h3 { margin: 0; font: 700 clamp(22px, 3vw, 34px)/1.2 'Bricolage Grotesque', sans-serif; }
+.stage-question h2 { margin: 0; font: 700 clamp(22px, 3vw, 34px)/1.2 'Bricolage Grotesque', sans-serif; }
 .host-answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .host-answer { display: flex; align-items: center; gap: 8px; min-width: 0; border-radius: 14px; padding: 22px 18px; min-height: 96px; color: #fff; }
 .host-answer > span { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 6px; color: #1a1c1b; background: #fff; font: 700 16px 'Space Mono', monospace; }
@@ -449,7 +449,7 @@ h1, h2, h3, p { margin-top: 0; }
   .roster-player .connection-state { flex-basis: 64px; font-size: 11px; }
   .invite-panel { order: 2; }.roster-panel { order: 1; min-height: 310px; }
   .qr-wrap { margin: 15px auto; }.qr-wrap svg { width: 175px; height: 175px; }
-  .stage-question h3 { font-size: 17px; }
+  .stage-question h2 { font-size: 17px; }
   .podium-heading h1 { font-size: 39px; }
   .podium-stage { margin-top: 28px; }.podium-cards { gap: 6px; }.podium-card { min-height: 180px; padding: 15px 6px; }.podium-card.place-1 { min-height: 220px; }
   .podium-card h2 { font-size: 15px; }.podium-card > strong { font-size: 12px; }.podium-card > p { font-size: 11px; }

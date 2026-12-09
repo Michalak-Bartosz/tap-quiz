@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cardAction, openMedia } from './fixtures';
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -28,22 +29,24 @@ test('duplicates a quiz into an independent copy that survives a reload', async 
   await createQuiz(page, title);
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const card = page.locator('.quiz-card').filter({ hasText: title }).first();
-  await card.getByRole('button', { name: 'Duplicate' }).click();
+  await cardAction(card, 'Duplicate');
   await expect(page.locator('.quiz-card').filter({ hasText: `${title} (copy)` })).toHaveCount(1);
   await page.reload();
   const copy = page.locator('.quiz-card').filter({ hasText: `${title} (copy)` });
   await expect(copy).toHaveCount(1);
-  await copy.getByRole('button', { name: 'Delete' }).click();
+  await cardAction(copy, 'Delete');
   await page.getByRole('button', { name: 'Delete quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: `${title} (copy)` })).toHaveCount(0);
   await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(1);
 });
 
 test('duplicates a built-in demo quiz as an editable user quiz', async ({ page }) => {
-  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Duplicate' }).click();
+  await cardAction(page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }), 'Duplicate');
   const copy = page.locator('.quiz-card').filter({ hasText: 'Koala quiz (copy)' });
   await expect(copy).toContainText('Your quiz');
-  await expect(copy.getByRole('button', { name: 'Delete' })).toBeVisible();
+  await copy.getByRole('button', { name: /More actions/ }).click();
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+  await page.keyboard.press('Escape');
 });
 
 test('built-in demo quizzes cover every question type with embedded media', async ({ page }) => {
@@ -80,6 +83,7 @@ test('keeps the editor open and explains it when browser storage is full', async
 test('embeds a picked image, previews it and can remove it again', async ({ page }) => {
   const title = `Image quiz ${Date.now()}`;
   await createQuiz(page, title);
+  await openMedia(page);
   await page.locator('input[type="file"][accept^="image/"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('.editor-image-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
@@ -93,6 +97,7 @@ test('embeds a picked image, previews it and can remove it again', async ({ page
 
 test('rejects a non-image file picked as the question image', async ({ page }) => {
   await createQuiz(page, `Bad image ${Date.now()}`);
+  await openMedia(page);
   await page.locator('input[type="file"][accept^="image/"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await expect(page.getByRole('alert').filter({ hasText: 'PNG, JPEG, WebP or GIF' })).toBeVisible();
   await expect(page.locator('.editor-image-preview')).toHaveCount(0);
@@ -156,7 +161,7 @@ test('deleting a quiz needs a confirmation that can be dismissed', async ({ page
   await createQuiz(page, title);
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const card = page.locator('.quiz-card').filter({ hasText: title });
-  await card.getByRole('button', { name: 'Delete' }).click();
+  await cardAction(card, 'Delete');
   await page.getByRole('button', { name: 'Keep it' }).click();
   await expect(card).toHaveCount(1);
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -168,7 +173,7 @@ test('restoring a demo quiz asks first and then returns the factory version', as
   await page.getByLabel('Quiz title').fill('Koala quiz remix');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Koala quiz remix' })).toBeVisible();
-  await page.getByRole('button', { name: 'Restore factory' }).click();
+  await cardAction(koala(), 'Restore factory');
   await expect(page.getByRole('alertdialog')).toContainText('Your edits to this demo quiz will be lost');
   await page.getByRole('button', { name: 'Restore factory', exact: true }).last().click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Koala quiz remix' })).toHaveCount(0);

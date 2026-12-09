@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cardAction, openMedia } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import { strFromU8, unzipSync } from 'fflate';
 import { savedHostSession } from './fixtures';
@@ -138,6 +139,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await page.getByLabel('Your question').fill('Which sound is attached?');
   await page.getByPlaceholder('Answer A').fill('A bell');
   await page.getByPlaceholder('Answer B').fill('A drum');
+  await openMedia(page);
   await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'clip.mp3',
@@ -154,7 +156,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await expect(persistedCard).toBeVisible();
 
   const jsonDownloadPromise = page.waitForEvent('download');
-  await persistedCard.getByRole('button', { name: `Export ${title}` }).click();
+  await cardAction(persistedCard, `Export ${title}`);
   const jsonDownload = await jsonDownloadPromise;
   expect(jsonDownload.suggestedFilename()).toMatch(/\.json$/);
   const jsonPath = testInfo.outputPath('portable-quiz.json');
@@ -164,7 +166,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   expect(exportedQuiz.questions[0]).not.toHaveProperty('uploadedMediaId');
 
   const zipDownloadPromise = page.waitForEvent('download');
-  await persistedCard.getByRole('button', { name: 'Export ZIP' }).click();
+  await cardAction(persistedCard, 'Export ZIP');
   const zipDownload = await zipDownloadPromise;
   expect(zipDownload.suggestedFilename()).toMatch(/\.zip$/);
   const zipPath = testInfo.outputPath('portable-quiz.zip');
@@ -298,6 +300,7 @@ test('the custom select is keyboard accessible and styled', async ({ page }) => 
 
 test('rejects uploaded media larger than 10 MiB with a visible validation error', async ({ page }) => {
   await page.getByRole('button', { name: 'Create quiz' }).click();
+  await openMedia(page);
   await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'oversized.mp3',
@@ -315,6 +318,7 @@ test('normalizes YouTube URLs in the editor and validates video IDs', async ({ p
   await page.getByLabel('Your question').fill('Which clip is attached?');
   await page.getByPlaceholder('Answer A').fill('First');
   await page.getByPlaceholder('Answer B').fill('Second');
+  await openMedia(page);
   await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'YouTube' }).click();
   const videoInput = page.getByLabel('YouTube video ID or URL');
   await videoInput.fill(`https://www.youtube.com/watch?v=${videoId}&t=15`);
@@ -384,7 +388,8 @@ test('joins through a pasted full secure Room code', async ({ page }) => {
 });
 
 test('rejects the short display Room ID as a join code', async ({ page }) => {
-  await page.getByRole('button', { name: 'Join with a room code' }).click();
+  await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
+  await page.getByRole('menuitem', { name: 'Join with a room code' }).click();
   await page.getByLabel('Room code or invitation link').fill('550e8400');
   await page.getByLabel('Your name').fill('Alex');
   await page.getByRole('button', { name: 'Join Room' }).click();
@@ -407,11 +412,11 @@ test('deletes a saved quiz after confirmation and keeps it deleted after reload'
   await page.reload();
   const persistedCard = page.locator('.quiz-card').filter({ hasText: title });
   await expect(persistedCard).toBeVisible();
-  await persistedCard.getByRole('button', { name: 'Delete' }).click();
+  await cardAction(persistedCard, 'Delete');
   await expect(page.getByRole('alertdialog')).toContainText(title);
   await page.getByRole('button', { name: 'Keep it' }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(1);
-  await persistedCard.getByRole('button', { name: 'Delete' }).click();
+  await cardAction(persistedCard, 'Delete');
   await page.getByRole('button', { name: 'Delete quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: title })).toHaveCount(0);
   await page.reload();
