@@ -65,7 +65,7 @@ for (const locale of ['en', 'pl'] as const) {
         await settle(lib);
         await shot(lib, name);
       }
-      await lib.getByRole('button', { name: new RegExp(`^${locale === 'en' ? 'PL' : 'EN'}`) }).first().click().catch(() => undefined);
+      await lib.locator('.language-tabs').getByRole('button', { name: new RegExp(`^${locale === 'en' ? 'PL' : 'EN'}`) }).first().click().catch(() => undefined);
       await sidebar.nth(0).click();
       await settle(lib);
       await shot(lib, 'editor-translations');

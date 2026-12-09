@@ -28,7 +28,7 @@ test('practice solo plays a whole quiz offline-style, then retries the missed qu
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { name: /Koala quiz/ })).toBeVisible();
   await page.getByLabel(/Shuffle questions/).check();
   await page.getByLabel(/Shuffle answers/).check();
@@ -130,7 +130,7 @@ test('a 300-character question is shown in full in practice on a small phone', a
 
 test('practice shows the audio, video, YouTube and image of media questions', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByLabel(/Shuffle questions/).uncheck();
   await page.getByLabel(/Countdown/).uncheck();
   await page.getByRole('button', { name: /Start practice/ }).click();
