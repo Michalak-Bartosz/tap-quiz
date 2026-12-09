@@ -25,6 +25,23 @@ const languageOf = (value: unknown): QuizLanguage | undefined =>
 const reject = (errorCode: string, errorMessage: string, closeAfterSend = true): JoinDecision =>
   ({ ok: false, errorCode, errorMessage, closeAfterSend });
 
+/**
+ * In the lobby a Player whose phone dropped (closed tab, lost handshake) still sits in the roster, disconnected. Their
+ * name must not block a fresh join under the same name, or the owner is locked out of their own nickname.
+ */
+export function isLobbyGhost(snapshot: Pick<RoomSnapshot, 'phase'>, person: Pick<Player, 'connected'>): boolean {
+  return snapshot.phase === 'LOBBY' && !person.connected;
+}
+
+/** The roster after `joined` enters: lobby ghosts that used the same name are replaced by the new Player. */
+export function withJoinedPlayer(snapshot: RoomSnapshot, joined: Player): Player[] {
+  const name = joined.nickname.toLowerCase();
+  return [
+    ...snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && person.nickname.toLowerCase() === name)),
+    joined,
+  ];
+}
+
 /** Decides whether a JOIN or RECONNECT request is admitted to the Room, without side effects. */
 export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId: () => string = () => crypto.randomUUID()): JoinDecision {
   if (message.type === 'RECONNECT') {
@@ -45,7 +62,8 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   if (options.profanityFilter && containsProfanity(cleanName)) return reject('NICK_PROFANITY', 'Please choose a different name.');
   const taken = (name: string) => name.toLowerCase() === cleanName.toLowerCase();
   if (options.uniqueNicknames &&
-    (snapshot.players.some((person) => taken(person.nickname)) || pending.some((person) => taken(person.nickname)))) {
+    (snapshot.players.some((person) => taken(person.nickname) && !isLobbyGhost(snapshot, person)) ||
+      pending.some((person) => taken(person.nickname)))) {
     return reject('NICK_DUPLICATE', 'That name is already in this Room.');
   }
   let team: Team | undefined;
