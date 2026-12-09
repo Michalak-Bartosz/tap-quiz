@@ -32,6 +32,7 @@ import './ui/notify/notify.css';
 import './styles/effects.css';
 import './styles/ux-final.css';
 import './styles/answer-option.css';
+import './styles/focus.css';
 import { installAudioUnlock } from './audio/sfx';
 
 installAudioUnlock();
