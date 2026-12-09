@@ -10,7 +10,7 @@ import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './const
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
 import { balancedTeamAssignments, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
-import { admitPlayer } from './hostJoin';
+import { admitPlayer, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
@@ -432,7 +432,7 @@ export function useHostRoom(state: AppState) {
       const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
         const players = reconnect
           ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
-          : [...runtime.snapshot.players, joined];
+          : withJoinedPlayer(runtime.snapshot, joined);
         const previousConnection = runtime.connections.get(joined.id);
         runtime.connections.set(joined.id, connection);
         runtime.lastPong.set(joined.id, Date.now());
