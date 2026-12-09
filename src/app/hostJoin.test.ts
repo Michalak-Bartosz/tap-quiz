@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../roomOptions';
-import { admitPlayer, withPlayerAnswer } from './hostJoin';
+import { admitPlayer, withJoinedPlayer, withPlayerAnswer } from './hostJoin';
 
 const person = (id: string, nickname: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
@@ -76,5 +76,21 @@ describe('admitPlayer after the last question', () => {
     });
     expect(admitPlayer(snapshot, { type: 'JOIN', nickname: 'Late' })).toMatchObject({ ok: false, errorCode: 'LOBBY_LOCKED' });
     expect(admitPlayer({ ...snapshot, finalPodium: undefined }, { type: 'JOIN', nickname: 'Late' }).ok).toBe(true);
+  });
+});
+
+describe('lobby ghosts', () => {
+  it('lets a Player reclaim a name held by a disconnected lobby entry, and replaces the ghost', () => {
+    const snapshot = lobby({ players: [person('1', 'Ada', { connected: false }), person('2', 'Bea')] });
+    const decision = admitPlayer(snapshot, { type: 'JOIN', nickname: 'ada' });
+    expect(decision.ok).toBe(true);
+    if (!decision.ok) return;
+    expect(withJoinedPlayer(snapshot, decision.player).map((entry) => entry.nickname)).toEqual(['Bea', 'ada']);
+  });
+  it('still blocks a name held by a connected Player, or by a disconnected one once the game started', () => {
+    expect(admitPlayer(lobby({ players: [person('1', 'Ada')] }), { type: 'JOIN', nickname: 'ada' })).toMatchObject({ errorCode: 'NICK_DUPLICATE' });
+    const started = lobby({ phase: 'QUESTION_ACTIVE', players: [person('1', 'Ada', { connected: false })],
+      options: { ...DEFAULT_ROOM_OPTIONS, lockJoinAfterStart: false } });
+    expect(admitPlayer(started, { type: 'JOIN', nickname: 'ada' })).toMatchObject({ errorCode: 'NICK_DUPLICATE' });
   });
 });
