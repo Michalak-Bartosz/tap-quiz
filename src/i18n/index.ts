@@ -59,6 +59,26 @@ export function formatQuestionCount(count: number, locale: Locale): string {
   return `${new Intl.NumberFormat(locale).format(count)} ${noun}`;
 }
 
+/** Plural-correct "N quizzes imported" sentence (Polish has three forms). */
+export function formatImportedQuizzes(count: number, locale: Locale): string {
+  const n = new Intl.NumberFormat(locale).format(count);
+  if (locale === 'pl') {
+    const plural = new Intl.PluralRules('pl').select(count);
+    return `Zaimportowano ${n} ${plural === 'one' ? 'quiz' : plural === 'few' ? 'quizy' : 'quizów'}.`;
+  }
+  return `${n} ${count === 1 ? 'quiz' : 'quizzes'} imported.`;
+}
+
+/** Plural-correct "N missing media files added" sentence. */
+export function formatMediaFilesAdded(count: number, locale: Locale): string {
+  const n = new Intl.NumberFormat(locale).format(count);
+  if (locale === 'pl') {
+    const plural = new Intl.PluralRules('pl').select(count);
+    return `Dodano ${n} ${plural === 'one' ? 'brakujący plik' : plural === 'few' ? 'brakujące pliki' : 'brakujących plików'}.`;
+  }
+  return `${n} missing media ${count === 1 ? 'file' : 'files'} added.`;
+}
+
 export function formatPlayerCount(count: number, locale: Locale): string {
   const plural = new Intl.PluralRules(locale).select(count);
   const noun = locale === 'pl'

@@ -713,6 +713,15 @@ test('shows Polish demo quizzes when the interface is Polish', async ({ page }) 
   await expect(page.locator('.quiz-card').filter({ hasText: 'Quiz o bobrach' })).toBeVisible();
 });
 
+test('import messages count correctly and reject non-quiz JSON plainly', async ({ page }) => {
+  const input = page.locator('input[type="file"][accept*=".json"]');
+  const quiz = { title: 'One', language: 'en', questions: [{ id: 'o1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
+  await input.setInputFiles({ name: 'one.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quiz)) });
+  await expect(page.locator('.toast-item')).toContainText('1 quiz imported.');
+  await input.setInputFiles({ name: 'null.json', mimeType: 'application/json', buffer: Buffer.from('null') });
+  await expect(page.locator('.toast-item').filter({ hasText: 'No quizzes were found in this file.' })).toBeVisible();
+});
+
 test('searches a large library by title and description', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;

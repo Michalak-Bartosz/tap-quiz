@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
-import type { TranslationKey } from '../i18n';
+import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
 import { Icon } from '../ui/Icon';
@@ -286,7 +286,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           icon={icon}
           color={color}
           quizTitle={quiz.title}
-          summary={tx('questionsSummary', { count: quiz.questions.length, minutes })}
+          summary={tx('questionsSummary', { questions: formatQuestionCount(quiz.questions.length, locale), minutes })}
           tx={tx}
           kindLabel={(kind) => t(KIND_LABEL[kind])}
           onSelect={select}
