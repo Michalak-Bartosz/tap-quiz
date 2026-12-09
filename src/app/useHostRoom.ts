@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
-import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
+import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -679,6 +679,9 @@ export function useHostRoom(state: AppState) {
       players,
       answers,
       roundAnswers: countRoundAnswers(players, answers),
+      ...(runtime.snapshot.finalPodium
+        ? { finalPodium: removePlayerFromPodium(runtime.snapshot.finalPodium, id, players, runtime.snapshot.teams) }
+        : {}),
     });
     if (connection) {
       void sendSecure(connection, { type: 'KICK' }, runtime.key, runtime.peer.id).finally(() => connection.close());

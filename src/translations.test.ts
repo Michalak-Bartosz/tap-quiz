@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toQuizPackage, validateQuiz } from './domain';
 import { toPlayerSnapshot } from './roomSnapshots';
-import { reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
+import { optionOrderAfterKindChange, reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
 
 describe('quiz translations', () => {
   it.each([demoQuiz, demoQuizTwo])('demo quiz %# is fully translated into Polish', (quiz) => {
@@ -118,5 +118,25 @@ describe('option translations follow the base answers', () => {
 
   it('follows a reordering', () => {
     expect(reorderOptionTranslations(translations, 'a', [1, 0, 2, 3])?.pl?.questions.a.options).toEqual(['b', 'a', 'c', 'd']);
+  });
+});
+
+describe('translation regressions', () => {
+  it('keeps the base accepted answers of a language free of other languages answers after a round trip', () => {
+    const quiz = {
+      title: 'T', description: '', language: 'en' as const,
+      questions: [{ id: 'q', text: 'Q', options: [], kind: 'TEXT' as const, acceptedAnswers: ['a', 'b'] }],
+      translations: { pl: { title: '', description: '', questions: { q: { text: 'P', options: [], acceptedAnswers: ['c'] } } } },
+    };
+    const pl = localizeQuiz(quiz, 'pl');
+    expect(pl.questions[0].acceptedAnswers).toEqual(['c']);
+    expect(localizeQuiz(pl, 'en').questions[0].acceptedAnswers).toEqual(['a', 'b']);
+  });
+
+  it('keeps translated answers when a kind change keeps the base answers', () => {
+    expect(optionOrderAfterKindChange({ options: ['a', 'b', 'c'] }, { options: ['a', 'b', 'c'] })).toEqual([0, 1, 2]);
+    expect(optionOrderAfterKindChange({ options: ['a', 'b', 'c'] }, { options: ['a', 'b'] })).toEqual([0, 1]);
+    expect(optionOrderAfterKindChange({ options: ['a', 'b'] }, { options: ['Yes', 'No'] })).toEqual([]);
+    expect(optionOrderAfterKindChange({ options: [] }, { options: ['', ''] })).toEqual([]);
   });
 });
