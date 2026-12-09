@@ -1,17 +1,56 @@
+<p align="center"><img src="docs/assets/social-preview.png" alt="TapQuiz: live quizzes for a shared screen and everyone's phone" width="720"></p>
+
 # TapQuiz
+
+[![CI](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/ci.yml/badge.svg)](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/ci.yml)
+[![Deploy](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/pages.yml/badge.svg)](https://github.com/Michalak-Bartosz/tap-quiz/actions/workflows/pages.yml)
+[![Release](https://img.shields.io/github/v/release/Michalak-Bartosz/tap-quiz?include_prereleases)](https://github.com/Michalak-Bartosz/tap-quiz/releases)
+[![License: Apache-2.0](https://img.shields.io/github/license/Michalak-Bartosz/tap-quiz)](LICENSE)
 
 TapQuiz is a browser-based live quiz for a shared Host display and mobile Player controllers. Players join a Room from a QR code or link; no account or installation is required.
 
-## Run locally
+**[Open the app](https://michalak-bartosz.github.io/tap-quiz/)** · **[Documentation](https://michalak-bartosz.github.io/tap-quiz/docs/)** · [Releases](https://github.com/Michalak-Bartosz/tap-quiz/releases) · [Changelog](CHANGELOG.md)
+
+## Features
+
+- **Serverless and private**: Rooms are peer-to-peer (WebRTC) and end-to-end encrypted with a key carried in the Room code.
+- **Host display + phone controllers**: the Host shows questions on a big screen, Players answer from their own devices.
+- **Question types**: multiple choice, true/false and ordering, with images, audio, video and YouTube.
+- **Solo or team play**, configurable scoring, Room presets, advanced rules and join approvals.
+- **Quiz creator and editor**, JSON and ZIP import/export, quiz translations, practice mode.
+- **Generate quizzes with AI**: the app builds a prompt and imports the assistant's reply.
+- **English and Polish** UI, light and dark themes, installable offline-capable PWA.
+
+## Screenshots
+
+Screenshots are coming. Until then, see the walkthroughs in the docs: [hosting a Room](https://michalak-bartosz.github.io/tap-quiz/docs/hosting/), [joining](https://michalak-bartosz.github.io/tap-quiz/docs/joining/) and [creating quizzes](https://michalak-bartosz.github.io/tap-quiz/docs/creator/).
+
+## Quick start
 
 Requirements: Node.js 22 or newer.
 
 ```sh
+git clone https://github.com/Michalak-Bartosz/tap-quiz.git
+cd tap-quiz
 npm ci
 npm run dev
 ```
 
-Open the Vite URL on the Host. For phones to connect, the app must be reachable from their network; production Rooms should use HTTPS. Connections are peer-to-peer (WebRTC) and are set up through public Nostr relays using Trystero, with public MQTT brokers as a fallback if the relays are down (the Host listens on both; a Player opens MQTT only when no Host answered on Nostr within 5 s); STUN is used by default and a TURN relay can be added with `VITE_TURN_*` (see Configuration). The production build ships a Content-Security-Policy that allows `wss:` connections because the relays are arbitrary public Nostr servers.
+Open the Vite URL on the Host. For phones to connect, the app must be reachable from their network; production Rooms should use HTTPS.
+
+## How it works
+
+```mermaid
+flowchart LR
+  Host["Host display"] <-- "WebRTC data channel (encrypted)" --> P1["Player phone"]
+  Host <-- "WebRTC data channel (encrypted)" --> P2["Player phone"]
+  Host -. "signalling only" .-> R["Public Nostr relays / MQTT brokers"]
+  P1 -. "signalling only" .-> R
+  P2 -. "signalling only" .-> R
+  Host -. "NAT traversal" .-> S["STUN / optional TURN"]
+```
+
+Signalling goes through public Nostr relays using Trystero, with public MQTT brokers as a fallback (the Host listens on both; a Player opens MQTT only when no Host answered on Nostr within 5 s). STUN is used by default and a TURN relay can be added with `VITE_TURN_*` (see [Configuration](#configuration)). The production build ships a Content-Security-Policy that allows `wss:` connections because the relays are arbitrary public Nostr servers. Game state lives on the Host; there is no application server.
 
 ## Create and play
 
@@ -54,17 +93,32 @@ JSON export omits temporary local upload IDs. **Export ZIP** includes a manifest
 
 ## Configuration
 
-Copy `.env.example` to `.env.local` for local overrides:
+Copy `.env.example` to `.env.local` for local overrides. All values are optional.
 
-- `VITE_PAYLOAD_ENCRYPTION_ENABLED` and `VITE_PAYLOAD_COMPRESSION_ENABLED` default to `true`.
-- `VITE_ALLOW_INSECURE_NO_KEY` defaults to `false`; unencrypted Rooms are rejected unless explicitly enabled for development/testing.
-- `VITE_TURN_URLS` (comma-separated), `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` configure an optional TURN relay. On GitHub Pages set them as repository Variables; the deploy workflow passes them to the build.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_PAYLOAD_ENCRYPTION_ENABLED` | `true` | Encrypt Room payloads. Keep enabled in production. |
+| `VITE_PAYLOAD_COMPRESSION_ENABLED` | `true` | Compress Room payloads. |
+| `VITE_ALLOW_INSECURE_NO_KEY` | `false` | Accept unencrypted Rooms (development/testing only). |
+| `VITE_TURN_URLS` | empty | Comma-separated TURN URLs for players behind strict NATs. |
+| `VITE_TURN_USERNAME` | empty | TURN username. |
+| `VITE_TURN_CREDENTIAL` | empty | TURN credential. |
 
-Vite `VITE_*` values are compiled into the browser bundle. Do not put long-lived private credentials in them. A static GitHub Pages deployment cannot keep browser-required TURN credentials secret, so use a free-tier relay account whose quota abuse is harmless (e.g. Metered Open Relay).
+Vite `VITE_*` values are compiled into the browser bundle. Do not put long-lived private credentials in them. A static deployment cannot keep browser-required TURN credentials secret, so use a free-tier relay account whose quota abuse is harmless (e.g. Metered Open Relay).
 
-## Deployment
+## Host your own
 
-The GitHub Actions workflow builds, tests, and deploys the `main` branch to GitHub Pages. The Vite base path is `/tap-quiz/`; enable **GitHub Pages → Build and deployment → GitHub Actions** in repository settings.
+TapQuiz is a static site, so any static host works.
+
+**GitHub Pages (fork):**
+
+1. Fork the repository and enable **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Optionally add `VITE_TURN_URLS`, `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL` under **Settings → Secrets and variables → Actions → Variables**; the deploy workflow passes them to the build.
+3. Push to `main` (or run the *Build and deploy TapQuiz* workflow). The app is served at `https://<user>.github.io/<repo>/`, the docs at `/docs/`.
+
+The Vite base path is `/tap-quiz/` (`base` in `vite.config.ts`); change it if your repository or host path differs.
+
+**Any other static host:** run `npm ci && npm run build` (add `scripts/build-docs.sh dist/docs` for the docs) and upload `dist/`, served over HTTPS. Each [release](https://github.com/Michalak-Bartosz/tap-quiz/releases) also attaches a ready-made `tapquiz-vX.Y.Z.zip` of `dist/`.
 
 ## Documentation
 
@@ -90,3 +144,7 @@ npm run build
 ```
 
 The e2e suite starts two dev servers itself; the second one sets `TAPQUIZ_E2E_MOCK_TRANSPORT=true` to swap `trystero` for the stub.
+
+## Contributing, security and license
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Releases are published from `vX.Y.Z` tags; see the [changelog](CHANGELOG.md). TapQuiz is released under the [Apache License 2.0](LICENSE).

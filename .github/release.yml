@@ -1,0 +1,15 @@
+changelog:
+  exclude:
+    labels: [skip-changelog]
+    authors: [dependabot, github-actions]
+  categories:
+    - title: "✨ Features"
+      labels: [enhancement, feature]
+    - title: "🐛 Fixes"
+      labels: [bug, fix]
+    - title: "📚 Documentation"
+      labels: [documentation]
+    - title: "🔧 Maintenance and dependencies"
+      labels: [dependencies, ci, chore]
+    - title: "Other changes"
+      labels: ["*"]

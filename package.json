@@ -2,6 +2,31 @@
   "name": "tapquiz",
   "private": true,
   "version": "1.0.0",
+  "description": "Browser-based live quiz for a shared Host display and mobile Player controllers. No accounts, installs, or servers.",
+  "license": "Apache-2.0",
+  "author": "Michalak-Bartosz",
+  "homepage": "https://michalak-bartosz.github.io/tap-quiz/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Michalak-Bartosz/tap-quiz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Michalak-Bartosz/tap-quiz/issues"
+  },
+  "keywords": [
+    "quiz",
+    "live-quiz",
+    "trivia",
+    "webrtc",
+    "peer-to-peer",
+    "pwa",
+    "react",
+    "vite",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
