@@ -93,6 +93,8 @@ export const pl: Record<keyof typeof en, string> = {
   aiMoreOptions: 'Więcej opcji',
   aiNotes: 'Dodatkowe życzenia (opcjonalnie)',
   aiNotesPlaceholder: 'np. ciekawostki w odpowiedziach, bez pytań o daty',
+  aiUseMedia: 'Dodaj obrazy, dźwięk lub YouTube',
+  aiUseMediaHint: 'Wklej linki w „Dodatkowych życzeniach”. Asystent przypisze dokładnie te linki do pytań i niczego nie wymyśli.',
   aiIncludeFormat: 'Dołącz format do promptu',
   aiIncludeFormatHint: 'Działa z każdym asystentem, także takim, który nie otwiera linków. Wyłącz, by prompt był krótszy.',
   aiPromptTitle: 'Twój prompt',

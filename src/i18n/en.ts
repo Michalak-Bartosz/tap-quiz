@@ -92,6 +92,8 @@ export const en = {
   aiMoreOptions: 'More options',
   aiNotes: 'Extra wishes (optional)',
   aiNotesPlaceholder: 'e.g. fun facts in the answers, no questions about dates',
+  aiUseMedia: 'Add images, audio or YouTube',
+  aiUseMediaHint: 'Paste the links in “Extra wishes”. The assistant attaches exactly those links to questions and never invents any.',
   aiIncludeFormat: 'Include the format in the prompt',
   aiIncludeFormatHint: 'Works with every assistant, even those that cannot open links. Turn off for a shorter prompt.',
   aiPromptTitle: 'Your prompt',
