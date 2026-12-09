@@ -1,0 +1,6 @@
+/* Touch devices: small controls get a 40px hit area without changing how they look on desktop. */
+@media (pointer: coarse) {
+  .language-option, .topbar-icon-button, .install-button { min-height: 40px; }
+  .language-option { min-width: 40px; }
+  .text-button { min-height: 40px; display: inline-flex; align-items: center; }
+}
