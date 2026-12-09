@@ -50,10 +50,6 @@ sequenceDiagram
 - Kompromis: dołączenie to dwa uściski dłoni, a masowe rozłączenie (wszyscy łączą się naraz) znów przechodzi przez recepcję. Dlatego telefony czekają losowo do 3 sekund przed ponownym połączeniem. Nieużyty prywatny pokój jest zamykany po 30 sekundach.
 - Recepcja i prywatne pokoje używają tego samego klucza szyfrowania z linku zaproszenia.
 
-## Topologia gwiazdy
-
-Każdy Gracz łączy się wyłącznie z Hostem. Gracz „dzwoni dzwonkiem” w wspólnym pokoju recepcji, a Host odpowiada prywatnym pokojem 1:1, więc nie ma połączeń Gracz–Gracz (wcześniej była pełna siatka). Liczba połączeń rośnie liniowo z liczbą Graczy. Ponowne połączenia po zerwaniu sieci są rozrzucane w czasie do 3 sekund, żeby recepcja nie była przeciążona, gdy wielu Graczy wraca naraz.
-
 ## Kiedy potrzebny jest TURN
 
 Większość sieci domowych i komórkowych działa samym STUN. Niektóre sieci firmowe, szkolne lub operatorów blokują połączenia bezpośrednie; Gracze widzą wtedy błąd braku połączenia z Hostem. **Przekaźnik TURN** przekazuje wtedy ruch.

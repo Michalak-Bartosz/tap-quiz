@@ -50,10 +50,6 @@ sequenceDiagram
 - The trade-off is that a join takes two handshakes, and a Room-wide drop (everyone reconnects at once) has to go through reception again. Phones therefore wait a random moment of up to 3 seconds before reconnecting. An unused private room is closed after 30 seconds.
 - Reception and private rooms use the same encryption key from the invitation link.
 
-## Star topology
-
-Every Player connects only to the Host. A Player rings a "doorbell" in the shared reception room and the Host answers with a private 1:1 room, so there are no Player-to-Player connections (the earlier design was a full mesh). This keeps the number of connections linear in the number of Players. Reconnects after a network drop are jittered by up to 3 seconds to keep the reception room calm when many Players return at once.
-
 ## When TURN is needed
 
 Most home and mobile networks work with STUN alone. Some corporate, school or carrier networks block direct connections; Players then see a "could not reach the Host" error. A **TURN relay** forwards traffic for such cases.
