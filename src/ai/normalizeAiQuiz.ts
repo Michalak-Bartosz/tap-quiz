@@ -77,10 +77,36 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   return question;
 }
 
+const TITLE_MAX = 70;
+const DESCRIPTION_MAX = 180;
+const clamp = (value: unknown, max: number): unknown => typeof value === 'string' && value.trim().length > max
+  ? value.trim().slice(0, max).trimEnd()
+  : value;
+
+/**
+ * The editor caps titles at 70 and descriptions at 180 characters (the documented format), but nothing else enforced
+ * it, so an over-long import would open in an editor that cannot represent it. Cut the text down instead of rejecting.
+ */
+export function clampQuizText(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw;
+  const fit = (record: Record_): Record_ => ({
+    ...record,
+    ...(typeof record.title === 'string' ? { title: clamp(record.title, TITLE_MAX) } : {}),
+    ...(typeof record.description === 'string' ? { description: clamp(record.description, DESCRIPTION_MAX) } : {}),
+  });
+  const quiz = fit(raw);
+  if (isRecord(quiz.translations)) {
+    quiz.translations = Object.fromEntries(Object.entries(quiz.translations).map(([language, entry]) => [
+      language, isRecord(entry) ? fit(entry) : entry,
+    ]));
+  }
+  return quiz;
+}
+
 function normalizeOne(raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
   const quiz: Record_ = {};
-  for (const [key, value] of Object.entries(raw)) if (value !== null) quiz[key] = value;
+  for (const [key, value] of Object.entries(clampQuizText(raw) as Record_)) if (value !== null) quiz[key] = value;
   if (Array.isArray(quiz.questions)) quiz.questions = quiz.questions.map(normalizeQuestion);
   if (isRecord(quiz.translations)) {
     const base: QuizLanguage = baseLanguageOf({ language: quiz.language as QuizLanguage | undefined });

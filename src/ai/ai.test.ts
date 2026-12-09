@@ -3,7 +3,7 @@ import { QUESTION_KINDS, QUIZ_COLOR_IDS, QUIZ_ICON_IDS, QUIZ_LANGUAGES, validate
 import { copy } from '../i18n';
 import { buildPrompt } from './buildPrompt';
 import { extractQuizJson, repairJson } from './extractQuizJson';
-import { normalizeAiQuiz } from './normalizeAiQuiz';
+import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';
 import { QUIZ_FORMAT_TEXT } from './quizFormat';
 import { fixRequestText, quizProblems } from './quizIssues';
 
@@ -193,5 +193,17 @@ describe('published AI documentation', () => {
   });
   it('serves the same llms.txt from the app root and the docs', () => {
     expect(read('public/llms.txt')).toBe(read('docs/llms.txt'));
+  });
+});
+
+describe('clampQuizText', () => {
+  it('cuts titles to 70 and descriptions to 180 characters, in translations too', () => {
+    const quiz = clampQuizText({ title: 'T'.repeat(100), description: 'd'.repeat(200), translations: { pl: { title: 'x'.repeat(90), questions: {} } } }) as {
+      title: string; description: string; translations: { pl: { title: string; description?: string } };
+    };
+    expect(quiz.title).toHaveLength(70);
+    expect(quiz.description).toHaveLength(180);
+    expect(quiz.translations.pl.title).toHaveLength(70);
+    expect(quiz.translations.pl).not.toHaveProperty('description');
   });
 });

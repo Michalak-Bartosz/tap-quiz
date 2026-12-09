@@ -39,3 +39,21 @@ export function looksLikeZip(bytes: Uint8Array): boolean {
 export function parseJsonText(text: string): unknown {
   return JSON.parse(text.replace(/^\uFEFF/, ''));
 }
+
+/**
+ * Picks the quiz file inside an unzipped package. A package re-zipped by Finder or Explorer nests everything in a
+ * folder and (macOS) adds `__MACOSX/._quiz.json` resource forks, and alphabetical order puts `manifest.json` first,
+ * so a plain "first .json" can pick the wrong file. `quiz.json` (at any depth) wins, then any other real JSON file.
+ */
+export function findQuizPath(paths: string[]): string | undefined {
+  const real = paths.filter((path) => {
+    const normal = path.replace(/\\/g, '/');
+    const name = normal.slice(normal.lastIndexOf('/') + 1);
+    return !normal.startsWith('__MACOSX/') && !name.startsWith('.') && !normal.endsWith('/');
+  });
+  const base = (path: string) => path.replace(/\\/g, '/').split('/').pop()!.toLowerCase();
+  const byDepth = (a: string, b: string) => a.split('/').length - b.split('/').length;
+  const quizJson = real.filter((path) => base(path) === 'quiz.json').sort(byDepth)[0];
+  if (quizJson) return quizJson;
+  return real.filter((path) => base(path).endsWith('.json') && base(path) !== 'manifest.json').sort(byDepth)[0];
+}
