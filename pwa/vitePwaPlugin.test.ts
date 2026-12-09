@@ -55,3 +55,21 @@ describe('index.html and CSP', () => {
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
   });
 });
+
+describe('first paint helpers', () => {
+  it('theme-init.js applies the saved language before React renders', () => {
+    const script = readFileSync(new URL('../public/theme-init.js', import.meta.url), 'utf8');
+    expect(script).toContain('documentElement.lang = settings.locale');
+  });
+
+  it('declares the manifest language and a no-JavaScript message', () => {
+    const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
+    expect(manifest.lang).toBe('en');
+    expect(readFileSync(new URL('../index.html', import.meta.url), 'utf8')).toContain('<noscript>');
+  });
+
+  it('usePwa removes its visibilitychange listener on cleanup', () => {
+    const source = readFileSync(new URL('../src/pwa/usePwa.ts', import.meta.url), 'utf8');
+    expect(source).toContain("removeEventListener('visibilitychange'");
+  });
+});

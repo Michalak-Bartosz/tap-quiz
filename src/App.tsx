@@ -73,7 +73,7 @@ function App() {
           <span><strong>TapQuiz</strong><small>{t('playTogether')}</small></span>
         </button>
         <div className="topbar-actions">
-          {pwa.canInstall && <button type="button" className="install-button" onClick={() => void pwa.install()} title={t('installApp')}><Icon name="download" /><span>{t('installApp')}</span></button>}
+          {pwa.canInstall && <button type="button" className="install-button" onClick={() => void pwa.install()} title={t('installApp')} aria-label={t('installApp')}><Icon name="download" /><span>{t('installApp')}</span></button>}
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
           <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
             onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="vibration" /></button>
