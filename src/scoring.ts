@@ -1,4 +1,4 @@
-import type { Phase, Player, ScoringMode, Team, TeamStanding } from './domain';
+import type { FinalPodium, Phase, Player, ScoringMode, Team, TeamStanding } from './domain';
 
 export const DEFAULT_BASE_POINTS = 1000;
 
@@ -11,6 +11,10 @@ export function scoreAnswer(
   answeredDuringAudioClip = false,
 ): number {
   if (!isCorrect) return 0;
+  // A broken time limit or clock must never produce NaN scores: treat it as the slowest valid answer.
+  if (!(timeLimitSeconds > 0) || !Number.isFinite(elapsedMs)) {
+    return Math.round(Math.round(DEFAULT_BASE_POINTS * 0.5) * pointsWeight);
+  }
   if (mode === 'FIXED') return Math.round(DEFAULT_BASE_POINTS * pointsWeight);
   const timeRemaining = answeredDuringAudioClip
     ? timeLimitSeconds
@@ -99,4 +103,36 @@ export function selectMvp(players: Player[]): Player | null {
   if (!players.length || players.every((player) => player.score === 0)) return null;
   return [...players].sort((a, b) =>
     b.score - a.score || a.reactionMs - b.reactionMs || compareNames(a.nickname, b.nickname))[0] ?? null;
+}
+
+/**
+ * The final podium without a Player the Host removed after the last question was scored.
+ * Ranks, team standings and the team MVP are recomputed from the Players that remain.
+ */
+export function removePlayerFromPodium(
+  podium: FinalPodium,
+  playerId: string,
+  remainingPlayers: Player[],
+  teams: Team[],
+): FinalPodium {
+  if (!podium.finalStandings.some((standing) => standing.playerId === playerId)) return podium;
+  const kept = podium.finalStandings.filter((standing) => standing.playerId !== playerId);
+  let rank = 0;
+  let previousScore: number | undefined;
+  const finalStandings = kept.map((standing, index) => {
+    if (standing.score !== previousScore) rank = index + 1;
+    previousScore = standing.score;
+    return { ...standing, rank };
+  });
+  const mvp = podium.mvp?.playerId === playerId
+    ? (() => {
+      const winner = selectMvp(remainingPlayers);
+      return winner ? { playerId: winner.id, nickname: winner.nickname } : null;
+    })()
+    : podium.mvp;
+  return {
+    finalStandings,
+    ...(podium.teamStandings ? { teamStandings: rankTeams(teams, remainingPlayers) } : {}),
+    mvp,
+  };
 }
