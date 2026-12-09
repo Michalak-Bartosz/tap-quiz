@@ -4,7 +4,7 @@ import { useNotify, type ToastTone } from '../ui/notify';
 import { preloadMediaQuestion } from '../HostMediaPlayer';
 import { localizedDemoQuizzes } from '../demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
-import { resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
+import { CUSTOM_QUIZZES_KEY, resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
 import { countConnectedPlayers } from '../roomSnapshots';
 import { isValidRoomId, payloadEncryptionEnabled } from '../transport';
 import { shouldClearPlayerSessionForRejection } from '../reconnect';
@@ -35,6 +35,14 @@ export function useAppState() {
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
   const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(readCustomQuizzes);
   const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
+  // Another tab saved or deleted quizzes: follow it, otherwise the next save here would overwrite those changes.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === CUSTOM_QUIZZES_KEY || event.key === null) setCustomQuizzes(readCustomQuizzes());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
   const [practiceQuiz, setPracticeQuiz] = useState<Quiz | null>(null);
   const [aiTab, setAiTab] = useState<'build' | 'paste'>('build');
