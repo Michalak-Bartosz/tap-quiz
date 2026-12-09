@@ -8,6 +8,9 @@ import {
 } from './domain';
 import { describeAnswer } from './gameResults';
 
+/** A number with a true minus sign, so a range such as "−5 – −2" cannot be misread as "-5--2". */
+const signed = (value: number) => String(value).replace('-', '\u2212');
+
 /** One bar of an answer distribution. `kind` tells the chart how to label special bars. */
 export type AnswerBucket = { label: string; count: number; correct: boolean; kind?: 'answer' | 'none' | 'other' };
 
@@ -76,7 +79,7 @@ function sliderBuckets(question: Question, record: RoundRecord): AnswerBucket[] 
     const count = record.results.filter((r) => r.answered && r.selectedOption !== undefined && r.selectedOption >= first && r.selectedOption <= last).length;
     const low = sliderValueAt(slider, first);
     const high = sliderValueAt(slider, last);
-    return { label: low === high ? String(low) : `${low}–${high}`, count, correct: correctCode >= first && correctCode <= last, kind: 'answer' as const };
+    return { label: low === high ? signed(low) : `${signed(low)} – ${signed(high)}`, count, correct: correctCode >= first && correctCode <= last, kind: 'answer' as const };
   });
 }
 

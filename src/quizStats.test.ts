@@ -59,4 +59,15 @@ describe('quiz statistics', () => {
     expect(data.statistics.questions[0]).toMatchObject({ number: 1, correctRate: 0.5 });
     expect(resultsToCsv(data, 'en')).toContain('most chosen wrong answer');
   });
+
+  it('labels slider ranges with true minus signs so negative ranges stay readable', () => {
+    const slider = { ...quiz.questions[0], kind: 'SLIDER' as const, options: [], correctOptionIndex: 0, slider: { min: -10, max: 10, step: 1, correct: -5, tolerance: 0 } };
+    const stats = buildQuizStats({
+      quiz: { ...quiz, questions: [slider] },
+      history: [{ questionIndex: 0, results: [{ playerId: 'p0', answered: true, selectedOption: 5, correct: true, elapsedMs: 1000, points: 0, speedBonus: 0 }] }],
+    });
+    const labels = stats.questions[0].distribution.map((bar) => bar.label);
+    expect(labels[0]).toBe('\u221210 \u2013 \u22126');
+    expect(labels.some((label) => label.includes('--'))).toBe(false);
+  });
 });
