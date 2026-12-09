@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test.beforeEach(async ({ page, context }) => {
@@ -12,6 +12,7 @@ test.beforeEach(async ({ page, context }) => {
 test('builds a prompt for an AI assistant with the topic, link and format', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate with AI' }).click();
   await page.getByLabel('Topic').fill('Volcanoes of Iceland');
+  await page.getByText('More options').click();
   await page.getByRole('button', { name: 'Hard' }).click();
   const prompt = page.getByRole('textbox', { name: 'Your prompt' });
   await expect(prompt).toHaveValue(/Volcanoes of Iceland/);
@@ -26,7 +27,7 @@ test('builds a prompt for an AI assistant with the topic, link and format', asyn
 
 test('imports a quiz pasted from a chat reply, including prose and a code fence', async ({ page }) => {
   const example = await readFile('docs/en/ai/example-quiz.json', 'utf8');
-  await page.getByRole('button', { name: 'Paste from AI' }).click();
+  await openFromMenu(page, 'Paste from AI');
   await page.getByLabel('Paste the assistant’s reply').fill(`Here is your quiz!\n\n\`\`\`json\n${example}\n\`\`\`\nEnjoy.`);
   await page.getByRole('button', { name: 'Import quiz' }).click();
   await expect(page.getByRole('heading', { name: 'Imported “Solar System Basics”.' })).toBeVisible();
@@ -36,7 +37,7 @@ test('imports a quiz pasted from a chat reply, including prose and a code fence'
 
 test('explains what is wrong and offers a fix request for the assistant', async ({ page }) => {
   const broken = JSON.stringify({ title: 'Broken', questions: [{ id: 'q1', text: 'Pick one', options: ['only one'], correctOptionIndex: 0 }] });
-  await page.getByRole('button', { name: 'Paste from AI' }).click();
+  await openFromMenu(page, 'Paste from AI');
   await page.getByLabel('Paste the assistant’s reply').fill(broken);
   await page.getByRole('button', { name: 'Import quiz' }).click();
   const problems = page.locator('.ai-problems');
@@ -55,3 +56,8 @@ test('shows Polish copy', async ({ page }) => {
   await page.getByLabel('Temat').fill('Wulkany');
   await expect(page.getByRole('textbox', { name: 'Twój prompt' })).toHaveValue(/Stwórz quiz dla aplikacji TapQuiz na temat: Wulkany/);
 });
+
+async function openFromMenu(page: Page, name: string) {
+  await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
+  await page.getByRole('menuitem', { name }).click();
+}

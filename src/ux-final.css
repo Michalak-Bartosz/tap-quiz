@@ -62,3 +62,36 @@
 
 /* White on the sticker's orange was 2.5:1. */
 .welcome-sticker { background: #b84f2a; }
+
+/* Library: two main actions, the rest tucked into menus. */
+.visually-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.library-actions { flex-wrap: wrap; justify-content: flex-end; }
+.quiz-card-footer .text-button { font-size: 13px; padding: 6px 8px; }
+.quiz-card-footer .quiz-more { margin-left: auto; }
+.action-menu-trigger { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 800 18px/1 'Work Sans', sans-serif; cursor: pointer; }
+.action-menu-trigger:hover, .action-menu-trigger[aria-expanded='true'] { border-color: var(--primary); color: var(--primary); }
+.action-menu .select-option.danger { color: var(--danger); }
+.action-menu .select-option.is-active.danger { background: var(--danger-soft, rgba(190, 30, 45, .1)); }
+@media (max-width: 560px) {
+  .library-actions { flex-wrap: nowrap; }
+  .library-actions .action-menu-trigger { flex: none; width: 44px; height: 44px; }
+  .library-actions .button-quiet { flex: 1; min-width: 0; }
+  .library-actions .button-primary { flex: 1.2; }
+}
+
+/* AI form: topic, language and count up front; the rest folds away. */
+.ai-more > summary small { margin-left: auto; margin-right: 8px; }
+.ai-more-body { padding: 6px 14px 16px; }
+
+/* Editor settings: the custom value sits at the end of the preset chips instead of on its own row. */
+.chip-row .number-field.chip-number { width: 96px; gap: 4px; }
+.chip-row .number-field.chip-number input { min-height: 34px; padding: 4px 8px; border-radius: 999px; font-size: 13px; }
+
+/* Questions without media show one slim row instead of two empty cards. */
+.media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.media-collapsed h3 { margin: 0 0 2px; }
+.media-collapsed .field-hint { margin: 0; }
+
+/* Contrast: the ribbon's mint background in dark mode needs dark text, and unchosen answer tiles stay readable. */
+:root[data-theme='dark'] .champion-ribbon { color: #00382d; }
+.answer-grid.has-selection .answer-tile:not(.answer-selected) { opacity: .88; filter: brightness(.88); }

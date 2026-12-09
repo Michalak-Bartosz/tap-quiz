@@ -5,7 +5,7 @@
 
 export type ExtractResult =
   | { ok: true; value: unknown }
-  | { ok: false; reason: 'empty' | 'noJson' | 'syntax'; detail?: string };
+  | { ok: false; reason: 'empty' | 'noJson' | 'syntax' | 'truncated'; detail?: string };
 
 /** Removes `//` and block comments and trailing commas outside of strings. */
 export function repairJson(text: string): string {
@@ -62,6 +62,22 @@ export function balancedSpans(text: string): string[] {
   return spans;
 }
 
+/** True when the text opens a JSON object or array that never closes, which is what a cut-off reply looks like. */
+export function isTruncatedJson(text: string): boolean {
+  if (!text.startsWith('{') && !text.startsWith('[')) return false;
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (inString) {
+      if (char === '\\') i += 1; else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === '{' || char === '[') depth += 1;
+    else if (char === '}' || char === ']') depth -= 1;
+  }
+  return depth > 0 || inString;
+}
+
 function fencedBlocks(text: string): string[] {
   return [...text.matchAll(/```[a-zA-Z0-9_-]*[ \t]*\r?\n([\s\S]*?)```/g)].map((match) => match[1]);
 }
@@ -73,7 +89,12 @@ function tryParse(text: string): { value: unknown } | { error: string } {
     try {
       return { value: JSON.parse(repairJson(text)) };
     } catch {
-      return { error: first instanceof Error ? first.message : String(first) };
+      // Word processors and some chat clients turn straight quotes into typographic ones.
+      try {
+        return { value: JSON.parse(repairJson(text.replace(/[\u201C\u201D\u201E]/g, '"').replace(/[\u2018\u2019]/g, "'"))) };
+      } catch {
+        return { error: first instanceof Error ? first.message : String(first) };
+      }
     }
   }
 }
@@ -107,6 +128,8 @@ export function extractQuizJson(input: string): ExtractResult {
     if (looksLikeQuiz(parsed.value)) return { ok: true, value: unwrapQuiz(parsed.value) };
     if (!hasFallback && parsed.value && typeof parsed.value === 'object') { fallback = parsed.value; hasFallback = true; }
   }
+  const cutOff = [text, ...fencedBlocks(text).map((block) => block.trim()), ...(text.includes('```') ? [text.slice(text.lastIndexOf('```') + 3).replace(/^[a-zA-Z0-9_-]*[ \t]*\r?\n/, '').trim()] : [])];
+  if (cutOff.some(isTruncatedJson)) return { ok: false, reason: 'truncated' };
   if (hasFallback) return { ok: true, value: unwrapQuiz(fallback) };
   return firstError !== undefined ? { ok: false, reason: 'syntax', detail: firstError } : { ok: false, reason: 'noJson' };
 }

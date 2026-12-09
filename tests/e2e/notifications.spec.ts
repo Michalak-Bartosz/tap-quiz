@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cardAction } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -47,8 +48,8 @@ test('confirm dialog traps focus, Escape cancels, and focus returns to the trigg
   await page.getByPlaceholder('Answer B').fill('Second');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const card = page.locator('.quiz-card').filter({ hasText: title });
-  const trigger = card.getByRole('button', { name: 'Delete' });
-  await trigger.click();
+  const trigger = card.getByRole('button', { name: /More actions/ });
+  await cardAction(card, 'Delete');
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Keep it' })).toBeFocused();
