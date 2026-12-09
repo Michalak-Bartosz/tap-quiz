@@ -92,3 +92,15 @@ describe('results export of free-form answers', () => {
     expect(describeAnswer(text(), undefined)).toBe('');
   });
 });
+
+describe('normalizeAnswerText keeps distinguishing symbols', () => {
+  it('does not equate negative and positive numbers', () => {
+    expect(normalizeAnswerText('-5')).not.toBe(normalizeAnswerText('5'));
+    expect(normalizeAnswerText('temperatura -5')).not.toBe(normalizeAnswerText('temperatura 5'));
+    expect(normalizeAnswerText('2020-2021')).toBe('2020 2021');
+  });
+  it('does not equate C#, C++ and C', () => {
+    const forms = new Set(['C', 'C#', 'C++'].map(normalizeAnswerText));
+    expect(forms.size).toBe(3);
+  });
+});
