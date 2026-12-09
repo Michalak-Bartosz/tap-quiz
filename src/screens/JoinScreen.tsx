@@ -27,7 +27,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
             <button className="button button-primary" disabled={playerBusy} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
             <button className="text-button danger" onClick={leaveRoom}>{t('leave')}</button>
         </div>}
-        {playerError && <div className="inline-alert">{playerErrorMessage}</div>}
+        {playerError && !(joinError && joinErrorMessage === playerErrorMessage) && <div className="inline-alert" role="alert">{playerErrorMessage}</div>}
         <form onSubmit={submitJoin}>
           {showRoomCodeInput
             ? <label>{t('roomCodeOrLink')}<input autoCapitalize="off" autoComplete="url" spellCheck={false} value={roomCodeInput}
