@@ -28,3 +28,14 @@ export function findArchiveEntry<T>(files: Record<string, T>, quizPath: string, 
   const folder = slash >= 0 ? quizPath.slice(0, slash + 1) : '';
   return ownEntry(files, clean) ?? (folder ? ownEntry(files, folder + clean) : undefined);
 }
+
+/** ZIP files start with `PK` and a record signature; a renamed package is still a package. */
+export function looksLikeZip(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b &&
+    ((bytes[2] === 3 && bytes[3] === 4) || (bytes[2] === 5 && bytes[3] === 6));
+}
+
+/** Parses JSON text from a file; a leading byte-order mark (Windows editors add one) must not break it. */
+export function parseJsonText(text: string): unknown {
+  return JSON.parse(text.replace(/^\uFEFF/, ''));
+}

@@ -4,6 +4,9 @@
   .text-answer-input { font-size: max(16px, 1em); }
 }
 
+/* The "answer sent" line echoes the typed text; a long unbroken word must wrap instead of running off the screen. */
+.answer-status { overflow-wrap: anywhere; min-width: 0; }
+
 /* Landscape phones with a notch: keep Player content out of the side safe areas. */
 .player-page {
   padding-left: max(20px, env(safe-area-inset-left));
