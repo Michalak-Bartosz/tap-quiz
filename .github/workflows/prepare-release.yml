@@ -1,0 +1,56 @@
+name: Prepare release
+
+# Step 1 of a release: Actions -> Prepare release -> Run workflow -> version (e.g. 1.2.0).
+# Opens a PR that sets that version in package.json / package-lock.json.
+# Step 2: merge the PR. Step 3: Releases -> Draft a new release -> tag vX.Y.Z on main
+# -> Publish (the Release workflow then attaches the build).
+#
+# Optional secret RELEASE_PAT (fine-grained token: Contents + Pull requests write):
+# PRs opened with the default token do not start CI, so without it close and
+# reopen the PR once to run the required checks.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version without "v", e.g. 1.2.0 or 1.2.0-rc.1
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_PAT || github.token }}
+    steps:
+      - name: Validate version
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Invalid version '$VERSION' (expected X.Y.Z)"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          token: ${{ secrets.RELEASE_PAT || github.token }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Bump version and open PR
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Tag v$VERSION already exists"; exit 1
+          fi
+          npm version "$VERSION" --no-git-tag-version
+          branch="release/v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "chore: release v$VERSION"
+          git push origin "$branch"
+          url="$(gh pr create --base main --head "$branch" \
+            --title "chore: release v$VERSION" \
+            --body "Sets the version to $VERSION. After merging, publish release v$VERSION (tag on main) in the GitHub Releases UI.")"
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
