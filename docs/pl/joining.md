@@ -1,20 +1,60 @@
 # Dołączanie do gry
 
-1. Zeskanuj kod QR z ekranu Hosta albo otwórz link z zaproszenia. Możesz też w bibliotece kliknąć **Dołącz za pomocą kodu pokoju** i wkleić pełny kod pokoju.
+Gracze potrzebują tylko telefonu z przeglądarką: bez konta i bez instalacji.
+
+```mermaid
+flowchart LR
+    A[Zeskanuj kod QR lub otwórz link] --> B[Wpisz imię, wybierz drużynę]
+    B --> C[Dołącz do pokoju]
+    C --> D[Poczekaj w lobby]
+    D --> E[Stukaj odpowiedzi]
+    E --> F[Zobacz wynik i miejsce]
+```
+
+## Dołączanie
+
+1. Zeskanuj kod QR z ekranu Hosta albo otwórz link z zaproszenia. Możesz też kliknąć **Dołącz za pomocą kodu pokoju** w bibliotece i wkleić pełny kod pokoju.
 2. Wpisz imię (do 20 znaków) i, w grze drużynowej, wybierz drużynę.
-3. Kliknij **Dołącz do pokoju** i poczekaj w lobby.
-4. Gdy pojawi się pytanie, stuknij odpowiedź. Możesz ją zmienić do końca czasu.
-5. Po każdej rundzie zobaczysz, czy odpowiedź była dobra, swoje punkty i miejsce. Grę kończy podium.
+3. Kliknij **Dołącz do pokoju** i poczekaj w lobby. Jeśli Host akceptuje Graczy ręcznie, najpierw zobaczysz komunikat o oczekiwaniu na akceptację.
+
+<div class="shots" markdown>
+{{shot:player-join|Ekran dołączania}}
+{{shot:player-waiting|Oczekiwanie w lobby}}
+</div>
+
+## Odpowiadanie
+
+Gdy pojawi się pytanie, stuknij odpowiedź. Możesz ją zmienić do końca czasu. Po każdej rundzie zobaczysz, czy odpowiedź była dobra, swoje punkty i miejsce. Podium końcowe zamyka grę.
+
+<div class="shots" markdown>
+{{shot:player-choice|Wybór odpowiedzi}}
+{{shot:player-result|Wynik rundy}}
+</div>
 
 ## Typy odpowiedzi
 
 | Typ | Co robisz |
 | --- | --- |
-| Wybór / Prawda-Fałsz | Stukasz jedną odpowiedź. |
-| Kolejność | Stukasz elementy w poprawnej kolejności. |
-| Suwak | Ustawiasz suwak na swoje oszacowanie i potwierdzasz. |
-| Tekst | Wpisujesz krótką odpowiedź. Wielkość liter i akcenty nie mają znaczenia. |
+| Wybór / Prawda-Fałsz | Stuknij jedną odpowiedź. |
+| Kolejność | Stukaj elementy we właściwej kolejności, potem **Wyślij kolejność**. Stuknięcie ułożonego elementu cofa go. |
+| Suwak | Ustaw suwak na swoje oszacowanie i potwierdź. |
+| Tekst | Wpisz krótką odpowiedź. Wielkość liter i akcenty nie mają znaczenia. |
 
-## Zerwane połączenie?
+<div class="shots" markdown>
+{{shot:player-truefalse|Prawda czy fałsz}}
+{{shot:player-ordering|Kolejność}}
+{{shot:player-slider|Suwak}}
+{{shot:player-text|Odpowiedź tekstowa}}
+</div>
+
+## Język
+
+Jeśli quiz ma tłumaczenia, język interfejsu możesz zmienić na ekranie dołączania. Zależnie od ustawień Hosta widzisz pytania we własnym języku albo w języku Hosta.
+
+## Utrata połączenia?
 
 Odśwież stronę. Jeśli telefon się rozłączył, TapQuiz połączy Cię z tym samym pokojem i zachowa wynik; użyj **Wznów grę**, jeśli jest dostępne.
+
+## Zainstaluj jak aplikację
+
+Gracze też mogą dodać TapQuiz do ekranu głównego; zobacz [Instalacja aplikacji](install.md).

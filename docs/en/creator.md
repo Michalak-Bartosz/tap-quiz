@@ -2,6 +2,19 @@
 
 Press **Create quiz** in the library to open the quiz studio. Everything is saved on your device (browser storage); nothing is uploaded.
 
+```mermaid
+flowchart LR
+    A[Create quiz] --> B[Title, icon, colour]
+    B --> C[Add questions]
+    C --> D[Optional: translation]
+    D --> E[Save quiz]
+    E --> F[Practice solo or set up a Room]
+```
+
+The studio has a question list on the left, the editor in the middle and a live preview on the right (switch between the Host screen and the Player phone). The editor warns about anything that would make a question unplayable, and your work is kept as a draft while you type.
+
+{{shot:editor-choice|The quiz studio editing a Choice question}}
+
 ## Basics
 
 Give the quiz a **title**, an optional **description**, a base **language**, and pick an icon and colour for its card.
@@ -18,12 +31,38 @@ Add questions with the **+** button; reorder or duplicate them in the sidebar. E
 | Slider | A numeric range, step, correct value and tolerance. |
 | Text | Players type an answer; add every accepted spelling or synonym. |
 
+=== "Ordering"
+
+    Write the items in the **correct** order. Players get them shuffled.
+
+    {{shot:editor-ordering|Editing an Ordering question}}
+
+=== "Slider"
+
+    Set the range and step, the correct value and how far off an answer may be and still count.
+
+    {{shot:editor-slider|Editing a Slider question}}
+
+=== "Text"
+
+    List every accepted answer. Matching ignores case, accents and punctuation.
+
+    {{shot:editor-text|Editing a Text question}}
+
 Optional media: an image, an audio or video clip (URL, embedded file up to 2 MiB, or an upload up to 10 MiB), or a YouTube clip with start and end times.
 
 ## Translations
 
-Add a second language to play the same quiz in English and Polish. Answers keep their order across languages, so scoring never changes. Players see their own language (or the Host's, depending on Room settings).
+Add a second language to play the same quiz in English and Polish. Answers keep their order across languages, so scoring never changes. Players see their own language (or the Host's, depending on Room settings). The language bar shows how much of each translation is done.
+
+{{shot:editor-translations|Translating a quiz into Polish with a live preview}}
 
 ## Faster: let an AI write it
 
 Use **Generate with AI** in the library to build a prompt, paste it into an AI assistant and import the answer. See [Quizzes with AI](ai/index.md).
+
+## Next steps
+
+- Check the quiz alone with [Practice mode](practice.md).
+- Move it to another device with [Import and export](import-export.md).
+- Run it for a group: [Hosting a game](hosting.md).

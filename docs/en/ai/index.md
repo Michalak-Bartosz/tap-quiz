@@ -16,10 +16,14 @@ flowchart LR
     H --> C
 ```
 
+{{shot:ai-generate|Generate with AI: topic, language, difficulty and the prompt}}
+
 1. In TapQuiz open the library and press **Generate with AI**. Choose topic, language, number of questions and difficulty. TapQuiz builds a prompt for you.
 2. Paste the prompt into Gemini, ChatGPT, Claude or any other assistant.
 3. Copy the assistant's reply (the whole reply is fine) and paste it into the **Paste from AI** box. TapQuiz finds the JSON, checks it and imports the quiz.
 4. If the quiz is invalid, TapQuiz shows exactly what is wrong. Press **Copy fix request** and paste it back to the assistant.
+
+{{shot:ai-paste|The Paste from AI box}}
 
 ## Copy-ready prompt
 

@@ -13,7 +13,12 @@ Press **Import quiz** and choose a `.json` or `.zip` file. A file may contain on
 
 ## Paste from AI
 
-**Generate with AI** also has a paste box that accepts text copied from an AI chat: it finds the JSON even when it is wrapped in a Markdown code block or surrounded by explanations, and lists precise problems if the quiz is invalid. See [Quizzes with AI](ai/index.md).
+**Generate with AI** also has a paste box that accepts text copied from an AI chat: it finds the JSON even when it is wrapped in a Markdown code block or surrounded by explanations, and lists precise problems if the quiz is invalid.
+
+{{shot:ai-paste|The Paste from AI box}}
+
+
+See [Quizzes with AI](ai/index.md).
 
 ## Format
 

@@ -1,0 +1,25 @@
+# Statistics and results export
+
+After the last question the Host sees the **podium**, the full standings and the **quiz statistics**.
+
+{{shot:podium|The final podium}}
+
+## Quiz statistics
+
+For every question you see the share of correct answers, the average answer time and how Players distributed across the answers. The summary at the top lists the hardest and the easiest questions, so you know what to revisit.
+
+{{shot:stats|Quiz statistics per question}}
+
+For Slider questions the answers are grouped into ranges; for Ordering questions the most common orders are listed; for Text questions you see which spellings were typed.
+
+## Export the results
+
+Under the statistics you can save the results:
+
+- **Results (CSV, spreadsheet)** gives one row per Player and question, ready for Excel, Google Sheets or LibreOffice.
+- **Full results (JSON)** contains everything TapQuiz recorded, for scripts and other tools.
+- **Export this quiz** saves the quiz itself; see [Import and export](import-export.md).
+
+{{shot:export|The export buttons under the statistics}}
+
+Results stay on the Host device. Nothing is uploaded, so export them before you press **Exit to quiz library**.

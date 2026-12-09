@@ -127,11 +127,14 @@ User guides, concept pages (game flow, scoring, connectivity, security, PWA) and
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r docs-requirements.txt
+npm run docs:screenshots          # real app screenshots (PL/EN, light/dark) into docs/<lang>/assets/screens (git-ignored)
 mkdocs serve                      # live preview
 scripts/build-docs.sh dist/docs   # what CI runs (also writes raw Markdown to dist/docs/md/<lang>/)
 ```
 
-AI assistants can read `docs/en/ai/quiz-format.txt`, `quiz-schema.json`, `example-quiz.json` and `llms.txt` (also published at `/tap-quiz/llms.txt`). The in-app **Generate with AI** screen builds a prompt from the same format text and imports the assistant's reply (tolerating code fences and extra prose). A unit test keeps the format text, JSON Schema and docs in sync with the code.
+AI assistants can read `docs/en/ai/quiz-format.txt`, `quiz-schema.json`, `example-quiz.json` and `llms.txt` (also published at `/tap-quiz/llms.txt`). The in-app **Generate with AI** screen builds a prompt from the same format text and imports the assistant's reply (tolerating code fences and extra prose). Unit tests keep the format text, the JSON Schema limits (`src/ai/schemaSync.test.ts`) and the docs in sync with the code.
+
+The guides embed screenshots with `{{shot:name|alt}}`; they are generated from the real app by `tests/docs-screenshots` (CI and the Pages workflow run `npm run docs:screenshots` before building, so they never go stale and are not committed).
 
 ## Checks
 

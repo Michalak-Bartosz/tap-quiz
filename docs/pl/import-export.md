@@ -13,7 +13,10 @@ Kliknij **Importuj quiz** i wybierz plik `.json` lub `.zip`. Plik może zawiera�
 
 ## Wklej od AI
 
-W **Generuj z AI** jest też pole wklejania tekstu skopiowanego z czatu z AI: znajduje JSON, nawet gdy jest w bloku kodu Markdown albo otoczony komentarzem, a gdy quiz jest niepoprawny, wypisuje dokładne problemy. Zobacz [Quizy z AI](ai/index.md).
+W **Generuj z AI** jest też pole wklejania tekstu skopiowanego z czatu z AI: znajduje JSON, nawet gdy jest w bloku kodu Markdown albo otoczony komentarzem, a gdy quiz jest niepoprawny, wypisuje dokładne problemy. 
+{{shot:ai-paste|Pole Wklej od AI}}
+
+Zobacz [Quizy z AI](ai/index.md).
 
 ## Format
 

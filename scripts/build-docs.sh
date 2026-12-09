@@ -8,4 +8,6 @@ mkdocs build --strict --site-dir "$out"
 for lang in en pl; do
   mkdir -p "$out/md/$lang"
   (cd "docs/$lang" && find . -name '*.md' | tar -cf - -T -) | tar -xf - -C "$out/md/$lang"
+  # The raw copies are for AI assistants: drop the screenshot placeholders.
+  find "$out/md/$lang" -name '*.md' -exec sed -i -E '/^\{\{shot:[^}]*\}\}$/d; s/\{\{shot:[^}]*\}\}//g' {} +
 done

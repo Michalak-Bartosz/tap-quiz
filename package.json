@@ -37,7 +37,8 @@
     "test:e2e": "playwright test",
     "test:visual": "playwright test -c playwright.visual.config.ts",
     "test:a11y": "playwright test -c playwright.visual.config.ts a11y overflow",
-    "test:visual:update": "VISUAL_UPDATE=1 playwright test -c playwright.visual.config.ts screens --update-snapshots"
+    "test:visual:update": "VISUAL_UPDATE=1 playwright test -c playwright.visual.config.ts screens --update-snapshots",
+    "docs:screenshots": "playwright test -c playwright.docs.config.ts"
   },
   "dependencies": {
     "@trystero-p2p/mqtt": "^0.27.0",
