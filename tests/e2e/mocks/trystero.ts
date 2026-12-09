@@ -38,6 +38,8 @@ export function joinRoom(_config: unknown, roomId: string) {
     }
   };
   post({ t: 'join', room: roomId, from: selfId });
+  // A closed or reloaded tab drops its peer connections, as a real WebRTC peer would.
+  window.addEventListener('pagehide', () => post({ t: 'leave', room: roomId, from: selfId }));
 
   return {
     ready: Promise.resolve(),

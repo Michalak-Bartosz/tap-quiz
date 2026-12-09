@@ -147,7 +147,7 @@ export const en = {
   niceOne: 'NICE ONE',
   notThisTime: 'NOT THIS TIME',
   youGotIt: 'You got it.',
-  answerWas: 'The answer was…',
+  answerWas: 'Not quite.',
   yourAnswer: 'YOUR ANSWER',
   noAnswerSubmitted: 'No answer submitted',
   correctAnswer: 'CORRECT ANSWER',
