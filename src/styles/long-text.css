@@ -1,0 +1,4 @@
+/* Titles and descriptions come from the author and may contain very long unbroken words (URLs, pasted text). */
+.quiz-select { min-width: 0; }
+.quiz-select > strong,
+.quiz-description { max-width: 100%; overflow-wrap: anywhere; }
