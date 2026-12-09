@@ -292,6 +292,11 @@
         "audioEndSec": {
           "type": "number",
           "minimum": 0
+        },
+        "audioDurationSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Clip length in seconds; use instead of audioEndSec, never both."
         }
       },
       "allOf": [

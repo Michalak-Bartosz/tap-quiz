@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- AI quiz generation: the prompt describes and mixes all five question types with a ready example for each, optional image/audio/YouTube links, and import infers media sources.
 - Repository polish: contributing guide, security policy, issue/PR templates, Dependabot, pinned and hardened workflows, release automation.
 
 ## 1.0.0

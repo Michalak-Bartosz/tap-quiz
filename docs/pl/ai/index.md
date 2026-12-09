@@ -32,7 +32,7 @@ Możesz też użyć tego promptu ręcznie. Podmień tekst w nawiasach.
 ```text
 Stwórz quiz TapQuiz na temat: [TEMAT]
 Język: [polski lub angielski]. Liczba pytań: [10]. Trudność: [średnia].
-Użyj różnych typów pytań (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT).
+Użyj każdego typu pytań (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT) co najmniej raz, rozłożonych mniej więcej równo.
 
 Przeczytaj specyfikację formatu: https://michalak-bartosz.github.io/tap-quiz/docs/ai/format/
 (wersja tekstowa: https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt)
