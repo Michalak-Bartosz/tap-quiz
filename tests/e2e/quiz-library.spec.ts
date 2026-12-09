@@ -54,11 +54,15 @@ test('saves a quiz icon and color selection across reloads', async ({ page }) =>
   await page.getByRole('button', { name: /Description, icon and color/ }).click();
   await page.getByRole('button', { name: 'Book' }).click();
   await page.getByRole('button', { name: 'Blue' }).click();
+  const bg = (loc: import('@playwright/test').Locator) => loc.evaluate((el) => getComputedStyle(el).backgroundImage);
+  const pickerBg = await bg(page.locator('.quiz-appearance-preview .quiz-art'));
   await page.getByRole('button', { name: /Save quiz/ }).click();
 
   const updatedCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
   await expect(updatedCard.locator('.quiz-art svg[data-icon="book"]')).toBeVisible();
   await expect(updatedCard.locator('.quiz-art[data-color="blue"]')).toBeVisible();
+  // Regression: the library tile must render exactly the colour chosen in the editor.
+  expect(await bg(updatedCard.locator('.quiz-art'))).toBe(pickerBg);
   await page.reload();
   const restoredCard = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
   await expect(restoredCard.locator('.quiz-art svg[data-icon="book"]')).toBeVisible();
