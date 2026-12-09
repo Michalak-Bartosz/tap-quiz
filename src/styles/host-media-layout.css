@@ -42,9 +42,35 @@
 }
 :is(.host-room-page, .practice-play) .host-media-player audio { width: min(100%, 900px); }
 
-.host-question-body.is-cinema, .practice-play.is-cinema { --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 380px)); }
+.practice-play.is-cinema { --media-h: max(240px, calc(100vh - 380px)); }
 .host-question-body.is-cinema > .host-question-answers,
 .host-question-body.is-cinema > .active-player-list { display: none; }
+
+/*
+ * Host cinema mode is a real full-screen stage, clearly different from the two-column view: the media sits on black
+ * over the whole viewport, the question floats on top. `zoom` cancels the TV zoom of the page, so the sizes below
+ * are plain viewport sizes.
+ */
+.host-question-body.is-cinema > .host-question-media {
+  position: fixed; inset: 0; z-index: var(--z-overlay); zoom: calc(1 / var(--host-zoom, 1));
+  align-items: center; justify-content: center; gap: 0; background: var(--black);
+  --media-h: 100vh;
+}
+.host-question-body.is-cinema > .host-question-media .host-media-player {
+  width: 100%; height: 100%; justify-content: center; border: 0; border-radius: 0; padding: 0; background: transparent;
+}
+.host-question-body.is-cinema > .host-question-media :is(video, .youtube-player, .host-question-image) { border-radius: 0; }
+.host-question-body.is-cinema .media-clip-actions { display: none; }
+.host-question-body.is-cinema .host-media-player > .button { position: absolute; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: calc(var(--z-raised) + 2); }
+.host-question-body.is-cinema > .host-question-media > .button:not(.cinema-toggle) { position: absolute; bottom: var(--space-4); right: var(--space-4); z-index: var(--z-raised); }
+.host-question-body.is-cinema > .stage-question {
+  position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 1); zoom: calc(1 / var(--host-zoom, 1));
+  padding: var(--space-4) 220px var(--space-6) var(--space-5); color: var(--white); pointer-events: none;
+  background: linear-gradient(var(--black-a70), transparent);
+}
+.host-question-body.is-cinema > .stage-question h2 { font-size: var(--fs-xl); text-shadow: 0 1px 6px var(--black-a70); }
+.host-question-body.is-cinema > .stage-question .eyebrow { color: var(--white); }
+.host-question-body.is-cinema > .stage-question .timer-orb { width: 52px; height: 52px; flex-basis: 52px; border-color: var(--white); color: var(--white); font-size: var(--fs-lg); }
 
 @media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
   .host-room-page.host-room-media { max-width: 2200px; }
