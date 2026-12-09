@@ -18,7 +18,7 @@
 
 .kind-segmented, .segmented { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); background: var(--low); }
 .kind-segmented button, .segmented button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1h); min-height: 36px; padding: var(--space-1h) var(--space-3); border: 0; border-radius: var(--radius-base); color: var(--muted); background: transparent; font-weight: 700; font-size: var(--fs-xs); font-family: inherit; cursor: pointer; }
-.kind-segmented button[aria-pressed='true'], .segmented button[aria-pressed='true'] { color: var(--primary); background: var(--card); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.kind-segmented button[aria-pressed='true'], .segmented button[aria-pressed='true'] { color: var(--primary); background: var(--card); box-shadow: 0 1px 4px var(--black-a12); }
 
 /* Media */
 .media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
@@ -62,7 +62,7 @@
 .tf-choice:hover { opacity: .85; }
 .tf-choice.correct { opacity: 1; border-color: var(--ink); transform: translateY(-1px); }
 .tf-choice strong { font: 800 var(--fs-xl) var(--font-display); }
-.tf-shape { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); background: rgba(255,255,255,.22); }
+.tf-shape { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--white-a22); }
 .tf-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 9px; border-radius:var(--radius-full); color: var(--ink); background: var(--white); font: 700 var(--fs-2xs) var(--font-mono); }
 .tf-editor .field-hint { grid-column: 1 / -1; }
 

@@ -1,0 +1,5 @@
+/* Ordering answer: a long unbroken word must wrap inside the 320px column instead of widening the whole page. */
+.order-answer, .order-slots, .order-pool { grid-template-columns: minmax(0, 1fr); }
+.order-slot { min-width: 0; }
+.order-slot-item { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.order-pool button { overflow-wrap: anywhere; }

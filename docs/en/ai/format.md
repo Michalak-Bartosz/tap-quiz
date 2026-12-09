@@ -39,7 +39,22 @@ Icons: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Optional media
 
-Leave media out unless the user supplied exact URLs. Supported fields: `imageUrl` (HTTPS URL), `audioSourceType` (`"url"` or `"youtube"`) with `audioUrl` or `youtubeVideoId`, and `audioStartSec` / `audioEndSec`.
+Media works on every question kind. Leave it out unless the user supplied exact links; never invent links. In the AI screen, turn on "Add images, audio or YouTube" and paste the links into "Extra wishes".
+
+| Field | Notes |
+| --- | --- |
+| `imageUrl` | HTTPS image link shown with the question. |
+| `audioSourceType` | `"url"` (with `audioUrl`, a direct audio or video file) or `"youtube"` (with `youtubeVideoId`, an 11-character id or a YouTube link). Inferred when missing. |
+| `audioStartSec` | Where playback starts, 0 or more. |
+| `audioEndSec` or `audioDurationSec` | Optional clip end (after the start) or clip length. Use one of them, never both. |
+
+Uploaded and Base64 files cannot come from an assistant; TapQuiz drops them on import.
+
+```json
+{ "id": "q9", "kind": "CHOICE", "text": "Which film is this clip from?",
+  "options": ["Sintel", "Big Buck Bunny"], "correctOptionIndex": 1,
+  "audioSourceType": "youtube", "youtubeVideoId": "aqz-KE-bpKQ", "audioStartSec": 60, "audioDurationSec": 6 }
+```
 
 ## Translations
 
