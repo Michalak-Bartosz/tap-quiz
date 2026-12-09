@@ -12,6 +12,18 @@ export type UploadedMediaRecord = {
   createdAt: number;
 };
 
+const acceptedMimeTypes: Record<string, string> = {
+  'audio/mpeg': 'audio/mpeg',
+  'audio/mp3': 'audio/mpeg',
+  'audio/ogg': 'audio/ogg',
+  'audio/wav': 'audio/wav',
+  'audio/x-wav': 'audio/wav',
+  'audio/wave': 'audio/wav',
+  'audio/webm': 'audio/webm',
+  'video/webm': 'video/webm',
+  'video/mp4': 'video/mp4',
+};
+
 const supportedMimeTypes: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.mpeg': 'audio/mpeg',
@@ -58,12 +70,12 @@ function openMediaDatabase(): Promise<IDBDatabase> {
   return databasePromise;
 }
 
-function normalizedMimeType(file: File): string {
-  if (file.type && Object.values(supportedMimeTypes).includes(file.type.toLowerCase())) {
-    return file.type.toLowerCase();
-  }
-  const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-  return supportedMimeTypes[extension] ?? '';
+export function normalizedMimeType(file: Pick<File, 'name' | 'type'>): string {
+  const declared = acceptedMimeTypes[file.type.toLowerCase()];
+  if (declared) return declared;
+  const dot = file.name.lastIndexOf('.');
+  if (dot < 0) return '';
+  return supportedMimeTypes[file.name.slice(dot).toLowerCase()] ?? '';
 }
 
 function completeTransaction(transaction: IDBTransaction): Promise<void> {

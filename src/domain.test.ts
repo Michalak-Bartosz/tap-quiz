@@ -543,3 +543,10 @@ describe('collectQuizIssues', () => {
     expect(new Set(codes).size).toBe(codes.length);
   });
 });
+
+describe('empty media data URLs', () => {
+  it('rejects an image Data URL without payload', () => {
+    const quiz = { title: 'T', questions: [{ id: 'a', text: 'abc', options: ['a', 'b'], correctOptionIndex: 0, imageUrl: 'data:image/png;base64,' }] };
+    expect(validateQuiz(quiz).quiz).toBeUndefined();
+  });
+});

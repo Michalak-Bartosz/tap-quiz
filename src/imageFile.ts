@@ -40,6 +40,7 @@ function dataUrlBytes(dataUrl: string): number {
 /** Turns a picked image file into a Data URL the quiz schema accepts (<= 2 MiB), shrinking big photos. */
 export async function imageFileToDataUrl(file: File): Promise<string> {
   if (!IMAGE_TYPES.includes(file.type.toLowerCase())) throw new ImageFileError('type');
+  if (file.size === 0) throw new ImageFileError('read');
   const original = await readAsDataUrl(file);
   const animated = file.type.toLowerCase() === 'image/gif';
   if (animated || file.size <= SHRINK_ABOVE_BYTES) {
