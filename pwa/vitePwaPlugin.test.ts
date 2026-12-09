@@ -47,3 +47,11 @@ describe('service worker and documentation', () => {
     expect(sw).toMatch(/url\.pathname\.startsWith\(DOCS_PREFIX\)/);
   });
 });
+
+describe('index.html and CSP', () => {
+  it('has no inline scripts (the production CSP forbids them)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
+  });
+});
