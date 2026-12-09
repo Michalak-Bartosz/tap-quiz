@@ -70,7 +70,7 @@ test('practice from the launch banner works untimed in Polish on a phone', async
 
 test('practice shows the audio, video, YouTube and image of media questions', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByLabel(/Shuffle questions/).uncheck();
   await page.getByLabel(/Countdown/).uncheck();
   await page.getByRole('button', { name: /Start practice/ }).click();
