@@ -1,5 +1,6 @@
 import { QUIZ_LANGUAGES, type QuizLanguage, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
 import { countRoundAnswers } from '../roomSnapshots';
+import { nicknameKey } from '../nicknameFilter';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
 
 export type JoinRejection = {
@@ -43,9 +44,9 @@ export function isLobbyGhost(snapshot: Pick<RoomSnapshot, 'phase'>, person: Pick
 
 /** The roster after `joined` enters: lobby ghosts that used the same name are replaced by the new Player. */
 export function withJoinedPlayer(snapshot: RoomSnapshot, joined: Player): Player[] {
-  const name = joined.nickname.toLowerCase();
+  const name = nicknameKey(joined.nickname);
   return [
-    ...snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && person.nickname.toLowerCase() === name)),
+    ...snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && nicknameKey(person.nickname) === name)),
     joined,
   ];
 }
@@ -66,11 +67,11 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   const pending = snapshot.pendingJoins ?? [];
   const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
   // A lobby ghost with the same name is replaced by the newcomer, so it must not count towards the limit.
-  const roster = snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && person.nickname.toLowerCase() === cleanName.toLowerCase()));
+  const roster = snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && nicknameKey(person.nickname) === nicknameKey(cleanName)));
   if (roster.length + pending.length >= Math.min(options.maxPlayers, MAX_ROOM_PLAYERS)) return reject('ROOM_FULL', 'This Room is full.');
   if (cleanName.length < 2 || cleanName.length > 20) return reject('INVALID_NICKNAME', 'Use a name between 2 and 20 characters.');
   if (options.profanityFilter && containsProfanity(cleanName)) return reject('NICK_PROFANITY', 'Please choose a different name.');
-  const taken = (name: string) => name.toLowerCase() === cleanName.toLowerCase();
+  const taken = (name: string) => nicknameKey(name) === nicknameKey(cleanName);
   if (options.uniqueNicknames &&
     (snapshot.players.some((person) => taken(person.nickname) && !isLobbyGhost(snapshot, person)) ||
       pending.some((person) => taken(person.nickname)))) {
