@@ -1,0 +1,10 @@
+/*
+ * After a round the reveal can be taller than the screen (long ordering items, many players, teams). The Host often
+ * cannot scroll (TV, remote), so the button that moves the game on stays pinned to the bottom of the viewport.
+ */
+.host-stage > .button.button-primary.button-wide:last-child {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: var(--z-sticky);
+  box-shadow: 0 0 0 var(--space-2) var(--card), var(--shadow-sm, 0 6px 18px rgba(0, 0, 0, .18));
+}
