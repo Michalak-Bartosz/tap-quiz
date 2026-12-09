@@ -106,6 +106,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     teamMode: snapshot.teamMode,
     ...(snapshot.teamAssignment ? { teamAssignment: snapshot.teamAssignment } : {}),
     ...(snapshot.scoringMode ? { scoringMode: snapshot.scoringMode } : {}),
+    ...(snapshot.options?.lockAnswerAfterFirstChoice ? { answerLocked: true } : {}),
     ...(snapshot.options?.showRoundRanking === false ? { showRoundRanking: false } : {}),
     ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
     ...(snapshot.startTime !== undefined ? { startTime: snapshot.startTime } : {}),

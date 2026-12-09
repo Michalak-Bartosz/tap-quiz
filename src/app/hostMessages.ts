@@ -127,6 +127,8 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const linkedPerson = runtime.snapshot.players.find((person) => person.id === playerId);
     if (!linkedPerson) return;
     const previous = runtime.snapshot.answers?.[linkedPerson.token];
+    // The Host may allow only the first answer to count: later ones are ignored.
+    if (previous && runtime.snapshot.options?.lockAnswerAfterFirstChoice) return;
     if (previous?.selectedOption === option && previous.text === (text ?? undefined)) return;
     const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option, Date.now(), text ?? undefined);
     saveSnapshot(runtime, next, true);

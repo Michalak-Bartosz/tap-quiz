@@ -39,6 +39,11 @@ describe('room options', () => {
     expect(matchingPreset(ROOM_PRESETS.LESSON)).toBe('LESSON');
     expect(matchingPreset(DEFAULT_ROOM_OPTIONS)).toBeNull();
   });
+  it('locks the first answer in Party but not in Lesson', () => {
+    expect(ROOM_PRESETS.LESSON.lockAnswerAfterFirstChoice).toBe(false);
+    expect(ROOM_PRESETS.PARTY.lockAnswerAfterFirstChoice).toBe(true);
+    expect(DEFAULT_ROOM_OPTIONS.lockAnswerAfterFirstChoice).toBe(false);
+  });
   it('detects offensive nicknames including obfuscation, but not innocent ones', () => {
     expect(containsProfanity('Kurwa123')).toBe(true);
     expect(containsProfanity('f_u_c_k')).toBe(true);

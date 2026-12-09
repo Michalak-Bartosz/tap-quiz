@@ -15,6 +15,8 @@ export const roomOptionsSchema = z.object({
   lockJoinAfterStart: z.boolean().default(true),
   /** End a question as soon as every connected Player has answered. */
   autoEndWhenAllAnswered: z.boolean().default(true),
+  /** The first answer a Player sends stands; changing it is not allowed. */
+  lockAnswerAfterFirstChoice: z.boolean().default(false),
   shuffleQuestions: z.boolean().default(false),
   shuffleAnswers: z.boolean().default(false),
   /** Seconds applied to every question, or null to keep each question's own limit. */
@@ -34,6 +36,7 @@ export const ROOM_PRESETS: Record<RoomPresetId, RoomOptions> = {
   LESSON: {
     ...DEFAULT_ROOM_OPTIONS,
     lockJoinAfterStart: true,
+    lockAnswerAfterFirstChoice: false,
     showRoundRanking: false,
     uniqueNicknames: true,
     profanityFilter: true,
@@ -44,6 +47,7 @@ export const ROOM_PRESETS: Record<RoomPresetId, RoomOptions> = {
   PARTY: {
     ...DEFAULT_ROOM_OPTIONS,
     lockJoinAfterStart: false,
+    lockAnswerAfterFirstChoice: true,
     showRoundRanking: true,
     uniqueNicknames: true,
     profanityFilter: false,
