@@ -179,3 +179,31 @@ test('the answer status line wraps a long typed answer on a 320px phone', async 
   const fits = await status.evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(fits).toBe(true);
 });
+
+test('choice answer tiles expose their pressed state to screen readers', async ({ context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'pressed',
+      quiz: { title: 'Pressed tiles', description: '', questions: [
+        { id: 'c', text: 'Pick one', options: ['A1', 'B1'], correctOptionIndex: 0, timeLimit: 30 },
+      ] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Pressed tiles' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answer-option').first()).toHaveAttribute('aria-pressed', 'false');
+  await phone.locator('.answer-option').first().click();
+  await expect(phone.locator('.answer-option').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(phone.locator('.answer-option').nth(1)).toHaveAttribute('aria-pressed', 'false');
+});

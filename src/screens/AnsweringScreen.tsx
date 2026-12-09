@@ -33,7 +33,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
       ) : (
       <div className={`answer-board ${isTrueFalse ? 'is-true-false' : ''}`}>
         {currentQuestion.options.map((option, index) => (
-          <AnswerOption key={index} index={index} text={option} disabled={locked} state={selectedOption === null ? undefined : selectedOption === index ? 'selected' : 'dim'} onClick={() => submitAnswer(index)} />
+          <AnswerOption key={index} index={index} text={option} disabled={locked} state={selectedOption === null ? undefined : selectedOption === index ? 'selected' : 'dim'} aria-pressed={selectedOption === index} onClick={() => submitAnswer(index)} />
         ))}
       </div>
       )}
