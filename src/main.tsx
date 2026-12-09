@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { NotifyProvider } from './ui/notify';
 import './styles/fonts.css';
+import './styles/tokens.css';
 import './styles/styles.css';
 import './styles/brand.css';
 import './styles/player.css';

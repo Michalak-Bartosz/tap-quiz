@@ -50,6 +50,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    css: { include: /\.css\?raw/ },
     include: ['src/**/*.test.ts', 'pwa/**/*.test.ts'],
   },
 });

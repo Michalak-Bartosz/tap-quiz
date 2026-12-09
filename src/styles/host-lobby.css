@@ -4,7 +4,7 @@
 }
 
 /* A QR code must stay dark on light in every theme: scanners often fail on an inverted (light on dark) code. */
-.qr-wrap { border-color: #d7dedb; color: #000; background: #fff; }
+.qr-wrap { border-color: var(--sage-200); color: var(--black); background: var(--white); }
 
 /* Projector: the code is scanned from across a room, so give it the room it has. */
 @media (min-width: 1500px) and (min-height: 950px) {

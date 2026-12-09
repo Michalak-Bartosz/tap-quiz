@@ -1,3 +1,3 @@
-.results-export { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin-bottom: 14px; }
-.results-export-label { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.results-export { display: flex; flex-wrap: wrap; gap: var(--space-2h); align-items: center; justify-content: center; margin-bottom: 14px; }
+.results-export-label { display: inline-flex; gap: var(--space-1h); align-items: center; font-weight: 600; }
 @media (max-width: 640px) { .results-export { flex-direction: column; align-items: stretch; } }

@@ -21,7 +21,7 @@
 
 /* Picker */
 .quiz-appearance { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
-.quiz-appearance h3 { margin: 0; font: 700 15px 'Bricolage Grotesque', sans-serif; }
+.quiz-appearance h3 { margin: 0; font: 700 15px var(--font-display); }
 .quiz-appearance-preview { display: flex; align-items: center; gap: 14px; }
 .quiz-appearance-preview .quiz-art { width: 64px; height: 64px; border-radius: 19px; flex: none; }
 .quiz-appearance-preview small { color: var(--muted); font-size: 11px; }

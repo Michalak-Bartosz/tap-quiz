@@ -1,11 +1,11 @@
 /* Player phone controller styles (kept out of styles.css to avoid merge conflicts). */
-.result-stats > div small { color: var(--muted); font-size: 11px; }
-.result-stats > div:nth-child(n+3) strong { font-size: 16px; }
-.join-card .nickname-counter { text-align: right !important; font-family: 'Space Mono', monospace; }
-.join-room-info { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 18px; border-radius: 12px; padding: 10px 12px; background: var(--low); }
-.join-room-info strong { font: 700 14px 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; }
-.join-room-info span { color: var(--muted); font: 700 11px 'Space Mono', monospace; letter-spacing: .5px; }
-.result-timing { margin: 6px 0 0; color: var(--muted); font: 700 11px 'Space Mono', monospace; text-align: center; }
+.result-stats > div small { color: var(--muted); font-size: var(--fs-2xs); }
+.result-stats > div:nth-child(n+3) strong { font-size: var(--fs-base); }
+.join-card .nickname-counter { text-align: right !important; font-family: var(--font-mono); }
+.join-room-info { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 18px; border-radius: var(--radius-md); padding: var(--space-2h) var(--space-3); background: var(--low); }
+.join-room-info strong { font: 700 var(--fs-md) var(--font-display); overflow-wrap: anywhere; }
+.join-room-info span { color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: .5px; }
+.result-timing { margin: var(--space-1h) 0 0; color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); text-align: center; }
 
 /* Player controller: comfortable touch targets and short-screen fit */
 .player-page .text-button, .player-page .button { min-height: 44px; }
@@ -23,7 +23,7 @@
 /* Odd last stat tile spans the full row instead of leaving a gap. */
 .result-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (max-height: 700px) {
-  .result-mark { width: 60px; height: 60px; margin: 16px auto 10px; font-size: 36px; }
+  .result-mark { width: 60px; height: 60px; margin: var(--space-4) auto var(--space-2h); font-size: 36px; }
   .result-page h1 { font-size: 30px; }
 }
 
@@ -31,23 +31,23 @@
 .player-topline > .brand-mark.small { display: grid; place-items: center; flex: 0 0 auto; }
 
 /* Phone audit: readable type, ordering tap-to-remove, dark-mode contrast, calmer invite note. */
-.player-page .eyebrow, .player-topline, .answer-status, .correct-label, .result-stats span, .player-self-score span, .waiting-score span { font-size: 11px; }
-.player-page .small-note, .result-stats > div small { font-size: 12px; }
-.player-score-line { font-size: 12px; }
-.player-score-line strong { font-size: 13px; }
-.waiting-content > p:not(.eyebrow) { font-size: 14px; }
-.player-question-text { margin: 0 0 10px; font: 700 18px/1.25 'Bricolage Grotesque', sans-serif; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.player-page .eyebrow, .player-topline, .answer-status, .correct-label, .result-stats span, .player-self-score span, .waiting-score span { font-size: var(--fs-2xs); }
+.player-page .small-note, .result-stats > div small { font-size: var(--fs-xs); }
+.player-score-line { font-size: var(--fs-xs); }
+.player-score-line strong { font-size: var(--fs-sm); }
+.waiting-content > p:not(.eyebrow) { font-size: var(--fs-md); }
+.player-question-text { margin: 0 0 var(--space-2h); font: 700 var(--fs-lg)/1.25 var(--font-display); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .invite-link-note { flex-direction: column; align-items: flex-start; }
-.order-slot-item { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.order-slot-item { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .order-slot-item:disabled { cursor: default; }
 .order-slot-item svg { flex: none; opacity: .6; }
-@media (max-width: 360px) { .player-question-text { font-size: 16px; } }
-@media (max-height: 640px) { .player-question-text { -webkit-line-clamp: 2; line-clamp: 2; margin-bottom: 6px; } }
+@media (max-width: 360px) { .player-question-text { font-size: var(--fs-base); } }
+@media (max-height: 640px) { .player-question-text { -webkit-line-clamp: 2; line-clamp: 2; margin-bottom: var(--space-1h); } }
 @media (max-height: 640px) {
-  .order-slot { min-height: 40px; padding: 4px 10px; }
+  .order-slot { min-height: 40px; padding: var(--space-1) var(--space-2h); }
   .order-slot-item { min-height: 32px; }
-  .order-pool button { min-height: 44px; padding: 8px 12px; }
-  .order-answer, .order-slots, .order-pool { gap: 6px; }
+  .order-pool button { min-height: 44px; padding: var(--space-2) var(--space-3); }
+  .order-answer, .order-slots, .order-pool { gap: var(--space-1h); }
 }
 
 .leave-armed { color: var(--danger) !important; border-color: var(--danger) !important; }

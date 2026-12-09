@@ -1,17 +1,17 @@
 /* Shared answer tile: Host display, player phone, practice and editor preview.
    Layout: white badge (shape + letter) on the left, answer text beside it. */
-.answer-board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.answer-board { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 /* A lonely last tile spans the full row instead of leaving a hole. */
 .answer-board > .answer-option:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
 
-.answer-option { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 96px; border: 0; border-bottom: 4px solid rgba(0,0,0,.3); border-radius: 14px; padding: 16px 14px; color: #fff; text-align: left; font: inherit; transition: transform 80ms ease-out, filter 120ms ease, box-shadow 120ms ease, opacity 120ms ease; }
+.answer-option { position: relative; display: flex; align-items: center; gap: var(--space-2h); min-width: 0; min-height: 96px; border: 0; border-bottom: 4px solid var(--black-a30); border-radius: var(--radius-md-plus); padding: var(--space-4) 14px; color: var(--white); text-align: left; font: inherit; transition: transform var(--dur-press) ease-out, filter var(--dur-fast) ease, box-shadow var(--dur-fast) ease, opacity var(--dur-fast) ease; }
 button.answer-option { cursor: pointer; touch-action: manipulation; }
 button.answer-option:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 1px; }
-.answer-option-badge { flex: 0 0 auto; min-width: 56px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; padding: 0 8px; color: #1a1c1b; background: #fff; font: 700 16px 'Space Mono', monospace; }
+.answer-option-badge { flex: 0 0 auto; min-width: 56px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1h); border-radius: var(--radius-sm); padding: 0 var(--space-2); color: var(--ink-light); background: var(--white); font: 700 var(--fs-base) var(--font-mono); }
 .answer-option-badge b { font: inherit; }
 .answer-option-badge .ui-icon { vertical-align: 0; }
-.answer-option-text { min-width: 0; flex: 1; font: 700 clamp(16px, 2vw, 24px)/1.2 'Bricolage Grotesque', sans-serif; overflow-wrap: break-word; hyphens: auto; }
-.answer-option-mark { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #1a1c1b; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.answer-option-text { min-width: 0; flex: 1; font: 700 clamp(16px, 2vw, 24px)/1.2 var(--font-display); overflow-wrap: break-word; hyphens: auto; }
+.answer-option-mark { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius:var(--radius-round); color: var(--ink-light); background: var(--white); box-shadow: 0 2px 6px var(--black-a25); }
 
 /* States after answering / on reveal. Not colour alone: each carries a mark icon too. */
 .answer-option.is-selected { box-shadow: 0 0 0 4px var(--ink), 0 8px 18px rgba(0,0,0,.15); filter: saturate(1.15); transform: scale(1.02); }
@@ -20,17 +20,17 @@ button.answer-option:active:not(:disabled) { transform: translateY(3px); border-
 .answer-option.is-wrong { filter: saturate(.5) brightness(.8); }
 
 /* Phone: one column of full-width tiles, each a large touch target. */
-.player-page .answer-board { flex: 1; grid-template-columns: 1fr; grid-auto-rows: minmax(72px, 1fr); gap: 10px; }
-.player-page .answer-option { min-height: 72px; padding: 10px 14px; }
+.player-page .answer-board { flex: 1; grid-template-columns: 1fr; grid-auto-rows: minmax(72px, 1fr); gap: var(--space-2h); }
+.player-page .answer-option { min-height: 72px; padding: var(--space-2h) 14px; }
 .player-page .answer-option-badge { min-width: 56px; height: 44px; }
-.player-page .answer-option-text { font-size: 16px; }
+.player-page .answer-option-text { font-size: var(--fs-base); }
 .player-page .answer-board.is-true-false { grid-auto-rows: minmax(110px, 1fr); }
-@media (max-height: 640px) { .player-page .answer-board { gap: 8px; grid-auto-rows: minmax(60px, 1fr); } .player-page .answer-option { min-height: 60px; } }
-@media (max-width: 360px) { .player-page .answer-option-text { font-size: 14px; } }
+@media (max-height: 640px) { .player-page .answer-board { gap: var(--space-2); grid-auto-rows: minmax(60px, 1fr); } .player-page .answer-option { min-height: 60px; } }
+@media (max-width: 360px) { .player-page .answer-option-text { font-size: var(--fs-md); } }
 
 /* Editor preview: Host and phone mocks are scaled down. */
 .preview-host .answer-option { min-height: 70px; padding: 14px; }
-.preview-phone-screen .answer-board { min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
-.preview-phone-screen .answer-option { min-height: 0; padding: 6px 8px; gap: 8px; }
-.preview-phone-screen .answer-option-badge { min-width: 40px; height: 28px; font-size: 11px; }
-.preview-phone-screen .answer-option-text { font-size: 11px; }
+.preview-phone-screen .answer-board { min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: var(--space-1h); }
+.preview-phone-screen .answer-option { min-height: 0; padding: var(--space-1h) var(--space-2); gap: var(--space-2); }
+.preview-phone-screen .answer-option-badge { min-width: 40px; height: 28px; font-size: var(--fs-2xs); }
+.preview-phone-screen .answer-option-text { font-size: var(--fs-2xs); }
