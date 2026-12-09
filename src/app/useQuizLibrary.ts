@@ -6,7 +6,7 @@ import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
-import { findArchiveEntry, withoutForeignUploads } from './importedQuiz';
+import { findArchiveEntry, looksLikeZip, parseJsonText, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
 import { normalizeAiQuiz } from '../ai/normalizeAiQuiz';
@@ -237,18 +237,19 @@ export function useQuizLibrary(state: AppState) {
       let archiveQuizPath = '';
       let archiveManifest: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
       try {
-        if (file.name.toLowerCase().endsWith('.zip')) {
-          archiveFiles = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 });
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (looksLikeZip(bytes)) {
+          archiveFiles = unzipSync(bytes, { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 });
           const quizPath = archiveFiles['quiz.json']
             ? 'quiz.json'
             : Object.keys(archiveFiles).find((path) => path.toLowerCase().endsWith('.json') &&
               path.toLowerCase() !== 'manifest.json');
           if (!quizPath) throw new ImportError('importErrZipNoQuiz');
           archiveQuizPath = quizPath;
-          parsed = JSON.parse(strFromU8(archiveFiles[quizPath]));
+          parsed = parseJsonText(strFromU8(archiveFiles[quizPath]));
           const manifestFile = findArchiveEntry(archiveFiles, quizPath, 'manifest.json');
           if (manifestFile) {
-            const manifest: unknown = JSON.parse(strFromU8(manifestFile));
+            const manifest: unknown = parseJsonText(strFromU8(manifestFile));
             if (manifest && typeof manifest === 'object' && 'media' in manifest && Array.isArray(manifest.media)) {
               archiveManifest = manifest.media.flatMap((item): Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> => {
                 if (!item || typeof item !== 'object' || !('questionIndex' in item) ||
@@ -261,7 +262,7 @@ export function useQuizLibrary(state: AppState) {
             }
           }
         } else {
-          parsed = JSON.parse(await file.text());
+          parsed = parseJsonText(new TextDecoder().decode(bytes));
         }
       } catch (error) {
         throw error instanceof ImportError ? error : new ImportError('importErrInvalidFile');
