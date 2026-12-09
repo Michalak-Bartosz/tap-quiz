@@ -1,0 +1,5 @@
+/* Phones: iOS Safari zooms the page on focus of any field under 16px and leaves it zoomed, so Player fields stay at 16px. */
+@media (pointer: coarse) {
+  .join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+  .text-answer-input { font-size: max(16px, 1em); }
+}
