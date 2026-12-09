@@ -148,7 +148,11 @@ export function normalizeAnswerText(value: string): string {
     .normalize('NFKD')
     .replace(/\p{M}+/gu, '')
     .replace(/[łŁ]/g, 'l').replace(/[øØ]/g, 'o').replace(/[đĐ]/g, 'd').replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe')
-    .toLowerCase();
+    .toLowerCase()
+    // Keep what tells answers apart: "-5" is not "5", "C#" and "C++" are not "C".
+    .replace(/(^|\s)[-\u2212](?=\p{N})/gu, '$1minus ')
+    .replace(/\+/g, ' plus ')
+    .replace(/#/g, ' sharp ');
   return folded.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 

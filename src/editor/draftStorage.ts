@@ -15,11 +15,14 @@ export function readEditorDraft(quizId: string): EditorDraft | null {
   }
 }
 
-/** Best effort: a draft is a convenience, so a full storage must never interrupt editing. */
-export function writeEditorDraft(quiz: Quiz): void {
+/** Best effort: a draft is a convenience, so a full storage must never interrupt editing. Returns whether it was stored. */
+export function writeEditorDraft(quiz: Quiz): boolean {
   try {
     localStorage.setItem(PREFIX + quiz.id, JSON.stringify({ quiz, savedAt: Date.now() } satisfies EditorDraft));
-  } catch { /* quota or private mode */ }
+    return true;
+  } catch {
+    return false; // quota or private mode
+  }
 }
 
 export function clearEditorDraft(quizId: string): void {
