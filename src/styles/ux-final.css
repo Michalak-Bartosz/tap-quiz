@@ -94,4 +94,4 @@
 
 /* Contrast: the ribbon's mint background in dark mode needs dark text, and unchosen answer tiles stay readable. */
 :root[data-theme='dark'] .champion-ribbon { color: #00382d; }
-.answer-grid.has-selection .answer-tile:not(.answer-selected) { opacity: .88; filter: brightness(.88); }
+.answer-grid.has-selection .answer-tile:not(.answer-selected) { opacity: 1; filter: saturate(.6) brightness(.85); }
