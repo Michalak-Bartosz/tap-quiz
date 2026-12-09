@@ -259,6 +259,8 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
       this.emit('connection', connection);
       connection.markOpen();
     } else if (this.role === 'player' && data.c === 'host') {
+      // Introduce ourselves before anything else is sent, so the Host knows this peer before our first message.
+      void link.sendControl({ c: 'player', id: this.id } as never, { target: peerId }).catch(() => undefined);
       this.hostId ??= remoteId;
       this.bindHost();
     } else if (data.c === 'bye') {
