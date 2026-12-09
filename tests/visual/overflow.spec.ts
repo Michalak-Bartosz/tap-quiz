@@ -35,9 +35,7 @@ async function overflowProblems(page: Page): Promise<string[]> {
 }
 
 /** Known defects awaiting an app fix (remove the entry when fixed). */
-const KNOWN: RegExp[] = [
-  /^text clipped: label\.button "(Import quiz|Importuj quiz)"/, // library toolbar, tablet width
-];
+const KNOWN: RegExp[] = [];
 
 for (const locale of ['pl', 'en'] as Locale[]) {
   for (const viewport of ['phone', 'tablet', 'desktop'] as const) {
