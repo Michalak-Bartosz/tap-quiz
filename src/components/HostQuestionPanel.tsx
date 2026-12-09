@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { CountdownRing } from './CountdownRing';
@@ -10,10 +10,12 @@ import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSna
 import { AnswerOption } from './AnswerOption';
 import { TeamSelector } from './TeamSelector';
 
-export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, locale }: {
+export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, locale }: {
   snapshot: RoomSnapshot;
   locale: Locale;
   countdown: number;
+  /** Pause left before the question closes because everyone answered, or null when not closing. */
+  autoEndMs?: number | null;
   autoPlay: boolean;
   showIndividualStandings: boolean;
   onToggleStandings: () => void;
@@ -66,6 +68,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoPlay, showIndividua
         <>
           <div className={`host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
             {stageHeader}
+            {autoEndMs != null && <p className="auto-end-note" role="status" style={{ '--auto-end-ms': `${autoEndMs}ms` } as CSSProperties}>{t('autoEndNote')}<span className="auto-end-bar" aria-hidden="true" /></p>}
             {hasMedia && <div className="host-question-media">
           {(question.imageUrl || question.audioSourceType) &&
             <HostMediaPlayer

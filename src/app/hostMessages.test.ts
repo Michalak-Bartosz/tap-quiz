@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
 import type { RoomConnection } from '../p2p';
+import * as transport from '../transport';
 import { handleHostMessage, type HostMessageContext } from './hostMessages';
 import type { HostRuntime } from './types';
 
@@ -11,7 +12,7 @@ const snapshot: RoomSnapshot = {
 };
 
 function setup(runtimeExtra: Partial<HostRuntime> = {}) {
-  const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), ...runtimeExtra } as unknown as HostRuntime;
+  const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), rttSamples: new Map(), ...runtimeExtra } as unknown as HostRuntime;
   const context = {
     runtime, key: null, saveSnapshot: vi.fn(), updatePlayerConnections: vi.fn(),
     sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(),
@@ -54,5 +55,44 @@ describe('handleHostMessage join handling', () => {
     runtime.snapshot = { ...snapshot, options: { manualApproval: true } as never };
     handleHostMessage(context, {} as RoomConnection, { type: 'JOIN', nickname: 'Bea' } as never);
     expect(context.queueJoin).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('handleHostMessage answer grace', () => {
+  const question = demoQuiz.questions[0];
+  function active(endsAt: number, rtt: number[]) {
+    const connection = {} as RoomConnection;
+    const active: RoomSnapshot = { ...snapshot, phase: 'QUESTION_ACTIVE', endsAt, answers: {}, quiz: { ...demoQuiz, questions: [question] } };
+    const { runtime, context } = setup({ snapshot: active, connections: new Map([['p1', connection]]), rttSamples: new Map([['p1', rtt]]), peer: { id: 'host' } as never });
+    return { connection, runtime, context };
+  }
+  const submit = { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 0 } as never;
+  it('records a late answer inside the measured grace, with time capped at the deadline', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_500);
+    const { connection, context } = active(10_000, [800]);
+    handleHostMessage(context, connection, submit);
+    const saved = context.saveSnapshot.mock.calls[0][1] as RoomSnapshot;
+    expect(saved.answers?.t1.timestamp).toBe(10_000);
+    vi.useRealTimers();
+  });
+  it('does not record an answer past the grace', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_500);
+    const { connection, context } = active(10_000, [100]);
+    const send = vi.spyOn(transport, 'sendSecure').mockResolvedValue(undefined as never);
+    handleHostMessage(context, connection, submit);
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(connection, { type: 'ANSWER_REJECTED', questionIndex: 0, reason: 'TOO_LATE' }, null, 'host');
+    send.mockRestore();
+    vi.useRealTimers();
+  });
+  it('measures RTT from the echoed PONG timestamp', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(5_000);
+    const { runtime, connection, context } = active(10_000, []);
+    handleHostMessage(context, connection, { type: 'PONG', timestamp: 4_600 } as never);
+    expect(runtime.rttSamples.get('p1')).toEqual([400]);
+    vi.useRealTimers();
   });
 });

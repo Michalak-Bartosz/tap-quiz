@@ -1,9 +1,9 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { buildRoundRecord } from '../gameResults';
 import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
+import { AUTO_END_DELAY_MS, autoEndDelayMs, countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
@@ -12,8 +12,10 @@ import { balancedTeamAssignments, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
+import { pendingGraceMs } from '../answerGrace';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
+import { useWakeLock } from './useWakeLock';
 
 export function useHostRoom(state: AppState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, setRoomCodeCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl, secureRoomCode } = state;
@@ -22,8 +24,12 @@ export function useHostRoom(state: AppState) {
     const update = () => {
       const remaining = Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000));
       setCountdown(remaining);
-      if (remaining === 0 && hostRef.current?.snapshot.phase === 'QUESTION_ACTIVE') {
-        finishRound(hostRef.current);
+      const runtime = hostRef.current;
+      // The question closes once the longest grace of a Player who has not answered yet has passed, so a late-arriving answer
+      // can still be recorded. Each Player's own grace still decides whether their answer counts.
+      if (remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' &&
+        Date.now() >= snapshot.endsAt! + pendingGraceMs(runtime)) {
+        finishRound(runtime);
       }
     };
     update();
@@ -31,10 +37,23 @@ export function useHostRoom(state: AppState) {
     return () => window.clearInterval(interval);
   }, [snapshot?.endsAt, snapshot?.phase]);
 
-  // Early end: once every connected Player has answered (or the rest drop out), close the question.
+  // Early end: once every connected Player has answered (or the rest drop out), close the question after a short
+  // visible pause. Any change (a new answer, a Player joining) restarts the check, so a changed answer cancels it.
+  // The pause is capped by the time left, so it never delays the end past the question's own deadline.
+  const [autoEndMs, setAutoEndMs] = useState<number | null>(null);
   useEffect(() => {
     const runtime = hostRef.current;
-    if (runtime && everyActivePlayerAnswered(runtime.snapshot)) finishRound(runtime);
+    if (!runtime || !everyActivePlayerAnswered(runtime.snapshot)) {
+      setAutoEndMs(null);
+      return;
+    }
+    const delay = autoEndDelayMs(Date.now() + clockOffsetRef.current, runtime.snapshot.endsAt, AUTO_END_DELAY_MS);
+    setAutoEndMs(delay);
+    const timer = window.setTimeout(() => {
+      setAutoEndMs(null);
+      if (hostRef.current === runtime) finishRound(runtime);
+    }, delay);
+    return () => window.clearTimeout(timer);
   }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
 
   useEffect(() => {
@@ -398,6 +417,7 @@ export function useHostRoom(state: AppState) {
         keyText,
         connections: new Map(),
         lastPong: new Map(),
+        rttSamples: new Map(),
         snapshot: initialSnapshot,
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
         pendingJoins: new Map(),
@@ -645,6 +665,9 @@ export function useHostRoom(state: AppState) {
     }
   };
 
+  // The Host screen is on a TV or laptop for the whole game; it must not dim between questions. No banner, no extra UI.
+  useWakeLock(['lobby', 'question', 'summary', 'podium'].includes(screen) && !!hostRuntime, 'Host screen');
+
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
@@ -694,6 +717,7 @@ export function useHostRoom(state: AppState) {
     const connection = runtime.connections.get(id);
     runtime.connections.delete(id);
     runtime.lastPong.delete(id);
+    runtime.rttSamples.delete(id);
     const removedPlayer = runtime.snapshot.players.find((person) => person.id === id);
     const answers = { ...runtime.snapshot.answers };
     if (removedPlayer) delete answers[removedPlayer.token];
@@ -770,7 +794,7 @@ export function useHostRoom(state: AppState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
+  return { autoEndMs, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, copyRoomCode };
 }
 
 export type HostRoomApi = ReturnType<typeof useHostRoom>;
