@@ -22,4 +22,7 @@
 .practice-actions .button { flex: 1 1 180px; }
 .launch-banner .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) { .practice-options { padding: 16px; } }
+
+/* There is no Host display in practice, so a long question must never be clipped like on the Player controller. */
+.practice-play .player-question-text { display: block; overflow: visible; -webkit-line-clamp: unset; line-clamp: unset; }
 .practice-media { margin-bottom: 12px; }

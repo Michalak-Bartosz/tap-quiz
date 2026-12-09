@@ -51,6 +51,12 @@ test('practice solo plays a whole quiz offline-style, then retries the missed qu
   await retry.click();
   await expect(page.getByText(/Question 1 of \d+/)).toBeVisible();
   await page.getByRole('button', { name: /Quit practice/ }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Quit this practice?');
+  await page.getByRole('button', { name: 'Keep practising' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByText(/Question 1 of \d+/)).toBeVisible();
+  await page.getByRole('button', { name: /Quit practice/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Quit practice' }).click();
   await expect(page.getByRole('heading', { name: 'Your quiz library' })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -66,6 +72,60 @@ test('practice from the launch banner works untimed in Polish on a phone', async
   await answerCurrent(page);
   await expect(page.locator('.practice-feedback')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('practice quit dialog freezes the clock and the 1-4 shortcuts', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await page.getByRole('button', { name: /Quit practice/ }).click();
+  await page.keyboard.press('1');
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect(page.locator('.practice-feedback')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+});
+
+test('Polish practice times use a decimal comma; untimed practice shows no average time', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
+  const finish = async () => {
+    for (let i = 0; i < 11; i += 1) {
+      await answerCurrent(page);
+      await page.locator('.practice-feedback .button-primary').click();
+    }
+  };
+  await page.goto('/');
+  await page.locator('.launch-banner').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
+  await finish();
+  await expect(page.getByText('Średni czas odpowiedzi')).toBeVisible();
+  await expect(page.locator('.practice-summary .result-stats')).toContainText(/\d,\d s/);
+  await page.getByRole('button', { name: 'Wróć do biblioteki' }).click();
+  await page.locator('.launch-banner').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await page.getByLabel(/Odliczanie czasu/).uncheck();
+  await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
+  await finish();
+  await expect(page.getByRole('heading', { name: 'Wyniki ćwiczenia' })).toBeVisible();
+  await expect(page.getByText('Średni czas odpowiedzi')).toHaveCount(0);
+});
+
+test('a 300-character question is shown in full in practice on a small phone', async ({ page, context }) => {
+  const text = `${'Dlaczego zwierzęta w tym długim pytaniu nie mieszczą się w trzech wierszach? '.repeat(4)}`.slice(0, 300);
+  await context.addInitScript((long) => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'long-q', quiz: { title: 'Long quiz', description: '', questions: [
+      { id: 'l', text: long, options: ['One', 'Two'], correctOptionIndex: 0, timeLimit: 30 },
+    ] } }]));
+  }, text);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Long quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  const heading = page.locator('.player-question-text');
+  await expect(heading).toHaveText(text);
+  expect(await heading.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
 });
 
 test('practice shows the audio, video, YouTube and image of media questions', async ({ page }) => {

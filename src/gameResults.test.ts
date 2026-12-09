@@ -71,4 +71,16 @@ describe('game results export', () => {
     const session = { roomId: 'room', roomKey: 'key', ...toPersistedHostState(source, 1) };
     expect(roomSnapshotFromHostState(JSON.parse(JSON.stringify(session)))?.history).toEqual(source.history);
   });
+
+  it('keeps negative slider values numeric and uses the decimal comma in Polish', () => {
+    const data = buildResultsExport(snapshot());
+    const slider = { ...data, players: data.players.map((p, i) => ({ ...p, answers: p.answers.map((a) => ({ ...a, answer: i === 0 ? '-5' : '-Rome', timeSec: 1.5 })) })) };
+    const en = resultsToCsv(slider, 'en');
+    expect(en).toContain(',-5,');
+    expect(en).toContain(",'-Rome,");
+    const pl = resultsToCsv(slider, 'pl');
+    expect(pl).toContain(';-5;');
+    expect(pl).toContain(';1,5');
+    expect(pl).not.toContain('1.5');
+  });
 });
