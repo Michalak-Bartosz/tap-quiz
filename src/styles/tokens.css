@@ -55,6 +55,27 @@
   --black-a35: rgba(0, 0, 0, .35);
   --scrim: rgba(10, 18, 15, .55);
   --danger-soft: rgba(190, 30, 45, .1);
+  /* One-off translucent tints (glows, hairlines, shadows). */
+  --black-a12: rgba(0, 0, 0, .12);
+  --black-a13: rgba(0, 0, 0, .13);
+  --black-a15: rgba(0, 0, 0, .15);
+  --black-a2: rgba(0, 0, 0, .2);
+  --black-a62: rgba(0, 0, 0, .62);
+  --clay-a15: rgba(150, 72, 48, .15);
+  --danger-a14: rgba(186, 26, 26, .14);
+  --gold-a6: rgba(232, 163, 61, .6);
+  --jade-a028: rgba(0, 84, 69, .028);
+  --jade-a035: rgba(0, 84, 69, .035);
+  --jade-a055: rgba(0, 84, 69, .055);
+  --live-a13: rgba(42, 153, 126, .13);
+  --mint-a045: rgba(131, 214, 192, .045);
+  --mint-a07: rgba(131, 214, 192, .07);
+  --mint-a22: rgba(131, 214, 192, .22);
+  --secondary-a15: rgba(172, 52, 0, .15);
+  --shadow-tint-a025: rgba(20, 35, 29, .025);
+  --white-a22: rgba(255, 255, 255, .22);
+  --white-a3: rgba(255, 255, 255, .3);
+  --white-a9: rgba(255, 255, 255, .9);
   --accent: #6d5efc; /* range sliders */
 
   /* Typography. Fonts are bundled (styles/fonts.css), so the app looks the same offline. */

@@ -36,7 +36,7 @@
 .final-standings { animation: reveal-in .6s ease-out 2.8s both; }
 @keyframes podium-rise { from { opacity: 0; transform: translateY(60px) scale(.85); } }
 @keyframes podium-grow { from { transform: scaleY(0); } }
-@keyframes medal-glow { to { transform: scale(1.12); box-shadow: 0 0 22px 4px rgba(232, 163, 61, .6); } }
+@keyframes medal-glow { to { transform: scale(1.12); box-shadow: 0 0 22px 4px var(--gold-a6); } }
 
 /* Confetti */
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: var(--z-sticky); }

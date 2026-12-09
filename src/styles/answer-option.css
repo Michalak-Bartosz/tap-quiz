@@ -14,7 +14,7 @@ button.answer-option:active:not(:disabled) { transform: translateY(3px); border-
 .answer-option-mark { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius:var(--radius-round); color: var(--ink-light); background: var(--white); box-shadow: 0 2px 6px var(--black-a25); }
 
 /* States after answering / on reveal. Not colour alone: each carries a mark icon too. */
-.answer-option.is-selected { box-shadow: 0 0 0 4px var(--ink), 0 8px 18px rgba(0,0,0,.15); filter: saturate(1.15); transform: scale(1.02); }
+.answer-option.is-selected { box-shadow: 0 0 0 4px var(--ink), 0 8px 18px var(--black-a15); filter: saturate(1.15); transform: scale(1.02); }
 .answer-option.is-dim { filter: saturate(.5) brightness(.8); }
 .answer-option.is-correct { outline: 4px solid var(--ink); outline-offset: 2px; }
 .answer-option.is-wrong { filter: saturate(.5) brightness(.8); }
