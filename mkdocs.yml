@@ -16,7 +16,10 @@ theme:
     text: Work Sans
     code: Space Mono
   features:
+    - navigation.tabs
     - navigation.sections
+    - navigation.path
+    - search.highlight
     - navigation.top
     - navigation.footer
     - content.code.copy
@@ -35,6 +38,7 @@ theme:
 
 hooks:
   - docs_hooks/panzoom_i18n_fix.py
+  - docs_hooks/screenshots.py
 
 extra_css:
   - assets/extra.css
@@ -78,7 +82,10 @@ plugins:
                 - Joining a game: joining.md
                 - Creating quizzes: creator.md
                 - Practice mode: practice.md
+                - Room options: room-options.md
+                - Statistics and export: results.md
                 - Import and export: import-export.md
+                - Install the app: install.md
             - Features:
                 - Feature overview: features.md
             - How it works:
@@ -105,7 +112,10 @@ plugins:
                 - Dołączanie do gry: joining.md
                 - Tworzenie quizów: creator.md
                 - Tryb treningowy: practice.md
+                - Opcje pokoju: room-options.md
+                - Statystyki i eksport: results.md
                 - Import i eksport: import-export.md
+                - Instalacja aplikacji: install.md
             - Funkcje:
                 - Przegląd funkcji: features.md
             - Jak to działa:

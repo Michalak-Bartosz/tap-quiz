@@ -27,7 +27,7 @@ Quiz ma język bazowy i opcjonalne tłumaczenia (angielski, polski). Host wybier
 
 ## Statystyki i eksport wyników
 
-Po grze podium prowadzi do **statystyk quizu**: odsetek poprawnych odpowiedzi na pytanie, średni czas odpowiedzi i rozkład wybranych odpowiedzi, dzięki czemu widać, które pytania były zbyt łatwe lub zbyt trudne. Wyniki można wyeksportować jako **CSV** lub **JSON**.
+Po grze podium prowadzi do **statystyk quizu**: odsetek poprawnych odpowiedzi na pytanie, średni czas odpowiedzi i rozkład wybranych odpowiedzi, dzięki czemu widać, które pytania były zbyt łatwe lub zbyt trudne. Wyniki można wyeksportować jako **CSV** lub **JSON**. Zobacz [Statystyki i eksport](results.md).
 
 ## Dźwięki, efekty i wibracje
 
@@ -36,6 +36,14 @@ Syntezowane efekty dźwiękowe (odliczanie, dobra i zła odpowiedź, podium), an
 ## Tryb jasny i ciemny
 
 Ekrany Hosta i Gracza mają motyw jasny i ciemny zgodny z systemem designu TapQuiz (Ciepły Alabaster i Głęboki Jadeit w trybie jasnym, Obsydian i Miętowy Jadeit w ciemnym).
+
+## Opcje pokoju
+
+Gotowe zestawy (Lekcja, Impreza), limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady nicków i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
+
+## Instalacja
+
+TapQuiz instaluje się jak aplikacja na komputerach i telefonach, a biblioteka, studio i tryb treningowy działają offline. Zobacz [Instalacja aplikacji](install.md).
 
 ## Niezawodność
 
