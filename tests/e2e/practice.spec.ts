@@ -28,7 +28,7 @@ test('practice solo plays a whole quiz offline-style, then retries the missed qu
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice .* solo/ }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { name: /Koala quiz/ })).toBeVisible();
   await page.getByLabel(/Shuffle questions/).check();
   await page.getByLabel(/Shuffle answers/).check();

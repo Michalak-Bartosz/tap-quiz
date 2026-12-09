@@ -57,7 +57,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
             : undefined;
           return (
             <article key={quiz.id} className={`quiz-card ${selectedQuizId === quiz.id ? 'selected' : ''} accent-${index % 4}`}>
-              <button className="quiz-select" onClick={() => setSelectedQuizId(quiz.id)} aria-label={t('selectQuiz', { name: quiz.title })}>
+              <button className="quiz-select" onClick={() => setSelectedQuizId(quiz.id)} aria-pressed={selectedQuizId === quiz.id}>
                 <span className="quiz-art" data-color={quizColorFor(quiz)}>
                   <QuizArtworkIcon icon={quizIconFor(quiz)} />
                 </span>

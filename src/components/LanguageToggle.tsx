@@ -8,9 +8,9 @@ export function LanguageToggle({ locale, label, onChange }: {
 }) {
   return (
     <div className="language-toggle" role="group" aria-label={label}>
-      <button type="button" className="language-option" aria-label="English (EN)"
+      <button type="button" className="language-option" aria-label="EN – English"
         aria-pressed={locale === 'en'} onClick={() => onChange('en')}>EN</button>
-      <button type="button" className="language-option" aria-label="Polski (PL)"
+      <button type="button" className="language-option" aria-label="PL – Polski"
         aria-pressed={locale === 'pl'} onClick={() => onChange('pl')}>PL</button>
     </div>
   );
