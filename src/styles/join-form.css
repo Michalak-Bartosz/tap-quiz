@@ -1,2 +1,2 @@
 /* The team picker on the Join screen is a native <select>; match it to the text input above. */
-.join-card select { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px; color: var(--ink); background: var(--surface); font-size: 13px; }
+.join-card select { width: 100%; border: 1px solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) 13px; color: var(--ink); background: var(--surface); font-size: var(--fs-sm); }

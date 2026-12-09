@@ -1,14 +1,14 @@
-.order-hint { margin: 0 0 8px; font-size: 0.9rem; opacity: 0.75; }
-.order-answer { display: grid; gap: 10px; }
-.order-slots, .order-pool { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.order-slot { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--line); }
+.order-hint { margin: 0 0 var(--space-2); font-size: 0.9rem; opacity: 0.75; }
+.order-answer { display: grid; gap: var(--space-2h); }
+.order-slots, .order-pool { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.order-slot { display: flex; align-items: center; gap: var(--space-2h); min-height: 48px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 2px dashed var(--line); }
 .order-slot.filled { border-style: solid; border-color: var(--primary); background: var(--primary-soft); color: var(--ink); font-weight: 600; }
-.order-slot b { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--card); display: grid; place-items: center; flex: none; }
-.order-pool button { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--container, #efeeec); background: var(--card, #fff); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.order-slot b { width: 26px; height: 26px; border-radius:var(--radius-round); background: var(--primary); color: var(--card); display: grid; place-items: center; flex: none; }
+.order-pool button { width: 100%; min-height: 52px; padding: var(--space-2h) 14px; border-radius: var(--radius-md); border: 2px solid var(--container); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .order-pool button:disabled { opacity: 0.35; }
-.order-actions { display: flex; gap: 8px; }
+.order-actions { display: flex; gap: var(--space-2); }
 .order-actions .button { flex: 1; }
 .order-result { margin: 0; padding-left: 1.4em; text-align: left; }
-.host-order-list { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; counter-reset: pos; }
-.host-order-list li { counter-increment: pos; display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 14px; background: var(--low, #f4f3f1); font-size: 1.2rem; font-weight: 600; }
-.host-order-list li::before { content: counter(pos); width: 32px; height: 32px; border-radius: 50%; background: #0d9488; color: #fff; display: grid; place-items: center; flex: none; }
+.host-order-list { display: grid; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; counter-reset: pos; }
+.host-order-list li { counter-increment: pos; display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md-plus); background: var(--low); font-size: 1.2rem; font-weight: 600; }
+.host-order-list li::before { content: counter(pos); width: 32px; height: 32px; border-radius:var(--radius-round); background: var(--order-badge); color: var(--white); display: grid; place-items: center; flex: none; }

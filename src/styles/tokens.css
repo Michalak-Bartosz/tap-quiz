@@ -1,0 +1,163 @@
+/* Design tokens: the single source of truth for TapQuiz visuals (see system_design/tapquiz_design_system.md).
+   Loaded before every other stylesheet. Components use these variables instead of literal values.
+   Sections: palette (theme independent) / semantic colours (light, dark) / answers and states /
+   typography / radius / spacing / z-index / motion / elevation. */
+
+:root {
+  /* Palette: fixed values that look the same in both themes. */
+  --white: #fff;
+  --black: #000;
+  --black-soft: #111;
+  --ink-light: #1a1c1b;
+  --ink-dark: #e3e2e0;
+  --paper: #faf9f7;
+  --obsidian: #121413;
+  --jade-500: #2f9c86;
+  --jade-700: #0b6e5c;
+  --jade-900: #005445;
+  --jade-950: #00382d;
+  --jade-960: #192b26;
+  --jade-975: #0e2b24;
+  --mint-200: #9ff2db;
+  --mint-300: #83d6c0;
+  --sage-100: #e8f0eb;
+  --sage-200: #d7dedb;
+  --sage-400: #a7b2ad;
+  --amber-100: #fdecc8;
+  --amber-800: #7a4b00;
+  --amber-900: #5a3b00;
+  --red-700: #ba1a1a;
+  --sticker-orange: #b84f2a;
+  --sticker-coral: #e58b68;
+  --illustration-warm: #e3aa78;
+  --trophy-gold: #d09b3d;
+  --status-live: #2a997e;
+  --avatar-default: #347868;
+  --avatar-1: #d17957;
+  --avatar-2: #5578b8;
+  --avatar-3: #9870ad;
+  --avatar-4: #cb8e22;
+  --medal-gold: #c58b34;
+  --medal-silver: #8d9996;
+  --medal-bronze: #b97c58;
+  --podium-bronze: #bd8e74;
+  --order-badge: #0d9488;
+  --result-wrong: #d97957;
+
+  /* Translucent colours used for shadows, overlays and glows. */
+  --shadow-tint: rgba(20, 35, 29, .12);
+  --shadow-tint-strong: rgba(20, 35, 29, .18);
+  --shadow-tint-modal: rgba(20, 35, 29, .22);
+  --jade-a13: rgba(0, 84, 69, .13);
+  --black-a18: rgba(0, 0, 0, .18);
+  --black-a25: rgba(0, 0, 0, .25);
+  --black-a30: rgba(0, 0, 0, .3);
+  --black-a35: rgba(0, 0, 0, .35);
+  --scrim: rgba(10, 18, 15, .55);
+  --danger-soft: rgba(190, 30, 45, .1);
+  --accent: #6d5efc; /* range sliders */
+
+  /* Typography. Fonts are bundled (styles/fonts.css), so the app looks the same offline. */
+  --font-body: 'Work Sans', sans-serif;
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --fs-2xs: 11px; /* minimum size anywhere in the app */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+
+  /* Corner radius. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-base: 10px;
+  --radius-md: 12px; /* buttons, inputs, player tiles */
+  --radius-md-plus: 14px;
+  --radius-lg: 16px; /* cards, team columns, QR containers */
+  --radius-lg-plus: 18px;
+  --radius-xl: 24px;
+  --radius-full: 999px; /* badges, pills */
+  --radius-round: 50%;
+
+  /* Spacing on a 4px rhythm (6px and 10px are the two half steps). */
+  --space-1: 4px;
+  --space-1h: 6px;
+  --space-2: 8px;
+  --space-2h: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Stacking order. */
+  --z-raised: 1;
+  --z-dropdown: 5;
+  --z-sticky: 20;
+  --z-overlay: 50;
+  --z-toast: 70;
+  --z-dialog: 80;
+  --z-popup: 1000; /* portal menus (Select, team select) above everything else */
+
+  /* Motion. */
+  --dur-press: 80ms;
+  --dur-fast: 120ms;
+  --dur-base: 150ms;
+  --dur-slow: 220ms;
+  --ease-press: ease-out;
+  --ease-enter: cubic-bezier(.2, 0, 0, 1);
+
+  /* Answer tiles A to D (shape + letter always accompany the colour) and the state colours on them. */
+  --on-option: var(--white);
+  --state-correct: var(--success);
+  --state-wrong: var(--result-wrong);
+  --state-selected: var(--ink);
+  --state-disabled-opacity: .48;
+
+  /* Semantic colours, light theme. */
+  --surface: #faf9f7;
+  --card: #fff;
+  --low: #f4f3f1;
+  --container: #efeeec;
+  --high: #e9e8e6;
+  --ink: #1a1c1b;
+  --muted: #59645f;
+  --line: #d3d8d4;
+  --primary: #005445;
+  --primary-hover: #0b6e5c;
+  --primary-soft: #dae5e0;
+  --secondary: #ac3400;
+  --secondary-soft: #ffdbd0;
+  --success: #0b6e5c;
+  --success-soft: #d1fae5;
+  --danger: #ba1a1a;
+  --option-a: #be123c;
+  --option-b: #1d4ed8;
+  --option-c: #b45309;
+  --option-d: #047857;
+  --shadow: 0 16px 48px rgba(28, 42, 36, .07);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #121413;
+  --card: #1a1c1b;
+  --low: #1a1c1b;
+  --container: #1e201f;
+  --high: #292a29;
+  --ink: #e3e2e0;
+  --muted: #bec9c4;
+  --line: #3e4945;
+  --primary: #83d6c0;
+  --primary-hover: #9ff2db;
+  --primary-soft: #00382d;
+  --secondary: #ffb59d;
+  --secondary-soft: #832600;
+  --success: #83d6c0;
+  --success-soft: #00382d;
+  --danger: #ffb4ab;
+  --shadow: 0 18px 60px rgba(0, 0, 0, .22);
+}

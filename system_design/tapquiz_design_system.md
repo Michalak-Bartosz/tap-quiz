@@ -228,13 +228,74 @@ motion:
 - **Terminology:** Always use **Room**, **Host**, **Player**, **Team**, **Round**, and **Podium**. Avoid "Session" or "Channel" in player-facing copy.
 - **Numbers:** Always format scores and timers with `tabular-nums` so digits never jitter during live countdowns.
 
+## Design tokens in code
+
+The YAML above is the design intent; `src/styles/tokens.css` is the implementation and is loaded before every other stylesheet. Components must use the variables, never literal values (`src/styles/tokens.test.ts` fails the build on a hex colour or numeric `z-index` outside `tokens.css`, and on a `var(--x)` that nothing defines).
+
+| Group | Variables | Notes |
+|---|---|---|
+| Palette (theme independent) | `--white`, `--ink-light`, `--jade-500…975`, `--mint-200/300`, `--amber-*`, `--avatar-*`, `--medal-*`, … | Fixed values for things that look the same in both themes |
+| Semantic colours | `--surface`, `--card`, `--low`, `--container`, `--high`, `--ink`, `--muted`, `--line`, `--primary(-hover/-soft)`, `--secondary(-soft)`, `--success(-soft)`, `--danger(-soft)` | Redefined under `:root[data-theme='dark']`; always use these for text and surfaces |
+| Answers | `--option-a…d`, `--on-option` | A rose, B blue, C amber, D green; each tile also has a shape and a letter |
+| States | `--state-correct`, `--state-wrong`, `--state-selected`, `--state-disabled-opacity` | Never colour alone: every state also has an icon or outline |
+| Typography | `--font-body`, `--font-display`, `--font-mono`, `--fs-2xs…2xl` (11, 12, 13, 14, 16, 18, 20, 24 px) | 11px is the minimum size; larger display sizes use `clamp()` locally |
+| Radius | `--radius-xs…xl` (6, 8, 10, 12, 14, 16, 18, 24 px), `--radius-full`, `--radius-round` | 12px for controls, 16px for cards, full for pills |
+| Spacing | `--space-1…7` (4, 8, 12, 16, 24, 32, 48 px) plus half steps `--space-1h` (6) and `--space-2h` (10) | 4px rhythm |
+| Stacking | `--z-raised`, `--z-dropdown`, `--z-sticky`, `--z-overlay`, `--z-toast`, `--z-dialog`, `--z-popup` | Portal menus sit on `--z-popup` |
+| Motion | `--dur-press` 80ms, `--dur-fast` 120ms, `--dur-base` 150ms, `--dur-slow` 220ms, `--ease-press`, `--ease-enter` | Press feedback and bars move on `transform` and `opacity`; reduced motion switches animations off |
+| Overlays | `--scrim`, `--shadow`, `--shadow-tint*`, `--black-aNN` | Backdrops and shadow colours |
+
+The quiz artwork palette (`--art-a` / `--art-b` per colour in `src/styles/quiz-art.css`) is a data palette chosen by the quiz author and is deliberately kept next to the artwork.
+
+Fonts are bundled in `src/assets/fonts` (latin and latin-ext, SIL OFL) and declared in `src/styles/fonts.css`, so the app looks the same offline and the PWA precaches them.
+
 ## Components
 
-Component implementations live as individual HTML sticker sheet files in
-`components/`. Each file contains the canonical, styled HTML components with
-`<!-- COMPONENT: name -->` comment markers. Read each file before use.
+Each component lists its code location, variants and the states it must handle. Unless noted, states are: **default**, **hover** (pointer only), **focus-visible** (2px `--primary` outline, 2px offset), **active/pressed** (moves down 2px in 80ms), **disabled** (`--state-disabled-opacity`, no pointer), and where relevant **loading** and **error**. Touch targets are at least 44px on phones.
 
-- **Badge** → `@components/badge.html` — `badge-numeric`, `badge-dot`
-- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
-- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
-- **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`
+### Controls
+
+| Component | Code | Variants | States and rules |
+|---|---|---|---|
+| Button | `.button` + `-primary`, `-quiet`, `-danger`, `-wide`; `src/styles/styles.css` | Primary (jade, 4px lip), quiet (outlined), danger; with leading icon | Default, hover (lifts 1px), pressed, focus, disabled, busy (label replaced by a progress label, button disabled). One primary action per screen section |
+| Text button | `.text-button` (+ `.muted`, `.danger`) | Inline link-like action | Hover underlines; used for low-emphasis actions such as "Forget this Room" |
+| Icon button | `.icon-button` (+ `.danger`); `src/ui/Icon.tsx` | Square 44px target with a 16–20px icon | Needs an `aria-label`; hover tints the border |
+| Chip | `.chip`, `.chip-row`, `.chip-number` | Choice chip, number chip | `.active` for the selected chip, `aria-pressed` for toggles |
+| Select | `src/ui/Select.tsx`, `src/ui/forms.css` | Listbox with portal menu (never a native `<select>`) | Closed, open (`aria-expanded`), option hover/active, selected (check), disabled option, danger option; keyboard: arrows, Home/End, type-ahead, Escape |
+| Action menu | `src/ui/ActionMenu.tsx` ("⋯") | Trigger + menu of actions | Open/closed, danger item; used for secondary actions in cards and headers |
+| Form field | `.field-label`, `.field-caption`, `.field-hint`; `src/ui/forms.css` | Text, textarea, number, slider (`--accent`) | Default, focus, filled, invalid (danger border and message), disabled, read-only. Label always visible above the control |
+| Language toggle | `src/components/LanguageToggle.tsx` | EN / PL segmented control | `aria-pressed` marks the active language |
+| Team selector | `src/components/TeamSelector.tsx` | Dropdown with colour swatch | Closed, open, selected (check), disabled when teams are auto-assigned |
+
+### Answer tiles
+
+`src/components/AnswerOption.tsx`, `src/styles/answer-option.css`. One component for Host, phone, practice and the editor preview.
+
+- Anatomy: coloured tile (`--option-a…d`), badge with shape and letter, answer text, optional mark.
+- States: default, **selected** (ink ring, slight scale), **dim** (desaturated, others after a choice), **correct** (ink outline plus check mark), **wrong** (desaturated plus cross mark), pressed (drops 3px), disabled after time is up.
+- Layouts: two columns on Host and tablets, one column of full-width tiles on phones; an odd last tile spans the row; true/false uses two tall tiles.
+
+### Display and feedback
+
+| Component | Code | States and rules |
+|---|---|---|
+| Card | `.quiz-card`, `.join-card`, `.setup-quiz-card`, `.quiz-stats-card` | Static, interactive (hover lifts, whole card is a button), selected; 16px radius, `--shadow` |
+| Status pill | `.secure-pill[data-status]` | `connected` (jade), `connecting` (persimmon), `disconnected` / `error` (danger); text plus dot, never colour alone |
+| Connection banner | `PlayerConnectionBanner`, `SavedRoomBanner` | Reconnecting, lost, saved Room available (resume or forget) |
+| Countdown ring | `src/components/CountdownRing.tsx` | Running, `urgent` (last seconds, persimmon), finished; digits use `tabular-nums` |
+| Podium | `src/components/Podium.tsx`, `Confetti.tsx` | Places 1–3 with medals, empty place, team and solo variants; confetti is off under reduced motion |
+| Player row / avatar | `.avatar`, `.avatar-1…4` | Connected, waiting, disconnected, kicked; waiting approval shows approve and reject actions |
+| Toast | `src/ui/notify` (`ToastViewport`) | Tones info, success, warning, error; auto-dismiss, with action, grouped counter (`.toast-count`), closable; sits on `--z-toast` |
+| Confirm dialog | `src/ui/notify/ConfirmDialog.tsx` | Neutral and destructive (focus starts on the safe button); focus trapped, Escape and backdrop cancel; sits on `--z-dialog` |
+| Quiz artwork | `QuizArtworkIcon`, `.quiz-art` | Colour and icon chosen by the author; text on it stays at 4.5:1 |
+
+### Screens
+
+Reference mock-ups for every Host and Player screen, light and dark, live in the sibling folders of this file (`host_lobby_qr_join_light`, `player_answering_dark`, …). Each Host and Player screen in `src/screens/` must work in both themes, at 390px phone width and at 1280px Host width, in EN and PL; `tests/visual` guards this with screenshots, axe and overflow checks.
+
+### Adding a component
+
+1. Put its styles in a new CSS file next to the component, imported from `src/main.tsx`; do not append to `styles.css`.
+2. Use only tokens; add a token to `tokens.css` first if one is missing.
+3. Implement the states above and run `npm test` (token checks) and `npm run test:visual`.
+4. Add the component to the tables on this page.

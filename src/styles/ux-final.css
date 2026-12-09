@@ -1,7 +1,7 @@
 /* Final UX pass. */
 
 /* The Host card already has its own frame, so the divider above the question was only dead space. */
-.host-stage { border-top: 0; padding-top: 4px; margin-top: 0; }
+.host-stage { border-top: 0; padding-top: var(--space-1); margin-top: 0; }
 
 /* Instructions for ordering, sliders and typed answers read the same on the Host screen. */
 .host-stage .order-hint { margin: 0; font-size: 1.25rem; text-align: center; opacity: 0.85; }
@@ -31,16 +31,16 @@
 .ai-prompt .button-row { flex-wrap: wrap; }
 
 /* Podium: the champion ribbon had no background, so its white text vanished into the card. */
-.champion-ribbon { z-index: 1; background: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 10px; text-transform: uppercase; white-space: nowrap; }
-.player-podium .champion-ribbon { font-size: 10px; padding: 4px 9px; }
-.podium-card > p { font-size: 12px; }
+.champion-ribbon { z-index: var(--z-raised); background: var(--primary); box-shadow: 0 2px 8px var(--black-a18); font-size: 10px; text-transform: uppercase; white-space: nowrap; }
+.player-podium .champion-ribbon { font-size: 10px; padding: var(--space-1) 9px; }
+.podium-card > p { font-size: var(--fs-xs); }
 /* The Host screen is read from across a room. */
-.podium-page .final-standing-row { font-size: 16px; min-height: 46px; }
-.podium-page .final-standing-row > span:nth-last-child(2) { font-size: 14px; }
-.podium-page .final-standing-row > small { font-size: 13px; }
-.podium-card > small { font-size: 11px; }
+.podium-page .final-standing-row { font-size: var(--fs-base); min-height: 46px; }
+.podium-page .final-standing-row > span:nth-last-child(2) { font-size: var(--fs-md); }
+.podium-page .final-standing-row > small { font-size: var(--fs-sm); }
+.podium-card > small { font-size: var(--fs-2xs); }
 @media (max-width: 560px) {
-  .podium-page .final-standing-row { font-size: 14px; }
+  .podium-page .final-standing-row { font-size: var(--fs-md); }
   .podium-card > p { font-size: 10px; }
 }
 
@@ -52,22 +52,22 @@
 @media (max-width: 960px) {
   .setup-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 28px; }
   .setup-copy h1 { font-size: clamp(34px, 7vw, 48px); }
-  .setup-quiz-card { margin-top: 24px; max-width: none; }
+  .setup-quiz-card { margin-top: var(--space-5); max-width: none; }
   .setup-layout > :last-child { max-width: 560px; width: 100%; justify-self: center; }
 }
 
 /* White on the sticker's orange was 2.5:1. */
-.welcome-sticker { background: #b84f2a; }
+.welcome-sticker { background: var(--sticker-orange); }
 
 /* Library: two main actions, the rest tucked into menus. */
 .visually-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .library-actions { flex-wrap: wrap; justify-content: flex-end; }
-.quiz-card-footer .text-button { font-size: 13px; padding: 6px 8px; }
+.quiz-card-footer .text-button { font-size: var(--fs-sm); padding: var(--space-1h) var(--space-2); }
 .quiz-card-footer .quiz-more { margin-left: auto; }
-.action-menu-trigger { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: 800 18px/1 'Work Sans', sans-serif; cursor: pointer; }
+.action-menu-trigger { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-base); background: var(--card); color: var(--ink); font: 800 var(--fs-lg)/1 var(--font-body); cursor: pointer; }
 .action-menu-trigger:hover, .action-menu-trigger[aria-expanded='true'] { border-color: var(--primary); color: var(--primary); }
 .action-menu .select-option.danger { color: var(--danger); }
-.action-menu .select-option.is-active.danger { background: var(--danger-soft, rgba(190, 30, 45, .1)); }
+.action-menu .select-option.is-active.danger { background: var(--danger-soft); }
 @media (max-width: 560px) {
   .library-actions { flex-wrap: nowrap; }
   .library-actions .action-menu-trigger { flex: none; width: 44px; height: 44px; }
@@ -76,17 +76,17 @@
 }
 
 /* AI form: topic, language and count up front; the rest folds away. */
-.ai-more > summary small { margin-left: auto; margin-right: 8px; }
-.ai-more-body { padding: 6px 14px 16px; }
+.ai-more > summary small { margin-left: auto; margin-right: var(--space-2); }
+.ai-more-body { padding: var(--space-1h) 14px var(--space-4); }
 
 /* Editor settings: the custom value sits at the end of the preset chips instead of on its own row. */
-.chip-row .number-field.chip-number { width: 96px; gap: 4px; }
-.chip-row .number-field.chip-number input { min-height: 34px; padding: 4px 8px; border-radius: 999px; font-size: 13px; }
+.chip-row .number-field.chip-number { width: 96px; gap: var(--space-1); }
+.chip-row .number-field.chip-number input { min-height: 34px; padding: var(--space-1) var(--space-2); border-radius:var(--radius-full); font-size: var(--fs-sm); }
 
 /* Questions without media show one slim row instead of two empty cards. */
-.media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .media-collapsed h3 { margin: 0 0 2px; }
 .media-collapsed .field-hint { margin: 0; }
 
 /* Contrast: the ribbon's mint background in dark mode needs dark text, and unchosen answer tiles stay readable. */
-:root[data-theme='dark'] .champion-ribbon { color: #00382d; }
+:root[data-theme='dark'] .champion-ribbon { color: var(--jade-950); }

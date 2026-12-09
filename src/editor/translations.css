@@ -1,18 +1,18 @@
 /* Language tabs and translation entry in the quiz editor. */
-.language-bar { display: grid; gap: 8px; margin: 0 0 14px; }
-.language-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-.language-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font: 700 13px inherit; font-family: inherit; cursor: pointer; }
+.language-bar { display: grid; gap: var(--space-2); margin: 0 0 14px; }
+.language-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1h); padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-md-plus); background: var(--card); }
+.language-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-1h) var(--space-3); border: 0; border-radius: var(--radius-base); color: var(--muted); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
 .language-tab[aria-pressed='true'] { color: var(--primary); background: var(--primary-soft); }
-.language-code { font: 700 11px 'Space Mono', monospace; }
-.language-badge { padding: 2px 7px; border-radius: 999px; color: var(--muted); background: var(--low); font: 700 11px 'Space Mono', monospace; }
+.language-code { font: 700 var(--fs-2xs) var(--font-mono); }
+.language-badge { padding: 2px 7px; border-radius:var(--radius-full); color: var(--muted); background: var(--low); font: 700 var(--fs-2xs) var(--font-mono); }
 .language-badge.complete { color: var(--success); background: var(--success-soft); }
 .language-add { margin-left: auto; color: var(--primary); border: 1px dashed var(--line); }
-.language-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.language-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .language-status .danger { color: var(--danger); }
-.translation-original { display: block; padding: 8px 10px; border-radius: 8px; color: var(--muted); background: var(--low); font-size: 13px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
-.translation-original-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.translation-original-list span { padding: 4px 9px; border-radius: 999px; color: var(--muted); background: var(--low); font-size: 12px; }
-.translation-row { display: flex; align-items: center; gap: 8px; }
+.translation-original { display: block; padding: var(--space-2) var(--space-2h); border-radius: var(--radius-sm); color: var(--muted); background: var(--low); font-size: var(--fs-sm); font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+.translation-original-list { display: flex; flex-wrap: wrap; gap: var(--space-1h); }
+.translation-original-list span { padding: var(--space-1) 9px; border-radius:var(--radius-full); color: var(--muted); background: var(--low); font-size: var(--fs-xs); }
+.translation-row { display: flex; align-items: center; gap: var(--space-2); }
 .translation-row input { flex: 1; }
-.base-language-field { display: grid; gap: 6px; }
-.studio-title-readonly { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 20px 'Bricolage Grotesque', sans-serif; }
+.base-language-field { display: grid; gap: var(--space-1h); }
+.studio-title-readonly { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 var(--fs-xl) var(--font-display); }
