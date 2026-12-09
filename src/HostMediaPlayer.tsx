@@ -98,6 +98,8 @@ function loadYouTubeApi(): Promise<YouTubeApi> {
   return youtubeApiPromise;
 }
 
+const REPLAY_GUARD_MS = 800;
+
 function mediaIsVideo(question: Question, mimeType?: string): boolean {
   if (mimeType?.startsWith('video/')) return true;
   const source = question.audioUrl ?? question.uploadedMediaName ?? '';
@@ -206,6 +208,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const clipEndedRef = useRef(false);
+  // When the clip ended: a click or key that lands just after (the layout moves under the pointer, a remote key repeats) must not restart it.
+  const clipEndedAtRef = useRef(0);
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
@@ -221,6 +225,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [captions, setCaptions] = useState(false);
   const finishClip = useCallback(() => {
     setClipEnded(true);
+    clipEndedAtRef.current = Date.now();
     if (clipEndedRef.current) return;
     clipEndedRef.current = true;
     onClipEnded();
@@ -356,6 +361,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
   const mediaElement = () => audioRef.current ?? videoRef.current;
   const replayClip = () => {
+    if (Date.now() - clipEndedAtRef.current < REPLAY_GUARD_MS) return;
     onReplay?.();
     setClipEnded(false);
     if (isYouTube) {

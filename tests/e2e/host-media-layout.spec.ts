@@ -73,12 +73,18 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 72
     expect(footer.y + footer.height).toBeLessThanOrEqual(viewport.height + 1);
     await expect(page.locator('.stage-question h2')).toBeInViewport();
     await expect(page.locator('.timer-orb')).toBeInViewport();
+    // Nothing restarts the clip by itself: the answers stay up and the player stays finished.
+    await page.waitForTimeout(2500);
+    await expect(page.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+    await expect(page.locator('.youtube-controls')).toHaveClass(/is-ended/);
+    await expect(page.locator('.answer-board')).toBeVisible();
     // The button and the F key switch back to cinema mode and again to the answers.
     await page.getByRole('button', { name: /Cinema mode/ }).click();
     await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
     await page.keyboard.press('f');
     await expect(page.locator('.answer-board')).toBeVisible();
     // Replaying the clip returns to the big picture.
+    await page.waitForTimeout(900);
     await page.keyboard.press('r');
     await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
     await context.close();

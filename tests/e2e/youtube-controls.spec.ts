@@ -64,6 +64,10 @@ test('YouTube clip controls hide when the pointer is idle during playback and re
   await expect(controls).toHaveClass(/is-ended/);
   await expect(controls.locator('.youtube-controls-finished')).toHaveText('Clip finished');
   await expect(page.locator('.media-clip-status')).toHaveText('Clip finished');
+  // A key or click right after the end is ignored on purpose (it would restart the clip by accident); a person waits a moment.
+  await page.keyboard.press('r');
+  await expect(controls).toHaveClass(/is-ended/);
+  await page.waitForTimeout(900);
   await page.keyboard.press('r');
   await expect(controls).not.toHaveClass(/is-ended/);
   await expect(controls).toHaveClass(/is-playing/);
@@ -75,6 +79,7 @@ test('YouTube clip controls hide when the pointer is idle during playback and re
   await expect(controls).toHaveClass(/is-playing/);
   await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
   await expect(controls).toHaveClass(/is-ended/);
+  await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Replay clip' }).last().click();
   await expect(controls).toHaveClass(/is-playing/);
   await expect(controls.getByRole('slider', { name: 'Clip progress' })).toBeVisible();
