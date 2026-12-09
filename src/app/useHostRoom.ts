@@ -10,7 +10,7 @@ import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './const
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
 import { balancedTeamAssignments, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
-import { admitPlayer, withJoinedPlayer } from './hostJoin';
+import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
@@ -149,6 +149,15 @@ export function useHostRoom(state: AppState) {
           teamColor: newTeam.color,
           ...(standing ? { teamScore: standing.averageScore, teamRank: standing.rank } : {}),
         }, runtime.key, runtime.peer.id);
+      }
+    }
+    if (runtime.teamWatchers?.size) {
+      const counts = teamCountsOf(next);
+      const serialized = JSON.stringify(counts);
+      for (const [connection, last] of runtime.teamWatchers) {
+        if (last === serialized) continue;
+        runtime.teamWatchers.set(connection, serialized);
+        void sendSecure(connection, { type: 'TEAM_COUNTS', teams: next.teams, teamCounts: counts }, runtime.key, runtime.peer.id);
       }
     }
   }, []);
@@ -393,6 +402,7 @@ export function useHostRoom(state: AppState) {
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
         pendingJoins: new Map(),
         approvedJoins: new WeakSet(),
+        teamWatchers: new Map(),
         approveJoin: () => undefined,
         rejectJoin: () => undefined,
       };
@@ -428,19 +438,22 @@ export function useHostRoom(state: AppState) {
             gameMode: runtime.snapshot.teamMode ? 'TEAMS' : 'SOLO',
             teams: runtime.snapshot.teams,
             teamAssignment: runtime.snapshot.teamAssignment,
-            teamCounts: runtime.snapshot.teams.map((team) => ({
-              teamId: team.id,
-              count: runtime.snapshot.players.filter((person) => person.teamId === team.id).length,
-            })),
+            teamCounts: teamCountsOf(runtime.snapshot),
           },
         }, key, runtime.peer.id);
         if (closeAfterSend) void response.finally(() => connection.close());
+        else if (runtime.snapshot.teamMode && runtime.teamWatchers) {
+          // The Player stays connected while choosing a team: keep the counts they see up to date.
+          runtime.teamWatchers.set(connection, JSON.stringify(teamCountsOf(runtime.snapshot)));
+          connection.on('close', () => runtime.teamWatchers?.delete(connection));
+        }
       };
       const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
         const players = reconnect
           ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
           : withJoinedPlayer(runtime.snapshot, joined);
         const previousConnection = runtime.connections.get(joined.id);
+        runtime.teamWatchers?.delete(connection);
         runtime.connections.set(joined.id, connection);
         runtime.lastPong.set(joined.id, Date.now());
         connection.on('close', () => {
