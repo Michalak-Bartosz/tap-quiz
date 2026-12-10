@@ -8,6 +8,7 @@ import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } fro
 import type { AppState } from './useAppState';
 import { saveLibrary, takeLibraryNotices } from './libraryStore';
 import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, uniqueQuizTitle, withoutForeignUploads } from './importedQuiz';
+import { localizedDemoQuizzes } from '../demoQuizzes';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from '../ai/normalizeAiQuiz';
@@ -71,7 +72,7 @@ export function useQuizLibrary(state: AppState) {
 
   /** Gives each imported quiz a title no card in the library (or earlier in the same batch) already has. */
   const withFreeTitles = (incoming: Quiz[]): Quiz[] => {
-    const taken = [demoQuiz.title, demoQuizTwo.title, ...latestLibraryRef.current.map((quiz) => quiz.title)];
+    const taken = [demoQuiz.title, demoQuizTwo.title, ...localizedDemoQuizzes(locale).map((quiz) => quiz.title), ...latestLibraryRef.current.map((quiz) => quiz.title)];
     return incoming.map((quiz) => {
       const title = uniqueQuizTitle(quiz.title, taken);
       taken.push(title);

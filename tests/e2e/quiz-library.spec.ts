@@ -845,3 +845,11 @@ test('a partly valid file reports how many quizzes were skipped', async ({ page 
   await expect(page.locator('.toast-item')).toContainText('exactly two answers');
   await expect(page.locator('.toast-item')).toContainText('Skipped 2 more.');
 });
+
+test('importing a quiz named like a built-in one numbers it in Polish too', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
+  await page.goto('/');
+  const koala = await page.locator('.quiz-card').first().locator('strong').innerText();
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: koala, language: 'pl', questions: [{ id: 'k', text: 'Pytanie?', options: ['a', 'b'], correctOptionIndex: 0 }] })) });
+  await expect(page.locator('.quiz-card').filter({ has: page.getByText(`${koala} (2)`, { exact: true }) })).toHaveCount(1);
+});
