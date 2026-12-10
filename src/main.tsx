@@ -47,6 +47,8 @@ import './styles/host-lobby-polish.css';
 import './styles/player-polish.css';
 import './styles/library-polish.css';
 import './editor/phone-polish.css';
+import './styles/podium-polish.css';
+import './practice/practice-polish.css';
 import './styles/focus.css';
 import './styles/forced-colors.css';
 import './styles/player-phone.css';

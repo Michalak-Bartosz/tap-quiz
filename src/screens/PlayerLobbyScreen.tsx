@@ -19,7 +19,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         </span>
       </div>
       <div className="waiting-content">
-        <div className="waiting-spark"><Icon name="sparkle" size="1em" /></div>
+        <div className={`waiting-spark waiting-avatar avatar avatar-${Math.max(0, snapshot.players.findIndex((person) => person.id === player?.id)) % 5}`} aria-hidden="true">{(player?.nickname ?? '?').slice(0, 1).toUpperCase()}</div>
         <p className="eyebrow">{t('youreIn')}, {player?.nickname}</p>
         <h1>{t('keepEyes')}</h1>
         <p>{t('hostStarts')}</p>

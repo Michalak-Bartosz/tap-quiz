@@ -1,0 +1,6 @@
+/* Practice on a wide screen: answers in a 2x2 grid like on the Host; "Quit" is a proper secondary button. */
+@media (min-width: 900px) {
+  .practice-play:not(.has-media) { max-width: 960px; }
+  .practice-play:not(.has-media) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(110px, 1fr); }
+}
+.practice-topline .practice-quit { min-height: 36px; padding: 0 var(--space-3); }
