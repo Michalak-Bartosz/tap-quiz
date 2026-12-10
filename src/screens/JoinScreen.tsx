@@ -6,6 +6,8 @@ import { Select } from '../ui/Select';
 
 export function JoinScreen({ app }: { app: AppModel }) {
   const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
+  // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
+  const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
   return (
     <main className="player-page join-page">
       <button className="back-link join-back-link" disabled={playerBusy} onClick={() => {
@@ -29,7 +31,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
         </div>}
         {playerError && !(joinError && joinErrorMessage === playerErrorMessage) && <div className="inline-alert" role="alert">{playerErrorMessage}</div>}
         <form onSubmit={submitJoin}>
-          {showRoomCodeInput || !joinRoomId
+          {showRoomCodeInput || !inviteKnown
             ? <label>{t('roomCodeOrLink')}<input autoCapitalize="off" autoComplete="url" spellCheck={false} value={roomCodeInput}
                 onChange={(event) => { setRoomCodeInput(event.target.value); setJoinError(null); }} placeholder={t('roomCodePlaceholder')} />
                 <small className="small-note">{t('roomCodeHelp')}</small>

@@ -27,6 +27,8 @@ async function joinPlayer(context: BrowserContext, link: string, name: string, t
   await phone.getByLabel('Your name').fill(name);
   await phone.getByRole('button', { name: /Join/ }).click();
   if (team !== undefined) {
+    // The invitation note must survive the first click (the link leaves the address bar).
+    await expect(phone.getByText('Invitation link detected')).toBeVisible();
     await phone.getByRole('button', { name: /Choose your team/ }).click();
     await phone.getByRole('listbox').getByRole('option').nth(team).click();
     await phone.getByRole('button', { name: /Join/ }).click();
