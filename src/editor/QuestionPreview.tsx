@@ -33,7 +33,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t }: Pr
         <div className="preview-frame preview-host" aria-hidden="true">
           <div className="host-stage">
             <div className="stage-question"><div className="timer-orb">{question.timeLimit}</div><div><p className="eyebrow">{quizTitle || tx('details')} · {index + 1}/{total}</p><h3>{text}</h3></div></div>
-            {image && <div className="host-media-player"><img className="host-question-image" src={image} alt="" /></div>}
+            {image && <div className="host-media-player"><img className="host-question-image" src={image} alt={question.imageAlt ?? ''} /></div>}
             {question.audioSourceType && <p className="preview-media-note"><Icon name="volumeUp" size="1em" /> {tx('previewMediaClip')}</p>}
             {kind === 'SLIDER' || kind === 'TEXT'
               ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${slider.min} – ${slider.max}` : tx('previewTextHint')}</p>

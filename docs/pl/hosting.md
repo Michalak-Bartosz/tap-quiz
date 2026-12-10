@@ -53,6 +53,8 @@ Pytania z wideo, audio lub klipem YouTube mają kompaktowy pasek sterowania: odt
 
 Gdy gra wideo lub klip, **tryb kinowy** oddaje całą scenę mediom, a odpowiedzi czekają. Przełączasz go przyciskiem lub klawiszem **F**; wybór dotyczy jednego pytania. Tryb ćwiczeniowy ma te same skróty.
 
+Obrazy działają tak samo: kliknij lub stuknij obraz (albo **F**), by wypełnił ekran, **Esc** wraca do odpowiedzi. Powiększysz go **Ctrl/⌘ + kółkiem** (w trybie kinowym samym kółkiem), gestem szczypania lub klawiszami **+** / **-**; przesuwasz przeciąganiem lub strzałkami, **0** albo mały przycisk resetu przywraca widok. Obraz, który się nie wczyta, pokazuje komunikat z przyciskiem **Spróbuj ponownie**, a obraz następnego pytania jest pobierany z wyprzedzeniem.
+
 ## 5. Podium, statystyki i eksport
 
 Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md).

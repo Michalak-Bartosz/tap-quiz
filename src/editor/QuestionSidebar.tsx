@@ -1,3 +1,4 @@
+import { focusPosition } from '../imageZoom';
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
 import { Icon } from '../ui/Icon';
@@ -121,7 +122,7 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
               <button type="button" className="sidebar-select" aria-current={active ? 'true' : undefined} onClick={() => onSelect(question.id)} onKeyDown={(event) => onKeyDown(event, index)}>
                 <span className="sidebar-thumb" aria-hidden="true">
                   {question.imageUrl && /^(https?:|data:image\/)/i.test(question.imageUrl)
-                    ? <img src={question.imageUrl} alt="" loading="lazy" />
+                    ? <img src={question.imageUrl} alt="" loading="lazy" style={{ objectPosition: focusPosition(question.imageFocus) }} />
                     : <span className={`thumb-kind kind-${kind.toLowerCase()}`}><Icon name={KIND_SHORT[kind].icon} size="1.4em" /></span>}
                   <b>{index + 1}</b>
                 </span>

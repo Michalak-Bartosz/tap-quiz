@@ -655,3 +655,18 @@ describe('YouTube clip mode', () => {
     expect(validateQuiz(quiz({ youtubeMode: 'silent' })).quiz).toBeUndefined();
   });
 });
+
+describe('image alt text and focus point', () => {
+  const base = { title: 'Quiz', language: 'en', questions: [{ id: 'q1', kind: 'CHOICE', text: 'What is it?', options: ['a', 'b'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, imageUrl: 'https://example.com/a.png' }] };
+  const withImage = (extra: Record<string, unknown>) => validateQuiz({ ...base, questions: [{ ...base.questions[0], ...extra }] });
+  it('keeps a valid description and focus point', () => {
+    const quiz = withImage({ imageAlt: ' A red barn ', imageFocus: { x: 0.25, y: 1 } }).quiz;
+    expect(quiz?.questions[0]).toMatchObject({ imageAlt: 'A red barn', imageFocus: { x: 0.25, y: 1 } });
+  });
+  it('treats an empty description as none and rejects out-of-range input', () => {
+    expect(withImage({ imageAlt: '' }).quiz?.questions[0].imageAlt).toBeUndefined();
+    expect(withImage({ imageAlt: 'x'.repeat(201) }).quiz).toBeUndefined();
+    expect(withImage({ imageFocus: { x: 1.2, y: 0.5 } }).quiz).toBeUndefined();
+    expect(withImage({ imageFocus: { x: 0.5 } }).quiz).toBeUndefined();
+  });
+});

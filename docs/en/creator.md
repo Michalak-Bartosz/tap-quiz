@@ -51,7 +51,7 @@ Add questions with the **+** button; reorder or duplicate them in the sidebar. E
 
     {{shot:editor-text|Editing a Text question}}
 
-Optional media: an image, an audio or video clip (URL, embedded file up to 2 MiB, or an upload up to 10 MiB), or a YouTube or YouTube Music clip with start and end times. For YouTube you choose the mode: picture and sound, sound only (the picture stays covered, on the Host screen and in Practice alike) or picture only (muted). A YouTube Music link defaults to sound only. The editor warns when the owner does not allow embedding the video.
+Optional media: an image (click it in the editor to mark where the subject is: zoom and small thumbnails aim there; add a short description for screen readers), an audio or video clip (URL, embedded file up to 2 MiB, or an upload up to 10 MiB), or a YouTube or YouTube Music clip with start and end times. For YouTube you choose the mode: picture and sound, sound only (the picture stays covered, on the Host screen and in Practice alike) or picture only (muted). A YouTube Music link defaults to sound only. The editor warns when the owner does not allow embedding the video.
 
 ## Translations
 
