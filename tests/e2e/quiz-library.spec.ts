@@ -819,3 +819,20 @@ test('very long unbroken titles and descriptions do not widen the library or the
   await expect(page.getByRole('heading', { level: 1 })).toContainText(long('W', 70));
   expect(await noHorizontalScroll()).toBe(true);
 });
+
+test('a leftover search does not keep filtering after the search box is gone', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(Array.from({ length: 5 }, (_, i) => ({
+      storageId: `few-${i}`, createdAt: 1000 + i, updatedAt: 1000 + i,
+      quiz: { title: `Few quiz ${i}`, description: 'filler', language: 'en', questions: [{ id: `f${i}`, text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] },
+    }))));
+  });
+  await page.goto('/');
+  await page.getByRole('searchbox', { name: 'Search quizzes' }).fill('Few quiz 3');
+  await expect(page.locator('.quiz-card')).toHaveCount(1);
+  await cardAction(page.locator('.quiz-card'), 'Delete');
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search quizzes' })).toHaveCount(0);
+  await expect(page.locator('.quiz-card')).toHaveCount(6);
+});

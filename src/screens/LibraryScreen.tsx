@@ -10,13 +10,17 @@ import { findOrphanDraftId } from '../editor/draftStorage';
 import { ActionMenu } from '../ui/ActionMenu';
 import { ConfirmDialog } from '../ui/notify';
 
+const SEARCH_FROM = 6;
+
 export function LibraryScreen({ app }: { app: AppModel }) {
   const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLocaleLowerCase(locale);
+  // The search box only exists for longer libraries; a leftover query must not keep filtering once it is gone.
+  const searchShown = allQuizzes.length > SEARCH_FROM;
+  const needle = searchShown ? query.trim().toLocaleLowerCase(locale) : '';
   const visibleQuizzes = needle
     ? allQuizzes.filter((quiz) => `${quiz.title}\n${quiz.description}`.toLocaleLowerCase(locale).includes(needle))
     : allQuizzes;
@@ -75,7 +79,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <button className="button button-primary" onClick={() => editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
-      {allQuizzes.length > 6 && (
+      {searchShown && (
         <div className="library-search">
           <input className="text-field" type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label={t('librarySearchLabel')} placeholder={t('librarySearchPlaceholder')} />
           <span className="library-search-count" role="status">{needle ? t('librarySearchCount', { shown: visibleQuizzes.length, total: allQuizzes.length }) : ''}</span>
