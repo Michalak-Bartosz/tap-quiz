@@ -61,3 +61,20 @@ async function openFromMenu(page: Page, name: string) {
   await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
   await page.getByRole('menuitem', { name }).click();
 }
+
+test('the question count can be typed digit by digit and tabs follow the arrow keys', async ({ page }) => {
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  const count = page.getByLabel('Number of questions');
+  await count.fill('');
+  await count.pressSequentially('25');
+  await expect(count).toHaveValue('25');
+  await expect(page.getByRole('textbox', { name: 'Your prompt' })).toHaveValue(/Number of questions: 25/);
+  await count.fill('99');
+  await count.blur();
+  await expect(count).toHaveValue('30');
+  const build = page.getByRole('tab', { name: /Build the prompt/ });
+  await build.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: /Paste the answer/ })).toBeFocused();
+  await expect(page.getByRole('tab', { name: /Paste the answer/ })).toHaveAttribute('aria-selected', 'true');
+});

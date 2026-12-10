@@ -26,7 +26,9 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
   const [topic, setTopic] = useState('');
   const [language, setLanguage] = useState<QuizLanguage>(locale);
   const [translateTo, setTranslateTo] = useState<QuizLanguage | ''>('');
-  const [count, setCount] = useState(10);
+  // Raw text, so typing "25" does not snap to 3 after the first digit; the prompt uses the clamped value and the field settles on blur.
+  const [countText, setCountText] = useState('10');
+  const count = Math.min(30, Math.max(3, Math.round(Number(countText)) || 10));
   const [difficulty, setDifficulty] = useState<Difficulty>('mixed');
   const [kinds, setKinds] = useState<QuestionKind[]>([...QUESTION_KINDS]);
   const [notes, setNotes] = useState('');
@@ -77,7 +79,14 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
       <div className="ai-tabs" role="tablist">
         {(['build', 'paste'] as const).map((tab) => (
           <button key={tab} role="tab" id={`ai-tab-${tab}`} aria-selected={aiTab === tab} aria-controls={`ai-panel-${tab}`}
-            className={`ai-tab ${aiTab === tab ? 'active' : ''}`} onClick={() => setAiTab(tab)}>{t(tab === 'build' ? 'aiTabBuild' : 'aiTabPaste')}</button>
+            className={`ai-tab ${aiTab === tab ? 'active' : ''}`} tabIndex={aiTab === tab ? 0 : -1} onClick={() => setAiTab(tab)}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+              event.preventDefault();
+              const next = event.key === 'Home' ? 'build' : event.key === 'End' ? 'paste' : tab === 'build' ? 'paste' : 'build';
+              setAiTab(next);
+              document.getElementById(`ai-tab-${next}`)?.focus();
+            }}>{t(tab === 'build' ? 'aiTabBuild' : 'aiTabPaste')}</button>
         ))}
       </div>
 
@@ -91,7 +100,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
               <Select labelledBy="ai-lang-label" value={language} onChange={setLanguage}
                 options={QUIZ_LANGUAGES.map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))} /></div>
             <label>{t('aiQuestionCount')}
-              <input type="number" min={3} max={30} value={count} onChange={(event) => setCount(Math.min(30, Math.max(3, Number(event.target.value) || 10)))} />
+              <input type="number" min={3} max={30} value={countText} onChange={(event) => setCountText(event.target.value)} onBlur={() => setCountText(String(count))} />
             </label>
             <details className="room-advanced ai-wide ai-more">
               <summary>{t('aiMoreOptions')}<small>{t(DIFFICULTY_LABELS[difficulty])}{kinds.length < QUESTION_KINDS.length ? ` · ${kinds.length}/${QUESTION_KINDS.length}` : ''}</small></summary>
