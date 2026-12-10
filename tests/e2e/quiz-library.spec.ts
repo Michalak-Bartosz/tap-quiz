@@ -806,3 +806,16 @@ test('refuses a file over the import limit with a plain message', async ({ page 
     await rm(huge, { force: true });
   }
 });
+
+test('very long unbroken titles and descriptions do not widen the library or the Practice start screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const long = (letter: string, length: number) => letter.repeat(length);
+  const quiz = { title: long('W', 70), description: long('D', 180), language: 'en', questions: [{ id: 'l1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'long.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quiz)) });
+  await expect(page.locator('.launch-banner')).toContainText(long('W', 70));
+  const noHorizontalScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  expect(await noHorizontalScroll()).toBe(true);
+  await page.locator('.launch-actions').getByRole('button', { name: 'Practice solo' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(long('W', 70));
+  expect(await noHorizontalScroll()).toBe(true);
+});
