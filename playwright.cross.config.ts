@@ -44,7 +44,7 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
-    ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
+    ...device('webkit-desktop', ['zz-debug', 'live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
     // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
     ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'] }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
