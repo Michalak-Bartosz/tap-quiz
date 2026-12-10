@@ -4,14 +4,34 @@ import { defineConfig, devices } from '@playwright/test';
  * Cross-browser and device emulation: the engines and screens that Chromium on a desktop does not cover (iOS Safari,
  * iPad, Firefox, Android phones, a TV). A curated subset of the mock-transport specs runs on each, so CI stays short
  * and every spec is picked for an engine-specific risk (IndexedDB, storage, layout units, touch, BroadcastChannel).
- * Run one project with `npm run test:e2e:cross -- --project=webkit-iphone`; CI runs one job per project in parallel.
+ * Run one device with `npm run test:e2e:cross -- --project='webkit-iphone*'`; CI runs one job per project in parallel.
  *
  * Set PW_CHROMIUM_PATH to point the Chromium-based projects at a system Chromium (the sandbox has no Playwright browsers).
  */
 const chromiumPath = process.env.PW_CHROMIUM_PATH;
 const chromium = chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {};
 
-const spec = (names: string[]) => new RegExp(`(${names.join('|')})\\.spec\\.ts`);
+/** Specs that need a working Room run against the in-browser transport stub, as in the main config; the rest use the real dev server. */
+const mockTransportSpecs = new Set([
+  'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'host-flow', 'demo-quizzes', 'free-answers',
+  'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
+  'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
+  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button',
+]);
+const MOCK_URL = 'http://127.0.0.1:4175/tap-quiz/';
+const PLAIN_URL = 'http://127.0.0.1:4174/tap-quiz/';
+
+const only = (names: string[]) => new RegExp(`(${names.join('|')})\\.spec\\.ts`);
+
+/** One entry per device; `--project=<name>*` runs both halves (mock transport and plain server). */
+function device(name: string, specs: string[], use: Record<string, unknown>) {
+  const mock = specs.filter((spec) => mockTransportSpecs.has(spec));
+  const plain = specs.filter((spec) => !mockTransportSpecs.has(spec));
+  return [
+    ...(mock.length ? [{ name, testMatch: only(mock), use: { ...use, baseURL: MOCK_URL } }] : []),
+    ...(plain.length ? [{ name: `${name}-plain`, testMatch: only(plain), use: { ...use, baseURL: PLAIN_URL } }] : []),
+  ];
+}
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -19,51 +39,32 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: {
-    baseURL: 'http://127.0.0.1:4175/tap-quiz/',
-    trace: 'retain-on-failure',
-  },
+  use: { trace: 'retain-on-failure' },
   projects: [
+    // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
+    ...device('webkit-desktop', ['zz-debug', 'live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
+    // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
+    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'] }),
+    // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
+    ...device('webkit-ipad', ['zz-debug', 'host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'] }),
+    ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'] }),
+    ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
+    // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
+    ...device('tv', ['host-tv', 'host-tv-media', 'host-keyboard', 'host-reveal', 'projector-mode'], { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...chromium }),
+  ],
+  webServer: [
     {
-      // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
-      name: 'webkit-desktop',
-      testMatch: spec(['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow']),
-      use: { ...devices['Desktop Safari'] },
+      command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
+      env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
+      url: MOCK_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
     },
     {
-      // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
-      name: 'webkit-iphone',
-      testMatch: spec(['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow']),
-      use: { ...devices['iPhone 15'] },
-    },
-    {
-      // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
-      name: 'webkit-ipad',
-      testMatch: spec(['zz-debug','room-options','host-flow']),
-      use: { ...devices['iPad (gen 11)'] },
-    },
-    {
-      name: 'firefox',
-      testMatch: spec(['zz-debug']),
-      use: { ...devices['Desktop Firefox'] },
-    },
-    {
-      name: 'android',
-      testMatch: spec(['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics']),
-      use: { ...devices['Pixel 7'], ...chromium },
-    },
-    {
-      // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
-      name: 'tv',
-      testMatch: spec(['host-tv', 'host-tv-media', 'host-keyboard', 'host-reveal', 'projector-mode']),
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...chromium },
+      command: 'npm run dev -- --host 127.0.0.1 --port 4174 --strictPort',
+      url: PLAIN_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
     },
   ],
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-    env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
-    url: 'http://127.0.0.1:4175/tap-quiz/',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
 });
