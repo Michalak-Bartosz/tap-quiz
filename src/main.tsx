@@ -41,6 +41,7 @@ import './styles/effects.css';
 import './styles/ux-final.css';
 import './styles/answer-option.css';
 import './styles/focus.css';
+import './styles/forced-colors.css';
 import './styles/player-phone.css';
 import './styles/small-screens.css';
 import { installAudioUnlock } from './audio/sfx';
