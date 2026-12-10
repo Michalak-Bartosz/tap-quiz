@@ -1,3 +1,4 @@
+import { useMarkPracticeQuestionOpen } from '../ui/notify/questionOpen';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatQuestionCount, type Locale } from '../i18n';
 import { baseLanguageOf, hasTranslations, playerOptions, questionKindOf, playableLanguages, type Question, type Quiz, type QuizLanguage } from '../domain';
@@ -144,6 +145,7 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
     const limitMs = question.timeLimit * 1000;
     onAnswer(answer, answer === null ? limitMs : Math.min(limitMs, Math.max(0, limitMs - (deadline.current - (pausedAt.current ?? Date.now())))));
   };
+  useMarkPracticeQuestionOpen();
   // A YouTube ad in front of the clip stops the clock too, so the question does not run out before the clip starts.
   const [adPlaying, setAdPlaying] = useState(false);
   const clockPaused = paused || adPlaying;

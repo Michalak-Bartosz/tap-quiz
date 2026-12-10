@@ -1,3 +1,4 @@
+import { usePracticeQuestionOpen } from './ui/notify/questionOpen';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
@@ -100,7 +101,8 @@ function App() {
 
   // A new version is offered, never forced: reloading mid-game would drop the Room. While a question is open on a
   // phone the offer waits: a toast over the answer tiles would swallow taps. It appears on the next screen.
-  const questionOpen = screen === 'answering' || screen === 'practice';
+  const practiceQuestionOpen = usePracticeQuestionOpen();
+  const questionOpen = screen === 'answering' || (screen === 'practice' && practiceQuestionOpen);
   useStickyToast('pwa-update', pwa.updateReady && !questionOpen ? {
     tone: 'info',
     message: t('updateAvailable'),
