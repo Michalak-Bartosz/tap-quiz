@@ -25,6 +25,8 @@ npm run test:e2e
 npm run build
 ```
 
+CI also runs `npm run test:e2e:cross` (WebKit, Firefox, Android and TV subsets, one job per device) and `npm run test:e2e:webrtc` (real WebRTC, local relay); see the README. When you add a spec that exercises an engine-specific risk (storage, layout units, touch, media), list it in `playwright.cross.config.ts`.
+
 Guidelines:
 
 - Keep pull requests focused: one topic per PR, one PR per branch.

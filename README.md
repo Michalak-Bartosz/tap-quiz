@@ -148,6 +148,16 @@ npm run build
 
 The e2e suite starts two dev servers itself; the second one sets `TAPQUIZ_E2E_MOCK_TRANSPORT=true` to swap `trystero` for the stub.
 
+Two more suites run in CI next to it:
+
+```sh
+npx playwright install webkit firefox
+npm run test:e2e:cross -- --project='webkit-iphone*'   # a curated subset on iOS/iPad Safari, desktop Safari, Firefox, Android and a TV screen
+npm run test:e2e:webrtc                                  # real WebRTC between pages, signalling through a local Nostr relay (no mock)
+```
+
+The WebRTC suite works on CI runners because it needs no public relay, STUN or TURN server: Chromium offers loopback candidates. It cannot tell whether a particular public relay or carrier network lets WebRTC through; that stays a manual check on the deployed site. It also runs every night.
+
 ## Contributing, security and license
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Releases are published from the GitHub Releases UI (see CONTRIBUTING); see the [changelog](CHANGELOG.md). TapQuiz is released under the [Apache License 2.0](LICENSE).
