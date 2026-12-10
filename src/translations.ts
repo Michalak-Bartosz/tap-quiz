@@ -9,14 +9,14 @@ import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, questionKindOf } from './questionTy
 
 export const QUIZ_LANGUAGES = ['en', 'pl'] as const;
 export type QuizLanguage = typeof QUIZ_LANGUAGES[number];
-export const DEFAULT_QUIZ_LANGUAGE: QuizLanguage = 'en';
+const DEFAULT_QUIZ_LANGUAGE: QuizLanguage = 'en';
 
-export const translatedQuestionSchema = z.object({
+const translatedQuestionSchema = z.object({
   text: z.string().trim().max(300).default(''),
   options: z.array(z.string().trim().max(150)).max(4).default([]),
   acceptedAnswers: z.array(z.string().trim().max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
 });
-export const quizTranslationSchema = z.object({
+const quizTranslationSchema = z.object({
   title: z.string().trim().max(70).default(''),
   description: z.string().trim().max(180).default(''),
   questions: z.record(z.string(), translatedQuestionSchema).default({}),

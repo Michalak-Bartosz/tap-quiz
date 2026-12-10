@@ -329,7 +329,7 @@ export type Player = {
 export type Team = { id: string; name: string; color: string };
 /** Whether Players see questions in their own language (when translated) or in the Host's. */
 export type PlayerLanguageMode = 'OWN' | 'ROOM';
-export type GameMode = 'SOLO' | 'TEAMS';
+type GameMode = 'SOLO' | 'TEAMS';
 export type TeamAssignmentMode = 'AUTO' | 'MANUAL';
 export type ScoringMode = 'FIXED' | 'DYNAMIC';
 export type Phase = 'LOBBY' | 'QUESTION_ACTIVE' | 'ROUND_SUMMARY' | 'FINAL_PODIUM';
@@ -362,7 +362,7 @@ export type RoomSnapshot = {
   history?: RoundRecord[];
 };
 /** What one Player did in one finished question; kept for the end-of-game results export. */
-export type RoundPlayerResult = {
+type RoundPlayerResult = {
   playerId: string;
   answered: boolean;
   selectedOption?: number;
@@ -390,14 +390,14 @@ export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText
 };
 export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind'> & { slider?: PublicSliderConfig };
 export type PlayerUiPhase = 'LOBBY' | 'ANSWERING' | 'ANSWER_SENT' | 'ROUND_RESULT' | 'FINAL_PODIUM';
-export type PlayerTeamInfo = {
+type PlayerTeamInfo = {
   teamId: string;
   teamName: string;
   teamColor: string;
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerCurrentQuestion = {
+type PlayerCurrentQuestion = {
   questionIndex: number;
   startTime: number;
   timeLimit: number;
@@ -436,13 +436,12 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   lastRoundResult?: RoundResultSummary | null;
   finalPodium?: FinalPodium;
 };
-export type PlayerSnapshot = PlayerRoomSnapshot;
-export type RoomConfig = {
+type RoomConfig = {
   gameMode: GameMode;
   teams: Team[];
   teamAssignment: TeamAssignmentMode;
 };
-export type FinalStanding = {
+type FinalStanding = {
   playerId: string;
   nickname: string;
   score: number;
@@ -456,7 +455,7 @@ export type FinalPodium = {
   teamStandings?: TeamStanding[];
   mvp: { playerId: string; nickname: string } | null;
 };
-export type ActiveQuestionTiming = {
+type ActiveQuestionTiming = {
   startTime: number;
   answerWindowStartTime?: number;
   timeLimit: number;

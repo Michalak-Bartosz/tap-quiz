@@ -3,7 +3,7 @@ import { z } from './zod';
 import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from './domain';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
-export const MAX_DECOMPRESSED_BYTES = 1_048_576;
+const MAX_DECOMPRESSED_BYTES = 1_048_576;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 type SecureConnection = { open: boolean; send: (data: unknown) => void };

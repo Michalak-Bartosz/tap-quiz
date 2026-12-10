@@ -509,4 +509,3 @@ export function useQuizLibrary(state: AppState) {
   return { editorDirty, removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, importQuizText, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
 }
 
-export type QuizLibraryApi = ReturnType<typeof useQuizLibrary>;

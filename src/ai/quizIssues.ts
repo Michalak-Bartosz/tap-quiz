@@ -14,7 +14,7 @@ export type QuizProblem = {
   raw: string;
 };
 
-export function formatPath(path: ReadonlyArray<PropertyKey>): string {
+function formatPath(path: ReadonlyArray<PropertyKey>): string {
   return path.reduce<string>((text, part) => typeof part === 'number'
     ? `${text}[${part}]`
     : `${text}${text ? '.' : ''}${String(part)}`, '');

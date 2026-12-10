@@ -1,6 +1,6 @@
 import { MAX_UPLOADED_MEDIA_BYTES } from './domain';
 
-export const MEDIA_DB_NAME = 'tapquiz_media_db_v1';
+const MEDIA_DB_NAME = 'tapquiz_media_db_v1';
 const MEDIA_STORE = 'media';
 
 export type UploadedMediaRecord = {

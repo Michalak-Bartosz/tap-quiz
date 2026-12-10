@@ -3,8 +3,6 @@
  * checking (`scoreAnswer`, `isAnswerCorrect`, ...) so a practice run scores exactly like a live game.
  */
 import {
-  correctAnswerCode,
-  correctAnswerText,
   isAnswerCorrect,
   localizeQuiz,
   questionKindOf,
@@ -72,7 +70,7 @@ export function buildPracticeQuestions(quiz: Quiz, options: PracticeOptions, rng
   return options.shuffleOptions ? ordered.map((question) => shuffleChoiceOptions(question, rng)) : ordered;
 }
 
-export function practiceScoringMode(options: PracticeOptions): ScoringMode {
+function practiceScoringMode(options: PracticeOptions): ScoringMode {
   return options.timed ? 'DYNAMIC' : 'FIXED';
 }
 
@@ -130,4 +128,3 @@ export function isInstantAnswerKind(question: Pick<Question, 'kind'>): boolean {
   return kind === 'CHOICE' || kind === 'TRUE_FALSE';
 }
 
-export { correctAnswerCode, correctAnswerText };

@@ -16,11 +16,11 @@ export type QuestionKind = typeof QUESTION_KINDS[number];
 export const ORDERING_MIN_ITEMS = 2;
 export const ORDERING_MAX_ITEMS = 4;
 
-export const SLIDER_MAX_STEPS = 1000;
+const SLIDER_MAX_STEPS = 1000;
 export const TEXT_MAX_LENGTH = 60;
 export const TEXT_MAX_ACCEPTED = 10;
 
-export type SliderConfig = { min: number; max: number; step: number; correct: number; tolerance: number };
+type SliderConfig = { min: number; max: number; step: number; correct: number; tolerance: number };
 /** The part of a slider every Player may see; the correct value and tolerance stay on the Host. */
 export type PublicSliderConfig = Pick<SliderConfig, 'min' | 'max' | 'step'>;
 
@@ -168,7 +168,7 @@ export function cleanSubmittedText(value: unknown): string | null {
   return trimmed.length > 0 && trimmed.length <= TEXT_MAX_LENGTH ? trimmed : null;
 }
 
-export function textMatchesAccepted(text: string, accepted: string[]): boolean {
+function textMatchesAccepted(text: string, accepted: string[]): boolean {
   const candidate = normalizeAnswerText(text);
   return candidate !== '' && accepted.some((answer) => normalizeAnswerText(answer) === candidate);
 }

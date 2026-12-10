@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon } from '../ui/Icon';
 import { OPTION_CLASSES, OPTION_ICONS } from '../app/constants';
 
-export type AnswerOptionState = 'selected' | 'correct' | 'wrong' | 'dim';
+type AnswerOptionState = 'selected' | 'correct' | 'wrong' | 'dim';
 
 type Props = {
   index: number;
