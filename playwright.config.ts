@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const pwaSpec = /pwa\.spec\.ts/;
-const mockTransportSpecs = /(auto-end|answer-lock|live-game|join-edge|host-takeover|player-flow|question-types|host-flow|demo-quizzes|free-answers|many-players|translations-play|room-options|host-keyboard|host-tv|host-podium-edge|host-reveal|host-tv-media|player-edge|player-resume|edge-flow|chaos-game|youtube-controls|youtube-practice|youtube-clip-modes|media-preload-toast|host-media-layout|countdown-haptics|back-button)\.spec\.ts/;
+const mockTransportSpecs = /(auto-end|answer-lock|live-game|join-edge|host-takeover|player-flow|question-types|host-flow|demo-quizzes|free-answers|many-players|translations-play|room-options|host-keyboard|host-tv|host-podium-edge|host-reveal|host-tv-media|player-edge|player-resume|edge-flow|chaos-game|youtube-controls|youtube-practice|youtube-clip-modes|youtube-ad-cover|media-preload-toast|host-media-layout|countdown-haptics|back-button)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
