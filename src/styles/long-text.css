@@ -1,12 +1,12 @@
 /* Titles and descriptions come from the author and may contain very long unbroken words (URLs, pasted text). */
 .quiz-select { min-width: 0; }
 .quiz-select > strong,
-.quiz-description { max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.quiz-description { max-width: 100%; overflow-wrap: anywhere; }
 /* The "Up next" banner at the bottom of the library repeats the selected quiz's title and description. */
 .launch-banner > div,
 .launch-banner > div > div { min-width: 0; }
 .launch-banner strong,
-.launch-banner p { overflow-wrap: anywhere; word-break: break-word; }
+.launch-banner p { overflow-wrap: anywhere; }
 /* Practice start screen: the quiz title is the page heading. */
 .practice-options { min-width: 0; }
-.practice-options h1 { overflow-wrap: anywhere; word-break: break-word; }
+.practice-options h1 { overflow-wrap: anywhere; }

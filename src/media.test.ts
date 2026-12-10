@@ -41,6 +41,23 @@ describe('uploaded media storage', () => {
     await deleteUploadedMedia(saved.id);
     expect(await getUploadedMedia(saved.id)).toBeNull();
   });
+  it('stores raw bytes when the browser refuses a Blob (Safari in a private window) and still reads a Blob back', async () => {
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new DOMException('Error preparing Blob/File data to be stored in object store', 'UnknownError');
+    });
+    const saved = await saveUploadedMedia(file(['hello'], 'hi.mp3', 'audio/mpeg'));
+    expect(put).toHaveBeenCalledTimes(2);
+    const loaded = await getUploadedMedia(saved.id);
+    expect(loaded?.fileName).toBe('hi.mp3');
+    expect(await loaded?.blob.text()).toBe('hello');
+    expect(loaded?.blob.type).toBe('audio/mpeg');
+    put.mockRestore();
+  });
+  it('reports a storage error when neither a Blob nor raw bytes can be stored', async () => {
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError'); });
+    expect(await codeOf(saveUploadedMedia(file(['hello'], 'hi.mp3', 'audio/mpeg')))).toBe('storage');
+    put.mockRestore();
+  });
   it('returns null for an unknown id and tolerates deleting one', async () => {
     expect(await getUploadedMedia('missing')).toBeNull();
     await expect(deleteUploadedMedia('missing')).resolves.toBeUndefined();

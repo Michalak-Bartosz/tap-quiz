@@ -12,6 +12,9 @@ export type UploadedMediaRecord = {
   createdAt: number;
 };
 
+/** What IndexedDB holds: the file as a Blob, or as raw bytes where the browser refuses to store a Blob. */
+type StoredMediaRecord = Omit<UploadedMediaRecord, 'blob'> & { blob?: Blob; data?: ArrayBuffer };
+
 const acceptedMimeTypes: Record<string, string> = {
   'audio/mpeg': 'audio/mpeg',
   'audio/mp3': 'audio/mpeg',
@@ -91,31 +94,44 @@ export async function saveUploadedMedia(file: File): Promise<UploadedMediaRecord
   if (file.size > MAX_UPLOADED_MEDIA_BYTES) throw new MediaError('tooLarge', 'Audio and video uploads must be 10 MiB or smaller.');
   const mimeType = normalizedMimeType(file);
   if (!mimeType) throw new MediaError('type', 'Supported uploads are MP3, OGG, WAV, WEBM, and MP4.');
-  const record: UploadedMediaRecord = {
-    id: crypto.randomUUID(),
-    blob: file.slice(0, file.size, mimeType),
-    fileName: file.name,
-    mimeType,
-    size: file.size,
-    createdAt: Date.now(),
-  };
-  const database = await openMediaDatabase();
-  const transaction = database.transaction(MEDIA_STORE, 'readwrite');
-  transaction.objectStore(MEDIA_STORE).put(record);
-  await completeTransaction(transaction);
+  const meta = { id: crypto.randomUUID(), fileName: file.name, mimeType, size: file.size, createdAt: Date.now() };
+  const record: UploadedMediaRecord = { ...meta, blob: file.slice(0, file.size, mimeType) };
+  try {
+    await writeMedia(record);
+  } catch (error) {
+    // Safari in a private window cannot keep a Blob in IndexedDB ("Error preparing Blob/File data"); raw bytes always work.
+    try {
+      await writeMedia({ ...meta, data: await file.arrayBuffer() });
+    } catch {
+      throw error;
+    }
+  }
   return record;
+}
+
+async function writeMedia(record: StoredMediaRecord): Promise<void> {
+  const database = await openMediaDatabase();
+  try {
+    const transaction = database.transaction(MEDIA_STORE, 'readwrite');
+    transaction.objectStore(MEDIA_STORE).put(record);
+    await completeTransaction(transaction);
+  } catch (error) {
+    throw error instanceof MediaError ? error : new MediaError('storage', error instanceof Error ? error.message : 'Media storage failed.');
+  }
 }
 
 export async function getUploadedMedia(id: string): Promise<UploadedMediaRecord | null> {
   const database = await openMediaDatabase();
   const transaction = database.transaction(MEDIA_STORE, 'readonly');
-  const request = transaction.objectStore(MEDIA_STORE).get(id) as IDBRequest<UploadedMediaRecord | undefined>;
-  const record = await new Promise<UploadedMediaRecord | null>((resolve, reject) => {
+  const request = transaction.objectStore(MEDIA_STORE).get(id) as IDBRequest<StoredMediaRecord | undefined>;
+  const stored = await new Promise<StoredMediaRecord | null>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result ?? null);
     request.onerror = () => reject(new MediaError('load', request.error?.message ?? 'Could not load the saved media file.'));
   });
   await completeTransaction(transaction);
-  return record;
+  if (!stored) return null;
+  const { data, blob, ...rest } = stored;
+  return { ...rest, blob: blob ?? new Blob(data ? [data] : [], { type: stored.mimeType }) };
 }
 
 export async function deleteUploadedMedia(id: string): Promise<void> {
