@@ -35,6 +35,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:cross": "playwright test -c playwright.cross.config.ts",
+    "test:e2e:webrtc": "playwright test -c playwright.webrtc.config.ts",
     "test:visual": "playwright test -c playwright.visual.config.ts",
     "test:a11y": "playwright test -c playwright.visual.config.ts a11y overflow",
     "test:visual:update": "VISUAL_UPDATE=1 playwright test -c playwright.visual.config.ts screens --update-snapshots",

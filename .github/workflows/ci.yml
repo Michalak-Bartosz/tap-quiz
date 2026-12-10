@@ -50,6 +50,45 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  cross-browser:
+    # Engines and screens that Chromium on a desktop does not cover (iOS Safari, iPad, Firefox, Android, TV): one job per
+    # project, in parallel with `check`, so the pull request does not wait any longer for them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: webkit-desktop, browser: webkit }
+          - { project: webkit-iphone, browser: webkit }
+          - { project: webkit-ipad, browser: webkit }
+          - { project: firefox, browser: firefox }
+          - { project: android, browser: chromium }
+          - { project: tv, browser: chromium }
+    name: cross-browser (${{ matrix.project }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Cross-browser end-to-end tests
+        run: npm run test:e2e:cross -- --project=${{ matrix.project }}
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-cross-${{ matrix.project }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
   docs:
     # The documentation embeds screenshots of the real app: generate them and build the site in strict mode.
     runs-on: ubuntu-latest
