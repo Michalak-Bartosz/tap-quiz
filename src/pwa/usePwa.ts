@@ -59,11 +59,13 @@ export function usePwa(): PwaState {
       if (isUpdate(registration, hadController)) setUpdateReady(true);
       registration.addEventListener('updatefound', () => {
         const worker = registration.installing;
+        if (worker?.state === 'installed' && navigator.serviceWorker.controller) setUpdateReady(true);
         worker?.addEventListener('statechange', () => {
           if (worker.state === 'installed' && navigator.serviceWorker.controller) setUpdateReady(true);
         });
       });
-      const check = () => { void registration.update().catch(() => undefined); };
+      // A worker that finished installing between checks (or before the listener existed) is still a waiting update.
+      const check = () => { void registration.update().then(() => { if (isUpdate(registration, hadController)) setUpdateReady(true); }).catch(() => undefined); };
       interval = window.setInterval(check, UPDATE_CHECK_INTERVAL_MS);
       onVisible = () => { if (document.visibilityState === 'visible') check(); };
       document.addEventListener('visibilitychange', onVisible);
