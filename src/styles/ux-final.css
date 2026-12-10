@@ -16,7 +16,7 @@
 .host-stage { border-top: 0; padding-top: var(--space-1); margin-top: 0; }
 
 /* Instructions for ordering, sliders and typed answers read the same on the Host screen. */
-.host-stage .order-hint { margin: 0; font-size: 1.25rem; text-align: center; opacity: 0.85; }
+.host-stage .order-hint { margin: 0; font-size: 1.25rem; text-align: center; color: var(--muted); }
 
 /* Answer rows give the text room instead of being squeezed by the check and remove buttons. */
 .answers-editor { container-type: inline-size; }
