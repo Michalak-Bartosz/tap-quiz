@@ -42,11 +42,14 @@ export function buildRoundRecord(input: {
 }
 
 /** Human-readable text of an answer code, in the Player's own coordinates. */
-export function describeAnswer(question: Question, code: number | undefined, text?: string): string {
+export function describeAnswer(question: Question, code: number | undefined, text?: string, locale?: string): string {
   if (code === undefined) return '';
   const kind = questionKindOf(question);
   if (kind === 'TEXT') return text ?? '';
-  if (kind === 'SLIDER' && question.slider) return String(sliderValueAt(question.slider, code));
+  if (kind === 'SLIDER' && question.slider) {
+    const value = sliderValueAt(question.slider, code);
+    return locale ? new Intl.NumberFormat(locale, { maximumFractionDigits: 6, useGrouping: false }).format(value) : String(value);
+  }
   if (questionKindOf(question) === 'ORDERING') {
     const shown = playerOptions(question);
     return decodeSequence(code, shown.length).map((index) => shown[index]).join(' > ');

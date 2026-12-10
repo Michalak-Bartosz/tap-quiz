@@ -6,7 +6,7 @@ import { Icon } from '../ui/Icon';
 
 /** Host-only post-game statistics: class summary, hardest/easiest questions and a per-question answer distribution. */
 export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale: Locale }) {
-  const stats = useMemo(() => buildQuizStats(snapshot), [snapshot]);
+  const stats = useMemo(() => buildQuizStats(snapshot, locale), [snapshot, locale]);
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   const percent = (rate: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(rate);
   const seconds = (value: number | null) => (value === null ? '–' : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)} s`);

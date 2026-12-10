@@ -9,7 +9,7 @@ import {
 import { describeAnswer } from './gameResults';
 
 /** A number with a true minus sign, so a range such as "−5 – −2" cannot be misread as "-5--2". */
-const signed = (value: number) => String(value).replace('-', '\u2212');
+const signed = (value: number, locale?: string) => (locale ? new Intl.NumberFormat(locale, { maximumFractionDigits: 6, useGrouping: false }).format(value) : String(value)).replace('-', '\u2212');
 
 /** One bar of an answer distribution. `kind` tells the chart how to label special bars. */
 export type AnswerBucket = { label: string; count: number; correct: boolean; kind?: 'answer' | 'none' | 'other' };
@@ -49,7 +49,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 
 type Group = { label: string; count: number; correct: boolean };
 
-function groupedAnswers(question: Question, record: RoundRecord): Group[] {
+function groupedAnswers(question: Question, record: RoundRecord, locale?: string): Group[] {
   const kind = questionKindOf(question);
   const groups = new Map<string, Group>();
   for (const result of record.results) {
@@ -60,13 +60,13 @@ function groupedAnswers(question: Question, record: RoundRecord): Group[] {
       existing.count += 1;
       existing.correct ||= result.correct;
     } else {
-      groups.set(key, { label: describeAnswer(question, result.selectedOption, result.text), count: 1, correct: result.correct });
+      groups.set(key, { label: describeAnswer(question, result.selectedOption, result.text, locale), count: 1, correct: result.correct });
     }
   }
   return [...groups.values()].sort((a, b) => b.count - a.count);
 }
 
-function sliderBuckets(question: Question, record: RoundRecord): AnswerBucket[] {
+function sliderBuckets(question: Question, record: RoundRecord, locale?: string): AnswerBucket[] {
   const slider = question.slider;
   if (!slider) return [];
   const positions = sliderStepCount(slider) + 1;
@@ -79,11 +79,11 @@ function sliderBuckets(question: Question, record: RoundRecord): AnswerBucket[] 
     const count = record.results.filter((r) => r.answered && r.selectedOption !== undefined && r.selectedOption >= first && r.selectedOption <= last).length;
     const low = sliderValueAt(slider, first);
     const high = sliderValueAt(slider, last);
-    return { label: low === high ? signed(low) : `${signed(low)} – ${signed(high)}`, count, correct: correctCode >= first && correctCode <= last, kind: 'answer' as const };
+    return { label: low === high ? signed(low, locale) : `${signed(low, locale)} – ${signed(high, locale)}`, count, correct: correctCode >= first && correctCode <= last, kind: 'answer' as const };
   });
 }
 
-function distributionFor(question: Question, record: RoundRecord, groups: Group[], missing: number): AnswerBucket[] {
+function distributionFor(question: Question, record: RoundRecord, groups: Group[], missing: number, locale?: string): AnswerBucket[] {
   const kind = questionKindOf(question);
   let bars: AnswerBucket[];
   if (kind === 'CHOICE') {
@@ -94,7 +94,7 @@ function distributionFor(question: Question, record: RoundRecord, groups: Group[
     }
     bars = question.options.map((label, index) => ({ label, count: counts.get(index) ?? 0, correct: index === correctCode, kind: 'answer' as const }));
   } else if (kind === 'SLIDER') {
-    bars = sliderBuckets(question, record);
+    bars = sliderBuckets(question, record, locale);
   } else {
     const top = groups.slice(0, MAX_DISTRIBUTION_BARS).map((group) => ({ ...group, kind: 'answer' as const }));
     const rest = groups.slice(MAX_DISTRIBUTION_BARS).reduce((sum, group) => sum + group.count, 0);
@@ -103,12 +103,12 @@ function distributionFor(question: Question, record: RoundRecord, groups: Group[
   return missing > 0 ? [...bars, { label: '', count: missing, correct: false, kind: 'none' }] : bars;
 }
 
-function buildQuestionStats(question: Question, record: RoundRecord): QuestionStats {
+function buildQuestionStats(question: Question, record: RoundRecord, locale?: string): QuestionStats {
   const participants = record.results.length;
   const answeredResults = record.results.filter((result) => result.answered);
   const correct = record.results.filter((result) => result.correct).length;
   const times = answeredResults.flatMap((result) => (result.elapsedMs === undefined ? [] : [result.elapsedMs]));
-  const groups = groupedAnswers(question, record);
+  const groups = groupedAnswers(question, record, locale);
   const topWrong = groups.find((group) => !group.correct);
   return {
     questionIndex: record.questionIndex,
@@ -121,15 +121,15 @@ function buildQuestionStats(question: Question, record: RoundRecord): QuestionSt
     correctRate: participants ? round3(correct / participants) : 0,
     avgTimeSec: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length / 100) / 10 : null,
     topWrong: topWrong ? { label: topWrong.label, count: topWrong.count } : null,
-    distribution: distributionFor(question, record, groups, participants - answeredResults.length),
+    distribution: distributionFor(question, record, groups, participants - answeredResults.length, locale),
   };
 }
 
-export function buildQuizStats(snapshot: Pick<RoomSnapshot, 'quiz' | 'history'>): QuizStats {
+export function buildQuizStats(snapshot: Pick<RoomSnapshot, 'quiz' | 'history'>, locale?: string): QuizStats {
   const questions = (snapshot.history ?? [])
     .flatMap((record) => {
       const question = snapshot.quiz.questions[record.questionIndex];
-      return question && record.results.length ? [buildQuestionStats(question, record)] : [];
+      return question && record.results.length ? [buildQuestionStats(question, record, locale)] : [];
     })
     .sort((a, b) => a.questionIndex - b.questionIndex);
 
