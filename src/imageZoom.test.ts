@@ -21,3 +21,14 @@ describe('imageZoom', () => {
     expect(focusPosition(undefined)).toBe('50% 50%');
   });
 });
+
+import { zoomToFocus } from './imageZoom';
+describe('zoomToFocus', () => {
+  it('puts the focus point in the middle and keeps it there while zooming further', () => {
+    const first = zoomToFocus(2, { x: 0.25, y: 0.5 }, 400, 300);
+    expect(first).toEqual({ scale: 2, x: 0, y: -150 });
+    const second = zoomToFocus(4, { x: 0.25, y: 0.5 }, 400, 300);
+    expect(second.scale).toBe(4);
+    expect((200 - second.x) / (400 * second.scale)).toBeCloseTo(0.25, 5);
+  });
+});
