@@ -23,10 +23,16 @@
   .practice-play.has-media:not(.is-cinema) > :is(.practice-topline, .player-progress, .practice-score) { grid-column: 1 / -1; }
   .practice-play.has-media:not(.is-cinema) > .practice-media { grid-column: 1; grid-row: span 12; position: sticky; top: var(--space-2); margin: 0; }
   .practice-play.has-media:not(.is-cinema) .answer-board { grid-template-columns: 1fr 1fr; }
-  /* Toasts: at the bottom, as on a portrait phone, instead of top right over the question and the score. */
+  /* Toasts: compact in the bottom corner on a landscape phone, clear of top content. */
   .toast-viewport {
-    top: auto; bottom: max(8px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
-    width: auto; max-width: 520px; margin-inline: auto; flex-direction: column-reverse;
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    width: min(52vw, calc(100vw - 24px));
+    max-width: 52vw;
+    margin-inline: 0;
+    flex-direction: column-reverse;
   }
   .toast-item { animation-name: toast-in-bottom; }
 }
