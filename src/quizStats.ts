@@ -143,7 +143,9 @@ export function buildQuizStats(snapshot: Pick<RoomSnapshot, 'quiz' | 'history'>,
     : null;
 
   // Hardest/easiest lists never overlap: each takes at most half of the questions.
-  const listSize = Math.min(3, Math.floor(questions.length / 2));
+  // When every question went equally well (say, nobody scored) there is no hardest or easiest question to point at.
+  const allEqual = questions.every((q) => q.correctRate === questions[0].correctRate);
+  const listSize = allEqual ? 0 : Math.min(3, Math.floor(questions.length / 2));
   const byRate = [...questions].sort((a, b) => a.correctRate - b.correctRate || a.questionIndex - b.questionIndex);
   const hardest = byRate.slice(0, listSize);
   const easiest = [...byRate].reverse().slice(0, listSize)

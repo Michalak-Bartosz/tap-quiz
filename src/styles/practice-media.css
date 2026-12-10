@@ -1,0 +1,45 @@
+/*
+ * Practice: the same media experience as the Host room. With a picture or clip on a wide screen the page becomes two
+ * columns (media left, question and answers right) with the media as tall as the Host's; in cinema mode the clip takes
+ * the whole viewport on black, only the progress strip, the clock and the exit button float over it.
+ */
+.practice-media { margin-bottom: var(--space-3); position: relative; }
+.practice-play.is-cinema .answer-board,
+.practice-play.is-cinema .player-question-text ~ * { display: none; }
+
+.practice-play.is-cinema > .practice-media {
+  position: fixed; inset: 0; z-index: var(--z-overlay); margin: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--black); --media-h: 100vh;
+}
+.practice-play.is-cinema > .practice-media .host-media-player { width: 100%; height: 100%; justify-content: center; border: 0; border-radius: 0; padding: 0; background: transparent; }
+.practice-play.is-cinema > .practice-media :is(video, .youtube-player, .host-question-image) { border-radius: 0; }
+.practice-play.is-cinema .media-clip-actions { display: none; }
+.practice-play.is-cinema > .practice-topline { position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 1); padding: var(--space-3) var(--space-4); color: var(--white); background: linear-gradient(var(--black-a70), transparent); }
+.practice-play.is-cinema > .practice-topline .player-clock { color: var(--white); }
+.practice-play.is-cinema > .practice-media .cinema-toggle { top: 72px; }
+.practice-play.is-cinema > .practice-score,
+.practice-play.is-cinema > .player-question-text { display: none; }
+.practice-play.is-cinema > .player-progress { position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 2); margin: 0; border-radius: 0; }
+
+@media (min-width: 900px) {
+  .practice-play.has-media { width: min(100%, 960px); max-width: none; }
+  .practice-play.has-media .answer-board { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  .practice-play.has-media:not(.is-cinema) {
+    width: min(100%, 2200px); max-width: none; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    column-gap: var(--space-4); align-content: start; align-items: start; min-height: 0;
+    --media-h: max(240px, calc(100vh - 260px));
+  }
+  .practice-play.has-media:not(.is-cinema) > * { grid-column: 2; }
+  .practice-play.has-media:not(.is-cinema) > :is(.practice-topline, .player-progress, .practice-score) { grid-column: 1 / -1; }
+  .practice-play.has-media:not(.is-cinema) > .practice-media { grid-column: 1; grid-row: span 12; position: sticky; top: var(--space-3); margin: 0; }
+  .practice-play.has-media:not(.is-cinema) .answer-board { grid-template-columns: 1fr; }
+}
+
+/*
+ * Answer tiles keep a sensible height whatever the window shape: they used to stretch over the whole viewport height,
+ * so a tall window turned four answers into a 1800 px scroll. The rows now grow with the window only up to a cap.
+ */
+main.practice-play.answering-page .answer-board { flex: 0 0 auto; grid-auto-rows: minmax(72px, clamp(72px, 15svh, 150px)); }
+main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(110px, clamp(110px, 24svh, 220px)); }

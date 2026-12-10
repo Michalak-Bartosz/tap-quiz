@@ -502,7 +502,7 @@ export const en = {
   practiceShuffleOptions: 'Shuffle answers',
   practiceShuffleOptionsHint: 'Mixes the options of multiple-choice questions.',
   practiceTimed: 'Countdown timer',
-  practiceTimedHint: 'On: the question\'s time limit and the speed bonus. Turn off to practise with no time pressure and a flat score.',
+  practiceTimedHint: 'Uses each question\'s time limit and the speed bonus. Without it you practise with no time pressure and a flat score.',
   practiceQuizLanguage: 'Quiz language',
   practiceStart: 'Start practice',
   practiceExit: 'Quit practice',

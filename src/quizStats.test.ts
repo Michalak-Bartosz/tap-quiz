@@ -38,6 +38,12 @@ describe('quiz statistics', () => {
     expect(stats.summary).toMatchObject({ playedQuestions: 4, players: 2, correctRate: 0.375, answerRate: 0.75 });
   });
 
+  it('lists no hardest or easiest question when every question went equally well', () => {
+    const stats = buildQuizStats(snapshot([record(0, [wrong(0), null]), record(1, [wrong(1), null]), record(2, [wrong(2), null])]));
+    expect(stats.hardest).toEqual([]);
+    expect(stats.easiest).toEqual([]);
+  });
+
   it('shows no rankings for a single question and handles empty history', () => {
     expect(buildQuizStats(snapshot([record(0, [right(0)])])).hardest).toEqual([]);
     expect(buildQuizStats(snapshot([])).questions).toEqual([]);
