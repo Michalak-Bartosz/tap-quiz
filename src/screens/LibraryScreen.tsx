@@ -13,7 +13,7 @@ import { ConfirmDialog } from '../ui/notify';
 const SEARCH_FROM = 6;
 
 export function LibraryScreen({ app }: { app: AppModel }) {
-  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuiz, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
+  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
@@ -37,9 +37,10 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     cards?.[Math.min(index, cards.length - 1)]?.focus();
   }, [allQuizzes]);
   // A quiz that was just imported or duplicated is selected but may sit far down a long list: bring it into view.
-  const firstSelection = useRef(true);
+  const shownSelection = useRef(selectedQuizId);
   useEffect(() => {
-    if (firstSelection.current) { firstSelection.current = false; return; }
+    if (shownSelection.current === selectedQuizId) return;
+    shownSelection.current = selectedQuizId;
     const card = gridRef.current?.querySelector<HTMLElement>('.quiz-card.selected');
     card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [selectedQuizId]);
@@ -58,14 +59,16 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           onConfirm={() => { if (!restoring) focusCardAt.current = { index: visibleQuizzes.findIndex((quiz) => quiz.id === pendingRemoval.id), count: allQuizzes.length }; removeQuizEntry(pendingRemoval); setPendingRemoval(null); }}
         />
       )}
-      <div className="welcome-row">
-        <div>
-          <p className="eyebrow">{t('heroEyebrow')}</p>
-          <h1>{t('heroTitle')}</h1>
-          <p className="lede">{t('heroDescription')}</p>
+      {customQuizzes.length === 0 && (
+        <div className="welcome-row">
+          <div>
+            <p className="eyebrow">{t('heroEyebrow')}</p>
+            <h1>{t('heroTitle')}</h1>
+            <p className="lede">{t('heroDescription')}</p>
+          </div>
+          <div className="welcome-sticker" aria-hidden="true"><span><Icon name="sparkle" /></span><strong>{t('readySetQuiz')}</strong><i><Icon name="star" /></i></div>
         </div>
-        <div className="welcome-sticker" aria-hidden="true"><span><Icon name="sparkle" /></span><strong>{t('readySetQuiz')}</strong><i><Icon name="star" /></i></div>
-      </div>
+      )}
       <div className="section-heading">
         <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
         <div className="button-row library-actions">
@@ -102,6 +105,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
                 <span className="quiz-description">{quiz.description || t('customQuizReady')}</span>
                 {quiz.pendingMediaUploads?.length ? <span className="quiz-badge-warning">{t('missingFilesBadge', { count: quiz.pendingMediaUploads.length })}</span> : null}
               </button>
+              {selectedQuizId === quiz.id && <button className="button button-primary quiz-launch" onClick={() => setScreen('setup')}>{t('setUpRoom')} <Icon name="arrowForward" /></button>}
               <div className="quiz-card-footer">
                 <button className="text-button" onClick={() => practice(quiz)} aria-label={t('practiceSoloLabel', { name: quiz.title })}>{t('practiceSolo')}</button>
                 <button className="text-button" onClick={() => editQuiz(quiz)} aria-label={t('editQuizLabel', { name: quiz.title })}>{t('editQuiz')}</button>
@@ -117,13 +121,6 @@ export function LibraryScreen({ app }: { app: AppModel }) {
             </article>
           );
         })}
-      </div>
-      <div className="launch-banner">
-        <div><span className="live-icon"><Icon name="arrowOutward" /></span><div><strong>{t('upNext')}: {selectedQuiz.title}</strong><p>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('roomRules')}</p></div></div>
-        <div className="launch-actions">
-          <button className="button button-quiet" onClick={() => practice(selectedQuiz)}><Icon name="playArrow" /> {t('practiceSolo')}</button>
-          <button className="button button-primary" onClick={() => setScreen('setup')}>{t('setUpRoom')} <Icon name="arrowForward" /></button>
-        </div>
       </div>
       <footer className="page-foot"><span>{t('footerMade')}</span><span>{t('footerPrivacy')}</span></footer>
     </main>

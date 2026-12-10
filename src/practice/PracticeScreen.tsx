@@ -120,7 +120,7 @@ function Header({ index, total, score, locale, t, onExit, children }: { index: n
       <div className="player-topline practice-topline">
         <span><b>{t('practiceQuestionOf', { current: index + 1, total })}</b></span>
         {children}
-        <button type="button" className="text-button danger" onClick={onExit}>{t('practiceExit')}</button>
+        <button type="button" className="button button-quiet practice-quit" onClick={onExit}>{t('practiceExit')}</button>
       </div>
       <p className="practice-score">{t('practiceScore')}: <strong>{new Intl.NumberFormat(locale).format(score)}</strong> {t('pointsUnit')}</p>
     </>

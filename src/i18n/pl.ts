@@ -7,6 +7,7 @@ export const pl: Record<keyof typeof en, string> = {
   language: 'Język',
   haptics: 'Wibracje',
   sound: 'Dźwięk',
+  soundAndHaptics: 'Dźwięk i wibracje',
   dark: 'Ciemny',
   light: 'Jasny',
   quizLibrary: 'Biblioteka quizów',
