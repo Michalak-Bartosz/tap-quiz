@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUIZ_COLOR_CATALOG, QUIZ_COLOR_IDS, QUIZ_ICON_CATALOG, QUIZ_ICON_CATEGORIES, QUIZ_ICON_IDS } from './quizIconCatalog';
+import { QUIZ_COLOR_CATALOG, QUIZ_COLOR_IDS, QUIZ_ICON_CATALOG, QUIZ_ICON_CATEGORIES, QUIZ_ICON_IDS, quizColorLabel, quizIconLabel } from './quizIconCatalog';
 import { validateQuiz } from './domain';
 import { localizedDemoQuizzes } from './demoQuizzes';
 
@@ -16,5 +16,14 @@ describe('quiz icon catalog', () => {
   it('accepts every icon and color in a quiz package', () => {
     const base = localizedDemoQuizzes('en')[0];
     for (const icon of QUIZ_ICON_IDS) expect(validateQuiz({ ...base, icon, color: QUIZ_COLOR_IDS[0] }).quiz).toBeTruthy();
+  });
+});
+
+describe('catalog labels', () => {
+  it('has a label in every locale for every icon and colour', () => {
+    for (const locale of ['en', 'pl'] as const) {
+      for (const id of QUIZ_ICON_IDS) expect(quizIconLabel(id, locale).length).toBeGreaterThan(0);
+      for (const id of QUIZ_COLOR_IDS) expect(quizColorLabel(id, locale).length).toBeGreaterThan(0);
+    }
   });
 });
