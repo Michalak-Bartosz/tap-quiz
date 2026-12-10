@@ -38,6 +38,7 @@ test('with the lock on, the first answer stands and the phone says so', async ({
   await ola.locator('.answer-option').nth(0).click();
   await expect(host.locator('.stage-progress')).toContainText('1 / 1', { timeout: 10_000 });
   await expect(ola.locator('.answer-status')).toContainText('Answer locked');
+  await expect(ola.locator('.answer-status')).not.toContainText('TAP AGAIN TO CHANGE');
   await expect(ola.locator('.answer-option').nth(1)).toBeDisabled();
 });
 
