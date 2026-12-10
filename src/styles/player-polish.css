@@ -1,3 +1,3 @@
 /* Player phone polish: a calm clock until the last seconds, answers that were not chosen fade instead of turning muddy. */
 .player-clock:not(.urgent) { color: var(--ink); background: var(--low); }
-.answer-option.is-dim { filter: saturate(.7); opacity: .5; }
+.answer-option.is-dim { filter: saturate(.35) brightness(.65); }
