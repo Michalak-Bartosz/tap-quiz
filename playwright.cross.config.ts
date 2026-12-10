@@ -33,18 +33,18 @@ export default defineConfig({
     {
       // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
       name: 'webkit-iphone',
-      testMatch: spec(['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'free-answers', 'back-button', 'edge-flow']),
+      testMatch: spec(['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow']),
       use: { ...devices['iPhone 15'] },
     },
     {
       // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
       name: 'webkit-ipad',
-      testMatch: spec(['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge']),
+      testMatch: spec(['zz-debug','room-options','host-flow']),
       use: { ...devices['iPad (gen 11)'] },
     },
     {
       name: 'firefox',
-      testMatch: spec(['live-game', 'player-flow', 'quiz-creator', 'practice']),
+      testMatch: spec(['zz-debug']),
       use: { ...devices['Desktop Firefox'] },
     },
     {

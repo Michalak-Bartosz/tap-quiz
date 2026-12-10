@@ -304,15 +304,25 @@ export function sendSecure(
  * WebCrypto may finish a small message before an earlier large one (e.g. a quiz STATE followed by TIME_UP), and
  * handling them out of order showed stale state. A message that fails to decode never blocks the ones after it.
  */
+export type OrderedReceiver = ((data: unknown, expectedSenderId?: string) => void) & {
+  /** Resolves once every message received so far has been decoded and handled. */
+  idle: () => Promise<void>;
+};
+
+/**
+ * Decodes (async: decryption) and handles messages strictly in arrival order. A connection that closes right after its
+ * last message must wait for `idle()` before acting on the close, or the message (a kick, the end of the game) is lost to it.
+ */
 export function createOrderedReceiver<T>(
   key: CryptoKey | null,
   handle: (message: T) => void,
   onError: (error: unknown) => void,
-): (data: unknown, expectedSenderId?: string) => void {
+): OrderedReceiver {
   let tail: Promise<void> = Promise.resolve();
-  return (data, expectedSenderId) => {
+  const receive = (data: unknown, expectedSenderId?: string) => {
     const decoded = decodeMessage<T>(data, key, expectedSenderId);
     decoded.catch(() => undefined);
     tail = tail.then(() => decoded).then(handle, onError).catch(onError);
   };
+  return Object.assign(receive, { idle: () => tail });
 }

@@ -141,6 +141,16 @@ describe('createOrderedReceiver', () => {
     expect(seen).toEqual([1, 3]);
     expect(errors).toHaveLength(1);
   });
+
+  it('reports idle only after every message received so far was handled', async () => {
+    const key = payloadEncryptionEnabled ? await importRoomKey(await generateRoomKey()) : null;
+    const seen: number[] = [];
+    const receive = createOrderedReceiver<{ timestamp: number }>(key, (message) => seen.push(message.timestamp), () => undefined);
+    receive(await encodeMessage({ type: 'PING', timestamp: 7 }, key, 'host'), 'host');
+    expect(seen).toEqual([]);
+    await receive.idle();
+    expect(seen).toEqual([7]);
+  });
 });
 
 describe('normalizeRoomId', () => {

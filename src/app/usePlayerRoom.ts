@@ -268,16 +268,19 @@ export function usePlayerRoom(state: AppState) {
       }, (error) => console.warn('Ignored an invalid room message.', error));
       connection.on('data', (data) => receive(data, connection.peer));
       connection.on('close', () => {
-        // The signalling rooms of a dead connection are useless; leaving them avoids piling up relay subscriptions on retries.
-        peer?.destroy();
-        if (playerRef.current === runtime && readSavedPlayer()) {
-          playerRef.current = null;
-          setPlayerConnectionState('reconnecting');
-          retryPlayerConnection();
-        } else if (reconnectTimerRef.current === null) {
-          setPlayerBusy(false);
-          if (!playerRef.current) setPlayerConnectionState('disconnected');
-        }
+        // Messages that arrived just before the close (a kick, the end of the game) are still being decrypted: handle them first.
+        void receive.idle().then(() => {
+          // The signalling rooms of a dead connection are useless; leaving them avoids piling up relay subscriptions on retries.
+          peer?.destroy();
+          if (playerRef.current === runtime && readSavedPlayer()) {
+            playerRef.current = null;
+            setPlayerConnectionState('reconnecting');
+            retryPlayerConnection();
+          } else if (reconnectTimerRef.current === null) {
+            setPlayerBusy(false);
+            if (!playerRef.current) setPlayerConnectionState('disconnected');
+          }
+        });
       });
       peer.on('error', (error) => {
         window.clearTimeout(handshakeTimer);
