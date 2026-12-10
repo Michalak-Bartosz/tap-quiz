@@ -90,7 +90,7 @@
 /* While a question with media is on, the page chrome is trimmed so the media can use the height. */
 .host-room-page.host-room-media { padding-top: var(--space-3); padding-bottom: var(--space-2); }
 .host-room-media .room-heading { margin-bottom: var(--space-2); }
-.host-room-media .room-heading h1 { display: none; }
+.host-room-media .room-heading h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; } /* hidden visually, kept for assistive tech */
 .host-room-media .roster-panel { padding: var(--space-3) var(--space-4); }
 
 /* On a short wide screen the stacked tiles are slimmer so the players and the pinned footer stay clear of them. */
