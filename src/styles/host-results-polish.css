@@ -46,3 +46,13 @@
   .host-stage .answer-distribution > div > strong, .host-stage .team-standings b { font-size: var(--fs-base); }
   .host-stage .stage-scores > div { min-height: 48px; padding: var(--space-2) 14px; font-size: var(--fs-lg); }
 }
+
+/* A crowded Room (more than 16 Players): nicknames matter more than the hover-only kick button, so the button floats over the
+ * tile's corner instead of reserving space, and a long nickname wraps to two lines instead of being cut to a few letters. */
+.active-player-list:is([data-density='medium'], [data-density='dense']) > li { position: relative; }
+.active-player-list:is([data-density='medium'], [data-density='dense']) > li > .text-button {
+  position: absolute; top: 50%; right: 3px; transform: translateY(-50%); background: var(--surface);
+}
+.active-player-list:is([data-density='medium'], [data-density='dense']) .active-player-name {
+  white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15;
+}

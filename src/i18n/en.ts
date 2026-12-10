@@ -479,6 +479,7 @@ export const en = {
   imageTooLarge: 'This image is too large to embed (limit 2 MiB). Use a smaller image or paste a link.',
   imageReadError: 'Could not read this image file.',
   imageLoadErrorEditor: 'This image does not load. Check the link.',
+  imageLoadErrorFile: 'This file is not a valid image.',
   signalingInterrupted: 'The Room signaling connection was interrupted. Retry hosting the Room.',
   cannotStartRoom: 'Could not start the Room.',
   missingQuestionUpload: 'Question {number} is missing its uploaded media. Add the file or explicitly skip it.',
