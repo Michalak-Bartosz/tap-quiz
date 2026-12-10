@@ -32,6 +32,13 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     const cards = gridRef.current?.querySelectorAll<HTMLElement>('.quiz-select');
     cards?.[Math.min(index, cards.length - 1)]?.focus();
   }, [allQuizzes]);
+  // A quiz that was just imported or duplicated is selected but may sit far down a long list: bring it into view.
+  const firstSelection = useRef(true);
+  useEffect(() => {
+    if (firstSelection.current) { firstSelection.current = false; return; }
+    const card = gridRef.current?.querySelector<HTMLElement>('.quiz-card.selected');
+    card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [selectedQuizId]);
   const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
   return (
     <main className="page library-page">

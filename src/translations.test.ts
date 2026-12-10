@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { correctAnswerCode, demoQuiz, demoQuizTwo, isAnswerCorrect, orderingDisplayOrder, toQuizPackage, validateQuiz } from './domain';
 import { toPlayerSnapshot } from './roomSnapshots';
-import { optionOrderAfterKindChange, reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
+import { optionOrderAfterKindChange, reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, playableLanguages, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
 
 describe('quiz translations', () => {
   it.each([demoQuiz, demoQuizTwo])('demo quiz %# is fully translated into Polish', (quiz) => {
@@ -138,5 +138,19 @@ describe('translation regressions', () => {
     expect(optionOrderAfterKindChange({ options: ['a', 'b', 'c'] }, { options: ['a', 'b'] })).toEqual([0, 1]);
     expect(optionOrderAfterKindChange({ options: ['a', 'b'] }, { options: ['Yes', 'No'] })).toEqual([]);
     expect(optionOrderAfterKindChange({ options: [] }, { options: ['', ''] })).toEqual([]);
+  });
+});
+
+describe('playableLanguages', () => {
+  it('ignores a translation that is still entirely blank', () => {
+    const blank = { ...demoQuiz, translations: { pl: emptyTranslation(demoQuiz) } };
+    const based = { ...blank, language: 'en' as const };
+    expect(quizLanguages(based)).toEqual(['en', 'pl']);
+    expect(playableLanguages(based)).toEqual(['en']);
+    expect(hasTranslations(based)).toBe(false);
+    expect(resolveQuizLanguage(based, 'pl')).toBe('en');
+  });
+  it('keeps a translation with any translated text', () => {
+    expect(playableLanguages(demoQuiz)).toEqual(['en', 'pl']);
   });
 });

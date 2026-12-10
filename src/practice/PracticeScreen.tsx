@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatQuestionCount, type Locale } from '../i18n';
-import { baseLanguageOf, hasTranslations, playerOptions, questionKindOf, quizLanguages, type Question, type Quiz, type QuizLanguage } from '../domain';
+import { baseLanguageOf, hasTranslations, playerOptions, questionKindOf, playableLanguages, type Question, type Quiz, type QuizLanguage } from '../domain';
 import { AnswerOption } from '../components/AnswerOption';
 import type { AppModel } from '../app/useAppModel';
 import { OrderingAnswer } from '../components/OrderingAnswer';
@@ -105,7 +105,7 @@ function OptionsView({ quiz, locale, options, setOptions, onStart, onExit, t }: 
         {hasTranslations(quiz) && (
           <div className="field-label"><span id="practice-language-label">{t('practiceQuizLanguage')}</span>
             <Select labelledBy="practice-language-label" value={options.language ?? baseLanguageOf(quiz)} onChange={(language) => setOptions({ ...options, language })}
-              options={quizLanguages(quiz).map((language) => ({ value: language, label: LANGUAGE_NAMES[language] }))} />
+              options={playableLanguages(quiz).map((language) => ({ value: language, label: LANGUAGE_NAMES[language] }))} />
           </div>
         )}
         <button className="button button-primary button-wide" onClick={onStart} autoFocus>{t('practiceStart')} <Icon name="arrowForward" /></button>
