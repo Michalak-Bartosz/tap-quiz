@@ -7,7 +7,7 @@ import { quizForPlayer } from './roomSnapshots';
 import { translate, type Locale, type TranslationKey } from './i18n';
 import { buildQuizStats } from './quizStats';
 
-export const RESULTS_FORMAT_VERSION = 1;
+const RESULTS_FORMAT_VERSION = 1;
 
 /** Builds the record of one finished question from the scored Players. */
 export function buildRoundRecord(input: {

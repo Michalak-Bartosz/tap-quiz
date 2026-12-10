@@ -11,7 +11,7 @@ function contextCtor(): AudioContextCtor | undefined {
 }
 
 /** Create/resume the AudioContext. Browsers only allow this from a user gesture, so call it from input handlers. */
-export function unlockAudio(): void {
+function unlockAudio(): void {
   const Ctor = contextCtor();
   if (!Ctor) return;
   try {

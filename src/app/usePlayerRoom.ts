@@ -450,4 +450,3 @@ export function usePlayerRoom(state: AppState) {
   return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, leaveRoom, changePlayerTeam };
 }
 
-export type PlayerRoomApi = ReturnType<typeof usePlayerRoom>;

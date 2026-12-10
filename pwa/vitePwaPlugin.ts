@@ -6,7 +6,7 @@ import type { Plugin } from 'vite';
 const SW_FILE = 'sw.js';
 
 /** Lists every file under `dir` as a POSIX-style path relative to it, sorted for a stable output. */
-export function listFiles(dir: string): string[] {
+function listFiles(dir: string): string[] {
   const out: string[] = [];
   const walk = (current: string) => {
     for (const entry of readdirSync(current)) {

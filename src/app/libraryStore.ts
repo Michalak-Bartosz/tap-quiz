@@ -77,7 +77,7 @@ function readAllRecords(database: IDBDatabase): Promise<unknown[]> {
 }
 
 /** One stored record to a validated quiz; anything unreadable is skipped (and left untouched in the store). */
-export function recordToQuiz(entry: unknown): Quiz | undefined {
+function recordToQuiz(entry: unknown): Quiz | undefined {
   if (!entry || typeof entry !== 'object' || !('quiz' in entry) || !entry.quiz || typeof entry.quiz !== 'object' ||
     !('storageId' in entry) || typeof entry.storageId !== 'string') return undefined;
   return validateQuiz({
@@ -90,7 +90,7 @@ export function recordToQuiz(entry: unknown): Quiz | undefined {
   }).quiz;
 }
 
-export function quizToRecord(quiz: Quiz, now = Date.now()): StoredQuizEntry {
+function quizToRecord(quiz: Quiz, now = Date.now()): StoredQuizEntry {
   return {
     storageId: quiz.id,
     createdAt: quiz.createdAt ?? now,

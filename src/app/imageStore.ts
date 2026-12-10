@@ -5,12 +5,12 @@
  * and the picture itself lives in IndexedDB. In memory a quiz always carries the full Data URL, so
  * the Host, Players, practice and exports are unaware of any of this.
  */
-export const IMAGE_REF_PREFIX = 'tqimg:';
-export const IMAGE_DB_NAME = 'tapquiz_images_v1';
+const IMAGE_REF_PREFIX = 'tqimg:';
+const IMAGE_DB_NAME = 'tapquiz_images_v1';
 const IMAGE_STORE = 'images';
 
 export const isImageRef = (value: unknown): value is string => typeof value === 'string' && value.startsWith(IMAGE_REF_PREFIX);
-export const isImageDataUrl = (value: unknown): value is string => typeof value === 'string' && value.startsWith('data:image/');
+const isImageDataUrl = (value: unknown): value is string => typeof value === 'string' && value.startsWith('data:image/');
 
 /** Content-addressed id: identical pictures (duplicated quizzes) share one record. Two FNV-1a variants plus the length. */
 export function imageRefFor(dataUrl: string): string {
