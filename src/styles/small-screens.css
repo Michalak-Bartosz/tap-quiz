@@ -1,3 +1,9 @@
+/* Touch devices: small controls get a 40px hit area without changing how they look on desktop. */
+@media (pointer: coarse) {
+  .language-option, .topbar-icon-button, .install-button { min-height: 40px; }
+  .language-option { min-width: 40px; }
+  .text-button { min-height: 40px; display: inline-flex; align-items: center; }
+}
 /* 320px phones: keep the brand fully readable by compacting the top bar controls. */
 @media (max-width: 380px) {
   .topbar { padding: 0 10px; gap: 6px; }
