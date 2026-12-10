@@ -55,9 +55,23 @@ Opcjonalne media: obraz, klip audio lub wideo (URL, plik osadzony do 2 MiB albo 
 
 ## Tłumaczenia
 
-Dodaj drugi język, aby grać w ten sam quiz po polsku i angielsku. Kolejność odpowiedzi jest taka sama we wszystkich językach, więc punktacja się nie zmienia. Gracze widzą własny język (lub język Hosta, zależnie od ustawień pokoju). Pasek języków pokazuje, ile z każdego tłumaczenia jest gotowe.
+Dodaj drugi język, aby grać w ten sam quiz po polsku i angielsku. Kolejność odpowiedzi jest taka sama we wszystkich językach, więc punktacja się nie zmienia. Gracze widzą własny język (lub język Hosta, zależnie od ustawień pokoju). Pasek języków pokazuje, ile z każdego tłumaczenia jest gotowe. Język dodany, ale całkiem pusty, nie jest oferowany przy ustawianiu pokoju; każde puste pole wraca do tekstu oryginału.
 
 {{shot:editor-translations|Tłumaczenie quizu na angielski z podglądem na żywo}}
+
+## Skróty klawiszowe
+
+Naciśnij **?** w studiu (albo przycisk z klawiaturą), aby je zobaczyć. Gdy otwarte jest okno dialogowe, skróty są wstrzymane.
+
+| Klawisze | Działanie |
+| --- | --- |
+| Ctrl+S | Zapisz quiz |
+| Ctrl+Z / Ctrl+Shift+Z | Cofnij / ponów (poza polami tekstowymi; pola tekstowe używają własnego cofania przeglądarki) |
+| Ctrl+Enter | Dodaj pytanie |
+| Ctrl+D | Duplikuj pytanie |
+| Alt+Delete | Usuń pytanie |
+| Alt+↑ / ↓ | Poprzednie / następne pytanie |
+| Alt+Shift+↑ / ↓ | Przesuń pytanie w górę / w dół |
 
 ## Szybciej: niech napisze to AI
 
