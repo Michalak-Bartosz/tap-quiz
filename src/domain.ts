@@ -788,7 +788,8 @@ export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
 export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
   | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
-  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers' | 'other';
+  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers'
+  | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField' | 'other';
 
 export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
   const [root, , field, sub] = path;
@@ -798,10 +799,17 @@ export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string):
   switch (field) {
     case 'text': return 'questionText';
     case 'imageUrl': return 'imageUrl';
-    case 'options': return sub === undefined ? 'answerCount' : 'answerText';
-    case 'correctOptionIndex': return 'correctAnswer';
-    case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
-    case 'acceptedAnswers': return 'acceptedAnswers';
+    case 'options':
+      if (sub !== undefined) return 'answerText';
+      if (message.startsWith('True/false')) return 'trueFalseCount';
+      if (message.startsWith('Ordering')) return 'orderingCount';
+      if (message.startsWith('Slider and text')) return 'noOptions';
+      return 'answerCount';
+    case 'correctOptionIndex': return message.startsWith('Ordering, slider') ? 'correctIndexZero' : 'correctAnswer';
+    case 'slider':
+      if (message.startsWith('Only slider')) return 'strayField';
+      return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
+    case 'acceptedAnswers': return message.startsWith('Only text') ? 'strayField' : 'acceptedAnswers';
     case 'timeLimit': return 'timeLimit';
     case 'pointsWeight': return 'pointsWeight';
     case 'audioUrl': return message.includes('Base64') || message.includes('Data URL') ? 'audioBase64' : 'audioUrl';

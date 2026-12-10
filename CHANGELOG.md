@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Import and AI paste: problems with True / False, ordering, slider and short-answer questions are named precisely (for example "A True / False question needs exactly two answers") instead of the generic "Use between 2 and 4 answers".
 - Editor: slider problems now say which field is wrong (correct value off the step, tolerance wider than the slider) instead of one generic range message.
 - Library and Practice: a very long unbroken title or description (for example a pasted URL) no longer widens the page on a phone.
 - Docs: keyboard shortcuts of the quiz studio; note about blank translations. A fuzz test feeds thousands of mangled quizzes through import, AI clean-up and validation to make sure none of them can crash the app.

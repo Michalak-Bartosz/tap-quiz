@@ -168,3 +168,15 @@ test('slider problems name the field that is wrong', async ({ page }) => {
   await field('Tolerance (±)').fill('250');
   await expect(page.locator('.question-editor .field-error')).toContainText('Tolerance cannot be wider');
 });
+
+test('the more-question-types menu closes with Escape and on an outside click', async ({ page }) => {
+  const more = page.getByRole('button', { name: 'More question types' });
+  await more.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.getByRole('heading', { name: 'Untitled question' }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});
