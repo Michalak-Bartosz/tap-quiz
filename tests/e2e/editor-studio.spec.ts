@@ -154,3 +154,17 @@ test('works on a phone-sized screen with tabs', async ({ page }) => {
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.locator('.studio-preview')).toBeVisible();
 });
+
+test('slider problems name the field that is wrong', async ({ page }) => {
+  await page.getByRole('button', { name: 'Number slider' }).click();
+  await prompt(page).fill('How many?');
+  const field = (name: string) => page.getByLabel(name, { exact: true });
+  await field('Maximum').fill('100');
+  await field('Step').fill('5');
+  await field('Correct value').fill('42');
+  await expect(page.locator('.question-editor .field-error')).toContainText('on a step');
+  await field('Correct value').fill('40');
+  await expect(page.locator('.question-editor .field-error')).toHaveCount(0);
+  await field('Tolerance (±)').fill('250');
+  await expect(page.locator('.question-editor .field-error')).toContainText('Tolerance cannot be wider');
+});
