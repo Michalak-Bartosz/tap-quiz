@@ -55,9 +55,23 @@ Optional media: an image, an audio or video clip (URL, embedded file up to 2 MiB
 
 ## Translations
 
-Add a second language to play the same quiz in English and Polish. Answers keep their order across languages, so scoring never changes. Players see their own language (or the Host's, depending on Room settings). The language bar shows how much of each translation is done.
+Add a second language to play the same quiz in English and Polish. Answers keep their order across languages, so scoring never changes. Players see their own language (or the Host's, depending on Room settings). The language bar shows how much of each translation is done. A language you added but left completely blank is not offered when you set up a Room; any blank field falls back to the original text.
 
 {{shot:editor-translations|Translating a quiz into Polish with a live preview}}
+
+## Keyboard shortcuts
+
+Press **?** in the studio (or the keyboard button) to see them. Shortcuts pause while a dialog is open.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+S | Save the quiz |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo (outside text fields; text fields use the browser's own undo) |
+| Ctrl+Enter | Add a question |
+| Ctrl+D | Duplicate the question |
+| Alt+Delete | Delete the question |
+| Alt+↑ / ↓ | Previous / next question |
+| Alt+Shift+↑ / ↓ | Move the question up / down |
 
 ## Faster: let an AI write it
 

@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Docs: keyboard shortcuts of the quiz studio; note about blank translations. A fuzz test feeds thousands of mangled quizzes through import, AI clean-up and validation to make sure none of them can crash the app.
 - Library: the quiz marked "Up next" is remembered across reloads (it used to fall back to the first demo quiz).
 - Editor: typing in a quiz with many embedded pictures is about four times faster (picture validation is remembered, the unsaved-changes check is computed once per edit).
 - Editor: keyboard shortcuts no longer act behind an open dialog; a blank new quiz shows "New quiz" instead of a list of problems; answer tiles in the Host preview no longer break words.
