@@ -17,6 +17,10 @@
   .host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback { zoom: var(--display-zoom); --host-zoom: var(--display-zoom); }
   body:has(.host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback) .topbar { zoom: var(--display-zoom); padding-inline: max(28px, calc((100vw / var(--display-zoom) - 1200px) / 2)); }
   .host-room-page { max-width: 1200px; padding-top: 26px; }
+  /* With a picture or clip the Host page is wider, but still inside the 5% edge strip that TVs may crop (overscan). */
+  .host-room-page.host-room-media { max-width: 1440px; }
+  .practice-play.has-media:not(.is-cinema) { width: min(100%, 1440px); }
+  body:has(.host-room-media, .practice-play.has-media:not(.is-cinema)) .topbar { padding-inline: max(28px, calc((100vw / var(--display-zoom) - 1440px) / 2)); }
   .podium-page { max-width: 1100px; padding-top: var(--space-4); }
   .podium-page .podium-stage { margin: var(--space-4) auto var(--space-4); }
 
@@ -28,5 +32,7 @@
   .practice-play { width: min(100%, 960px); max-width: none; min-height: calc(100svh / var(--host-zoom) - 76px); }
   .practice-play.has-media:not(.is-cinema) { --media-h: max(240px, calc(100vh / var(--host-zoom) - 260px)); }
   .practice-feedback { width: min(100%, 720px); }
+  .practice-play .player-question-text { font-size: var(--fs-2xl); line-height: 1.25; }
+  .practice-play .answer-option-text { font-size: var(--fs-2xl); }
   main.practice-play.answering-page .answer-board { grid-auto-rows: minmax(96px, clamp(96px, 15svh, 150px)); }
 }
