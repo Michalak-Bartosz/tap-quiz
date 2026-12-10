@@ -471,6 +471,7 @@ export const pl: Record<keyof typeof en, string> = {
   importErrZipNoQuiz: 'Paczka ZIP nie zawiera pliku quiz.json.',
   importErrNoQuizzes: 'W tym pliku nie znaleziono żadnych quizów.',
   importErrInvalidFile: 'Ten plik nie jest poprawnym plikiem JSON ani ZIP.',
+  importErrTooLarge: 'Ten plik jest za duży do importu (limit to 200 MB).',
   importErrQuiz: 'Nie można zaimportować „{name}”: {problem}',
   importErrQuestion: 'pytanie {number}: {problem}',
   importedFileUntitled: 'Quiz bez tytułu',

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction, openMedia } from './fixtures';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm, truncate, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { savedHostSession } from './fixtures';
 
@@ -792,4 +794,15 @@ test('remembers the selected quiz across a reload', async ({ page }) => {
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
   await page.reload();
   await expect(page.locator('.launch-banner')).toContainText('Koala quiz');
+});
+
+test('refuses a file over the import limit with a plain message', async ({ page }) => {
+  const huge = join(tmpdir(), `tapquiz-huge-${process.pid}.json`);
+  await truncate(huge, 201 * 1024 * 1024).catch(async () => { await writeFile(huge, ''); await truncate(huge, 201 * 1024 * 1024); }); // sparse file, no real 200 MB on disk
+  try {
+    await page.locator('input[type="file"][accept*=".json"]').setInputFiles(huge);
+    await expect(page.locator('.toast-item')).toContainText('too large to import');
+  } finally {
+    await rm(huge, { force: true });
+  }
 });
