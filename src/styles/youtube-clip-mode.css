@@ -1,0 +1,18 @@
+/* Sound-only YouTube clips: the embed keeps playing under an opaque cover with a calm equalizer instead of the picture. */
+.youtube-audio-cover {
+  position: absolute; inset: 0; z-index: var(--z-raised); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-3); background: linear-gradient(160deg, var(--black-soft), var(--black)); color: var(--white-a9); pointer-events: none;
+}
+.youtube-audio-bars { display: inline-flex; align-items: flex-end; gap: var(--space-1h); height: 28px; }
+.youtube-audio-bars i { display: block; width: 6px; height: 6px; border-radius: 3px; background: currentColor; opacity: .7; }
+.youtube-player.is-playing .youtube-audio-bars i { animation: youtube-audio-bar 1s ease-in-out infinite alternate; }
+.youtube-audio-bars i:nth-child(2) { animation-delay: -.3s; }
+.youtube-audio-bars i:nth-child(3) { animation-delay: -.6s; }
+.youtube-audio-bars i:nth-child(4) { animation-delay: -.15s; }
+.youtube-audio-bars i:nth-child(5) { animation-delay: -.45s; }
+@keyframes youtube-audio-bar { from { height: 6px; } to { height: 28px; } }
+@media (prefers-reduced-motion: reduce) {
+  .youtube-player.is-playing .youtube-audio-bars i { animation: none; height: 16px; }
+}
+.youtube-player.is-mode-audio .youtube-controls { z-index: calc(var(--z-raised) + 1); }
+.youtube-player.is-mode-audio .youtube-controls-veil { display: none; }

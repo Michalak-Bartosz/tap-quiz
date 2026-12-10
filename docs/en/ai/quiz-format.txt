@@ -39,6 +39,8 @@ Optional media (any kind), ONLY with exact links the user supplied; never invent
   "imageUrl": "https://..."   (HTTPS image shown with the question)
   "audioSourceType": "url" with "audioUrl": "https://..."   (direct audio/video file)   OR
   "audioSourceType": "youtube" with "youtubeVideoId": "11-char id or a youtube.com / youtu.be link"
+  For "youtube" you may add "youtubeMode": "both" (picture and sound, default), "audio" (sound only, picture covered) or "video"
+  (picture only, muted). A music.youtube.com link works too; use "audio" for music tracks.
   "audioStartSec": number >= 0, and optionally ONE of "audioEndSec" (> start) or "audioDurationSec" (> 0), to play only a clip.
   Never use "upload" or "base64" (files cannot be supplied in chat).
 

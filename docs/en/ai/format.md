@@ -45,6 +45,7 @@ Media works on every question kind. Leave it out unless the user supplied exact 
 | --- | --- |
 | `imageUrl` | HTTPS image link shown with the question. |
 | `audioSourceType` | `"url"` (with `audioUrl`, a direct audio or video file) or `"youtube"` (with `youtubeVideoId`, an 11-character id or a YouTube link). Inferred when missing. |
+| `youtubeMode` | Only for `"youtube"`: `"both"` (picture and sound, default), `"audio"` (sound only, picture covered) or `"video"` (picture only, muted). Links from music.youtube.com work too. |
 | `audioStartSec` | Where playback starts, 0 or more. |
 | `audioEndSec` or `audioDurationSec` | Optional clip end (after the start) or clip length. Use one of them, never both. |
 

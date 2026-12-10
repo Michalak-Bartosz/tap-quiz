@@ -3,11 +3,13 @@ import type { Question } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
 import { getUploadedMedia } from './media';
 import { clipEndOf } from './mediaClip';
+import { Icon } from './ui/Icon';
 import { MediaClipActions } from './MediaClipActions';
 import { useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
 import './styles/youtube-controls.css';
 import './styles/media-clip.css';
+import './styles/youtube-clip-mode.css';
 
 type YouTubePlayerState = { data: number };
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -311,6 +313,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             } catch {
               // Volume stays at its default when the embed cannot report it.
             }
+            // Picture-only clips are silent whatever the video's own volume is.
+            if (question.youtubeMode === 'video') {
+              callYouTubePlayer(playerRef.current, 'mute');
+              setMuted(true);
+            }
             setYoutubeReady(true);
             // The Host or player just pressed a button to get here, so the browser allows sound; a blocked start leaves the play button.
             if (autoStartRef.current) callYouTubePlayer(playerRef.current, 'playVideo');
@@ -322,6 +329,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               interval = 0;
             }
             if (data === api.PlayerState.PLAYING) {
+              if (question.youtubeMode === 'video') callYouTubePlayer(playerRef.current, 'mute');
               setYoutubeStarted(true);
               setClipEnded(false);
               onClipStartedRef.current();
@@ -355,10 +363,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
-  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, finishClip, locale]);
+  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, locale]);
 
   const clipEnd = clipEndOf(question);
   const isYouTube = question.audioSourceType === 'youtube';
+  const youtubeMode = question.youtubeMode ?? 'both';
   const video = mediaIsVideo(question, mimeType);
   const requestPlayback = () => {
     const element = audioRef.current ?? videoRef.current;
@@ -431,6 +440,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
   const toggleMute = () => {
     if (isYouTube) {
+      if (youtubeMode === 'video') return;
       callYouTubePlayer(playerRef.current, muted ? 'unMute' : 'mute');
       setMuted(!muted);
       return;
@@ -480,8 +490,15 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       {question.imageUrl && imageError && <div className="media-error" role="status">{t('questionImageLoadError')}</div>}
       {isYouTube && mediaError ? null : isYouTube ? (
         <>
-          <div className="youtube-player">
+          <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
+            {youtubeMode === 'audio' && (
+              // Sound-only clips keep the embed running behind an opaque cover, so the picture never gives the answer away.
+              <div className="youtube-audio-cover" aria-hidden="true">
+                <Icon name="musicNote" size="2.4em" />
+                <span className="youtube-audio-bars"><i /><i /><i /><i /><i /></span>
+              </div>
+            )}
             {youtubeReady && (
               <YouTubeIdleControls
                 playerRef={playerRef}
@@ -493,7 +510,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 onReplay={replayClip}
                 onSeek={seekToClipSecond}
                 extras={{
-                  muted, volume, rate, captions,
+                  muted, volume, rate, captions, silent: youtubeMode === 'video',
                   onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
                   labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
                 }}
