@@ -9,7 +9,7 @@ Na karcie quizu:
 
 ## Import
 
-Kliknij **Importuj quiz** i wybierz plik `.json` lub `.zip`. Plik może zawierać jeden quiz albo tablicę quizów. Importowane quizy dostają nowy identyfikator, więc import nigdy nie nadpisuje istniejącego quizu. Jeśli w bibliotece jest już quiz o tym samym tytule, zaimportowany dostaje numer, np. „Kosmos (2)”. Zaimportowany quiz zostaje zaznaczony, a lista przewija się do niego. Jeśli w ZIP-ie brakuje pliku multimedialnego, pytanie pokaże miejsce na ponowne wgranie.
+Kliknij **Importuj quiz** i wybierz plik `.json` lub `.zip`. Plik może zawierać jeden quiz albo tablicę quizów. Importowane quizy dostają nowy identyfikator, więc import nigdy nie nadpisuje istniejącego quizu. Jeśli w bibliotece jest już quiz o tym samym tytule, zaimportowany dostaje numer, np. „Kosmos (2)”. Zaimportowany quiz zostaje zaznaczony, a lista przewija się do niego. Pliki większe niż 200 MB są odrzucane. Jeśli w ZIP-ie brakuje pliku multimedialnego, pytanie pokaże miejsce na ponowne wgranie.
 
 ## Wklej od AI
 

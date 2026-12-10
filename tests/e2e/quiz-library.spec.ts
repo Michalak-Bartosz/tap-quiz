@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction, openMedia } from './fixtures';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm, truncate, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { savedHostSession } from './fixtures';
 
@@ -782,4 +784,25 @@ test('importing the same quiz again numbers the title instead of adding an ident
   await input.setInputFiles(file);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz (2)', { exact: true }) })).toHaveCount(1);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz', { exact: true }) })).toHaveCount(1);
+});
+
+test('remembers the selected quiz across a reload', async ({ page }) => {
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'keep.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Keep me', language: 'en', questions: [{ id: 'k1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] })) });
+  await expect(page.locator('.launch-banner')).toContainText('Keep me');
+  await page.reload();
+  await expect(page.locator('.launch-banner')).toContainText('Keep me');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
+  await page.reload();
+  await expect(page.locator('.launch-banner')).toContainText('Koala quiz');
+});
+
+test('refuses a file over the import limit with a plain message', async ({ page }) => {
+  const huge = join(tmpdir(), `tapquiz-huge-${process.pid}.json`);
+  await truncate(huge, 201 * 1024 * 1024).catch(async () => { await writeFile(huge, ''); await truncate(huge, 201 * 1024 * 1024); }); // sparse file, no real 200 MB on disk
+  try {
+    await page.locator('input[type="file"][accept*=".json"]').setInputFiles(huge);
+    await expect(page.locator('.toast-item')).toContainText('too large to import');
+  } finally {
+    await rm(huge, { force: true });
+  }
 });

@@ -17,6 +17,8 @@ export type PasteImportResult =
   | { ok: true; title: string; count: number }
   | { ok: false; kind: 'empty' | 'noJson' | 'syntax' | 'truncated' | 'invalid' | 'storage'; detail?: string; problems: QuizProblem[]; fixRequest: string };
 
+const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
+
 class ImportError extends Error {
   constructor(readonly key: TranslationKey) {
     super(key);
@@ -258,6 +260,7 @@ export function useQuizLibrary(state: AppState) {
     if (!file) return;
     const storedIds: string[] = [];
     try {
+      if (file.size > MAX_IMPORT_BYTES) throw new ImportError('importErrTooLarge');
       let parsed: unknown;
       let archiveFiles: Record<string, Uint8Array> | null = null;
       let archiveQuizPath = '';
@@ -265,7 +268,9 @@ export function useQuizLibrary(state: AppState) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (looksLikeZip(bytes)) {
-          archiveFiles = unzipSync(bytes, { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 });
+          // Skip oversized entries, and stop unpacking once the declared total is past the limit (a bomb of many big entries).
+          let unpacked = 0;
+          archiveFiles = unzipSync(bytes, { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 && (unpacked += entry.originalSize) <= MAX_IMPORT_BYTES });
           const quizPath = findQuizPath(Object.keys(archiveFiles));
           if (!quizPath) throw new ImportError('importErrZipNoQuiz');
           archiveQuizPath = quizPath;

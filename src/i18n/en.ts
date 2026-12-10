@@ -470,6 +470,7 @@ export const en = {
   importErrZipNoQuiz: 'The ZIP package does not contain a quiz.json file.',
   importErrNoQuizzes: 'No quizzes were found in this file.',
   importErrInvalidFile: 'This file is not valid JSON or ZIP.',
+  importErrTooLarge: 'This file is too large to import (the limit is 200 MB).',
   importErrQuiz: '“{name}” cannot be imported: {problem}',
   importErrQuestion: 'question {number}: {problem}',
   importedFileUntitled: 'Untitled quiz',

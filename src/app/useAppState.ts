@@ -12,7 +12,7 @@ import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readRoomOptions, readSavedHostSession, readSavedPlayer, readLastNickname, writePlayerSession, clearPlayerSession, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
+import { readSelectedQuizId, rememberSelectedQuizId, readRoomOptions, readSavedHostSession, readSavedPlayer, readLastNickname, writePlayerSession, clearPlayerSession, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
 import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
@@ -36,7 +36,11 @@ export function useAppState() {
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
   const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(takeInitialLibrary);
-  const [selectedQuizId, setSelectedQuizId] = useState(demoQuiz.id);
+  const [selectedQuizId, setSelectedQuizId] = useState(() => {
+    const remembered = readSelectedQuizId();
+    return remembered && (remembered.startsWith('demo-') || customQuizzes.some((quiz) => quiz.id === remembered)) ? remembered : demoQuiz.id;
+  });
+  useEffect(() => rememberSelectedQuizId(selectedQuizId), [selectedQuizId]);
   // Another tab saved or deleted quizzes: follow it, otherwise the next save here would overwrite those changes.
   useEffect(() => subscribeLibraryChanges(setCustomQuizzes), []);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
