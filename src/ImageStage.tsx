@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { clampView, focusPixel, focusPosition, IMAGE_MAX_SCALE, IMAGE_VIEW_RESET, panBy, zoomAt, type ImageView } from './imageZoom';
+import { eventBelongsToOtherControl } from './mediaClip';
+import { Icon } from './ui/Icon';
+import './styles/image-stage.css';
+
+export type ImageStageLabels = { error: string; retry: string; reset: string };
+
+/**
+ * The question picture on the Host display and in Practice: pinch, wheel (Ctrl, or plain wheel in cinema mode),
+ * drag, keys (+ - 0 and arrows) zoom and pan it; a click or tap hands over to `onActivate` (cinema mode). A picture that
+ * cannot load shows a short notice with a retry instead of an empty hole.
+ */
+export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = false }: {
+  src: string;
+  alt: string;
+  focus?: { x: number; y: number };
+  labels: ImageStageLabels;
+  onActivate?: () => void;
+  wheelZoom?: boolean;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<ImageView>(IMAGE_VIEW_RESET);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef({ moved: 0, pinchDistance: 0 });
+  const onActivateRef = useRef(onActivate);
+  onActivateRef.current = onActivate;
+
+  useEffect(() => { setFailed(false); setView(IMAGE_VIEW_RESET); }, [src]);
+
+  const size = () => {
+    const rect = boxRef.current?.getBoundingClientRect();
+    return { width: rect?.width ?? 0, height: rect?.height ?? 0, left: rect?.left ?? 0, top: rect?.top ?? 0 };
+  };
+  const apply = useCallback((next: (current: ImageView, width: number, height: number) => ImageView) => {
+    const { width, height } = size();
+    if (!width || !height) return;
+    setView((current) => next(current, width, height));
+  }, []);
+
+  // A plain wheel scrolls the page; it zooms only with Ctrl/⌘ or when the picture owns the screen (cinema mode).
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || failed) return undefined;
+    const onWheel = (event: WheelEvent) => {
+      if (!wheelZoom && !event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const { left, top } = size();
+      const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002));
+      apply((current, width, height) => zoomAt(current, current.scale * factor, event.clientX - left, event.clientY - top, width, height));
+    };
+    box.addEventListener('wheel', onWheel, { passive: false });
+    return () => box.removeEventListener('wheel', onWheel);
+  }, [wheelZoom, failed, apply]);
+
+  useEffect(() => {
+    if (failed) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || eventBelongsToOtherControl(event, true)) return;
+      const zoomed = viewRef.current.scale > 1;
+      const step = 1.4;
+      const aim = (factor: number) => apply((current, width, height) => {
+        const { px, py } = zoomed ? { px: width / 2, py: height / 2 } : focusPixel(focus, width, height);
+        return zoomAt(current, current.scale * factor, px, py, width, height);
+      });
+      if (event.key === '+' || event.key === '=') { event.preventDefault(); aim(step); }
+      else if (event.key === '-' || event.key === '_') { event.preventDefault(); aim(1 / step); }
+      else if (event.key === '0') { event.preventDefault(); setView(IMAGE_VIEW_RESET); }
+      else if (zoomed && event.key.startsWith('Arrow')) {
+        event.preventDefault();
+        const move = 80;
+        const dx = event.key === 'ArrowLeft' ? move : event.key === 'ArrowRight' ? -move : 0;
+        const dy = event.key === 'ArrowUp' ? move : event.key === 'ArrowDown' ? -move : 0;
+        apply((current, width, height) => panBy(current, dx, dy, width, height));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focus, failed, apply]);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 1) gesture.current = { moved: 0, pinchDistance: 0 };
+    else { const [a, b] = [...pointers.current.values()]; gesture.current.pinchDistance = Math.hypot(a.x - b.x, a.y - b.y); gesture.current.moved = 99; }
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const previous = pointers.current.get(event.pointerId);
+    if (!previous) return;
+    const point = { x: event.clientX, y: event.clientY };
+    pointers.current.set(event.pointerId, point);
+    if (pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      const before = gesture.current.pinchDistance;
+      gesture.current.pinchDistance = distance;
+      if (!before || !distance) return;
+      const { left, top } = size();
+      const cx = (a.x + b.x) / 2 - left;
+      const cy = (a.y + b.y) / 2 - top;
+      apply((current, width, height) => zoomAt(current, current.scale * distance / before, cx, cy, width, height));
+      return;
+    }
+    const dx = point.x - previous.x;
+    const dy = point.y - previous.y;
+    gesture.current.moved += Math.abs(dx) + Math.abs(dy);
+    if (viewRef.current.scale > 1) apply((current, width, height) => panBy(current, dx, dy, width, height));
+  };
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.delete(event.pointerId)) return;
+    const tap = pointers.current.size === 0 && gesture.current.moved < 8 && event.type === 'pointerup';
+    if (pointers.current.size === 1) gesture.current.pinchDistance = 0;
+    if (tap) onActivateRef.current?.();
+  };
+
+  if (failed) {
+    return (
+      <div className="image-stage-error" role="status">
+        <Icon name="brokenImage" size="1.6em" />
+        <span>{labels.error}</span>
+        <button type="button" className="button button-quiet" onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>{labels.retry}</button>
+      </div>
+    );
+  }
+  const zoomed = view.scale > 1;
+  return (
+    <div
+      ref={boxRef}
+      className={`image-stage ${zoomed ? 'is-zoomed' : ''} ${onActivate ? 'is-clickable' : ''}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
+      <img
+        key={attempt}
+        className="host-question-image"
+        src={src}
+        alt={alt}
+        draggable={false}
+        style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, objectPosition: focusPosition(focus) }}
+        onError={() => setFailed(true)}
+      />
+      {zoomed && (
+        <button type="button" className="image-stage-reset" aria-label={labels.reset} title={`${labels.reset} (0)`}
+          onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}
+          onClick={() => setView(IMAGE_VIEW_RESET)}>
+          <Icon name="zoomOut" /> {Math.round(view.scale * 100)}%
+        </button>
+      )}
+    </div>
+  );
+}
+export { IMAGE_MAX_SCALE, clampView };

@@ -13,13 +13,18 @@ export function useCinemaMode({ enabled, questionKey, defaultValue }: { enabled:
   const setCinema = (value: boolean) => setChoice({ key: questionKey, value });
   const toggle = useRef<() => void>(() => undefined);
   toggle.current = () => setCinema(!cinema);
+  const cinemaNow = useRef(cinema);
+  cinemaNow.current = cinema;
+  const setChoiceRef = useRef(setCinema);
+  setChoiceRef.current = setCinema;
   useEffect(() => {
     if (!enabled) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if ((event.code !== 'KeyF' && event.code !== 'Escape') || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
       if (eventBelongsToOtherControl(event, true)) return;
+      if (event.code === 'Escape' && !cinemaNow.current) return;
       event.preventDefault();
-      toggle.current();
+      if (event.code === 'Escape') setChoiceRef.current(false); else toggle.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

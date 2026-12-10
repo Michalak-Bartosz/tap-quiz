@@ -1,0 +1,16 @@
+/* Question picture with zoom and pan (ImageStage). The picture scales from its top-left corner inside a clipped box. */
+.image-stage { position: relative; overflow: hidden; border-radius: var(--radius-sm); touch-action: none; user-select: none; -webkit-user-select: none; }
+.image-stage .host-question-image { transform-origin: 0 0; will-change: transform; max-width: none; }
+.image-stage.is-clickable { cursor: pointer; }
+.image-stage.is-zoomed { cursor: grab; }
+.image-stage.is-zoomed:active { cursor: grabbing; }
+.image-stage-reset {
+  position: absolute; bottom: var(--space-3); left: var(--space-3); z-index: calc(var(--z-raised) + 1);
+  display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 0; padding: var(--space-1h) var(--space-3);
+  border: 0; border-radius: var(--radius-full); color: var(--white); background: var(--black-a62); font: 700 var(--fs-xs) var(--font-body); cursor: pointer;
+}
+.image-stage-reset:hover, .image-stage-reset:focus-visible { background: var(--black-a70); }
+.image-stage-error {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3);
+  padding: calc(var(--space-4) + 44px) var(--space-5) var(--space-5); border: 1px dashed var(--line); border-radius: var(--radius-md); color: var(--muted); text-align: center;
+}

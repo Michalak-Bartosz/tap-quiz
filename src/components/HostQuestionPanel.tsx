@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties } from 'react';
 import { hasCinemaMedia } from '../mediaKind';
+import { preloadImage } from '../preloadImage';
 import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { CountdownRing } from './CountdownRing';
@@ -50,10 +51,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
   const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
   // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
-  // layout settles into media on the left, question and answers on the right. Pictures never use cinema mode.
+  // layout settles into media on the left, question and answers on the right. A picture goes to cinema mode only on
+  // request (click, tap or F) and can be zoomed and panned there.
   const hasClip = hasCinemaMedia(question);
+  const hasStageMedia = hasClip || Boolean(question.imageUrl);
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
-  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasClip, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
+  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
+  useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const timed = active && snapshot.endsAt !== undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
   const shownSeconds = timed ? countdown : question.timeLimit;
@@ -81,11 +85,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               onClipEnded={onClipEnded}
               onReplay={() => setCinema(true)}
               cinemaKey={hasClip}
+              onImageActivate={() => setCinema(!cinema)}
+              imageWheelZoom={cinema}
               locale={locale}
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
-              {hasClip && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
+              {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
           {isFreeForm
