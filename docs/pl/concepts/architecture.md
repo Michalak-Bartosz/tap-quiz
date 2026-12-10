@@ -73,7 +73,7 @@ Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/app/hostMess
 | `src/roomSnapshots.ts`, `gameResults.ts`, `quizStats.ts`, `roomOptions.ts` | Projekcje Pokoju, wyniki, statystyki, opcje Pokoju |
 | `src/p2p.ts`, `transport.ts`, `reconnect.ts` | Sieć i protokół |
 | `src/app/` | Model aplikacji: hooki, storage, obsługa wiadomości, routing ekranów, stałe |
-| `src/screens/` | Jeden komponent na ekran (Host, Gracz, biblioteka, ustawienia, edytor, AI, trening) |
+| `src/screens/` | Jeden komponent na ekran (Host, Gracz, biblioteka, ustawienia, edytor, AI, ćwiczenie) |
 | `src/components/` | Współdzielone elementy, np. `AnswerOption`, `Podium`, `CountdownRing` |
 | `src/editor/`, `src/practice/`, `src/ai/` | Obszary ładowane na żądanie, każdy z własnym CSS |
 | `src/ui/` | Elementy bazowe: `Select`, `ActionMenu`, `Icon`, powiadomienia (toasty i okna potwierdzeń) |
@@ -83,7 +83,7 @@ Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/app/hostMess
 | `pwa/` | Szablon service workera i wtyczka Vite uzupełniająca listę precache |
 | `tests/` | `e2e` (Playwright, transport próbny), `visual` (zrzuty i axe), `docs-screenshots` |
 
-Ekrany edytora, quizu AI i treningu oraz biblioteka P2P to osobne paczki ładowane na żądanie, dzięki czemu pierwsze wyświetlenie biblioteki jest lekkie.
+Ekrany edytora, quizu AI i ćwiczenia oraz biblioteka P2P to osobne paczki ładowane na żądanie, dzięki czemu pierwsze wyświetlenie biblioteki jest lekkie.
 
 ## Zapis danych
 

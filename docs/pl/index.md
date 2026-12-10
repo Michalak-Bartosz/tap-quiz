@@ -1,6 +1,6 @@
 # Dokumentacja TapQuiz
 
-TapQuiz to quiz na żywo działający w przeglądarce. Jedno urządzenie to **Host** (laptop na dużym ekranie), pozostali to **Gracze** na telefonach. Dołączają przez kod QR lub link. Bez kont, bez instalacji, bez naszego serwera.
+TapQuiz to quiz na żywo działający w przeglądarce. Jedno urządzenie to **Host** (laptop na dużym ekranie; w aplikacji osobę przy nim nazywamy też prowadzącym), pozostali to **Gracze** na telefonach. Dołączają przez kod QR lub link. Bez kont, bez instalacji, bez naszego serwera.
 
 [Otwórz aplikację TapQuiz](/tap-quiz/){ .md-button .md-button--primary }
 
@@ -9,8 +9,8 @@ TapQuiz to quiz na żywo działający w przeglądarce. Jedno urządzenie to **Ho
 - [Prowadzenie gry](hosting.md): wybór quizu, konfiguracja pokoju, rundy.
 - [Dołączanie do gry](joining.md): co robią Gracze na telefonach.
 - [Tworzenie quizów](creator.md): edytor, typy pytań, tłumaczenia.
-- [Tryb treningowy](practice.md): quiz w pojedynkę.
-- [Opcje pokoju](room-options.md): gotowe zestawy, limit graczy, zasady nicków, ręczna akceptacja.
+- [Tryb ćwiczeniowy](practice.md): quiz w pojedynkę.
+- [Opcje pokoju](room-options.md): gotowe zestawy, limit graczy, zasady imion, ręczna akceptacja.
 - [Statystyki i eksport](results.md): statystyki pytań, wyniki w CSV i JSON.
 - [Import i eksport](import-export.md): przenoszenie quizów między urządzeniami.
 - [Instalacja aplikacji](install.md): dodaj TapQuiz do komputera lub telefonu.
