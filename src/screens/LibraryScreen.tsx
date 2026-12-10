@@ -37,9 +37,10 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     cards?.[Math.min(index, cards.length - 1)]?.focus();
   }, [allQuizzes]);
   // A quiz that was just imported or duplicated is selected but may sit far down a long list: bring it into view.
-  const firstSelection = useRef(true);
+  const shownSelection = useRef(selectedQuizId);
   useEffect(() => {
-    if (firstSelection.current) { firstSelection.current = false; return; }
+    if (shownSelection.current === selectedQuizId) return;
+    shownSelection.current = selectedQuizId;
     const card = gridRef.current?.querySelector<HTMLElement>('.quiz-card.selected');
     card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [selectedQuizId]);

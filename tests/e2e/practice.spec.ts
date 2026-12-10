@@ -65,7 +65,7 @@ test('practice from the launch banner works untimed in Polish on a phone', async
   await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
-  await page.locator('.launch-banner').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await page.locator('.quiz-card.selected').getByRole('button', { name: /Ćwicz solo/ }).click();
   await page.getByLabel(/Odliczanie czasu/).uncheck();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await expect(page.locator('[role=timer]')).toHaveCount(0);
@@ -111,13 +111,13 @@ test('Polish practice times use a decimal comma; untimed practice shows no avera
     }
   };
   await page.goto('/');
-  await page.locator('.launch-banner').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await page.locator('.quiz-card.selected').getByRole('button', { name: /Ćwicz solo/ }).click();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await finish();
   await expect(page.getByText('Średni czas odpowiedzi')).toBeVisible();
   await expect(page.locator('.practice-summary .result-stats')).toContainText(/\d,\d s/);
   await page.getByRole('button', { name: 'Wróć do biblioteki' }).click();
-  await page.locator('.launch-banner').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await page.locator('.quiz-card.selected').getByRole('button', { name: /Ćwicz solo/ }).click();
   await page.getByLabel(/Odliczanie czasu/).uncheck();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await finish();

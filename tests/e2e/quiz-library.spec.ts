@@ -780,7 +780,7 @@ test('importing the same quiz again numbers the title instead of adding an ident
   const file = { name: 'twin.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Twin quiz', language: 'en', questions: [{ id: 't1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] })) };
   await input.setInputFiles(file);
   await expect(page.locator('.quiz-card', { hasText: 'Twin quiz' })).toHaveCount(1);
-  await expect(page.locator('.launch-banner')).toContainText('Twin quiz'); // the imported quiz is the selected one
+  await expect(page.locator('.quiz-card.selected')).toContainText('Twin quiz'); // the imported quiz is the selected one
   await input.setInputFiles(file);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz (2)', { exact: true }) })).toHaveCount(1);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz', { exact: true }) })).toHaveCount(1);
@@ -788,12 +788,12 @@ test('importing the same quiz again numbers the title instead of adding an ident
 
 test('remembers the selected quiz across a reload', async ({ page }) => {
   await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'keep.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Keep me', language: 'en', questions: [{ id: 'k1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] })) });
-  await expect(page.locator('.launch-banner')).toContainText('Keep me');
+  await expect(page.locator('.quiz-card.selected')).toContainText('Keep me');
   await page.reload();
-  await expect(page.locator('.launch-banner')).toContainText('Keep me');
+  await expect(page.locator('.quiz-card.selected')).toContainText('Keep me');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
   await page.reload();
-  await expect(page.locator('.launch-banner')).toContainText('Koala quiz');
+  await expect(page.locator('.quiz-card.selected')).toContainText('Koala quiz');
 });
 
 test('refuses a file over the import limit with a plain message', async ({ page }) => {
@@ -812,10 +812,10 @@ test('very long unbroken titles and descriptions do not widen the library or the
   const long = (letter: string, length: number) => letter.repeat(length);
   const quiz = { title: long('W', 70), description: long('D', 180), language: 'en', questions: [{ id: 'l1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
   await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'long.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quiz)) });
-  await expect(page.locator('.launch-banner')).toContainText(long('W', 70));
+  await expect(page.locator('.quiz-card.selected')).toContainText(long('W', 70));
   const noHorizontalScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(await noHorizontalScroll()).toBe(true);
-  await page.locator('.launch-actions').getByRole('button', { name: 'Practice solo' }).click();
+  await page.locator('.quiz-card.selected').getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(long('W', 70));
   expect(await noHorizontalScroll()).toBe(true);
 });
