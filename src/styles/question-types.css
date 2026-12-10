@@ -1,4 +1,4 @@
-.order-hint { margin: 0 0 var(--space-2); font-size: 0.9rem; opacity: 0.75; }
+.order-hint { margin: 0 0 var(--space-2); font-size: 0.9rem; color: var(--muted); }
 .order-answer { display: grid; gap: var(--space-2h); }
 .order-slots, .order-pool { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .order-slot { display: flex; align-items: center; gap: var(--space-2h); min-height: 48px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 2px dashed var(--line); }
