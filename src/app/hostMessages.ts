@@ -24,13 +24,19 @@ export type HostMessageContext = {
   completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
 };
 
+/** The id of the Player this connection belongs to, if it has been linked to one. */
+function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): string | undefined {
+  for (const [id, linked] of runtime.connections) if (linked === connection) return id;
+  return undefined;
+}
+
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
   const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin } = context;
   if (message.type === 'JOIN' || message.type === 'RECONNECT') {
     // One connection is one Player: a repeated JOIN/RECONNECT (double tap, retry on a slow link) must not create a
     // second Player or a second pending request that share this connection.
-    const linkedId = [...runtime.connections.entries()].find(([, linked]) => linked === connection)?.[0];
+    const linkedId = linkedPlayerId(runtime, connection);
     const isPending = [...runtime.pendingJoins.values()].some((entry) => entry.connection === connection);
     if (isPending || linkedId !== undefined) return;
     const decision = admitPlayer(runtime.snapshot, message);
@@ -48,27 +54,27 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     return;
   }
   if (message.type === 'PONG') {
-    const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
-    if (!entry) return;
+    const playerId = linkedPlayerId(runtime, connection);
+    if (playerId === undefined) return;
     const receivedAt = Date.now();
-    runtime.lastPong.set(entry[0], receivedAt);
+    runtime.lastPong.set(playerId, receivedAt);
     // The Player echoes the Host's own timestamp, so the round trip is measured on the Host's clock alone.
     if (typeof message.timestamp === 'number') {
       runtime.rttSamples ??= new Map();
-      runtime.rttSamples.set(entry[0], addRttSample(runtime.rttSamples.get(entry[0]), receivedAt - message.timestamp));
+      runtime.rttSamples.set(playerId, addRttSample(runtime.rttSamples.get(playerId), receivedAt - message.timestamp));
     }
-    const player = runtime.snapshot.players.find((person) => person.id === entry[0]);
+    const player = runtime.snapshot.players.find((person) => person.id === playerId);
     if (player && !player.connected) {
       updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
-        person.id === entry[0] ? { ...person, connected: true } : person));
+        person.id === playerId ? { ...person, connected: true } : person));
     }
     return;
   }
   if (message.type === 'TEAM_CHANGE') {
-    const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
-    if (!entry) return;
+    const playerId = linkedPlayerId(runtime, connection);
+    if (playerId === undefined) return;
     const player = runtime.snapshot.players.find((person) =>
-      person.id === entry[0] && person.token === message.sessionToken);
+      person.id === playerId && person.token === message.sessionToken);
     const targetTeam = runtime.snapshot.teams.find((team) => team.id === message.teamId);
     if (runtime.snapshot.phase !== 'LOBBY') {
       void sendSecure(connection, {
@@ -100,9 +106,9 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     return;
   }
   if (message.type === 'SUBMIT_ANSWER') {
-    const linkedPlayer = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
+    const playerId = linkedPlayerId(runtime, connection);
     const q = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
-    if (!linkedPlayer) return;
+    if (playerId === undefined) return;
     const rejection = getAnswerSubmissionRejection({
       phase: runtime.snapshot.phase,
       questionIndex: runtime.snapshot.questionIndex,
@@ -112,7 +118,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       now: Date.now(),
       endsAt: runtime.snapshot.endsAt,
       audioClipActive: runtime.snapshot.audioClipActive,
-      graceMs: answerGraceMs(runtime.rttSamples?.get(linkedPlayer[0])),
+      graceMs: answerGraceMs(runtime.rttSamples?.get(playerId)),
     });
     const closedForThisQuestion = rejection === 'answer-window-closed' ||
       (rejection === 'inactive-round' && runtime.snapshot.phase === 'ROUND_SUMMARY' &&
@@ -139,7 +145,6 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       console.warn('Ignored a text answer that is empty or too long.');
       return;
     }
-    const [playerId] = linkedPlayer;
     const linkedPerson = runtime.snapshot.players.find((person) => person.id === playerId);
     if (!linkedPerson) return;
     const previous = runtime.snapshot.answers?.[linkedPerson.token];
@@ -152,13 +157,13 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     saveSnapshot(runtime, next, true);
   }
   if (message.type === 'LEAVE') {
-    const entry = [...runtime.connections.entries()].find(([, linked]) => linked === connection);
-    if (!entry) return;
-    const activePlayer = runtime.snapshot.players.find((person) => person.id === entry[0]);
+    const playerId = linkedPlayerId(runtime, connection);
+    if (playerId === undefined) return;
+    const activePlayer = runtime.snapshot.players.find((person) => person.id === playerId);
     if (!activePlayer || message.sessionToken !== activePlayer.token) return;
-    runtime.connections.delete(entry[0]);
-    runtime.lastPong.delete(entry[0]);
-    saveSnapshot(runtime, removeRoomPlayer(runtime.snapshot, entry[0]), true);
+    runtime.connections.delete(playerId);
+    runtime.lastPong.delete(playerId);
+    saveSnapshot(runtime, removeRoomPlayer(runtime.snapshot, playerId), true);
     connection.close();
   }
 }
