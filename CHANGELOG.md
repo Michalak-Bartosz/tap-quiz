@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Editor: typing in a quiz with many embedded pictures is about four times faster (picture validation is remembered, the unsaved-changes check is computed once per edit).
 - Editor: keyboard shortcuts no longer act behind an open dialog; a blank new quiz shows "New quiz" instead of a list of problems; answer tiles in the Host preview no longer break words.
 - Library: importing a quiz whose title already exists numbers it ("Title (2)"), selects it and scrolls to it. AI builder: the question count can be typed digit by digit, and the tabs follow the arrow keys.
 - After the first saved quiz the app quietly asks the browser for persistent storage (`navigator.storage.persist()`), so the library is not evicted under storage pressure. No banner; missing API or a refusal changes nothing.
