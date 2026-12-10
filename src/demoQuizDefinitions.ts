@@ -3,7 +3,7 @@ import { demoBeaverPl, demoKoalaPl } from './demoTranslationsPl';
 import type { Question, Quiz } from './domain';
 
 /** A short, embeddable Blender Foundation film (CC-BY); the only remote media in the demos. */
-export const DEMO_YOUTUBE_ID = 'aqz-KE-bpKQ';
+const DEMO_YOUTUBE_ID = 'aqz-KE-bpKQ';
 
 const demoQuestion = (id: string, text: string, options: string[], extra: Partial<Question> = {}): Question =>
   ({ id, text, options, correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioStartSec: 0, ...extra });

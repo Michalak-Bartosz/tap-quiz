@@ -797,4 +797,3 @@ export function useHostRoom(state: AppState) {
   return { autoEndMs, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 
-export type HostRoomApi = ReturnType<typeof useHostRoom>;

@@ -6,7 +6,7 @@ Gracze potrzebują tylko telefonu z przeglądarką: bez konta i bez instalacji.
 flowchart LR
     A[Zeskanuj kod QR lub otwórz link] --> B[Wpisz imię, wybierz drużynę]
     B --> C[Dołącz do pokoju]
-    C --> D[Poczekaj w lobby]
+    C --> D[Poczekaj w poczekalni]
     D --> E[Stukaj odpowiedzi]
     E --> F[Zobacz wynik i miejsce]
 ```
@@ -15,11 +15,11 @@ flowchart LR
 
 1. Zeskanuj kod QR z ekranu Hosta albo otwórz link z zaproszenia. Możesz też kliknąć **Dołącz przez link z zaproszeniem** w bibliotece i wkleić cały link od prowadzącego.
 2. Wpisz imię (do 20 znaków) i, w grze drużynowej, wybierz drużynę.
-3. Kliknij **Dołącz do pokoju** i poczekaj w lobby. Jeśli Host akceptuje Graczy ręcznie, najpierw zobaczysz komunikat o oczekiwaniu na akceptację.
+3. Kliknij **Dołącz do pokoju** i poczekaj w poczekalni. Jeśli Host akceptuje Graczy ręcznie, najpierw zobaczysz komunikat o oczekiwaniu na akceptację.
 
 <div class="shots" markdown>
 {{shot:player-join|Ekran dołączania}}
-{{shot:player-waiting|Oczekiwanie w lobby}}
+{{shot:player-waiting|Oczekiwanie w poczekalni}}
 </div>
 
 ## Odpowiadanie

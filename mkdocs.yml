@@ -116,7 +116,7 @@ plugins:
                 - Prowadzenie gry: hosting.md
                 - Dołączanie do gry: joining.md
                 - Tworzenie quizów: creator.md
-                - Tryb treningowy: practice.md
+                - Tryb ćwiczeniowy: practice.md
                 - Opcje pokoju: room-options.md
                 - Statystyki i eksport: results.md
                 - Import i eksport: import-export.md

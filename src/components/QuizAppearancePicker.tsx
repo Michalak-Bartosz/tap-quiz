@@ -15,7 +15,7 @@ type Props = {
 export function QuizAppearancePicker({ icon, color, locale, t, onIcon, onColor }: Props) {
   const [category, setCategory] = useState<'all' | typeof QUIZ_ICON_CATEGORIES[number]>('all');
   const icons = QUIZ_ICON_IDS.filter((id) => category === 'all' || QUIZ_ICON_CATALOG[id].category === category);
-  const allLabel = locale === 'pl' ? 'Wszystkie' : 'All';
+  const allLabel = t('allCategories');
   return (
     <div className="quiz-appearance">
       <h3>{t('quizAppearance')}</h3>

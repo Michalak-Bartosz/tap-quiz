@@ -3,7 +3,7 @@ import { countRoundAnswers } from '../roomSnapshots';
 import { nicknameKey } from '../nicknameFilter';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
 
-export type JoinRejection = {
+type JoinRejection = {
   errorCode: string;
   errorMessage: string;
   /** Close the connection after the error is sent (false when the Player can simply retry). */
@@ -38,7 +38,7 @@ const reject = (errorCode: string, errorMessage: string, closeAfterSend = true):
  * In the lobby a Player whose phone dropped (closed tab, lost handshake) still sits in the roster, disconnected. Their
  * name must not block a fresh join under the same name, or the owner is locked out of their own nickname.
  */
-export function isLobbyGhost(snapshot: Pick<RoomSnapshot, 'phase'>, person: Pick<Player, 'connected'>): boolean {
+function isLobbyGhost(snapshot: Pick<RoomSnapshot, 'phase'>, person: Pick<Player, 'connected'>): boolean {
   return snapshot.phase === 'LOBBY' && !person.connected;
 }
 

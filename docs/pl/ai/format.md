@@ -44,6 +44,7 @@ Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik po
 | --- | --- |
 | `imageUrl` | Link HTTPS do obrazu pokazywanego z pytaniem. |
 | `audioSourceType` | `"url"` (z `audioUrl`, bezpośredni plik audio lub wideo) albo `"youtube"` (z `youtubeVideoId`, 11-znakowy identyfikator lub link YouTube). Uzupełniane automatycznie, gdy brak. |
+| `youtubeMode` | Tylko dla `"youtube"`: `"both"` (obraz i dźwięk, domyślnie), `"audio"` (tylko dźwięk, obraz zasłonięty) albo `"video"` (tylko obraz, wyciszony). Linki z music.youtube.com też działają. |
 | `audioStartSec` | Początek odtwarzania, 0 lub więcej. |
 | `audioEndSec` lub `audioDurationSec` | Opcjonalny koniec fragmentu (po początku) albo jego długość. Użyj jednego z nich, nigdy obu. |
 

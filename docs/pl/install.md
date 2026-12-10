@@ -1,6 +1,6 @@
 # Instalacja aplikacji
 
-TapQuiz to progresywna aplikacja webowa (PWA). Możesz używać jej w karcie przeglądarki albo zainstalować, aby mieć ikonę, okno pełnoekranowe i dostęp offline do biblioteki, studia quizów i [trybu treningowego](practice.md).
+TapQuiz to progresywna aplikacja webowa (PWA). Możesz używać jej w karcie przeglądarki albo zainstalować, aby mieć ikonę, okno pełnoekranowe i dostęp offline do biblioteki, studia quizów i [trybu ćwiczeniowego](practice.md).
 
 ## Komputer (Chrome, Edge)
 
@@ -16,7 +16,7 @@ Kliknij **Udostępnij** i wybierz **Dodaj do ekranu początkowego**.
 
 ## Warto wiedzieć
 
-- Prowadzenie gry na żywo nadal wymaga internetu, bo Gracze muszą połączyć się z Hostem. Trening, biblioteka i studio quizów działają offline.
+- Prowadzenie gry na żywo nadal wymaga internetu, bo Gracze muszą połączyć się z Hostem. Ćwiczenie, biblioteka i studio quizów działają offline.
 - Aktualizacje nigdy nie przerywają gry. Gdy nowa wersja jest gotowa, pojawia się baner; kliknij **Odśwież**, kiedy Ci pasuje.
 - Ta dokumentacja to osobna strona i zawsze ładuje się z sieci.
 

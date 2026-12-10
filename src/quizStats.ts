@@ -43,7 +43,7 @@ export type QuizStats = {
   };
 };
 
-export const MAX_DISTRIBUTION_BARS = 5;
+const MAX_DISTRIBUTION_BARS = 5;
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
@@ -103,7 +103,7 @@ function distributionFor(question: Question, record: RoundRecord, groups: Group[
   return missing > 0 ? [...bars, { label: '', count: missing, correct: false, kind: 'none' }] : bars;
 }
 
-export function buildQuestionStats(question: Question, record: RoundRecord): QuestionStats {
+function buildQuestionStats(question: Question, record: RoundRecord): QuestionStats {
   const participants = record.results.length;
   const answeredResults = record.results.filter((result) => result.answered);
   const correct = record.results.filter((result) => result.correct).length;

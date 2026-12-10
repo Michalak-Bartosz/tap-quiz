@@ -45,7 +45,7 @@ export const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> =
     NICK_DUPLICATE: 'To imię jest już zajęte w tym pokoju.',
     NICK_PROFANITY: 'Wybierz inne imię.',
     JOIN_REJECTED: 'Prowadzący nie zaakceptował Twojej prośby o dołączenie.',
-    INVALID_TEAM: 'Wybierz drużynę, której liczebność mieści się w dozwolonej granicy.',
+    INVALID_TEAM: 'Wybierz drużynę, w której jest jeszcze miejsce. Drużyny muszą pozostać wyrównane.',
     TEAM_SELECTION_REQUIRED: 'Wybierz drużynę przed dołączeniem.',
     SESSION_NOT_FOUND: 'Sesja gracza wygasła.',
     ROOM_NOT_FOUND: 'Ten pokój nie jest już dostępny.',

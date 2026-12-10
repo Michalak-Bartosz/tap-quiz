@@ -13,7 +13,7 @@ type Translate = (key: TranslationKey, values?: Record<string, string | number>)
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' };
 const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit' };
 
-export const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
+const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
 
 type Props = {
   question: Question;

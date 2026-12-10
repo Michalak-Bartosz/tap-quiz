@@ -9,10 +9,10 @@ import { joinRoom as joinMqttRoom } from '@trystero-p2p/mqtt';
 // is always reachable. A Player starts on Nostr only and opens MQTT too if no Host has shown
 // up within MQTT_FALLBACK_DELAY_MS (or Nostr fails outright), so healthy sessions use one path.
 
-export const TRYSTERO_APP_ID = 'tapquiz-v1';
-export const HOST_DISCOVERY_TIMEOUT_MS = Number(import.meta.env.VITE_HOST_DISCOVERY_TIMEOUT_MS) || 20_000;
-export const SIGNALING_TIMEOUT_MS = 12_000;
-export const MQTT_FALLBACK_DELAY_MS = Number(import.meta.env.VITE_MQTT_FALLBACK_DELAY_MS) || 5_000;
+const TRYSTERO_APP_ID = 'tapquiz-v1';
+const HOST_DISCOVERY_TIMEOUT_MS = Number(import.meta.env.VITE_HOST_DISCOVERY_TIMEOUT_MS) || 20_000;
+const SIGNALING_TIMEOUT_MS = 12_000;
+const MQTT_FALLBACK_DELAY_MS = Number(import.meta.env.VITE_MQTT_FALLBACK_DELAY_MS) || 5_000;
 
 type SignalingKind = 'nostr' | 'mqtt';
 type Action = (data: never, options: { target: string }) => Promise<void>;
@@ -69,7 +69,7 @@ export class RoomConnection extends Emitter<{ open: []; close: []; data: [unknow
 }
 
 /** Comma-separated URL list from an env variable; empty means "use the library defaults". */
-export function signalingUrls(value: string | undefined): string[] | undefined {
+function signalingUrls(value: string | undefined): string[] | undefined {
   const urls = (value ?? '').split(',').map((url) => url.trim()).filter(Boolean);
   return urls.length ? urls : undefined;
 }
@@ -84,7 +84,7 @@ export function turnServers(env: Record<string, string | undefined> = import.met
 type Remote = { id: string; routes: Map<Link, string>; preferred: Link };
 
 /** How long the Host keeps a private room open for a Player that was sent there but never arrived. */
-export const DOOR_TIMEOUT_MS = 30_000;
+const DOOR_TIMEOUT_MS = 30_000;
 const MAX_OPEN_DOORS = 150;
 
 /** A private room name the Host hands out is always the Room id plus a random suffix; anything else is refused. */

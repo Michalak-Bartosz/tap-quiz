@@ -1,6 +1,6 @@
 import type { FinalPodium, Phase, Player, ScoringMode, Team, TeamStanding } from './domain';
 
-export const DEFAULT_BASE_POINTS = 1000;
+const DEFAULT_BASE_POINTS = 1000;
 
 export function scoreAnswer(
   isCorrect: boolean,
@@ -74,7 +74,7 @@ function compareNames(left: string, right: string): number {
  * Average time to a correct answer, the tie-break between Players with equal scores (lower is better).
  * A Player with no correct answers has nothing to average and sorts after everyone who has.
  */
-export function averageCorrectMs(player: Pick<Player, 'correctAnswers' | 'reactionMs'>): number {
+function averageCorrectMs(player: Pick<Player, 'correctAnswers' | 'reactionMs'>): number {
   return player.correctAnswers > 0 ? player.reactionMs / player.correctAnswers : Number.POSITIVE_INFINITY;
 }
 

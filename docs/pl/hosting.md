@@ -6,7 +6,7 @@
 flowchart LR
     A[Wybierz quiz] --> B[Skonfiguruj pokój]
     B --> C[Utwórz pokój: kod QR i link]
-    C --> D[Gracze dołączają do lobby]
+    C --> D[Gracze dołączają do poczekalni]
     D --> E[Rozpocznij grę]
     E --> F[Pytanie, potem podsumowanie rundy]
     F -- kolejne pytania --> E2[Następne pytanie]
@@ -26,14 +26,14 @@ Otwórz TapQuiz na urządzeniu Hosta. **Biblioteka** pokazuje quizy demo i Twoje
 
 - **Solo lub drużyny** („Każdy gra dla siebie” albo „Gra drużynowa”). W grze drużynowej ustaw liczbę drużyn oraz to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu.
 - **Punktacja.** *Stała*: 1000 punktów za poprawną odpowiedź. *Dynamiczna*: szybsza odpowiedź daje więcej punktów. Zobacz [Punktacja](concepts/scoring.md).
-- **Gotowe zestawy i zasady zaawansowane**, np. limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady nicków i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
+- **Gotowe zestawy i zasady zaawansowane**, np. limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady imion i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
 - **Język.** Jeśli quiz ma tłumaczenia, wybierz język ekranu Hosta i to, czy Gracze widzą własny język, czy język Hosta.
 
-## 3. Otwórz lobby
+## 3. Otwórz poczekalnię
 
-Kliknij **Utwórz pokój**. W lobby zobaczysz **kod QR** i link; Gracze dołączają jednym z nich. Użyj **Kopiuj link** (lub **Udostępnij link**, jeśli urządzenie to oferuje), aby wysłać zaproszenie osobom, które nie mogą zeskanować kodu.
+Kliknij **Utwórz pokój**. W poczekalni zobaczysz **kod QR** i link; Gracze dołączają jednym z nich. Użyj **Kopiuj link** (lub **Udostępnij link**, jeśli urządzenie to oferuje), aby wysłać zaproszenie osobom, które nie mogą zeskanować kodu.
 
-{{shot:lobby|Lobby z kodem QR i trzema Graczami}}
+{{shot:lobby|Poczekalnia z kodem QR i trzema Graczami}}
 
 Gracza możesz usunąć przyciskiem obok jego imienia. Gdy wszyscy są na miejscu, kliknij **Rozpocznij grę**.
 
@@ -51,7 +51,7 @@ Po każdej rundzie Host widzi poprawną odpowiedź, rozkład odpowiedzi i rankin
 
 Pytania z wideo, audio lub klipem YouTube mają kompaktowy pasek sterowania: odtwarzanie/pauza, pasek przewijania ograniczony do klipu, czas, głośność, prędkość i (YouTube) napisy, a po zakończeniu klipu przycisk **Powtórz**. Skróty: **Spacja** odtwarzanie/pauza, **R** powtórz, **M** wyciszenie, **←/→** przewinięcie o 5 s.
 
-Gdy gra wideo lub klip, **tryb kinowy** oddaje całą scenę mediom, a odpowiedzi czekają. Przełączasz go przyciskiem lub klawiszem **F**; wybór dotyczy jednego pytania. Tryb treningowy ma te same sterowanie.
+Gdy gra wideo lub klip, **tryb kinowy** oddaje całą scenę mediom, a odpowiedzi czekają. Przełączasz go przyciskiem lub klawiszem **F**; wybór dotyczy jednego pytania. Tryb ćwiczeniowy ma te same skróty.
 
 ## 5. Podium, statystyki i eksport
 
@@ -64,4 +64,4 @@ Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej zn
 - Trzymaj kartę Hosta otwartą i widoczną w trakcie gry. Jeśli Host się odświeży, pokój można wznowić z banera w bibliotece (stan jest pamiętany 24 godziny).
 - Połączenia są peer-to-peer (WebRTC). W bardzo restrykcyjnych sieciach może być potrzebny przekaźnik TURN; zobacz [Łączność i TURN](concepts/connectivity.md).
 - Dźwięk wyciszysz przyciskiem głośnika na górnym pasku. Motyw jasny/ciemny i język interfejsu są na tym samym pasku.
-- Chcesz sprawdzić quiz przed lekcją lub imprezą? Użyj [trybu treningowego](practice.md).
+- Chcesz sprawdzić quiz przed lekcją lub imprezą? Użyj [trybu ćwiczeniowego](practice.md).

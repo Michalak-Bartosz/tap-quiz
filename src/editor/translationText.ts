@@ -53,7 +53,7 @@ const pl: Record<keyof typeof en, string> = {
   noTranslatable: 'Nie ma tu nic do przetłumaczenia.',
 };
 
-export type TranslationTextKey = keyof typeof en;
+type TranslationTextKey = keyof typeof en;
 export type TranslationText = (key: TranslationTextKey, values?: Record<string, string | number>) => string;
 
 export function useTranslationText(locale: Locale): TranslationText {

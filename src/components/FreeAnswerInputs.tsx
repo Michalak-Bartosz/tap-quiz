@@ -3,7 +3,7 @@ import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfi
 import type { TranslationKey } from '../i18n';
 
 /** Seconds before the deadline at which an unsent text draft starts to warn. */
-export const TEXT_UNSENT_WARNING_SEC = 5;
+const TEXT_UNSENT_WARNING_SEC = 5;
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 

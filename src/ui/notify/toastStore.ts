@@ -1,5 +1,5 @@
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
-export type ToastAction = { label: string; onClick: () => void };
+type ToastAction = { label: string; onClick: () => void };
 
 export type ToastInput = {
   /** Same id replaces the visible toast in place (used for status that changes, e.g. a connection). */

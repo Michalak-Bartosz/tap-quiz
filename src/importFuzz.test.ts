@@ -40,4 +40,4 @@ it('never throws on mutated quizzes', () => {
     }
   }
   expect(failures).toEqual([]);
-});
+}, 30_000); // ~3 s alone, but CI runs it next to dozens of other workers
