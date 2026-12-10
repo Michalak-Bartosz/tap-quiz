@@ -46,7 +46,7 @@ export function repairJson(text: string): string {
 }
 
 /** Substrings that start at `{` or `[` and end at the matching bracket (string-aware), left to right, non-overlapping. */
-export function balancedSpans(text: string): string[] {
+function balancedSpans(text: string): string[] {
   const spans: string[] = [];
   let i = 0;
   while (i < text.length) {
@@ -73,7 +73,7 @@ export function balancedSpans(text: string): string[] {
 }
 
 /** True when the text opens a JSON object or array that never closes, which is what a cut-off reply looks like. */
-export function isTruncatedJson(text: string): boolean {
+function isTruncatedJson(text: string): boolean {
   if (!text.startsWith('{') && !text.startsWith('[')) return false;
   let depth = 0;
   let inString = false;
@@ -115,7 +115,7 @@ const looksLikeQuiz = (value: unknown): boolean => {
 };
 
 /** `{ "quiz": {...} }` and `{ "quizzes": [...] }` wrappers are common in chat replies. */
-export function unwrapQuiz(value: unknown): unknown {
+function unwrapQuiz(value: unknown): unknown {
   if (value && typeof value === 'object' && !Array.isArray(value) && !('questions' in value)) {
     const record = value as Record<string, unknown>;
     if (record.quiz && typeof record.quiz === 'object') return record.quiz;

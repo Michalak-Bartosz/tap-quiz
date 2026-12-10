@@ -42,9 +42,9 @@ export function localizeError(locale: Locale, error: LocalizedError): string {
   if (error.kind === 'protocol') return errorCopy(locale, error.code);
   if (error.kind === 'peer') return peerErrorCopy(locale, error.code);
   const seconds = error.delayMs / 1000;
-  return `${copy(locale, 'connectionLostRetry')} ${seconds} ${
-    copy(locale, seconds === 1 ? 'secondUnit' : 'secondsUnit')
-  }…`;
+  const category = new Intl.PluralRules(locale).select(seconds);
+  const unit = category === 'one' ? 'secondUnit' : category === 'few' ? 'secondsUnit' : 'secondsUnitMany';
+  return `${copy(locale, 'connectionLostRetry')} ${seconds} ${copy(locale, unit)}…`;
 }
 
 export function getBrowserLocale(language = typeof navigator === 'undefined' ? '' : navigator.language): Locale {
@@ -82,7 +82,7 @@ export function formatMediaFilesAdded(count: number, locale: Locale): string {
 export function formatPlayerCount(count: number, locale: Locale): string {
   const plural = new Intl.PluralRules(locale).select(count);
   const noun = locale === 'pl'
-    ? plural === 'one' ? 'gracz' : plural === 'few' ? 'graczy' : 'graczy'
+    ? plural === 'one' ? 'gracz' : plural === 'few' ? 'gracze' : 'graczy'
     : count === 1 ? 'player' : 'players';
   return `${new Intl.NumberFormat(locale).format(count)} ${noun}`;
 }

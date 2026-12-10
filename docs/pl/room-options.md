@@ -8,7 +8,7 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 
 | Zestaw | Co zmienia |
 | --- | --- |
-| **Lekcja** | Filtruje wulgarne nicki, miesza odpowiedzi, ukrywa ranking między pytaniami, blokuje dołączanie po starcie. |
+| **Lekcja** | Filtruje wulgarne imiona, miesza odpowiedzi, ukrywa ranking między pytaniami, blokuje dołączanie po starcie. |
 | **Impreza** | Miesza pytania i odpowiedzi, pokazuje ranking po każdym pytaniu, pozwala spóźnialskim dołączyć między pytaniami. |
 
 Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Własne**.
@@ -23,9 +23,9 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 | Blokuj dołączanie po starcie gry | Wyłączone pozwala spóźnialskim dołączyć między pytaniami. |
 | Losowa kolejność pytań / odpowiedzi | Inna kolejność w każdej grze. Mieszanie odpowiedzi dotyczy tylko pytań wyboru. |
 | Pokazuj ranking po każdym pytaniu | Wyłącz, aby zachować napięcie do podium. |
-| Wymagaj unikalnych nicków | Gracze nie mogą zająć nazwy, która już jest użyta. |
-| Filtruj wulgarne nicki | Blokuje niecenzuralne nazwy na ekranie dołączania. |
-| Ręcznie akceptuj graczy | Nowi Gracze czekają, aż klikniesz **Akceptuj** w lobby (lub **Odrzuć**). |
+| Wymagaj unikalnych imion | Gracze nie mogą zająć nazwy, która już jest użyta. |
+| Filtruj wulgarne imiona | Blokuje niecenzuralne nazwy na ekranie dołączania. |
+| Ręcznie akceptuj graczy | Nowi Gracze czekają, aż klikniesz **Akceptuj** w poczekalni (lub **Odrzuć**). |
 
 !!! tip "Lekcja w klasie"
     Użyj zestawu **Lekcja**, włącz **Ręcznie akceptuj graczy** i pokaż kod QR lub link tylko klasie. Zobacz też [Model bezpieczeństwa](concepts/security.md).

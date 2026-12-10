@@ -30,7 +30,7 @@ export function hasTransparentPixels(data: ArrayLike<number>): boolean {
  * Encodes a canvas: pictures with transparency stay lossless-alpha (WebP, else PNG) instead of
  * being flattened onto white; opaque ones become JPEG. Returns the smallest encoding within `limit` bytes.
  */
-export function encodeCanvas(canvas: HTMLCanvasElement, qualities: number[], limit: number): string {
+function encodeCanvas(canvas: HTMLCanvasElement, qualities: number[], limit: number): string {
   const context = canvas.getContext('2d');
   const alpha = context ? hasTransparentPixels(context.getImageData(0, 0, canvas.width, canvas.height).data) : false;
   const candidates: string[] = [];
@@ -101,7 +101,7 @@ export async function imageFileToDataUrl(file: File): Promise<string> {
 export interface CropRect { x: number; y: number; width: number; height: number }
 
 /** The crop window never gets more extreme than this (width / height or its inverse), so it stays big enough to grab. */
-export const MAX_CROP_RATIO = 4;
+const MAX_CROP_RATIO = 4;
 
 /** The ratio of the crop window: the chosen one, or the picture's own clamped to 1:4 .. 4:1 (a 1x4000 strip would be an unusable sliver). */
 export function effectiveRatio(naturalWidth: number, naturalHeight: number, ratio: number | null): number {

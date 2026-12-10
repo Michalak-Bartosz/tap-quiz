@@ -230,7 +230,7 @@ function readLocalPlayerEntry(roomId: string, forRecovery = false): SavedPlayerS
 }
 
 /** Removes expired or unreadable per-room entries. */
-export function pruneExpiredPlayerSessions(): void {
+function pruneExpiredPlayerSessions(): void {
   try {
     for (let i = localStorage.length - 1; i >= 0; i -= 1) {
       const key = localStorage.key(i);

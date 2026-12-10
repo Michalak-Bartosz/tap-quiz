@@ -94,7 +94,7 @@ const FIELD_GROUPS: ReadonlyArray<{ fields: ReadonlyArray<keyof Question>; codes
   { fields: ['options', 'correctOptionIndex', 'kind'], codes: ['answerCount', 'answerText', 'correctAnswer', 'trueFalseCount', 'orderingCount', 'noOptions', 'correctIndexZero', 'strayField'] },
   { fields: ['timeLimit', 'pointsWeight'], codes: ['timeLimit', 'pointsWeight'] },
   { fields: ['imageUrl'], codes: ['imageUrl'] },
-  { fields: ['audioSourceType', 'audioUrl', 'youtubeVideoId', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'], codes: ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] },
+  { fields: ['audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'], codes: ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] },
 ];
 
 /** Issue codes of the fields the author just edited; only those may show a validation hint right away. */

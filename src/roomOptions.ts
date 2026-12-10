@@ -3,7 +3,7 @@ import { questionKindOf } from './questionTypes';
 import type { Quiz } from './domain';
 
 export const MAX_ROOM_PLAYERS = 60;
-export const MIN_ROOM_PLAYERS = 2;
+const MIN_ROOM_PLAYERS = 2;
 export const TIME_LIMIT_CHOICES = [10, 15, 20, 30, 45, 60, 90] as const;
 export const PLAYER_LIMIT_CHOICES = [10, 20, 30, 40, 50, MAX_ROOM_PLAYERS] as const;
 
@@ -61,7 +61,7 @@ export function parseRoomOptions(value: unknown): RoomOptions {
   return parsed.success ? parsed.data : DEFAULT_ROOM_OPTIONS;
 }
 
-export function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
+function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
   return (Object.keys(DEFAULT_ROOM_OPTIONS) as (keyof RoomOptions)[]).every((key) => left[key] === right[key]);
 }
 

@@ -237,6 +237,7 @@ export function useQuizLibrary(state: AppState) {
         audioSourceType: 'upload',
         audioUrl: undefined,
         youtubeVideoId: undefined,
+        youtubeMode: undefined,
         uploadedMediaId: stored.id,
         uploadedMediaName: stored.fileName,
         uploadedMediaMimeType: stored.mimeType,
@@ -508,4 +509,3 @@ export function useQuizLibrary(state: AppState) {
   return { editorDirty, removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, importQuizText, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
 }
 
-export type QuizLibraryApi = ReturnType<typeof useQuizLibrary>;

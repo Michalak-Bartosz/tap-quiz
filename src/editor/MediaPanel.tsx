@@ -2,7 +2,8 @@ import { useEffect, useState, type DragEvent } from 'react';
 import { Icon } from '../ui/Icon';
 import { ImageFileError, imageFileToDataUrl } from '../imageFile';
 import { getUploadedMedia } from '../media';
-import { normalizeYouTubeVideoId, type PendingMediaUpload, type Question } from '../domain';
+import { normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
+import './youtube-mode.css';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
@@ -32,6 +33,26 @@ function UploadedPreview({ id, name }: { id: string; name?: string }) {
     : <audio className="media-preview-player" src={state.url} controls preload="metadata" aria-label={name} />;
 }
 
+/** Asks YouTube's oEmbed endpoint whether the video exists and may be embedded; a network failure says nothing, so it stays silent. */
+function useEmbedCheck(videoId: string | undefined): 'blocked' | 'missing' | null {
+  const [result, setResult] = useState<{ id: string; state: 'blocked' | 'missing' } | null>(null);
+  useEffect(() => {
+    if (!videoId || !normalizeYouTubeVideoId(videoId)) return undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
+      fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`, { signal: controller.signal })
+        .then((response) => {
+          if (response.status === 401 || response.status === 403) setResult({ id: videoId, state: 'blocked' });
+          else if (response.status === 404) setResult({ id: videoId, state: 'missing' });
+        })
+        .catch(() => undefined);
+    }, 600);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [videoId]);
+  return result && result.id === videoId ? result.state : null;
+}
+
 function LinkPreview({ url }: { url: string }) {
   if (!/^https?:\/\//i.test(url)) return null;
   return /\.(mp4|webm)(\?|#|$)/i.test(url)
@@ -58,6 +79,9 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   const [cropping, setCropping] = useState(false);
   const [showUrl, setShowUrl] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [linkSource, setLinkSource] = useState<'youtube' | 'music' | null>(null);
+  const embedState = useEmbedCheck(question.audioSourceType === 'youtube' ? question.youtubeVideoId : undefined);
+  const mode = question.youtubeMode ?? 'both';
   useEffect(() => setExpanded(false), [index]);
   const image = question.imageUrl;
   const isData = Boolean(image?.startsWith('data:'));
@@ -93,6 +117,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
       audioSourceType: value || undefined,
       audioUrl: undefined,
       youtubeVideoId: undefined,
+      youtubeMode: undefined,
       uploadedMediaId: undefined,
       uploadedMediaName: undefined,
       uploadedMediaMimeType: undefined,
@@ -158,12 +183,24 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
         {source === 'youtube' && <>
           <label>{t('youtubeVideoId')}<input required value={question.youtubeVideoId ?? ''} onChange={(event) => {
             const value = event.target.value;
-            onChange({ ...question, youtubeVideoId: normalizeYouTubeVideoId(value) ?? value });
+            const source = youtubeLinkSource(value);
+            setLinkSource(source);
+            // A music link is most likely a track, so it starts as sound only unless the author already chose a mode.
+            onChange({ ...question, youtubeVideoId: normalizeYouTubeVideoId(value) ?? value, ...(source === 'music' && !question.youtubeMode ? { youtubeMode: 'audio' as const } : {}) });
           }} placeholder={t('videoIdPlaceholder')} /></label>
           {question.youtubeVideoId && !normalizeYouTubeVideoId(question.youtubeVideoId)
             ? <small className="form-error">{t('invalidYoutubeVideoId')}</small>
             : <small className="field-hint">{tx('avYoutubeHint')}</small>}
-          {question.youtubeVideoId && normalizeYouTubeVideoId(question.youtubeVideoId) && <img className="youtube-thumb" src={`https://i.ytimg.com/vi/${question.youtubeVideoId}/mqdefault.jpg`} alt="" />}
+          {linkSource && <small className="youtube-source-tag">{tx(linkSource === 'music' ? 'avYoutubeSourceMusic' : 'avYoutubeSourceYoutube')}</small>}
+          {embedState && <small className="form-error" role="alert">{tx(embedState === 'blocked' ? 'embedBlocked' : 'embedMissing')}</small>}
+          <div className="youtube-mode">
+            <span className="field-label" id={`mode-l-${index}`}>{tx('clipModeLabel')}</span>
+            <div className="segmented" role="group" aria-labelledby={`mode-l-${index}`}>
+              {YOUTUBE_CLIP_MODES.map((id) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => mode !== id && onChange({ ...question, youtubeMode: id === 'both' ? undefined : id })}>{tx(id === 'both' ? 'clipModeBoth' : id === 'audio' ? 'clipModeAudio' : 'clipModeVideo')}</button>)}
+            </div>
+            <small className="field-hint">{tx(mode === 'both' ? 'clipModeHintBoth' : mode === 'audio' ? 'clipModeHintAudio' : 'clipModeHintVideo')}</small>
+          </div>
+          {question.youtubeVideoId && normalizeYouTubeVideoId(question.youtubeVideoId) && mode !== 'audio' && <img className="youtube-thumb" src={`https://i.ytimg.com/vi/${question.youtubeVideoId}/mqdefault.jpg`} alt="" />}
         </>}
         {source === 'base64' && <>
           <label>{t('audioVideoDataUrl')}<textarea value={question.audioUrl ?? ''} onChange={(event) => onChange({ ...question, audioUrl: event.target.value })} placeholder="data:audio/mpeg;base64,…" rows={3} /></label>
