@@ -2,8 +2,6 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
 import { AnsweringScreen } from './screens/AnsweringScreen';
-import { HostPodiumScreen } from './screens/HostPodiumScreen';
-import { HostRoomScreen } from './screens/HostRoomScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
@@ -17,7 +15,15 @@ import { useBackButton } from './app/useBackButton';
 
 const AiQuizScreen = lazy(() => import('./screens/AiQuizScreen').then((m) => ({ default: m.AiQuizScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
+const HostRoomScreen = lazy(() => import('./screens/HostRoomScreen').then((m) => ({ default: m.HostRoomScreen })));
+const HostPodiumScreen = lazy(() => import('./screens/HostPodiumScreen').then((m) => ({ default: m.HostPodiumScreen })));
 const PracticeScreen = lazy(() => import('./practice/PracticeScreen').then((m) => ({ default: m.PracticeScreen })));
+
+/** Fetches the Host room chunks in the background so entering a room never waits on the network. */
+function preloadHostScreens() {
+  void import('./screens/HostRoomScreen');
+  void import('./screens/HostPodiumScreen');
+}
 
 function App() {
   const app = useAppModel();
@@ -49,13 +55,27 @@ function App() {
   useEffect(() => {
     if (firstFocusKey.current === focusKey) return;
     firstFocusKey.current = '';
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
-    const heading = document.querySelector<HTMLElement>('main h1');
-    if (!heading) return;
-    heading.setAttribute('tabindex', '-1');
-    heading.focus({ preventScroll: true });
+    const focusHeading = () => {
+      const active = document.activeElement;
+      // Suspense hides (not unmounts) the old screen while a lazy one loads, so a hidden control does not count as holding focus.
+      if (active && active !== document.body && active.isConnected && active.checkVisibility()) return true;
+      const heading = [...document.querySelectorAll<HTMLElement>('main h1')].find((h) => h.checkVisibility());
+      if (!heading) return false;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+      return true;
+    };
+    if (focusHeading()) return;
+    // A lazily loaded screen may not have rendered yet: wait for its heading instead of giving up.
+    const observer = new MutationObserver(() => { if (focusHeading()) observer.disconnect(); });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const timer = window.setTimeout(() => observer.disconnect(), 5000);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
   }, [focusKey]);
+
+  useEffect(() => {
+    if (screen === 'library' || screen === 'setup') preloadHostScreens();
+  }, [screen]);
 
   const notify = useNotify();
   useBackButton({
