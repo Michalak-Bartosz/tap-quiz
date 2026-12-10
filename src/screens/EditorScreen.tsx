@@ -197,6 +197,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
+      // A modal (draft offer, discard confirmation, cropper, shortcut list) owns the keyboard; shortcuts must not edit or save behind it.
+      const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
+      if (modalOpen) {
+        if (event.key === 'Escape') setShowShortcuts(false);
+        return;
+      }
       const { selected: id, selectedIndex: index, quiz: q, history: h } = latest.current;
       const target = event.target as HTMLElement | null;
       const inText = Boolean(target?.closest('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), textarea, select'));

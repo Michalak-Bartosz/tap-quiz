@@ -134,6 +134,16 @@ test('opens the shortcuts help and saves with Ctrl+S', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('keyboard shortcuts do nothing behind an open dialog', async ({ page }) => {
+  await fillQuestion(page, 'Only question?');
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  await page.keyboard.press('Control+Enter');
+  await page.keyboard.press('Control+D');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.sidebar-item')).toHaveCount(1);
+});
+
 test('works on a phone-sized screen with tabs', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fillQuestion(page, 'Phone question?');
