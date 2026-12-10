@@ -119,7 +119,11 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               : (question.acceptedAnswers ?? []).join(' / ')}</strong>
             : <strong>{question.options[question.correctOptionIndex]}</strong>}</div></div>
           <div className="answer-distribution" aria-label={t('answerDistribution')}>
-            {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => <div key={index}><span>{label}</span><strong>{answerCounts[index]} ({answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0}%)</strong></div>)}
+            {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
+              const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
+              const isRight = correctVersusOther ? index === 0 : index === question.correctOptionIndex;
+              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? (index === 0 ? 'right' : 'other') : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
+            })}
           </div>
           {snapshot.teamMode && <>
             <div className="team-control-row">

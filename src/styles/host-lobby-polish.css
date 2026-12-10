@@ -1,0 +1,9 @@
+/* Lobby on a big screen: a larger QR code (scanned from across a room) and the roster as tiles. */
+@media (min-width: 861px) {
+  .qr-wrap svg { width: min(100%, 270px); height: auto; }
+  .roster-panel .player-list:not(.with-teams) { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-content: start; gap: var(--space-2); }
+  .roster-panel .roster-player { font-size: var(--fs-lg); }
+}
+@media (min-width: 1500px) and (min-height: 950px) {
+  .qr-wrap svg { width: 320px; height: 320px; }
+}

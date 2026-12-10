@@ -104,7 +104,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             <span>{connectedPlayersCount}</span>
           </span></div>}
           {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <div className="empty-roster"><Icon name="person" size="1.6em" /><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
-            <div className="player-list">{snapshot.players.map((person, index) => {
+            <div className={`player-list ${snapshot.teamMode ? 'with-teams' : ''}`}>{snapshot.players.map((person, index) => {
               const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
               return (
                 <div key={person.id} className="roster-player">
