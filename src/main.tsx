@@ -39,6 +39,7 @@ import './practice/practice.css';
 import './ai/ai-quiz.css';
 import './ui/notify/notify.css';
 import './ui/notify/toast-phone.css';
+import './ui/notify/toast-host.css';
 import './ui/states.css';
 import './styles/effects.css';
 import './styles/ux-final.css';
