@@ -480,6 +480,7 @@ export const pl: Record<keyof typeof en, string> = {
   imageTooLarge: 'Obraz jest za duży, by go osadzić (limit 2 MiB). Użyj mniejszego obrazu albo wklej link.',
   imageReadError: 'Nie udało się odczytać pliku obrazu.',
   imageLoadErrorEditor: 'Ten obraz się nie ładuje. Sprawdź link.',
+  imageLoadErrorFile: 'Ten plik nie jest poprawnym obrazem.',
   signalingInterrupted: 'Połączenie sygnalizacyjne pokoju zostało przerwane. Spróbuj ponownie uruchomić pokój.',
   cannotStartRoom: 'Nie udało się uruchomić pokoju.',
   missingQuestionUpload: 'W pytaniu {number} brakuje pliku multimedialnego. Dodaj plik albo jawnie pomiń to pytanie.',

@@ -50,6 +50,7 @@ test('an unanswered countdown ticks on the phone and time up ends with the resul
 });
 
 test('no countdown vibration once answered or with Haptics off', async ({ context, browser }) => {
+  test.setTimeout(90_000); // two full questions in a row, the first one with a longer limit
   const answered = (await runQuestion(context, true, true)).filter((value) => value === 18 || value === 40 || Array.isArray(value) && value[0] === 160);
   expect(answered).toHaveLength(0);
   const off = await browser.newContext();

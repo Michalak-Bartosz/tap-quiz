@@ -182,7 +182,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             {isGif && <small className="field-hint">{tx('imageCropGif')}</small>}
           </div>
         )}
-        {image && brokenImage === image && <small className="form-error">{t('imageLoadErrorEditor')}</small>}
+        {image && brokenImage === image && <small className="form-error">{t(isData ? 'imageLoadErrorFile' : 'imageLoadErrorEditor')}</small>}
         {imageError && <small className="form-error" role="alert">{imageError}</small>}
         {imageIssue && <small className="form-error field-error" role="alert">{imageIssue}</small>}
         {!isData && (
