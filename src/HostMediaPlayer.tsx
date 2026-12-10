@@ -5,6 +5,7 @@ import { translate, type Locale, type TranslationKey } from './i18n';
 import { getUploadedMedia } from './media';
 import { clipEndOf } from './mediaClip';
 import { Icon } from './ui/Icon';
+import { ImageStage } from './ImageStage';
 import { MediaClipActions } from './MediaClipActions';
 import { useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
@@ -187,7 +188,7 @@ export async function preloadMediaQuestion(
   });
 }
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, cinemaKey = false, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -198,6 +199,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onReplay?: () => void;
   /** The Host screen has a cinema mode (F key); Practice has none, so its hint leaves F out. */
   cinemaKey?: boolean;
+  /** A click or tap on the picture (Host and Practice switch cinema mode with it). */
+  onImageActivate?: () => void;
+  /** In cinema mode a plain wheel zooms the picture; otherwise only Ctrl/⌘ + wheel does, so the page still scrolls. */
+  imageWheelZoom?: boolean;
 }) {
   const t = (key: TranslationKey) => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -218,7 +223,6 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
-  const [imageError, setImageError] = useState(false);
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
@@ -242,7 +246,6 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     clipEndedRef.current = false;
     setMediaUrl('');
     setMediaError('');
-    setImageError(false);
     setNeedsUserGesture(false);
     setYoutubeReady(false);
     setYoutubePlaying(false);
@@ -481,8 +484,13 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
 
   return (
     <div className="host-media-player">
-      {question.imageUrl && !imageError && <img className="host-question-image" src={question.imageUrl} alt="" onError={() => setImageError(true)} />}
-      {question.imageUrl && imageError && <div className="media-error" role="status">{t('questionImageLoadError')}</div>}
+      {question.imageUrl && <ImageStage
+        src={question.imageUrl}
+        alt=""
+        onActivate={onImageActivate}
+        wheelZoom={imageWheelZoom}
+        labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
+      />}
       {isYouTube && mediaError ? null : isYouTube ? (
         <>
           <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}`} data-clip-mode={youtubeMode}>
