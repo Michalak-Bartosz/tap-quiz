@@ -836,3 +836,12 @@ test('a leftover search does not keep filtering after the search box is gone', a
   await expect(page.getByRole('searchbox', { name: 'Search quizzes' })).toHaveCount(0);
   await expect(page.locator('.quiz-card')).toHaveCount(6);
 });
+
+test('a partly valid file reports how many quizzes were skipped', async ({ page }) => {
+  const good = { title: 'Good one', language: 'en', questions: [{ id: 'g', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] };
+  const bad = { title: 'Bad one', language: 'en', questions: [{ id: 'b', kind: 'TRUE_FALSE', text: 'Question?', options: ['a', 'b', 'c'], correctOptionIndex: 0 }] };
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'mixed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([good, bad, bad, bad])) });
+  await expect(page.locator('.toast-item')).toContainText('1 quiz imported.');
+  await expect(page.locator('.toast-item')).toContainText('exactly two answers');
+  await expect(page.locator('.toast-item')).toContainText('Skipped 2 more.');
+});

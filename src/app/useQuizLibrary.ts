@@ -373,7 +373,7 @@ export function useQuizLibrary(state: AppState) {
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));
       const large = file.size > 1024 * 1024 || hasEmbeddedMedia;
       const skipped = candidates.length - valid.length;
-      setNotice(`${formatImportedQuizzes(valid.length, locale)}${skipped && firstProblem ? ` ${firstProblem}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`, skipped || large ? 'warning' : 'success');
+      setNotice(`${formatImportedQuizzes(valid.length, locale)}${skipped && firstProblem ? ` ${firstProblem}` : ''}${skipped > 1 && firstProblem ? ` ${t('importSkippedMore', { count: skipped - 1 })}` : ''}${large ? ` ${t('largePackageNotice')}` : ''}`, skipped || large ? 'warning' : 'success');
     } catch (error) {
       releaseMedia(storedIds, customQuizzes);
       setNotice(error instanceof ImportError ? t(error.key)

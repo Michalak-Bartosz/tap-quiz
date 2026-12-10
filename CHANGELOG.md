@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Import: when several quizzes in one file cannot be imported, the message says how many more were skipped, not only the first problem.
 - Library: deleting quizzes while a search was active could leave the list filtered with no search box to clear it; the filter now applies only while the search box is shown.
 - Import and AI paste: problems with True / False, ordering, slider and short-answer questions are named precisely (for example "A True / False question needs exactly two answers") instead of the generic "Use between 2 and 4 answers".
 - Editor: slider problems now say which field is wrong (correct value off the step, tolerance wider than the slider) instead of one generic range message.
