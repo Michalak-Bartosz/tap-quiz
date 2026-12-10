@@ -89,7 +89,7 @@ export function totalSeconds(questions: readonly Question[]): number {
 
 const FIELD_GROUPS: ReadonlyArray<{ fields: ReadonlyArray<keyof Question>; codes: readonly string[] }> = [
   { fields: ['text'], codes: ['questionText', 'other'] },
-  { fields: ['slider'], codes: ['slider'] },
+  { fields: ['slider'], codes: ['slider', 'sliderCorrect', 'sliderTolerance'] },
   { fields: ['acceptedAnswers'], codes: ['acceptedAnswers'] },
   { fields: ['options', 'correctOptionIndex', 'kind'], codes: ['answerCount', 'answerText', 'correctAnswer'] },
   { fields: ['timeLimit', 'pointsWeight'], codes: ['timeLimit', 'pointsWeight'] },

@@ -788,7 +788,7 @@ export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
 export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
   | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
-  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'acceptedAnswers' | 'other';
+  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers' | 'other';
 
 export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
   const [root, , field, sub] = path;
@@ -800,7 +800,7 @@ export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string):
     case 'imageUrl': return 'imageUrl';
     case 'options': return sub === undefined ? 'answerCount' : 'answerText';
     case 'correctOptionIndex': return 'correctAnswer';
-    case 'slider': return 'slider';
+    case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
     case 'acceptedAnswers': return 'acceptedAnswers';
     case 'timeLimit': return 'timeLimit';
     case 'pointsWeight': return 'pointsWeight';

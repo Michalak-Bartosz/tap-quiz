@@ -43,7 +43,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
     onChange(kind === 'SLIDER' || kind === 'TEXT' ? withSavedAnswers(changed, savedAnswers.current.get(question.id)) : changed);
   };
   const issue = (code: string) => issueCodes.has(code) ? t(`issue_${code}` as TranslationKey) : undefined;
-  const answerIssues = ['answerCount', 'answerText', 'correctAnswer', 'slider', 'acceptedAnswers'].map(issue).filter(Boolean) as string[];
+  const answerIssues = ['answerCount', 'answerText', 'correctAnswer', 'slider', 'sliderCorrect', 'sliderTolerance', 'acceptedAnswers'].map(issue).filter(Boolean) as string[];
   const settingsIssues = ['timeLimit', 'pointsWeight'].map(issue).filter(Boolean) as string[];
   const mediaIssues = MEDIA_ISSUES.map(issue).filter(Boolean) as string[];
   const textIssue = issue('questionText') ?? issue('other');
