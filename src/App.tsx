@@ -2,8 +2,6 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
 import { AnsweringScreen } from './screens/AnsweringScreen';
-import { HostPodiumScreen } from './screens/HostPodiumScreen';
-import { HostRoomScreen } from './screens/HostRoomScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
@@ -17,6 +15,8 @@ import { useBackButton } from './app/useBackButton';
 
 const AiQuizScreen = lazy(() => import('./screens/AiQuizScreen').then((m) => ({ default: m.AiQuizScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
+const HostRoomScreen = lazy(() => import('./screens/HostRoomScreen').then((m) => ({ default: m.HostRoomScreen })));
+const HostPodiumScreen = lazy(() => import('./screens/HostPodiumScreen').then((m) => ({ default: m.HostPodiumScreen })));
 const PracticeScreen = lazy(() => import('./practice/PracticeScreen').then((m) => ({ default: m.PracticeScreen })));
 
 function App() {
