@@ -53,6 +53,8 @@ import './styles/focus.css';
 import './styles/forced-colors.css';
 import './styles/player-phone.css';
 import './styles/small-screens.css';
+import './styles/motion.css';
+import './styles/projector.css';
 import './styles/touch-targets.css';
 import './styles/display-sizes.css';
 import { installAudioUnlock } from './audio/sfx';

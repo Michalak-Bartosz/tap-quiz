@@ -1,0 +1,31 @@
+/* Motion: one calm entrance for every screen and a consistent answer micro-interaction (select, send, reveal).
+ * Only opacity and transform are animated (cheap on weak phones). Everything is skipped under prefers-reduced-motion. */
+@keyframes screen-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes answer-pop { 0% { scale: 1; } 45% { scale: 1.045; } 100% { scale: 1; } }
+@keyframes answer-correct { 0% { scale: 1; } 40% { scale: 1.035; } 100% { scale: 1; } }
+@keyframes answer-wrong { 20% { translate: -6px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@keyframes mark-in { from { opacity: 0; scale: .3; } }
+
+/* Screen change: fade only. A transform here would become the containing block of fixed overlays (cinema mode). */
+.app-shell > main { animation: screen-in var(--dur-slow) var(--ease-enter) backwards; }
+/* Question, results and podium headings and panels glide in a beat later. */
+.app-shell > main > :is(.room-heading, .player-question-text, .player-topline) { animation: rise-in var(--dur-slow) var(--ease-enter) backwards; }
+.app-shell > main > :is(.answer-board, .correct-reveal, .player-score-line) { animation: rise-in 280ms var(--ease-enter) 60ms backwards; }
+
+/* Answer tiles: pop when chosen (the check mark scales in), nudge on the reveal. `scale`/`translate` stay out of the transform used by :active. */
+.answer-option.is-selected { animation: answer-pop 260ms var(--ease-enter); }
+.answer-option.is-selected .answer-option-mark { animation: mark-in 220ms var(--ease-enter) 80ms backwards; }
+.answer-option.is-correct { animation: answer-correct 420ms var(--ease-enter); }
+.answer-option.is-wrong { animation: answer-wrong 360ms ease-in-out; }
+.answer-option.is-correct .answer-option-mark, .answer-option.is-wrong .answer-option-mark { animation: mark-in 240ms var(--ease-enter) 120ms backwards; }
+
+/* Answer sent: the status line settles in instead of flipping text abruptly. */
+.answer-status { animation: rise-in var(--dur-slow) var(--ease-enter) backwards; }
+
+/* Editor previews are static: no entrance or pop animations. */
+.preview-host *, .preview-phone-screen * { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell > main, .app-shell > main > *, .answer-option, .answer-option *, .answer-status { animation: none !important; }
+}
