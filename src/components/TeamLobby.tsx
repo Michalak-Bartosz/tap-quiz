@@ -1,0 +1,54 @@
+import type { Player, Team } from '../domain';
+import { formatPlayerCount, type Locale, type TranslationKey } from '../i18n';
+import { ActionMenu } from '../ui/ActionMenu';
+import { Icon } from '../ui/Icon';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+/** Team-mode lobby on the Host: one tile per team with its players inside, so a team's size is visible at a glance. */
+export function TeamLobby({ players, teams, locale, t, onMove, onKick }: {
+  players: Player[];
+  teams: Team[];
+  locale: Locale;
+  t: Translate;
+  onMove: (playerId: string, teamId: string) => void;
+  onKick: (playerId: string) => void;
+}) {
+  const known = new Set(teams.map((team) => team.id));
+  const groups: Array<{ team: Team | null; members: Player[] }> = teams.map((team) => ({ team, members: players.filter((person) => person.teamId === team.id) }));
+  const stray = players.filter((person) => !person.teamId || !known.has(person.teamId));
+  if (stray.length > 0) groups.push({ team: null, members: stray });
+  return (
+    <div className="team-lobby">
+      {groups.map(({ team, members }) => (
+        <section key={team?.id ?? 'none'} className="team-tile" style={team ? { ['--team-color' as string]: team.color } : undefined} aria-label={team?.name ?? t('teamUnassigned')}>
+          <header>
+            <span className="team-tile-swatch" aria-hidden="true" />
+            <h3>{team?.name ?? t('teamUnassigned')}</h3>
+            <span className="team-tile-count">{formatPlayerCount(members.length, locale)}</span>
+          </header>
+          {members.length === 0 ? <p className="team-tile-empty">{t('teamEmpty')}</p> : (
+            <ul>
+              {members.map((person) => (
+                <li key={person.id} className="roster-player">
+                  <span className="avatar team-tile-avatar" aria-hidden="true">{person.nickname.slice(0, 1).toUpperCase()}</span>
+                  <strong>{person.nickname}</strong>
+                  <span className="connection-state" title={person.connected ? t('here') : t('away')}>
+                    {person.connected ? <><Icon name="dot" size="1em" /><span className="sr-only"> {t('here')}</span></> : <><Icon name="dotOutline" size="1em" /><span className="sr-only"> {t('away')}</span></>}
+                  </span>
+                  <ActionMenu className="team-move" triggerIcon="group" label={t('movePlayerToTeam', { name: person.nickname })}
+                    items={teams.filter((other) => other.id !== team?.id).map((other) => ({
+                      label: other.name,
+                      ariaLabel: `${t('movePlayerToTeam', { name: person.nickname })}: ${other.name}`,
+                      onSelect: () => onMove(person.id, other.id),
+                    }))} />
+                  <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => onKick(person.id)}><Icon name="personRemove" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}

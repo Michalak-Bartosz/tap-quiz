@@ -12,6 +12,8 @@ import { Icon } from './ui/Icon';
 import { ActionMenu } from './ui/ActionMenu';
 import { useMediaQuery } from './app/useMediaQuery';
 import { ToastViewport, useNotify, useStickyToast } from './ui/notify';
+import { onImageStoreProblem } from './app/imageStore';
+import { ScreenSkeleton } from './ui/Skeleton';
 import { usePwa } from './pwa/usePwa';
 import { useBackButton } from './app/useBackButton';
 
@@ -104,6 +106,12 @@ function App() {
     onDismiss: pwa.dismissUpdate
   } : null);
 
+  // Pictures that could not go to the browser's picture store: said once per kind, quietly.
+  useEffect(() => onImageStoreProblem((problem) => {
+    if (problem === 'inline') notify.show({ id: 'images-inline', tone: 'warning', message: t('imagesKeptInline') });
+    else notify.show({ id: 'images-unsaved', tone: 'error', message: t('imagesNotSaved') });
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div className={`app-shell ${isPlayerScreen ? 'player-shell' : ''} ${screen === 'playerLobby' ? 'player-lobby-shell' : ''}`}>
       <header className="topbar">
@@ -141,7 +149,7 @@ function App() {
 
       <ToastViewport dismissLabel={t('dismiss')} />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<ScreenSkeleton label={t('loading')} />}>
       {screen === 'library' && <LibraryScreen app={app} />}
 
       {screen === 'aiQuiz' && <AiQuizScreen app={app} />}

@@ -542,7 +542,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             )}
           </div>
           {adSuspected && !youtubePlaying && <div className="media-error" role="status">{t('youtubeAdHint')}</div>}
-          {youtubeReady && !stopPlayback && !youtubeStarted && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+          {youtubeReady && !stopPlayback && !youtubeStarted && youtubeMode !== 'video' && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
           {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
         </>
       ) : mediaUrl ? (
