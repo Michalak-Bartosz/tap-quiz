@@ -1,0 +1,10 @@
+/* Post-game statistics are collapsed by default so the standings and the actions stay in front. */
+.quiz-stats h2 { margin-bottom: var(--space-3); }
+.stats-section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); margin: 0 0 var(--space-3); }
+.stats-section > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1h) var(--space-3); padding: var(--space-3) var(--space-4); cursor: pointer; font-weight: 700; list-style: none; min-height: 44px; }
+.stats-section > summary::-webkit-details-marker { display: none; }
+.stats-section > summary::after { content: '+'; order: 3; margin-left: auto; font-weight: 800; }
+.stats-section[open] > summary::after { content: '–'; }
+.stats-section-hint { font-weight: 500; color: var(--muted); font-size: var(--fs-sm, 0.9rem); }
+.stats-section > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }
+.stats-section[open] { padding-bottom: var(--space-4); }

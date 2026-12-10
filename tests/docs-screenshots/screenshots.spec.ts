@@ -184,6 +184,7 @@ for (const locale of ['en', 'pl'] as const) {
       await shot(host, 'podium');
       await expect(first.phone.locator('.podium-page, .player-podium, main').first()).toBeVisible();
       await shot(first.phone, 'player-podium');
+      await host.locator('.stats-section > summary').evaluateAll((items) => items.forEach((item) => item.parentElement?.setAttribute('open', '')));
       await host.locator('.quiz-stats-card').first().scrollIntoViewIfNeeded();
       await settle(host);
       await shot(host, 'stats', true);

@@ -14,8 +14,8 @@ export function HostPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: R
       <Podium players={orderedPlayers} teams={snapshot.teams} teamMode={snapshot.teamMode} locale={locale}
         totalQuestions={snapshot.quiz.questions.length} finalPodium={snapshot.finalPodium} />
       <div className="podium-actions"><button className="button button-quiet" onClick={() => exportQuiz(snapshot.quiz)}>{t('exportThisQuiz')}</button><button className="button button-primary" onClick={() => endHostRoom(false)}>{t('exitToLibrary')} <Icon name="arrowForward" /></button></div>
-      <QuizStats snapshot={snapshot} locale={locale} />
       <ResultsExport snapshot={snapshot} locale={locale} />
+      <QuizStats snapshot={snapshot} locale={locale} />
     </main>
   );
 }

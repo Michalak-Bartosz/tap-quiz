@@ -1,8 +1,9 @@
+import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
-import { TeamSelector } from '../components/TeamSelector';
+import { TeamLobby } from '../components/TeamLobby';
 import { type RoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
@@ -103,8 +104,9 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             )}
             <span>{connectedPlayersCount}</span>
           </span></div>}
-          {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <div className="empty-roster"><Icon name="person" size="1.6em" /><strong>{t('quietRoom')}</strong><p>{t('playersPopUp')}</p></div> : (
-            <div className={`player-list ${snapshot.teamMode ? 'with-teams' : ''}`}>{snapshot.players.map((person, index) => {
+          {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <EmptyState className="empty-roster" icon="person" title={t('quietRoom')} hint={t('playersPopUp')} /> : (
+            snapshot.teamMode ? <TeamLobby players={snapshot.players} teams={snapshot.teams} locale={locale} t={t} onMove={movePlayerToTeam} onKick={kickPlayer} /> : (
+            <div className="player-list">{snapshot.players.map((person, index) => {
               const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
               return (
                 <div key={person.id} className="roster-player">
@@ -112,17 +114,12 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
                     {person.nickname.slice(0, 1).toUpperCase()}
                   </span>
                   <strong>{person.nickname}</strong>
-                  {snapshot.teamMode && snapshot.phase === 'LOBBY' && <TeamSelector
-                    teams={snapshot.teams}
-                    value={person.teamId}
-                    label={t('movePlayerToTeam', { name: person.nickname })}
-                    onChange={(teamId) => movePlayerToTeam(person.id, teamId)}
-                  />}
                   <span className="connection-state">{person.connected ? <><Icon name="dot" size="1em" /> {t('here')}</> : <><Icon name="dotOutline" size="1em" /> {t('away')}</>}</span>
                   {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => kickPlayer(person.id)}><Icon name="personRemove" /></button>}
                 </div>
               );
             })}</div>
+            )
           )}
           {snapshot.phase === 'LOBBY' ? <div className="lobby-start">
             {snapshot.teamMode && snapshot.players.length > 0 && <div className="team-control-row"><button className="button button-quiet" onClick={() => balanceTeams(false)}>{t('balanceTeams')}</button><button className="button button-quiet" onClick={() => balanceTeams(true)}>{t('shuffleTeams')}</button></div>}
