@@ -147,3 +147,19 @@ for (const name of ['tv-1080p', 'tv-4k', 'tablet-portrait', 'phone-landscape'] a
     });
   });
 }
+
+test.describe('toast on a phone held sideways', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 667, height: 375 } });
+  test('sits at the bottom and does not cover the question', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+      const viewport = document.createElement('div');
+      viewport.className = 'toast-viewport';
+      viewport.innerHTML = '<div class="toast-item" data-tone="info"><div class="toast-body"><span class="toast-message">Dostępna jest nowa wersja</span></div></div>';
+      document.body.appendChild(viewport);
+    });
+    const box = await page.locator('.toast-item').boundingBox();
+    expect(box!.y + box!.height).toBeGreaterThan(375 - 80);
+    expect(box!.y).toBeGreaterThan(375 / 2);
+  });
+});
