@@ -7,7 +7,7 @@
 - **Quizy dwujęzyczne.** Angielski i polski w jednym quizie. [Tłumaczenia](#tumaczenia)
 - **Uczciwa punktacja.** Stała lub dynamiczna, wagi pytań. [Punktacja](concepts/scoring.md)
 - **Solo i drużyny.** Ranking indywidualny i wynik drużyn. [Przebieg gry](concepts/game-flow.md)
-- **Tryb treningowy.** Gra w pojedynkę, offline, powtórka błędów. [Trening](practice.md)
+- **Tryb ćwiczeniowy.** Gra w pojedynkę, offline, powtórka błędów. [Ćwiczenie solo](practice.md)
 - **Generowanie quizów przez AI.** Kreator promptu i tolerancyjny import. [Quizy z AI](ai/index.md)
 - **Prywatność z założenia.** Peer-to-peer, szyfrowanie end-to-end. [Bezpieczeństwo](concepts/security.md)
 
@@ -15,7 +15,7 @@
 
 ## Host i Gracz
 
-**Host** steruje grą z dużego ekranu: lobby z kodem QR, pierścień odliczania, liczba odpowiedzi, podsumowania rund, podium. **Gracze** używają telefonów jako kontrolerów z dużymi kolorowymi kafelkami (każdy ma własny kształt, więc kolor nie jest jedyną wskazówką). Zobacz [Prowadzenie gry](hosting.md) i [Dołączanie](joining.md).
+**Host** steruje grą z dużego ekranu: poczekalnia z kodem QR, pierścień odliczania, liczba odpowiedzi, podsumowania rund, podium. **Gracze** używają telefonów jako kontrolerów z dużymi kolorowymi kafelkami (każdy ma własny kształt, więc kolor nie jest jedyną wskazówką). Zobacz [Prowadzenie gry](hosting.md) i [Dołączanie](joining.md).
 
 ## Typy pytań
 
@@ -39,11 +39,11 @@ Ekrany Hosta i Gracza mają motyw jasny i ciemny zgodny z systemem designu TapQu
 
 ## Opcje pokoju
 
-Gotowe zestawy (Lekcja, Impreza), limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady nicków i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
+Gotowe zestawy (Lekcja, Impreza), limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady imion i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
 
 ## Instalacja
 
-TapQuiz instaluje się jak aplikacja na komputerach i telefonach, a biblioteka, studio i tryb treningowy działają offline. Zobacz [Instalacja aplikacji](install.md).
+TapQuiz instaluje się jak aplikacja na komputerach i telefonach, a biblioteka, studio i tryb ćwiczeniowy działają offline. Zobacz [Instalacja aplikacji](install.md).
 
 ## Niezawodność
 

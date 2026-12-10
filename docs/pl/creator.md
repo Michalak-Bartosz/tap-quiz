@@ -79,6 +79,6 @@ Użyj **Generuj z AI** w bibliotece, zbuduj prompt, wklej go do asystenta AI i z
 
 ## Co dalej
 
-- Sprawdź quiz samodzielnie w [trybie treningowym](practice.md).
+- Sprawdź quiz samodzielnie w [trybie ćwiczeniowym](practice.md).
 - Przenieś go na inne urządzenie: [Import i eksport](import-export.md).
 - Poprowadź go dla grupy: [Prowadzenie gry](hosting.md).

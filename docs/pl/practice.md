@@ -1,4 +1,4 @@
-# Tryb treningowy
+# Tryb ćwiczeniowy
 
 Kliknij **Ćwicz solo** na karcie dowolnego quizu, aby zagrać samemu, na jednym urządzeniu, bez Hosta, pokoju i połączenia z internetem.
 
@@ -6,13 +6,13 @@ Kliknij **Ćwicz solo** na karcie dowolnego quizu, aby zagrać samemu, na jednym
 
 Możesz pomieszać pytania i odpowiedzi, włączyć lub wyłączyć odliczanie i wybrać język quizu.
 
-{{shot:practice-setup|Ustawienia treningu}}
+{{shot:practice-setup|Ustawienia ćwiczenia}}
 
 ## W trakcie
 
 Po każdej odpowiedzi od razu dostajesz informację zwrotną, a potem przechodzisz dalej.
 
-{{shot:practice-question|Pytanie w trybie treningowym}}
+{{shot:practice-question|Pytanie w trybie ćwiczeniowym}}
 {{shot:practice-feedback|Informacja zwrotna po odpowiedzi}}
 
 ## Powtórka
