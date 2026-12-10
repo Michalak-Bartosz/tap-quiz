@@ -623,3 +623,17 @@ describe('embedded picture validation is remembered per picture', () => {
     }
   });
 });
+
+describe('quiz issue codes name the real problem', () => {
+  const issueFor = (question: Record<string, unknown>) => collectQuizIssues({ title: 'T', questions: [{ id: 'a', text: 'abc', options: ['a', 'b'], correctOptionIndex: 0, ...question }] }).map((issue) => issue.code);
+  it('tells apart the shapes that used to share one generic message', () => {
+    expect(issueFor({ kind: 'TRUE_FALSE', options: ['a', 'b', 'c'] })).toEqual(['trueFalseCount']);
+    expect(issueFor({ kind: 'ORDERING', options: ['a'] })).toContain('orderingCount');
+    expect(issueFor({ kind: 'SLIDER', options: ['a'], slider: { min: 0, max: 10, step: 1, correct: 5 } })).toEqual(['noOptions']);
+    expect(issueFor({ kind: 'ORDERING', correctOptionIndex: 1 })).toEqual(['correctIndexZero']);
+    expect(issueFor({ slider: { min: 0, max: 10, step: 1, correct: 5 } })).toEqual(['strayField']);
+    expect(issueFor({ acceptedAnswers: ['x'] })).toEqual(['strayField']);
+    expect(issueFor({ kind: 'SLIDER', options: [], slider: { min: 0, max: 100, step: 5, correct: 42 } })).toEqual(['sliderCorrect']);
+    expect(issueFor({ kind: 'SLIDER', options: [], slider: { min: 0, max: 100, step: 5, correct: 40, tolerance: 500 } })).toEqual(['sliderTolerance']);
+  });
+});
