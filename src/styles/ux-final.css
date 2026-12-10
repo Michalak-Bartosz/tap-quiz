@@ -43,7 +43,7 @@
 .ai-prompt .button-row { flex-wrap: wrap; }
 
 /* Podium: the champion ribbon had no background, so its white text vanished into the card. */
-.champion-ribbon { z-index: var(--z-raised); background: var(--primary); box-shadow: 0 2px 8px var(--black-a18); font-size: 10px; text-transform: uppercase; white-space: nowrap; }
+.champion-ribbon { z-index: var(--z-raised); background: var(--primary); color: var(--on-primary); box-shadow: 0 2px 8px var(--black-a18); font-size: 10px; text-transform: uppercase; white-space: nowrap; }
 .player-podium .champion-ribbon { font-size: 10px; padding: var(--space-1) 9px; }
 .podium-card > p { font-size: var(--fs-xs); }
 /* The Host screen is read from across a room. */

@@ -70,7 +70,7 @@
 .order-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border: 2px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .order-row.over { border-color: var(--primary); background: var(--primary-soft); }
 .order-row:focus-within { border-color: var(--primary); }
-.order-row .option-letter { background: var(--primary); }
+.order-row .option-letter { color: var(--on-primary); background: var(--primary); }
 .order-row input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
 .order-grip { color: var(--muted); cursor: grab; line-height: 0; opacity: .6; }
 .order-move { display: inline-flex; gap: var(--space-1); }

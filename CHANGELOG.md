@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Dark theme: the active tab of the AI builder, the numbers in the ordering editor and the champion ribbon had light text on a light green surface; they now use a dark text token (`--on-primary`). The accessibility suite also covers the creator's question types, translation view, dialogs and the AI screens.
 - Editor: typing in a quiz with many embedded pictures is about four times faster (picture validation is remembered, the unsaved-changes check is computed once per edit).
 - Editor: keyboard shortcuts no longer act behind an open dialog; a blank new quiz shows "New quiz" instead of a list of problems; answer tiles in the Host preview no longer break words.
 - Library: importing a quiz whose title already exists numbers it ("Title (2)"), selects it and scrolls to it. AI builder: the question count can be typed digit by digit, and the tabs follow the arrow keys.

@@ -5,7 +5,7 @@
 .ai-badge.ok { background: linear-gradient(135deg, var(--jade-500), var(--jade-700)); }
 .ai-tabs { display: flex; gap: var(--space-1h); margin-bottom: 14px; padding: var(--space-1); width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius:var(--radius-full); background: var(--surface); }
 .ai-tab { border: 0; border-radius:var(--radius-full); padding: 9px var(--space-4); background: transparent; color: var(--muted); font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }
-.ai-tab.active { color: var(--white); background: var(--primary); }
+.ai-tab.active { color: var(--on-primary); background: var(--primary); }
 .ai-tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .ai-panel { display: grid; gap: 20px; padding: 22px; }
 .ai-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }

@@ -152,6 +152,7 @@
   --primary: #005445;
   --primary-hover: #0b6e5c;
   --primary-soft: #dae5e0;
+  --on-primary: var(--white); /* text on a --primary surface */
   --secondary: #ac3400;
   --secondary-soft: #ffdbd0;
   --success: #0b6e5c;
@@ -177,6 +178,7 @@
   --primary: #83d6c0;
   --primary-hover: #9ff2db;
   --primary-soft: #00382d;
+  --on-primary: var(--jade-950);
   --secondary: #ffb59d;
   --secondary-soft: #832600;
   --success: #83d6c0;
