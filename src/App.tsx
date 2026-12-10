@@ -40,6 +40,8 @@ function App() {
     leaveEditor,
     locale,
     screen,
+    projectorMode,
+    setProjectorMode,
     setHapticsEnabled,
     setSoundEnabled,
     soundEnabled,
@@ -50,6 +52,14 @@ function App() {
     t,
     theme
   } = app;
+
+  // Projector mode (large text, high contrast) is a Host-display setting: it applies only on the Host's own screens.
+  const isHostScreen = screen === 'lobby' || screen === 'question' || screen === 'summary' || screen === 'podium';
+  useEffect(() => {
+    if (projectorMode && isHostScreen) document.documentElement.dataset.projector = 'on';
+    else delete document.documentElement.dataset.projector;
+    return () => { delete document.documentElement.dataset.projector; };
+  }, [projectorMode, isHostScreen]);
 
   // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.
@@ -110,6 +120,7 @@ function App() {
             <ActionMenu className="topbar-icon-button" triggerIcon="tune" label={t('soundAndHaptics')} items={[
               { label: t('sound'), icon: soundEnabled ? 'volumeUp' : 'volumeOff', checked: soundEnabled, onSelect: () => setSoundEnabled((enabled) => !enabled) },
               { label: t('haptics'), icon: 'vibration', checked: hapticsEnabled, onSelect: () => setHapticsEnabled((enabled) => !enabled) },
+              ...(isHostScreen ? [{ label: t('projectorMode'), icon: 'tv' as const, checked: projectorMode, onSelect: () => setProjectorMode((on) => !on) }] : []),
             ]} />
           ) : (<>
             <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
@@ -117,6 +128,10 @@ function App() {
             <button type="button" className="topbar-icon-button sound-toggle" aria-pressed={soundEnabled} aria-label={t('sound')} title={t('sound')}
             onClick={() => setSoundEnabled((enabled) => !enabled)}><Icon name={soundEnabled ? 'volumeUp' : 'volumeOff'} /></button>
           </>)}
+          {isHostScreen && !compactBar && (
+            <button type="button" className="topbar-icon-button projector-toggle" aria-pressed={projectorMode} aria-label={t('projectorMode')} title={t('projectorModeHint')}
+              onClick={() => setProjectorMode((on) => !on)}><Icon name="tv" /></button>
+          )}
           <button type="button" className="topbar-icon-button theme-toggle" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')} title={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
             <Icon name={theme === 'light' ? 'moon' : 'sun'} />

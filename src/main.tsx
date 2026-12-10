@@ -54,6 +54,8 @@ import './styles/focus.css';
 import './styles/forced-colors.css';
 import './styles/player-phone.css';
 import './styles/small-screens.css';
+import './styles/motion.css';
+import './styles/projector.css';
 import { installAudioUnlock } from './audio/sfx';
 import { preloadStoredImages } from './app/imageStore';
 import { initLibrary } from './app/libraryStore';

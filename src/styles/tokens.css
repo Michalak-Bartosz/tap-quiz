@@ -185,3 +185,55 @@
   --danger: #ffb4ab;
   --shadow: 0 18px 60px rgba(0, 0, 0, .22);
 }
+
+/* Projector mode (Host screens only, set by App.tsx as data-projector='on'): larger type and a stronger palette, whichever theme is active. */
+:root[data-projector='on'] {
+  --fs-2xs: 14px;
+  --fs-xs: 15px;
+  --fs-sm: 16px;
+  --fs-md: 18px;
+  --fs-base: 20px;
+  --fs-lg: 23px;
+  --fs-xl: 27px;
+  --fs-2xl: 34px;
+  --surface: #fff;
+  --card: #fff;
+  --low: #f1f1f1;
+  --container: #e8e8e8;
+  --high: #dcdcdc;
+  --ink: #000;
+  --muted: #1a1c1b;
+  --line: #1a1c1b;
+  --primary: #00382d;
+  --primary-hover: #002a22;
+  --primary-soft: #cfe6dd;
+  --secondary: #7a2400;
+  --success: #00382d;
+  --danger: #8f0000;
+  --option-a: #9f1239;
+  --option-b: #1e3a8a;
+  --option-c: #8a3f06;
+  --option-d: #065f46;
+  --shadow: none;
+}
+
+:root[data-projector='on'][data-theme='dark'] {
+  --surface: #000;
+  --card: #000;
+  --low: #0d0d0d;
+  --container: #151515;
+  --high: #262626;
+  --ink: #fff;
+  --muted: #f2f2f2;
+  --line: #e3e2e0;
+  --primary: #9ff2db;
+  --primary-hover: #c4fbec;
+  --primary-soft: #00382d;
+  --secondary: #ffd0c2;
+  --success: #9ff2db;
+  --danger: #ffc7c0;
+  --option-a: #8f0f33;
+  --option-b: #1a3380;
+  --option-c: #7d3705;
+  --option-d: #054f3a;
+}
