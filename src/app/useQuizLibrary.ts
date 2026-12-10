@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { demoQuiz, demoQuizTwo, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
@@ -154,8 +154,11 @@ export function useQuizLibrary(state: AppState) {
     setNotice(t('quizDuplicatedNotice'), 'success');
   });
 
-  const editorDirty = screen === 'editor' &&
-    JSON.stringify({ q: editingQuiz, i: editingQuizIcon, c: editingQuizColor }) !== editorBaseline;
+  // Serializing a quiz with pictures is expensive, so only redo it when the quiz itself changed.
+  const editorDirty = useMemo(
+    () => screen === 'editor' && JSON.stringify({ q: editingQuiz, i: editingQuizIcon, c: editingQuizColor }) !== editorBaseline,
+    [screen, editingQuiz, editingQuizIcon, editingQuizColor, editorBaseline],
+  );
 
   useEffect(() => {
     if (!editorDirty) return;
@@ -496,7 +499,7 @@ export function useQuizLibrary(state: AppState) {
     }
   };
 
-  return { removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, importQuizText, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
+  return { editorDirty, removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, importQuizText, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
 }
 
 export type QuizLibraryApi = ReturnType<typeof useQuizLibrary>;

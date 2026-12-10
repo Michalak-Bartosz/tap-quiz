@@ -608,3 +608,18 @@ describe('empty media data URLs', () => {
     expect(validateQuiz(quiz).quiz).toBeUndefined();
   });
 });
+
+describe('embedded picture validation is remembered per picture', () => {
+  const quizWith = (imageUrl: string) => ({ title: 'T', questions: [{ id: 'a', text: 'abc', options: ['a', 'b'], correctOptionIndex: 0, imageUrl }] });
+  it('gives the same verdict every time and keeps telling valid from invalid pictures apart', () => {
+    const base64 = (bytes: number) => btoa('A'.repeat(bytes));
+    const good = `data:image/png;base64,${base64(30000)}`;
+    const wrongType = `data:text/html;base64,${base64(30)}`;
+    const tooBig = `data:image/png;base64,${base64(3 * 1024 * 1024)}`;
+    for (let round = 0; round < 3; round += 1) {
+      expect(validateQuiz(quizWith(good)).quiz).toBeDefined();
+      expect(validateQuiz(quizWith(wrongType)).quiz).toBeUndefined();
+      expect(validateQuiz(quizWith(tooBig)).quiz).toBeUndefined();
+    }
+  });
+});

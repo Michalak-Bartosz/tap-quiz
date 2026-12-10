@@ -23,7 +23,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, discardEditor, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -44,7 +44,6 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const activeLanguage = languageChoice && quizLanguages(quiz).includes(languageChoice) ? languageChoice : baseLanguage;
   const translating = activeLanguage !== baseLanguage;
   const liveIssues = useMemo(() => collectQuizIssues(draftQuiz), [draftQuiz]);
-  const dirty = useMemo(() => JSON.stringify({ q: quiz, i: icon, c: color }) !== editorBaseline, [quiz, icon, color, editorBaseline]);
   const submitted = editorIssues.length > 0;
   const pendingUploads = resolvePendingUploads(quiz);
   const timeFormat = useMemo(() => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }), [locale]);

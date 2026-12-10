@@ -40,6 +40,8 @@ const audioMimeTypes = [
 ];
 
 function isHttpUrl(value: string): boolean {
+  // Embedded pictures are megabytes of text; they are never an http(s) link, so do not hand them to the URL parser.
+  if (/^data:/i.test(value)) return false;
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:';
@@ -78,7 +80,25 @@ function decodedBase64Bytes(value: string): number | null {
   return Math.max(0, (value.length * 3) / 4 - padding);
 }
 
+/**
+ * Validation runs on every editor keystroke, and an embedded picture is a string of hundreds of kilobytes that did not
+ * change. Remember the verdict per string (JS caches a string's hash, so the lookup does not rescan it).
+ */
+const dataUrlVerdicts = new WeakMap<string[], Map<string, boolean>>();
+const MAX_REMEMBERED_DATA_URLS = 200;
+
 function dataUrlIsValid(value: string, allowedMimeTypes: string[]): boolean {
+  let verdicts = dataUrlVerdicts.get(allowedMimeTypes);
+  if (!verdicts) { verdicts = new Map(); dataUrlVerdicts.set(allowedMimeTypes, verdicts); }
+  const known = verdicts.get(value);
+  if (known !== undefined) return known;
+  const verdict = checkDataUrl(value, allowedMimeTypes);
+  if (verdicts.size >= MAX_REMEMBERED_DATA_URLS) verdicts.delete(verdicts.keys().next().value as string);
+  verdicts.set(value, verdict);
+  return verdict;
+}
+
+function checkDataUrl(value: string, allowedMimeTypes: string[]): boolean {
   const match = /^data:([^;,]+);base64,([A-Za-z0-9+/]*={0,2})$/.exec(value);
   if (!match || !allowedMimeTypes.includes(match[1])) return false;
   const size = decodedBase64Bytes(match[2]);
