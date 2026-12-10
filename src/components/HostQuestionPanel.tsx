@@ -1,4 +1,5 @@
 import { useEffect, type CSSProperties } from 'react';
+import { hasCinemaMedia } from '../mediaKind';
 import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { CountdownRing } from './CountdownRing';
@@ -50,7 +51,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
   // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
   // layout settles into media on the left, question and answers on the right. Pictures never use cinema mode.
-  const hasClip = Boolean(question.audioSourceType);
+  const hasClip = hasCinemaMedia(question);
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
   const { cinema, setCinema } = useCinemaMode({ enabled: active && hasClip, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
   const timed = active && snapshot.endsAt !== undefined;
@@ -79,7 +80,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               onClipStarted={onClipStarted}
               onClipEnded={onClipEnded}
               onReplay={() => setCinema(true)}
-              cinemaKey
+              cinemaKey={hasClip}
               locale={locale}
             />}
           {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&

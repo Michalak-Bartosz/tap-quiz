@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mediaIsVideo } from './mediaKind';
 import type { Question } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
 import { getUploadedMedia } from './media';
@@ -101,12 +102,6 @@ function loadYouTubeApi(): Promise<YouTubeApi> {
 }
 
 const REPLAY_GUARD_MS = 800;
-
-function mediaIsVideo(question: Question, mimeType?: string): boolean {
-  if (mimeType?.startsWith('video/')) return true;
-  const source = question.audioUrl ?? question.uploadedMediaName ?? '';
-  return /\.(mp4|webm)(?:$|[?#])/i.test(source);
-}
 
 export async function preloadMediaQuestion(
   question: Question,

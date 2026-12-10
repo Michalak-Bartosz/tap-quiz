@@ -70,4 +70,16 @@ describe('quiz statistics', () => {
     expect(labels[0]).toBe('\u221210 \u2013 \u22126');
     expect(labels.some((label) => label.includes('--'))).toBe(false);
   });
+
+  it('formats fractional slider ranges with the language decimal separator', () => {
+    const slider = { ...quiz.questions[0], kind: 'SLIDER' as const, options: [], correctOptionIndex: 0, slider: { min: 0, max: 5, step: 0.5, correct: 2.5, tolerance: 0 } };
+    const input = {
+      quiz: { ...quiz, questions: [slider] },
+      history: [{ questionIndex: 0, results: [{ playerId: 'p0', answered: true, selectedOption: 5, correct: true, elapsedMs: 1000, points: 0, speedBonus: 0 }] }],
+    };
+    const pl = buildQuizStats(input, 'pl').questions[0];
+    expect(pl.distribution.some((bar) => bar.label.includes('2,5'))).toBe(true);
+    expect(pl.distribution.some((bar) => bar.label.includes('2.5'))).toBe(false);
+    expect(buildQuizStats(input, 'en').questions[0].distribution.some((bar) => bar.label.includes('2.5'))).toBe(true);
+  });
 });

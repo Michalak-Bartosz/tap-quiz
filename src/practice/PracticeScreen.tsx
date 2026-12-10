@@ -8,6 +8,7 @@ import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../HostMediaPlayer';
+import { hasCinemaMedia } from '../mediaKind';
 import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
@@ -171,17 +172,17 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
   const options = playerOptions(question);
   // Cinema mode like on the Host: once a clip plays it goes big and the answers come back when it ends (or on F).
   // A clip that never starts (blocked autoplay, offline, broken link) therefore never hides the answers.
-  const hasClip = Boolean(question.audioSourceType);
+  const hasClip = hasCinemaMedia(question);
   const [clipPlaying, setClipPlaying] = useState(false);
   const { cinema, setCinema } = useCinemaMode({ enabled: hasClip, questionKey: question.id, defaultValue: clipPlaying });
   return (
-    <main className={`player-page answering-page practice-play ${question.imageUrl || hasClip ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
+    <main className={`player-page answering-page practice-play ${question.imageUrl || question.audioSourceType ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
       <Header index={index} total={total} score={score} locale={locale} t={t} onExit={onExit}>
         {timed && <span role="timer" aria-label={`${remaining}s`} className={`player-clock ${remaining <= 5 ? 'urgent' : ''}`}>{remaining}s</span>}
       </Header>
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / question.timeLimit * 100))}%` }} /></div>}
       {(question.imageUrl || question.audioSourceType) && <div className="practice-media">
-        <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onClipEnded={() => setClipPlaying(false)} onReplay={() => setCinema(true)} cinemaKey />
+        <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onClipEnded={() => setClipPlaying(false)} onReplay={() => setCinema(true)} cinemaKey={hasClip} />
         {hasClip && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
       </div>}
       <h1 ref={questionRef} tabIndex={-1} className="player-question-text">{question.text}</h1>
