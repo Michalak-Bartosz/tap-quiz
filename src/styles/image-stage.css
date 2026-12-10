@@ -1,5 +1,5 @@
 /* Question picture with zoom and pan (ImageStage). The picture scales from its top-left corner inside a clipped box. */
-.image-stage { position: relative; overflow: hidden; border-radius: var(--radius-sm); touch-action: none; user-select: none; -webkit-user-select: none; }
+.image-stage { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius-sm); touch-action: none; user-select: none; -webkit-user-select: none; }
 .image-stage .host-question-image { transform-origin: 0 0; will-change: transform; max-width: none; }
 .image-stage.is-clickable { cursor: pointer; }
 .image-stage.is-zoomed { cursor: grab; }
@@ -14,3 +14,6 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3);
   padding: calc(var(--space-4) + 44px) var(--space-5) var(--space-5); border: 1px dashed var(--line); border-radius: var(--radius-md); color: var(--muted); text-align: center;
 }
+/* A picture that failed to load has nothing to show full screen. */
+.host-question-media:has(.image-stage-error):not(:has(video, .youtube-player, audio)) .cinema-toggle,
+.practice-media:has(.image-stage-error):not(:has(video, .youtube-player, audio)) .cinema-toggle { display: none; }

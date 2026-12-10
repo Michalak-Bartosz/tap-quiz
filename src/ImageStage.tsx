@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { clampView, focusPixel, focusPosition, IMAGE_MAX_SCALE, IMAGE_VIEW_RESET, panBy, zoomAt, type ImageView } from './imageZoom';
+import { clampView, focusPixel, focusPosition, IMAGE_MAX_SCALE, IMAGE_VIEW_RESET, panBy, zoomAt, zoomToFocus, type ImageView } from './imageZoom';
 import { eventBelongsToOtherControl } from './mediaClip';
 import { Icon } from './ui/Icon';
 import './styles/image-stage.css';
@@ -64,8 +64,10 @@ export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = fa
       const zoomed = viewRef.current.scale > 1;
       const step = 1.4;
       const aim = (factor: number) => apply((current, width, height) => {
+        const scale = current.scale * factor;
+        if (focus && factor > 1) return zoomToFocus(scale, focus, width, height);
         const { px, py } = zoomed ? { px: width / 2, py: height / 2 } : focusPixel(focus, width, height);
-        return zoomAt(current, current.scale * factor, px, py, width, height);
+        return zoomAt(current, scale, px, py, width, height);
       });
       if (event.key === '+' || event.key === '=') { event.preventDefault(); aim(step); }
       else if (event.key === '-' || event.key === '_') { event.preventDefault(); aim(1 / step); }

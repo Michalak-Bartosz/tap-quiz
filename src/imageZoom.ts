@@ -33,3 +33,9 @@ export function focusPixel(focus: { x: number; y: number } | undefined, width: n
 export function focusPosition(focus: { x: number; y: number } | undefined): string {
   return focus ? `${Math.round(focus.x * 100)}% ${Math.round(focus.y * 100)}%` : '50% 50%';
 }
+
+/** Zooms to `nextScale` with the focus point (0..1) landing in the middle of the box, so repeated zooming keeps the subject in view. */
+export function zoomToFocus(nextScale: number, focus: { x: number; y: number }, width: number, height: number): ImageView {
+  const scale = clamp(nextScale, IMAGE_MIN_SCALE, IMAGE_MAX_SCALE);
+  return clampView({ scale, x: width / 2 - focus.x * width * scale, y: height / 2 - focus.y * height * scale }, width, height);
+}

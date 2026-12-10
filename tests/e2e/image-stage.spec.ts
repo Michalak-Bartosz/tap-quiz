@@ -88,3 +88,17 @@ test('the picture description reaches the question image and the focus point sur
   await page.getByRole('button', { name: 'Clear focus point' }).click();
   await expect(dot).toHaveCount(0);
 });
+
+test('a small picture grows to the screen in cinema mode and the toggle goes away when it fails to load', async ({ page }) => {
+  await startPractice(page, png(120, 90));
+  await page.keyboard.press('f');
+  await expect(page.locator('.cinema-toggle')).toHaveAttribute('aria-pressed', 'true');
+  const box = (await page.locator('.image-stage img').boundingBox())!;
+  expect(box.width).toBeGreaterThan(600);
+});
+
+test('the cinema button is not offered for a picture that failed to load', async ({ page }) => {
+  await startPractice(page, 'https://images.example.invalid/missing.png');
+  await expect(page.locator('.image-stage-error')).toBeVisible();
+  await expect(page.locator('.cinema-toggle')).toBeHidden();
+});
