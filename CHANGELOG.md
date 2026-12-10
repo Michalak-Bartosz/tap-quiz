@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Look: the Host question screen fills a TV with a big question and tall answer tiles; the round summary shows each answer's share as a bar in its colour; bigger lobby QR; the library hides its welcome banner after the first own quiz and puts "Set up a Room" on the selected card, with a colour cover on each card; sound and vibration share one menu on phones; the podium has stronger steps and its actions sit under the standings; Practice uses a 2x2 grid on wide screens; on the Player phone answers you did not pick fade to a neutral dark tile.
 - Import: when several quizzes in one file cannot be imported, the message says how many more were skipped, not only the first problem.
 - Library: deleting quizzes while a search was active could leave the list filtered with no search box to clear it; the filter now applies only while the search box is shown.
 - Import and AI paste: problems with True / False, ordering, slider and short-answer questions are named precisely (for example "A True / False question needs exactly two answers") instead of the generic "Use between 2 and 4 answers".
