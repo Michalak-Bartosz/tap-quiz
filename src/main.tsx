@@ -14,6 +14,7 @@ import './styles/host-lobby.css';
 import './styles/host-reveal.css';
 import './styles/host-media-layout.css';
 import './styles/practice-media.css';
+import './styles/host-results-polish.css';
 import './styles/join-form.css';
 import './styles/question-types.css';
 import './styles/free-answer.css';
