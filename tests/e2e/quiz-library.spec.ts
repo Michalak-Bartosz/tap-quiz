@@ -783,3 +783,13 @@ test('importing the same quiz again numbers the title instead of adding an ident
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz (2)', { exact: true }) })).toHaveCount(1);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz', { exact: true }) })).toHaveCount(1);
 });
+
+test('remembers the selected quiz across a reload', async ({ page }) => {
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'keep.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Keep me', language: 'en', questions: [{ id: 'k1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] })) });
+  await expect(page.locator('.launch-banner')).toContainText('Keep me');
+  await page.reload();
+  await expect(page.locator('.launch-banner')).toContainText('Keep me');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
+  await page.reload();
+  await expect(page.locator('.launch-banner')).toContainText('Koala quiz');
+});

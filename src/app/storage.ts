@@ -269,6 +269,17 @@ function mirrorPlayerSession(session: SavedPlayerSession): void {
   } catch { /* a full or blocked localStorage only loses the closed-tab recovery */ }
 }
 
+const SELECTED_QUIZ_KEY = 'tapquiz_selected_quiz_v1';
+
+/** The quiz that was "Up next" when the app was last used, so a reload does not drop the Host back on the first demo quiz. */
+export function readSelectedQuizId(): string | null {
+  try { return localStorage.getItem(SELECTED_QUIZ_KEY) || null; } catch { return null; }
+}
+
+export function rememberSelectedQuizId(id: string): void {
+  try { localStorage.setItem(SELECTED_QUIZ_KEY, id); } catch { /* optional convenience */ }
+}
+
 export function readLastNickname(): string {
   try { return (localStorage.getItem(LAST_NICKNAME_KEY) ?? '').slice(0, 20); } catch { return ''; }
 }
