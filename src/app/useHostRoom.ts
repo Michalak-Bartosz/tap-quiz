@@ -354,6 +354,8 @@ export function useHostRoom(state: AppState) {
   }, [hostRuntime, updatePlayerConnections]);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {
+    // The Host's clock is the reference: an offset left over from an earlier Player session would skew every timer.
+    clockOffsetRef.current = 0;
     setHostBusy(true);
     setPeerConnectionState('connecting');
     setPeerError(null);

@@ -131,6 +131,8 @@ export function usePlayerRoom(state: AppState) {
 
   const connectPlayer = async (event?: FormEvent, roomAccess?: { roomId: string; key: string }) => {
     event?.preventDefault();
+    // The offset belongs to one Host's clock: never carry it over from an earlier Room.
+    if (event || roomAccess) clockOffsetRef.current = 0;
     if (event) {
       reconnectAttemptsRef.current = 0;
       if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
