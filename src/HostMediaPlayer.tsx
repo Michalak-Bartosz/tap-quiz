@@ -102,6 +102,7 @@ function loadYouTubeApi(): Promise<YouTubeApi> {
 }
 
 const REPLAY_GUARD_MS = 800;
+const AD_SUSPECT_MS = 4000;
 
 export async function preloadMediaQuestion(
   question: Question,
@@ -223,6 +224,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
   const [youtubeStarted, setYoutubeStarted] = useState(false);
+  // YouTube may put an ad in front of the clip. The sound-only cover would hide it and its skip button, so a start that
+  // takes too long lifts the cover and says what is going on.
+  const [adSuspected, setAdSuspected] = useState(false);
   const [clipEnded, setClipEnded] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(100);
@@ -326,6 +330,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             if (data === api.PlayerState.PLAYING) {
               if (question.youtubeMode === 'video') callYouTubePlayer(playerRef.current, 'mute');
               setYoutubeStarted(true);
+              setAdSuspected(false);
               setClipEnded(false);
               onClipStartedRef.current();
               window.clearInterval(interval);
@@ -394,6 +399,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     element.currentTime = question.audioStartSec;
     requestPlayback();
   };
+  useEffect(() => {
+    if (!isYouTube || !youtubeReady || youtubeStarted || stopPlayback || youtubeMode !== 'audio') return undefined;
+    const timer = window.setTimeout(() => setAdSuspected(true), AD_SUSPECT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isYouTube, youtubeReady, youtubeStarted, stopPlayback, youtubeMode]);
   const toggleClip = () => {
     if (isYouTube) {
       if (!youtubeReady) return;
@@ -487,7 +497,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         <>
           <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
-            {youtubeMode === 'audio' && (
+            {youtubeMode === 'audio' && !adSuspected && (
               // Sound-only clips keep the embed running behind an opaque cover, so the picture never gives the answer away.
               <div className="youtube-audio-cover" aria-hidden="true">
                 <Icon name="musicNote" size="2.4em" />
@@ -513,6 +523,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               />
             )}
           </div>
+          {adSuspected && !youtubePlaying && <div className="media-error" role="status">{t('youtubeAdHint')}</div>}
           {youtubeReady && !stopPlayback && !youtubeStarted && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
           {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
         </>
