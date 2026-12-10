@@ -1,0 +1,10 @@
+/* Creator on a phone: less chrome above the first question. */
+.language-add-code { display: none; }
+@media (max-width: 560px) {
+  .language-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .language-tabs > .language-tab { flex: 0 0 auto; }
+  .language-add > span:not(.language-add-code) { display: none; }
+  .language-add > .language-add-code { display: inline; }
+  .studio-footer .schema-status { padding: 0; border-radius: 0; background: none !important; color: var(--muted) !important; text-align: left; font-weight: 400; }
+  .studio-footer { padding-top: var(--space-2); padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); gap: var(--space-1h) var(--space-2); }
+}

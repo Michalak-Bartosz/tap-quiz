@@ -2,13 +2,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
 
-export type ActionMenuItem = { label: string; onSelect: () => void; icon?: IconName; danger?: boolean; ariaLabel?: string };
+export type ActionMenuItem = { label: string; onSelect: () => void; icon?: IconName; danger?: boolean; ariaLabel?: string; /** Shows the item as a switch (role menuitemcheckbox). */ checked?: boolean };
 
 /**
  * A "more actions" button that opens a small menu, so a card can show its one or two main actions and keep the rest tidy.
  * Keyboard: Enter / Space / ArrowDown opens, arrows move, Enter picks, Escape closes.
  */
-export function ActionMenu({ items, label, className = '' }: { items: ActionMenuItem[]; label: string; className?: string }) {
+export function ActionMenu({ items, label, className = '', triggerIcon }: { items: ActionMenuItem[]; label: string; className?: string; triggerIcon?: IconName }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
@@ -67,17 +67,18 @@ export function ActionMenu({ items, label, className = '' }: { items: ActionMenu
         aria-controls={open ? menuId : undefined} aria-label={label} title={label}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); if (!open) openMenu(); } }}>
-        <span aria-hidden="true">⋯</span>
+        {triggerIcon ? <Icon name={triggerIcon} /> : <span aria-hidden="true">⋯</span>}
       </button>
       {open && position && createPortal(
         <div ref={menuRef} id={menuId} className="select-menu action-menu" role="menu" tabIndex={-1} aria-label={label}
           aria-activedescendant={`${menuId}-${active}`} style={{ top: position.top, left: position.left, width: MENU_WIDTH }} onKeyDown={onKeyDown}>
           {items.map((item, index) => (
-            <div key={item.label} id={`${menuId}-${index}`} role="menuitem" aria-label={item.ariaLabel}
+            <div key={item.label} id={`${menuId}-${index}`} role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'} aria-checked={item.checked} aria-label={item.ariaLabel}
               className={`select-option${index === active ? ' is-active' : ''}${item.danger ? ' danger' : ''}`}
               onPointerEnter={() => setActive(index)} onClick={() => choose(index)}>
               {item.icon && <Icon name={item.icon} />}
               <span>{item.label}</span>
+              {item.checked !== undefined && <Icon name={item.checked ? 'check' : 'close'} size="1em" />}
             </div>
           ))}
         </div>,

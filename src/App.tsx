@@ -9,6 +9,8 @@ import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
 import { PlayerResultScreen } from './screens/PlayerResultScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { Icon } from './ui/Icon';
+import { ActionMenu } from './ui/ActionMenu';
+import { useMediaQuery } from './app/useMediaQuery';
 import { ToastViewport, useNotify, useStickyToast } from './ui/notify';
 import { usePwa } from './pwa/usePwa';
 import { useBackButton } from './app/useBackButton';
@@ -27,6 +29,7 @@ function preloadHostScreens() {
 
 function App() {
   const app = useAppModel();
+  const compactBar = useMediaQuery('(max-width: 560px)');
   const pwa = usePwa();
   const {
     currentQuestion,
@@ -103,10 +106,17 @@ function App() {
         <div className="topbar-actions">
           {pwa.canInstall && <button type="button" className="install-button" onClick={() => void pwa.install()} title={t('installApp')} aria-label={t('installApp')}><Icon name="download" /><span>{t('installApp')}</span></button>}
           <LanguageToggle locale={locale} label={t('language')} onChange={setLocale} />
-          <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
+          {compactBar ? (
+            <ActionMenu className="topbar-icon-button" triggerIcon="tune" label={t('soundAndHaptics')} items={[
+              { label: t('sound'), icon: soundEnabled ? 'volumeUp' : 'volumeOff', checked: soundEnabled, onSelect: () => setSoundEnabled((enabled) => !enabled) },
+              { label: t('haptics'), icon: 'vibration', checked: hapticsEnabled, onSelect: () => setHapticsEnabled((enabled) => !enabled) },
+            ]} />
+          ) : (<>
+            <button type="button" className="topbar-icon-button haptics-toggle" aria-pressed={hapticsEnabled} aria-label={t('haptics')} title={t('haptics')}
             onClick={() => setHapticsEnabled((enabled) => !enabled)}><Icon name="vibration" /></button>
-          <button type="button" className="topbar-icon-button sound-toggle" aria-pressed={soundEnabled} aria-label={t('sound')} title={t('sound')}
+            <button type="button" className="topbar-icon-button sound-toggle" aria-pressed={soundEnabled} aria-label={t('sound')} title={t('sound')}
             onClick={() => setSoundEnabled((enabled) => !enabled)}><Icon name={soundEnabled ? 'volumeUp' : 'volumeOff'} /></button>
+          </>)}
           <button type="button" className="topbar-icon-button theme-toggle" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             aria-label={t(theme === 'light' ? 'switchToDark' : 'switchToLight')} title={t(theme === 'light' ? 'switchToDark' : 'switchToLight')}>
             <Icon name={theme === 'light' ? 'moon' : 'sun'} />

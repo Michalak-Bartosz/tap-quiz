@@ -1,0 +1,3 @@
+/* Library: the selected card carries the main action, so no separate "up next" bar is needed. */
+.quiz-launch { width: 100%; margin: 0 0 var(--space-2); }
+.quiz-card.selected .quiz-card-footer { margin-top: 0; }

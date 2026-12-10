@@ -6,6 +6,7 @@ export const en = {
   language: 'Language',
   haptics: 'Haptics',
   sound: 'Sound',
+  soundAndHaptics: 'Sound and vibration',
   dark: 'Dark',
   light: 'Light',
   quizLibrary: 'Your quiz library',
