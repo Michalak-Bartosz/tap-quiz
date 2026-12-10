@@ -1,3 +1,25 @@
+/* Phone fixes: the whole question stays readable instead of being cut off with an ellipsis. */
+.player-question-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  max-height: 7.5em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-height: 640px) {
+  .player-question-text { -webkit-line-clamp: unset; line-clamp: unset; max-height: 6.25em; }
+}
+/* Player result screen: long answers (unbroken words, ordering chains) wrap inside the column instead of widening the page. */
+.result-answers { grid-template-columns: minmax(0, 1fr); }
+.result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.correct-answer, .result-stats > div { min-width: 0; }
+.correct-answer strong, .result-stats strong { overflow-wrap: anywhere; }
+/* Ordering answer: a long unbroken word must wrap inside the 320px column instead of widening the whole page. */
+.order-answer, .order-slots, .order-pool { grid-template-columns: minmax(0, 1fr); }
+.order-slot { min-width: 0; }
+.order-slot-item { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.order-pool button { overflow-wrap: anywhere; }
 /* Phones: iOS Safari zooms the page on focus of any field under 16px and leaves it zoomed, so Player fields stay at 16px. */
 @media (pointer: coarse) {
   .join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
