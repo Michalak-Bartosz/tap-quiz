@@ -212,7 +212,7 @@ export const en = {
   keepEditing: 'Keep editing',
   discardChanges: 'Discard changes',
   saveAndUseInRoom: 'Save & use in Room',
-  quizTitlePlaceholder: 'e.g. The great snack debate',
+  quizTitlePlaceholder: 'e.g. Snack debate',
   shortDescription: 'Short description',
   descriptionPlaceholder: 'Give your quiz a little personality.',
   quizAppearance: 'Quiz appearance',

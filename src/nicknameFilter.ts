@@ -94,3 +94,14 @@ export function containsProfanity(nickname: string): boolean {
   }
   return false;
 }
+
+type GraphemeSegmenter = new (locale?: string, options?: { granularity: 'grapheme' }) => { segment(text: string): Iterable<{ segment: string }> };
+
+/** The avatar initial: the first user-perceived character (an emoji or a family emoji stays whole), upper-cased. */
+export function nicknameInitial(nickname: string): string {
+  const Segmenter = (Intl as unknown as { Segmenter?: GraphemeSegmenter }).Segmenter;
+  const first = Segmenter
+    ? [...new Segmenter(undefined, { granularity: 'grapheme' }).segment(nickname)][0]?.segment
+    : Array.from(nickname)[0];
+  return (first ?? '').toUpperCase();
+}

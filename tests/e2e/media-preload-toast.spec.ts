@@ -27,6 +27,10 @@ test('the media preload warning shows in the lobby only, not again during the ga
   await page.bringToFront();
   const warning = page.getByRole('button', { name: 'Continue despite media error' });
   await expect(warning).toBeVisible({ timeout: 20_000 });
+  // The warning sits next to Start game, not over the page controls: Close Room stays reachable.
+  const close = page.getByRole('button', { name: /Close Room/ });
+  const box = (await close.boundingBox())!;
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.textContent ?? '', [box.x + box.width / 2, box.y + box.height / 2])).toContain('Close Room');
   await warning.click();
   await expect(warning).toHaveCount(0);
   await page.getByRole('button', { name: /Start game/ }).click();

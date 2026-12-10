@@ -8,6 +8,7 @@ import { seed, settle, walkRoomScreens, walkStaticScreens } from './support';
  * and answers reachable without scrolling on a phone held sideways.
  */
 const SIZES = {
+  'tv-720p': { width: 1280, height: 720, touch: false },
   'tv-768p': { width: 1366, height: 768, touch: false },
   'tv-1080p': { width: 1920, height: 1080, touch: false },
   'tv-4k': { width: 3840, height: 2160, touch: false },
@@ -65,7 +66,7 @@ for (const [name, size] of Object.entries(SIZES)) {
         if (label.startsWith('player')) await p.setViewportSize({ width: size.width, height: size.height });
         await settle(p);
         expect.soft(await problems(p, size.touch), `${label} @ ${name}`).toEqual([]);
-        const tv = size.width >= 1700;
+        const tv = !size.touch;
         if (tv && /^host-(lobby|question|results)$/.test(label)) {
           const [scrollHeight, innerHeight] = await p.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
           expect.soft(scrollHeight, `${label} must fit one TV screen without scrolling`).toBeLessThanOrEqual(innerHeight + 2);

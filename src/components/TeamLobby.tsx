@@ -1,3 +1,4 @@
+import { nicknameInitial } from '../nicknameFilter';
 import type { Player, Team } from '../domain';
 import { formatPlayerCount, type Locale, type TranslationKey } from '../i18n';
 import { ActionMenu } from '../ui/ActionMenu';
@@ -31,7 +32,7 @@ export function TeamLobby({ players, teams, locale, t, onMove, onKick }: {
             <ul>
               {members.map((person) => (
                 <li key={person.id} className="roster-player">
-                  <span className="avatar team-tile-avatar" aria-hidden="true">{person.nickname.slice(0, 1).toUpperCase()}</span>
+                  <span className="avatar team-tile-avatar" aria-hidden="true">{nicknameInitial(person.nickname)}</span>
                   <strong>{person.nickname}</strong>
                   <span className="connection-state" title={person.connected ? t('here') : t('away')}>
                     {person.connected ? <><Icon name="dot" size="1em" /><span className="sr-only"> {t('here')}</span></> : <><Icon name="dotOutline" size="1em" /><span className="sr-only"> {t('away')}</span></>}
