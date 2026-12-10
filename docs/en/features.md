@@ -31,7 +31,7 @@ After a game the podium links to **quiz statistics**: per-question correctness r
 
 ## Sounds, effects and haptics
 
-Synthesised sound effects (countdown, correct, wrong, podium), animations and confetti make rounds feel alive. The speaker button mutes sound; phones vibrate on key moments if haptics are on. Settings (language, light/dark theme, haptics) are remembered on each device.
+Synthesised sound effects (countdown, correct, wrong, podium), animations and confetti make rounds feel alive. The speaker button mutes sound; phones vibrate on key moments if haptics are on. Settings (language, light/dark theme, haptics) are remembered on each device. On a Host screen the monitor button turns on **projector mode**: larger text and a high-contrast palette for a TV or projector, independent of the light/dark theme and remembered per device. Animations are shortened or removed if the device asks for reduced motion.
 
 ## Light and dark mode
 
