@@ -1,0 +1,23 @@
+/* Quiz authors can type very long unbroken words: room screens must wrap them instead of widening the page. */
+.quiz-stats-questions { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.quiz-stats-rankings { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.quiz-stats-card,
+.quiz-stats-ranking,
+.quiz-stats-tile { min-width: 0; }
+.quiz-stats-facts,
+.quiz-stats-bar,
+.quiz-stats-bar-label { min-width: 0; overflow-wrap: anywhere; }
+.correct-reveal { min-width: 0; }
+.correct-reveal div { min-width: 0; }
+.correct-reveal small,
+.correct-reveal strong { overflow-wrap: anywhere; }
+.stage-question > div:last-child { min-width: 0; }
+.stage-question h2,
+.host-stage h2,
+.player-question-text,
+.result-page h1,
+.result-page h2 { overflow-wrap: anywhere; }
+.quiz-stats-wrong { min-width: 0; overflow-wrap: anywhere; }
+.eyebrow,
+.podium-heading p,
+.player-podium-intro p { overflow-wrap: anywhere; }

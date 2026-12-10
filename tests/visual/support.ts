@@ -32,14 +32,27 @@ export const VISUAL_QUIZ = {
   },
 };
 
+/** Very long unbroken words, as an author could paste them (a URL, a chemical name): nothing may widen the page. */
+export const LONG_TEXT_QUIZ = {
+  storageId: 'long-text-quiz',
+  quiz: {
+    title: 'Long text quiz '.concat('Supercalifragilisticexpialidocious'.repeat(2)),
+    description: '',
+    questions: [
+      { id: 'q1', text: 'Pneumonoultramicroscopicsilicovolcanoconiosis'.repeat(6), options: ['Floccinaucinihilipilification'.repeat(5), 'Four', 'Five', 'Six'], correctOptionIndex: 0, timeLimit: 120 },
+      { id: 'q2', text: 'https://example.com/'.concat('a-very-long-path-segment-'.repeat(8)), options: ['Floccinaucinihilipilification'.repeat(5), 'Two', 'Three'], correctOptionIndex: 1, timeLimit: 120 },
+    ],
+  },
+};
+
 /** Seeds settings and library before the app boots. Sound and haptics are always off. */
-export async function seed(context: BrowserContext, opts: { locale: Locale; theme: Theme }) {
+export async function seed(context: BrowserContext, opts: { locale: Locale; theme: Theme }, library: typeof VISUAL_QUIZ = VISUAL_QUIZ) {
   await context.addInitScript(({ locale, theme, quiz }) => {
     if (localStorage.getItem('tapquiz_visual_seeded')) return;
     localStorage.setItem('tapquiz_visual_seeded', '1');
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale, theme, hapticsEnabled: false, soundEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([quiz]));
-  }, { ...opts, quiz: VISUAL_QUIZ });
+  }, { ...opts, quiz: library });
 }
 
 /** Everything that changes between runs: room ids and links, QR codes, timers, clocks, scores that depend on speed. */
@@ -69,10 +82,10 @@ export async function shot(page: Page, name: string, fullPage = true) {
 }
 
 /** Opens a Room from the library and returns the Host page and the join link. */
-export async function openRoom(context: BrowserContext) {
+export async function openRoom(context: BrowserContext, library: typeof VISUAL_QUIZ = VISUAL_QUIZ) {
   const host = await context.newPage();
   await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: VISUAL_QUIZ.quiz.title }).locator('.quiz-select').click();
+  await host.locator('.quiz-card').filter({ hasText: library.quiz.title }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room|Skonfiguruj pokój|Ustaw pokój/ }).click();
   return host;
 }
@@ -116,8 +129,8 @@ export async function walkStaticScreens(page: Page, visit: Visit) {
 }
 
 /** A whole two-question game with two Players: Host and Player screens in every state. */
-export async function walkRoomScreens(context: BrowserContext, hostViewport: { width: number; height: number }, visit: Visit) {
-  const host = await openRoom(context);
+export async function walkRoomScreens(context: BrowserContext, hostViewport: { width: number; height: number }, visit: Visit, library: typeof VISUAL_QUIZ = VISUAL_QUIZ) {
+  const host = await openRoom(context, library);
   await host.setViewportSize(hostViewport);
   await visit(host, 'host-setup');
   const link = await createRoom(host);
