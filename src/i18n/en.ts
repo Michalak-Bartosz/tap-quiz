@@ -147,6 +147,7 @@ export const en = {
   keepEyes: 'Keep your eyes on the big screen.',
   hostStarts: 'The Host will kick things off in a moment.',
   listenClip: 'LISTEN TO THE CLIP',
+  watchClip: 'WATCH THE CLIP',
   tapAnswer: 'TAP YOUR ANSWER',
   answerNotSent: 'Answer not sent: the connection is down. Reconnecting…',
   answerTooLate: 'Too late: your answer arrived after time ran out and did not count.',

@@ -5,6 +5,11 @@
 }
 @keyframes toast-in-bottom { from { opacity: 0; transform: translateY(8px); } }
 
+/* While a toast sits at the bottom the page gets room below its last control, so nothing is covered for good. */
+@media (max-width: 640px) {
+  .app-shell:has(.toast-item) { padding-bottom: 104px; }
+}
+
 /* Phone held sideways: the screen is only ~375 px tall, so the toast becomes a narrow compact strip in the bottom corner
  * instead of covering the question and the score at the top. */
 @media (max-height: 500px) and (orientation: landscape) {
