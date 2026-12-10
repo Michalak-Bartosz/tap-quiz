@@ -1,0 +1,56 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+async function joinPlayer(context: BrowserContext, link: string, name: string, team?: number): Promise<Page> {
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill(name);
+  await phone.getByRole('button', { name: /Join/ }).click();
+  if (team !== undefined) {
+    // The invitation note must survive the first click (the link leaves the address bar).
+    await expect(phone.getByText('Invitation link detected')).toBeVisible();
+    await phone.getByRole('button', { name: /Choose your team/ }).click();
+    await phone.getByRole('listbox').getByRole('option').nth(team).click();
+    await phone.getByRole('button', { name: /Join/ }).click();
+  }
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  return phone;
+}
+
+test('team round summary fits a 1080p TV screen without scrolling', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'team-quiz', quiz: { title: 'Team quiz', description: '', questions: [q('2 + 2?')] },
+    }]));
+  });
+  const host = await context.newPage();
+  await host.setViewportSize({ width: 1920, height: 1080 });
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.mode-option').nth(1).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPlayer(context, link, 'Ola', 0);
+  const kuba = await joinPlayer(context, link, 'Kuba', 1);
+  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await ola.locator('.answer-option').nth(1).click();
+  await kuba.locator('.answer-option').nth(0).click();
+  await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.team-standings > div')).toHaveCount(3);
+  await expect(host.locator('.team-standings > div').first().locator('.rank-number')).toHaveText('1');
+  await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await expect(ola.locator('.result-page')).toContainText(/team/i);
+    await expect(host.locator('.answer-distribution > div').first()).toBeVisible();
+  await host.waitForTimeout(1500); // the reveal animation settles
+  const { height, viewport } = await host.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: window.innerHeight }));
+  expect(height).toBeLessThanOrEqual(viewport);
+});

@@ -1,0 +1,27 @@
+/* Host results and podium polish found in night testing. */
+
+/* Answer distribution bars were nearly invisible on black (dark theme and projector): a stronger share of the option colour. */
+:root[data-theme='dark'] .answer-distribution > .distribution-row::before,
+:root[data-projector='on'] .answer-distribution > .distribution-row::before {
+  background: color-mix(in srgb, var(--bar, var(--line)) 52%, transparent);
+}
+
+/* A load error on the black cinema stage must be readable from across the room. */
+.host-question-body.is-cinema .media-error,
+.practice-play.is-cinema .media-error { color: var(--white); background: var(--black-a70); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); max-width: min(90%, 720px); text-align: center; }
+
+/* Between questions the orb shows only the question number: give it a quiet ring so it reads as a badge, not a stray digit. */
+.timer-orb:not(:has(.countdown-ring)) { border: 2px solid var(--line); color: var(--muted); }
+
+/* The statistics block lines up with the podium above it instead of running wider than the stage. */
+.podium-page > .quiz-stats { max-width: 800px; margin-inline: auto; }
+
+/* Team results on a 1080p TV: the whole reveal (answer, distribution, team ranking, next button) fits one screen. */
+.host-stage .team-control-row { margin: 0; }
+.host-stage .team-standings { margin: 0; gap: var(--space-1); }
+.host-stage .team-standings > div { padding-block: var(--space-2); }
+@media (min-width: 1500px) {
+  .host-stage .answer-distribution > div { padding-block: var(--space-2); }
+  .host-stage:has(.team-standings) .correct-reveal { padding-block: var(--space-3); }
+  .host-stage:has(.team-standings) .stage-question { margin-bottom: 0; }
+}
