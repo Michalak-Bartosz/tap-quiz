@@ -1,5 +1,5 @@
 import { deflateSync, Inflate } from 'fflate';
-import { z } from 'zod';
+import { z } from './zod';
 import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from './domain';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;

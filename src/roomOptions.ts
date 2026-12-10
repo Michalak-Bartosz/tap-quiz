@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 import { questionKindOf } from './questionTypes';
 import type { Quiz } from './domain';
 

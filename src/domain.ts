@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod';
 import {
   ORDERING_MAX_ITEMS,
   ORDERING_MIN_ITEMS,
