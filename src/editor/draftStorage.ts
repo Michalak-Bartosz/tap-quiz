@@ -1,5 +1,5 @@
 import type { Quiz } from '../domain';
-import { externalizeImages, imageStoreUsable, markImageStoreUnusable, restoreImages, storeImagesInBackground } from '../app/imageStore';
+import { externalizeImages, imageStoreUsable, markImageStoreUnusable, reportImageStoreProblem, restoreImages, storeImagesInBackground } from '../app/imageStore';
 
 const PREFIX = 'tapquiz_editor_draft_v1:';
 
@@ -45,7 +45,7 @@ export function writeEditorDraft(quiz: Quiz): boolean {
   const useStore = imageStoreUsable();
   const images = save(useStore);
   if (!images) return false;
-  storeImagesInBackground(images, () => { markImageStoreUnusable(); save(false); });
+  storeImagesInBackground(images, () => { markImageStoreUnusable(); reportImageStoreProblem(save(false) ? 'inline' : 'unsaved'); });
   return true;
 }
 

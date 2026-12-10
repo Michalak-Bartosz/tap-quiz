@@ -1,0 +1,6 @@
+/* Phone: toasts sit at the bottom so they never cover the top bar (Leave, Back to joining) of the player screens. */
+@media (max-width: 640px) {
+  .toast-viewport { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); flex-direction: column-reverse; }
+  .toast-item { animation-name: toast-in-bottom; }
+}
+@keyframes toast-in-bottom { from { opacity: 0; transform: translateY(8px); } }

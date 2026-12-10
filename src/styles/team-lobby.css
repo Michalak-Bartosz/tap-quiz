@@ -1,0 +1,13 @@
+/* Team-mode lobby on the Host: a tile per team, players listed inside. */
+.team-lobby { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); align-content: start; flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.team-tile { --team-color: var(--primary); min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-top: 5px solid var(--team-color); border-radius: var(--radius-md); background: var(--card); }
+.team-tile > header { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.team-tile h3 { margin: 0; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-lg) var(--font-display); }
+.team-tile-swatch { flex: none; width: 14px; height: 14px; border-radius: var(--radius-full); background: var(--team-color); }
+.team-tile-count { flex: none; color: var(--muted); font-size: var(--fs-sm); }
+.team-tile ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); }
+.team-tile .roster-player { min-height: 40px; }
+.team-tile-avatar { flex: none; background-color: var(--team-color); color: var(--white); }
+.team-tile-empty { margin: 0; padding: var(--space-3) 0; text-align: center; color: var(--muted); font-size: var(--fs-sm); border: 1px dashed var(--line); border-radius: var(--radius-base); }
+.team-tile .roster-player .connection-state { flex: 0 0 auto; }
+.team-tile .roster-player > .icon-button { flex: 0 0 32px; }

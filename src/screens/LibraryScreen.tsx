@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { formatQuestionCount } from '../i18n';
 import { demoQuiz, demoQuizTwo, newQuestion, type Quiz } from '../domain';
@@ -88,7 +89,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <span className="library-search-count" role="status">{needle ? t('librarySearchCount', { shown: visibleQuizzes.length, total: allQuizzes.length }) : ''}</span>
         </div>
       )}
-      {needle && !visibleQuizzes.length && <p className="library-empty">{t('librarySearchEmpty')}</p>}
+      {needle && !visibleQuizzes.length && <EmptyState className="library-empty" icon="info" title={t('librarySearchEmpty')} hint={t('librarySearchEmptyHint')} />}
       <div className="quiz-grid" ref={gridRef}>
         {visibleQuizzes.map((quiz) => {
           const overridden = quiz.id === demoQuiz.id || quiz.id === demoQuizTwo.id

@@ -39,6 +39,8 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
   return (
     <section className="quiz-stats" aria-labelledby="quiz-stats-title">
       <h2 id="quiz-stats-title"><Icon name="trophy" /> {t('statsTitle')}</h2>
+      <details className="stats-section">
+        <summary><span>{t('statsOverview')}</span><span className="stats-section-hint">{t('statsOverviewHint', { correct: percent(summary.correctRate), players: summary.players })}</span></summary>
       <dl className="quiz-stats-summary" aria-label={t('statsSummaryLabel')}>
         {tiles.map(([label, value]) => (
           <div key={label} className="quiz-stats-tile"><dt>{label}</dt><dd>{value}</dd></div>
@@ -50,7 +52,9 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
           {ranking(t('statsEasiest'), stats.easiest, 'easy')}
         </div>
       )}
-      <h3 className="quiz-stats-subtitle">{t('statsByQuestion')}</h3>
+      </details>
+      <details className="stats-section">
+        <summary><span>{t('statsByQuestion')}</span><span className="stats-section-hint">{t('statsByQuestionHint', { count: stats.questions.length })}</span></summary>
       <div className="quiz-stats-questions">
         {stats.questions.map((item) => (
           <article key={item.questionIndex} className="quiz-stats-card" aria-labelledby={`quiz-stats-q${item.number}`}>
@@ -83,6 +87,7 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
           </article>
         ))}
       </div>
+      </details>
     </section>
   );
 }

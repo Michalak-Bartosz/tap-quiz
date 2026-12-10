@@ -71,6 +71,10 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
 
   // The post-game statistics summarise the finished question.
   await expect(host.getByRole('heading', { name: 'Quiz statistics' })).toBeVisible();
+  // Statistics start collapsed so the standings and the actions stay in front.
+  await expect(host.locator('.stats-section[open]')).toHaveCount(0);
+  await host.locator('.stats-section > summary').last().click();
+  await expect(host.locator('.quiz-stats-card')).toBeVisible();
   await expect(host.locator('.quiz-stats-card')).toHaveCount(1);
   await expect(host.locator('.quiz-stats-bar.is-correct')).toContainText('4');
   await expect(host.locator('.quiz-stats-facts')).toContainText('2 of 2 correct');

@@ -163,6 +163,7 @@ export async function walkRoomScreens(context: BrowserContext, hostViewport: { w
   await host.getByRole('button', { name: /podium|finish|results|wyniki|zakończ/i }).first().click();
   await expect(host.locator('.podium-card').first()).toBeVisible();
   await visit(host, 'host-podium');
+  await host.locator('.stats-section > summary').evaluateAll((items) => items.forEach((item) => item.parentElement?.setAttribute('open', '')));
   await expect(host.locator('.quiz-stats-card')).toHaveCount(2);
   await visit(host, 'host-statistics');
   await ola.getByRole('button', { name: /See the podium|Zobacz podium/ }).click({ timeout: 3000 }).catch(() => undefined);

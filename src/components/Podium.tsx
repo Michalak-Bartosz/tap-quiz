@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/Skeleton';
 import { useEffect } from 'react';
 import { playSound } from '../audio/sfx';
 import { Confetti } from './Confetti';
@@ -16,7 +17,7 @@ type PodiumProps = {
 };
 
 export function Podium(props: PodiumProps) {
-  if (!props.players.length) return <div className="empty-roster podium-empty">{translate(props.locale, 'noPlayersPodium')}</div>;
+  if (!props.players.length) return <EmptyState className="podium-empty" icon="trophy" title={translate(props.locale, 'noPlayersPodium')} />;
   return <PodiumStage {...props} />;
 }
 

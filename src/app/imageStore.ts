@@ -206,6 +206,15 @@ export function restoreImages<Q extends { imageUrl?: string }>(questions: Q[]): 
   });
 }
 
+export type ImageStoreProblem = 'inline' | 'unsaved';
+const problemListeners = new Set<(problem: ImageStoreProblem) => void>();
+/** The app listens here and tells the person once: pictures fell back to inline storage ('inline') or could not be kept at all ('unsaved'). */
+export function onImageStoreProblem(listener: (problem: ImageStoreProblem) => void): () => void {
+  problemListeners.add(listener);
+  return () => { problemListeners.delete(listener); };
+}
+export const reportImageStoreProblem = (problem: ImageStoreProblem): void => { problemListeners.forEach((listener) => listener(problem)); };
+
 /** Writes pictures to IndexedDB after a localStorage record that refers to them; `onFail` keeps them inline instead. */
 export function storeImagesInBackground(images: Map<string, string>, onFail: () => void): void {
   if (!images.size) return;
