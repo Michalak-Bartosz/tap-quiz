@@ -31,7 +31,7 @@
   /* Practice is played at arm's length from a desk or, on a TV, from the couch: wide column, 2x2 answers. */
   .practice-play { width: min(100%, 960px); max-width: none; min-height: calc(100svh / var(--host-zoom) - 76px); }
   .practice-play.has-media:not(.is-cinema) { --media-h: max(240px, calc(100vh / var(--host-zoom) - 260px)); }
-  .practice-feedback { width: min(100%, 720px); }
+  .practice-feedback { width: min(100%, 720px); min-height: calc(100svh / var(--host-zoom) - 76px); }
   .practice-play .player-question-text { font-size: var(--fs-2xl); line-height: 1.25; }
   .practice-play .answer-option-text { font-size: var(--fs-2xl); }
   main.practice-play.answering-page .answer-board { grid-auto-rows: minmax(96px, clamp(96px, 15svh, 150px)); }

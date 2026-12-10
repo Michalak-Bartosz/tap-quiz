@@ -43,3 +43,7 @@
  */
 main.practice-play.answering-page .answer-board { flex: 0 0 auto; grid-auto-rows: minmax(72px, clamp(72px, 15svh, 150px)); }
 main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(110px, clamp(110px, 24svh, 220px)); }
+
+/* Practice screens sit under the top bar: their minimum height leaves room for it, so a short screen does not scroll
+ * into emptiness (the top bar is about 76 px; the TV rule in display-sizes.css divides by the display zoom). */
+.practice-play, .practice-feedback { min-height: calc(100svh - 76px); }

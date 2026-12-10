@@ -1,3 +1,4 @@
+import { nicknameInitial } from '../nicknameFilter';
 import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -43,10 +44,6 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   }, [manyPlayers, notify]);
   // Only the lobby gates the start on preloading; mid-game the upcoming clips are preloaded quietly and a failed one reports itself when its question comes.
   const preloadFailed = snapshot.phase === 'LOBBY' && mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
-  useStickyToast('host-preload-failed', preloadFailed ? {
-    tone: 'warning', message: `${t('preloadFailed')} ${mediaPreload.failedQuestion}.`,
-    action: { label: t('continueDespiteError'), onClick: () => setMediaPreload((current) => ({ ...current, continueAnyway: true })) }
-  } : null);
   const canShareLink = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''}`}>
@@ -111,7 +108,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
               return (
                 <div key={person.id} className="roster-player">
                   <span className={`avatar avatar-${index % 5}`} style={team ? { backgroundColor: team.color } : undefined}>
-                    {person.nickname.slice(0, 1).toUpperCase()}
+                    {nicknameInitial(person.nickname)}
                   </span>
                   <strong>{person.nickname}</strong>
                   <span className="connection-state">{person.connected ? <><Icon name="dot" size="1em" /> {t('here')}</> : <><Icon name="dotOutline" size="1em" /> {t('away')}</>}</span>
@@ -124,6 +121,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           {snapshot.phase === 'LOBBY' ? <div className="lobby-start">
             {snapshot.teamMode && snapshot.players.length > 0 && <div className="team-control-row"><button className="button button-quiet" onClick={() => balanceTeams(false)}>{t('balanceTeams')}</button><button className="button button-quiet" onClick={() => balanceTeams(true)}>{t('shuffleTeams')}</button></div>}
             {missingMediaQuestions.length > 0 && <div className="room-warning">{t(missingMediaQuestions.length === 1 ? 'missingUploadedMedia' : 'missingUploadedMediaPlural')} {missingMediaQuestions.join(', ')}.<button className="text-button" onClick={() => editQuiz(selectedQuiz)}>{t('fixInEditor')}</button></div>}
+            {/* Inline, next to Start game: a toast in the top corner sat over the Close Room button. */}
+            {preloadFailed && <div className="room-warning" role="status">{t('preloadFailed')} {mediaPreload.failedQuestion}.<button className="text-button" onClick={() => setMediaPreload((current) => ({ ...current, continueAnyway: true }))}>{t('continueDespiteError')}</button></div>}
             {mediaPreloadQuestions.length > 0 && mediaPreload.key === mediaPreloadKey && mediaPreload.status === 'loading' &&
               <p className="small-note">{t('preparingClips')}</p>}
             <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>

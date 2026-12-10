@@ -213,7 +213,7 @@ export const pl: Record<keyof typeof en, string> = {
   keepEditing: 'Wróć do edycji',
   discardChanges: 'Odrzuć zmiany',
   saveAndUseInRoom: 'Zapisz i użyj w pokoju',
-  quizTitlePlaceholder: 'np. Wielka debata o przekąskach',
+  quizTitlePlaceholder: 'np. Debata o przekąskach',
   shortDescription: 'Krótki opis',
   descriptionPlaceholder: 'Dodaj quizowi odrobinę charakteru.',
   quizAppearance: 'Wygląd quizu',

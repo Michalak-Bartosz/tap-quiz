@@ -63,7 +63,7 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
               <p className="quiz-stats-facts">
                 <strong>{percent(item.correctRate)}</strong>
                 <span>{t('statsCorrectOf', { correct: item.correct, total: item.participants })}</span>
-                <span>{t('statsAvgTimeShort', { seconds: item.avgTimeSec === null ? '–' : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(item.avgTimeSec) })}</span>
+                {item.avgTimeSec !== null && <span>{t('statsAvgTimeShort', { seconds: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(item.avgTimeSec) })}</span>}
               </p>
             </header>
             <ul className="quiz-stats-bars">

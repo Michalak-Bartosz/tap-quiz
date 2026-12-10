@@ -30,3 +30,13 @@ describe('nicknameKey', () => {
     expect(nicknameKey('Ola2')).not.toBe(key);
   });
 });
+
+describe('nicknameInitial', () => {
+  it('keeps an emoji whole instead of cutting a surrogate pair', async () => {
+    const { nicknameInitial } = await import('./nicknameFilter');
+    expect(nicknameInitial('ola')).toBe('O');
+    expect(nicknameInitial('😀 Emoji')).toBe('😀');
+    expect(nicknameInitial('👨‍👩‍👧 Family')).toBe('👨‍👩‍👧');
+    expect(nicknameInitial('')).toBe('');
+  });
+});
