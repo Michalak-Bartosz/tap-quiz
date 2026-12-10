@@ -29,7 +29,9 @@ button.answer-option:active:not(:disabled) { transform: translateY(3px); border-
 @media (max-width: 360px) { .player-page .answer-option-text { font-size: var(--fs-md); } }
 
 /* Editor preview: Host and phone mocks are scaled down. */
-.preview-host .answer-option { min-height: 70px; padding: 14px; }
+.preview-host .answer-option { min-height: 70px; padding: 14px; gap: var(--space-2); }
+.preview-host .answer-option-badge { min-width: 44px; height: 32px; }
+.preview-host .answer-option-text { font-size: var(--fs-xl); }
 .preview-phone-screen .answer-board { min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: var(--space-1h); }
 .preview-phone-screen .answer-option { min-height: 0; padding: var(--space-1h) var(--space-2); gap: var(--space-2); }
 .preview-phone-screen .answer-option-badge { min-width: 40px; height: 28px; font-size: var(--fs-2xs); }
