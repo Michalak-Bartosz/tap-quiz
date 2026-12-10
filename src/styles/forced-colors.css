@@ -1,0 +1,18 @@
+/* Windows High Contrast / forced-colors: box-shadows, gradients and fills are replaced by system colours, so any state
+ * that is shown only through them disappears. Give those states real borders and outlines, and keep focus rings. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .button, .button-primary, .answer-option, .icon-button { border: 2px solid ButtonText; }
+  .button:disabled, button:disabled { border-color: GrayText; color: GrayText; }
+  .answer-option.is-selected { outline: 4px solid Highlight; outline-offset: 2px; border-color: Highlight; box-shadow: none; }
+  .answer-option.is-correct { outline: 4px double Highlight; outline-offset: 2px; }
+  .answer-option.is-wrong { border-style: dashed; }
+  .active-player-list > li.answered { border: 2px solid Highlight; }
+  .quiz-art, .brand-mark { forced-color-adjust: none; }
+}
+
+/* Users who ask for more contrast get firm borders on controls without changing the palette. */
+@media (prefers-contrast: more) {
+  .button, .answer-option, input, textarea { border-width: 2px; border-style: solid; }
+  :focus-visible { outline-width: 4px; }
+}
