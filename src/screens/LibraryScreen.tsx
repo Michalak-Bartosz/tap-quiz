@@ -70,7 +70,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
         </div>
       )}
       <div className="section-heading">
-        <div><h2>{t('quizLibrary')}</h2><p>{t('chooseQuiz')}</p></div>
+        <div>{customQuizzes.length === 0 ? <h2>{t('quizLibrary')}</h2> : <h1>{t('quizLibrary')}</h1>}<p>{t('chooseQuiz')}</p></div>
         <div className="button-row library-actions">
           <input ref={fileInput} className="visually-hidden-input" type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} tabIndex={-1} aria-hidden="true" />
           <ActionMenu label={t('moreWaysToAdd')} items={[

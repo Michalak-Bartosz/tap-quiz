@@ -151,6 +151,7 @@ export const pl: Record<keyof typeof en, string> = {
   answerTooLate: 'Za późno: odpowiedź dotarła po czasie i nie została policzona.',
   answerSent: 'WYSŁANO · DOTKNIJ, ABY ZMIENIĆ',
   answerSentLocked: 'WYSŁANO',
+  youtubeAdHint: 'Klip jeszcze się nie zaczął. Jeśli YouTube pokazuje reklamę, pomiń ją, aby zacząć.',
   niceOne: 'ŚWIETNIE',
   notThisTime: 'NIE TYM RAZEM',
   youGotIt: 'Dobra odpowiedź!',

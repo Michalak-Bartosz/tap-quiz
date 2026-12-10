@@ -150,6 +150,7 @@ export const en = {
   answerTooLate: 'Too late: your answer arrived after time ran out and did not count.',
   answerSent: 'SENT · TAP AGAIN TO CHANGE',
   answerSentLocked: 'SENT',
+  youtubeAdHint: 'The clip has not started yet. If YouTube is showing an ad, skip it to begin.',
   niceOne: 'NICE ONE',
   notThisTime: 'NOT THIS TIME',
   youGotIt: 'You got it.',

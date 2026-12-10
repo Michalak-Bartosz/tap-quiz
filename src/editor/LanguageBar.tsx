@@ -36,8 +36,8 @@ export function LanguageBar({ quiz, active, locale, tl, onSelect, onAdd, onRemov
           );
         })}
         {missing.map((language) => (
-          <button key={language} type="button" className="language-tab language-add" onClick={() => onAdd(language)} title={`${tl('addTranslation')}: ${languageName(language, locale)}`} aria-label={`${tl('addTranslation')}: ${languageName(language, locale)}`}>
-            <Icon name="add" size="1em" /> <span>{tl('addTranslation')}: {languageName(language, locale)}</span><span className="language-add-code" aria-hidden="true">{language.toUpperCase()}</span>
+          <button key={language} type="button" className="language-tab language-add" onClick={() => onAdd(language)} title={`${tl('addTranslation')}: ${languageName(language, locale)}`} aria-label={`${tl('addTranslation')}: ${languageName(language, locale)} ${language.toUpperCase()}`}>
+            <Icon name="add" size="1em" /> <span>{tl('addTranslation')}: {languageName(language, locale)}</span><span className="language-add-code">{language.toUpperCase()}</span>
           </button>
         ))}
       </div>
