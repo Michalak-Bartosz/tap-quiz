@@ -63,7 +63,7 @@
 .tf-choice.correct { opacity: 1; border-color: var(--ink); transform: translateY(-1px); }
 .tf-choice strong { font: 800 var(--fs-xl) var(--font-display); }
 .tf-shape { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--white-a22); }
-.tf-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 9px; border-radius:var(--radius-full); color: var(--ink); background: var(--white); font: 700 var(--fs-2xs) var(--font-mono); }
+.tf-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 9px; border-radius:var(--radius-full); color: var(--black-soft); background: var(--white); font: 700 var(--fs-2xs) var(--font-mono); }
 .tf-editor .field-hint { grid-column: 1 / -1; }
 
 .order-editor { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
