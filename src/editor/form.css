@@ -44,7 +44,7 @@
 :root[data-theme='dark'] .editor-option.correct { background: var(--jade-975); }
 .editor-option input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
 .editor-option:focus-within { border-color: var(--primary); }
-.option-letter { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--primary); font: 700 var(--fs-xs) var(--font-mono); }
+.option-letter { width: 30px; height: 30px; flex: 0 0 30px; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--jade-900); font: 700 var(--fs-xs) var(--font-mono); }
 .option-editor-0 .option-letter { background: var(--option-a); }.option-editor-1 .option-letter { background: var(--option-b); }.option-editor-2 .option-letter { background: var(--option-c); }.option-editor-3 .option-letter { background: var(--option-d); }
 .correct-picker { position: relative; display: grid !important; place-items: center; width: 30px; height: 30px; flex: none; border: 2px solid var(--line); border-radius:var(--radius-round); color: transparent; background: var(--card); cursor: pointer; }
 .correct-picker input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
@@ -70,7 +70,7 @@
 .order-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border: 2px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .order-row.over { border-color: var(--primary); background: var(--primary-soft); }
 .order-row:focus-within { border-color: var(--primary); }
-.order-row .option-letter { background: var(--primary); }
+.order-row .option-letter { background: var(--jade-900); }
 .order-row input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
 .order-grip { color: var(--muted); cursor: grab; line-height: 0; opacity: .6; }
 .order-move { display: inline-flex; gap: var(--space-1); }
