@@ -9,7 +9,7 @@ On a quiz card:
 
 ## Import
 
-Press **Import quiz** and choose a `.json` or `.zip` file. A file may contain one quiz or an array of quizzes. Imported quizzes get a fresh id, so importing never overwrites an existing quiz. If a ZIP lacks a media file, the question shows a re-upload placeholder.
+Press **Import quiz** and choose a `.json` or `.zip` file. A file may contain one quiz or an array of quizzes. Imported quizzes get a fresh id, so importing never overwrites an existing quiz. If a quiz with the same title is already in your library, the imported one gets a number, for example "Space (2)". The imported quiz is selected and the list scrolls to it. If a ZIP lacks a media file, the question shows a re-upload placeholder.
 
 ## Paste from AI
 
