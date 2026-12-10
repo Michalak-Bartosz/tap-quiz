@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
 import { Icon } from '../ui/Icon';
 import type { EditorText, EditorTextKey } from './editorText';
@@ -47,6 +47,22 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
+  const addRef = useRef<HTMLDivElement>(null);
+
+  // The "more question types" menu closes on Escape (focus returns to its button) and on a click outside it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setMenuOpen(false);
+      addRef.current?.querySelector<HTMLElement>('.add-more')?.focus();
+    };
+    const onPointer = (event: MouseEvent) => { if (!addRef.current?.contains(event.target as Node)) setMenuOpen(false); };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('mousedown', onPointer);
+    return () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onPointer); };
+  }, [menuOpen]);
 
   const onDragStart = (event: DragEvent, index: number) => {
     setDragFrom(index);
@@ -128,7 +144,7 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
           );
         })}
       </ol>
-      <div className="sidebar-add">
+      <div className="sidebar-add" ref={addRef}>
         <div className="add-split">
           <button type="button" className="button button-primary add-main" onClick={() => onAdd('CHOICE')}><Icon name="add" /> {tx('addQuestion')}</button>
           <button type="button" className="button button-primary add-more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={tx('moreTypes')} onClick={() => setMenuOpen((open) => !open)}><Icon name="expandMore" /></button>
