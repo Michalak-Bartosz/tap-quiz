@@ -148,6 +148,7 @@ export const pl: Record<keyof typeof en, string> = {
   keepEyes: 'Patrz na główny ekran.',
   hostStarts: 'Prowadzący wkrótce rozpocznie grę.',
   listenClip: 'POSŁUCHAJ NAGRANIA',
+  watchClip: 'OBEJRZYJ NAGRANIE',
   tapAnswer: 'WYBIERZ ODPOWIEDŹ',
   answerNotSent: 'Odpowiedź niewysłana: brak połączenia. Łączę ponownie…',
   answerTooLate: 'Za późno: odpowiedź dotarła po czasie i nie została policzona.',

@@ -394,7 +394,7 @@ export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText
   lastCorrect?: boolean;
   roundScore?: number;
 };
-export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind'> & { slider?: PublicSliderConfig };
+export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind' | 'youtubeMode'> & { slider?: PublicSliderConfig };
 export type PlayerUiPhase = 'LOBBY' | 'ANSWERING' | 'ANSWER_SENT' | 'ROUND_RESULT' | 'FINAL_PODIUM';
 type PlayerTeamInfo = {
   teamId: string;
@@ -650,6 +650,7 @@ export const playerRoomSnapshotSchema = z.object({
       options: z.array(z.string()),
       timeLimit: z.number().int(),
       kind: z.enum(QUESTION_KINDS).optional(),
+      youtubeMode: z.enum(YOUTUBE_CLIP_MODES).optional(),
       slider: z.object({ min: z.number(), max: z.number(), step: z.number().positive() }).optional(),
     })),
   }),
