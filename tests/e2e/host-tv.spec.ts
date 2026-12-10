@@ -19,7 +19,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 3840, height: 2160 }
     await host.getByRole('button', { name: /Create Room/ }).click();
     await expect(host.locator('h1:focus')).toHaveText(/Bring your people in/);
     const widthShare = async () => host.locator('.host-room-page').evaluate((element) => element.getBoundingClientRect().width / window.innerWidth);
-    expect(await widthShare()).toBeGreaterThan(size.width > 3000 ? 0.6 : 0.5);
+    expect(await widthShare()).toBeGreaterThan(0.7);
     expect(await host.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
     const phone = await context.newPage();
@@ -30,7 +30,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 3840, height: 2160 }
     await expect(host.locator('.roster-player')).toHaveCount(1);
     await host.getByRole('button', { name: /Start game/ }).click();
     await expect(host.locator('.answer-option').first()).toBeVisible();
-    expect(await widthShare()).toBeGreaterThan(size.width > 3000 ? 0.6 : 0.5);
+    expect(await widthShare()).toBeGreaterThan(0.7);
     expect(await host.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await context.close();
   });

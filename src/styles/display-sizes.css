@@ -1,0 +1,32 @@
+/*
+ * Big screens (TV, projector, 1080p to 4K). Everything the Host shows, including the top bar and Practice, is scaled by
+ * the same factor so that the effective window is always about 1600x900 CSS pixels: the same layout and the same
+ * share of the screen (about 75%, which also leaves room for overscan) on every resolution.
+ * Both width and height are checked so the scaled page never overflows a wide but short window.
+ */
+@media (min-width: 1700px) and (min-height: 1000px) {
+  :root { --display-zoom: 1.2; }
+}
+@media (min-width: 2500px) and (min-height: 1400px) {
+  :root { --display-zoom: 1.6; }
+}
+@media (min-width: 3400px) and (min-height: 1900px) {
+  :root { --display-zoom: 2.4; }
+}
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback { zoom: var(--display-zoom); --host-zoom: var(--display-zoom); }
+  body:has(.host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback) .topbar { zoom: var(--display-zoom); padding-inline: max(28px, calc((100vw / var(--display-zoom) - 1200px) / 2)); }
+  .host-room-page { max-width: 1200px; padding-top: 26px; }
+  .podium-page { max-width: 1100px; padding-top: var(--space-4); }
+  .podium-page .podium-stage { margin: var(--space-4) auto var(--space-4); }
+
+  /* Secondary labels are the first thing lost from across a room: nothing under 13px (before zoom) on the Host. */
+  .host-room-page :is(.eyebrow, small, .small-note, .stage-progress, .connection-state, .secure-pill, .mono, .share-link),
+  .podium-page :is(.eyebrow, small, .rank-number, .champion-ribbon) { font-size: var(--fs-sm); }
+
+  /* Practice is played at arm's length from a desk or, on a TV, from the couch: wide column, 2x2 answers. */
+  .practice-play { width: min(100%, 960px); max-width: none; min-height: calc(100svh / var(--host-zoom) - 76px); }
+  .practice-play.has-media:not(.is-cinema) { --media-h: max(240px, calc(100vh / var(--host-zoom) - 260px)); }
+  .practice-feedback { width: min(100%, 720px); }
+  main.practice-play.answering-page .answer-board { grid-auto-rows: minmax(96px, clamp(96px, 15svh, 150px)); }
+}
