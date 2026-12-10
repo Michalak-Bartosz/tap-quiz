@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
+import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, youtubeLinkSource, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
 import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './roomSnapshots';
 import type { FinalPodium, Player, Quiz } from './domain';
 import {
@@ -635,5 +635,23 @@ describe('quiz issue codes name the real problem', () => {
     expect(issueFor({ acceptedAnswers: ['x'] })).toEqual(['strayField']);
     expect(issueFor({ kind: 'SLIDER', options: [], slider: { min: 0, max: 100, step: 5, correct: 42 } })).toEqual(['sliderCorrect']);
     expect(issueFor({ kind: 'SLIDER', options: [], slider: { min: 0, max: 100, step: 5, correct: 40, tolerance: 500 } })).toEqual(['sliderTolerance']);
+  });
+});
+
+describe('YouTube clip mode', () => {
+  const question = { id: 'q', kind: 'CHOICE', text: 'Which song?', options: ['a', 'b'], correctOptionIndex: 0, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0 };
+  const quiz = (extra: Record<string, unknown>) => ({ title: 'Quiz', language: 'en', questions: [{ ...question, ...extra }] });
+
+  it('recognises the service behind a link', () => {
+    expect(youtubeLinkSource('https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x')).toBe('music');
+    expect(youtubeLinkSource('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('youtube');
+    expect(youtubeLinkSource('dQw4w9WgXcQ')).toBe('youtube');
+    expect(youtubeLinkSource('https://example.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+  });
+
+  it('accepts the three modes and rejects anything else', () => {
+    for (const youtubeMode of ['both', 'audio', 'video']) expect(validateQuiz(quiz({ youtubeMode })).quiz).toBeDefined();
+    expect(validateQuiz(quiz({})).quiz).toBeDefined();
+    expect(validateQuiz(quiz({ youtubeMode: 'silent' })).quiz).toBeUndefined();
   });
 });

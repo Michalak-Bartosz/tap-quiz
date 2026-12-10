@@ -12,6 +12,8 @@ export type ClipExtras = {
   volume: number;
   rate: number;
   captions: boolean;
+  /** Picture-only clips are always muted, so the sound controls stay out. */
+  silent?: boolean;
   onToggleMute: () => void;
   onVolume: (volume: number) => void;
   onCycleRate: () => void;
@@ -139,7 +141,7 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
             wake();
           }}
         />
-        <div className="youtube-controls-volume">
+        {!extras.silent && <div className="youtube-controls-volume">
           <button type="button" className="youtube-controls-button" onClick={press(extras.onToggleMute)} aria-pressed={extras.muted}
             aria-label={extras.muted ? extras.labels.unmute : extras.labels.mute} title={extras.muted ? extras.labels.unmute : extras.labels.mute}>
             <Icon name={extras.muted || extras.volume === 0 ? 'volumeOff' : 'volumeUp'} size="1.35em" />
@@ -148,7 +150,7 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
             value={extras.muted ? 0 : extras.volume} aria-label={extras.labels.volume}
             style={{ '--seek-progress': `${extras.muted ? 0 : extras.volume}%` } as CSSProperties}
             onChange={(event) => { extras.onVolume(Number(event.currentTarget.value)); wake(); }} />
-        </div>
+        </div>}
         <button type="button" className="youtube-controls-button youtube-controls-speed" onClick={press(extras.onCycleRate)}
           aria-label={`${extras.labels.speed}: ${extras.rate}×`} title={extras.labels.speed}>{extras.rate}×</button>
         <button type="button" className="youtube-controls-button youtube-controls-cc" onClick={press(extras.onToggleCaptions)}

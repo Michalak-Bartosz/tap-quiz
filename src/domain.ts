@@ -52,6 +52,16 @@ function isHttpUrl(value: string): boolean {
 
 const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
+/** How a YouTube / YouTube Music clip is presented: picture and sound, sound only (picture covered) or picture only (muted). */
+export const YOUTUBE_CLIP_MODES = ['both', 'audio', 'video'] as const;
+export type YouTubeClipMode = typeof YOUTUBE_CLIP_MODES[number];
+
+/** Which service a pasted link points at; a bare video id is plain YouTube. */
+export function youtubeLinkSource(value: string): 'youtube' | 'music' | null {
+  if (!normalizeYouTubeVideoId(value)) return null;
+  return /(^|\/\/|^)music\.youtube\.com/i.test(value.trim()) ? 'music' : 'youtube';
+}
+
 export function normalizeYouTubeVideoId(value: string): string | null {
   const input = value.trim();
   if (YOUTUBE_VIDEO_ID_PATTERN.test(input)) return input;
@@ -143,6 +153,7 @@ export const questionSchema = z.object({
   youtubeVideoId: optionalNonEmptyString
     .transform((value) => value === undefined ? undefined : normalizeYouTubeVideoId(value) ?? value)
     .optional(),
+  youtubeMode: z.enum(YOUTUBE_CLIP_MODES).optional(),
   uploadedMediaId: optionalNonEmptyString,
   uploadedMediaName: optionalNonEmptyString,
   uploadedMediaMimeType: optionalNonEmptyString,

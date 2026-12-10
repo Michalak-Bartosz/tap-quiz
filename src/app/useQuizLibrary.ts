@@ -237,6 +237,7 @@ export function useQuizLibrary(state: AppState) {
         audioSourceType: 'upload',
         audioUrl: undefined,
         youtubeVideoId: undefined,
+        youtubeMode: undefined,
         uploadedMediaId: stored.id,
         uploadedMediaName: stored.fileName,
         uploadedMediaMimeType: stored.mimeType,

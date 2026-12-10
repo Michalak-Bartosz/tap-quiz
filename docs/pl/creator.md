@@ -51,7 +51,7 @@ Dodawaj pytania przyciskiem **+**; zmieniaj ich kolejność lub duplikuj w panel
 
     {{shot:editor-text|Edycja pytania tekstowego}}
 
-Opcjonalne media: obraz, klip audio lub wideo (URL, plik osadzony do 2 MiB albo przesłany do 10 MiB) lub fragment z YouTube z czasem startu i końca.
+Opcjonalne media: obraz, klip audio lub wideo (URL, plik osadzony do 2 MiB albo przesłany do 10 MiB) lub fragment z YouTube albo YouTube Music z czasem startu i końca. Dla YouTube wybierasz tryb: obraz i dźwięk, tylko dźwięk (obraz pozostaje zasłonięty, na ekranie Hosta i w Practice tak samo) albo tylko obraz (wyciszony). Link z YouTube Music domyślnie daje tylko dźwięk. Edytor ostrzega, gdy właściciel nie zezwala na osadzanie filmu.
 
 ## Tłumaczenia
 

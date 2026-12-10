@@ -285,6 +285,14 @@
         "youtubeVideoId": {
           "type": "string"
         },
+        "youtubeMode": {
+          "type": "string",
+          "enum": [
+            "both",
+            "audio",
+            "video"
+          ]
+        },
         "audioStartSec": {
           "type": "number",
           "minimum": 0
