@@ -9,6 +9,7 @@ import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayer
 import { clearRoomAccessFromUrl, parseRoomAccessCode } from './roomUrl';
 import type { AppState } from './useAppState';
 import { handlePlayerMessage } from './playerMessages';
+import { clearUnconfirmedAnswer, rememberUnconfirmedAnswer } from './unconfirmedAnswer';
 import { useWakeLock } from './useWakeLock';
 
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
@@ -387,6 +388,7 @@ export function usePlayerRoom(state: AppState) {
     setSelectedOption(option);
     if (text !== undefined) setSelectedText(text);
     const message = { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, ...(text !== undefined ? { text } : {}), clientTimestamp: Date.now() };
+    rememberUnconfirmedAnswer({ questionIndex: snapshot.questionIndex, option, ...(text !== undefined ? { text } : {}) });
     void sendSecure(runtime.connection, message, runtime.key, runtime.peer.id);
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
@@ -408,6 +410,7 @@ export function usePlayerRoom(state: AppState) {
     }
     playerRef.current = null;
     clearPlayerSession();
+    clearUnconfirmedAnswer();
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setSnapshot(null);

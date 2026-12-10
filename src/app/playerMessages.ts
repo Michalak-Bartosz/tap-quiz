@@ -5,6 +5,7 @@ import { sendSecure } from '../transport';
 import { screenForPlayerPhase } from './screens';
 import { clearPlayerSession, persistPlayerSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
 import { clearRoomAccessFromUrl } from './roomUrl';
+import { answerToResend } from './unconfirmedAnswer';
 import type { PlayerRuntime, SavedPlayerSession, WireMessage } from './types';
 import type { AppState } from './useAppState';
 
@@ -126,8 +127,19 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     const target = screenForPlayerPhase(next.phase);
     setScreen(target);
     setPlayerBusy(false);
-    setSelectedOption(next.self.lastAnswer ?? null);
-    setSelectedText(next.self.lastAnswerText ?? '');
+    // An answer tapped while the old connection was already dead never reached the Host: send it again.
+    const owed = answerToResend(next);
+    if (owed) {
+      void sendSecure(connection, {
+        type: 'SUBMIT_ANSWER',
+        questionIndex: owed.questionIndex,
+        selectedOption: owed.option,
+        ...(owed.text !== undefined ? { text: owed.text } : {}),
+        clientTimestamp: Date.now(),
+      }, key, peer.id);
+    }
+    setSelectedOption(owed ? owed.option : next.self.lastAnswer ?? null);
+    setSelectedText(owed ? owed.text ?? '' : next.self.lastAnswerText ?? '');
     return;
   }
   if (message.type === 'STATE' && message.snapshot) {
