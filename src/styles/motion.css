@@ -23,6 +23,9 @@
 /* Answer sent: the status line settles in instead of flipping text abruptly. */
 .answer-status { animation: rise-in var(--dur-slow) var(--ease-enter) backwards; }
 
+/* Editor previews are static: no entrance or pop animations. */
+.preview-host *, .preview-phone-screen * { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .app-shell > main, .app-shell > main > *, .answer-option, .answer-option *, .answer-status { animation: none !important; }
 }

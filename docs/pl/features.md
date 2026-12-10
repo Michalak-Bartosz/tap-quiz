@@ -31,7 +31,7 @@ Po grze podium prowadzi do **statystyk quizu**: odsetek poprawnych odpowiedzi na
 
 ## Dźwięki, efekty i wibracje
 
-Syntezowane efekty dźwiękowe (odliczanie, dobra i zła odpowiedź, podium), animacje i konfetti ożywiają rundy. Przycisk głośnika wycisza dźwięk; telefony wibrują w kluczowych momentach, jeśli wibracje są włączone. Ustawienia (język, motyw jasny/ciemny, wibracje) są zapamiętywane na urządzeniu.
+Syntezowane efekty dźwiękowe (odliczanie, dobra i zła odpowiedź, podium), animacje i konfetti ożywiają rundy. Przycisk głośnika wycisza dźwięk; telefony wibrują w kluczowych momentach, jeśli wibracje są włączone. Ustawienia (język, motyw jasny/ciemny, wibracje) są zapamiętywane na urządzeniu. Na ekranie Hosta przycisk monitora włącza **tryb projektora**: większy tekst i wysoki kontrast dla telewizora lub projektora, niezależnie od motywu jasnego/ciemnego i zapamiętany na urządzeniu. Animacje są skracane lub wyłączane, gdy urządzenie prosi o ograniczenie ruchu.
 
 ## Tryb jasny i ciemny
 
