@@ -29,7 +29,7 @@ test('error toasts are announced as alerts, stay in view while scrolled, and rep
 
 test('a toast waits while hovered and then disappears on its own', async ({ page }) => {
   await page.getByRole('button', { name: 'Create quiz' }).click();
-  await page.getByRole('button', { name: /add question|new question/i }).first().click().catch(() => undefined);
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
   const toast = page.locator('.toast-item').first();
   await expect(toast).toBeVisible();
   await toast.hover();
