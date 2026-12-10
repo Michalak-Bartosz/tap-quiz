@@ -37,6 +37,8 @@ Example of each kind (one object per kind; ids must be unique in a real quiz):
 
 Optional media (any kind), ONLY with exact links the user supplied; never invent or guess links:
   "imageUrl": "https://..."   (HTTPS image shown with the question)
+  "imageAlt": "..."           (optional, up to 200 chars: what the picture shows, for screen readers; never the answer)
+  "imageFocus": {"x": 0.5, "y": 0.5}   (optional: where the subject is, 0-1 from the top-left corner)
   "audioSourceType": "url" with "audioUrl": "https://..."   (direct audio/video file)   OR
   "audioSourceType": "youtube" with "youtubeVideoId": "11-char id or a youtube.com / youtu.be link"
   For "youtube" you may add "youtubeMode": "both" (picture and sound, default), "audio" (sound only, picture covered) or "video"

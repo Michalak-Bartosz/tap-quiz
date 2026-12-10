@@ -93,7 +93,7 @@ const FIELD_GROUPS: ReadonlyArray<{ fields: ReadonlyArray<keyof Question>; codes
   { fields: ['acceptedAnswers'], codes: ['acceptedAnswers'] },
   { fields: ['options', 'correctOptionIndex', 'kind'], codes: ['answerCount', 'answerText', 'correctAnswer', 'trueFalseCount', 'orderingCount', 'noOptions', 'correctIndexZero', 'strayField'] },
   { fields: ['timeLimit', 'pointsWeight'], codes: ['timeLimit', 'pointsWeight'] },
-  { fields: ['imageUrl'], codes: ['imageUrl'] },
+  { fields: ['imageUrl', 'imageAlt', 'imageFocus'], codes: ['imageUrl'] },
   { fields: ['audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'], codes: ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] },
 ];
 

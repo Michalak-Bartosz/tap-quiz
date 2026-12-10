@@ -496,7 +496,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     <div className="host-media-player">
       {question.imageUrl && <ImageStage
         src={question.imageUrl}
-        alt=""
+        alt={question.imageAlt ?? ''}
+        focus={question.imageFocus}
         onActivate={onImageActivate}
         wheelZoom={imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}

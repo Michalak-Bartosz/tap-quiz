@@ -2,8 +2,9 @@ import { useEffect, useState, type DragEvent } from 'react';
 import { Icon } from '../ui/Icon';
 import { ImageFileError, imageFileToDataUrl } from '../imageFile';
 import { getUploadedMedia } from '../media';
-import { normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
+import { IMAGE_ALT_MAX_LENGTH, normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
 import './youtube-mode.css';
+import './image-focus.css';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
@@ -91,7 +92,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   const pickImage = async (file: File | undefined) => {
     if (!file) return;
     try {
-      onChange({ ...question, imageUrl: await imageFileToDataUrl(file) });
+      onChange({ ...question, imageUrl: await imageFileToDataUrl(file), imageFocus: undefined });
       setImageError('');
     } catch (error) {
       const code = error instanceof ImageFileError ? error.code : 'read';
@@ -147,11 +148,35 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
           </div>
         ) : (
           <div className="image-preview-wrap">
-            <img className="editor-image-preview" src={image} alt={t('imagePreviewAlt')} onError={() => setBrokenImage(image ?? '')} />
+            <div
+              className="image-focus-pick"
+              role="group"
+              tabIndex={0}
+              aria-label={tx('imageFocusPoint')}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                onChange({ ...question, imageFocus: { x: Math.round(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) * 100) / 100, y: Math.round(Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)) * 100) / 100 } });
+              }}
+              onKeyDown={(event) => {
+                const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+                if (!move) return;
+                event.preventDefault();
+                const at = question.imageFocus ?? { x: 0.5, y: 0.5 };
+                const next = (value: number, delta: number) => Math.round(Math.min(1, Math.max(0, value + delta * 0.05)) * 100) / 100;
+                onChange({ ...question, imageFocus: { x: next(at.x, move[0]), y: next(at.y, move[1]) } });
+              }}
+            >
+              <img className="editor-image-preview" src={image} alt={t('imagePreviewAlt')} onError={() => setBrokenImage(image ?? '')} />
+              {question.imageFocus && <span className="image-focus-dot" aria-hidden="true" style={{ left: `${question.imageFocus.x * 100}%`, top: `${question.imageFocus.y * 100}%` }} />}
+            </div>
+            <small className="field-hint">{tx('imageFocusHint')}</small>
+            <label className="image-alt-field">{tx('imageAltLabel')}<input value={question.imageAlt ?? ''} maxLength={IMAGE_ALT_MAX_LENGTH} placeholder={tx('imageAltPlaceholder')} onChange={(event) => onChange({ ...question, imageAlt: event.target.value || undefined })} /></label>
             <div className="image-actions">
               <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {tx('imageReplace')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} /></label>
               {isData && !isGif && <button type="button" className="button button-quiet" onClick={() => setCropping(true)}><Icon name="crop" size="1em" /> {tx('imageCrop')}</button>}
-              <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined }); }}>{t('imageRemove')}</button>
+              <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined, imageAlt: undefined, imageFocus: undefined }); }}>{t('imageRemove')}</button>
+              {question.imageFocus && <button type="button" className="text-button" onClick={() => onChange({ ...question, imageFocus: undefined })}>{tx('imageFocusClear')}</button>}
             </div>
             {!isData && <small className="field-hint">{tx('imageCropExternal')}</small>}
             {isGif && <small className="field-hint">{tx('imageCropGif')}</small>}
@@ -167,7 +192,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             )}
           </div>
         )}
-        {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl }); }} />}
+        {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined }); }} />}
       </section>
 
       <section className="editor-card media-card" aria-labelledby={`av-h-${index}`}>

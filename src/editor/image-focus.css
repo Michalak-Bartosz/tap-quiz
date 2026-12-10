@@ -1,0 +1,9 @@
+/* Focus point of a question picture: click (or arrow keys) places a dot; the box hugs the picture so the dot matches. */
+.image-focus-pick { position: relative; display: block; width: fit-content; max-width: 100%; border-radius: var(--radius-md); cursor: crosshair; }
+.image-focus-pick .editor-image-preview { width: auto; max-width: 100%; }
+.image-focus-pick:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.image-focus-dot {
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--white); border-radius: var(--radius-round);
+  background: var(--primary); box-shadow: 0 0 0 2px var(--black-a62); pointer-events: none;
+}
+.image-alt-field { display: grid; gap: var(--space-1h); margin-top: var(--space-2); }

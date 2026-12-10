@@ -129,6 +129,10 @@ const imageUrlSchema = z.preprocess(
   }),
 );
 
+export const IMAGE_ALT_MAX_LENGTH = 200;
+/** Where the subject sits in the picture (0..1 from the top-left corner): zoom keys and cropped thumbnails aim there. */
+export const imageFocusSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+
 const audioUrlSchema = optionalNonEmptyString.superRefine((value, context) => {
   if (value === undefined) return;
   if (isHttpUrl(value) || dataUrlIsValid(value, audioMimeTypes)) return;
@@ -148,6 +152,8 @@ export const questionSchema = z.object({
   text: z.string().trim().min(3, 'Question text must contain at least 3 characters.').max(300),
   kind: z.enum(QUESTION_KINDS).optional(),
   imageUrl: imageUrlSchema,
+  imageAlt: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH).optional()),
+  imageFocus: imageFocusSchema.optional(),
   audioSourceType: z.enum(['url', 'youtube', 'base64', 'upload']).optional(),
   audioUrl: audioUrlSchema,
   youtubeVideoId: optionalNonEmptyString

@@ -16,14 +16,14 @@ function png(width: number, height: number): string {
   return `data:image/png;base64,${file.toString('base64')}`;
 }
 
-const question = (id: string, imageUrl: string) => ({ id, text: `Picture ${id}?`, options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl });
+const question = (id: string, imageUrl: string, extra: Record<string, unknown> = {}) => ({ id, text: `Picture ${id}?`, options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl, ...extra });
 
-async function startPractice(page: import('@playwright/test').Page, imageUrl: string) {
+async function startPractice(page: import('@playwright/test').Page, imageUrl: string, extra: Record<string, unknown> = {}) {
   await page.addInitScript((quiz) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'is', quiz }]));
-  }, { title: 'Stage quiz', description: '', questions: [question('a', imageUrl)] });
+  }, { title: 'Stage quiz', description: '', questions: [question('a', imageUrl, extra)] });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Stage quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();
@@ -68,4 +68,23 @@ test('a picture that does not load shows a notice with a retry button and no emp
   await expect(notice.getByRole('button', { name: 'Try again' })).toBeVisible();
   await notice.getByRole('button', { name: 'Try again' }).click();
   await expect(notice).toBeVisible();
+});
+
+test('the picture description reaches the question image and the focus point survives a round trip through the editor', async ({ page }) => {
+  await startPractice(page, png(400, 300), { imageAlt: 'A grey rectangle', imageFocus: { x: 0.25, y: 0.75 } });
+  await expect(page.locator('.image-stage img')).toHaveAttribute('alt', 'A grey rectangle');
+  await page.getByRole('button', { name: /Quit practice/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Quit practice' }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Stage quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
+  const pick = page.locator('.image-focus-pick');
+  await expect(pick).toBeVisible();
+  await expect(page.getByLabel('Picture description (for screen readers)')).toHaveValue('A grey rectangle');
+  await pick.focus();
+  await page.keyboard.press('ArrowRight');
+  const dot = page.locator('.image-focus-dot');
+  await expect(dot).toBeVisible();
+  const [pickBox, dotBox] = [(await pick.boundingBox())!, (await dot.boundingBox())!];
+  expect(Math.abs((dotBox.x + dotBox.width / 2 - pickBox.x) / pickBox.width - 0.3)).toBeLessThan(0.03);
+  await page.getByRole('button', { name: 'Clear focus point' }).click();
+  await expect(dot).toHaveCount(0);
 });
