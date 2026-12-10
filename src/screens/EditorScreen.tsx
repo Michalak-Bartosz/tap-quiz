@@ -229,10 +229,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const statusText = liveIssues.length ? tx('statusIssues', { count: liveIssues.length })
+  // A blank new quiz is not "3 problems" yet: stay neutral until the author edits something or tries to save.
+  const untouchedNew = !dirty && !submitted && !draftOffer && liveIssues.length > 0 && quiz.title === '' && quiz.questions.length === 1 && quiz.questions[0].text === '';
+  const statusText = untouchedNew ? tx('statusNew') : liveIssues.length ? tx('statusIssues', { count: liveIssues.length })
     : dirty ? (draftAt ? tx('statusDraft', { time: timeFormat.format(draftAt) }) : tx('statusUnsaved'))
       : tx('statusSaved');
-  const statusClass = liveIssues.length ? 'invalid' : dirty ? 'dirty' : 'valid';
+  const statusClass = untouchedNew ? 'dirty' : liveIssues.length ? 'invalid' : dirty ? 'dirty' : 'valid';
   const minutes = Math.max(1, Math.ceil(totalSeconds(quiz.questions) / 60));
   const questionNumber = Math.max(0, selectedIndex);
   const previewQuestion = current ?? quiz.questions[0];
