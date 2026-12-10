@@ -20,6 +20,10 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   };
   const { hapticsEnabled, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
   const lastCorrect = player?.lastCorrect === true;
+  const yourAnswerText = formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText);
+  const correctAnswerText = formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText);
+  // A correct answer that matches the key verbatim needs one card, not two identical ones.
+  const sameAnswer = lastCorrect && yourAnswerText === correctAnswerText;
   // One short buzz for a correct answer, a longer one for a miss; skipped when haptics are off.
   useEffect(() => {
     playSound(lastCorrect ? 'correct' : 'wrong');
@@ -35,13 +39,13 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <h1>{player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
       <div className="result-answers">
         <div className="correct-answer">
-          <span className="correct-label">{t('yourAnswer')}</span>
-          <strong>{formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText)}</strong>
+          <span className="correct-label">{sameAnswer ? t('correctAnswer') : t('yourAnswer')}</span>
+          <strong>{yourAnswerText}</strong>
         </div>
-        <div className="correct-answer">
+        {!sameAnswer && <div className="correct-answer">
           <span className="correct-label">{t('correctAnswer')}</span>
-          <strong>{formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText)}</strong>
-        </div>
+          <strong>{correctAnswerText}</strong>
+        </div>}
       </div>
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>+{new Intl.NumberFormat(locale).format(player?.roundScore ?? 0)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
