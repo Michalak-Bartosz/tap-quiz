@@ -134,7 +134,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
       <button ref={triggerRef} id={triggerId} type="button" className="select-trigger" disabled={disabled}
         aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? menuId : undefined}
         aria-labelledby={labelledBy ? `${labelledBy} ${triggerId}` : undefined}
-        aria-label={labelledBy ? undefined : ariaLabel} aria-required={required || undefined}
+        aria-label={labelledBy ? undefined : ariaLabel}
         onClick={() => (open ? close(false) : openMenu())} onKeyDown={onTriggerKeyDown}>
         <span className="select-value">{selected ? selected.label : <span className="select-placeholder">{placeholder ?? ''}</span>}</span>
         <span className="select-chevron" aria-hidden="true"><Icon name="expandMore" size="1.4em" /></span>
@@ -142,6 +142,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
       {open && position && createPortal(
         <div ref={menuRef} id={menuId} className="select-menu" role="listbox" tabIndex={-1}
           aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : ariaLabel}
+          aria-required={required || undefined}
           aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
           style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}
           onKeyDown={onMenuKeyDown}>

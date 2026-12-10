@@ -39,6 +39,7 @@ import './ai/ai-quiz.css';
 import './ui/notify/notify.css';
 import './styles/effects.css';
 import './styles/ux-final.css';
+import './styles/team-select.css';
 import './styles/answer-option.css';
 import './styles/focus.css';
 import './styles/forced-colors.css';

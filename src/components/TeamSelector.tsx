@@ -136,7 +136,6 @@ export function TeamSelector({ teams, value, label, disabled = false, onChange }
                 type="button" className="team-select-option" role="option" aria-selected={selected}
                 tabIndex={selected || (!value && index === 0) ? 0 : -1}
                 style={selected ? {
-                  color: optionTeam.color,
                   backgroundColor: `color-mix(in srgb, ${optionTeam.color} 12%, var(--card))`,
                 } : undefined}
                 onClick={() => {
