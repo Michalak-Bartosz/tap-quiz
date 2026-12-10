@@ -38,7 +38,7 @@ export default defineConfig({
   fullyParallel: true,
   // WebKit and Firefox on a shared CI runner are slower than Chromium; the long flows need the room.
   timeout: 60_000,
-  workers: process.env.CI ? 2 : undefined,
+  workers: process.env.CI ? 4 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'retain-on-failure' },
