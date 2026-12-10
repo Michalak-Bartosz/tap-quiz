@@ -118,9 +118,10 @@ test('an autosaved draft keeps its picture in IndexedDB and restores it after a 
   await openMedia(page);
   await page.locator('input[type="file"][accept^="image/"]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.locator('.schema-status')).toContainText('Draft saved');
-  const draft = await page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith('tapquiz_editor_draft_v1:')).map(([, value]) => value).join(''));
-  expect(draft).toContain('tqimg:');
-  expect(draft).not.toContain('data:image');
+  // The picture moves to IndexedDB a moment after the draft is saved; the draft then keeps only its reference.
+  const readDraft = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith('tapquiz_editor_draft_v1:')).map(([, value]) => value).join(''));
+  await expect.poll(readDraft).toContain('tqimg:');
+  expect(await readDraft()).not.toContain('data:image');
   await page.reload();
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByRole('button', { name: 'Restore draft' }).click();

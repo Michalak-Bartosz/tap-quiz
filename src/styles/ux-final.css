@@ -72,7 +72,7 @@
 .welcome-sticker { background: var(--sticker-orange); }
 
 /* Library: two main actions, the rest tucked into menus. */
-.visually-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.visually-hidden-input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .library-actions { flex-wrap: wrap; justify-content: flex-end; }
 .quiz-card-footer .text-button { font-size: var(--fs-sm); padding: var(--space-1h) var(--space-2); }
 .quiz-card-footer .quiz-more { margin-left: auto; }

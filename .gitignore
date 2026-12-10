@@ -16,3 +16,4 @@ site/
 __pycache__/
 *.pyc
 docs/assets/fonts/
+dist-webrtc/

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardAction, openMedia, storedLibrary } from './fixtures';
+import { cardAction, openMedia, silentMp3, storedLibrary } from './fixtures';
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -129,7 +129,7 @@ test('missing media follows its question after the quiz is reordered or trimmed'
   await page.locator('input[type="file"][multiple]').setInputFiles({
     name: 'q1-clip.mp3',
     mimeType: 'audio/mpeg',
-    buffer: Buffer.from([0x49, 0x44, 0x33, 0x04, 0x02]),
+    buffer: silentMp3(2),
   });
   await expect(page.getByText('Saved: q1-clip.mp3')).toBeVisible();
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
@@ -137,8 +137,7 @@ test('missing media follows its question after the quiz is reordered or trimmed'
 });
 
 test('describes an invalid import in the interface language', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
-  await page.reload();
+  await page.getByRole('button', { name: 'Polski' }).click();
   await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
     name: 'bad.json',
     mimeType: 'application/json',

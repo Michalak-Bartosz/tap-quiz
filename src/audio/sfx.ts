@@ -16,7 +16,8 @@ function unlockAudio(): void {
   if (!Ctor) return;
   try {
     context ??= new Ctor();
-    if (context.state === 'suspended') void context.resume();
+    // Safari also reports "interrupted" (a call, the screen lock); resuming can reject when the device has no audio output.
+    if (context.state !== 'running') Promise.resolve(context.resume()).catch(() => undefined);
   } catch { /* audio is optional */ }
 }
 
@@ -46,12 +47,11 @@ export function playSound(name: SoundName, delay = 0): void {
   }
 }
 
-/** Register one-time listeners that unlock audio on the first gesture. */
+/** Unlock audio on the first gesture, and again after the system suspends or interrupts it (iOS: a call, the screen lock). */
 export function installAudioUnlock(): void {
   const events = ['pointerdown', 'keydown', 'touchend'] as const;
   const handler = () => {
     unlockAudio();
-    if (context?.state === 'running') events.forEach((name) => window.removeEventListener(name, handler));
   };
   events.forEach((name) => window.addEventListener(name, handler, { passive: true }));
 }
