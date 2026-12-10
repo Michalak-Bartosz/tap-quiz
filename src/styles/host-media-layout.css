@@ -42,7 +42,6 @@
 }
 :is(.host-room-page, .practice-play) .host-media-player audio { width: min(100%, 900px); }
 
-.practice-play.is-cinema { --media-h: max(240px, calc(100vh - 380px)); }
 .host-question-body.is-cinema > .host-question-answers,
 .host-question-body.is-cinema > .active-player-list { display: none; }
 
@@ -98,16 +97,4 @@
   .host-question-body.has-media .host-question-answers { gap: var(--space-2); }
   .host-question-body.has-media .host-question-answers .answer-option { min-height: 64px; padding-block: var(--space-2h); }
   .host-question-body.has-media .host-question-answers .answer-option-text { font-size: var(--fs-lg); }
-}
-
-/*
- * Practice: the same cinema mode on the single-player screen. The page is a phone-width column by default; with media
- * it widens on a big screen so the picture or clip is not postage-stamp sized, and in cinema mode the answers wait.
- */
-.practice-media { margin-bottom: var(--space-3); }
-.practice-play.is-cinema .answer-board,
-.practice-play.is-cinema .player-question-text ~ * { display: none; }
-@media (min-width: 900px) {
-  .practice-play.has-media { width: min(100%, 960px); }
-  .practice-play.has-media .answer-board { grid-template-columns: 1fr 1fr; }
 }

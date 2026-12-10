@@ -503,7 +503,7 @@ export const pl: Record<keyof typeof en, string> = {
   practiceShuffleOptions: 'Pomieszaj odpowiedzi',
   practiceShuffleOptionsHint: 'Miesza opcje w pytaniach wielokrotnego wyboru.',
   practiceTimed: 'Odliczanie czasu',
-  practiceTimedHint: 'Włączone: limit czasu z pytania i bonus za szybkość. Wyłącz, by ćwiczyć bez presji czasu i z płaską punktacją.',
+  practiceTimedHint: 'Z limitem czasu z pytania i bonusem za szybkość. Bez niego ćwiczysz bez presji czasu i z płaską punktacją.',
   practiceQuizLanguage: 'Język quizu',
   practiceStart: 'Zacznij ćwiczyć',
   practiceExit: 'Zakończ ćwiczenie',
