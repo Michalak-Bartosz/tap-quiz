@@ -4,7 +4,7 @@
  * survive reordering. Answer order never changes between languages, so a Player's answer code
  * means the same thing in every language.
  */
-import { z } from 'zod';
+import { z } from './zod';
 import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, questionKindOf } from './questionTypes';
 
 export const QUIZ_LANGUAGES = ['en', 'pl'] as const;
