@@ -1,13 +1,13 @@
 import { useEffect, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { demoQuiz, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz } from '../domain';
+import { demoQuiz, demoQuizTwo, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz } from '../domain';
 import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
 import { saveLibrary, takeLibraryNotices } from './libraryStore';
-import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, withoutForeignUploads } from './importedQuiz';
+import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, uniqueQuizTitle, withoutForeignUploads } from './importedQuiz';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from '../ai/normalizeAiQuiz';
@@ -66,6 +66,16 @@ export function useQuizLibrary(state: AppState) {
   const sessionUploadsRef = useRef<Set<string>>(new Set());
 
   const latestLibraryRef = useRef<Quiz[]>(customQuizzes);
+
+  /** Gives each imported quiz a title no card in the library (or earlier in the same batch) already has. */
+  const withFreeTitles = (incoming: Quiz[]): Quiz[] => {
+    const taken = [demoQuiz.title, demoQuizTwo.title, ...latestLibraryRef.current.map((quiz) => quiz.title)];
+    return incoming.map((quiz) => {
+      const title = uniqueQuizTitle(quiz.title, taken);
+      taken.push(title);
+      return title === quiz.title ? quiz : { ...quiz, title };
+    });
+  };
 
   /**
    * Library changes run one at a time: each reads the library as the previous one left it, so two quick actions
@@ -344,7 +354,11 @@ export function useQuizLibrary(state: AppState) {
       }
       if (!firstProblem && noQuizEntry) firstProblem = t('importErrNoQuizzes');
       if (!valid.length) throw new Error(firstProblem || t('importErrNoQuizzes'));
-      if (!await enqueue(() => persistQuizzes([...latestLibraryRef.current, ...valid], valid.map((quiz) => quiz.id)))) throw new Error(t('storageFull'));
+      const imported = await enqueue(async () => {
+        const named = withFreeTitles(valid);
+        return await persistQuizzes([...latestLibraryRef.current, ...named], named.map((quiz) => quiz.id));
+      });
+      if (!imported) throw new Error(t('storageFull'));
       storedIds.length = 0;
       const hasEmbeddedMedia = valid.some((quiz) => quiz.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));
@@ -389,12 +403,14 @@ export function useQuizLibrary(state: AppState) {
       const list = problems.length ? problems : [{ path: 'quiz', message: t('importErrNoQuizzes'), raw: 'No quiz found.' }];
       return { ok: false, kind: 'invalid', problems: list, fixRequest: fixRequestText(list, base) };
     }
-    if (!await enqueue(() => persistQuizzes([...latestLibraryRef.current, ...valid], valid.map((quiz) => quiz.id)))) {
-      return { ok: false, kind: 'storage', problems: [], fixRequest: '' };
-    }
-    setSelectedQuizId(valid[0].id);
-    setNotice(formatImportedQuizzes(valid.length, locale), 'success');
-    return { ok: true, title: valid[0].title, count: valid.length };
+    const named = await enqueue(async () => {
+      const renamed = withFreeTitles(valid);
+      return await persistQuizzes([...latestLibraryRef.current, ...renamed], renamed.map((quiz) => quiz.id)) ? renamed : null;
+    });
+    if (!named) return { ok: false, kind: 'storage', problems: [], fixRequest: '' };
+    setSelectedQuizId(named[0].id);
+    setNotice(formatImportedQuizzes(named.length, locale), 'success');
+    return { ok: true, title: named[0].title, count: named.length };
   };
 
   const uploadPendingMediaFiles = async (event: ChangeEvent<HTMLInputElement>) => {

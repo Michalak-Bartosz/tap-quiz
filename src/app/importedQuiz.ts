@@ -57,3 +57,20 @@ export function findQuizPath(paths: string[]): string | undefined {
   if (quizJson) return quizJson;
   return real.filter((path) => base(path).endsWith('.json') && base(path) !== 'manifest.json').sort(byDepth)[0];
 }
+
+/**
+ * Imported quizzes get fresh ids, so importing the same file twice (or restoring a backup next to the original) would
+ * leave two cards with one title. Add " (2)", " (3)" … until the title is free, keeping within the title limit.
+ */
+export function uniqueQuizTitle(title: string, taken: Iterable<string>, limit = 70): string {
+  const key = (value: string) => value.trim().toLocaleLowerCase();
+  const used = new Set([...taken].map(key));
+  if (!used.has(key(title))) return title;
+  for (let n = 2; ; n += 1) {
+    const tail = ` (${n})`;
+    const chars = [...title.trim()];
+    const head = chars.length + tail.length > limit ? chars.slice(0, limit - tail.length).join('').trimEnd() : chars.join('');
+    const candidate = `${head}${tail}`;
+    if (!used.has(key(candidate))) return candidate;
+  }
+}

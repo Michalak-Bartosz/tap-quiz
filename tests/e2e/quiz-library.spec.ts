@@ -772,3 +772,13 @@ test('Host lobby has copy and share link buttons and no manual room code', async
   const shared = await page.evaluate(() => (window as unknown as { __shared: { url: string }[] }).__shared);
   expect(shared[0].url).toContain('?join=');
 });
+
+test('importing the same quiz again numbers the title instead of adding an identical card', async ({ page }) => {
+  const input = page.locator('input[type="file"][accept*=".json"]');
+  const file = { name: 'twin.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Twin quiz', language: 'en', questions: [{ id: 't1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] })) };
+  await input.setInputFiles(file);
+  await expect(page.locator('.quiz-card', { hasText: 'Twin quiz' })).toHaveCount(1);
+  await input.setInputFiles(file);
+  await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz (2)', { exact: true }) })).toHaveCount(1);
+  await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz', { exact: true }) })).toHaveCount(1);
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateQuiz } from '../domain';
 import { normalizedMimeType } from '../media';
-import { findArchiveEntry, findQuizPath, looksLikeZip, ownEntry, parseJsonText, withoutForeignUploads } from './importedQuiz';
+import { uniqueQuizTitle, findArchiveEntry, findQuizPath, looksLikeZip, ownEntry, parseJsonText, withoutForeignUploads } from './importedQuiz';
 
 describe('imported quiz hygiene', () => {
   it('drops foreign upload references', () => {
@@ -68,5 +68,19 @@ describe('findQuizPath', () => {
   it('falls back to another json file and returns undefined when there is none', () => {
     expect(findQuizPath(['manifest.json', 'geography.json'])).toBe('geography.json');
     expect(findQuizPath(['manifest.json', 'media/q1.mp3'])).toBeUndefined();
+  });
+});
+
+describe('uniqueQuizTitle', () => {
+  it('keeps a free title and numbers a taken one', () => {
+    expect(uniqueQuizTitle('Space', ['Other'])).toBe('Space');
+    expect(uniqueQuizTitle('Space', ['space '])).toBe('Space (2)');
+    expect(uniqueQuizTitle('Space', ['Space', 'Space (2)'])).toBe('Space (3)');
+  });
+  it('stays within the title limit', () => {
+    const long = 'x'.repeat(70);
+    const result = uniqueQuizTitle(long, [long]);
+    expect(result).toBe(`${'x'.repeat(66)} (2)`);
+    expect([...result].length).toBeLessThanOrEqual(70);
   });
 });
