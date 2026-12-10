@@ -98,8 +98,10 @@ function App() {
     onBlocked: () => notify.show({ id: 'back-blocked', tone: 'info', message: t('backBlocked') })
   });
 
-  // A new version is offered, never forced: reloading mid-game would drop the Room.
-  useStickyToast('pwa-update', pwa.updateReady ? {
+  // A new version is offered, never forced: reloading mid-game would drop the Room. While a question is open on a
+  // phone the offer waits: a toast over the answer tiles would swallow taps. It appears on the next screen.
+  const questionOpen = screen === 'answering' || screen === 'practice';
+  useStickyToast('pwa-update', pwa.updateReady && !questionOpen ? {
     tone: 'info',
     message: t('updateAvailable'),
     action: { label: t('updateReload'), onClick: pwa.applyUpdate },
