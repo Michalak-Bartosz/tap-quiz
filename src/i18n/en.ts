@@ -7,6 +7,8 @@ export const en = {
   haptics: 'Haptics',
   sound: 'Sound',
   soundAndHaptics: 'Sound and vibration',
+  projectorMode: 'Projector mode',
+  projectorModeHint: 'Projector mode: large text and high contrast on the Host screen',
   dark: 'Dark',
   light: 'Light',
   quizLibrary: 'Your quiz library',

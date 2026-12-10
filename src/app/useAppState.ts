@@ -33,6 +33,7 @@ export function useAppState() {
       : joinRoomId || savedPlayerAtStart ? 'join' : 'library');
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [locale, setLocale] = useState<Locale>(() => readSettings().locale ?? getBrowserLocale());
+  const [projectorMode, setProjectorMode] = useState(() => readSettings().projectorMode === true);
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
   const [customQuizzes, setCustomQuizzes] = useState<Quiz[]>(takeInitialLibrary);
@@ -192,9 +193,9 @@ export function useAppState() {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121413' : '#faf9f7');
     document.documentElement.lang = locale;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled, soundEnabled }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme, locale, hapticsEnabled, soundEnabled, projectorMode }));
     setSfxEnabled(soundEnabled);
-  }, [theme, locale, hapticsEnabled, soundEnabled]);
+  }, [theme, locale, hapticsEnabled, soundEnabled, projectorMode]);
 
   useEffect(() => {
     if (preloadStartIndex < 0) return;
@@ -271,6 +272,8 @@ export function useAppState() {
     setLocale,
     hapticsEnabled,
     setHapticsEnabled,
+    projectorMode,
+    setProjectorMode,
     soundEnabled,
     setSoundEnabled,
     customQuizzes,

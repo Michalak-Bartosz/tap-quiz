@@ -8,6 +8,8 @@ export const pl: Record<keyof typeof en, string> = {
   haptics: 'Wibracje',
   sound: 'Dźwięk',
   soundAndHaptics: 'Dźwięk i wibracje',
+  projectorMode: 'Tryb projektora',
+  projectorModeHint: 'Tryb projektora: duży tekst i wysoki kontrast na ekranie Hosta',
   dark: 'Ciemny',
   light: 'Jasny',
   quizLibrary: 'Biblioteka quizów',

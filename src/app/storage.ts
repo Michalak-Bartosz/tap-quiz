@@ -374,6 +374,7 @@ export function readSettings(): SavedSettings {
         ? { hapticsEnabled: saved.hapticsEnabled }
         : {}),
       ...('soundEnabled' in saved && typeof saved.soundEnabled === 'boolean' ? { soundEnabled: saved.soundEnabled } : {}),
+      ...('projectorMode' in saved && typeof saved.projectorMode === 'boolean' ? { projectorMode: saved.projectorMode } : {}),
     };
   } catch {
     return {};
