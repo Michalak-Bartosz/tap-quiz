@@ -3,15 +3,17 @@ import { expect, test } from '@playwright/test';
 // The countdown vibrates on the Player's phone like it ticks: a tap per second in the last five, a firmer one for
 // the last two, a long buzz at zero; silent once the Player answered or when Haptics are off.
 async function runQuestion(context: import('@playwright/test').BrowserContext, haptics: boolean, answerFirst: boolean) {
-  await context.addInitScript((hapticsEnabled) => {
+  // A run that answers gets a longer limit: under load the tap can land late, and it must still come before the last-five-seconds ticks.
+  const timeLimit = answerFirst ? 14 : 6;
+  await context.addInitScript(([hapticsEnabled, limit]) => {
     const w = window as unknown as { __buzz: Array<number | number[]> };
     w.__buzz = [];
     Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (pattern: number | number[]) => { w.__buzz.push(pattern); return true; } });
     if (localStorage.getItem('tapquiz_settings_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled, soundEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'h', quiz: { title: 'Haptic quiz', description: '', questions: [
-      { id: 'q', text: 'Quick one?', options: ['Yes', 'No', 'Maybe', 'Never'], correctOptionIndex: 0, timeLimit: 6 }] } }]));
-  }, haptics);
+      { id: 'q', text: 'Quick one?', options: ['Yes', 'No', 'Maybe', 'Never'], correctOptionIndex: 0, timeLimit: limit }] } }]));
+  }, [haptics, timeLimit] as const);
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Haptic quiz' }).locator('.quiz-select').click();
@@ -36,7 +38,7 @@ async function runQuestion(context: import('@playwright/test').BrowserContext, h
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await phone.evaluate(() => { (window as unknown as { __buzz: unknown[] }).__buzz.length = 0; });
   if (answerFirst) await phone.locator('.answer-option').first().click();
-  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 25_000 });
   return phone.evaluate(() => (window as unknown as { __buzz: Array<number | number[]> }).__buzz);
 }
 
