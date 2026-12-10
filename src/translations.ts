@@ -48,13 +48,25 @@ export function quizLanguages(quiz: Pick<TranslatableQuiz, 'language' | 'transla
   return [base, ...QUIZ_LANGUAGES.filter((language) => language !== base && quiz.translations?.[language])];
 }
 
-export function hasTranslations(quiz: Pick<TranslatableQuiz, 'language' | 'translations'>): boolean {
-  return quizLanguages(quiz).length > 1;
+/**
+ * Languages worth offering when playing: a translation that was added but is still entirely blank would only show the
+ * base language again, so it does not count (the editor still lists it through `quizLanguages`).
+ */
+type LanguageSource = Pick<TranslatableQuiz, 'language' | 'translations'> & Partial<TranslatableQuiz>;
+export function playableLanguages(quiz: LanguageSource): QuizLanguage[] {
+  const base = baseLanguageOf(quiz);
+  const languages = quizLanguages(quiz);
+  if (languages.length < 2 || !quiz.questions) return languages;
+  return languages.filter((language) => language === base || translationProgress(quiz as TranslatableQuiz, language).done > 0);
+}
+
+export function hasTranslations(quiz: LanguageSource): boolean {
+  return playableLanguages(quiz).length > 1;
 }
 
 /** A language the quiz can be played in, preferring `wanted` and falling back to the base language. */
-export function resolveQuizLanguage(quiz: Pick<TranslatableQuiz, 'language' | 'translations'>, wanted?: string): QuizLanguage {
-  const available = quizLanguages(quiz);
+export function resolveQuizLanguage(quiz: LanguageSource, wanted?: string): QuizLanguage {
+  const available = playableLanguages(quiz);
   return available.find((language) => language === wanted) ?? available[0];
 }
 
