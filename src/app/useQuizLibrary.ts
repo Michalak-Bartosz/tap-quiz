@@ -359,6 +359,7 @@ export function useQuizLibrary(state: AppState) {
         return await persistQuizzes([...latestLibraryRef.current, ...named], named.map((quiz) => quiz.id));
       });
       if (!imported) throw new Error(t('storageFull'));
+      setSelectedQuizId(valid[0].id);
       storedIds.length = 0;
       const hasEmbeddedMedia = valid.some((quiz) => quiz.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));

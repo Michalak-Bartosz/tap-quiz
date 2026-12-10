@@ -778,6 +778,7 @@ test('importing the same quiz again numbers the title instead of adding an ident
   const file = { name: 'twin.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Twin quiz', language: 'en', questions: [{ id: 't1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] })) };
   await input.setInputFiles(file);
   await expect(page.locator('.quiz-card', { hasText: 'Twin quiz' })).toHaveCount(1);
+  await expect(page.locator('.launch-banner')).toContainText('Twin quiz'); // the imported quiz is the selected one
   await input.setInputFiles(file);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz (2)', { exact: true }) })).toHaveCount(1);
   await expect(page.locator('.quiz-card').filter({ has: page.getByText('Twin quiz', { exact: true }) })).toHaveCount(1);
