@@ -189,7 +189,7 @@ export async function preloadMediaQuestion(
   });
 }
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, onAdChange, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -198,6 +198,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onClipEnded: () => void;
   /** Called when the Host restarts the clip, so the layout can go back to the big picture. */
   onReplay?: () => void;
+  /** True while a YouTube ad (or any start that takes suspiciously long) is in front of the clip; Practice stops its clock then. */
+  onAdChange?: (active: boolean) => void;
   /** The Host screen has a cinema mode (F key); Practice has none, so its hint leaves F out. */
   cinemaKey?: boolean;
   /** A click or tap on the picture (Host and Practice switch cinema mode with it). */
@@ -403,10 +405,17 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     requestPlayback();
   };
   useEffect(() => {
-    if (!isYouTube || !youtubeReady || youtubeStarted || stopPlayback || youtubeMode !== 'audio') return undefined;
+    if (!isYouTube || !youtubeReady || youtubeStarted || stopPlayback) return undefined;
     const timer = window.setTimeout(() => setAdSuspected(true), AD_SUSPECT_MS);
     return () => window.clearTimeout(timer);
-  }, [isYouTube, youtubeReady, youtubeStarted, stopPlayback, youtubeMode]);
+  }, [isYouTube, youtubeReady, youtubeStarted, stopPlayback]);
+  const adActive = adSuspected && !youtubePlaying && !mediaError && !stopPlayback;
+  const onAdChangeRef = useRef(onAdChange);
+  onAdChangeRef.current = onAdChange;
+  useEffect(() => {
+    onAdChangeRef.current?.(adActive);
+    return () => onAdChangeRef.current?.(false);
+  }, [adActive]);
   const toggleClip = () => {
     if (isYouTube) {
       if (!youtubeReady) return;

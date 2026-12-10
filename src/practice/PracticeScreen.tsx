@@ -142,12 +142,15 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
     if (answered.current) return;
     answered.current = true;
     const limitMs = question.timeLimit * 1000;
-    onAnswer(answer, answer === null ? limitMs : Math.min(limitMs, Math.max(0, limitMs - (deadline.current - Date.now()))));
+    onAnswer(answer, answer === null ? limitMs : Math.min(limitMs, Math.max(0, limitMs - (deadline.current - (pausedAt.current ?? Date.now())))));
   };
+  // A YouTube ad in front of the clip stops the clock too, so the question does not run out before the clip starts.
+  const [adPlaying, setAdPlaying] = useState(false);
+  const clockPaused = paused || adPlaying;
   const pausedAt = useRef<number | null>(null);
   useEffect(() => {
-    // The clock stands still while the quit dialog is open.
-    if (paused) { pausedAt.current = Date.now(); return undefined; }
+    // The clock stands still while the quit dialog is open or an ad plays.
+    if (clockPaused) { pausedAt.current = Date.now(); return undefined; }
     if (pausedAt.current !== null) { deadline.current += Date.now() - pausedAt.current; pausedAt.current = null; }
     if (!timed) return undefined;
     const timer = window.setInterval(() => {
@@ -156,7 +159,7 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
       if (left <= 0) { window.clearInterval(timer); submit(null); }
     }, 200);
     return () => window.clearInterval(timer);
-  }, [timed, paused]);
+  }, [timed, clockPaused]);
   useEffect(() => {
     if (!isInstantAnswerKind(question)) return undefined;
     if (paused) return undefined;
@@ -167,7 +170,7 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [paused]);
-  useCountdownSound(remaining, timed && !paused, { timeUp: true, haptics });
+  useCountdownSound(remaining, timed && !clockPaused, { timeUp: true, haptics });
   // Keyboard and screen-reader users land on the new question instead of an empty page.
   const questionRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { questionRef.current?.focus({ preventScroll: true }); }, []);
@@ -185,7 +188,7 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
       </Header>
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / question.timeLimit * 100))}%` }} /></div>}
       {(question.imageUrl || question.audioSourceType) && <div className="practice-media">
-        <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onClipEnded={() => setClipPlaying(false)} onReplay={() => setCinema(true)} cinemaKey={hasClip} onImageActivate={() => setCinema(!cinema)} imageWheelZoom={cinema} />
+        <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onClipEnded={() => setClipPlaying(false)} onAdChange={setAdPlaying} onReplay={() => setCinema(true)} cinemaKey={hasClip} onImageActivate={() => setCinema(!cinema)} imageWheelZoom={cinema} />
         {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
       </div>}
       <h1 ref={questionRef} tabIndex={-1} className="player-question-text">{question.text}</h1>

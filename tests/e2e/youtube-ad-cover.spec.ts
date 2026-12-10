@@ -7,7 +7,7 @@ test('sound-only YouTube clip lifts its cover when the start is delayed, and res
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     const question = {
-      id: 'a', text: 'Which song is this?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 120,
+      id: 'a', text: 'Which song is this?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 30,
       audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30, youtubeMode: 'audio',
     };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Ad quiz', description: '', questions: [question] } }]));
@@ -41,8 +41,15 @@ test('sound-only YouTube clip lifts its cover when the start is delayed, and res
   await expect(cover).toHaveCount(1);
   await expect(page.getByText('If YouTube is showing an ad')).toBeVisible({ timeout: 10_000 });
   await expect(cover).toHaveCount(0);
+  // The clock stands still while the ad is in front of the clip.
+  const clock = page.getByRole('timer');
+  const frozen = await clock.textContent();
+  await page.waitForTimeout(2500);
+  await expect(clock).toHaveText(frozen!);
   await page.evaluate(() => (window as unknown as { __ytPlaying: () => void }).__ytPlaying());
   await expect(cover).toHaveCount(1);
   await expect(page.getByText('If YouTube is showing an ad')).toHaveCount(0);
+  // ...and runs again once the clip plays.
+  await expect(clock).not.toHaveText(frozen!, { timeout: 5000 });
   await context.close();
 });
