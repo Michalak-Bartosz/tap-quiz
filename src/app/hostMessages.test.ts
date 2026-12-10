@@ -96,3 +96,172 @@ describe('handleHostMessage answer grace', () => {
     vi.useRealTimers();
   });
 });
+
+describe('handleHostMessage connection housekeeping', () => {
+  const connection = {} as RoomConnection;
+  const sendSecure = () => vi.spyOn(transport, 'sendSecure').mockResolvedValue(undefined as never);
+  const teamRoom = (phase: RoomSnapshot['phase'], playerTeam?: string): RoomSnapshot => ({
+    ...snapshot,
+    phase,
+    teamMode: true,
+    teams: [{ id: 't1', name: 'Jade', color: '#111' }, { id: 't2', name: 'Coral', color: '#222' }],
+    players: [{ ...player, teamId: playerTeam }],
+  });
+  const linked = (room: RoomSnapshot) => setup({ snapshot: room, connections: new Map([['p1', connection]]), peer: { id: 'host' } as never });
+
+  it('ignores messages from a connection that has no Player', () => {
+    const { context } = setup({ peer: { id: 'host' } as never });
+    handleHostMessage(context, connection, { type: 'PONG', timestamp: 1 } as never);
+    handleHostMessage(context, connection, { type: 'TEAM_CHANGE', teamId: 't1', sessionToken: 't1' } as never);
+    handleHostMessage(context, connection, { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 0 } as never);
+    handleHostMessage(context, connection, { type: 'LEAVE', sessionToken: 't1' } as never);
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    expect(context.updatePlayerConnections).not.toHaveBeenCalled();
+  });
+
+  it('marks a Player who answers a ping as connected again', () => {
+    const { context, runtime } = linked({ ...snapshot, players: [{ ...player, connected: false }] });
+    handleHostMessage(context, connection, { type: 'PONG' } as never);
+    expect(runtime.lastPong.has('p1')).toBe(true);
+    expect(context.updatePlayerConnections).toHaveBeenCalledWith(runtime, [expect.objectContaining({ id: 'p1', connected: true })]);
+  });
+
+  it('does not touch Players that are already connected', () => {
+    const { context } = linked(snapshot);
+    handleHostMessage(context, connection, { type: 'PONG' } as never);
+    expect(context.updatePlayerConnections).not.toHaveBeenCalled();
+  });
+
+  it('moves a Player to another team in the lobby and confirms', () => {
+    const send = sendSecure();
+    const { context, runtime } = linked(teamRoom('LOBBY', 't1'));
+    handleHostMessage(context, connection, { type: 'TEAM_CHANGE', teamId: 't2', sessionToken: 't1' } as never);
+    const saved = vi.mocked(context.saveSnapshot).mock.calls[0][1];
+    expect(saved.players[0].teamId).toBe('t2');
+    expect(send).toHaveBeenCalledWith(connection, { type: 'TEAM_CHANGE_ACK', success: true }, null, 'host');
+    expect(runtime.snapshot.players[0].teamId).toBe('t1');
+    send.mockRestore();
+  });
+
+  it('confirms without saving when the Player is already on that team', () => {
+    const send = sendSecure();
+    const { context } = linked(teamRoom('LOBBY', 't1'));
+    handleHostMessage(context, connection, { type: 'TEAM_CHANGE', teamId: 't1', sessionToken: 't1' } as never);
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(connection, { type: 'TEAM_CHANGE_ACK', success: true }, null, 'host');
+    send.mockRestore();
+  });
+
+  it('refuses a team change once the game started', () => {
+    const send = sendSecure();
+    const { context } = linked(teamRoom('QUESTION_ACTIVE', 't1'));
+    handleHostMessage(context, connection, { type: 'TEAM_CHANGE', teamId: 't2', sessionToken: 't1' } as never);
+    expect(send).toHaveBeenCalledWith(connection, { type: 'TEAM_CHANGE_ACK', success: false, errorCode: 'LOBBY_LOCKED' }, null, 'host');
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    send.mockRestore();
+  });
+
+  it('refuses a team change with a wrong token, an unknown team, or outside team mode', () => {
+    const send = sendSecure();
+    for (const [room, message] of [
+      [teamRoom('LOBBY', 't1'), { teamId: 't2', sessionToken: 'other' }],
+      [teamRoom('LOBBY', 't1'), { teamId: 'nope', sessionToken: 't1' }],
+      [{ ...teamRoom('LOBBY', 't1'), teamMode: false }, { teamId: 't2', sessionToken: 't1' }],
+    ] as const) {
+      send.mockClear();
+      const { context } = linked(room);
+      handleHostMessage(context, connection, { type: 'TEAM_CHANGE', ...message } as never);
+      expect(send).toHaveBeenCalledWith(connection, { type: 'TEAM_CHANGE_ACK', success: false, errorCode: 'INVALID_TEAM' }, null, 'host');
+      expect(context.saveSnapshot).not.toHaveBeenCalled();
+    }
+    send.mockRestore();
+  });
+
+  it('removes a Player who leaves with the right token and closes the connection', () => {
+    const close = vi.fn();
+    const own = { close } as unknown as RoomConnection;
+    const { context, runtime } = setup({ connections: new Map([['p1', own]]), lastPong: new Map([['p1', 1]]) });
+    handleHostMessage(context, own, { type: 'LEAVE', sessionToken: 't1' } as never);
+    expect(runtime.connections.size).toBe(0);
+    expect(runtime.lastPong.size).toBe(0);
+    expect(vi.mocked(context.saveSnapshot).mock.calls[0][1].players).toEqual([]);
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('ignores a LEAVE with a wrong token', () => {
+    const close = vi.fn();
+    const own = { close } as unknown as RoomConnection;
+    const { context, runtime } = setup({ connections: new Map([['p1', own]]) });
+    handleHostMessage(context, own, { type: 'LEAVE', sessionToken: 'wrong' } as never);
+    expect(runtime.connections.size).toBe(1);
+    expect(close).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleHostMessage answer submissions', () => {
+  const connection = {} as RoomConnection;
+  const choice = demoQuiz.questions[0];
+  const textQuestion = { id: 'qt', kind: 'TEXT', text: 'Capital?', options: [], correctOptionIndex: 0, acceptedAnswers: ['Warsaw'], timeLimit: 20, pointsWeight: 1 } as never;
+  function room(extra: Partial<RoomSnapshot> = {}, question = choice) {
+    const active: RoomSnapshot = {
+      ...snapshot, phase: 'QUESTION_ACTIVE', endsAt: Date.now() + 60_000, answers: {}, quiz: { ...demoQuiz, questions: [question] }, ...extra,
+    };
+    return setup({ snapshot: active, connections: new Map([['p1', connection]]), peer: { id: 'host' } as never });
+  }
+  const submit = (extra: Record<string, unknown> = {}) => ({ type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 1, ...extra }) as never;
+
+  it('saves a valid answer with deferred persistence', () => {
+    const { context } = room();
+    handleHostMessage(context, connection, submit());
+    expect(context.saveSnapshot).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ answers: { t1: expect.objectContaining({ selectedOption: 1 }) } }), true);
+  });
+
+  it('ignores answers for a stale question or with an invalid option', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { context } = room();
+    handleHostMessage(context, connection, submit({ questionIndex: 7 }));
+    handleHostMessage(context, connection, submit({ selectedOption: 99 }));
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('tells the phone a tap after the deadline was too late', () => {
+    const send = vi.spyOn(transport, 'sendSecure').mockResolvedValue(undefined as never);
+    const { context } = room({ endsAt: Date.now() - 60_000 });
+    handleHostMessage(context, connection, submit());
+    expect(send).toHaveBeenCalledWith(connection, { type: 'ANSWER_REJECTED', questionIndex: 0, reason: 'TOO_LATE' }, null, 'host');
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    send.mockRestore();
+  });
+
+  it('keeps the first answer when the Host locks answers', () => {
+    const { context } = room({ options: { lockAnswerAfterFirstChoice: true } as never, answers: { t1: { selectedOption: 0, answeredAt: 1 } } as never });
+    handleHostMessage(context, connection, submit());
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('ignores a repeat of the same answer but accepts a changed one', () => {
+    const { context } = room({ answers: { t1: { selectedOption: 1, answeredAt: 1 } } as never });
+    handleHostMessage(context, connection, submit());
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    handleHostMessage(context, connection, submit({ selectedOption: 2 }));
+    expect(context.saveSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('trims typed answers and rejects empty or oversized ones', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { context } = room({}, textQuestion);
+    handleHostMessage(context, connection, submit({ selectedOption: 0, text: '   ' }));
+    handleHostMessage(context, connection, submit({ selectedOption: 0, text: 'x'.repeat(500) }));
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    handleHostMessage(context, connection, submit({ selectedOption: 0, text: '  Warsaw ' }));
+    expect(vi.mocked(context.saveSnapshot).mock.calls[0][1].answers?.t1).toMatchObject({ text: 'Warsaw' });
+    warn.mockRestore();
+  });
+
+  it('ignores a non-numeric option', () => {
+    const { context } = room();
+    handleHostMessage(context, connection, submit({ selectedOption: 'a' }));
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+  });
+});
