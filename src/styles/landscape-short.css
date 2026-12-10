@@ -1,0 +1,26 @@
+/*
+ * A phone held sideways has about 360px of height: the top bar shrinks, the four answers sit in a 2x2 grid and the
+ * Player never has to scroll to reach an answer.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topbar { height: 52px; }
+  .brand small { display: none; }
+  .player-shell .player-page { min-height: calc(100svh - 52px); }
+  .player-page { padding-top: var(--space-2h); padding-bottom: max(10px, env(safe-area-inset-bottom)); width: min(100%, 760px); }
+  .player-page .answer-board, .player-page .answer-board.is-true-false { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(56px, 1fr); }
+  .player-page .answer-option { min-height: 56px; padding: var(--space-1h) var(--space-3); }
+  .player-page .answer-option-badge { min-width: 48px; height: 36px; }
+  .player-question-text { max-height: 4.5em; }
+  .practice-play .player-question-text { max-height: none; }
+  /* The creator's save bar would cover a fifth of the screen: it joins the page flow instead of floating. */
+  .studio-footer { position: static; padding-block: var(--space-2h); }
+  /* Practice with a picture or clip: media on the left, question and answers on the right, as on the Host. */
+  .practice-play.has-media:not(.is-cinema) {
+    width: 100%; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: var(--space-3);
+    align-content: start; align-items: start; min-height: 0; --media-h: max(120px, calc(100svh - 150px));
+  }
+  .practice-play.has-media:not(.is-cinema) > * { grid-column: 2; }
+  .practice-play.has-media:not(.is-cinema) > :is(.practice-topline, .player-progress, .practice-score) { grid-column: 1 / -1; }
+  .practice-play.has-media:not(.is-cinema) > .practice-media { grid-column: 1; grid-row: span 12; position: sticky; top: var(--space-2); margin: 0; }
+  .practice-play.has-media:not(.is-cinema) .answer-board { grid-template-columns: 1fr 1fr; }
+}

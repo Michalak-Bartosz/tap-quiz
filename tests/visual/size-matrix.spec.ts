@@ -82,3 +82,68 @@ for (const [name, size] of Object.entries(SIZES)) {
     });
   });
 }
+
+/** A question with a picture: Host and Practice stay inside the TV's safe edge strip and keep the answers reachable. */
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const MEDIA_QUIZ = {
+  storageId: 'media-matrix',
+  quiz: { title: 'Media matrix quiz', description: '', questions: [{ id: 'q1', text: 'What does the picture show?', options: ['A pixel', 'A cat', 'A dog', 'A bird'], correctOptionIndex: 0, timeLimit: 120, imageUrl: PIXEL, imageAlt: 'A single pixel' }] },
+};
+for (const name of ['tv-1080p', 'tv-4k', 'tablet-portrait', 'phone-landscape'] as const) {
+  const size = SIZES[name];
+  test.describe(`picture question ${name}`, () => {
+    test.use({ hasTouch: size.touch, isMobile: size.touch });
+
+    test('Practice and Host keep to the screen', async ({ context }) => {
+      test.setTimeout(100_000);
+      await context.addInitScript(({ quiz }) => {
+        if (localStorage.getItem('tapquiz_visual_seeded')) return;
+        localStorage.setItem('tapquiz_visual_seeded', '1');
+        localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false, soundEnabled: false }));
+        localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
+        localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([quiz]));
+      }, { quiz: MEDIA_QUIZ });
+      const edge = async (p: Page, what: string) => {
+        await settle(p);
+        expect.soft(await problems(p, size.touch), what).toEqual([]);
+        if (size.width >= 1700) {
+          const [left, right] = await p.evaluate(() => {
+            const rects = Array.from(document.querySelectorAll('main > *, main')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+            return [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right))];
+          });
+          expect.soft(left, `${what}: content stays inside the TV safe area (left)`).toBeGreaterThanOrEqual(size.width * 0.04);
+          expect.soft(size.width - right, `${what}: content stays inside the TV safe area (right)`).toBeGreaterThanOrEqual(size.width * 0.04);
+        }
+      };
+      const practice = await context.newPage();
+      await practice.setViewportSize({ width: size.width, height: size.height });
+      await practice.goto('/');
+      await practice.locator('.quiz-card').filter({ hasText: MEDIA_QUIZ.quiz.title }).locator('.quiz-select').click();
+      await practice.getByRole('button', { name: /Ćwicz solo|Practice/ }).first().click();
+      await practice.getByRole('button', { name: /Zacznij|Rozpocznij|Start practice/ }).click();
+      await practice.locator('.practice-play').waitFor();
+      await edge(practice, `practice picture @ ${name}`);
+      if (name === 'phone-landscape') {
+        const lowest = await practice.evaluate(() => Math.max(...Array.from(document.querySelectorAll('.answer-option')).map((e) => e.getBoundingClientRect().bottom)));
+        expect.soft(lowest, 'Practice: picture and all four answers fit a phone held sideways').toBeLessThanOrEqual(size.height);
+      }
+      await practice.close();
+
+      const host = await context.newPage();
+      await host.setViewportSize({ width: size.width, height: size.height });
+      await host.goto('/');
+      await host.locator('.quiz-card').filter({ hasText: MEDIA_QUIZ.quiz.title }).locator('.quiz-select').click();
+      await host.getByRole('button', { name: /Skonfiguruj pokój|Ustaw pokój|Set up a Room/ }).click();
+      await host.getByRole('button', { name: /Utwórz pokój|Create Room/ }).click();
+      const link = await host.getByRole('textbox', { name: /link do pokoju|room link/i }).inputValue();
+      const phone = await context.newPage();
+      await phone.goto(link);
+      await phone.getByLabel(/Twoje imię|Twój pseudonim|Your name/).fill('Ola');
+      await phone.getByRole('button', { name: /Dołącz|Join/ }).click();
+      await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+      await host.getByRole('button', { name: /Rozpocznij grę|Start game/ }).first().click();
+      await expect(host.locator('img').first()).toBeVisible();
+      await edge(host, `host picture @ ${name}`);
+    });
+  });
+}
