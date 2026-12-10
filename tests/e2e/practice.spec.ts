@@ -26,7 +26,8 @@ async function answerCurrent(page: Page) {
 
 test('practice solo plays a whole quiz offline-style, then retries the missed questions', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  // Firefox reports a cross-origin access error thrown inside the YouTube widget script (not our code).
+  page.on('pageerror', (error) => { if (!/Permission denied to access property/.test(error.message)) errors.push(error.message); });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { name: /Koala quiz/ })).toBeVisible();

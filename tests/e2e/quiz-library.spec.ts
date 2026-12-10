@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardAction, openMedia } from './fixtures';
+import { cardAction, openMedia, silentMp3 } from './fixtures';
 import { readFile, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -150,7 +150,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'clip.mp3',
     mimeType: 'audio/mpeg',
-    buffer: Buffer.from([0x49, 0x44, 0x33, 0x04, 0x00]),
+    buffer: silentMp3(0),
   });
   await expect(page.getByText('Saved: clip.mp3')).toBeVisible();
   await page.getByRole('button', { name: 'Save quiz' }).click();
@@ -186,7 +186,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
     path: 'media/q1-clip.mp3',
     mimeType: 'audio/mpeg',
   })]);
-  expect(Array.from(archive['media/q1-clip.mp3'])).toEqual([0x49, 0x44, 0x33, 0x04, 0x00]);
+  expect(Buffer.from(archive['media/q1-clip.mp3']).equals(silentMp3(0))).toBe(true);
 
   await page.locator('input[type="file"][accept*=".zip"]').setInputFiles({
     name: 'portable-quiz.zip',
@@ -232,7 +232,7 @@ test('missing uploaded media stays targeted and can be restored by question file
   await page.locator('input[type="file"][multiple]').setInputFiles({
     name: 'q1-restored.mp3',
     mimeType: 'audio/mpeg',
-    buffer: Buffer.from([0x49, 0x44, 0x33, 0x04, 0x01]),
+    buffer: silentMp3(1),
   });
   await expect(page.locator('.inline-alert')).toHaveCount(0);
   await expect(page.getByText('Saved: q1-restored.mp3')).toBeVisible();

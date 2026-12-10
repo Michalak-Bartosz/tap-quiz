@@ -36,17 +36,19 @@ function device(name: string, specs: string[], use: Record<string, unknown>) {
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // WebKit and Firefox on a shared CI runner are slower than Chromium; the long flows need the room.
+  timeout: 60_000,
   workers: process.env.CI ? 2 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'retain-on-failure' },
   projects: [
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
-    ...device('webkit-desktop', ['zz-debug', 'live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
+    ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
     // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
     ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'] }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
-    ...device('webkit-ipad', ['zz-debug', 'host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'] }),
+    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'] }),
     ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'] }),
     ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.

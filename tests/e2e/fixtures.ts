@@ -61,3 +61,15 @@ export async function storedLibrary(page: Page, minimum = 1): Promise<Array<{ st
   }
   return entries;
 }
+
+/**
+ * A short, valid, silent MP3 (MPEG-1 Layer III, 128 kbps, 44.1 kHz: 40 frames of 417 bytes, about a second). Safari refuses to read
+ * the length of a file that only looks like an MP3, so audio uploads need real frames. `variant` makes the bytes differ between tests.
+ */
+export function silentMp3(variant = 0): Buffer {
+  const frame = Buffer.alloc(417);
+  frame.set([0xff, 0xfb, 0x90, 0x00]);
+  const frames = Array.from({ length: 40 }, () => Buffer.from(frame));
+  frames[0][200] = variant;
+  return Buffer.concat(frames);
+}
