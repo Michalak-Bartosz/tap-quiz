@@ -91,6 +91,7 @@ const quiz = {
 };
 const seed = () => {
   if (localStorage.getItem('tapquiz_settings_v1')) return;
+  if (!window.__autoEnd) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
   localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
   localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'load-quiz', quiz: window.__loadQuiz }]));
 };
@@ -123,6 +124,7 @@ const probes = () => {
 const contexts = [];
 for (let index = 0; index < CONTEXTS; index += 1) {
   const context = await browser.newContext({ baseURL: BASE, viewport: { width: 360, height: 640 } });
+  await context.addInitScript((auto) => { window.__autoEnd = auto; }, args['auto-end'] === 'true');
   await context.addInitScript((q) => { window.__loadQuiz = q; }, quiz);
   await context.addInitScript(seed);
   await context.addInitScript(probes);
@@ -276,7 +278,7 @@ for (let question = 0; question < QUESTIONS; question += 1) {
   const questionProbe = (await readProbes([host]))[0];
   // End the question and time the fan-out of the result to every phone.
   const endClick = Date.now();
-  await host.getByRole('button', { name: /End question/ }).click();
+  if (args['auto-end'] !== 'true') await host.getByRole('button', { name: /End question/ }).click();
   const resultMs = await waitFor(() => Promise.all(livePlayers.map((page) => page.locator('.result-page').count())).then((counts) => counts.every(Boolean)), 60_000, 'all Players on the result').catch(() => -1);
   const resultProbe = (await readProbes([host]))[0];
   roundStats.push({
@@ -346,7 +348,7 @@ const playerProbes = await readProbes([livePlayers[0], livePlayers[livePlayers.l
 report.peerConnections = { host: (await readProbes([host]))[0]?.pcCreated, firstPlayer: playerProbes[0]?.pcCreated, lastPlayer: playerProbes[1]?.pcCreated };
 report.samplePlayerProbe = playerProbes[0] ?? null;
 report.relay = { ...relay.stats };
-report.hostConsole = hostConsole;
+report.hostConsole = hostConsole; if (args.tail) console.log(hostTail.join('\n'));
 report.playersJoined = livePlayers.length;
 report.recommendedCapNote = PLAYERS > MAX_ROOM ? `Test exceeds the app cap of ${MAX_ROOM}` : undefined;
 mkdirSync('loadtest-results', { recursive: true });
