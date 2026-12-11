@@ -1,7 +1,7 @@
 /* Live preview of the selected question (Host screen and Player phone). */
 .studio-preview { display: grid; gap: var(--space-3); align-content: start; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-lg-plus); background: var(--card); }
 .preview-head { display: grid; gap: var(--space-1h); }
-.preview-head small { color: var(--muted); font-size: 10px; }
+.preview-head small { color: var(--muted); font-size: 0.625rem; }
 .preview-frame { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md-plus); background: var(--surface); pointer-events: none; user-select: none; }
 .preview-host { padding: 14px; }
 .preview-host .host-stage { margin-top: 0; border-top: 0; padding-top: 0; gap: var(--space-2h); zoom: .62; }

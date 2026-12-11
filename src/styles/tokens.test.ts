@@ -24,6 +24,11 @@ describe('design tokens', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('sizes type in rem so the UI follows the system font size', () => {
+    const offenders = entries.filter(({ path, css }) => !/fonts\.css$/.test(path) && /(?:font-size|--fs-[\w]+|--tile-font):[^;}]*\d\s?px/.test(css.replace(/max\(16px, 1em\)/g, ''))).map(({ path }) => path);
+    expect(offenders).toEqual([]);
+  });
+
   it('uses the z-index scale', () => {
     const offenders = components.filter(({ css }) => /z-index:\s*-?\d/.test(css)).map(({ path }) => path);
     expect(offenders).toEqual([]);

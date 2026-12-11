@@ -1,7 +1,7 @@
 /* "Generate with AI" screen: prompt builder and paste-and-import. */
 .ai-page { max-width: 860px; margin-inline: auto; }
 .ai-heading { display: flex; gap: var(--space-4); align-items: flex-start; margin: var(--space-2) 0 18px; }
-.ai-badge { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--radius-lg); font-size: 26px; color: var(--white); background: linear-gradient(135deg, var(--jade-700), var(--jade-900)); }
+.ai-badge { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--radius-lg); font-size: 1.625rem; color: var(--white); background: linear-gradient(135deg, var(--jade-700), var(--jade-900)); }
 .ai-badge.ok { background: linear-gradient(135deg, var(--jade-500), var(--jade-700)); }
 .ai-tabs { display: flex; gap: var(--space-1h); margin-bottom: 14px; padding: var(--space-1); width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius:var(--radius-full); background: var(--surface); }
 .ai-tab { border: 0; border-radius:var(--radius-full); padding: 9px var(--space-4); background: transparent; color: var(--muted); font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }
@@ -23,11 +23,11 @@
 .ai-prompt { display: grid; gap: var(--space-3); }
 .ai-prompt-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .ai-prompt-head h2 { margin: 0; font-size: var(--fs-lg); }
-.ai-prompt-text, .ai-paste { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px; color: var(--ink); background: var(--surface); font: 500 12.5px/1.5 var(--font-mono); }
+.ai-prompt-text, .ai-paste { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px; color: var(--ink); background: var(--surface); font: 500 0.7812rem/1.5 var(--font-mono); }
 .ai-prompt-text:focus-visible, .ai-paste:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .ai-paste-label { display: flex; flex-direction: column; gap: var(--space-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .ai-problems { display: grid; gap: var(--space-2h); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--red-700) 40%, var(--line)); border-radius: var(--radius-md-plus); background: color-mix(in srgb, var(--red-700) 7%, var(--surface)); }
-.ai-problems h2 { margin: 0; font-size: 17px; }
+.ai-problems h2 { margin: 0; font-size: 1.0625rem; }
 .ai-problems p { margin: 0; color: var(--muted); }
 .ai-problems ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .ai-problems li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2h); align-items: baseline; }

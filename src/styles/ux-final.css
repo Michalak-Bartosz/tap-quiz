@@ -43,8 +43,8 @@
 .ai-prompt .button-row { flex-wrap: wrap; }
 
 /* Podium: the champion ribbon had no background, so its white text vanished into the card. */
-.champion-ribbon { z-index: var(--z-raised); background: var(--primary); box-shadow: 0 2px 8px var(--black-a18); font-size: 10px; text-transform: uppercase; white-space: nowrap; }
-.player-podium .champion-ribbon { font-size: 10px; padding: var(--space-1) 9px; }
+.champion-ribbon { z-index: var(--z-raised); background: var(--primary); box-shadow: 0 2px 8px var(--black-a18); font-size: 0.625rem; text-transform: uppercase; white-space: nowrap; }
+.player-podium .champion-ribbon { font-size: 0.625rem; padding: var(--space-1) 9px; }
 .podium-card > p { font-size: var(--fs-xs); }
 /* The Host screen is read from across a room. */
 .podium-page .final-standing-row { font-size: var(--fs-base); min-height: 46px; }
@@ -53,17 +53,17 @@
 .podium-card > small { font-size: var(--fs-2xs); }
 @media (max-width: 560px) {
   .podium-page .final-standing-row { font-size: var(--fs-md); }
-  .podium-card > p { font-size: 10px; }
+  .podium-card > p { font-size: 0.625rem; }
 }
 
 /* Brand tagline: keep the original quiet size, and drop it on phones where the toolbar needs the room. */
-.brand small { font-size: 9px; letter-spacing: 1px; }
+.brand small { font-size: 0.5625rem; letter-spacing: 1px; }
 @media (max-width: 560px) { .brand small { display: none; } }
 
 /* Tablets: stack the setup copy above the form so neither column is squeezed. */
 @media (max-width: 960px) {
   .setup-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 28px; }
-  .setup-copy h1 { font-size: clamp(34px, 7vw, 48px); }
+  .setup-copy h1 { font-size: clamp(2.125rem, 7vw, 3rem); }
   .setup-quiz-card { margin-top: var(--space-5); max-width: none; }
   .setup-layout > :last-child { max-width: 560px; width: 100%; justify-self: center; }
 }

@@ -40,6 +40,10 @@ export default defineConfig({
       }],
     },
   ],
+  build: {
+    // GitHub Pages serves 404.html for unknown addresses.
+    rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), notFound: fileURLToPath(new URL('./404.html', import.meta.url)) } },
+  },
   resolve: {
     alias: process.env.TAPQUIZ_E2E_MOCK_TRANSPORT === 'true'
       ? {

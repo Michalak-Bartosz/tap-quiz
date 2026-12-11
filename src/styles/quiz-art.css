@@ -18,15 +18,15 @@
 
 /* Picker */
 .quiz-appearance { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
-.quiz-appearance h3 { margin: 0; font: 700 15px var(--font-display); }
+.quiz-appearance h3 { margin: 0; font: 700 0.9375rem var(--font-display); }
 .quiz-appearance-preview { display: flex; align-items: center; gap: 14px; }
 .quiz-appearance-preview .quiz-art { width: 64px; height: 64px; border-radius: 19px; flex: none; }
-.quiz-appearance-preview small { color: var(--muted); font-size: 11px; }
-.quiz-appearance-preview strong { display: block; font-size: 14px; }
+.quiz-appearance-preview small { color: var(--muted); font-size: 0.6875rem; }
+.quiz-appearance-preview strong { display: block; font-size: 0.875rem; }
 .quiz-appearance-group { min-width: 0; margin: 0; border: 0; padding: 0; }
-.quiz-appearance-group legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 11px; font-weight: 700; }
+.quiz-appearance-group legend { margin-bottom: 8px; padding: 0; color: var(--muted); font-size: 0.6875rem; font-weight: 700; }
 .icon-category-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.icon-category-tabs button { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; color: var(--muted); background: var(--surface); font-weight: 600; font-size: 11px; font-family: inherit; cursor: pointer; }
+.icon-category-tabs button { border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; color: var(--muted); background: var(--surface); font-weight: 600; font-size: 0.6875rem; font-family: inherit; cursor: pointer; }
 .icon-category-tabs button[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
 .quiz-icon-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 8px; }
 .quiz-icon-option { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid transparent; border-radius: 14px; padding: 3px; background: var(--surface); cursor: pointer; transition: transform .12s, border-color .12s; }

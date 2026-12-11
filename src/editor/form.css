@@ -9,12 +9,12 @@
 .question-editor.has-issues .editor-head h2 { color: var(--danger); }
 
 .editor-card { display: grid; gap: var(--space-2h); align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-lg-plus); background: var(--card); }
-.editor-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 700 15px var(--font-display); }
+.editor-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 700 0.9375rem var(--font-display); }
 .question-editor label, .editor-card label { display: grid; gap: var(--space-1h); color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
 .question-editor input:not([type=radio]):not([type=file]):not([type=range]), .question-editor textarea, .editor-studio .details-editor textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--radius-base); padding: 11px var(--space-3); color: var(--ink); background: var(--surface); font-size: var(--fs-md); resize: vertical; }
 .question-editor input:focus-visible, .question-editor textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
 .question-editor textarea[aria-invalid='true'] { border-color: var(--danger); }
-.prompt-label textarea { min-height: 84px; font: 600 17px/1.35 var(--font-body); }
+.prompt-label textarea { min-height: 84px; font: 600 1.0625rem/1.35 var(--font-body); }
 
 .kind-segmented, .segmented { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-md); background: var(--low); }
 .kind-segmented button, .segmented button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1h); min-height: 36px; padding: var(--space-1h) var(--space-3); border: 0; border-radius: var(--radius-base); color: var(--muted); background: transparent; font-weight: 700; font-size: var(--fs-xs); font-family: inherit; cursor: pointer; }
