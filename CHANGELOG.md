@@ -4,6 +4,20 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.2.0 (2026-12-11)
+
+This release also contains the changes of 1.0.3, 1.1.0 and 1.1.1, which were not listed separately.
+
+- Resilience: blocked, disabled or full Web Storage (private mode, strict browser settings) no longer breaks the app; settings and sessions fall back to memory.
+- Start screen: the app opens in the library; a Player who left a Room sees a "Back to the Room" card, and a link to a Room that no longer exists is handled quietly.
+- Host display: projector mode (high contrast, calmer motion) and consistent animations; visible answer bars in the dark and projector themes; team results fit one TV screen; readable nicknames with a long player list; toasts no longer cover "Close Room"; scale and safe zone for TVs, 44 px touch targets, and phones in landscape.
+- Fonts are sized in rem, so browser font settings are respected; Practice feedback fits without scrolling; the new-version toast is detected after every check and stays out of the way while a question is open.
+- A custom 404 page for the deployed site; the editor shows the points multiplier with the language's decimal separator (x0,5 in Polish).
+- Images: zoom and pan with a focus point, alt text, cinema mode, retry on error and preloading of the next image; YouTube clips can play picture and sound, sound only, or picture only, and the Practice timer pauses during a YouTube ad.
+- Cross-browser CI: WebKit, Firefox, Android and TV profiles, and a real WebRTC test; a load test with 14 players.
+
 - Podium and lobby: the final standings and the export buttons come first and the statistics are two collapsed sections; the team lobby shows one tile per team with its players (move or remove from the tile); no "Enable sound" button for a picture-only YouTube clip; toasts sit at the bottom on phones; screens show a quiet skeleton while they load, empty states look alike, and a failing picture store is reported once.
 - Look: the Host question screen fills a TV with a big question and tall answer tiles; the round summary shows each answer's share as a bar in its colour; bigger lobby QR; the library hides its welcome banner after the first own quiz and puts "Set up a Room" on the selected card, with a colour cover on each card; sound and vibration share one menu on phones; the podium has stronger steps and its actions sit under the standings; Practice uses a 2x2 grid on wide screens; on the Player phone answers you did not pick fade to a neutral dark tile.
 - Import: when several quizzes in one file cannot be imported, the message says how many more were skipped, not only the first problem.
