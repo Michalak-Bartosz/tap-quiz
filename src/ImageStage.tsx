@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { clampView, focusPixel, focusPosition, IMAGE_MAX_SCALE, IMAGE_VIEW_RESET, panBy, zoomAt, zoomToFocus, type ImageView } from './imageZoom';
+import { clampView, focusPixel, focusPosition, IMAGE_MAX_SCALE, IMAGE_VIEW_RESET, panBy, startView, zoomAt, zoomToFocus, type ImageView } from './imageZoom';
 import { eventBelongsToOtherControl } from './mediaClip';
 import { Icon } from './ui/Icon';
 import './styles/image-stage.css';
@@ -11,10 +11,12 @@ export type ImageStageLabels = { error: string; retry: string; reset: string };
  * drag, keys (+ - 0 and arrows) zoom and pan it; a click or tap hands over to `onActivate` (cinema mode). A picture that
  * cannot load shows a short notice with a retry instead of an empty hole.
  */
-export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = false }: {
+export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, wheelZoom = false }: {
   src: string;
   alt: string;
   focus?: { x: number; y: number };
+  /** The picture opens zoomed in on the focus point; the zoom keys and the reset button show the whole picture. */
+  startZoom?: number;
   labels: ImageStageLabels;
   onActivate?: () => void;
   wheelZoom?: boolean;
@@ -30,7 +32,20 @@ export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = fa
   const onActivateRef = useRef(onActivate);
   onActivateRef.current = onActivate;
 
-  useEffect(() => { setFailed(false); setView(IMAGE_VIEW_RESET); }, [src]);
+  const touched = useRef(false);
+  const lastSize = useRef({ width: 0, height: 0 });
+  const [easing, setEasing] = useState(false);
+  const easingTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(easingTimer.current), []);
+  /** Keys and the reset button glide; wheel, pinch and drag follow the fingers without delay. */
+  const glide = () => {
+    setEasing(true);
+    window.clearTimeout(easingTimer.current);
+    easingTimer.current = window.setTimeout(() => setEasing(false), 320);
+  };
+  const resetView = () => { touched.current = true; glide(); setView(IMAGE_VIEW_RESET); };
+
+  useEffect(() => { setFailed(false); touched.current = false; setView(IMAGE_VIEW_RESET); }, [src, startZoom, focus?.x, focus?.y]);
 
   const size = () => {
     const rect = boxRef.current?.getBoundingClientRect();
@@ -39,8 +54,28 @@ export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = fa
   const apply = useCallback((next: (current: ImageView, width: number, height: number) => ImageView) => {
     const { width, height } = size();
     if (!width || !height) return;
+    touched.current = true;
     setView((current) => next(current, width, height));
   }, []);
+
+  // The starting zoom is laid out once the box has its size (the picture may still be loading) and again when the layout changes
+  // (cinema mode, window size) until the Host touches the picture; after that the view keeps its proportions.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || failed || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      const { width, height } = size();
+      if (!width || !height) return;
+      const before = lastSize.current;
+      lastSize.current = { width, height };
+      if (!touched.current) setView(startView(startZoom, focus, width, height));
+      else if (before.width && (before.width !== width || before.height !== height)) {
+        setView((current) => clampView({ scale: current.scale, x: current.x * width / before.width, y: current.y * height / before.height }, width, height));
+      }
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [src, startZoom, focus?.x, focus?.y, failed]);
 
   // A plain wheel scrolls the page; it zooms only with Ctrl/⌘ or when the picture owns the screen (cinema mode).
   useEffect(() => {
@@ -63,15 +98,15 @@ export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = fa
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || eventBelongsToOtherControl(event, true)) return;
       const zoomed = viewRef.current.scale > 1;
       const step = 1.4;
-      const aim = (factor: number) => apply((current, width, height) => {
-        const scale = current.scale * factor;
+      const aim = (factor: number) => { glide(); apply((current, width, height) => {
+        const scale = factor < 1 && current.scale * factor < 1.25 ? 1 : current.scale * factor; // the last small step shows the whole picture
         if (focus && factor > 1) return zoomToFocus(scale, focus, width, height);
         const { px, py } = zoomed ? { px: width / 2, py: height / 2 } : focusPixel(focus, width, height);
         return zoomAt(current, scale, px, py, width, height);
-      });
+      }); };
       if (event.key === '+' || event.key === '=') { event.preventDefault(); aim(step); }
       else if (event.key === '-' || event.key === '_') { event.preventDefault(); aim(1 / step); }
-      else if (event.key === '0') { event.preventDefault(); setView(IMAGE_VIEW_RESET); }
+      else if (event.key === '0') { event.preventDefault(); resetView(); }
       else if (zoomed && event.key.startsWith('Arrow')) {
         event.preventDefault();
         const move = 80;
@@ -133,7 +168,7 @@ export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = fa
   return (
     <div
       ref={boxRef}
-      className={`image-stage ${zoomed ? 'is-zoomed' : ''} ${onActivate ? 'is-clickable' : ''}`}
+      className={`image-stage ${zoomed ? 'is-zoomed' : ''} ${easing ? 'is-easing' : ''} ${onActivate ? 'is-clickable' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -151,7 +186,7 @@ export function ImageStage({ src, alt, focus, labels, onActivate, wheelZoom = fa
       {zoomed && (
         <button type="button" className="image-stage-reset" aria-label={labels.reset} title={`${labels.reset} (0)`}
           onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}
-          onClick={() => setView(IMAGE_VIEW_RESET)}>
+          onClick={resetView}>
           <Icon name="zoomOut" /> {Math.round(view.scale * 100)}%
         </button>
       )}

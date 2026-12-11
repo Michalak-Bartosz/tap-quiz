@@ -154,6 +154,7 @@ export const questionSchema = z.object({
   imageUrl: imageUrlSchema,
   imageAlt: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH).optional()),
   imageFocus: imageFocusSchema.optional(),
+  imageZoom: z.number().min(1).max(6).optional(),
   audioSourceType: z.enum(['url', 'youtube', 'base64', 'upload']).optional(),
   audioUrl: audioUrlSchema,
   youtubeVideoId: optionalNonEmptyString

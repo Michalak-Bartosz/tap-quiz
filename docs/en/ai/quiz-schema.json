@@ -287,6 +287,12 @@
           "required": ["x", "y"],
           "additionalProperties": false
         },
+        "imageZoom": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 6,
+          "description": "Starting zoom of the picture on the Host screen, aimed at imageFocus (the middle if absent). 1 or absent shows the whole picture. Optional, only with imageUrl."
+        },
         "audioSourceType": {
           "type": "string",
           "enum": [

@@ -14,3 +14,5 @@
 .preview-facts { display: flex; flex-wrap: wrap; gap: var(--space-1h) 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-2xs); font-weight: 600; }
 .preview-facts li { display: inline-flex; align-items: center; gap: var(--space-1); }
 .preview-host .stage-question .eyebrow { font-size: var(--fs-xs); }
+.preview-image-frame { overflow: hidden; max-width: 100%; border-radius: var(--radius-md); }
+.preview-image-frame .host-question-image { border-radius: 0; }

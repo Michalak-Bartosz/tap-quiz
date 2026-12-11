@@ -670,3 +670,12 @@ describe('image alt text and focus point', () => {
     expect(withImage({ imageFocus: { x: 0.5 } }).quiz).toBeUndefined();
   });
 });
+
+describe('imageZoom', () => {
+  const zoomQuiz = (imageZoom: unknown) => validateQuiz({ title: 'Z', questions: [{ id: 'q', text: 'What?', options: ['a', 'b'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, imageUrl: 'https://example.com/a.png', imageZoom }] });
+  it('accepts 1 to 6 and rejects the rest', () => {
+    expect(zoomQuiz(2.5).quiz?.questions[0].imageZoom).toBe(2.5);
+    expect(zoomQuiz(6.5).quiz).toBeUndefined();
+    expect(zoomQuiz(0.5).quiz).toBeUndefined();
+  });
+});

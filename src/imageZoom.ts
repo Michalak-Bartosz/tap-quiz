@@ -39,3 +39,20 @@ export function zoomToFocus(nextScale: number, focus: { x: number; y: number }, 
   const scale = clamp(nextScale, IMAGE_MIN_SCALE, IMAGE_MAX_SCALE);
   return clampView({ scale, x: width / 2 - focus.x * width * scale, y: height / 2 - focus.y * height * scale }, width, height);
 }
+
+/** Initial zoom a question may start with (1 = the whole picture). The Host shows it from the first moment; the keys zoom out. */
+export const IMAGE_START_ZOOM_MIN = 1.5;
+export const IMAGE_START_ZOOM_STEP = 0.5;
+
+/** The starting view as fractions of the box (translate in percent, then scale from the top-left corner): identical in the Host and in the editor preview. */
+export function startViewFractions(zoom: number | undefined, focus: { x: number; y: number } | undefined): { scale: number; x: number; y: number } {
+  const scale = clamp(zoom ?? 1, IMAGE_MIN_SCALE, IMAGE_MAX_SCALE);
+  if (scale <= IMAGE_MIN_SCALE) return { scale: 1, x: 0, y: 0 };
+  const at = focus ?? { x: 0.5, y: 0.5 };
+  return { scale, x: clamp(0.5 - at.x * scale, 1 - scale, 0), y: clamp(0.5 - at.y * scale, 1 - scale, 0) };
+}
+
+export function startView(zoom: number | undefined, focus: { x: number; y: number } | undefined, width: number, height: number): ImageView {
+  const { scale, x, y } = startViewFractions(zoom, focus);
+  return scale <= 1 ? IMAGE_VIEW_RESET : { scale, x: x * width, y: y * height };
+}
