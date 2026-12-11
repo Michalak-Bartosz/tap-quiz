@@ -66,6 +66,7 @@ import './styles/projector.css';
 import './styles/touch-targets.css';
 import './styles/landscape-short.css';
 import './styles/display-sizes.css';
+import './styles/reduced-motion.css';
 import { installAudioUnlock } from './audio/sfx';
 import { preloadStoredImages } from './app/imageStore';
 import { initLibrary } from './app/libraryStore';

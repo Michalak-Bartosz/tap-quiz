@@ -68,6 +68,7 @@ export function volatile(page: Page) {
 export async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
 }
 
 export async function shot(page: Page, name: string, fullPage = true) {
