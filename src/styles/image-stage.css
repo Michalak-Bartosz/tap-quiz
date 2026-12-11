@@ -17,3 +17,5 @@
 /* A picture that failed to load has nothing to show full screen. */
 .host-question-media:has(.image-stage-error):not(:has(video, .youtube-player, audio)) .cinema-toggle,
 .practice-media:has(.image-stage-error):not(:has(video, .youtube-player, audio)) .cinema-toggle { display: none; }
+.image-stage.is-easing .host-question-image { transition: transform var(--dur-slow) ease-out; }
+@media (prefers-reduced-motion: reduce) { .image-stage.is-easing .host-question-image { transition: none; } }

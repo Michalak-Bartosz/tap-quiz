@@ -102,3 +102,37 @@ test('the cinema button is not offered for a picture that failed to load', async
   await expect(page.locator('.image-stage-error')).toBeVisible();
   await expect(page.locator('.cinema-toggle')).toBeHidden();
 });
+
+test('a picture with a starting zoom opens close up on the focus point, the editor preview matches it, and - shows the whole picture', async ({ page }) => {
+  await startPractice(page, png(400, 300), { imageFocus: { x: 0.25, y: 0.25 }, imageZoom: 3 });
+  const stage = page.locator('.image-stage');
+  const reset = stage.getByRole('button', { name: 'Reset zoom' });
+  await expect(reset).toContainText('300%');
+  const hostTransform = await stage.locator('img').evaluate((el) => {
+    const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const box = el.parentElement!.getBoundingClientRect();
+    return { scale: m.a, x: m.e / box.width, y: m.f / box.height };
+  });
+  expect(hostTransform.scale).toBeCloseTo(3, 1);
+  expect(hostTransform.x).toBeCloseTo(-0.25, 1);
+  await page.keyboard.press('-');
+  await page.keyboard.press('-');
+  await page.keyboard.press('-');
+  await expect(reset).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Quit practice/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Quit practice' }).click();
+  await page.locator('.quiz-card').filter({ hasText: 'Stage quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
+  const preview = page.getByTestId('start-zoom-preview').locator('img');
+  await expect(preview).toBeVisible();
+  const editorTransform = await preview.evaluate((el) => {
+    const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const box = el.parentElement!.getBoundingClientRect();
+    return { scale: m.a, x: m.e / box.width, y: m.f / box.height };
+  });
+  expect(editorTransform.scale).toBeCloseTo(hostTransform.scale, 1);
+  expect(editorTransform.x).toBeCloseTo(hostTransform.x, 1);
+  expect(editorTransform.y).toBeCloseTo(hostTransform.y, 1);
+  await page.getByLabel('Starting zoom').fill('1');
+  await expect(page.getByTestId('start-zoom-preview')).toHaveCount(0);
+});

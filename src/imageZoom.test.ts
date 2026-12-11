@@ -32,3 +32,17 @@ describe('zoomToFocus', () => {
     expect((200 - second.x) / (400 * second.scale)).toBeCloseTo(0.25, 5);
   });
 });
+
+describe('starting zoom', () => {
+  it('shows the whole picture without a zoom', async () => {
+    const { startView, startViewFractions } = await import('./imageZoom');
+    expect(startView(undefined, { x: 0.2, y: 0.2 }, 400, 300)).toEqual(IMAGE_VIEW_RESET);
+    expect(startViewFractions(1, undefined)).toEqual({ scale: 1, x: 0, y: 0 });
+  });
+  it('centres the focus point and stays inside the picture', async () => {
+    const { startView } = await import('./imageZoom');
+    expect(startView(2, { x: 0.5, y: 0.5 }, 400, 300)).toEqual({ scale: 2, x: -200, y: -150 });
+    expect(startView(2, { x: 0, y: 1 }, 400, 300)).toEqual({ scale: 2, x: 0, y: -300 });
+    expect(startView(4, undefined, 400, 300)).toEqual({ scale: 4, x: -600, y: -450 });
+  });
+});

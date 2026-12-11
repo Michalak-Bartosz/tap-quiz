@@ -45,6 +45,7 @@ Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik po
 | `imageUrl` | Link HTTPS do obrazu pokazywanego z pytaniem. |
 | `imageAlt` | Opcjonalny krótki opis obrazu dla czytników ekranu (do 200 znaków). Napisz, co widać, a nie odpowiedź. |
 | `imageFocus` | Opcjonalnie `{ "x": 0.5, "y": 0.5 }`: gdzie na obrazie jest temat (0 do 1 od lewego górnego rogu). Tam celuje powiększenie klawiszami i małe przycięte miniatury. |
+| `imageZoom` | Opcjonalna liczba od 1 do 6 (edytor oferuje 1,5 do 6 co 0,5): obraz otwiera się przybliżony w punkcie `imageFocus` (na środku, gdy go brak). Pominięte pokazuje cały obraz. |
 | `audioSourceType` | `"url"` (z `audioUrl`, bezpośredni plik audio lub wideo) albo `"youtube"` (z `youtubeVideoId`, 11-znakowy identyfikator lub link YouTube). Uzupełniane automatycznie, gdy brak. |
 | `youtubeMode` | Tylko dla `"youtube"`: `"both"` (obraz i dźwięk, domyślnie), `"audio"` (tylko dźwięk, obraz zasłonięty) albo `"video"` (tylko obraz, wyciszony). Linki z music.youtube.com też działają. |
 | `audioStartSec` | Początek odtwarzania, 0 lub więcej. |

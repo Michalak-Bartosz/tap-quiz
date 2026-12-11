@@ -5,6 +5,8 @@ import { getUploadedMedia } from '../media';
 import { IMAGE_ALT_MAX_LENGTH, normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
 import './youtube-mode.css';
 import './image-focus.css';
+import './image-start-zoom.css';
+import { IMAGE_MAX_SCALE, IMAGE_START_ZOOM_MIN, IMAGE_START_ZOOM_STEP, startViewFractions } from '../imageZoom';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
@@ -87,12 +89,14 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   const image = question.imageUrl;
   const isData = Boolean(image?.startsWith('data:'));
   const isGif = Boolean(image?.startsWith('data:image/gif'));
+  const startZoom = question.imageZoom ?? 1;
+  const start = startViewFractions(startZoom, question.imageFocus);
   const validImage = Boolean(image && /^(https?:|data:image\/)/i.test(image));
 
   const pickImage = async (file: File | undefined) => {
     if (!file) return;
     try {
-      onChange({ ...question, imageUrl: await imageFileToDataUrl(file), imageFocus: undefined });
+      onChange({ ...question, imageUrl: await imageFileToDataUrl(file), imageFocus: undefined, imageZoom: undefined });
       setImageError('');
     } catch (error) {
       const code = error instanceof ImageFileError ? error.code : 'read';
@@ -171,11 +175,38 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
               {question.imageFocus && <span className="image-focus-dot" aria-hidden="true" style={{ left: `${question.imageFocus.x * 100}%`, top: `${question.imageFocus.y * 100}%` }} />}
             </div>
             <small className="field-hint">{tx('imageFocusHint')}</small>
+            <div className="image-start-zoom">
+              <label>
+                <span>{tx('imageStartZoom')}</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={IMAGE_MAX_SCALE}
+                  step={IMAGE_START_ZOOM_STEP}
+                  value={question.imageZoom ?? 1}
+                  aria-valuetext={startZoom > 1 ? `×${startZoom}` : tx('imageStartZoomOff')}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    onChange({ ...question, imageZoom: value < IMAGE_START_ZOOM_MIN ? undefined : value });
+                  }}
+                />
+                <output>{startZoom > 1 ? `×${startZoom.toLocaleString(document.documentElement.lang || undefined)}` : tx('imageStartZoomOff')}</output>
+              </label>
+              <small className="field-hint">{tx('imageStartZoomHint')}</small>
+              {startZoom > 1 && (
+                <figure className="image-start-preview">
+                  <div className="image-start-frame" data-testid="start-zoom-preview">
+                    <img src={image} alt="" style={{ transform: `translate(${start.x * 100}%, ${start.y * 100}%) scale(${start.scale})` }} />
+                  </div>
+                  <figcaption>{tx('imageStartZoomPreview')}</figcaption>
+                </figure>
+              )}
+            </div>
             <label className="image-alt-field">{tx('imageAltLabel')}<input value={question.imageAlt ?? ''} maxLength={IMAGE_ALT_MAX_LENGTH} placeholder={tx('imageAltPlaceholder')} onChange={(event) => onChange({ ...question, imageAlt: event.target.value || undefined })} /></label>
             <div className="image-actions">
               <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {tx('imageReplace')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} /></label>
               {isData && !isGif && <button type="button" className="button button-quiet" onClick={() => setCropping(true)}><Icon name="crop" size="1em" /> {tx('imageCrop')}</button>}
-              <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined, imageAlt: undefined, imageFocus: undefined }); }}>{t('imageRemove')}</button>
+              <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined, imageAlt: undefined, imageFocus: undefined, imageZoom: undefined }); }}>{t('imageRemove')}</button>
               {question.imageFocus && <button type="button" className="text-button" onClick={() => onChange({ ...question, imageFocus: undefined })}>{tx('imageFocusClear')}</button>}
             </div>
             {!isData && <small className="field-hint">{tx('imageCropExternal')}</small>}
@@ -192,7 +223,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             )}
           </div>
         )}
-        {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined }); }} />}
+        {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined, imageZoom: undefined }); }} />}
       </section>
 
       <section className="editor-card media-card" aria-labelledby={`av-h-${index}`}>

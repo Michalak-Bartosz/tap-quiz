@@ -524,6 +524,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         src={question.imageUrl}
         alt={question.imageAlt ?? ''}
         focus={question.imageFocus}
+        startZoom={question.imageZoom}
         onActivate={onImageActivate}
         wheelZoom={imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
