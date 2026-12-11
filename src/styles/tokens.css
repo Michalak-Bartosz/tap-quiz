@@ -133,6 +133,8 @@
   --dur-slow: 220ms;
   --ease-press: ease-out;
   --ease-enter: cubic-bezier(.2, 0, 0, 1);
+  --dur-zoom-out: 1300ms; /* the summary picture zooming out to the whole frame */
+  --ease-zoom-out: cubic-bezier(.4, 0, .15, 1);
 
   /* Answer tiles A to D (shape + letter always accompany the colour) and the state colours on them. */
   --on-option: var(--white);

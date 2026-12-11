@@ -4,6 +4,9 @@ import { eventBelongsToOtherControl } from './mediaClip';
 import { Icon } from './ui/Icon';
 import './styles/image-stage.css';
 
+/** The pause before the summary picture starts zooming out, so the room sees the framed detail first. */
+const REVEAL_PAUSE_MS = 700;
+
 export type ImageStageLabels = { error: string; retry: string; reset: string };
 
 /**
@@ -11,7 +14,7 @@ export type ImageStageLabels = { error: string; retry: string; reset: string };
  * drag, keys (+ - 0 and arrows) zoom and pan it; a click or tap hands over to `onActivate` (cinema mode). A picture that
  * cannot load shows a short notice with a retry instead of an empty hole.
  */
-export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, wheelZoom = false }: {
+export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, wheelZoom = false, zoomOutOnReveal = false }: {
   src: string;
   alt: string;
   focus?: { x: number; y: number };
@@ -20,6 +23,8 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
   labels: ImageStageLabels;
   onActivate?: () => void;
   wheelZoom?: boolean;
+  /** Answer summary: the picture shows the starting zoom for a beat, then glides out to the whole frame (unless the Host already touched it). */
+  zoomOutOnReveal?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ImageView>(IMAGE_VIEW_RESET);
@@ -35,6 +40,8 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
   const touched = useRef(false);
   const lastSize = useRef({ width: 0, height: 0 });
   const [easing, setEasing] = useState(false);
+  const [revealing, setRevealing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const easingTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(easingTimer.current), []);
   /** Keys and the reset button glide; wheel, pinch and drag follow the fingers without delay. */
@@ -43,9 +50,20 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
     window.clearTimeout(easingTimer.current);
     easingTimer.current = window.setTimeout(() => setEasing(false), 320);
   };
+  // The slow zoom-out starts once the picture is on screen at its starting zoom.
+  useEffect(() => {
+    if (!zoomOutOnReveal || !loaded || (startZoom ?? 1) <= 1) return undefined;
+    const timer = window.setTimeout(() => {
+      if (touched.current) return;
+      touched.current = true;
+      setRevealing(true);
+      setView(IMAGE_VIEW_RESET);
+    }, REVEAL_PAUSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [zoomOutOnReveal, loaded, startZoom, src]);
   const resetView = () => { touched.current = true; glide(); setView(IMAGE_VIEW_RESET); };
 
-  useEffect(() => { setFailed(false); touched.current = false; setView(IMAGE_VIEW_RESET); }, [src, startZoom, focus?.x, focus?.y]);
+  useEffect(() => { setFailed(false); setLoaded(false); setRevealing(false); touched.current = false; setView(IMAGE_VIEW_RESET); }, [src, startZoom, focus?.x, focus?.y]);
 
   const size = () => {
     const rect = boxRef.current?.getBoundingClientRect();
@@ -121,6 +139,7 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    setRevealing(false); // a touch hands the picture back to the fingers
     event.currentTarget.setPointerCapture?.(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size === 1) gesture.current = { moved: 0, pinchDistance: 0 };
@@ -168,7 +187,7 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
   return (
     <div
       ref={boxRef}
-      className={`image-stage ${zoomed ? 'is-zoomed' : ''} ${easing ? 'is-easing' : ''} ${onActivate ? 'is-clickable' : ''}`}
+      className={`image-stage ${zoomed ? 'is-zoomed' : ''} ${easing ? 'is-easing' : ''} ${revealing ? 'is-revealing' : ''} ${onActivate ? 'is-clickable' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -181,6 +200,8 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
         alt={alt}
         draggable={false}
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, objectPosition: focusPosition(focus) }}
+        onLoad={() => setLoaded(true)}
+        onTransitionEnd={() => setRevealing(false)}
         onError={() => setFailed(true)}
       />
       {zoomed && (

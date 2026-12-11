@@ -1,0 +1,31 @@
+/*
+ * Answer summary picture (Host and Practice): a picture that opened zoomed in stays on screen and, after a beat, glides out
+ * to the whole frame. It always fits the screen: capped height in one column, a left column on wide screens.
+ */
+.image-stage.is-revealing .host-question-image { transition: transform var(--dur-zoom-out) var(--ease-zoom-out); }
+@media (prefers-reduced-motion: reduce) { .image-stage.is-revealing .host-question-image { transition: none; } }
+
+.reveal-image { min-width: 0; --media-h: min(calc(30vh / var(--host-zoom, 1)), 340px); }
+.host-summary-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.host-summary-info { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.reveal-image .host-question-image { width: 100%; max-height: var(--media-h); }
+
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  .host-summary-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); align-items: start; column-gap: var(--space-4); }
+  .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 300px)); }
+}
+
+/* Practice: one column puts the picture under the question recap (the info wrapper dissolves and `order` interleaves it);
+   a wide, landscape window shows it beside the result so the whole feedback still fits one screen. */
+.practice-feedback-body { display: flex; flex-direction: column; min-width: 0; }
+.practice-feedback-info { display: contents; }
+.practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 2; }
+.practice-feedback-body > .reveal-image { order: 1; margin-bottom: var(--space-3); --media-h: min(calc(28vh / var(--host-zoom, 1)), 300px); }
+@media (max-height: 899px) { .practice-feedback-body > .reveal-image { margin-bottom: var(--space-2); --media-h: min(19vh, 240px); } }
+@media (min-width: 700px) and (min-aspect-ratio: 4/3) {
+  .practice-feedback:has(.practice-feedback-body) { max-width: 1040px; }
+  .practice-feedback-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+  .practice-feedback-info { display: flex; flex-direction: column; min-width: 0; }
+  .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 0; }
+  .practice-feedback-body > .reveal-image { order: 0; margin: 0; --media-h: max(160px, calc(100vh / var(--host-zoom, 1) - 220px)); }
+}

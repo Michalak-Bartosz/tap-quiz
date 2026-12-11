@@ -9,6 +9,7 @@ import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../HostMediaPlayer';
+import { RevealImage, hasRevealImage } from '../components/RevealImage';
 import { hasCinemaMedia } from '../mediaKind';
 import { preloadImage } from '../preloadImage';
 import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
@@ -217,9 +218,9 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headingRef.current?.focus(); playSound(result.correct ? 'correct' : 'wrong'); }, []);
   const last = index + 1 >= total;
-  return (
-    <main className="player-page result-page practice-feedback">
-      <Header index={index} total={total} score={score} locale={locale} t={t} onExit={onExit} />
+  const picture = hasRevealImage(question);
+  const details = (
+    <>
       <div className={`result-mark ${result.correct ? 'correct' : 'incorrect'}`}><Icon name={result.correct ? 'check' : 'close'} size="1em" label={result.correct ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
       <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
@@ -233,6 +234,14 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
       </div>
       {result.correct && result.speedBonus > 0 && <p className="result-timing">{t('answeredIn', { time: formatSeconds(result.elapsedMs, locale) })} · {t('speedBonus', { points: result.speedBonus })}</p>}
       <button className="button button-primary button-wide" onClick={onNext}>{last ? t('practiceSeeResults') : t('practiceNext')} <Icon name="arrowForward" /></button>
+    </>
+  );
+  return (
+    <main className="player-page result-page practice-feedback">
+      <Header index={index} total={total} score={score} locale={locale} t={t} onExit={onExit} />
+      {picture
+        ? <div className="practice-feedback-body"><RevealImage key={index} question={question} locale={locale} /><div className="practice-feedback-info">{details}</div></div>
+        : details}
     </main>
   );
 }

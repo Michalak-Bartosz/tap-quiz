@@ -7,6 +7,7 @@ import { CountdownRing } from './CountdownRing';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../HostMediaPlayer';
+import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
@@ -51,6 +52,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
   const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
+  const revealImage = !active && hasRevealImage(question);
   // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
   // layout settles into media on the left, question and answers on the right. A picture goes to cinema mode only on
   // request (click, tap or F) and can be zoomed and panned there.
@@ -66,6 +68,53 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
   const stageHeader = (
     <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={question.timeLimit} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+  );
+  const summaryInfo = (
+    <>
+          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small>{isOrdering
+            ? <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index}>{option}</li>)}</ol>
+            : isFreeForm
+            ? <strong>{kind === 'SLIDER' && question.slider
+              ? (question.slider.tolerance > 0 ? t('sliderCorrectRange', { value: revealedAnswer ?? '', tolerance: question.slider.tolerance }) : revealedAnswer)
+              : (question.acceptedAnswers ?? []).join(' / ')}</strong>
+            : <strong>{question.options[question.correctOptionIndex]}</strong>}</div></div>
+          <div className="answer-distribution" aria-label={t('answerDistribution')}>
+            {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
+              const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
+              const isRight = correctVersusOther ? index === 0 : index === question.correctOptionIndex;
+              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? (index === 0 ? 'right' : 'other') : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
+            })}
+          </div>
+          {snapshot.teamMode && <>
+            <div className="team-control-row">
+              <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
+              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
+              {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
+            </div>
+            {showRanking && !showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
+              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{teamLabel(standing.team, locale)}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
+            ))}</div>}
+            <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
+              {snapshot.players.map((person) => (
+                <div key={person.id}>
+                  <strong>{person.nickname}</strong>
+                  <TeamSelector
+                    locale={locale}
+                    teams={snapshot.teams}
+                    value={person.teamId}
+                    label={t('movePlayerToTeam', { name: person.nickname })}
+                    onChange={(teamId) => onMoveTeam(person.id, teamId)}
+                  />
+                  <button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button>
+                </div>
+              ))}
+            </details>
+          </>}
+          {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
+            <div className="stage-scores">{rankPlayers(snapshot.players)
+              .slice(0, snapshot.teamMode ? 5 : undefined)
+              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+    </>
   );
   return (
     <div className="host-stage">
@@ -119,49 +168,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
         </>
       ) : (
         <>
-          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small>{isOrdering
-            ? <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index}>{option}</li>)}</ol>
-            : isFreeForm
-            ? <strong>{kind === 'SLIDER' && question.slider
-              ? (question.slider.tolerance > 0 ? t('sliderCorrectRange', { value: revealedAnswer ?? '', tolerance: question.slider.tolerance }) : revealedAnswer)
-              : (question.acceptedAnswers ?? []).join(' / ')}</strong>
-            : <strong>{question.options[question.correctOptionIndex]}</strong>}</div></div>
-          <div className="answer-distribution" aria-label={t('answerDistribution')}>
-            {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
-              const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
-              const isRight = correctVersusOther ? index === 0 : index === question.correctOptionIndex;
-              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? (index === 0 ? 'right' : 'other') : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
-            })}
-          </div>
-          {snapshot.teamMode && <>
-            <div className="team-control-row">
-              <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
-              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
-              {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
-            </div>
-            {showRanking && !showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
-              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{teamLabel(standing.team, locale)}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
-            ))}</div>}
-            <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
-              {snapshot.players.map((person) => (
-                <div key={person.id}>
-                  <strong>{person.nickname}</strong>
-                  <TeamSelector
-                    locale={locale}
-                    teams={snapshot.teams}
-                    value={person.teamId}
-                    label={t('movePlayerToTeam', { name: person.nickname })}
-                    onChange={(teamId) => onMoveTeam(person.id, teamId)}
-                  />
-                  <button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button>
-                </div>
-              ))}
-            </details>
-          </>}
-          {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
-            <div className="stage-scores">{rankPlayers(snapshot.players)
-              .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}</strong><span className="round-delta">+{new Intl.NumberFormat(locale).format(person.roundScore ?? 0)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+          {revealImage
+            ? <div className="host-summary-body"><RevealImage key={snapshot.questionIndex} question={question} locale={locale} /><div className="host-summary-info">{summaryInfo}</div></div>
+            : summaryInfo}
           <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
         </>
       )}
