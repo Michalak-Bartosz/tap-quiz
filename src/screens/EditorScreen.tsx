@@ -287,6 +287,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
       <div className="studio-body">
         <QuestionSidebar
+          locale={locale}
           questions={quiz.questions}
           selected={selected}
           invalid={invalidIds}
@@ -322,6 +323,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
             </div>
           ) : (
             <QuestionForm
+              locale={locale}
               key={current.id}
               ref={promptRef}
               question={current}
@@ -342,7 +344,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           {otherIssues.length > 0 && <ul className="form-error" role="alert">{otherIssues.map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
         </section>
 
-        {previewQuestion && <QuestionPreview question={previewShown ?? previewQuestion} index={Math.max(0, quiz.questions.indexOf(previewQuestion))} total={quiz.questions.length} quizTitle={previewQuiz.title} tx={tx} t={t} />}
+        {previewQuestion && <QuestionPreview locale={locale} question={previewShown ?? previewQuestion} index={Math.max(0, quiz.questions.indexOf(previewQuestion))} total={quiz.questions.length} quizTitle={previewQuiz.title} tx={tx} t={t} />}
       </div>
 
 

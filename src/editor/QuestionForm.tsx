@@ -1,3 +1,4 @@
+import { formatWeight } from './weightFormat';
 import { forwardRef, useRef } from 'react';
 import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
 import { Icon, type IconName } from '../ui/Icon';
@@ -16,6 +17,7 @@ const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 
 const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
 
 type Props = {
+  locale: string;
   question: Question;
   index: number;
   total: number;
@@ -32,7 +34,7 @@ type Props = {
   canDelete: boolean;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, onChange, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, locale, onChange, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
   const kind = questionKindOf(question);
   // Answers typed before switching to slider / short answer come back when the author switches back.
   const savedAnswers = useRef(new Map<string, SavedAnswers>());
@@ -97,7 +99,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
           <div className="setting">
             <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
             <div className="chip-row" role="group" aria-label={tx('pointsLabel')}>
-              {POINTS_PRESETS.map((weight) => <button key={weight} type="button" aria-pressed={question.pointsWeight === weight} onClick={() => onChange({ ...question, pointsWeight: weight })}>×{weight}</button>)}
+              {POINTS_PRESETS.map((weight) => <button key={weight} type="button" aria-pressed={question.pointsWeight === weight} onClick={() => onChange({ ...question, pointsWeight: weight })}>{formatWeight(weight, locale)}</button>)}
               <div className="number-field chip-number"><NumberInput id={`points-${question.id}`} min={0.01} max={100} step="any" value={question.pointsWeight} onCommit={(value) => value !== undefined && onChange({ ...question, pointsWeight: value })} /><span>×</span></div>
             </div>
           </div>

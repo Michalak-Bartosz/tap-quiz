@@ -1,3 +1,4 @@
+import { formatWeight } from './weightFormat';
 import { useState } from 'react';
 import { questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
@@ -6,12 +7,12 @@ import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
-type Props = { question: Question | undefined; index: number; total: number; quizTitle: string; tx: EditorText; t: Translate };
+type Props = { question: Question | undefined; index: number; total: number; quizTitle: string; tx: EditorText; t: Translate; locale: string };
 
 const letter = (i: number) => String.fromCharCode(65 + i);
 const safeImage = (url?: string) => (url && /^(https?:|data:image\/)/i.test(url) ? url : undefined);
 
-export function QuestionPreview({ question, index, total, quizTitle, tx, t }: Props) {
+export function QuestionPreview({ question, index, total, quizTitle, tx, t, locale }: Props) {
   const [mode, setMode] = useState<'host' | 'player'>('host');
   if (!question) return null;
   const kind = questionKindOf(question);
@@ -65,7 +66,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t }: Pr
       )}
       <ul className="preview-facts">
         <li><Icon name="timer" size="1em" /> {question.timeLimit}{tx('seconds')}</li>
-        <li><Icon name="bolt" size="1em" /> ×{question.pointsWeight}</li>
+        <li><Icon name="bolt" size="1em" /> {formatWeight(question.pointsWeight, locale)}</li>
         <li>{t(({ CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' } as const)[kind])}</li>
         {image && <li><Icon name="image" size="1em" /> {tx('previewMediaImage')}</li>}
       </ul>

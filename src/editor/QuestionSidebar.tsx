@@ -1,3 +1,4 @@
+import { formatWeight } from './weightFormat';
 import { focusPosition } from '../imageZoom';
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
@@ -27,6 +28,7 @@ const PRESETS: readonly PresetRow[] = [
 ];
 
 type Props = {
+  locale: string;
   questions: Question[];
   selected: string;
   invalid: ReadonlySet<string>;
@@ -43,7 +45,7 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
-export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, tx, kindLabel, onSelect, onReorder, onAdd, onDuplicate, onDelete }: Props) {
+export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, tx, locale, kindLabel, onSelect, onReorder, onAdd, onDuplicate, onDelete }: Props) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -131,7 +133,7 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
                   <small>
                     <span>{kindLabel(kind)}</span>
                     <span><Icon name="timer" size="1em" /> {question.timeLimit}{tx('seconds')}</span>
-                    {question.pointsWeight !== 1 && <span>×{question.pointsWeight}</span>}
+                    {question.pointsWeight !== 1 && <span>{formatWeight(question.pointsWeight, locale)}</span>}
                     {question.audioSourceType && <span title={tx('avTitle')}><Icon name="musicNote" size="1em" /></span>}
                   </small>
                 </span>
