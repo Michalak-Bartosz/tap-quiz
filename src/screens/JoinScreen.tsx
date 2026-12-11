@@ -1,17 +1,18 @@
-import { readSavedPlayer } from '../app/storage';
+import { clearPlayerSession, readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 
 export function JoinScreen({ app }: { app: AppModel }) {
-  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
+  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
   // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
   return (
     <main className="player-page join-page">
       <button className="back-link join-back-link" disabled={playerBusy} onClick={() => {
         clearRoomAccessFromUrl();
+        if (savedPlayerAtStart && !savedPlayerAtStart.token) { clearPlayerSession(savedPlayerAtStart.roomId); setSavedPlayerAtStart(null); }
         setJoinError(null);
         setScreen('library');
       }}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
@@ -27,7 +28,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
         {savedPlayerAtStart?.token && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) && <div className="resume-banner player-resume">
             <div><strong>{t('savedGame')}</strong><small>{snapshot && 'self' in snapshot ? snapshot.quiz.title : savedPlayerAtStart.playerSnapshot?.quiz.title ?? t('reconnectRoomHint')}</small></div>
             <button className="button button-primary" disabled={playerBusy} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
-            <button className="text-button danger" onClick={leaveRoom}>{t('leave')}</button>
+            <button className="text-button danger" onClick={() => leaveRoom('library')}>{t('leave')}</button>
         </div>}
         {playerError && !(joinError && joinErrorMessage === playerErrorMessage) && <div className="inline-alert" role="alert">{playerErrorMessage}</div>}
         <form onSubmit={submitJoin}>

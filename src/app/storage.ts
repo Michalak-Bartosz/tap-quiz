@@ -191,7 +191,7 @@ function parsePlayerSession(raw: string | null): SavedPlayerSession | null {
  * Player session storage. The tab keeps the full session in sessionStorage; a trimmed copy (token, room key, nickname,
  * no snapshots) lives in localStorage per room with an expiry, so a closed tab or an in-app browser resumes the same Player.
  */
-type LocalPlayerEntry = { expiresAt: number; session: SavedPlayerSession; owner?: string; beat?: number };
+type LocalPlayerEntry = { expiresAt: number; session: SavedPlayerSession; owner?: string; beat?: number; seenAt?: number };
 
 /** A tab that still holds a session keeps its entry "alive"; another tab must not take that Player over. */
 const TAB_ID = Math.random().toString(36).slice(2);
@@ -206,7 +206,7 @@ function touchOwnedEntries(released: boolean): void {
       const key = PLAYER_SESSION_LOCAL_PREFIX + roomId;
       const entry: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
       if (!entry || typeof entry !== 'object' || (entry as LocalPlayerEntry).owner !== TAB_ID) { ownedRooms.delete(roomId); continue; }
-      localStorage.setItem(key, JSON.stringify({ ...entry, beat: released ? 0 : Date.now() }));
+      localStorage.setItem(key, JSON.stringify({ ...entry, beat: released ? 0 : Date.now(), seenAt: Date.now() }));
     }
   } catch { /* storage unavailable */ }
 }
@@ -262,7 +262,7 @@ function mirrorPlayerSession(session: SavedPlayerSession): void {
       return;
     }
     const { playerSnapshot: _snapshot, finalPodiumSnapshot: _final, ...minimal } = session;
-    const entry: LocalPlayerEntry = { expiresAt: Date.now() + PLAYER_SESSION_TTL_MS, session: { ...minimal, pendingJoin: false }, owner: TAB_ID, beat: Date.now() };
+    const entry: LocalPlayerEntry = { expiresAt: Date.now() + PLAYER_SESSION_TTL_MS, session: { ...minimal, pendingJoin: false }, owner: TAB_ID, beat: Date.now(), seenAt: Date.now() };
     ownedRooms.add(session.roomId);
     startOwnerBeat();
     localStorage.setItem(PLAYER_SESSION_LOCAL_PREFIX + session.roomId, JSON.stringify(entry));
@@ -301,6 +301,16 @@ export function clearPlayerSession(roomId?: string): void {
   const id = roomId ?? parsePlayerSession(sessionStorage.getItem(PLAYER_SESSION_KEY))?.roomId;
   sessionStorage.removeItem(PLAYER_SESSION_KEY);
   try { if (id) localStorage.removeItem(PLAYER_SESSION_LOCAL_PREFIX + id); } catch { /* ignore */ }
+}
+
+/** A reload or brief tab switch keeps the Player in the game; a session untouched for longer is only offered from the library. */
+const RECENT_PLAYER_MS = 2 * 60_000;
+export function playerSessionRecentlyActive(roomId: string): boolean {
+  try {
+    const entry: unknown = JSON.parse(localStorage.getItem(PLAYER_SESSION_LOCAL_PREFIX + roomId) ?? 'null');
+    const seenAt = entry && typeof entry === 'object' ? (entry as LocalPlayerEntry).seenAt : undefined;
+    return typeof seenAt === 'number' && Date.now() - seenAt < RECENT_PLAYER_MS;
+  } catch { return false; }
 }
 
 /** The tab's own session, else the closed-tab copy for the room in the link (or the newest one). */
