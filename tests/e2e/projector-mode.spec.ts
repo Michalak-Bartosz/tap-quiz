@@ -17,11 +17,11 @@ test('projector mode is a per-device Host setting, off the Host screens and inde
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(html).not.toHaveAttribute('data-projector', 'on');
   const fsBase = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--fs-base').trim());
-  expect(await fsBase()).toBe('16px');
+  expect(await fsBase()).toBe('1rem');
   await toggle.click();
   await expect(html).toHaveAttribute('data-projector', 'on');
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  expect(await fsBase()).toBe('20px');
+  expect(await fsBase()).toBe('1.25rem');
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('tapquiz_settings_v1') ?? '{}')).projectorMode).toBe(true);
   // Switching the theme keeps projector mode and stays high contrast.
   await page.locator('.theme-toggle').click();

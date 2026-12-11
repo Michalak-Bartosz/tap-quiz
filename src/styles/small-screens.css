@@ -9,7 +9,7 @@
   .topbar { padding: 0 10px; gap: 6px; }
   .brand { gap: 7px; flex: 0 0 auto; }
   .brand-mark { width: 30px; height: 30px; border-radius: 10px; font-size: var(--fs-lg); }
-  .brand strong { font-size: 17px; white-space: nowrap; }
+  .brand strong { font-size: 1.0625rem; white-space: nowrap; }
   .topbar-actions { gap: 4px; }
   .topbar-icon-button { width: 34px; height: 34px; border-radius: 9px; }
   .topbar-icon-button .ui-icon { width: 18px; height: 18px; }

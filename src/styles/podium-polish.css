@@ -1,5 +1,5 @@
 /* Podium: every step has enough contrast for its number; the actions sit right under the standings. */
 .podium-base span.step-2 { background: var(--podium-silver); color: var(--white); }
 .podium-actions { margin: var(--space-4) 0; }
-.waiting-avatar { color: var(--white); font: 800 38px var(--font-display); }
+.waiting-avatar { color: var(--white); font: 800 2.375rem var(--font-display); }
 .waiting-spark.waiting-avatar.avatar { width: 80px; height: 80px; border-radius: var(--radius-xl); margin-bottom: var(--space-5); }

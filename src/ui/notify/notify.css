@@ -60,7 +60,7 @@
 }
 @media (min-width: 1500px) {
   .dialog-card { width: min(640px, 100%); padding: 36px; gap: 18px; }
-  .dialog-card h2 { font-size: 30px; }
+  .dialog-card h2 { font-size: 1.875rem; }
   .dialog-card p { font-size: var(--fs-xl); }
   .dialog-actions .button { min-height: 56px; font-size: var(--fs-lg); }
 }

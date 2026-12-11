@@ -56,6 +56,7 @@ import './styles/podium-polish.css';
 import './styles/podium-sections.css';
 import './styles/team-lobby.css';
 import './practice/practice-polish.css';
+import './practice/practice-feedback-fit.css';
 import './styles/focus.css';
 import './styles/forced-colors.css';
 import './styles/player-phone.css';

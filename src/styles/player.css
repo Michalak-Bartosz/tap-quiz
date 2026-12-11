@@ -15,7 +15,7 @@
 }
 @media (max-width: 360px) {
   .player-page { padding-left: 14px; padding-right: 14px; }
-  .waiting-content h1, .player-podium-intro h1, .join-card h1 { font-size: 32px; }
+  .waiting-content h1, .player-podium-intro h1, .join-card h1 { font-size: 2rem; }
 }
 
 /* Answer feedback: the chosen tile is clearly marked, the others step back. */
@@ -23,8 +23,8 @@
 /* Odd last stat tile spans the full row instead of leaving a gap. */
 .result-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (max-height: 700px) {
-  .result-mark { width: 60px; height: 60px; margin: var(--space-4) auto var(--space-2h); font-size: 36px; }
-  .result-page h1 { font-size: 30px; }
+  .result-mark { width: 60px; height: 60px; margin: var(--space-4) auto var(--space-2h); font-size: 2.25rem; }
+  .result-page h1 { font-size: 1.875rem; }
 }
 
 /* The brand mark used alone as the first item of the top line stays a centred tile. */

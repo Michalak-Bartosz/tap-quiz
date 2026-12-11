@@ -1,0 +1,18 @@
+/* Standalone 404 page (404.html, served by GitHub Pages for unknown addresses): tokens, brand mark and the app's look only. */
+:root { font-family: var(--font-body); color: var(--ink); background: var(--surface); font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--surface); color: var(--ink); }
+.not-found { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-5) var(--space-4); text-align: center; }
+.not-found-brand { display: inline-flex; align-items: center; gap: var(--space-2h); color: var(--ink); text-decoration: none; font: 800 var(--fs-xl) var(--font-display); }
+.not-found-brand .brand-mark { width: 40px; height: 40px; border-radius: var(--radius-md); display: inline-grid; place-items: center; font: 800 var(--fs-2xl) var(--font-display); }
+.not-found-code { margin: 0; color: var(--primary); font: 800 clamp(5rem, 22vw, 9rem)/1 var(--font-display); letter-spacing: -.04em; }
+.not-found-copy { display: none; max-width: 30rem; flex-direction: column; align-items: center; gap: var(--space-3); }
+:root[lang='en'] .not-found-copy[lang='en'], :root[lang='pl'] .not-found-copy[lang='pl'] { display: flex; }
+.not-found-copy h1 { margin: 0; font: 800 clamp(1.5rem, 5vw, 2.125rem) var(--font-display); }
+.not-found-copy p { margin: 0; color: var(--muted); font-size: var(--fs-base); line-height: 1.6; }
+.not-found-button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md); padding: 0 var(--space-5); color: var(--white); background: var(--jade-900); box-shadow: inset 0 -4px var(--black-a13), 0 5px 12px var(--jade-a13); font-weight: 700; font-size: var(--fs-sm); text-decoration: none; }
+.not-found-button:hover { background: var(--jade-700); }
+:root[data-theme='dark'] .not-found-button { color: var(--jade-950); background: var(--mint-300); }
+.not-found-button:focus-visible, .not-found-brand:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .not-found-copy { animation: not-found-in 240ms ease-out; } }
+@keyframes not-found-in { from { opacity: 0; transform: translateY(6px); } }
