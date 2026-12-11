@@ -20,12 +20,16 @@
 .practice-feedback-body { display: flex; flex-direction: column; min-width: 0; }
 .practice-feedback-info { display: contents; }
 .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 2; }
-.practice-feedback-body > .reveal-image { order: 1; margin-bottom: var(--space-3); --media-h: min(calc(28vh / var(--host-zoom, 1)), 300px); }
-@media (max-height: 899px) { .practice-feedback-body > .reveal-image { margin-bottom: var(--space-2); --media-h: min(19vh, 240px); } }
+/* One column: the picture takes the height the rest of the feedback leaves free; the result mark gives way to it on a shorter screen. */
+.practice-feedback-body > .reveal-image { order: 1; margin-bottom: var(--space-3); --media-h: clamp(200px, calc(100vh / var(--host-zoom, 1) - 780px), 460px); }
+@media (max-height: 899px) {
+  .practice-feedback:has(.practice-feedback-body) .result-mark { display: none; }
+  .practice-feedback-body > .reveal-image { margin-bottom: var(--space-2); --media-h: clamp(120px, calc(100vh - 480px), 320px); }
+}
 @media (min-width: 700px) and (min-aspect-ratio: 4/3) {
-  .practice-feedback:has(.practice-feedback-body) { max-width: 1040px; }
-  .practice-feedback-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+  .player-page.practice-feedback:has(.practice-feedback-body) { max-width: 1040px; width: 100%; }
+  .practice-feedback-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; column-gap: var(--space-5); margin-top: var(--space-3); }
   .practice-feedback-info { display: flex; flex-direction: column; min-width: 0; }
   .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 0; }
-  .practice-feedback-body > .reveal-image { order: 0; margin: 0; --media-h: max(160px, calc(100vh / var(--host-zoom, 1) - 220px)); }
+  .practice-feedback-body > .reveal-image { order: 0; margin: 0; --media-h: max(160px, calc(100vh / var(--host-zoom, 1) - 190px)); }
 }

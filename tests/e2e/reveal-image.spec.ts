@@ -107,3 +107,18 @@ for (const shape of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }
     await context.close();
   });
 }
+
+test('the Practice summary picture uses the free space (not a thumbnail) on phone and desktop', async ({ page }) => {
+  await seed(page);
+  for (const [shape, minHeight] of [[{ width: 390, height: 844 }, 200], [{ width: 1280, height: 720 }, 330], [{ width: 844, height: 390 }, 160]] as const) {
+    await page.setViewportSize(shape);
+    await page.goto('/');
+    await page.locator('.quiz-card').filter({ hasText: 'Reveal picture quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+    await page.getByRole('button', { name: /Start practice/ }).click();
+    await page.locator('.answer-board .answer-option').nth(1).click();
+    await expect(page.locator('.reveal-image img')).toBeVisible();
+    const box = (await page.locator('.reveal-image').boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(minHeight);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  }
+});
