@@ -4,6 +4,7 @@ import { playSound } from '../audio/sfx';
 import { Confetti } from './Confetti';
 import { Icon } from '../ui/Icon';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
+import { teamLabel } from '../i18n/teamNames';
 import { rankTeams, rankPlayers, type Player, type PublicPlayer, type RoomSnapshot, type Team } from '../domain';
 
 
@@ -28,7 +29,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   const standings = teamMode
     ? rankTeams(playedTeams.length ? playedTeams : teams, players).map(({ team, averageScore, membersCount, rank }) => ({
       id: team.id,
-      name: team.name,
+      name: teamLabel(team, locale) ?? team.name,
       score: averageScore,
       rank,
       correctAnswers: undefined,

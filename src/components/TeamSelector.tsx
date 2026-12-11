@@ -2,10 +2,13 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import { type Team } from '../domain';
 import { Icon } from '../ui/Icon';
+import type { Locale } from '../i18n';
+import { teamLabel } from '../i18n/teamNames';
 
 
-export function TeamSelector({ teams, value, label, disabled = false, onChange }: {
+export function TeamSelector({ teams, value, label, locale, disabled = false, onChange }: {
   teams: Team[];
+  locale: Locale;
   value?: string;
   label: string;
   disabled?: boolean;
@@ -113,11 +116,11 @@ export function TeamSelector({ teams, value, label, disabled = false, onChange }
           (!pickerRef.current?.contains(target) && !menuRef.current?.contains(target))) setOpen(false);
       }}>
       <button ref={triggerRef} type="button" className="team-select"
-        aria-label={team ? `${label}: ${team.name}` : label} aria-haspopup="listbox"
+        aria-label={team ? `${label}: ${teamLabel(team, locale)}` : label} aria-haspopup="listbox"
         aria-expanded={open} aria-controls={menuId}
         disabled={disabled || teams.length === 0}
         onClick={() => open ? setOpen(false) : openMenu()} onKeyDown={handleTriggerKeyDown}>
-        <span className="team-select-value">{team?.name ?? label}</span>
+        <span className="team-select-value">{teamLabel(team, locale) ?? label}</span>
         <span className="team-select-chevron" aria-hidden="true"><Icon name="expandMore" size="1.2em" /></span>
       </button>
       {open && menuPosition && createPortal(
@@ -144,7 +147,7 @@ export function TeamSelector({ teams, value, label, disabled = false, onChange }
                   triggerRef.current?.focus();
                 }}>
                 <span className="team-option-swatch" style={{ backgroundColor: optionTeam.color }} />
-                <span>{optionTeam.name}</span>
+                <span>{teamLabel(optionTeam, locale)}</span>
                 {selected && <span className="team-option-check"><Icon name="check" /></span>}
               </button>
             );

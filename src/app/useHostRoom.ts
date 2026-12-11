@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
+import { teamLabel } from '../i18n/teamNames';
 import { buildRoundRecord } from '../gameResults';
 import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { AUTO_END_DELAY_MS, autoEndDelayMs, countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
@@ -761,7 +762,7 @@ export function useHostRoom(state: AppState) {
     const team = runtime?.snapshot.teams.find((candidate) => candidate.id === teamId);
     if (!person || !team || person.teamId === teamId) return;
     const moved = applyTeamAssignments(new Map([[playerId, teamId]]));
-    setNotice(moved ? t('playerMovedToTeam', { name: person.nickname, team: team.name }) : t('teamAssignmentUnavailable'), moved ? 'success' : 'error');
+    setNotice(moved ? t('playerMovedToTeam', { name: person.nickname, team: teamLabel(team, locale) ?? team.name }) : t('teamAssignmentUnavailable'), moved ? 'success' : 'error');
   };
 
   const balanceTeams = (shuffle = false) => {

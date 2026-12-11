@@ -9,7 +9,7 @@ export function ResultsExport({ snapshot, locale }: { snapshot: RoomSnapshot; lo
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const save = (format: 'csv' | 'json') => {
     const now = new Date();
-    const data = buildResultsExport(snapshot, now);
+    const data = buildResultsExport(snapshot, now, locale);
     const stem = resultsFileStem(snapshot.quiz.title, now);
     if (format === 'csv') {
       downloadBlob(new Blob([resultsToCsv(data, locale)], { type: 'text/csv;charset=utf-8' }), `${stem}.csv`);
