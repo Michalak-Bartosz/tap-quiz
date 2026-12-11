@@ -53,7 +53,7 @@ Questions with a video, audio or YouTube clip get a compact control bar in the p
 
 While a video or clip plays, **cinema mode** gives the media the whole screen and the answers wait. Switch with the button or the **F** key; the choice applies to one question. Practice mode has the same controls.
 
-Pictures work the same way: click or tap the picture (or press **F**) to fill the screen, **Esc** returns to the answers. Zoom with **Ctrl/⌘ + wheel** (a plain wheel in cinema mode), a pinch, or the **+** / **-** keys (a picture with a starting zoom opens close up, and **-** or **0** reveals the whole picture after the answer); drag or use the arrow keys to move, **0** or the small reset button to start over. A picture that fails to load shows a notice with **Try again**, and the next question's picture is fetched in advance.
+Pictures work the same way: click or tap the picture (or press **F**) to fill the screen, **Esc** returns to the answers. Zoom with **Ctrl/⌘ + wheel** (a plain wheel in cinema mode), a pinch, or the **+** / **-** keys (a picture with a starting zoom opens close up, and **-** or **0** shows the whole picture; on the answer summary it stays on screen and zooms out to the whole frame by itself, in Practice too); drag or use the arrow keys to move, **0** or the small reset button to start over. A picture that fails to load shows a notice with **Try again**, and the next question's picture is fetched in advance.
 
 ## 5. Podium, statistics and export
 
