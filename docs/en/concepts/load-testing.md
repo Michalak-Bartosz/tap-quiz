@@ -9,6 +9,7 @@ not used, so relay rate limits are **not** measured. Not part of CI.
 node scripts/loadtest/run.mjs --players 40 --questions 2 --contexts 41 --join-batch 5
 # --contexts N+1 gives every Player its own browser context (own storage/identity, like separate phones)
 # --chromium /path/to/chrome (or CHROMIUM_PATH) if Playwright's browser is not installed
+# --auto-end true keeps the default auto-end (the script otherwise disables it and clicks End question)
 # --skip-build reuses dist-loadtest; --payload-compression/--payload-encryption false to compare
 ```
 
@@ -51,6 +52,12 @@ reloads at once). Results go to `loadtest-results/*.json`.
 | 20 | 1.7 s (mesh 2.3 s) | 0.05 s | 3.7 s |
 | 40 | 4 s | 0.08 s | 18 s (mesh 13.5 s) |
 | 60 | 5 s (mesh 11.9 s); whole Room joined in 43 s (mesh 70 s) | 0.2 s | did not finish in 40 s (mesh: 56/60) |
+
+### 14 Players (a typical friends' evening, separate browser contexts, local relay)
+
+Join of the whole Room 7.7 s (p50 per batch 1.6 s), 0 failures. Answer burst p50 23-42 ms, all 14 answers settled in
+about 0.6 s, result fan-out 1.5 s, Host event-loop lag under 60 ms. Reconnect storm (all phones reload) healed in 1.2 s.
+Both manual End question and the default auto-end were run.
 
 ## Recommended cap
 
