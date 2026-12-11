@@ -42,6 +42,7 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
   const [easing, setEasing] = useState(false);
   const [revealing, setRevealing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const easingTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(easingTimer.current), []);
   /** Keys and the reset button glide; wheel, pinch and drag follow the fingers without delay. */
@@ -63,7 +64,10 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
   }, [zoomOutOnReveal, loaded, startZoom, src]);
   const resetView = () => { touched.current = true; glide(); setView(IMAGE_VIEW_RESET); };
 
-  useEffect(() => { setFailed(false); setLoaded(false); setRevealing(false); touched.current = false; setView(IMAGE_VIEW_RESET); }, [src, startZoom, focus?.x, focus?.y]);
+  useEffect(() => { setFailed(false); setRevealing(false);
+    // A cached picture can finish loading before React has committed the element, and that load event is dropped: look at the element too.
+    setLoaded(Boolean(imgRef.current?.complete && imgRef.current.naturalWidth > 0));
+    touched.current = false; setView(IMAGE_VIEW_RESET); }, [src, startZoom, focus?.x, focus?.y]);
 
   const size = () => {
     const rect = boxRef.current?.getBoundingClientRect();
@@ -195,6 +199,7 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
     >
       <img
         key={attempt}
+        ref={imgRef}
         className="host-question-image"
         src={src}
         alt={alt}
