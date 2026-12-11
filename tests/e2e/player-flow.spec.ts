@@ -64,8 +64,8 @@ test('keeps a saved Player session and reports a clear error when no Host answer
     }));
   });
   await page.reload();
-
-  // No tap needed: the saved session reconnects on its own and ends in a clear error.
+  // An idle saved session is offered from the library; one tap resumes it and ends in a clear error.
+  await page.getByRole('button', { name: /Return to Room/ }).click();
   await expect(page.getByRole('alert')).toContainText('No Host answered in this Room', { timeout: 30_000 });
   // A timeout is not proof the Room is gone, so the saved session must survive for a retry.
   expect(await page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).not.toBeNull();
@@ -97,7 +97,7 @@ test('leaving a Room needs a second tap so a stray touch cannot drop the Player'
   await expect(phone.getByRole('button', { name: 'Tap again to leave' })).toBeVisible();
   await expect(phone.locator('.player-waiting')).toBeVisible();
   await phone.getByRole('button', { name: 'Tap again to leave' }).click();
-  await expect(phone.locator('.join-page')).toBeVisible();
+  await expect(phone.locator('.library-page')).toBeVisible();
 });
 
 test('a long question is shown in full on a small phone, not cut off with an ellipsis', async ({ context }) => {

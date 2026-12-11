@@ -53,6 +53,9 @@ test('a reload with a saved session but no Host shows the error once and Leave c
     }));
   });
   await page.reload();
+  // No recent activity: the app opens the library and only offers the game back.
+  await expect(page.locator('.library-page')).toBeVisible();
+  await page.getByRole('button', { name: /Return to Room/ }).click();
   await expect(page.getByRole('alert')).toContainText('No Host answered in this Room', { timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Resume game' })).toBeEnabled();
   await page.getByRole('button', { name: 'Leave' }).click();
@@ -297,4 +300,39 @@ test('the last nickname is the default for the next quiz, and can be changed', a
   await expect(next.getByLabel('Your name')).toHaveValue('Ola');
   await next.getByLabel('Your name').fill('Ela');
   await expect(next.getByLabel('Your name')).toHaveValue('Ela');
+});
+
+test('a stale saved Player session opens the library with a quiet resume card, and Leave forgets it', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  await page.goto('/');
+  await page.evaluate(() => {
+    sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
+      roomId: '550e8400-e29b-41d4-a716-446655440000', token: 'old-token', sessionKey: 'A'.repeat(43), nickname: 'Ada', pendingJoin: false,
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('.library-page')).toBeVisible();
+  await expect(page.locator('.player-resume-card')).toBeVisible();
+  await page.locator('.player-resume-card').getByRole('button', { name: 'Leave' }).click();
+  await expect(page.locator('.player-resume-card')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.library-page')).toBeVisible();
+});
+
+test('backing out of a half-made join does not bring the Join screen back after a reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  await page.goto('/');
+  await page.evaluate(() => {
+    sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
+      roomId: '550e8400-e29b-41d4-a716-446655440000', token: '', sessionKey: 'A'.repeat(43), nickname: 'Ada', pendingJoin: true,
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('.library-page')).toBeVisible();
+  await expect(page.locator('.player-resume-card')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
 });

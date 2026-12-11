@@ -5,6 +5,7 @@ import { demoQuiz, demoQuizTwo, newQuestion, type Quiz } from '../domain';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomBanner } from '../components/SavedRoomBanner';
+import { PlayerResumeCard } from '../components/PlayerResumeCard';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 import { findOrphanDraftId } from '../editor/draftStorage';
@@ -49,6 +50,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
   return (
     <main className="page library-page">
       <SavedRoomBanner app={app} />
+      <PlayerResumeCard app={app} />
       {pendingRemoval && (
         <ConfirmDialog
           tone={restoring ? 'default' : 'danger'}

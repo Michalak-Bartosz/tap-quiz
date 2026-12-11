@@ -223,6 +223,8 @@ export function usePlayerRoom(state: AppState) {
           retryPlayerConnection();
         }, 8000);
       };
+      // Only a Player who typed or opened an invite sees the Join screen with the error; a silent resume goes back to the library.
+      const explicitJoin = Boolean(event || roomAccess || joinRoomId);
       let roomUnavailableHandled = false;
       const handleRoomUnavailable = () => {
         if (roomUnavailableHandled) return;
@@ -234,7 +236,8 @@ export function usePlayerRoom(state: AppState) {
         playerReconnectEnabledRef.current = false;
         const savedSession = readSavedPlayer();
         clearRejectedPlayerSession('ROOM_NOT_FOUND');
-        setJoinError({ kind: 'protocol', code: 'ROOM_NOT_FOUND' });
+        if (explicitJoin) setJoinError({ kind: 'protocol', code: 'ROOM_NOT_FOUND' });
+        else setJoinError(null);
         setPlayerBusy(false);
         setPlayerConnectionState('disconnected');
         setJoinTeams([]);
@@ -245,8 +248,13 @@ export function usePlayerRoom(state: AppState) {
         if (!savedSession?.finalPodiumSnapshot) {
           setSnapshot(null);
           setPlayerToken('');
-          setShowRoomCodeInput(true);
-          setScreen('join');
+          if (explicitJoin) {
+            setShowRoomCodeInput(true);
+            setScreen('join');
+          } else {
+            setScreen('library');
+            setNotice(t('roomEnded'), 'info');
+          }
         }
       };
       connection.on('open', () => {
@@ -396,7 +404,7 @@ export function usePlayerRoom(state: AppState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
-  const leaveRoom = () => {
+  const leaveRoom = (to: 'join' | 'library' = 'library') => {
     const runtime = playerRef.current;
     if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
     reconnectTimerRef.current = null;
@@ -420,7 +428,7 @@ export function usePlayerRoom(state: AppState) {
     setPlayerToken('');
     setSelectedOption(null);
     setSelectedText('');
-    setScreen('join');
+    setScreen(to);
   };
 
   const changePlayerTeam = (teamId: string) => {

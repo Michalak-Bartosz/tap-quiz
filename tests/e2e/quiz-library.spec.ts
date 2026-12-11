@@ -584,7 +584,7 @@ test('shows the Player answer separately from the correct answer', async ({ page
   await expect(page.getByText('First choice', { exact: true })).toBeVisible();
 });
 
-test('resumes a saved Player session automatically after a refresh and Leave still clears it', async ({ page }) => {
+test('offers a saved Player session after a refresh, resumes it on tap and Leave still clears it', async ({ page }) => {
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
       roomId: '550e8400-e29b-41d4-a716-446655440000',
@@ -597,6 +597,7 @@ test('resumes a saved Player session automatically after a refresh and Leave sti
   await blockSignaling(page);
   await page.reload();
   await expect(page.getByText('Saved game')).toBeVisible();
+  await page.getByRole('button', { name: /Return to Room/ }).click();
   await expect(page.getByRole('heading', { name: 'Join the Room.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reconnecting' })).toBeVisible();
 

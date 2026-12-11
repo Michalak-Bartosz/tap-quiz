@@ -142,6 +142,8 @@ export const pl: Record<keyof typeof en, string> = {
   chooseTeam: 'Wybierz drużynę',
   joinRoom: 'Dołącz do pokoju',
   savedGame: 'Zapisana gra',
+  roomEnded: 'Ten pokój został zakończony.',
+  returnToRoom: 'Wróć do pokoju',
   resumeGame: 'Wznów grę',
   leave: 'Opuść',
   waiting: 'POCZEKALNIA',

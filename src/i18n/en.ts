@@ -141,6 +141,8 @@ export const en = {
   chooseTeam: 'Choose your team',
   joinRoom: 'Join Room',
   savedGame: 'Saved game',
+  roomEnded: 'That Room has ended.',
+  returnToRoom: 'Return to Room',
   resumeGame: 'Resume game',
   leave: 'Leave',
   waiting: 'ROOM LOBBY',

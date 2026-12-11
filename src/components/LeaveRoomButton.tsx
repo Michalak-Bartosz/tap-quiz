@@ -12,7 +12,7 @@ export function LeaveRoomButton({ app, className, icon = false }: { app: AppMode
     return () => window.clearTimeout(timer);
   }, [armed]);
   return (
-    <button type="button" className={`${className} ${armed ? 'leave-armed' : ''}`} onClick={() => (armed ? leaveRoom() : setArmed(true))}>
+    <button type="button" className={`${className} ${armed ? 'leave-armed' : ''}`} onClick={() => (armed ? leaveRoom('library') : setArmed(true))}>
       {icon && <Icon name="logout" />} {armed ? t('leaveRoomConfirm') : t('leaveRoom')}
     </button>
   );

@@ -12,7 +12,7 @@ import { shouldClearPlayerSessionForRejection } from '../reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
-import { readSelectedQuizId, rememberSelectedQuizId, readRoomOptions, readSavedHostSession, readSavedPlayer, readLastNickname, writePlayerSession, clearPlayerSession, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
+import { readSelectedQuizId, rememberSelectedQuizId, readRoomOptions, readSavedHostSession, readSavedPlayer, playerSessionRecentlyActive, readLastNickname, writePlayerSession, clearPlayerSession, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
 import type { RoomOptions } from '../roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
@@ -24,13 +24,21 @@ export function useAppState() {
   const invitationKey = new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '';
   const hasCompleteRoomInvite = Boolean(joinRoomId && isValidRoomId(joinRoomId) &&
     (!payloadEncryptionEnabled || /^[A-Za-z0-9_-]{43}=?$/.test(invitationKey)));
-  const [savedPlayerAtStart, setSavedPlayerAtStart] = useState<SavedPlayerSession | null>(readSavedPlayer);
+  const [savedPlayerAtStart, setSavedPlayerAtStart] = useState<SavedPlayerSession | null>(() => {
+    const saved = readSavedPlayer();
+    // A half-made join (no token) is not a game to come back to: drop it so it cannot pull the app onto the Join screen.
+    if (saved && !saved.token && !saved.finalPodiumSnapshot && !new URLSearchParams(window.location.search).get('join')) {
+      clearPlayerSession(saved.roomId);
+      return null;
+    }
+    return saved;
+  });
   const playerRoomAtStart = joinRoomId ?? savedPlayerAtStart?.roomId ?? null;
   const savedFinalAtStart = readSavedFinalSnapshot(playerRoomAtStart);
   const [screen, setScreen] = useState<Screen>(() =>
     savedFinalAtStart
       ? savedFinalAtStart.uiPhase === 'ROUND_RESULT' ? 'playerResult' : 'playerPodium'
-      : joinRoomId || savedPlayerAtStart ? 'join' : 'library');
+      : joinRoomId || (savedPlayerAtStart?.token && playerSessionRecentlyActive(savedPlayerAtStart.roomId)) ? 'join' : 'library');
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [locale, setLocale] = useState<Locale>(() => readSettings().locale ?? getBrowserLocale());
   const [projectorMode, setProjectorMode] = useState(() => readSettings().projectorMode === true);
