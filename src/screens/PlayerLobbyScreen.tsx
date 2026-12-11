@@ -35,7 +35,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         {snapshot.teamMode && playerTeam && (
           <div className="player-team-change">
             <p>{t('changeTeamHint')}</p>
-            <TeamSelector teams={snapshot.teams} value={playerTeam.id} label={t('chooseTeam')}
+            <TeamSelector locale={locale} teams={snapshot.teams} value={playerTeam.id} label={t('chooseTeam')}
               disabled={teamChangeBusy} onChange={changePlayerTeam} />
           </div>
         )}

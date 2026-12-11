@@ -11,6 +11,7 @@ import { formatPlayerCount, translate, type Locale, type TranslationKey } from '
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { TeamSelector } from './TeamSelector';
+import { teamLabel } from '../i18n/teamNames';
 
 export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, locale }: {
   snapshot: RoomSnapshot;
@@ -139,13 +140,14 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
-              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{standing.team.name}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
+              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{teamLabel(standing.team, locale)}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
             ))}</div>}
             <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (
                 <div key={person.id}>
                   <strong>{person.nickname}</strong>
                   <TeamSelector
+                    locale={locale}
                     teams={snapshot.teams}
                     value={person.teamId}
                     label={t('movePlayerToTeam', { name: person.nickname })}

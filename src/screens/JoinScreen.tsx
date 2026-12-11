@@ -1,3 +1,4 @@
+import { teamLabel } from '../i18n/teamNames';
 import { clearPlayerSession, readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
@@ -5,7 +6,7 @@ import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 
 export function JoinScreen({ app }: { app: AppModel }) {
-  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
+  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
   // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
   return (
@@ -42,7 +43,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
             <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
           {joinTeams.length > 0 && <>
             <div className="field-group"><span id="join-team-label">{t('chooseTeam')}</span><Select labelledBy="join-team-label" required placeholder={t('chooseTeam')} value={selectedTeamId} onChange={setSelectedTeamId}
-              options={joinTeams.map((team) => { const count = joinTeamCounts[team.id] ?? 0; return { value: team.id, label: `${team.name} (${count})`, disabled: count > minimumTeamSize }; })} /></div>
+              options={joinTeams.map((team) => { const count = joinTeamCounts[team.id] ?? 0; return { value: team.id, label: `${teamLabel(team, locale)} (${count})`, disabled: count > minimumTeamSize }; })} /></div>
             <small className="small-note">{t('chooseTeamPrompt')}</small>
           </>}
           {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}

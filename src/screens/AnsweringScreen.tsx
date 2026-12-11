@@ -1,3 +1,4 @@
+import { teamLabel } from '../i18n/teamNames';
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { AnswerOption } from '../components/AnswerOption';
@@ -40,7 +41,7 @@ export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppMo
         ))}
       </div>
       )}
-      <div className="player-score-line"><span>{player?.nickname}{player?.teamId ? ` · ${snapshot.teams.find((team) => team.id === player.teamId)?.name}` : ''}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
+      <div className="player-score-line"><span>{player?.nickname}{player?.teamId ? ` · ${teamLabel(snapshot.teams.find((team) => team.id === player.teamId), locale)}` : ''}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
     </main>
   );
 }

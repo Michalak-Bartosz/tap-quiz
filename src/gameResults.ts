@@ -5,6 +5,7 @@
 import { baseLanguageOf, correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor, type Player, type Question, type RoomSnapshot, type RoundRecord } from './domain';
 import { quizForPlayer } from './roomSnapshots';
 import { translate, type Locale, type TranslationKey } from './i18n';
+import { teamLabel } from './i18n/teamNames';
 import { buildQuizStats } from './quizStats';
 
 const RESULTS_FORMAT_VERSION = 1;
@@ -59,11 +60,12 @@ export function describeAnswer(question: Question, code: number | undefined, tex
 
 export type ResultsExport = ReturnType<typeof buildResultsExport>;
 
-export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = new Date()) {
+export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = new Date(), locale: Locale = 'en') {
   const ranked = rankPlayers(snapshot.players);
   const history = snapshot.history ?? [];
   const recordFor = (questionIndex: number) => history.find((record) => record.questionIndex === questionIndex);
-  const teamName = (teamId?: string) => snapshot.teams.find((team) => team.id === teamId)?.name;
+  const findTeam = (teamId?: string) => snapshot.teams.find((team) => team.id === teamId);
+  const teamDisplay = (teamId?: string) => teamLabel(findTeam(teamId), locale);
   return {
     formatVersion: RESULTS_FORMAT_VERSION,
     exportedAt: exportedAt.toISOString(),
@@ -101,14 +103,14 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
     })(),
     teams: snapshot.teamMode
       ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
-        rank: standing.rank, name: standing.team.name, score: standing.averageScore, totalScore: standing.totalScore, members: standing.membersCount,
+        rank: standing.rank, name: teamLabel(standing.team, locale), score: standing.averageScore, totalScore: standing.totalScore, members: standing.membersCount,
       }))
       : [],
     players: ranked.map((person) => ({
       rank: person.rank,
       nickname: person.nickname,
       language: baseLanguageOf(quizForPlayer(snapshot, person)),
-      ...(person.teamId ? { team: teamName(person.teamId) ?? null } : {}),
+      ...(person.teamId ? { team: teamDisplay(person.teamId) ?? null } : {}),
       score: person.score,
       correctAnswers: person.correctAnswers,
       answers: snapshot.quiz.questions.flatMap((question, index) => {

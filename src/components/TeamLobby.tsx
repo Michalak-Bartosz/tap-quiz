@@ -1,6 +1,7 @@
 import { nicknameInitial } from '../nicknameFilter';
 import type { Player, Team } from '../domain';
 import { formatPlayerCount, type Locale, type TranslationKey } from '../i18n';
+import { teamLabel } from '../i18n/teamNames';
 import { ActionMenu } from '../ui/ActionMenu';
 import { Icon } from '../ui/Icon';
 
@@ -22,10 +23,10 @@ export function TeamLobby({ players, teams, locale, t, onMove, onKick }: {
   return (
     <div className="team-lobby">
       {groups.map(({ team, members }) => (
-        <section key={team?.id ?? 'none'} className="team-tile" style={team ? { ['--team-color' as string]: team.color } : undefined} aria-label={team?.name ?? t('teamUnassigned')}>
+        <section key={team?.id ?? 'none'} className="team-tile" style={team ? { ['--team-color' as string]: team.color } : undefined} aria-label={teamLabel(team, locale) ?? t('teamUnassigned')}>
           <header>
             <span className="team-tile-swatch" aria-hidden="true" />
-            <h3>{team?.name ?? t('teamUnassigned')}</h3>
+            <h3>{teamLabel(team, locale) ?? t('teamUnassigned')}</h3>
             <span className="team-tile-count">{formatPlayerCount(members.length, locale)}</span>
           </header>
           {members.length === 0 ? <p className="team-tile-empty">{t('teamEmpty')}</p> : (
@@ -39,8 +40,8 @@ export function TeamLobby({ players, teams, locale, t, onMove, onKick }: {
                   </span>
                   <ActionMenu className="team-move" triggerIcon="group" label={t('movePlayerToTeam', { name: person.nickname })}
                     items={teams.filter((other) => other.id !== team?.id).map((other) => ({
-                      label: other.name,
-                      ariaLabel: `${t('movePlayerToTeam', { name: person.nickname })}: ${other.name}`,
+                      label: teamLabel(other, locale) ?? other.name,
+                      ariaLabel: `${t('movePlayerToTeam', { name: person.nickname })}: ${teamLabel(other, locale)}`,
                       onSelect: () => onMove(person.id, other.id),
                     }))} />
                   <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => onKick(person.id)}><Icon name="personRemove" /></button>
