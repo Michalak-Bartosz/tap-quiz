@@ -1,0 +1,7 @@
+/* Reduced motion: reveal animations are skipped, not just shortened, so content is at full contrast immediately. */
+@media (prefers-reduced-motion: reduce) {
+  .correct-reveal,
+  .host-stage .answer-distribution > div,
+  .stage-scores > div,
+  .champion-ribbon { animation: none; }
+}
