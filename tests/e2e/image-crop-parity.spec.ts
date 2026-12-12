@@ -20,16 +20,17 @@ function png(width: number, height: number): string {
 
 /** The visible part of the picture, as fractions of the picture: the same numbers must come out in the editor, Practice and on the Host. */
 const crop = (page: Page, selector: string) => page.locator(selector).evaluate((img) => {
-  const m = new DOMMatrixReadOnly(getComputedStyle(img).transform);
+  // Screen pixels on both sides: the TV and 4K Host zoom the page with CSS zoom, where the transform matrix (layout pixels) and the box rectangle (screen pixels) differ.
   const box = img.parentElement!.getBoundingClientRect();
-  return { x: -m.e / (box.width * m.a), y: -m.f / (box.height * m.a), w: 1 / m.a, ratio: box.width / box.height };
+  const picture = img.getBoundingClientRect();
+  return { x: (box.left - picture.left) / picture.width, y: (box.top - picture.top) / picture.height, w: box.width / picture.width, ratio: box.width / box.height };
 });
 
 const PICTURES = [
   { name: 'wide', width: 600, height: 200, focus: { x: 0.8, y: 0.3 }, zoom: 2.5 },
   { name: 'tall', width: 200, height: 500, focus: { x: 0.3, y: 0.85 }, zoom: 3 },
 ];
-const SHAPES = [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }];
+const SHAPES = [{ width: 390, height: 844 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 3840, height: 2160 }];
 
 for (const picture of PICTURES) {
   test(`the ${picture.name} picture shows the same detail in the editor, Practice and on the Host on every screen size`, async ({ browser }) => {
