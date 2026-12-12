@@ -5,7 +5,8 @@
 .preview-frame { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-md-plus); background: var(--surface); pointer-events: none; user-select: none; }
 .preview-host { padding: 14px; }
 .preview-host .host-stage { margin-top: 0; border-top: 0; padding-top: 0; gap: var(--space-2h); zoom: .62; }
-.preview-host .host-question-image { max-width: 100%; max-height: 200px; border-radius: var(--radius-md); object-fit: contain; }
+.preview-host { --media-h: 200px; }
+.preview-host .host-question-image { max-width: 100%; border-radius: var(--radius-md); }
 .preview-media-note { display: inline-flex; align-items: center; gap: var(--space-1h); margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .preview-order { margin: 0; }
 .preview-phone { width: 280px; max-width: 100%; margin: 0 auto; padding: var(--space-2h); border: 3px solid var(--ink); border-radius: 34px; background: var(--ink); pointer-events: none; user-select: none; }

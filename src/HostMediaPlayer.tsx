@@ -527,6 +527,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         startZoom={question.imageZoom}
         onActivate={onImageActivate}
         wheelZoom={imageWheelZoom}
+        fitted={!imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
       />}
       {isYouTube && mediaError ? null : isYouTube ? (
