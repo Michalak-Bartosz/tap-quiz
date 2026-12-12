@@ -1,4 +1,4 @@
-import { startViewFractions } from '../imageZoom';
+import { ImageStage } from '../ImageStage';
 import { formatWeight } from './weightFormat';
 import { useState } from 'react';
 import { questionKindOf, type Question } from '../domain';
@@ -18,8 +18,6 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
   if (!question) return null;
   const kind = questionKindOf(question);
   const image = safeImage(question.imageUrl);
-  const startView = startViewFractions(question.imageZoom, question.imageFocus);
-  const previewImageStyle = startView.scale > 1 ? { transform: `translate(${startView.x * 100}%, ${startView.y * 100}%) scale(${startView.scale})`, transformOrigin: '0 0' } : undefined;
   const text = question.text.trim() || tx('previewNoText');
   const slider = question.slider;
   const options = question.options.map((option, i) => option.trim() || `${tx('previewAnswer')} ${letter(i)}`);
@@ -39,7 +37,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
             <div className="stage-question"><div className="timer-orb">{question.timeLimit}</div><div><p className="eyebrow">{quizTitle || tx('details')} · {index + 1}/{total}</p><h3>{text}</h3></div></div>
             {image && <div className="host-media-player">
               {/* The starting zoom is applied exactly as the Host screen does it. */}
-              <div className="preview-image-frame"><img className="host-question-image" src={image} alt={question.imageAlt ?? ''} style={previewImageStyle} /></div>
+              <div className="preview-image-frame"><ImageStage src={image} alt={question.imageAlt ?? ''} focus={question.imageFocus} startZoom={question.imageZoom} interactive={false} labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }} /></div>
             </div>}
             {question.audioSourceType && <p className="preview-media-note"><Icon name="volumeUp" size="1em" /> {tx('previewMediaClip')}</p>}
             {kind === 'SLIDER' || kind === 'TEXT'

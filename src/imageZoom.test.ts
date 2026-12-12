@@ -46,3 +46,23 @@ describe('starting zoom', () => {
     expect(startView(4, undefined, 400, 300)).toEqual({ scale: 4, x: -600, y: -450 });
   });
 });
+
+describe('picture rectangle in a box of other proportions (cinema mode)', () => {
+  it('fills a box that has the picture proportions and letterboxes any other', async () => {
+    const { pictureRect } = await import('./imageZoom');
+    expect(pictureRect(400, 300, 4 / 3, undefined)).toEqual({ x: 0, y: 0, w: 400, h: 300 });
+    expect(pictureRect(800, 300, 4 / 3, undefined)).toEqual({ x: 200, y: 0, w: 400, h: 300 });
+    expect(pictureRect(800, 300, 4 / 3, { x: 0, y: 0.5 })).toEqual({ x: 0, y: 0, w: 400, h: 300 });
+  });
+  it('puts the focus on the same detail whatever the box around the picture', async () => {
+    const { startView, pictureRect } = await import('./imageZoom');
+    const focus = { x: 0.25, y: 0.25 };
+    for (const [w, h] of [[400, 300], [900, 300], [300, 600]] as const) {
+      const view = startView(3, focus, w, h, 4 / 3);
+      const rect = pictureRect(w, h, 4 / 3, focus);
+      // the picture point under the middle of the box is the focus point (as far as the pan limits allow)
+      const fx = ((w / 2 - view.x) / view.scale - rect.x) / rect.w;
+      if (view.x < 0 && view.x > w - w * view.scale) expect(fx).toBeCloseTo(0.25, 5);
+    }
+  });
+});

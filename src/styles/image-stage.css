@@ -19,3 +19,7 @@
 .practice-media:has(.image-stage-error):not(:has(video, .youtube-player, audio)) .cinema-toggle { display: none; }
 .image-stage.is-easing .host-question-image { transition: transform var(--dur-slow) ease-out; }
 @media (prefers-reduced-motion: reduce) { .image-stage.is-easing .host-question-image { transition: none; } }
+
+/* The box has the picture's own proportions (sized by the room it gets, `--media-h`), so the starting zoom shows the same detail on every screen and in the editor preview. */
+.image-stage.is-fitted { width: min(100%, calc(var(--media-h, min(34vh, 360px)) * var(--image-aspect))); aspect-ratio: var(--image-aspect); margin-inline: auto; }
+.image-stage.is-fitted .host-question-image { width: 100%; height: 100%; max-height: none; object-fit: fill; }
