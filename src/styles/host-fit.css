@@ -1,0 +1,26 @@
+/*
+ * Host question with media: the page must not scroll when the question, the picture and the answers fit the screen.
+ * `--fit-h` is the window height in layout pixels (`vh` ignores the TV `zoom`, so it is divided by it).
+ * Measured in tests/e2e/host-fit.spec.ts at 1280x720 to 4K, with wide, tall and square pictures and 2 or 4 answers.
+ */
+.host-room-media { --fit-h: calc(100vh / var(--host-zoom, 1)); }
+
+/* One column (narrow or portrait window): the picture takes less so that the answers still reach the screen. */
+.host-question-body.has-media:not(.is-cinema) { --media-h: clamp(140px, calc(var(--fit-h) * .3), 520px); }
+
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  /* Two columns: the old 260px reserve was short of the real top bar + heading + pinned footer by about 20px. */
+  .host-question-body.has-media:not(.is-cinema) { --media-h: max(240px, calc(var(--fit-h) - 284px)); }
+  /* The tiles shrink with the window height instead of only below 860px, so four long answers stay next to the picture. */
+  .host-question-body.has-media .host-question-answers { gap: clamp(var(--space-1h), calc(var(--fit-h) * .012), var(--space-3)); }
+  .host-question-body.has-media .host-question-answers .answer-option {
+    min-height: clamp(48px, calc(var(--fit-h) * .075), 96px);
+    padding-block: clamp(var(--space-1h), calc(var(--fit-h) * .011), var(--space-4));
+  }
+  .host-question-body.has-media .host-question-answers .answer-option-text { font-size: clamp(1.125rem, calc(var(--fit-h) * .027), 1.5rem); line-height: 1.15; }
+}
+
+/* A short window gives the tiles more width, so long answers wrap to fewer lines. */
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) and (max-height: 820px) {
+  .host-question-body.has-media:not(.is-cinema) { grid-template-columns: minmax(0, 1.05fr) minmax(300px, 1fr); }
+}
