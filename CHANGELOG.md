@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-Nothing yet.
+- Touch devices: the picture zoom reset button and the media source tabs in the editor now have 44 px touch targets.
 
 ## 1.2.0 (2026-12-11)
 
