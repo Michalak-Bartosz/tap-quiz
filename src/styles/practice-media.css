@@ -9,7 +9,7 @@
 
 .practice-play.is-cinema > .practice-media {
   position: fixed; inset: 0; z-index: var(--z-overlay); margin: 0; display: flex; align-items: center; justify-content: center;
-  background: var(--black); --media-h: 100vh;
+  background: var(--black); --media-h: calc(100vh / var(--host-zoom, 1)); /* Practice keeps the TV zoom: the box is 100vh in screen pixels */
 }
 .practice-play.is-cinema > .practice-media .host-media-player { width: 100%; height: 100%; justify-content: center; border: 0; border-radius: 0; padding: 0; background: transparent; }
 .practice-play.is-cinema > .practice-media :is(video, .youtube-player, .host-question-image) { border-radius: 0; }

@@ -101,3 +101,80 @@ for (const picture of PICTURES) {
     await context.close();
   });
 }
+
+for (const picture of [...PICTURES, { name: 'square', width: 300, height: 300, focus: { x: 0.2, y: 0.7 }, zoom: 2 }]) {
+  test(`cinema mode shows the same detail of the ${picture.name} picture as the normal view, only larger`, async ({ page }) => {
+    const quiz = { title: 'Cinema quiz', description: '', questions: [
+      { id: 'c', text: 'Which detail?', options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl: png(picture.width, picture.height), imageFocus: picture.focus, imageZoom: picture.zoom },
+    ] };
+    await page.addInitScript((q) => {
+      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'cq', quiz: q }]));
+    }, quiz);
+    for (const shape of SHAPES) {
+      await page.setViewportSize(shape);
+      await page.goto('/');
+      await page.locator('.quiz-card').filter({ hasText: 'Cinema quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+      await page.getByRole('button', { name: /Start practice/ }).click();
+      await expect(page.locator('.image-stage.is-fitted img')).toBeVisible();
+      await page.waitForTimeout(400);
+      const normal = await crop(page, '.image-stage img');
+      const normalWidth = (await page.locator('.image-stage').boundingBox())!.width;
+      await page.keyboard.press('f');
+      await expect(page.locator('.cinema-toggle')).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => (await page.locator('.image-stage').boundingBox())!.width, { timeout: 5000 }).toBeGreaterThan(normalWidth);
+      await expect.poll(async () => (await crop(page, '.image-stage img')).w, { timeout: 5000 }).toBeCloseTo(normal.w, 2);
+      const cinema = await crop(page, '.image-stage img');
+      expect(cinema.x).toBeCloseTo(normal.x, 2);
+      expect(cinema.y).toBeCloseTo(normal.y, 2);
+      expect(cinema.ratio).toBeCloseTo(picture.width / picture.height, 1);
+    }
+  });
+}
+
+for (const picture of PICTURES) {
+  test(`on the Host the ${picture.name} picture keeps its detail in cinema mode`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const quiz = { title: 'Host cinema quiz', description: '', questions: [
+      { id: 'c', text: 'Which detail?', options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl: png(picture.width, picture.height), imageFocus: picture.focus, imageZoom: picture.zoom },
+    ] };
+    await context.addInitScript((q) => {
+      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'cq', quiz: q }]));
+    }, quiz);
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('.quiz-card').filter({ hasText: 'Host cinema quiz' }).locator('.quiz-select').click();
+    await page.getByRole('button', { name: /Set up a Room/ }).click();
+    await page.getByRole('button', { name: /Create Room/ }).click();
+    const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 360, height: 640 });
+    await phone.goto(link);
+    await phone.getByLabel('Your name').fill('Ola');
+    await phone.getByRole('button', { name: /Join/ }).click();
+    await expect(page.locator('.roster-player')).toHaveCount(1);
+    await page.bringToFront();
+    await page.getByRole('button', { name: /Start game/ }).click();
+    for (const shape of SHAPES.slice(1)) {
+      await page.setViewportSize(shape);
+      await expect(page.locator('.image-stage.is-fitted img')).toBeVisible();
+      await page.waitForTimeout(400);
+      const normal = await crop(page, '.image-stage img');
+      const normalWidth = (await page.locator('.image-stage').boundingBox())!.width;
+      await page.keyboard.press('f');
+      await expect(page.locator('.cinema-toggle')).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => (await page.locator('.image-stage').boundingBox())!.width, { timeout: 5000 }).toBeGreaterThan(normalWidth);
+      await expect.poll(async () => (await crop(page, '.image-stage img')).w, { timeout: 5000 }).toBeCloseTo(normal.w, 2);
+      const cinema = await crop(page, '.image-stage img');
+      expect(cinema.x).toBeCloseTo(normal.x, 2);
+      expect(cinema.y).toBeCloseTo(normal.y, 2);
+      expect(cinema.ratio).toBeCloseTo(picture.width / picture.height, 1);
+      await page.keyboard.press('f');
+      await expect(page.locator('.cinema-toggle')).toHaveAttribute('aria-pressed', 'false');
+    }
+    await context.close();
+  });
+}
