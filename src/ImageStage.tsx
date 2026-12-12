@@ -78,9 +78,17 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
     measure(imgRef.current);
     touched.current = false; setView(IMAGE_VIEW_RESET); }, [src, startZoom, focus?.x, focus?.y]);
 
+  /**
+   * The box in the units the picture's transform uses (layout pixels, `offsetWidth`), plus `scale`: how many screen pixels one layout pixel is.
+   * The TV and 4K Host zoom the page with CSS `zoom`, so `getBoundingClientRect` (screen pixels) and `translate()` (layout pixels) differ there;
+   * mixing them shifted the framed detail away from the editor preview.
+   */
   const size = () => {
-    const rect = boxRef.current?.getBoundingClientRect();
-    return { width: rect?.width ?? 0, height: rect?.height ?? 0, left: rect?.left ?? 0, top: rect?.top ?? 0 };
+    const box = boxRef.current;
+    const rect = box?.getBoundingClientRect();
+    const width = box?.offsetWidth ?? 0;
+    const height = box?.offsetHeight ?? 0;
+    return { width, height, left: rect?.left ?? 0, top: rect?.top ?? 0, scale: width && rect ? rect.width / width : 1 };
   };
   const apply = useCallback((next: (current: ImageView, width: number, height: number) => ImageView) => {
     const { width, height } = size();
@@ -115,9 +123,9 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
     const onWheel = (event: WheelEvent) => {
       if (!wheelZoom && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      const { left, top } = size();
+      const { left, top, scale } = size();
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002));
-      apply((current, width, height) => zoomAt(current, current.scale * factor, event.clientX - left, event.clientY - top, width, height));
+      apply((current, width, height) => zoomAt(current, current.scale * factor, (event.clientX - left) / scale, (event.clientY - top) / scale, width, height));
     };
     box.addEventListener('wheel', onWheel, { passive: false });
     return () => box.removeEventListener('wheel', onWheel);
@@ -169,16 +177,17 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
       const before = gesture.current.pinchDistance;
       gesture.current.pinchDistance = distance;
       if (!before || !distance) return;
-      const { left, top } = size();
-      const cx = (a.x + b.x) / 2 - left;
-      const cy = (a.y + b.y) / 2 - top;
+      const { left, top, scale } = size();
+      const cx = ((a.x + b.x) / 2 - left) / scale;
+      const cy = ((a.y + b.y) / 2 - top) / scale;
       apply((current, width, height) => zoomAt(current, current.scale * distance / before, cx, cy, width, height));
       return;
     }
-    const dx = point.x - previous.x;
-    const dy = point.y - previous.y;
-    gesture.current.moved += Math.abs(dx) + Math.abs(dy);
-    if (viewRef.current.scale > 1) apply((current, width, height) => panBy(current, dx, dy, width, height));
+    const screenDx = point.x - previous.x;
+    const screenDy = point.y - previous.y;
+    gesture.current.moved += Math.abs(screenDx) + Math.abs(screenDy);
+    const { scale } = size();
+    if (viewRef.current.scale > 1) apply((current, width, height) => panBy(current, screenDx / scale, screenDy / scale, width, height));
   };
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!pointers.current.delete(event.pointerId)) return;
