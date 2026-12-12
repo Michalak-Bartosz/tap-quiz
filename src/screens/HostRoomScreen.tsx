@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
+import { hasRevealImage } from '../components/RevealImage';
 import { TeamLobby } from '../components/TeamLobby';
 import { type RoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
@@ -46,7 +47,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   const preloadFailed = snapshot.phase === 'LOBBY' && mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
   const canShareLink = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
-    <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''}`}>
+    <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
         <button className="button button-quiet" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
