@@ -25,7 +25,7 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
   wheelZoom?: boolean;
   /** Answer summary: the picture shows the starting zoom for a beat, then glides out to the whole frame (unless the Host already touched it). */
   zoomOutOnReveal?: boolean;
-  /** The box takes the picture's own proportions, so the visible detail is the same on every screen and in the editor preview. Cinema mode turns it off to fill the screen. */
+  /** The box takes the picture's own proportions, so the visible detail is the same on every screen and in the editor preview. Cinema mode keeps it too (the box is just larger), so the framed detail is the same there. */
   fitted?: boolean;
   /** Editor previews only show the starting view. */
   interactive?: boolean;
