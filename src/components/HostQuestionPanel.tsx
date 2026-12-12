@@ -10,6 +10,7 @@ import { HostMediaPlayer } from '../HostMediaPlayer';
 import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
+import { answersFromClipStart } from '../clipAnswerWindow';
 import { AnswerOption } from './AnswerOption';
 import { TeamSelector } from './TeamSelector';
 import { teamLabel } from '../i18n/teamNames';
@@ -61,13 +62,22 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
   const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
-  const timed = active && snapshot.endsAt !== undefined;
+  const countingFromClipStart = active &&
+    answersFromClipStart(question) &&
+    snapshot.audioClipActive === true &&
+    snapshot.answerWindowStartTime !== undefined;
+  const timed = active && (snapshot.endsAt !== undefined || countingFromClipStart);
+  const knownClipSec = question.audioDurationSec
+    ?? (question.audioEndSec !== undefined ? Math.max(0, question.audioEndSec - (question.audioStartSec ?? 0)) : 0);
+  const totalSeconds = countingFromClipStart && snapshot.endsAt === undefined
+    ? question.timeLimit + knownClipSec
+    : question.timeLimit;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
-  const shownSeconds = timed ? countdown : question.timeLimit;
+  const shownSeconds = timed ? countdown : totalSeconds;
   useCountdownSound(countdown, timed, { timeUp: true });
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={question.timeLimit} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+      <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={totalSeconds} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>

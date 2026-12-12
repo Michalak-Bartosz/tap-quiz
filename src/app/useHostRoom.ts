@@ -22,14 +22,28 @@ import { useWakeLock } from './useWakeLock';
 export function useHostRoom(state: AppState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
   useEffect(() => {
-    if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
+    const question = snapshot?.quiz.questions[snapshot.questionIndex];
+    const clipFromStartActive = Boolean(
+     snapshot?.phase === 'QUESTION_ACTIVE' &&
+     question &&
+     answersFromClipStart(question) &&
+     snapshot.audioClipActive &&
+     snapshot.answerWindowStartTime !== undefined,
+    );
+    if ((!snapshot?.endsAt && !clipFromStartActive) || snapshot?.phase !== 'QUESTION_ACTIVE') return;
     const update = () => {
+      if (clipFromStartActive && !snapshot.endsAt && question) {
+        const clipSec = question.audioDurationSec ?? (question.audioEndSec !== undefined ? Math.max(0, question.audioEndSec - (question.audioStartSec ?? 0)) : 0);
+        const targetEnd = snapshot.answerWindowStartTime! + (clipSec + question.timeLimit) * 1000;
+        setCountdown(Math.max(0, Math.ceil((targetEnd - (Date.now() + clockOffsetRef.current)) / 1000)));
+        return;
+      }
       const remaining = Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000));
       setCountdown(remaining);
       const runtime = hostRef.current;
       // The question closes once the longest grace of a Player who has not answered yet has passed, so a late-arriving answer
       // can still be recorded. Each Player's own grace still decides whether their answer counts.
-      if (remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' &&
+      if (snapshot.endsAt && remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' &&
         Date.now() >= snapshot.endsAt! + pendingGraceMs(runtime)) {
         finishRound(runtime);
       }
@@ -37,7 +51,7 @@ export function useHostRoom(state: AppState) {
     update();
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
-  }, [snapshot?.endsAt, snapshot?.phase]);
+  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.answerWindowStartTime, snapshot?.questionIndex, snapshot?.quiz]);
 
   // Early end: once every connected Player has answered (or the rest drop out), close the question after a short
   // visible pause. Any change (a new answer, a Player joining) restarts the check, so a changed answer cancels it.
