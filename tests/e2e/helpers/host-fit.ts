@@ -1,0 +1,61 @@
+import { expect, type Browser, type Page } from '@playwright/test';
+import { deflateSync } from 'node:zlib';
+
+export function png(width: number, height: number): string {
+  const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)])));
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buffer: Buffer) => { let c = 0xffffffff; for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type: string, data: Buffer) => {
+    const head = Buffer.alloc(4); head.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const tail = Buffer.alloc(4); tail.writeUInt32BE(crc(body));
+    return Buffer.concat([head, body, tail]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const file = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  return `data:image/png;base64,${file.toString('base64')}`;
+}
+
+
+export const PICTURES = { wide: [600, 200], tall: [200, 500], square: [300, 300] } as const;
+export const SHORT = { text: 'Which one?', options: ['Paris', 'Rome', 'Oslo', 'Kyiv'] };
+export const LONG = {
+  text: 'Which of these famous landmarks is shown in this photograph taken from the river at sunset, and in which city is it located?',
+  options: ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'],
+};
+
+export type FitQuestion = { id: string; text: string; options: string[]; correctOptionIndex: number; timeLimit: number; imageUrl: string; imageZoom?: number };
+
+/** Picture questions in every shape (wide, tall, square) with 2 or 4 short or long answers. */
+export function pictureQuestions(longFour: boolean, imageZoom?: number): FitQuestion[] {
+  return Object.entries(PICTURES).flatMap(([name, [w, h]]) => [
+    ...[2, 4].map((n) => ({ id: `${name}-short-${n}`, ...SHORT, options: SHORT.options.slice(0, n) })),
+    { id: `${name}-long-2`, ...LONG, options: LONG.options.slice(0, 2) },
+    ...(longFour ? [{ id: `${name}-long-4`, ...LONG }] : []),
+  ].map((q) => ({ ...q, correctOptionIndex: 0, timeLimit: 30, imageUrl: png(w, h), ...(imageZoom ? { imageZoom } : {}) })));
+}
+
+/** Opens a Host with one joined player and the game started on a custom quiz. Caller closes `context`. */
+export async function startFitGame(browser: Browser, viewport: { width: number; height: number }, questions: FitQuestion[]): Promise<{ host: Page; close: () => Promise<void> }> {
+  const context = await browser.newContext({ viewport });
+  await context.addInitScript((quiz) => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'hf', quiz }]));
+  }, { title: 'Fit quiz', description: '', questions });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Fit quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(host.locator('.roster-player')).toHaveCount(1);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  return { host, close: () => context.close() };
+}
+
+export const pageOverflow = (host: Page) => host.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
