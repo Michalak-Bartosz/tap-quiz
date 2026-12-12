@@ -43,6 +43,7 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec']) {
     question[key] = toNumber(question[key]);
   }
+  if (typeof question.answerFromClipStart === 'string') question.answerFromClipStart = question.answerFromClipStart.trim().toLowerCase() === 'true';
   if (typeof question.timeLimit === 'number') question.timeLimit = Math.min(120, Math.max(5, Math.round(question.timeLimit)));
   if (isRecord(question.slider)) {
     const slider: Record_ = {};

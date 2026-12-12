@@ -235,6 +235,7 @@ export function useQuizLibrary(state: AppState) {
       questions: current.questions.map((question) => question.id === questionId ? {
         ...question,
         audioSourceType: 'upload',
+        answerFromClipStart: question.audioSourceType ? question.answerFromClipStart : true,
         audioUrl: undefined,
         youtubeVideoId: undefined,
         youtubeMode: undefined,

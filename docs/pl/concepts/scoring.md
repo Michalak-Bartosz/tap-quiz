@@ -19,7 +19,7 @@ xychart-beta
     line [1000, 875, 750, 625, 500]
 ```
 
-W pytaniach z audio i wideo zegar zaczyna się liczyć dopiero po klipie, więc słuchanie nie obniża punktów.
+W pytaniach z audio i wideo zegar zaczyna się liczyć dopiero po klipie, więc słuchanie nie obniża punktów. Jeśli autor włączy **Odpowiedzi od początku klipu** (domyślnie dla nowych klipów), działa to jak „Jaka to melodia”: czas płynie od startu klipu, odpowiedzi liczą się w trakcie odtwarzania, a bonus za szybkość liczy się względem długości klipu plus limitu czasu, więc najwięcej dostaje ten, kto pierwszy rozpozna utwór. Practice działa tak samo.
 
 ## Jak oceniane są odpowiedzi
 

@@ -217,3 +217,26 @@ test('answers survive a detour through the slider or short-answer kind', async (
   await expect(page.getByPlaceholder('Answer A')).toHaveValue('First');
   await expect(page.getByPlaceholder('Answer B')).toHaveValue('Second');
 });
+
+test('a new clip answers from its start by default, the switch can be turned off and the choice survives saving', async ({ page }) => {
+  const title = `Tune ${Date.now()}`;
+  await createQuiz(page, title);
+  await page.getByRole('button', { name: 'Add media' }).click();
+  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' }).click();
+  const toggle = page.getByRole('checkbox', { name: /Answer from the start of the clip/ });
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await toggle.check();
+  await page.getByPlaceholder('https://…').fill('https://example.com/song.mp3');
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const stored = await page.evaluate(async () => {
+    const open = indexedDB.open('tapquiz_library_v1');
+    const db: IDBDatabase = await new Promise((resolve, reject) => { open.onsuccess = () => resolve(open.result); open.onerror = () => reject(open.error); });
+    const all: Array<{ quiz?: { questions: Array<{ answerFromClipStart?: boolean }> } }> = await new Promise((resolve, reject) => {
+      const request = db.transaction('quizzes').objectStore('quizzes').getAll();
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    return JSON.stringify(all);
+  });
+  expect(stored).toContain('"answerFromClipStart":true');
+});

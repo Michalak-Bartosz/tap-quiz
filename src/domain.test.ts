@@ -448,6 +448,26 @@ describe('quiz rules', () => {
     });
   });
 
+  it('restores the end of the window of a question answered from the start of the clip', () => {
+    const snapshot = {
+      phase: 'QUESTION_ACTIVE' as const,
+      quiz: demoQuiz,
+      questionIndex: 0,
+      players: [],
+      teams: [],
+      teamMode: false,
+      teamAssignment: 'AUTO' as const,
+      scoringMode: 'DYNAMIC' as const,
+      startTime: 1_000,
+      // The clock started with a 30 s clip at 2 s and ends 30 s of clip + the time limit later.
+      answerWindowStartTime: 2_000,
+      endsAt: 2_000 + 30_000 + demoQuiz.questions[0].timeLimit * 1000,
+      roundAnswers: 0,
+    };
+    const persisted = { roomId: '550e8400-e29b-41d4-a716-446655440000', roomKey: 'k', ...toPersistedHostState(snapshot, 10_000) };
+    expect(roomSnapshotFromHostState(JSON.parse(JSON.stringify(persisted)))?.endsAt).toBe(snapshot.endsAt);
+  });
+
   it('provides persistent English and Polish UI copy', () => {
     expect(copy('en', 'resumeGame')).toBe('Resume game');
     expect(copy('pl', 'resumeGame')).toBe('Wznów grę');
@@ -653,6 +673,12 @@ describe('YouTube clip mode', () => {
     for (const youtubeMode of ['both', 'audio', 'video']) expect(validateQuiz(quiz({ youtubeMode })).quiz).toBeDefined();
     expect(validateQuiz(quiz({})).quiz).toBeDefined();
     expect(validateQuiz(quiz({ youtubeMode: 'silent' })).quiz).toBeUndefined();
+  });
+
+  it('accepts the answer-from-clip-start flag and rejects a non-boolean', () => {
+    expect(validateQuiz(quiz({ answerFromClipStart: true })).quiz?.questions[0].answerFromClipStart).toBe(true);
+    expect(validateQuiz(quiz({})).quiz?.questions[0].answerFromClipStart).toBeUndefined();
+    expect(validateQuiz(quiz({ answerFromClipStart: 'yes' })).quiz).toBeUndefined();
   });
 });
 

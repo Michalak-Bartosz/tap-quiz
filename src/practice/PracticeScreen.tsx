@@ -28,6 +28,7 @@ import {
   type PracticeResult,
 } from './practiceEngine';
 import { formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
+import { practiceLimitSeconds } from '../clipAnswerWindow';
 
 
 type Phase = 'options' | 'playing' | 'feedback' | 'summary';
@@ -136,14 +137,15 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
   question: Question; index: number; total: number; score: number; timed: boolean; haptics: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer, elapsedMs: number) => void; onExit: () => void;
 }) {
   const kind = questionKindOf(question);
-  const [remaining, setRemaining] = useState(question.timeLimit);
+  const limitSec = practiceLimitSeconds(question);
+  const [remaining, setRemaining] = useState(limitSec);
   const answered = useRef(false);
-  const deadline = useRef(Date.now() + question.timeLimit * 1000);
+  const deadline = useRef(Date.now() + limitSec * 1000);
   // Time spent thinking: the quit dialog's pause is already shifted out of the deadline, so it never costs speed bonus.
   const submit = (answer: PracticeAnswer) => {
     if (answered.current) return;
     answered.current = true;
-    const limitMs = question.timeLimit * 1000;
+    const limitMs = limitSec * 1000;
     onAnswer(answer, answer === null ? limitMs : Math.min(limitMs, Math.max(0, limitMs - (deadline.current - (pausedAt.current ?? Date.now())))));
   };
   useMarkPracticeQuestionOpen();
@@ -189,7 +191,7 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
       <Header index={index} total={total} score={score} locale={locale} t={t} onExit={onExit}>
         {timed && <span role="timer" aria-label={`${remaining}s`} className={`player-clock ${remaining <= 5 ? 'urgent' : ''}`}>{remaining}s</span>}
       </Header>
-      {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / question.timeLimit * 100))}%` }} /></div>}
+      {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / limitSec * 100))}%` }} /></div>}
       {(question.imageUrl || question.audioSourceType) && <div className="practice-media">
         <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onClipEnded={() => setClipPlaying(false)} onAdChange={setAdPlaying} onReplay={() => setCinema(true)} cinemaKey={hasClip} onImageActivate={() => setCinema(!cinema)} imageWheelZoom={cinema} />
         {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}

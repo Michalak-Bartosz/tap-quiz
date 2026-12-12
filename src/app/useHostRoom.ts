@@ -14,6 +14,7 @@ import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_C
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { pendingGraceMs } from '../answerGrace';
+import { answersFromClipStart, scoringLimitSeconds } from '../clipAnswerWindow';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
 import { useWakeLock } from './useWakeLock';
@@ -232,6 +233,12 @@ export function useHostRoom(state: AppState) {
     const correctText = correctAnswerText(question);
     const isFinalQuestion = questionIndex === runtime.snapshot.quiz.questions.length - 1;
     const answers = runtime.snapshot.answers ?? {};
+    const scoringLimit = scoringLimitSeconds({
+      question,
+      answerWindowStartTime: runtime.snapshot.answerWindowStartTime,
+      endsAt: runtime.snapshot.endsAt,
+      now: Date.now(),
+    });
     const scoredPlayers = runtime.snapshot.players.map((person) => {
       const answer = answers[person.token];
       const isCorrect = Boolean(answer && isAnswerCorrect(withAllAcceptedAnswers(runtime.snapshot.quiz, question), answer.selectedOption, answer.text));
@@ -245,7 +252,7 @@ export function useHostRoom(state: AppState) {
         ? scoreAnswer(
           isCorrect,
           elapsedMs,
-          question.timeLimit,
+          scoringLimit,
           runtime.snapshot.scoringMode ?? 'DYNAMIC',
           question.pointsWeight,
           answer.answeredDuringAudioClip,
@@ -567,21 +574,34 @@ export function useHostRoom(state: AppState) {
   const markAudioClipStarted = useCallback(() => {
     const runtime = hostRef.current;
     if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || !runtime.snapshot.clipPending) return;
-    saveSnapshot(runtime, { ...runtime.snapshot, audioClipActive: true, clipPending: false });
+    const question = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
+    saveSnapshot(runtime, {
+      ...runtime.snapshot,
+      audioClipActive: true,
+      clipPending: false,
+      // Answering from the start of the clip: the answer clock starts with the clip, not after it.
+      ...(answersFromClipStart(question) ? { answerWindowStartTime: Date.now() } : {}),
+    });
   }, [saveSnapshot]);
 
   const endAudioClip = useCallback(() => {
     const runtime = hostRef.current;
     if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' ||
       (!runtime.snapshot.clipPending && !runtime.snapshot.audioClipActive)) return;
-    const answerWindowStartTime = Date.now();
+    const clipEndedAt = Date.now();
     const question = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
+    // The clock of a question answered from the start of the clip already runs; only its end is fixed now.
+    const answerWindowStartTime = answersFromClipStart(question) && runtime.snapshot.audioClipActive &&
+      runtime.snapshot.answerWindowStartTime !== undefined
+      ? runtime.snapshot.answerWindowStartTime
+      : clipEndedAt;
+    const endsAt = clipEndedAt + question.timeLimit * 1000;
     const next = {
       ...runtime.snapshot,
       audioClipActive: false,
       clipPending: false,
       answerWindowStartTime,
-      endsAt: answerWindowStartTime + question.timeLimit * 1000,
+      endsAt,
     };
     saveSnapshot(runtime, next);
     for (const connection of runtime.connections.values()) {
@@ -590,6 +610,7 @@ export function useHostRoom(state: AppState) {
         questionIndex: runtime.snapshot.questionIndex,
         answerWindowStartTime,
         timeLimit: question.timeLimit,
+        endsAt,
       }, runtime.key, runtime.peer.id);
     }
   }, [saveSnapshot]);

@@ -19,7 +19,7 @@ xychart-beta
     line [1000, 875, 750, 625, 500]
 ```
 
-For audio and video questions the clock only starts to count after the clip, so Players are not penalised for listening.
+For audio and video questions the clock only starts to count after the clip, so Players are not penalised for listening. If the author turns on **Answer from the start of the clip** (the default for new clips), it works like "Name that tune": the clock starts with the clip, answers count while it plays, and the speed bonus is measured against the clip length plus the time limit, so the quickest Player to recognise it earns the most. Practice does the same.
 
 ## How answers are judged
 

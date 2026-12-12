@@ -263,6 +263,7 @@ export function toPersistedHostState(
         : {}),
       timeLimit: currentQuestion.timeLimit,
       audioClipActive: snapshot.audioClipActive === true,
+      ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
     }
     : null;
   const hostState: HostState = {
@@ -305,7 +306,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
   if (timing && timing.timeLimit !== validatedQuiz.questions[state.currentQuestionIndex].timeLimit) return null;
   const audioClipPending = parsed.data.audioClipPending === true;
   const endsAt = timing && !timing.audioClipActive && !audioClipPending
-    ? (timing.answerWindowStartTime ?? timing.startTime) + timing.timeLimit * 1000
+    ? timing.endsAt ?? (timing.answerWindowStartTime ?? timing.startTime) + timing.timeLimit * 1000
     : undefined;
   return {
     phase: state.status,

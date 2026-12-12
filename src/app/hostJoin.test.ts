@@ -70,6 +70,15 @@ describe('withPlayerAnswer', () => {
     expect(next.players[0].lastAnswer).toBe(2);
     expect(next.roundAnswers).toBe(1);
   });
+  it('times an answer during the clip like any other when the clock runs from the start of the clip', () => {
+    const ada = person('1', 'Ada');
+    const clipQuiz = { ...demoQuiz, questions: demoQuiz.questions.map((question, index) => index === 0
+      ? { ...question, audioSourceType: 'url' as const, answerFromClipStart: true } : question) };
+    const classic = withPlayerAnswer(lobby({ phase: 'QUESTION_ACTIVE', audioClipActive: true, players: [ada], quiz: demoQuiz }), ada, 1, 5);
+    const fromStart = withPlayerAnswer(lobby({ phase: 'QUESTION_ACTIVE', audioClipActive: true, players: [ada], quiz: clipQuiz }), ada, 1, 5);
+    expect(classic.answers?.['t-1'].answeredDuringAudioClip).toBe(true);
+    expect(fromStart.answers?.['t-1'].answeredDuringAudioClip).toBe(false);
+  });
 });
 
 describe('admitPlayer after the last question', () => {

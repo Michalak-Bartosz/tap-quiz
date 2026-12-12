@@ -44,6 +44,8 @@ Optional media (any kind), ONLY with exact links the user supplied; never invent
   "audioSourceType": "youtube" with "youtubeVideoId": "11-char id or a youtube.com / youtu.be link"
   For "youtube" you may add "youtubeMode": "both" (picture and sound, default), "audio" (sound only, picture covered) or "video"
   (picture only, muted). A music.youtube.com link works too; use "audio" for music tracks.
+  "answerFromClipStart": true   (optional, name-that-tune: the timer runs from the start of the clip and the faster answer scores more;
+  use it for "guess the song" questions, omit otherwise)
   "audioStartSec": number >= 0, and optionally ONE of "audioEndSec" (> start) or "audioDurationSec" (> 0), to play only a clip.
   Never use "upload" or "base64" (files cannot be supplied in chat).
 

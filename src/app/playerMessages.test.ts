@@ -241,6 +241,12 @@ describe('question timing', () => {
     send(context, { type: 'AUDIO_CLIP_ENDED', questionIndex: 0, answerWindowStartTime: 7000, timeLimit: 10 });
     expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ answerWindowStartTime: 7000, endsAt: 17000, audioClipActive: false, clipPending: false }));
   });
+  it('takes the end of the window from the Host when the clock ran from the start of the clip', () => {
+    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: { ...active(), audioClipActive: true } } as unknown as SavedPlayerSession);
+    const { context, calls } = setup();
+    send(context, { type: 'AUDIO_CLIP_ENDED', questionIndex: 0, answerWindowStartTime: 1000, timeLimit: 10, endsAt: 41000 });
+    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ answerWindowStartTime: 1000, endsAt: 41000, audioClipActive: false }));
+  });
 });
 
 describe('teams', () => {
