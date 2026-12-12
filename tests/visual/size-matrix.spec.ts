@@ -33,6 +33,8 @@ async function problems(page: Page, touch: boolean): Promise<string[]> {
       if (style.display === 'none' || style.visibility === 'hidden' || el.closest('svg, [aria-hidden="true"], .sr-only, [hidden]')) continue;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
+      // A zoomed picture is deliberately larger than its clipped stage.
+      if (el.matches('.image-stage > img, .image-start-frame img')) continue;
       let scroller = el.parentElement; let inScroller = false;
       while (scroller && scroller !== document.body) {
         const o = getComputedStyle(scroller);
@@ -88,7 +90,7 @@ for (const [name, size] of Object.entries(SIZES)) {
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const MEDIA_QUIZ = {
   storageId: 'media-matrix',
-  quiz: { title: 'Media matrix quiz', description: '', questions: [{ id: 'q1', text: 'What does the picture show?', options: ['A pixel', 'A cat', 'A dog', 'A bird'], correctOptionIndex: 0, timeLimit: 120, imageUrl: PIXEL, imageAlt: 'A single pixel' }] },
+  quiz: { title: 'Media matrix quiz', description: '', questions: [{ id: 'q1', text: 'What does the picture show?', options: ['A pixel', 'A cat', 'A dog', 'A bird'], correctOptionIndex: 0, timeLimit: 120, imageUrl: PIXEL, imageAlt: 'A single pixel', imageZoom: 2.5, imageFocus: { x: 0.3, y: 0.4 } }] },
 };
 for (const name of ['tv-1080p', 'tv-4k', 'tablet-portrait', 'phone-landscape'] as const) {
   const size = SIZES[name];
@@ -162,5 +164,26 @@ test.describe('toast on a phone held sideways', () => {
     const box = await page.locator('.toast-item').boundingBox();
     expect(box!.y + box!.height).toBeGreaterThan(375 - 80);
     expect(box!.y).toBeGreaterThan(375 / 2);
+  });
+});
+
+test.describe('picture question in the editor on a small phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } });
+
+  test('start zoom and media source tabs keep 44px targets and fit', async ({ context }) => {
+    await context.addInitScript(({ quiz }) => {
+      if (localStorage.getItem('tapquiz_visual_seeded')) return;
+      localStorage.setItem('tapquiz_visual_seeded', '1');
+      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false, soundEnabled: false }));
+      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([quiz]));
+    }, { quiz: MEDIA_QUIZ });
+    const page = await context.newPage();
+    await page.goto('/');
+    const card = page.locator('.quiz-card').filter({ hasText: MEDIA_QUIZ.quiz.title });
+    await card.getByRole('button', { name: /Edytuj|Edit/ }).first().click();
+    await page.locator('.image-start-zoom').waitFor();
+    await settle(page);
+    await page.waitForTimeout(1500); // the editor tabs animate in; measure once they rest
+    expect(await problems(page, true)).toEqual([]);
   });
 });

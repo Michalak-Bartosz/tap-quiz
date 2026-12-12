@@ -64,6 +64,7 @@ import './styles/small-screens.css';
 import './styles/motion.css';
 import './styles/projector.css';
 import './styles/touch-targets.css';
+import './styles/touch-targets-media.css';
 import './styles/landscape-short.css';
 import './styles/display-sizes.css';
 import './styles/reduced-motion.css';
