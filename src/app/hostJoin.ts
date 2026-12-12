@@ -1,4 +1,5 @@
 import { QUIZ_LANGUAGES, type QuizLanguage, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
+import { answersFromClipStart } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
 import { nicknameKey } from '../nicknameFilter';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
@@ -120,7 +121,9 @@ export function withPlayerAnswer(snapshot: RoomSnapshot, player: Player, option:
       selectedOption: option,
       ...(text !== undefined ? { text } : {}),
       timestamp,
-      answeredDuringAudioClip: snapshot.audioClipActive === true,
+      // With the clock running from the start of the clip, an answer during the clip is timed like any other.
+      answeredDuringAudioClip: snapshot.audioClipActive === true &&
+        !answersFromClipStart(snapshot.quiz.questions[snapshot.questionIndex]),
     },
   };
   const players = snapshot.players.map((person) => person.id === player.id ? { ...person, lastAnswer: option, lastAnswerText: text } : person);

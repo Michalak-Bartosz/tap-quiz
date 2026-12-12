@@ -78,6 +78,7 @@ export const wireMessageSchema = z.union([
     questionIndex: z.number().int().nonnegative(),
     answerWindowStartTime: z.number().finite(),
     timeLimit: z.number().positive(),
+    endsAt: z.number().finite().optional(),
   }).passthrough(),
   z.object({
     type: z.literal('SUBMIT_ANSWER'),

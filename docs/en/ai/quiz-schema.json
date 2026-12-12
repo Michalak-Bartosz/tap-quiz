@@ -315,6 +315,10 @@
             "video"
           ]
         },
+        "answerFromClipStart": {
+          "type": "boolean",
+          "description": "Name-that-tune mode: the answer clock starts with the clip and answers count while it plays. Omit for the classic behaviour."
+        },
         "audioStartSec": {
           "type": "number",
           "minimum": 0

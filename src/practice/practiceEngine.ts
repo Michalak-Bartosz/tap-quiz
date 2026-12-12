@@ -2,6 +2,7 @@
  * Pure logic of the single-player practice mode. It reuses the Room's own scoring and answer
  * checking (`scoreAnswer`, `isAnswerCorrect`, ...) so a practice run scores exactly like a live game.
  */
+import { practiceLimitSeconds } from '../clipAnswerWindow';
 import {
   isAnswerCorrect,
   localizeQuiz,
@@ -82,7 +83,7 @@ export function evaluatePracticeAnswer(
 ): PracticeResult {
   const correct = answer !== null && isAnswerCorrect(question, answer.code, answer.text);
   const mode = practiceScoringMode(options);
-  const points = scoreAnswer(correct, elapsedMs, question.timeLimit, mode, question.pointsWeight);
+  const points = scoreAnswer(correct, elapsedMs, practiceLimitSeconds(question), mode, question.pointsWeight);
   return {
     question,
     answer,
@@ -112,7 +113,7 @@ export function summarizePractice(results: PracticeResult[], options: PracticeOp
   const correctCount = results.filter((result) => result.correct).length;
   return {
     score: results.reduce((total, result) => total + result.points, 0),
-    maxScore: results.reduce((total, result) => total + scoreAnswer(true, 0, result.question.timeLimit, mode, result.question.pointsWeight), 0),
+    maxScore: results.reduce((total, result) => total + scoreAnswer(true, 0, practiceLimitSeconds(result.question), mode, result.question.pointsWeight), 0),
     correctCount,
     total: results.length,
     accuracy: results.length ? Math.round((correctCount / results.length) * 100) : 0,

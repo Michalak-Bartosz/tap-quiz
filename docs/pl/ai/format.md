@@ -48,6 +48,7 @@ Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik po
 | `imageZoom` | Opcjonalna liczba od 1 do 6 (edytor oferuje 1,5 do 6 co 0,5): obraz otwiera się przybliżony w punkcie `imageFocus` (na środku, gdy go brak). Pominięte pokazuje cały obraz. |
 | `audioSourceType` | `"url"` (z `audioUrl`, bezpośredni plik audio lub wideo) albo `"youtube"` (z `youtubeVideoId`, 11-znakowy identyfikator lub link YouTube). Uzupełniane automatycznie, gdy brak. |
 | `youtubeMode` | Tylko dla `"youtube"`: `"both"` (obraz i dźwięk, domyślnie), `"audio"` (tylko dźwięk, obraz zasłonięty) albo `"video"` (tylko obraz, wyciszony). Linki z music.youtube.com też działają. |
+| `answerFromClipStart` | Opcjonalne `true` dla pytań w stylu „Jaka to melodia”: czas na odpowiedź płynie od startu klipu, gracze mogą odpowiadać w trakcie odtwarzania, a im szybsza odpowiedź, tym więcej punktów. Limit czasu dolicza się do długości klipu. Bez pola działa klasycznie (czas startuje po klipie). |
 | `audioStartSec` | Początek odtwarzania, 0 lub więcej. |
 | `audioEndSec` lub `audioDurationSec` | Opcjonalny koniec fragmentu (po początku) albo jego długość. Użyj jednego z nich, nigdy obu. |
 

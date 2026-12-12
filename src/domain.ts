@@ -161,6 +161,8 @@ export const questionSchema = z.object({
     .transform((value) => value === undefined ? undefined : normalizeYouTubeVideoId(value) ?? value)
     .optional(),
   youtubeMode: z.enum(YOUTUBE_CLIP_MODES).optional(),
+  /** Quick-guess mode ("name that tune"): the answer clock starts with the clip and answers count while it plays. */
+  answerFromClipStart: z.boolean().optional(),
   uploadedMediaId: optionalNonEmptyString,
   uploadedMediaName: optionalNonEmptyString,
   uploadedMediaMimeType: optionalNonEmptyString,
@@ -467,6 +469,8 @@ type ActiveQuestionTiming = {
   answerWindowStartTime?: number;
   timeLimit: number;
   audioClipActive: boolean;
+  /** Set once the answer window has a known end (only questions that answer from the start of the clip need it). */
+  endsAt?: number;
 };
 export type HostState = {
   status: Phase;
@@ -549,6 +553,7 @@ const activeQuestionTimingSchema = z.object({
   answerWindowStartTime: z.number().optional(),
   timeLimit: z.number().positive(),
   audioClipActive: z.boolean(),
+  endsAt: z.number().optional(),
 });
 
 export const hostStateSchema = z.object({

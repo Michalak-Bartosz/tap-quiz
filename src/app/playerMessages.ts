@@ -226,7 +226,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       audioClipActive: false,
       clipPending: false,
       answerWindowStartTime,
-      endsAt: answerWindowStartTime + Number(message.timeLimit) * 1000,
+      // The Host sends the end of the window; when the clock ran from the start of the clip it is later than start + limit.
+      endsAt: Number.isFinite(message.endsAt) ? Number(message.endsAt) : answerWindowStartTime + Number(message.timeLimit) * 1000,
       currentQuestion: {
         ...(currentSnapshot.currentQuestion ?? {
           questionIndex: currentSnapshot.questionIndex,
