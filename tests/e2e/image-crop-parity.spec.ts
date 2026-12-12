@@ -124,7 +124,7 @@ for (const picture of [...PICTURES, { name: 'square', width: 300, height: 300, f
       await page.keyboard.press('f');
       await expect(page.locator('.cinema-toggle')).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(async () => (await page.locator('.image-stage').boundingBox())!.width, { timeout: 5000 }).toBeGreaterThan(normalWidth);
-      await expect.poll(async () => (await crop(page, '.image-stage img')).w, { timeout: 5000 }).toBeCloseTo(normal.w, 2);
+      await expect.poll(async () => { const c = await crop(page, '.image-stage img'); return Math.abs(c.w - normal.w) + Math.abs(c.x - normal.x) + Math.abs(c.y - normal.y); }, { timeout: 10000 }).toBeLessThan(0.005);
       const cinema = await crop(page, '.image-stage img');
       expect(cinema.x).toBeCloseTo(normal.x, 2);
       expect(cinema.y).toBeCloseTo(normal.y, 2);
@@ -167,7 +167,7 @@ for (const picture of PICTURES) {
       await page.keyboard.press('f');
       await expect(page.locator('.cinema-toggle')).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(async () => (await page.locator('.image-stage').boundingBox())!.width, { timeout: 5000 }).toBeGreaterThan(normalWidth);
-      await expect.poll(async () => (await crop(page, '.image-stage img')).w, { timeout: 5000 }).toBeCloseTo(normal.w, 2);
+      await expect.poll(async () => { const c = await crop(page, '.image-stage img'); return Math.abs(c.w - normal.w) + Math.abs(c.x - normal.x) + Math.abs(c.y - normal.y); }, { timeout: 10000 }).toBeLessThan(0.005);
       const cinema = await crop(page, '.image-stage img');
       expect(cinema.x).toBeCloseTo(normal.x, 2);
       expect(cinema.y).toBeCloseTo(normal.y, 2);
