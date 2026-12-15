@@ -6,7 +6,7 @@ import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
-import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../domain';
+import { ORAL_MAX_PARTS, PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, type AnswerPart } from '../domain';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 type Props = { question: Question; index: number; t: Translate; tx: EditorText; onChange: OnQuestionChange };
@@ -36,6 +36,7 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
 
   if (kind === 'SLIDER') return <SliderEditor question={question} tx={tx} onChange={onChange} />;
   if (kind === 'TEXT') return <TextEditor question={question} tx={tx} onChange={onChange} />;
+  if (kind === 'ORAL') return <PartsEditor question={question} tx={tx} onChange={onChange} />;
 
   if (kind === 'ORDERING') return <OrderingEditor question={question} index={index} t={t} tx={tx} onChange={onChange} setOption={setOption} />;
 
@@ -130,6 +131,32 @@ function TextEditor({ question, tx, onChange }: FreeProps) {
         ))}
       </div>
       {accepted.length < TEXT_MAX_ACCEPTED && <button className="add-option" type="button" onClick={() => set([...accepted, ''])}>{tx('addAccepted')}</button>}
+    </div>
+  );
+}
+
+/** The things the Host judges in a spoken answer (an artist, a title). They never reach the Players' phones. */
+function PartsEditor({ question, tx, onChange }: { question: Question; tx: EditorText; onChange: OnQuestionChange }) {
+  const parts = question.parts ?? [];
+  const set = (next: AnswerPart[]) => onChange({ ...question, parts: next });
+  const add = (id: string, label: string) => set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '', visibility: 'hidden' }]);
+  return (
+    <div className="answers-editor parts-editor">
+      <p className="field-hint">{tx('partsHint')}</p>
+      {parts.map((part, i) => (
+        <div key={part.id} className="part-row">
+          <input value={part.label} maxLength={PART_LABEL_MAX_LENGTH} aria-label={`${tx('partLabel')} ${i + 1}`} placeholder={tx('partLabel')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, label: event.target.value } : item))} required />
+          <input value={part.value} maxLength={PART_VALUE_MAX_LENGTH} aria-label={`${tx('partValue')} ${i + 1}`} placeholder={tx('partValue')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, value: event.target.value } : item))} required />
+          <button type="button" className="remove-option" aria-label={`${tx('removePart')} ${i + 1}`} onClick={() => set(parts.filter((_, k) => k !== i))}><Icon name="close" /></button>
+        </div>
+      ))}
+      {parts.length < ORAL_MAX_PARTS && (
+        <div className="parts-add">
+          {!parts.some((part) => part.id === 'artist') && <button className="add-option" type="button" onClick={() => add('artist', tx('addArtist'))}>{tx('addArtist')}</button>}
+          {!parts.some((part) => part.id === 'title') && <button className="add-option" type="button" onClick={() => add('title', tx('addTitle'))}>{tx('addTitle')}</button>}
+          <button className="add-option" type="button" onClick={() => add(`part${parts.length + 1}`, '')}>{tx('addPart')}</button>
+        </div>
+      )}
     </div>
   );
 }

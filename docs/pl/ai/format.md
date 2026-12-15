@@ -21,10 +21,10 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 | Pole | Typ | Uwagi |
 | --- | --- | --- |
 | `id` | tekst | Wymagane, unikalne w quizie, np. `q1`. |
-| `kind` | tekst | `CHOICE` (domyślnie), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`. |
+| `kind` | tekst | `CHOICE` (domyślnie), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
 | `text` | tekst | Wymagane, 3-300 znaków. |
 | `options` | tablica tekstów | Odpowiedzi po 1-150 znaków; zasady zależą od `kind`. |
-| `correctOptionIndex` | liczba całkowita | Indeks poprawnej opcji liczony od zera. Dla `ORDERING`, `SLIDER`, `TEXT` musi być `0`. |
+| `correctOptionIndex` | liczba całkowita | Indeks poprawnej opcji liczony od zera. Dla `ORDERING`, `SLIDER`, `TEXT`, `ORAL` musi być `0`. |
 | `timeLimit` | liczba całkowita | Sekundy, 5-120. Domyślnie 20. |
 | `pointsWeight` | liczba | Większa od 0. Domyślnie 1. 0.5 dla łatwych, 2-3 dla trudnych pytań. |
 
@@ -35,6 +35,7 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 - **`ORDERING`**: 2-4 `options` zapisane w **poprawnej kolejności**. Gracze widzą je pomieszane. `correctOptionIndex` to `0`.
 - **`SLIDER`**: `options` to `[]`, `correctOptionIndex` to `0`, wymagany obiekt `slider`: `{ "min": 0, "max": 100, "step": 5, "correct": 70, "tolerance": 5 }`. `correct` musi leżeć na siatce `min + k * step`, kroków może być najwyżej 1000, `tolerance` to 0 lub więcej (0 oznacza dokładną wartość).
 - **`TEXT`**: `options` to `[]`, `correctOptionIndex` to `0`, a `acceptedAnswers` zawiera 1-10 akceptowanych tekstów (do 60 znaków). Porównanie ignoruje wielkość liter, akcenty i interpunkcję, więc wypisz synonimy i inne nazwy, nie warianty pisowni.
+- **`ORAL`**: odpowiedź ustna, np. „Jaka to melodia”. `options` to `[]`, `correctOptionIndex` to `0`, `delivery` musi być `"buzzer"` (pierwszy gracz, który naciśnie buzzer, odpowiada głosem, a prowadzący ocenia). Opcjonalne `parts` (do 6) to to, co ocenia prowadzący: `{ "id": "p1", "label": "Artysta", "value": "Queen", "visibility": "hidden" }`. Opcjonalne `buzzer`: `{ "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 }`. Inny rodzaj pytania też może mieć `"delivery": "buzzer"`.
 
 ### Opcjonalne media
 

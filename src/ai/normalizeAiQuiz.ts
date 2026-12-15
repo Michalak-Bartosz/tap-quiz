@@ -1,5 +1,5 @@
 /** Gentle clean-up of quizzes written by AI assistants, applied before strict validation. */
-import { QUESTION_KINDS, baseLanguageOf, normalizeYouTubeVideoId, type QuizLanguage } from '../domain';
+import { ALL_QUESTION_KINDS, baseLanguageOf, normalizeYouTubeVideoId, type QuizLanguage } from '../domain';
 
 type Record_ = Record<string, unknown>;
 const isRecord = (value: unknown): value is Record_ => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -9,6 +9,7 @@ const KIND_ALIASES: Record<string, string> = {
   TRUEFALSE: 'TRUE_FALSE', BOOLEAN: 'TRUE_FALSE', TRUE_OR_FALSE: 'TRUE_FALSE',
   ORDER: 'ORDERING', SEQUENCE: 'ORDERING',
   NUMBER: 'SLIDER', NUMERIC: 'SLIDER',
+  SPOKEN: 'ORAL', ORAL_ANSWER: 'ORAL', VOICE: 'ORAL', SPOKEN_ANSWER: 'ORAL',
   SHORT_ANSWER: 'TEXT', OPEN: 'TEXT', FREE_TEXT: 'TEXT',
 };
 
@@ -21,7 +22,7 @@ function normalizeKind(question: Record_): void {
   if (typeof question.kind === 'string') {
     const key = question.kind.trim().toUpperCase().replace(/[\s-]+/g, '_');
     question.kind = KIND_ALIASES[key] ?? key;
-    if (!(QUESTION_KINDS as readonly string[]).includes(question.kind as string)) delete question.kind;
+    if (!(ALL_QUESTION_KINDS as readonly string[]).includes(question.kind as string)) delete question.kind;
   }
   if (question.kind === undefined) {
     if (isRecord(question.slider)) question.kind = 'SLIDER';
@@ -53,11 +54,16 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (question.kind === 'TRUE_FALSE' && typeof question.correctOptionIndex === 'boolean') {
     question.correctOptionIndex = question.correctOptionIndex ? 0 : 1;
   }
-  const answerless = question.kind === 'SLIDER' || question.kind === 'TEXT';
+  const answerless = question.kind === 'SLIDER' || question.kind === 'TEXT' || question.kind === 'ORAL';
   if (answerless || question.kind === 'ORDERING') {
     question.correctOptionIndex ??= 0;
     if (answerless && question.options === undefined) question.options = [];
   }
+  if (typeof question.delivery === 'string') {
+    const delivery = question.delivery.trim().toLowerCase();
+    question.delivery = delivery === 'buzz' || delivery === 'first' ? 'buzzer' : delivery;
+  }
+  if (question.kind === 'ORAL' && question.delivery === undefined) question.delivery = 'buzzer';
   if (question.audioSourceType === undefined) {
     if (typeof question.youtubeVideoId === 'string') question.audioSourceType = 'youtube';
     else if (typeof question.audioUrl === 'string') {

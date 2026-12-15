@@ -1,12 +1,13 @@
 import { formatWeight } from './weightFormat';
 import { forwardRef, useRef } from 'react';
-import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type AutoKind, type Question, type QuestionKind } from '../domain';
+import { questionKindOf, ALL_QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { NumberInput } from './NumberInput';
 import { MediaPanel } from './MediaPanel';
+import { DeliveryPanel } from './DeliveryPanel';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -38,7 +39,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
   const kind = questionKindOf(question);
   // Answers typed before switching to slider / short answer come back when the author switches back.
   const savedAnswers = useRef(new Map<string, SavedAnswers>());
-  const switchKind = (next: AutoKind) => {
+  const switchKind = (next: QuestionKind) => {
     const saved = savedAnswersOf(question);
     if (saved && (next === 'SLIDER' || next === 'TEXT')) savedAnswers.current.set(question.id, saved);
     const changed = changeQuestionKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') });
@@ -67,7 +68,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
 
       <section className="editor-card" aria-label={tx('sectionQuestion')}>
         <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
-          {QUESTION_KINDS.map((value) => (
+          {ALL_QUESTION_KINDS.map((value) => (
             <button key={value} type="button" aria-pressed={kind === value} onClick={() => switchKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
           ))}
         </div>
@@ -85,6 +86,8 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         <AnswerEditor question={question} index={index} t={t} tx={tx} onChange={onChange} />
         {answerIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
       </section>
+
+      <DeliveryPanel question={question} tx={tx} onChange={onChange} />
 
       <section className="editor-card" aria-label={tx('sectionSettings')}>
         <h3><Icon name="timer" /> {tx('sectionSettings')}</h3>

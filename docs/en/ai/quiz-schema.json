@@ -189,7 +189,8 @@
             "TRUE_FALSE",
             "ORDERING",
             "SLIDER",
-            "TEXT"
+            "TEXT",
+            "ORAL"
           ],
           "default": "CHOICE"
         },
@@ -206,13 +207,13 @@
             "minLength": 1,
             "maxLength": 150
           },
-          "description": "CHOICE 2-4 answers; TRUE_FALSE exactly 2; ORDERING 2-4 items in the CORRECT order; SLIDER and TEXT: []."
+          "description": "CHOICE 2-4 answers; TRUE_FALSE exactly 2; ORDERING 2-4 items in the CORRECT order; SLIDER, TEXT and ORAL: []."
         },
         "correctOptionIndex": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Index of the correct option for CHOICE/TRUE_FALSE; 0 for ORDERING, SLIDER, TEXT."
+          "description": "Index of the correct option for CHOICE/TRUE_FALSE; 0 for ORDERING, SLIDER, TEXT, ORAL."
         },
         "slider": {
           "type": "object",
@@ -281,10 +282,21 @@
           "type": "object",
           "description": "Where the subject sits in the picture, as fractions from the top-left corner (0 to 1). Zoom keys and cropped thumbnails aim there. Optional, only with imageUrl.",
           "properties": {
-            "x": { "type": "number", "minimum": 0, "maximum": 1 },
-            "y": { "type": "number", "minimum": 0, "maximum": 1 }
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
           },
-          "required": ["x", "y"],
+          "required": [
+            "x",
+            "y"
+          ],
           "additionalProperties": false
         },
         "imageZoom": {
@@ -331,6 +343,88 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "Clip length in seconds; use instead of audioEndSec, never both."
+        },
+        "delivery": {
+          "type": "string",
+          "enum": [
+            "all",
+            "buzzer"
+          ],
+          "default": "all",
+          "description": "How answers are collected: all players answer at once (default) or the first to press the buzzer answers aloud and the Host judges. Required as buzzer for ORAL."
+        },
+        "buzzer": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Only with delivery buzzer.",
+          "properties": {
+            "answerSec": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "Seconds the player who buzzed in has to answer."
+            },
+            "afterWrong": {
+              "type": "string",
+              "enum": [
+                "restart",
+                "resume"
+              ],
+              "description": "After a wrong answer the clip restarts from its start (default) or resumes."
+            },
+            "wrongPenalty": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Share of the question's points lost for a wrong answer."
+            }
+          }
+        },
+        "parts": {
+          "type": "array",
+          "maxItems": 6,
+          "description": "ORAL only: what the Host judges, never shown to players.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "For example Artist or Title."
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "hidden",
+                  "hint",
+                  "shown"
+                ],
+                "default": "hidden"
+              },
+              "weight": {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 100
+              }
+            }
+          }
         }
       },
       "allOf": [
@@ -422,6 +516,35 @@
             "properties": {
               "options": {
                 "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "ORAL"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "delivery"
+            ],
+            "properties": {
+              "delivery": {
+                "enum": [
+                  "buzzer"
+                ]
+              },
+              "options": {
+                "maxItems": 0
               }
             }
           }

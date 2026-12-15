@@ -1,6 +1,6 @@
-import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, type AutoKind, type Question } from '../domain';
+import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, type Delivery, type Question, type QuestionKind } from '../domain';
 
-export type NewQuestionPreset = 'CHOICE' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'IMAGE' | 'MEDIA';
+export type NewQuestionPreset = 'CHOICE' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
 
 export const DEFAULT_SLIDER = { min: 0, max: 100, step: 1, correct: 50, tolerance: 0 } as const;
 
@@ -8,10 +8,12 @@ export const TIME_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120] as const;
 export const POINTS_PRESETS = [0.5, 1, 1.5, 2, 3] as const;
 
 /** Switches a question to another kind, keeping what still makes sense (answers, correct index). */
-export function changeQuestionKind(question: Question, next: AutoKind, labels: { trueLabel: string; falseLabel: string }): Question {
+export function changeQuestionKind(question: Question, next: QuestionKind, labels: { trueLabel: string; falseLabel: string }): Question {
   const kind = questionKindOf(question);
   if (next === kind) return question;
   const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = question;
+  // Spoken answers are judged by the Host: nobody can answer them without buzzing in, and the judged parts stay with the question.
+  if (next === 'ORAL') return { ...rest, kind: next, options: [], correctOptionIndex: 0, delivery: question.delivery && question.delivery !== 'all' ? question.delivery : 'buzzer', parts: question.parts ?? [] };
   if (next === 'SLIDER') return { ...rest, kind: next, options: [], correctOptionIndex: 0, slider: { ...DEFAULT_SLIDER } };
   if (next === 'TEXT') return { ...rest, kind: next, options: [], correctOptionIndex: 0, acceptedAnswers: [''] };
   if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL') {
@@ -51,7 +53,7 @@ export function withSavedAnswers(question: Question, saved: SavedAnswers | undef
 export function createQuestion(preset: NewQuestionPreset, labels: { trueLabel: string; falseLabel: string }): Question {
   const blank = newQuestion();
   if (preset === 'TRUE_FALSE') return changeQuestionKind(blank, 'TRUE_FALSE', labels);
-  if (preset === 'SLIDER' || preset === 'TEXT') return changeQuestionKind(blank, preset, labels);
+  if (preset === 'SLIDER' || preset === 'TEXT' || preset === 'ORAL') return changeQuestionKind(blank, preset, labels);
   if (preset === 'ORDERING') return { ...blank, kind: 'ORDERING', options: ['', '', ''] };
   if (preset === 'MEDIA') return { ...blank, audioSourceType: 'url' };
   return blank;
@@ -101,4 +103,14 @@ const FIELD_GROUPS: ReadonlyArray<{ fields: ReadonlyArray<keyof Question>; codes
 export function touchedIssueCodes(before: Question, after: Question): string[] {
   return FIELD_GROUPS.flatMap((group) =>
     group.fields.some((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field])) ? group.codes : []);
+}
+
+export const BUZZER_PENALTIES = [0, 0.25, 0.5, 1] as const;
+
+/** Who answers the question; the buzzer settings and the quick-answer clock go away with a delivery they do not belong to. */
+export function withDelivery(question: Question, delivery: Delivery): Question {
+  const { delivery: _delivery, buzzer: _buzzer, single: _single, answerFromClipStart: _clock, ...rest } = question;
+  if (delivery === 'all') return { ...rest, ...(question.answerFromClipStart ? { answerFromClipStart: true } : {}) };
+  if (delivery === 'buzzer') return { ...rest, delivery, ...(question.buzzer ? { buzzer: question.buzzer } : {}) };
+  return { ...rest, delivery, ...(question.single ? { single: question.single } : {}) };
 }

@@ -1,0 +1,66 @@
+import { questionKindOf, type Delivery, type Question } from '../domain';
+import { Icon } from '../ui/Icon';
+import type { EditorText } from './editorText';
+import { NumberInput } from './NumberInput';
+import { BUZZER_PENALTIES, withDelivery } from './questionOps';
+import './delivery.css';
+
+type Props = { question: Question; tx: EditorText; onChange: (question: Question) => void };
+
+const OPTIONS: ReadonlyArray<{ value: Delivery; label: 'deliveryAll' | 'deliveryBuzzer'; icon: 'group' | 'bolt' }> = [
+  { value: 'all', label: 'deliveryAll', icon: 'group' },
+  { value: 'buzzer', label: 'deliveryBuzzer', icon: 'bolt' },
+];
+
+/** Who answers this question: everybody within the time, or the first Player to buzz in (the Host judges them). */
+export function DeliveryPanel({ question, tx, onChange }: Props) {
+  const delivery = question.delivery ?? 'all';
+  const oral = questionKindOf(question) === 'ORAL';
+  const settings = question.buzzer ?? {};
+  const setBuzzer = (patch: Partial<NonNullable<Question['buzzer']>>) => {
+    const next = { ...settings, ...patch };
+    const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined));
+    onChange({ ...question, buzzer: Object.keys(clean).length ? clean : undefined });
+  };
+  return (
+    <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')}>
+      <h3><Icon name="bolt" /> {tx('deliveryTitle')}</h3>
+      <div className="chip-row" role="group" aria-label={tx('deliveryTitle')}>
+        {OPTIONS.map((option) => (
+          <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={oral && option.value === 'all'}
+            onClick={() => onChange(withDelivery(question, option.value))}><Icon name={option.icon} size="1.1em" /> {tx(option.label)}</button>
+        ))}
+      </div>
+      <small className="field-hint">{oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : 'deliveryAllHint')}</small>
+      {delivery === 'buzzer' && (
+        <div className="settings-grid delivery-settings">
+          <div className="setting">
+            <label className="setting-label" htmlFor={`buzz-sec-${question.id}`}>{tx('buzzAnswerSec')}</label>
+            <div className="number-field"><NumberInput id={`buzz-sec-${question.id}`} min={1} max={120} step={1} value={settings.answerSec} optional onCommit={(value) => setBuzzer({ answerSec: value })} /><span>{tx('seconds')}</span></div>
+            <small className="field-hint">{tx('buzzAnswerSecHint')}</small>
+          </div>
+          {question.audioSourceType && (
+            <div className="setting">
+              <span className="setting-label">{tx('buzzAfterWrong')}</span>
+              <div className="chip-row" role="group" aria-label={tx('buzzAfterWrong')}>
+                {(['restart', 'resume'] as const).map((mode) => (
+                  <button key={mode} type="button" aria-pressed={(settings.afterWrong ?? 'restart') === mode}
+                    onClick={() => setBuzzer({ afterWrong: mode === 'restart' ? undefined : mode })}>{tx(mode === 'restart' ? 'buzzRestart' : 'buzzResume')}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="setting">
+            <span className="setting-label">{tx('buzzPenalty')}</span>
+            <div className="chip-row" role="group" aria-label={tx('buzzPenalty')}>
+              {BUZZER_PENALTIES.map((share) => (
+                <button key={share} type="button" aria-pressed={(settings.wrongPenalty ?? 0) === share}
+                  onClick={() => setBuzzer({ wrongPenalty: share === 0 ? undefined : share })}>{share === 0 ? tx('buzzPenaltyNone') : `${share * 100}%`}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

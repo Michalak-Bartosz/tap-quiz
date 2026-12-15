@@ -21,10 +21,10 @@ Icons: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Required, unique in the quiz, for example `q1`. |
-| `kind` | string | `CHOICE` (default), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`. |
+| `kind` | string | `CHOICE` (default), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
 | `text` | string | Required, 3-300 characters. |
 | `options` | string[] | Answers, 1-150 characters each; rules depend on `kind`. |
-| `correctOptionIndex` | integer | Zero-based index of the correct option. Must be `0` for `ORDERING`, `SLIDER`, `TEXT`. |
+| `correctOptionIndex` | integer | Zero-based index of the correct option. Must be `0` for `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
 | `timeLimit` | integer | Seconds, 5-120. Default 20. |
 | `pointsWeight` | number | Greater than 0. Default 1. Use 0.5 for easy, 2-3 for hard questions. |
 
@@ -36,6 +36,7 @@ Icons: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 - **`SLIDER`**: `options` is `[]`, `correctOptionIndex` is `0`, and a `slider` object is required:
   `{ "min": 0, "max": 100, "step": 5, "correct": 70, "tolerance": 5 }`. `correct` must lie on the grid `min + k * step`, there may be at most 1000 steps, `tolerance` is 0 or more (0 means exact).
 - **`TEXT`**: `options` is `[]`, `correctOptionIndex` is `0`, and `acceptedAnswers` lists 1-10 accepted strings (up to 60 characters each). Matching ignores case, accents and punctuation, so list synonyms and alternative names, not spelling variants.
+- **`ORAL`**: a spoken answer, for example "name that tune". `options` is `[]`, `correctOptionIndex` is `0`, `delivery` must be `"buzzer"` (the first player to press the buzzer answers aloud and the Host judges). Optional `parts` (up to 6) hold what the Host judges: `{ "id": "p1", "label": "Artist", "value": "Queen", "visibility": "hidden" }`. Optional `buzzer`: `{ "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 }`. Any other kind may also use `"delivery": "buzzer"`.
 
 ### Optional media
 

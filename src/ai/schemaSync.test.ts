@@ -75,9 +75,12 @@ describe('docs JSON Schema matches the app', () => {
       const options: Record<string, Json> = {
         CHOICE: {}, TRUE_FALSE: { options: ['True', 'False'] }, ORDERING: {},
         SLIDER: { options: [], slider: { min: 0, max: 10, step: 1, correct: 5 } }, TEXT: { options: [], acceptedAnswers: ['x'] },
+        ORAL: { options: [], delivery: 'buzzer', parts: [{ id: 'p1', label: 'Artist', value: 'Queen' }] },
       };
       expect(accepts(quizWith({ kind, ...options[kind] })), kind).toBe(true);
     }
+    expect(accepts(quizWith({ kind: 'ORAL', options: [] }))).toBe(false);
+    expect(accepts(quizWith({ kind: 'ORAL', options: [], delivery: 'all' }))).toBe(false);
     expect(accepts(quizWith({ kind: 'MATCHING' }))).toBe(false);
     expect(accepts({ ...quizWith({}), language: 'de' })).toBe(false);
     for (const key of ['icon', 'color', 'language'] as const) {

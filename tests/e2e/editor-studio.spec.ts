@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openMedia } from './fixtures';
+import { openMedia, storedLibrary } from './fixtures';
 
 // 8x4 solid PNG so the crop dialog has something real to work with.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
@@ -179,4 +179,23 @@ test('the more-question-types menu closes with Escape and on an outside click', 
   await more.click();
   await page.getByRole('heading', { name: 'Untitled question' }).click();
   await expect(page.getByRole('menu')).toHaveCount(0);
+});
+
+test('authors a spoken-answer buzzer question with parts and stores it', async ({ page }) => {
+  await page.getByLabel('Quiz title').fill('Name that tune');
+  await prompt(page).fill('Which song is this?');
+  await page.getByRole('group', { name: 'Question type' }).getByRole('button', { name: /Spoken answer/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Answer A' })).toHaveCount(0);
+  // A spoken answer cannot be collected from everybody at once.
+  await expect(page.getByRole('button', { name: /Everyone/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Artist', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Correct answer 1' }).fill('The Beatles');
+  await page.getByRole('button', { name: 'Title', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Correct answer 2' }).fill('Yesterday');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Name that tune' })).toBeVisible();
+  const [entry] = await storedLibrary(page);
+  const question = entry.quiz.questions[0] as Record<string, unknown>;
+  expect(question).toMatchObject({ kind: 'ORAL', delivery: 'buzzer', options: [] });
+  expect((question.parts as Array<{ value: string }>).map((part) => part.value)).toEqual(['The Beatles', 'Yesterday']);
 });
