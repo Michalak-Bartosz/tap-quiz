@@ -16,6 +16,8 @@ const OPTIONS: ReadonlyArray<{ value: Delivery; label: 'deliveryAll' | 'delivery
 export function DeliveryPanel({ question, tx, onChange }: Props) {
   const delivery = question.delivery ?? 'all';
   const oral = questionKindOf(question) === 'ORAL';
+  const kind = questionKindOf(question);
+  const canBuzz = kind !== 'ORDERING' && kind !== 'SLIDER';
   const settings = question.buzzer ?? {};
   const setBuzzer = (patch: Partial<NonNullable<Question['buzzer']>>) => {
     const next = { ...settings, ...patch };
@@ -27,11 +29,11 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
       <h3><Icon name="bolt" /> {tx('deliveryTitle')}</h3>
       <div className="chip-row" role="group" aria-label={tx('deliveryTitle')}>
         {OPTIONS.map((option) => (
-          <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={oral && option.value === 'all'}
+          <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={(oral && option.value === 'all') || (!canBuzz && option.value === 'buzzer')}
             onClick={() => onChange(withDelivery(question, option.value))}><Icon name={option.icon} size="1.1em" /> {tx(option.label)}</button>
         ))}
       </div>
-      <small className="field-hint">{oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : 'deliveryAllHint')}</small>
+      <small className="field-hint">{!canBuzz ? tx('deliveryNoBuzzer') : oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : 'deliveryAllHint')}</small>
       {delivery === 'buzzer' && (
         <div className="settings-grid delivery-settings">
           <div className="setting">
@@ -49,6 +51,12 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
                 ))}
               </div>
             </div>
+          )}
+          {kind === 'CHOICE' && (
+            <label className="clip-answer-mode">
+              <input type="checkbox" checked={settings.dropWrongTile === true} onChange={(event) => setBuzzer({ dropWrongTile: event.target.checked ? true : undefined })} />
+              <span><strong>{tx('buzzDropTile')}</strong><small>{tx('buzzDropTileHint')}</small></span>
+            </label>
           )}
           <div className="setting">
             <span className="setting-label">{tx('buzzPenalty')}</span>

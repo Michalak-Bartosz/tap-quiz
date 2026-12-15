@@ -7,7 +7,7 @@ import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions'
 import { eligibleBuzzers, isBuzzerQuestion, judgeFloor, takeFloor } from '../round/buzzRound';
 import { BUZZER_PING_INTERVAL_MS, pickWinner, tappedAt } from '../buzzer';
 import { scoreRound } from '../round/scoreRound';
-import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
+import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type BuzzAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -570,10 +570,10 @@ export function useHostRoom(state: AppState) {
   };
 
   /** The Host's verdict on the answer of the Player who holds the floor. */
-  const judgeBuzz = (verdict: 'correct' | 'wrong') => {
+  const judgeBuzz = (verdict: 'correct' | 'wrong', answer?: BuzzAnswer) => {
     const runtime = hostRef.current;
     if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || runtime.snapshot.buzz?.step !== 'HELD') return;
-    const next = judgeFloor(runtime.snapshot, verdict, Date.now());
+    const next = judgeFloor(runtime.snapshot, verdict, Date.now(), answer);
     saveSnapshot(runtime, next);
     // Nobody left to buzz in after a wrong answer: the question is over.
     if (verdict === 'correct' || eligibleBuzzers(next).length === 0) finishRound(runtime);

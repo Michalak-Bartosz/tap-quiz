@@ -343,3 +343,28 @@ describe('handleHostMessage judge', () => {
     expect(context.judgeBuzz).not.toHaveBeenCalled();
   });
 });
+
+describe('handleHostMessage auto-judged buzzer answers', () => {
+  const choice = { ...demoQuiz.questions[0], id: 'c', kind: 'CHOICE' as const, options: ['A', 'B', 'C'], correctOptionIndex: 1, delivery: 'buzzer' as const };
+  const held = (holder = 'p1'): RoomSnapshot => ({
+    ...snapshot, phase: 'QUESTION_ACTIVE', quiz: { ...demoQuiz, questions: [choice] }, questionIndex: 0,
+    buzz: { attempt: 0, step: 'HELD', armedAt: 0, holder, blocked: [], attempts: [] },
+  });
+  const connectionOf = (runtime: HostRuntime) => { const connection = {} as RoomConnection; runtime.connections.set('p1', connection); return connection; };
+  it('judges the holder\'s tile at once', () => {
+    const { context, runtime } = setup({ snapshot: held() });
+    handleHostMessage(context, connectionOf(runtime), { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 1 } as never);
+    expect(context.judgeBuzz).toHaveBeenCalledWith('correct', { option: 1 });
+    handleHostMessage(context, connectionOf(runtime), { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 2 } as never);
+    expect(context.judgeBuzz).toHaveBeenLastCalledWith('wrong', { option: 2 });
+  });
+  it('ignores answers from anybody but the holder, and tiles that do not exist', () => {
+    const { context, runtime } = setup({ snapshot: held('someone-else') });
+    handleHostMessage(context, connectionOf(runtime), { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 1 } as never);
+    const mine = setup({ snapshot: held() });
+    handleHostMessage(mine.context, connectionOf(mine.runtime), { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 9 } as never);
+    expect(context.judgeBuzz).not.toHaveBeenCalled();
+    expect(mine.context.judgeBuzz).not.toHaveBeenCalled();
+    expect(mine.context.saveSnapshot).not.toHaveBeenCalled();
+  });
+});

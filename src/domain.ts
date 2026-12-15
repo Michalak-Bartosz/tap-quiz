@@ -221,6 +221,12 @@ export const questionSchema = z.object({
   if (question.single && question.delivery !== 'single') {
     context.addIssue({ code: 'custom', path: ['single'], message: 'Pick settings need the single delivery.' });
   }
+  if (question.delivery === 'buzzer' && (kind === 'ORDERING' || kind === 'SLIDER')) {
+    context.addIssue({ code: 'custom', path: ['delivery'], message: 'Ordering and slider questions cannot use the buzzer.' });
+  }
+  if (question.buzzer?.dropWrongTile && kind !== 'CHOICE') {
+    context.addIssue({ code: 'custom', path: ['buzzer'], message: 'Only multiple-choice questions can drop a wrong tile.' });
+  }
   if (question.parts && kind !== 'ORAL') {
     context.addIssue({ code: 'custom', path: ['parts'], message: 'Only spoken-answer questions have parts to judge.' });
   }
@@ -391,7 +397,9 @@ export type ScoringMode = 'FIXED' | 'DYNAMIC';
 export type Phase = 'LOBBY' | 'QUESTION_ACTIVE' | 'ROUND_SUMMARY' | 'FINAL_PODIUM';
 export type PendingJoin = { id: string; nickname: string; teamId?: string };
 /** One go at a buzzer question: who claimed the floor and how the Host judged it. */
-export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong' };
+/** What an auto-judged Player answered when they held the floor (a tile, or a typed text). */
+export type BuzzAnswer = { option: number; text?: string };
+export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong'; answer?: BuzzAnswer };
 /** The state of an open question whose delivery is the buzzer (Host side). */
 export type BuzzState = {
   /** Counts up after every wrong answer, so a late claim from an earlier go is refused. */
@@ -419,6 +427,8 @@ export type PublicBuzz = {
   answerBy?: number;
   /** True when this Player may not buzz in during this attempt. */
   blocked: boolean;
+  /** Choice questions with `dropWrongTile`: the tiles earlier wrong answers took out for everybody. */
+  dropped?: number[];
 };
 export type RoomSnapshot = {
   phase: Phase;
@@ -703,6 +713,7 @@ const buzzAttemptSchema = z.object({
   playerId: z.string().min(1),
   claimedAt: z.number().finite(),
   verdict: z.enum(['correct', 'wrong']),
+  answer: z.object({ option: z.number().int().nonnegative(), text: z.string().max(TEXT_MAX_LENGTH).optional() }).optional(),
 });
 const buzzStateSchema = z.object({
   attempt: z.number().int().nonnegative(),
@@ -797,6 +808,7 @@ export const playerRoomSnapshotSchema = z.object({
     step: z.enum(['ARMED', 'HELD']),
     holderId: z.string().optional(),
     holderNickname: z.string().optional(),
+    dropped: z.array(z.number().int().nonnegative()).max(10).optional(),
     answerBy: z.number().finite().optional(),
     blocked: z.boolean(),
   }).optional(),

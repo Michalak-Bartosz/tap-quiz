@@ -3,7 +3,7 @@
  * arbiter settles, the Host judges the answer, a wrong answer shuts that Player out and arms the buzzer again. The Host hook
  * decides when these happen (a claim settled, a button pressed) and sends the results; the rules live here.
  */
-import { deliveryOf, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
+import { deliveryOf, questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
 
 /** Seconds a Player who took the floor is shown to have to answer, when the question sets none. */
 export const DEFAULT_BUZZ_ANSWER_SEC = 15;
@@ -13,6 +13,12 @@ export const MIN_REARM_MS = 5000;
 export function isBuzzerQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'>): boolean {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   return question !== undefined && deliveryOf(question) === 'buzzer';
+}
+
+/** Buzzer questions the app judges itself: whoever holds the floor taps a tile or types, and the answer decides. Spoken ones go to the judge. */
+export function isAutoJudged(question: Parameters<typeof questionKindOf>[0] & { delivery?: string }): boolean {
+  const kind = questionKindOf(question);
+  return deliveryOf(question as never) === 'buzzer' && (kind === 'CHOICE' || kind === 'TRUE_FALSE' || kind === 'TEXT');
 }
 
 /** A buzzer that is armed for its first attempt. */
@@ -66,10 +72,10 @@ export function eligibleBuzzers(snapshot: Pick<RoomSnapshot, 'players' | 'buzz'>
  * The Host's verdict on the answer of the Player who holds the floor. Correct: the attempt is logged and the round is ready
  * to be scored. Wrong: the Player is shut out and the buzzer arms again, with the clip starting over (the default) or going on.
  */
-export function judgeFloor(snapshot: RoomSnapshot, verdict: 'correct' | 'wrong', now: number): RoomSnapshot {
+export function judgeFloor(snapshot: RoomSnapshot, verdict: 'correct' | 'wrong', now: number, answer?: BuzzAnswer): RoomSnapshot {
   const buzz = snapshot.buzz;
   if (!buzz || buzz.step !== 'HELD' || !buzz.holder) return snapshot;
-  const attempt: BuzzAttempt = { attempt: buzz.attempt, playerId: buzz.holder, claimedAt: buzz.claimedAt ?? now, verdict };
+  const attempt: BuzzAttempt = { attempt: buzz.attempt, playerId: buzz.holder, claimedAt: buzz.claimedAt ?? now, verdict, ...(answer ? { answer } : {}) };
   const attempts = [...buzz.attempts, attempt];
   if (verdict === 'correct') return { ...snapshot, buzz: { ...buzz, attempts } };
   const question = snapshot.quiz.questions[snapshot.questionIndex];

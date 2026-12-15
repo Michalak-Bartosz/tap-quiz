@@ -351,7 +351,7 @@
             "buzzer"
           ],
           "default": "all",
-          "description": "How answers are collected: all players answer at once (default) or the first to press the buzzer answers aloud and the Host judges. Required as buzzer for ORAL."
+          "description": "How answers are collected: all players answer at once (default) or the first to press the buzzer answers aloud and the Host judges. Required as buzzer for ORAL. Not allowed for ORDERING and SLIDER. CHOICE, TRUE_FALSE and TEXT are judged automatically from the tile or text."
         },
         "buzzer": {
           "type": "object",
@@ -377,6 +377,10 @@
               "minimum": 0,
               "maximum": 1,
               "description": "Share of the question's points lost for a wrong answer."
+            },
+            "dropWrongTile": {
+              "type": "boolean",
+              "description": "CHOICE only: a wrong tile disappears for the other players."
             }
           }
         },
@@ -545,6 +549,30 @@
               },
               "options": {
                 "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "ORDERING",
+                  "SLIDER"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "delivery": {
+                "enum": [
+                  "all"
+                ]
               }
             }
           }

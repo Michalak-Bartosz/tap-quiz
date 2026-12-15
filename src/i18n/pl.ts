@@ -373,6 +373,7 @@ export const pl: Record<keyof typeof en, string> = {
   buzzerWaiting: 'Czekam, aż ktoś się zgłosi',
   buzzerHolds: 'Głos ma: {name}',
   buzzerJudgeHint: 'Oceń odpowiedź ustną',
+  buzzerAutoHint: 'Odpowiedź oceni się sama. Pomiń tylko, jeśli gracz nie odpowiada.',
   buzzerCorrect: 'Poprawnie',
   buzzerWrong: 'Błędnie',
   buzzerWinner: 'Rundę zdobywa {name}',
