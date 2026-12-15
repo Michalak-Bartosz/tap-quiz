@@ -11,5 +11,7 @@ export function describeRules(options: RoomOptions, t: Translate): string {
   if (options.lives > 0) parts.push(t('sumLives', { count: options.lives }));
   if (options.turn === 'single' && options.nominate) parts.push(t('sumNominate'));
   if (options.turn === 'single' && options.lives > 0 && options.buzzerFrom >= 2) parts.push(t('sumFinale', { count: options.buzzerFrom }));
+  if (options.wrongPenalty > 0) parts.push(t('sumPenalty', { percent: Math.round(options.wrongPenalty * 100) }));
+  if (options.targetScore > 0) parts.push(t('sumTarget', { points: options.targetScore }));
   return `${parts.join('; ')}.`;
 }

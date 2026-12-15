@@ -10,7 +10,7 @@ The Room setup screen has the big choices (solo or teams, scoring mode, language
 | --- | --- |
 | **Lesson** | Filters offensive nicknames, shuffles answers, hides the ranking between questions, locks joining after the start. |
 | **Party** | Shuffles questions and answers, shows the ranking after every question, lets latecomers join between questions. |
-| **Name that tune** | The first to buzz in answers; joining stays open. |
+| **Name that tune** | The first to buzz in answers; a wrong answer costs 25% of the points; joining stays open. |
 | **Elimination** | One Player at a time, 3 lives, the correct answerer picks the next Player, buzzer showdown from 3 Players (inspired by "1 of 10"). |
 | **Duel** | Buzzer and 1 life; whoever gets it wrong is out, the last one standing wins. |
 | **Sprint** | Everybody at once, 10 s per question, shuffled questions and answers, no ranking between questions. |
@@ -39,6 +39,8 @@ A one-sentence summary of the current rules is always shown under the presets. P
 In **Advanced rules** you decide how questions are answered and whether mistakes cost lives. These rules can be combined freely; a "1 of 10"-style knockout is just one combination.
 
 - **Who answers**: *As each question says* (the default; the author chooses in the editor), *Everybody at once*, *One Player at a time* or *First to buzz in*. Spoken-answer questions always use the buzzer; ordering and slider questions cannot buzz, so under *First to buzz in* they go to one Player at a time.
+- **Penalty for a wrong answer** (none by default): a share of the question's base points is taken away; a buzzer question's own setting wins over this one. Points never go below zero.
+- **Game ends at**: the last question (default) or as soon as somebody reaches 3000, 5000 or 10 000 points.
 - **Lives per Player** (none by default, up to 5): a wrong or missing answer costs a life, a Player with no lives left watches, and the game ends as soon as one Player is left; the ranking is by lives, then by points.
 - **The correct answerer picks the next Player** (with one Player at a time): whoever answers correctly chooses on their phone who is asked next; if they do not, the turn simply moves on.
 - **Buzzer showdown** (one Player at a time, with lives): when only a few Players are left (choose how many, or "Never"), the questions that can be judged automatically (choice, true/false, text) are fought out on the buzzer. A wrong answer costs a life, a correct one scores points, and not buzzing costs nothing.

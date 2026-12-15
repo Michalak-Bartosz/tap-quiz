@@ -10,7 +10,7 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 | --- | --- |
 | **Lekcja** | Filtruje wulgarne imiona, miesza odpowiedzi, ukrywa ranking między pytaniami, blokuje dołączanie po starcie. |
 | **Impreza** | Miesza pytania i odpowiedzi, pokazuje ranking po każdym pytaniu, pozwala spóźnialskim dołączyć między pytaniami. |
-| **Jaka to melodia** | Odpowiada ten, kto pierwszy wciśnie buzzer; można dołączyć w trakcie. |
+| **Jaka to melodia** | Odpowiada ten, kto pierwszy wciśnie buzzer; zła odpowiedź kosztuje 25% punktów; można dołączyć w trakcie. |
 | **Eliminacje** | Jeden gracz naraz, 3 życia, wskazywanie następnego, finał na buzzerze od 3 graczy (inspirowane „1 z 10"). |
 | **Pojedynek** | Buzzer i 1 życie; kto się pomyli, odpada, wygrywa ostatni. |
 | **Szybka runda** | Wszyscy naraz, 10 s na pytanie, wymieszane pytania i odpowiedzi, bez rankingu między pytaniami. |
@@ -39,6 +39,8 @@ Pod zestawami zawsze widać jedno zdanie opisujące aktualne zasady. Wybierz zes
 W **Zasadach zaawansowanych** wybierasz, jak odpowiada się na pytania i czy błędy kosztują życia. Te reguły można dowolnie łączyć; eliminacje w stylu „1 z 10" to tylko jedna z kombinacji.
 
 - **Kto odpowiada**: *Zgodnie z pytaniem* (domyślnie; wybiera autor w edytorze), *Wszyscy naraz*, *Jeden gracz naraz* albo *Kto pierwszy wciśnie buzzer*. Pytania z odpowiedzią ustną zawsze idą na buzzer; kolejność i suwak nie mogą, więc przy *Kto pierwszy wciśnie buzzer* trafiają do jednego gracza.
+- **Kara za złą odpowiedź** (domyślnie brak): od punktów odejmowany jest ułamek bazy za pytanie; własne ustawienie pytania z buzzerem ma pierwszeństwo. Punkty nie spadają poniżej zera.
+- **Koniec gry**: ostatnie pytanie (domyślnie) albo gdy ktoś zdobędzie 3000, 5000 lub 10 000 punktów.
 - **Życia na gracza** (domyślnie brak, do 5): zła lub brakująca odpowiedź kosztuje życie, gracz bez żyć ogląda, a gra kończy się, gdy został jeden; ranking: życia, potem punkty.
 - **Kto odpowie dobrze, wskazuje następnego gracza** (przy jednym graczu naraz): poprawnie odpowiadający wybiera na telefonie, kto pyta się dalej; jeśli nikogo nie wskaże, kolejka po prostu idzie dalej.
 - **Finał na buzzerze** (jeden gracz naraz, z życiami): gdy zostaje kilku graczy (wybierasz ilu, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.

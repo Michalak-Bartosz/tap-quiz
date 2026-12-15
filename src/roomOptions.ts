@@ -5,6 +5,8 @@ import type { Quiz } from './domain';
 export const MAX_ROOM_PLAYERS = 60;
 const MIN_ROOM_PLAYERS = 2;
 export const TIME_LIMIT_CHOICES = [10, 15, 20, 30, 45, 60, 90] as const;
+export const PENALTY_CHOICES = [0, 0.25, 0.5, 1] as const;
+export const TARGET_SCORE_CHOICES = [0, 3000, 5000, 10000] as const;
 export const PLAYER_LIMIT_CHOICES = [10, 20, 30, 40, 50, MAX_ROOM_PLAYERS] as const;
 
 export const TURNS = ['quiz', 'all', 'single', 'buzzer'] as const;
@@ -30,6 +32,10 @@ export const roomOptionsSchema = z.object({
   manualApproval: z.boolean().default(false),
   /** Who answers: as each question says (`quiz`), everybody (`all`), one Player at a time (`single`) or whoever buzzes in first (`buzzer`). */
   turn: z.enum(TURNS).default('quiz'),
+  /** Share of a question's base points a wrong answer takes away, unless the question sets its own on the buzzer. */
+  wrongPenalty: z.number().min(0).max(1).default(0),
+  /** The game ends as soon as somebody reaches this many points; 0 plays to the last question. */
+  targetScore: z.number().int().min(0).max(100000).default(0),
   /** Lives each Player starts with; 0 plays without lives. A Player without lives watches, and the game ends when one is left. */
   lives: z.number().int().min(0).max(5).default(0),
   /** One Player at a time: whoever answers correctly picks who is asked next (otherwise the turn simply rotates). */
