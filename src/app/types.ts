@@ -1,6 +1,7 @@
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { type Locale } from '../i18n';
 import { type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
+import type { BuzzRound } from '../buzzer';
 
 
 export type Screen =
@@ -30,6 +31,9 @@ export type HostRuntime = {
   /** Recent PING/PONG round-trip times (ms) per Player id; they decide each Player's answer grace. */
   rttSamples: Map<string, number[]>;
   snapshot: RoomSnapshot;
+  /** Claims collected for the current attempt of a buzzer question, until the arbiter settles them (never saved). */
+  buzzRound?: BuzzRound;
+  buzzTimer?: number;
   suppressAutoplay: boolean;
   /** Join requests waiting for the Host's decision (manual approval), by pending Player id. */
   pendingJoins: Map<string, { connection: RoomConnection; message: WireMessage }>;

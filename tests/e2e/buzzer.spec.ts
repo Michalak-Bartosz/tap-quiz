@@ -1,0 +1,121 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+// A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
+async function seed(context: BrowserContext) {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const tune = {
+      id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 20,
+      delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 }, parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }],
+    };
+    const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Mixed quiz', description: '', questions: [tune, plain] } }]));
+  });
+}
+
+async function joinPhone(context: BrowserContext, link: string, name: string): Promise<Page> {
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill(name);
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  return phone;
+}
+
+test('buzzer question: the first to buzz takes the floor, a wrong answer shuts them out, the other wins, then a normal question follows', async ({ context }) => {
+  await seed(context);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await expect(host.locator('.roster-player')).toHaveCount(2);
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  // Both phones offer the buzzer, not answers.
+  await expect(ola.locator('.buzzer-button')).toBeEnabled();
+  await expect(bartek.locator('.buzzer-button')).toBeEnabled();
+  await expect(ola.locator('.answer-option')).toHaveCount(0);
+  await expect(host.locator('.buzzer-waiting')).toBeVisible();
+
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await expect(ola.locator('.buzzer-status')).toContainText('Your turn');
+  await expect(bartek.locator('.buzzer-status')).toContainText('Ola has the floor');
+  await expect(bartek.locator('.buzzer-button')).toBeDisabled();
+
+  // Wrong: Ola is out for this question, the buzzer is armed again for Bartek.
+  await host.getByRole('button', { name: 'Wrong' }).click();
+  await expect(ola.locator('.buzzer-status')).toContainText('You are out');
+  await expect(ola.locator('.buzzer-button')).toBeDisabled();
+  await expect(bartek.locator('.buzzer-button')).toBeEnabled();
+  await expect(host.locator('.buzzer-shut-out')).toContainText('Ola');
+
+  await bartek.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Bartek has the floor');
+  await host.getByRole('button', { name: 'Correct' }).click();
+
+  // The round is scored: Bartek wins the flat share, Ola pays the penalty (but never goes below zero).
+  await expect(host.locator('.buzzer-summary')).toContainText('Bartek took the round');
+  await expect(host.locator('.buzzer-summary')).toContainText('Yesterday');
+  await expect(bartek.locator('.result-page h1')).toHaveText('You got it!');
+  await expect(bartek.locator('.result-stats')).toContainText('+1,000');
+  await expect(ola.locator('.result-page h1')).toHaveText('Not this time');
+
+  // The next question is an ordinary one: everybody answers.
+  await host.getByRole('button', { name: /Next question|See final podium/ }).click();
+  await expect(ola.locator('.answer-option').first()).toBeVisible();
+  await expect(bartek.locator('.buzzer-button')).toHaveCount(0);
+  await ola.locator('.answer-option').first().click();
+  await bartek.locator('.answer-option').first().click();
+  await expect(host.locator('.correct-reveal')).toBeVisible({ timeout: 15_000 });
+});
+
+test('a buzzer question nobody answers closes at its deadline with no winner', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const tune = { id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 5, delivery: 'buzzer' };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Quick buzzer', description: '', questions: [tune] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Quick buzzer' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Nobody got it', { timeout: 15_000 });
+  await expect(ola.locator('.result-page h1')).toHaveText('Not this time');
+});
+
+test('the Host can reload while a Player holds the floor and the verdict still counts', async ({ context }) => {
+  await seed(context);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  // Wait for the coalesced save before the page goes away.
+  await host.waitForTimeout(800);
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).first().click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor', { timeout: 15_000 });
+  await host.getByRole('button', { name: 'Correct' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
+  await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
+});

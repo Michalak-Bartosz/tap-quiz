@@ -1,0 +1,46 @@
+import { Icon } from '../ui/Icon';
+import type { RoomSnapshot } from '../domain';
+import { winningAttempt } from '../round/buzzRound';
+import type { TranslationKey } from '../i18n';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+/** The Host's controls while a buzzer question is open: who holds the floor and the verdict on their spoken answer. */
+export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapshot; t: Translate; onJudge: (verdict: 'correct' | 'wrong') => void }) {
+  const buzz = snapshot.buzz;
+  const holder = buzz?.holder ? snapshot.players.find((person) => person.id === buzz.holder) : undefined;
+  const shutOut = (buzz?.blocked ?? []).map((id) => snapshot.players.find((person) => person.id === id)?.nickname).filter(Boolean);
+  return (
+    <div className="buzzer-host" data-step={buzz?.step ?? 'ARMED'}>
+      {holder ? (
+        <>
+          <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
+          <p className="buzzer-hint">{t('buzzerJudgeHint')}</p>
+          <div className="buzzer-verdicts">
+            <button type="button" className="button button-primary" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>
+            <button type="button" className="button button-quiet button-danger" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
+          </div>
+        </>
+      ) : (
+        <p className="buzzer-waiting" role="status"><Icon name="bolt" size="1.2em" /> {t('buzzerWaiting')}</p>
+      )}
+      {shutOut.length > 0 && <p className="buzzer-shut-out">{t('buzzerShutOut', { names: shutOut.join(', ') })}</p>}
+    </div>
+  );
+}
+
+/** The round summary of a buzzer question: who won it, and what the Host judged the answer to be. */
+export function BuzzerSummary({ snapshot, t }: { snapshot: RoomSnapshot; t: Translate }) {
+  const winner = winningAttempt(snapshot.buzz);
+  const person = winner ? snapshot.players.find((candidate) => candidate.id === winner.playerId) : undefined;
+  const parts = snapshot.quiz.questions[snapshot.questionIndex]?.parts ?? [];
+  return (
+    <div className="correct-reveal buzzer-summary">
+      <Icon name={person ? 'checkCircle' : 'close'} size="1.6em" />
+      <div>
+        <strong>{person ? t('buzzerWinner', { name: person.nickname }) : t('buzzerNoWinner')}</strong>
+        {parts.length > 0 && <ul className="buzzer-parts">{parts.map((part) => <li key={part.id}><small>{part.label}</small> {part.value}</li>)}</ul>}
+      </div>
+    </div>
+  );
+}

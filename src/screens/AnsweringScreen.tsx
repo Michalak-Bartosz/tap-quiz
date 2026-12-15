@@ -8,8 +8,14 @@ import { useCountdownSound } from '../audio/useCountdownSound';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { sliderValueAt } from '../questionTypes';
 import type { AppModel } from '../app/useAppModel';
+import { BuzzerAnswering } from '../components/BuzzerAnswering';
 
-export function AnsweringScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
+/** How the question is answered decides the screen; each is its own component so their hooks never mix. */
+export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
+  return props.currentQuestion.delivery === 'buzzer' ? <BuzzerAnswering {...props} /> : <ClassicAnswering {...props} />;
+}
+
+function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const { countdown, hapticsEnabled, locale, player, selectedOption, selectedText, submitAnswer, t } = app;
   const isOrdering = currentQuestion.kind === 'ORDERING';
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';

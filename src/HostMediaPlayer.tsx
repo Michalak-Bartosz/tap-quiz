@@ -191,7 +191,7 @@ export async function preloadMediaQuestion(
   });
 }
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, onAdChange, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -203,6 +203,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onReplay?: () => void;
   /** True while a YouTube ad (or any start that takes suspiciously long) is in front of the clip; Practice stops its clock then. */
   onAdChange?: (active: boolean) => void;
+  /**
+   * Buzzer rounds: after a wrong answer the clip starts over or goes on. Each new `id` is one command; the first value seen on
+   * mount is not run.
+   */
+  clipCommand?: { id: number; mode: 'restart' | 'resume' };
   /** The Host screen has a cinema mode (F key); Practice has none, so its hint leaves F out. */
   cinemaKey?: boolean;
   /** A click or tap on the picture (Host and Practice switch cinema mode with it). */
@@ -514,6 +519,27 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     mute: () => { if (hasClip) toggleMute(); },
     seekBy: (delta) => { if (hasClip) seekByClip(delta); },
   });
+  const lastCommandRef = useRef(clipCommand?.id);
+  useEffect(() => {
+    if (!clipCommand || clipCommand.id === lastCommandRef.current) return;
+    lastCommandRef.current = clipCommand.id;
+    if (!hasClip) return;
+    setClipEnded(false);
+    if (clipCommand.mode === 'restart') {
+      // The Host hears the end of the restarted clip again.
+      clipEndedRef.current = false;
+      if (isYouTube) {
+        callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
+        callYouTubePlayer(playerRef.current, 'playVideo');
+        return;
+      }
+      const element = mediaElement();
+      if (element) element.currentTime = question.audioStartSec;
+    }
+    if (isYouTube) callYouTubePlayer(playerRef.current, 'playVideo');
+    else requestPlayback();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clipCommand?.id]);
   useEffect(() => {
     if (!stopPlayback) return;
     videoRef.current?.pause();

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { BUZZ_CLAIM } from '../buzzer';
 import type { RoomPeer } from '../p2p';
 import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
 import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
@@ -404,6 +405,23 @@ export function usePlayerRoom(state: AppState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
+  /** The attempt this phone has already buzzed in on, so the button shows "sent" and cannot be tapped twice. */
+  const [buzzedKey, setBuzzedKey] = useState('');
+  const submitBuzz = () => {
+    const runtime = playerRef.current;
+    if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.buzz ||
+      snapshot.buzz.step !== 'ARMED' || snapshot.buzz.blocked || snapshot.clipPending) return;
+    const key = `${snapshot.questionIndex}:${snapshot.buzz.attempt}`;
+    if (buzzedKey === key) return;
+    if (!runtime.connection.open) {
+      setNotice(t('answerNotSent'), 'error');
+      return;
+    }
+    setBuzzedKey(key);
+    void sendSecure(runtime.connection, { type: BUZZ_CLAIM, questionIndex: snapshot.questionIndex, attempt: snapshot.buzz.attempt, clientTimestamp: Date.now() }, runtime.key, runtime.peer.id);
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(30);
+  };
+
   const leaveRoom = (to: 'join' | 'library' = 'library') => {
     const runtime = playerRef.current;
     if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
@@ -461,6 +479,6 @@ export function usePlayerRoom(state: AppState) {
   };
 
 
-  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, leaveRoom, changePlayerTeam };
+  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, buzzedKey, leaveRoom, changePlayerTeam };
 }
 

@@ -389,6 +389,36 @@ export type TeamAssignmentMode = 'AUTO' | 'MANUAL';
 export type ScoringMode = 'FIXED' | 'DYNAMIC';
 export type Phase = 'LOBBY' | 'QUESTION_ACTIVE' | 'ROUND_SUMMARY' | 'FINAL_PODIUM';
 export type PendingJoin = { id: string; nickname: string; teamId?: string };
+/** One go at a buzzer question: who claimed the floor and how the Host judged it. */
+export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong' };
+/** The state of an open question whose delivery is the buzzer (Host side). */
+export type BuzzState = {
+  /** Counts up after every wrong answer, so a late claim from an earlier go is refused. */
+  attempt: number;
+  /** ARMED: anybody not blocked may buzz in. HELD: `holder` has the floor and the Host judges the answer. */
+  step: 'ARMED' | 'HELD';
+  /** When this attempt was armed (Host clock); the winner's reaction time is measured from here. */
+  armedAt: number;
+  holder?: string;
+  claimedAt?: number;
+  /** When the Player who holds the floor should be done; a signal only, nothing is cut off. */
+  answerBy?: number;
+  /** Players who may not buzz in again after a wrong answer. */
+  blocked: string[];
+  /** Time left on the question when the floor was taken, given back when it is released. */
+  pausedMs?: number;
+  attempts: BuzzAttempt[];
+};
+/** What a Player is told about the buzzer. */
+export type PublicBuzz = {
+  attempt: number;
+  step: 'ARMED' | 'HELD';
+  holderId?: string;
+  holderNickname?: string;
+  answerBy?: number;
+  /** True when this Player may not buzz in during this attempt. */
+  blocked: boolean;
+};
 export type RoomSnapshot = {
   phase: Phase;
   quiz: Quiz;
@@ -413,12 +443,16 @@ export type RoomSnapshot = {
   audioClipActive?: boolean;
   clipPending?: boolean;
   answers?: Record<string, RoundAnswerEntry>;
+  /** Present while a question with the buzzer delivery is open (and kept in the summary for the record). */
+  buzz?: BuzzState;
   /** One record per finished question, in play order. */
   history?: RoundRecord[];
 };
 /** What one Player did in one finished question; kept for the end-of-game results export. */
 type RoundPlayerResult = {
   playerId: string;
+  /** Buzzer questions: how many times this Player took the floor. */
+  buzzes?: number;
   answered: boolean;
   selectedOption?: number;
   /** The typed answer of a short text question. */
@@ -430,7 +464,7 @@ type RoundPlayerResult = {
   speedBonus: number;
   answeredDuringAudioClip?: boolean;
 };
-export type RoundRecord = { questionIndex: number; results: RoundPlayerResult[] };
+export type RoundRecord = { questionIndex: number; results: RoundPlayerResult[]; attempts?: BuzzAttempt[] };
 export type RoundAnswerEntry = {
   selectedOption: number;
   text?: string;
@@ -473,7 +507,7 @@ export type RoundResultSummary = {
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins'> & {
+export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz'> & {
   /** False when the Host hides the ranking after each question. */
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
@@ -488,6 +522,7 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   teamRank?: number;
   lastCorrectOption?: number | null;
   lastCorrectText?: string | null;
+  buzz?: PublicBuzz;
   lastRoundResult?: RoundResultSummary | null;
   finalPodium?: FinalPodium;
 };
@@ -662,9 +697,28 @@ export const hostStateSchema = z.object({
     }
   }
 });
+const buzzAttemptSchema = z.object({
+  attempt: z.number().int().nonnegative(),
+  playerId: z.string().min(1),
+  claimedAt: z.number().finite(),
+  verdict: z.enum(['correct', 'wrong']),
+});
+const buzzStateSchema = z.object({
+  attempt: z.number().int().nonnegative(),
+  step: z.enum(['ARMED', 'HELD']),
+  armedAt: z.number().finite(),
+  holder: z.string().min(1).optional(),
+  claimedAt: z.number().finite().optional(),
+  answerBy: z.number().finite().optional(),
+  blocked: z.array(z.string()),
+  pausedMs: z.number().finite().nonnegative().optional(),
+  attempts: z.array(buzzAttemptSchema),
+});
 const roundRecordSchema = z.object({
   questionIndex: z.number().int().nonnegative(),
+  attempts: z.array(buzzAttemptSchema).optional(),
   results: z.array(z.object({
+    buzzes: z.number().int().nonnegative().optional(),
     playerId: z.string().min(1),
     answered: z.boolean(),
     selectedOption: z.number().int().nonnegative().optional(),
@@ -682,6 +736,7 @@ const hostStateExtrasSchema = z.object({
   audioClipPending: z.boolean().optional(),
   finalPodium: finalPodiumSchema.optional(),
   history: z.array(roundRecordSchema).optional(),
+  buzz: buzzStateSchema.optional(),
 });
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
@@ -736,6 +791,14 @@ export const playerRoomSnapshotSchema = z.object({
     lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   }),
   uiPhase: z.enum(['LOBBY', 'ANSWERING', 'ANSWER_SENT', 'ROUND_RESULT', 'FINAL_PODIUM']).optional(),
+  buzz: z.object({
+    attempt: z.number().int().nonnegative(),
+    step: z.enum(['ARMED', 'HELD']),
+    holderId: z.string().optional(),
+    holderNickname: z.string().optional(),
+    answerBy: z.number().finite().optional(),
+    blocked: z.boolean(),
+  }).optional(),
   currentQuestion: z.object({
     questionIndex: z.number().int().nonnegative(),
     startTime: z.number(),

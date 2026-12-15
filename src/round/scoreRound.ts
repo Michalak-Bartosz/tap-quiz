@@ -13,12 +13,18 @@ import {
   scoreAnswer,
   selectMvp,
   withAllAcceptedAnswers,
+  type BuzzAttempt,
   type FinalPodium,
   type Question,
   type RoomSnapshot,
+  type RoundRecord,
 } from '../domain';
 import { scoringLimitSeconds } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
+import { winningAttempt } from './buzzRound';
+
+/** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
+const BUZZER_BASE_POINTS = 1000;
 
 export type ScoredRound = {
   question: Question;
@@ -47,7 +53,27 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     now,
   });
   const windowStart = snapshot.answerWindowStartTime ?? snapshot.startTime;
+  const buzz = snapshot.buzz;
+  const winner = winningAttempt(buzz);
   const scoredPlayers = snapshot.players.map((person) => {
+    if (buzz) {
+      // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
+      const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
+      const wins = winner?.playerId === person.id;
+      const base = Math.round(BUZZER_BASE_POINTS * question.pointsWeight);
+      const penalty = Math.round(base * (question.buzzer?.wrongPenalty ?? 0)) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
+      const gained = Math.max(-person.score, (wins ? base : 0) - penalty);
+      const reactionMs = wins ? Math.max(0, winner.claimedAt - (buzz.armedAt)) : 0;
+      return {
+        ...person,
+        score: person.score + gained,
+        correctAnswers: person.correctAnswers + Number(wins),
+        reactionMs: person.reactionMs + reactionMs,
+        roundScore: gained,
+        roundReactionMs: reactionMs,
+        lastCorrect: wins,
+      };
+    }
     const answer = answers[person.token];
     const isCorrect = Boolean(answer && isAnswerCorrect(withAllAcceptedAnswers(snapshot.quiz, question), answer.selectedOption, answer.text));
     const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
@@ -105,13 +131,35 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     ...(finalPodium ? { finalPodium } : {}),
     history: [
       ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
-      buildRoundRecord({
-        questionIndex, question, players: rankedPlayers, answers,
-        answerWindowStart: windowStart,
-        scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
-      }),
+      buzz
+        ? buzzerRoundRecord(questionIndex, rankedPlayers, buzz.attempts)
+        : buildRoundRecord({
+          questionIndex, question, players: rankedPlayers, answers,
+          answerWindowStart: windowStart,
+          scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+        }),
     ],
     players: rankedPlayers,
   };
   return { question, correctOptionIndex, correctText, ...(finalPodium ? { finalPodium } : {}), next };
+}
+
+/** The record of a buzzer question: who took the floor how often, and every verdict. */
+function buzzerRoundRecord(questionIndex: number, players: Array<{ id: string; lastCorrect?: boolean; roundScore?: number; roundReactionMs?: number }>, attempts: BuzzAttempt[]): RoundRecord {
+  return {
+    questionIndex,
+    attempts,
+    results: players.map((person) => {
+      const buzzes = attempts.filter((attempt) => attempt.playerId === person.id).length;
+      return {
+        playerId: person.id,
+        answered: buzzes > 0,
+        buzzes,
+        correct: person.lastCorrect === true,
+        ...(person.lastCorrect === true && (person.roundReactionMs ?? 0) > 0 ? { elapsedMs: person.roundReactionMs } : {}),
+        points: person.roundScore ?? 0,
+        speedBonus: 0,
+      };
+    }),
+  };
 }

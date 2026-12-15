@@ -15,7 +15,7 @@ function setup(runtimeExtra: Partial<HostRuntime> = {}) {
   const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), rttSamples: new Map(), ...runtimeExtra } as unknown as HostRuntime;
   const context = {
     runtime, key: null, saveSnapshot: vi.fn(), updatePlayerConnections: vi.fn(),
-    sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(),
+    sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(), scheduleBuzzSettle: vi.fn(),
   } satisfies HostMessageContext;
   return { runtime, context };
 }
@@ -263,5 +263,54 @@ describe('handleHostMessage answer submissions', () => {
     const { context } = room();
     handleHostMessage(context, connection, submit({ selectedOption: 'a' }));
     expect(context.saveSnapshot).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleHostMessage buzzer claims', () => {
+  const ann: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
+  const bob: Player = { ...ann, id: 'p2', token: 't2', nickname: 'Bo' };
+  const oral = { ...demoQuiz.questions[0], id: 'o', kind: 'ORAL' as const, options: [], correctOptionIndex: 0, delivery: 'buzzer' as const };
+  const open = (): RoomSnapshot => ({
+    ...snapshot, phase: 'QUESTION_ACTIVE', quiz: { ...demoQuiz, questions: [oral] }, players: [ann, bob], startTime: Date.now(), endsAt: Date.now() + 20_000,
+    buzz: { attempt: 0, step: 'ARMED', armedAt: Date.now(), blocked: [], attempts: [] },
+  });
+  const link = (runtime: HostRuntime, connection: RoomConnection, id: string) => runtime.connections.set(id, connection);
+  const claim = (extra: Record<string, unknown> = {}) => ({ type: 'BUZZ_CLAIM', questionIndex: 0, attempt: 0, ...extra }) as never;
+
+  it('collects a valid claim and asks for it to be settled', () => {
+    const connection = {} as RoomConnection;
+    const { runtime, context } = setup({ snapshot: open() });
+    link(runtime, connection, 'p1');
+    handleHostMessage(context, connection, claim());
+    expect(runtime.buzzRound?.claims.map((entry) => entry.playerId)).toEqual(['p1']);
+    expect(context.scheduleBuzzSettle).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the earlier claims of an attempt when more arrive, and ignores a repeat from the same Player', () => {
+    const first = {} as RoomConnection;
+    const second = {} as RoomConnection;
+    const { runtime, context } = setup({ snapshot: open() });
+    link(runtime, first, 'p1');
+    link(runtime, second, 'p2');
+    handleHostMessage(context, first, claim());
+    handleHostMessage(context, second, claim());
+    handleHostMessage(context, first, claim());
+    expect(runtime.buzzRound?.claims.map((entry) => entry.playerId)).toEqual(['p1', 'p2']);
+  });
+
+  it('ignores claims for a stale attempt or question, from a shut-out Player, or on a question that is not a buzzer', () => {
+    const connection = {} as RoomConnection;
+    const room = open();
+    const { runtime, context } = setup({ snapshot: { ...room, buzz: { ...room.buzz!, attempt: 2, blocked: ['p1'] } } });
+    link(runtime, connection, 'p1');
+    handleHostMessage(context, connection, claim({ attempt: 1 }));
+    handleHostMessage(context, connection, claim({ attempt: 2, questionIndex: 3 }));
+    handleHostMessage(context, connection, claim({ attempt: 2 }));
+    const plain = setup({ snapshot: { ...open(), buzz: undefined } });
+    link(plain.runtime, connection, 'p1');
+    handleHostMessage(plain.context, connection, claim());
+    expect(runtime.buzzRound).toBeUndefined();
+    expect(plain.runtime.buzzRound).toBeUndefined();
+    expect(context.scheduleBuzzSettle).not.toHaveBeenCalled();
   });
 });
