@@ -20,6 +20,8 @@ Under the statistics you can save the results:
 - **Full results (JSON)** contains everything TapQuiz recorded, for scripts and other tools.
 - **Export this quiz** saves the quiz itself; see [Import and export](import-export.md).
 
+Buzzer questions list every go at the floor (who, and what the judge ruled) in the JSON, and a "1 of 10" game adds the lives left per Player, also as a column in the CSV.
+
 {{shot:export|The export buttons under the statistics}}
 
 Results stay on the Host device. Nothing is uploaded, so export them before you press **End**.

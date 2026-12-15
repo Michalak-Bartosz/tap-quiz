@@ -84,3 +84,16 @@ describe('game results export', () => {
     expect(pl).not.toContain('1.5');
   });
 });
+
+describe('results of buzzer and "1 z 10" games', () => {
+  it('lists the attempts of a buzzer question and the lives left, and adds a Lives column only when somebody has lives', () => {
+    const base = snapshot();
+    const players = base.players.map((person, index) => ({ ...person, lives: index === 0 ? 2 : 0 }));
+    const record = { ...base.history![0], attempts: [{ attempt: 0, playerId: 'b', claimedAt: 1, verdict: 'wrong' as const }, { attempt: 1, playerId: 'a', claimedAt: 2, verdict: 'correct' as const }] };
+    const data = buildResultsExport({ ...base, players, history: [record] }, new Date(0), 'en');
+    expect(data.questions[0].attempts).toEqual([{ order: 1, player: 'Zażółć; "gęślą"', verdict: 'wrong' }, { order: 2, player: '=HYPERLINK("x")', verdict: 'correct' }]);
+    expect(data.players.map((person) => person.lives)).toEqual([2, 0, 0]);
+    expect(resultsToCsv(data, 'en').split('\r\n')[0]).toContain('Lives left');
+    expect(resultsToCsv(buildResultsExport(base, new Date(0), 'en'), 'en').split('\r\n')[0]).not.toContain('Lives left');
+  });
+});

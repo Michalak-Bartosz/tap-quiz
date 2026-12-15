@@ -297,7 +297,7 @@ export const pl: Record<keyof typeof en, string> = {
   exportResultsCsv: 'Wyniki (CSV, arkusz)',
   exportResultsJson: 'Pełne wyniki (JSON)',
   resultsColRank: 'Miejsce', resultsColLanguage: 'Język', resultsColPlayer: 'Gracz', resultsColTeam: 'Drużyna', resultsColScore: 'Punkty',
-  resultsColCorrect: 'Poprawne odpowiedzi', resultsColAnswer: 'odpowiedź', resultsColIsCorrect: 'poprawna',
+  resultsColLives: 'Pozostałe życia', resultsColCorrect: 'Poprawne odpowiedzi', resultsColAnswer: 'odpowiedź', resultsColIsCorrect: 'poprawna',
   resultsColPoints: 'punkty', resultsColTime: 'czas (s)', resultsYes: 'tak', resultsNo: 'nie',
   statsTitle: 'Statystyki quizu',
   statsSummaryLabel: 'Podsumowanie całego quizu',

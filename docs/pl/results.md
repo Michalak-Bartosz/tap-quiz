@@ -20,6 +20,8 @@ Pod statystykami możesz zapisać wyniki:
 - **Pełne wyniki (JSON)**: wszystko, co zarejestrował TapQuiz, dla skryptów i innych narzędzi.
 - **Eksportuj ten quiz** zapisuje sam quiz; zobacz [Import i eksport](import-export.md).
 
+Pytania z buzzerem wypisują w JSON każde podejście do głosu (kto i jak ocenił prowadzący), a gra „1 z 10” dodaje pozostałe życia każdego gracza, także jako kolumnę w CSV.
+
 {{shot:export|Przyciski eksportu pod statystykami}}
 
 Wyniki zostają na urządzeniu Hosta. Nic nie jest wysyłane, więc wyeksportuj je przed kliknięciem **Zakończ**.

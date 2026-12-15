@@ -30,6 +30,15 @@ Pick a preset and then adjust single options; the label switches to **Custom**.
 !!! tip "Teaching a class"
     Use **Lesson**, switch on **Approve each Player manually** and show the QR code or link only to your class. See also [Security model](concepts/security.md).
 
+## "1 of 10" format
+
+In **Advanced rules** you can switch the **Format** from classic to **1 of 10**, a knockout with lives.
+
+- Every Player starts with the chosen number of **lives** (1 to 5). Questions go to **one Player at a time**, in turn; a wrong or missing answer costs a life, and a Player with no lives left watches.
+- With **The correct answerer picks the next Player** on, whoever answers correctly chooses on their phone who is asked next; if they do not, the turn simply moves on.
+- **Buzzer showdown**: when only a few Players are left (3 by default, or "Never"), the questions that can be judged automatically (choice, true/false, text) are fought out on the buzzer. A wrong answer costs a life, a correct one scores points, and not buzzing costs nothing.
+- The game ends as soon as one Player is left; the ranking is by lives, then by points. Spoken-answer questions are left out of this format.
+
 ## Teams
 
 Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose a team when they join. The podium shows both the individual and the team standings; a team's score is the average points per Player.
