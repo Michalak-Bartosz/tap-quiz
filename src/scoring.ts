@@ -105,12 +105,15 @@ export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }
  * `averageScore` is rounded for display; ties are decided on the exact average, then by name. A team with
  * no Players scores 0 and ranks last.
  */
-export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score'>>): TeamStanding[] {
+export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score'> & { lives?: number }>): TeamStanding[] {
   const standings = teams.map((team) => {
     const members = players.filter((player) => player.teamId === team.id);
     const totalScore = members.reduce((total, player) => total + player.score, 0);
     const exactAverage = members.length ? totalScore / members.length : 0;
+    // With lives a team that still has some stands above one that is out.
+    const lives = Math.max(0, ...members.map((player) => player.lives ?? 0));
     return {
+      lives,
       team,
       totalScore,
       averageScore: Math.round(exactAverage),
@@ -118,12 +121,12 @@ export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 
       rank: 0,
       exactAverage,
     };
-  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.exactAverage - a.exactAverage || compareNames(a.team.name, b.team.name));
+  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.lives - a.lives || b.exactAverage - a.exactAverage || compareNames(a.team.name, b.team.name));
   let rank = 0;
   let previousKey: string | undefined;
-  return standings.map(({ exactAverage, ...standing }, index) => {
+  return standings.map(({ exactAverage, lives, ...standing }, index) => {
     // Empty teams never tie with teams that have Players, even at 0 points.
-    const key = `${standing.membersCount > 0}:${exactAverage}`;
+    const key = `${standing.membersCount > 0}:${lives}:${exactAverage}`;
     if (key !== previousKey) rank = index + 1;
     previousKey = key;
     return { ...standing, rank };

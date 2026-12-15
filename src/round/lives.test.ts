@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, rankPlayers, type Player, type RoomSnapshot } from '../domain';
-import { isGameOver, nominationChoices, nextAskedPlayer, withStartingLives } from './lives';
+import { isGameOver, nominationChoices, nextAskedPlayer, shareTeamLives, withStartingLives } from './lives';
 import { inBuzzPhase, mayNominate } from './rules';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
@@ -95,5 +95,21 @@ describe('lives with everybody answering at once', () => {
     const answered = { ...open, answers: { 't-a': { selectedOption: correct, timestamp: 1500 } } } as unknown as RoomSnapshot;
     const scored = scoreRound(answered, 2000).next.players;
     expect(scored.map((entry) => [entry.id, entry.lives])).toEqual([['a', 2], ['b', 1], ['c', 0]]);
+  });
+});
+
+describe('teams on shared lives', () => {
+  const member = (id: string, teamId: string, lives: number) => person(id, { teamId, lives });
+  it('takes what the members lost off the team and gives every member what is left', () => {
+    const before = [member('a', 'x', 3), member('b', 'x', 3), member('c', 'y', 3)];
+    const after = [member('a', 'x', 2), member('b', 'x', 2), member('c', 'y', 3)];
+    expect(shareTeamLives(before, after).map((entry) => entry.lives)).toEqual([1, 1, 3]);
+    expect(shareTeamLives(before, [member('a', 'x', 1), member('b', 'x', 3), member('c', 'y', 3)]).map((entry) => entry.lives)).toEqual([1, 1, 3]);
+  });
+  it('is over when one team is left, and a late Player joins with the lives of the team', () => {
+    expect(isGameOver([member('a', 'x', 1), member('b', 'x', 0), member('c', 'y', 0)], true)).toBe(true);
+    expect(isGameOver([member('a', 'x', 1), member('b', 'x', 1), member('c', 'y', 2)], true)).toBe(false);
+    const joined = withStartingLives([member('a', 'x', 1), person('d', { teamId: 'x' })], 3);
+    expect(joined.map((entry) => entry.lives)).toEqual([1, 1]);
   });
 });

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { PLAYER_LIMIT_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../roomOptions';
+import { PENALTY_CHOICES, PLAYER_LIMIT_CHOICES, TARGET_SCORE_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../roomOptions';
 import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESETS, type RoomPresetId } from '../rulePresets';
 import { describeRules } from '../rulesSummary';
 import type { TranslationKey } from '../i18n';
@@ -58,6 +58,14 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
           <Select labelledBy={`${id}-lives`} value={options.lives} onChange={(value) => set('lives', value)}
             options={[0, 1, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('livesOff') : String(count) }))} />
           {options.lives > 0 && <small>{t('livesHint')}</small>}
+        </div>
+        <div className="field-label"><span id={`${id}-penalty`}>{t('optionPenalty')}</span>
+          <Select labelledBy={`${id}-penalty`} value={options.wrongPenalty} onChange={(value) => set('wrongPenalty', value)}
+            options={PENALTY_CHOICES.map((share) => ({ value: share as number, label: share === 0 ? t('penaltyNone') : t('penaltyValue', { percent: Math.round(share * 100) }) }))} />
+        </div>
+        <div className="field-label"><span id={`${id}-target`}>{t('optionTarget')}</span>
+          <Select labelledBy={`${id}-target`} value={options.targetScore} onChange={(value) => set('targetScore', value)}
+            options={TARGET_SCORE_CHOICES.map((points) => ({ value: points as number, label: points === 0 ? t('targetNone') : t('targetValue', { points }) }))} />
         </div>
         {options.turn === 'single' && options.lives > 0 && (
           <div className="field-label"><span id={`${id}-buzzer-from`}>{t('optionBuzzerFrom')}</span>
