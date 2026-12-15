@@ -41,42 +41,9 @@ export type RoomOptions = z.infer<typeof roomOptionsSchema>;
 
 export const DEFAULT_ROOM_OPTIONS: RoomOptions = roomOptionsSchema.parse({});
 
-export type RoomPresetId = 'LESSON' | 'PARTY';
-export const ROOM_PRESETS: Record<RoomPresetId, RoomOptions> = {
-  LESSON: {
-    ...DEFAULT_ROOM_OPTIONS,
-    lockJoinAfterStart: true,
-    lockAnswerAfterFirstChoice: false,
-    showRoundRanking: false,
-    uniqueNicknames: true,
-    profanityFilter: true,
-    manualApproval: false,
-    shuffleQuestions: false,
-    shuffleAnswers: true,
-  },
-  PARTY: {
-    ...DEFAULT_ROOM_OPTIONS,
-    lockJoinAfterStart: false,
-    lockAnswerAfterFirstChoice: true,
-    showRoundRanking: true,
-    uniqueNicknames: true,
-    profanityFilter: false,
-    shuffleQuestions: true,
-    shuffleAnswers: true,
-  },
-};
-
 export function parseRoomOptions(value: unknown): RoomOptions {
   const parsed = roomOptionsSchema.safeParse(value);
   return parsed.success ? parsed.data : DEFAULT_ROOM_OPTIONS;
-}
-
-function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
-  return (Object.keys(DEFAULT_ROOM_OPTIONS) as (keyof RoomOptions)[]).every((key) => left[key] === right[key]);
-}
-
-export function matchingPreset(options: RoomOptions): RoomPresetId | null {
-  return (Object.keys(ROOM_PRESETS) as RoomPresetId[]).find((id) => sameRoomOptions(options, ROOM_PRESETS[id])) ?? null;
 }
 
 function shuffled<T>(items: readonly T[], random: () => number): T[] {

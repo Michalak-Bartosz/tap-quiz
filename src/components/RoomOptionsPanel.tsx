@@ -1,12 +1,14 @@
 import { useId } from 'react';
-import { matchingPreset, PLAYER_LIMIT_CHOICES, ROOM_PRESETS, TIME_LIMIT_CHOICES, TURNS, type RoomOptions, type RoomPresetId } from '../roomOptions';
+import { PLAYER_LIMIT_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../roomOptions';
+import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESETS, type RoomPresetId } from '../rulePresets';
+import { describeRules } from '../rulesSummary';
 import type { TranslationKey } from '../i18n';
 import { Select } from '../ui/Select';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 const TURN_LABELS: Record<RoomOptions['turn'], TranslationKey> = { quiz: 'turnQuiz', all: 'turnAll', single: 'turnSingle', buzzer: 'turnBuzzer' };
-const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty' };
+const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty', MELODY: 'presetMelody', ELIMINATION: 'presetElimination', DUEL: 'presetDuel', SPRINT: 'presetSprint' };
 
 type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K : never }[keyof RoomOptions];
 const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[] = [
@@ -30,11 +32,12 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
     <div className="room-options">
       <div className="room-presets" role="group" aria-label={t('roomOptionsPresets')}>
         <span className="field-caption">{t('roomOptionsPresets')}</span>
-        {(Object.keys(ROOM_PRESETS) as RoomPresetId[]).map((presetId) => (
+        {ROOM_PRESET_IDS.map((presetId) => (
           <button key={presetId} type="button" className={`chip ${preset === presetId ? 'active' : ''}`} aria-pressed={preset === presetId}
             onClick={() => onChange(ROOM_PRESETS[presetId])}>{t(PRESET_LABELS[presetId])}</button>
         ))}
       </div>
+      <p className="rules-summary" role="status" data-preset={preset ?? 'custom'}>{describeRules(options, t)}</p>
       <details className="room-advanced">
         <summary>{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
         <div className="room-advanced-body">

@@ -10,8 +10,12 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 | --- | --- |
 | **Lekcja** | Filtruje wulgarne imiona, miesza odpowiedzi, ukrywa ranking między pytaniami, blokuje dołączanie po starcie. |
 | **Impreza** | Miesza pytania i odpowiedzi, pokazuje ranking po każdym pytaniu, pozwala spóźnialskim dołączyć między pytaniami. |
+| **Jaka to melodia** | Odpowiada ten, kto pierwszy wciśnie buzzer; można dołączyć w trakcie. |
+| **Eliminacje** | Jeden gracz naraz, 3 życia, wskazywanie następnego, finał na buzzerze od 3 graczy (inspirowane „1 z 10"). |
+| **Pojedynek** | Buzzer i 1 życie; kto się pomyli, odpada, wygrywa ostatni. |
+| **Szybka runda** | Wszyscy naraz, 10 s na pytanie, wymieszane pytania i odpowiedzi, bez rankingu między pytaniami. |
 
-Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Własne**.
+Pod zestawami zawsze widać jedno zdanie opisujące aktualne zasady. Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Własne**.
 
 ## Zasady zaawansowane
 

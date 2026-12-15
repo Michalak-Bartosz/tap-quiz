@@ -10,8 +10,12 @@ The Room setup screen has the big choices (solo or teams, scoring mode, language
 | --- | --- |
 | **Lesson** | Filters offensive nicknames, shuffles answers, hides the ranking between questions, locks joining after the start. |
 | **Party** | Shuffles questions and answers, shows the ranking after every question, lets latecomers join between questions. |
+| **Name that tune** | The first to buzz in answers; joining stays open. |
+| **Elimination** | One Player at a time, 3 lives, the correct answerer picks the next Player, buzzer showdown from 3 Players (inspired by "1 of 10"). |
+| **Duel** | Buzzer and 1 life; whoever gets it wrong is out, the last one standing wins. |
+| **Sprint** | Everybody at once, 10 s per question, shuffled questions and answers, no ranking between questions. |
 
-Pick a preset and then adjust single options; the label switches to **Custom**.
+A one-sentence summary of the current rules is always shown under the presets. Pick a preset and then adjust single options; the label switches to **Custom**.
 
 ## Advanced rules
 
