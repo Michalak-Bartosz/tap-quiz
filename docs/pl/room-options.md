@@ -30,6 +30,15 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 !!! tip "Lekcja w klasie"
     Użyj zestawu **Lekcja**, włącz **Ręcznie akceptuj graczy** i pokaż kod QR lub link tylko klasie. Zobacz też [Model bezpieczeństwa](concepts/security.md).
 
+## Format „1 z 10"
+
+W **Zasadach zaawansowanych** możesz zmienić **Format** z klasycznego na **1 z 10**, czyli eliminacje z życiami.
+
+- Każdy gracz zaczyna z wybraną liczbą **żyć** (1-5). Pytania trafiają do **jednego gracza naraz**, po kolei; zła lub brak odpowiedzi kosztuje życie, a gracz bez żyć ogląda grę.
+- Przy włączonej opcji **Kto odpowie dobrze, wskazuje następnego gracza** poprawnie odpowiadający wybiera na telefonie, kto pyta się dalej; jeśli nikogo nie wskaże, kolejka po prostu idzie dalej.
+- **Finał na buzzerze**: gdy zostaje kilku graczy (domyślnie 3, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.
+- Gra kończy się, gdy zostaje jeden gracz; ranking: życia, potem punkty. Pytania z odpowiedzią ustną są w tym formacie pomijane.
+
 ## Drużyny
 
 Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu. Podium pokazuje ranking indywidualny i drużynowy; wynik drużyny to średnia punktów na gracza.

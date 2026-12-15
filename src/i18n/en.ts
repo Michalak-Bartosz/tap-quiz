@@ -296,7 +296,7 @@ export const en = {
   exportResultsCsv: 'Results (CSV, spreadsheet)',
   exportResultsJson: 'Full results (JSON)',
   resultsColRank: 'Rank', resultsColLanguage: 'Language', resultsColPlayer: 'Player', resultsColTeam: 'Team', resultsColScore: 'Score',
-  resultsColCorrect: 'Correct answers', resultsColAnswer: 'answer', resultsColIsCorrect: 'correct',
+  resultsColLives: 'Lives left', resultsColCorrect: 'Correct answers', resultsColAnswer: 'answer', resultsColIsCorrect: 'correct',
   resultsColPoints: 'points', resultsColTime: 'time (s)', resultsYes: 'yes', resultsNo: 'no',
   statsTitle: 'Quiz statistics',
   statsSummaryLabel: 'Summary of the whole quiz',

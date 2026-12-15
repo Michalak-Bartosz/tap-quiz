@@ -84,6 +84,16 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       timeLimitSec: question.timeLimit,
       pointsWeight: question.pointsWeight ?? 1,
       played: Boolean(recordFor(index)),
+      ...(question.delivery && question.delivery !== 'all' ? { delivery: question.delivery } : {}),
+      // Buzzer questions: every go at the floor in order, with what the judge ruled.
+      ...(recordFor(index)?.attempts?.length ? {
+        attempts: recordFor(index)!.attempts!.map((attempt, order) => ({
+          order: order + 1,
+          player: snapshot.players.find((person) => person.id === attempt.playerId)?.nickname ?? attempt.playerId,
+          verdict: attempt.verdict,
+          ...(attempt.answer ? { answer: describeAnswer(question, attempt.answer.option, attempt.answer.text) } : {}),
+        })),
+      } : {}),
     })),
     statistics: (() => {
       const stats = buildQuizStats(snapshot);
@@ -115,6 +125,8 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       ...(person.teamId ? { team: teamDisplay(person.teamId) ?? null } : {}),
       score: person.score,
       correctAnswers: person.correctAnswers,
+      // "1 z 10": lives left at the end.
+      ...(person.lives !== undefined ? { lives: person.lives } : {}),
       answers: snapshot.quiz.questions.flatMap((question, index) => {
         const record = recordFor(index);
         if (!record) return [];
@@ -157,8 +169,9 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   const sep = locale === 'pl' ? ';' : ',';
   const t = (key: TranslationKey) => translate(locale, key);
   const played = data.questions.filter((question) => question.played);
+  const withLives = data.players.some((person) => 'lives' in person);
   const header = [t('resultsColRank'), t('resultsColPlayer'), t('resultsColLanguage'), ...(data.teamMode ? [t('resultsColTeam')] : []),
-    t('resultsColScore'), t('resultsColCorrect')];
+    t('resultsColScore'), t('resultsColCorrect'), ...(withLives ? [t('resultsColLives')] : [])];
   for (const question of played) {
     const prefix = `Q${question.number}`;
     header.push(`${prefix} ${t('resultsColAnswer')}`, `${prefix} ${t('resultsColIsCorrect')}`,
@@ -166,7 +179,7 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   }
   const rows = data.players.map((person) => {
     const row: Array<string | number | null> = [person.rank ?? '', person.nickname, person.language.toUpperCase(),
-      ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers];
+      ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers, ...(withLives ? [('lives' in person ? person.lives : '') ?? ''] : [])];
     for (const question of played) {
       const result = person.answers.find((item) => item.question === question.number);
       row.push(result?.answer ?? '', result ? (result.correct ? t('resultsYes') : t('resultsNo')) : '',
