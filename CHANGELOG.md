@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Design: one checkbox look, one chip style and radio cards for the game mode across the app; Room rules in Setup are grouped (Players, Questions, Points and lives).
+
 - Touch devices: the picture zoom reset button and the media source tabs in the editor now have 44 px touch targets.
 
 ## 1.2.0 (2026-12-11)
