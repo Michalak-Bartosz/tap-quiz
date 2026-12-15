@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
-import { bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudged, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
@@ -93,12 +93,12 @@ describe('buzzer round', () => {
 
 describe('auto-judged buzzer questions', () => {
   it('judges choice, true/false and text; leaves spoken answers to the judge', () => {
-    const q = (kind: string, delivery = 'buzzer') => ({ id: 'x', text: 'Q?', kind, options: [], correctOptionIndex: 0, timeLimit: 10, pointsWeight: 1, delivery }) as never;
-    expect(isAutoJudged(q('CHOICE'))).toBe(true);
-    expect(isAutoJudged(q('TRUE_FALSE'))).toBe(true);
-    expect(isAutoJudged(q('TEXT'))).toBe(true);
-    expect(isAutoJudged(q('ORAL'))).toBe(false);
-    expect(isAutoJudged(q('CHOICE', 'all'))).toBe(false);
+    const room = (kind: string, delivery = 'buzzer') => ({ quiz: { questions: [{ id: 'x', text: 'Q?', kind, options: [], correctOptionIndex: 0, timeLimit: 10, pointsWeight: 1, delivery }] }, questionIndex: 0, players: [] }) as never;
+    expect(isAutoJudgedIn(room('CHOICE'))).toBe(true);
+    expect(isAutoJudgedIn(room('TRUE_FALSE'))).toBe(true);
+    expect(isAutoJudgedIn(room('TEXT'))).toBe(true);
+    expect(isAutoJudgedIn(room('ORAL'))).toBe(false);
+    expect(isAutoJudgedIn(room('CHOICE', 'all'))).toBe(false);
   });
 });
 

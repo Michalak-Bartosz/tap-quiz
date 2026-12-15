@@ -2,6 +2,7 @@
  * End-of-game results export (CSV for spreadsheets, JSON with full detail).
  * Pure functions only; the download itself lives in the app layer.
  */
+import { deliveryAt } from './round/rules';
 import { baseLanguageOf, correctAnswerCode, correctAnswerText, decodeSequence, sliderValueAt, playerOptions, questionKindOf, rankPlayers, rankTeams, speedBonusFor, type Player, type Question, type RoomSnapshot, type RoundRecord } from './domain';
 import { quizForPlayer } from './roomSnapshots';
 import { translate, type Locale, type TranslationKey } from './i18n';
@@ -67,6 +68,8 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
   const history = snapshot.history ?? [];
   const recordFor = (questionIndex: number) => history.find((record) => record.questionIndex === questionIndex);
   const findTeam = (teamId?: string) => snapshot.teams.find((team) => team.id === teamId);
+  // The way it was really answered: the Room's rules over the author's choice, and the buzzer when somebody did buzz in.
+  const delivered = (index: number) => (recordFor(index)?.attempts?.length ? 'buzzer' as const : deliveryAt(snapshot, index));
   const teamDisplay = (teamId?: string) => teamLabel(findTeam(teamId), locale);
   return {
     formatVersion: RESULTS_FORMAT_VERSION,
@@ -84,7 +87,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       timeLimitSec: question.timeLimit,
       pointsWeight: question.pointsWeight ?? 1,
       played: Boolean(recordFor(index)),
-      ...(question.delivery && question.delivery !== 'all' ? { delivery: question.delivery } : {}),
+      ...(delivered(index) !== 'all' ? { delivery: delivered(index) } : {}),
       // Buzzer questions: every go at the floor in order, with what the judge ruled.
       ...(recordFor(index)?.attempts?.length ? {
         attempts: recordFor(index)!.attempts!.map((attempt, order) => ({
@@ -125,7 +128,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       ...(person.teamId ? { team: teamDisplay(person.teamId) ?? null } : {}),
       score: person.score,
       correctAnswers: person.correctAnswers,
-      // "1 z 10": lives left at the end.
+      // Lives left at the end.
       ...(person.lives !== undefined ? { lives: person.lives } : {}),
       answers: snapshot.quiz.questions.flatMap((question, index) => {
         const record = recordFor(index);

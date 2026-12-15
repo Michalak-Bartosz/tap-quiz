@@ -7,6 +7,8 @@ const MIN_ROOM_PLAYERS = 2;
 export const TIME_LIMIT_CHOICES = [10, 15, 20, 30, 45, 60, 90] as const;
 export const PLAYER_LIMIT_CHOICES = [10, 20, 30, 40, 50, MAX_ROOM_PLAYERS] as const;
 
+export const TURNS = ['quiz', 'all', 'single', 'buzzer'] as const;
+
 /** Host-chosen rules for one Room, beyond solo/teams and scoring. */
 export const roomOptionsSchema = z.object({
   /** Largest number of Players the Room accepts. */
@@ -26,14 +28,14 @@ export const roomOptionsSchema = z.object({
   profanityFilter: z.boolean().default(false),
   /** The Host must accept each Player before they enter the Room. */
   manualApproval: z.boolean().default(false),
-  /** How the game runs: every question for everybody (classic), or the "1 z 10" knockout with lives. */
-  format: z.enum(['classic', 'oneOfTen']).default('classic'),
-  /** "1 z 10": lives each Player starts with. */
-  lives: z.number().int().min(1).max(5).default(3),
-  /** "1 z 10": whoever answers correctly picks who is asked next (otherwise the turn simply rotates). */
-  nominate: z.boolean().default(true),
-  /** "1 z 10": once this many Players or fewer are left, the questions are fought out on the buzzer (0 = never). */
-  buzzerFrom: z.number().int().min(0).max(5).default(3),
+  /** Who answers: as each question says (`quiz`), everybody (`all`), one Player at a time (`single`) or whoever buzzes in first (`buzzer`). */
+  turn: z.enum(TURNS).default('quiz'),
+  /** Lives each Player starts with; 0 plays without lives. A Player without lives watches, and the game ends when one is left. */
+  lives: z.number().int().min(0).max(5).default(0),
+  /** One Player at a time: whoever answers correctly picks who is asked next (otherwise the turn simply rotates). */
+  nominate: z.boolean().default(false),
+  /** One Player at a time with lives: once this many Players or fewer are left, the questions are fought out on the buzzer (0 = never). */
+  buzzerFrom: z.number().int().min(0).max(5).default(0),
 });
 export type RoomOptions = z.infer<typeof roomOptionsSchema>;
 
@@ -92,9 +94,7 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
  * slider and text questions keep a meaningful fixed order.
  */
 export function applyRoomOptionsToQuiz(quiz: Quiz, options: RoomOptions, random: () => number = Math.random): Quiz {
-  // "1 z 10" has no way to judge a spoken answer, so those questions are left out of the game (unless nothing else is left).
-  const playable = options.format === 'oneOfTen' ? quiz.questions.filter((question) => questionKindOf(question) !== 'ORAL') : quiz.questions;
-  let questions = (playable.length > 0 ? playable : quiz.questions).map((question) => {
+  let questions = quiz.questions.map((question) => {
     let next = question;
     if (options.shuffleAnswers && questionKindOf(question) === 'CHOICE' && question.options.length > 1) {
       const order = shuffled(question.options.map((_, index) => index), random);

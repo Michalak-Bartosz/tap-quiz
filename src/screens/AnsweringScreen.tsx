@@ -15,15 +15,16 @@ import { BuzzerAnswering } from '../components/BuzzerAnswering';
 export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const { snapshot, app, currentQuestion } = props;
   if (currentQuestion.delivery === 'buzzer') return <BuzzerAnswering {...props} />;
-  // Single delivery: one picked Player answers, the others watch.
-  if (currentQuestion.delivery === 'single' && snapshot.single && snapshot.single.targetId !== snapshot.self.id) {
+  // Single delivery: one picked Player answers, the others watch; so does a Player who is out of lives.
+  const outOfLives = snapshot.self.lives === 0;
+  if (outOfLives || (currentQuestion.delivery === 'single' && snapshot.single && snapshot.single.targetId !== snapshot.self.id)) {
     return (
       <main className="player-page answering-page single-waiting" data-single="waiting">
         <PlayerConnectionBanner app={app} />
         <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
         <h1 className="player-question-text">{currentQuestion.text}</h1>
-        <div className="answer-status" role="status"><Icon name="person" size="1.2em" /> {app.t('singleWaiting', { name: snapshot.single.targetNickname })}</div>
-        {snapshot.self.lives === 0 && <p className="judge-note">{app.t('outOfGame')}</p>}
+        <div className="answer-status" role="status"><Icon name="person" size="1.2em" /> {snapshot.single ? app.t('singleWaiting', { name: snapshot.single.targetNickname }) : app.t('outOfGame')}</div>
+        {outOfLives && snapshot.single && <p className="judge-note">{app.t('outOfGame')}</p>}
         <div className="player-score-line"><span>{snapshot.self.nickname}</span><Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={app.t('livesLeft', { count: snapshot.self.lives ?? 0 })} /></div>
       </main>
     );

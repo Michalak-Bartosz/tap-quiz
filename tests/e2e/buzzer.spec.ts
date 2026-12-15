@@ -231,7 +231,7 @@ test('1 z 10: a wrong answer costs the asked Player a life and the last Player s
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 1, buzzerFrom: 0 }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ turn: 'single', nominate: true, lives: 1, buzzerFrom: 0 }));
     const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'knock', quiz: { title: 'Knockout', description: '', questions: [q('one'), q('two'), q('three')] } }]));
   });
@@ -261,7 +261,7 @@ test('1 z 10: whoever answers correctly picks the next Player to be asked', asyn
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 2, buzzerFrom: 0 }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ turn: 'single', nominate: true, lives: 2, buzzerFrom: 0 }));
     const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'pick', quiz: { title: 'Pick', description: '', questions: [q('one'), q('two'), q('three')] } }]));
   });
@@ -293,7 +293,7 @@ test('1 z 10: with three Players or fewer left the question is fought out on the
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 2 }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ turn: 'single', nominate: true, lives: 2, buzzerFrom: 3 }));
     const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'final', quiz: { title: 'Showdown', description: '', questions: [q('one'), q('two')] } }]));
   });

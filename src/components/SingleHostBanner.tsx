@@ -5,7 +5,7 @@ import { canRetarget } from '../round/singleRound';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-/** "1 z 10", between questions: who the last correct answerer picked to be asked next. */
+/** Between questions: who the last correct answerer picked to be asked next. */
 export function NextTargetNote({ snapshot, t }: { snapshot: RoomSnapshot; t: Translate }) {
   const next = snapshot.players.find((person) => person.id === snapshot.nextTarget);
   if (!next || snapshot.phase !== 'ROUND_SUMMARY') return null;

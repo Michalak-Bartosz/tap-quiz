@@ -22,7 +22,7 @@ import {
 import { scoringLimitSeconds } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
 import { bidMultiplier, winningAttempt } from './buzzRound';
-import { isAlive, isGameOver, isOneOfTen } from './oneOfTen';
+import { hasLives, isAlive, isGameOver } from './lives';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
 const BUZZER_BASE_POINTS = 1000;
@@ -46,7 +46,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   const correctOptionIndex = correctAnswerCode(question);
   const correctText = correctAnswerText(question);
   const lastQuestion = questionIndex === snapshot.quiz.questions.length - 1;
-  const oneOfTen = isOneOfTen(snapshot);
+  const withLives = hasLives(snapshot);
   const answers = snapshot.answers ?? {};
   const scoringLimit = scoringLimitSeconds({
     question,
@@ -62,8 +62,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     if (snapshot.target && person.id !== snapshot.target) {
       return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     }
-    // "1 z 10", buzzer phase: Players already out did not play.
-    if (buzz && oneOfTen && !isAlive(person)) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
+    // With lives, Players already out did not play.
+    if (withLives && !isAlive(person)) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     if (buzz) {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
@@ -77,8 +77,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       return {
         ...person,
         score: person.score + gained,
-        // "1 z 10": every wrong answer on the buzzer costs a life; not buzzing costs nothing.
-        ...(oneOfTen ? { lives: Math.max(0, (person.lives ?? 0) - mine.filter((attempt) => attempt.verdict === 'wrong').length) } : {}),
+        // With lives, every wrong answer on the buzzer costs a life; not buzzing costs nothing.
+        ...(withLives ? { lives: Math.max(0, (person.lives ?? 0) - mine.filter((attempt) => attempt.verdict === 'wrong').length) } : {}),
         correctAnswers: person.correctAnswers + Number(wins),
         reactionMs: person.reactionMs + reactionMs,
         roundScore: gained,
@@ -107,8 +107,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     return {
       ...person,
       score: person.score + pointsGained,
-      // "1 z 10": a wrong answer, or none, costs the asked Player a life.
-      ...(oneOfTen ? { lives: isCorrect ? person.lives : Math.max(0, (person.lives ?? 0) - 1) } : {}),
+      // With lives, a wrong answer, or none, costs a life.
+      ...(withLives ? { lives: isCorrect ? person.lives : Math.max(0, (person.lives ?? 0) - 1) } : {}),
       correctAnswers: person.correctAnswers + Number(isCorrect),
       reactionMs: person.reactionMs + reactionMs,
       roundScore: pointsGained,
@@ -116,8 +116,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       lastCorrect: isCorrect,
     };
   });
-  // "1 z 10" ends as soon as one Player is left, however many questions remain.
-  const isFinalQuestion = lastQuestion || (oneOfTen && isGameOver(scoredPlayers));
+  // A game with lives ends as soon as one Player is left, however many questions remain.
+  const isFinalQuestion = lastQuestion || (withLives && isGameOver(scoredPlayers));
   const rankedPlayers = rankPlayers(scoredPlayers);
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({

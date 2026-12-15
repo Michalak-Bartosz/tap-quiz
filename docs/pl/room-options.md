@@ -30,6 +30,17 @@ Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Wł
 !!! tip "Lekcja w klasie"
     Użyj zestawu **Lekcja**, włącz **Ręcznie akceptuj graczy** i pokaż kod QR lub link tylko klasie. Zobacz też [Model bezpieczeństwa](concepts/security.md).
 
+## Kto odpowiada i życia
+
+W **Zasadach zaawansowanych** wybierasz, jak odpowiada się na pytania i czy błędy kosztują życia. Te reguły można dowolnie łączyć; eliminacje w stylu „1 z 10" to tylko jedna z kombinacji.
+
+- **Kto odpowiada**: *Zgodnie z pytaniem* (domyślnie; wybiera autor w edytorze), *Wszyscy naraz*, *Jeden gracz naraz* albo *Kto pierwszy wciśnie buzzer*. Pytania z odpowiedzią ustną zawsze idą na buzzer; kolejność i suwak nie mogą, więc przy *Kto pierwszy wciśnie buzzer* trafiają do jednego gracza.
+- **Życia na gracza** (domyślnie brak, do 5): zła lub brakująca odpowiedź kosztuje życie, gracz bez żyć ogląda, a gra kończy się, gdy został jeden; ranking: życia, potem punkty.
+- **Kto odpowie dobrze, wskazuje następnego gracza** (przy jednym graczu naraz): poprawnie odpowiadający wybiera na telefonie, kto pyta się dalej; jeśli nikogo nie wskaże, kolejka po prostu idzie dalej.
+- **Finał na buzzerze** (jeden gracz naraz, z życiami): gdy zostaje kilku graczy (wybierasz ilu, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.
+
+Na klasyczny klimat „1 z 10" wybierz *Jeden gracz naraz*, 3 życia, włączone wskazywanie i finał od 3 graczy.
+
 ## Format „1 z 10"
 
 W **Zasadach zaawansowanych** możesz zmienić **Format** z klasycznego na **1 z 10**, czyli eliminacje z życiami.

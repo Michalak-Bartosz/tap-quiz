@@ -5,7 +5,7 @@ export function livesTotal(players: Array<{ lives?: number }>, own?: number): nu
   return Math.max(own ?? 0, ...players.map((person) => person.lives ?? 0));
 }
 
-/** The lives a Player has left in "1 z 10": hearts, with the lost ones faded; nothing in a classic game. */
+/** The lives a Player has left: hearts, with the lost ones faded; nothing in a game without lives. */
 export function Lives({ lives, total, label }: { lives?: number; total: number; label: string }) {
   if (lives === undefined) return null;
   return (
