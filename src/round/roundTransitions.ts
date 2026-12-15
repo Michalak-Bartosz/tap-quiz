@@ -6,13 +6,16 @@
 import type { RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
+import { isOneOfTen, nextAskedPlayer, withStartingLives } from './oneOfTen';
 import { armedBuzz, isBuzzerQuestion, rearmAt } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const { buzz: _previous, target: _target, ...withoutBuzz } = snapshot;
-  const target = isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
+  const oneOfTen = isOneOfTen(snapshot);
+  const players = oneOfTen ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 3) : snapshot.players;
+  const target = oneOfTen ? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
   return {
     ...withoutBuzz,
     ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now) } : {}),
@@ -26,7 +29,7 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
     answers: {},
     roundAnswers: 0,
     correctOptionIndex: undefined,
-    players: snapshot.players.map((person) => ({
+    players: players.map((person) => ({
       ...person,
       lastAnswer: undefined,
       lastAnswerText: undefined,

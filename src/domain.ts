@@ -386,6 +386,8 @@ export type Player = {
   roundScore?: number;
   roundReactionMs?: number;
   lastCorrect?: boolean;
+  /** "1 z 10": lives left; 0 means out of the game. Absent in classic games. */
+  lives?: number;
 };
 
 export type Team = { id: string; name: string; color: string };
@@ -613,6 +615,7 @@ const playerStateSchema = z.object({
   lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   correctAnswers: z.number().int().nonnegative(),
   reactionMs: z.number().nonnegative(),
+  lives: z.number().int().nonnegative().max(5).optional(),
   roundScore: z.number().optional(),
   roundReactionMs: z.number().nonnegative().optional(),
   lastCorrect: z.boolean().optional(),
@@ -789,6 +792,7 @@ export const playerRoomSnapshotSchema = z.object({
     teamId: z.string().optional(),
     correctAnswers: z.number().int(),
     reactionMs: z.number(),
+    lives: z.number().int().nonnegative().max(5).optional(),
     lastCorrect: z.boolean().optional(),
     roundScore: z.number().optional(),
     lastAnswer: z.number().int().optional(),
@@ -802,6 +806,7 @@ export const playerRoomSnapshotSchema = z.object({
     teamId: z.string().optional(),
     correctAnswers: z.number().int(),
     reactionMs: z.number(),
+    lives: z.number().int().nonnegative().max(5).optional(),
     lastCorrect: z.boolean().optional(),
     roundScore: z.number().optional(),
     lastAnswer: z.number().int().optional(),

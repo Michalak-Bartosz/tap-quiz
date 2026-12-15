@@ -369,6 +369,8 @@ export const en = {
   judgeLinkTitle: 'Judge on a phone',
   judgeLinkHint: 'A second person opens this link to see the correct answer to spoken questions and judge them. The TV shows nothing.',
   judgeCopyLink: 'Copy judge link',
+  livesLeft: '{count} lives left',
+  outOfGame: 'You are out of the game. You can still watch.',
   singleAnswers: '{name} answers',
   singleHostPick: 'Hand the question to another Player',
   singleYourTurn: 'Your turn: answer now!',

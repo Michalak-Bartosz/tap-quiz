@@ -4,7 +4,8 @@
  */
 import { deliveryOf, type Player, type RoomSnapshot } from '../domain';
 
-export function isSingleQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'>): boolean {
+export function isSingleQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'> & { options?: { format?: string } }): boolean {
+  if (snapshot.options?.format === 'oneOfTen') return true;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   return question !== undefined && deliveryOf(question) === 'single';
 }

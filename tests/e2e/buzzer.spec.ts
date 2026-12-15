@@ -226,3 +226,33 @@ test('a single-delivery question is answered by one picked Player in turns while
   await bartek.locator('.answer-option').first().click();
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it.', { timeout: 15_000 });
 });
+
+test('1 z 10: a wrong answer costs the asked Player a life and the last Player standing wins at once', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 1 }));
+    const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'knock', quiz: { title: 'Knockout', description: '', questions: [q('one'), q('two'), q('three')] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Knockout' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  // Ola is asked first and has one life: a wrong answer puts her out, which ends the game after one question.
+  await expect(host.locator('.single-target')).toContainText('Ola answers');
+  await expect(bartek.locator('.single-waiting')).toContainText('Ola is answering');
+  await expect(bartek.locator('.lives')).toHaveAttribute('data-lives', '1');
+  await ola.locator('.answer-option').nth(1).click();
+  await expect(ola.locator('.result-page .lives')).toHaveAttribute('data-lives', '0', { timeout: 15_000 });
+  await expect(host.getByRole('button', { name: 'See final podium' })).toBeVisible();
+  await host.getByRole('button', { name: 'See final podium' }).click();
+  await expect(host.locator('.podium, .podium-stage, [class*="podium"]').first()).toBeVisible();
+});

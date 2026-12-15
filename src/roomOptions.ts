@@ -26,6 +26,10 @@ export const roomOptionsSchema = z.object({
   profanityFilter: z.boolean().default(false),
   /** The Host must accept each Player before they enter the Room. */
   manualApproval: z.boolean().default(false),
+  /** How the game runs: every question for everybody (classic), or the "1 z 10" knockout with lives. */
+  format: z.enum(['classic', 'oneOfTen']).default('classic'),
+  /** "1 z 10": lives each Player starts with. */
+  lives: z.number().int().min(1).max(5).default(3),
 });
 export type RoomOptions = z.infer<typeof roomOptionsSchema>;
 
@@ -84,7 +88,9 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
  * slider and text questions keep a meaningful fixed order.
  */
 export function applyRoomOptionsToQuiz(quiz: Quiz, options: RoomOptions, random: () => number = Math.random): Quiz {
-  let questions = quiz.questions.map((question) => {
+  // "1 z 10" has no way to judge a spoken answer, so those questions are left out of the game (unless nothing else is left).
+  const playable = options.format === 'oneOfTen' ? quiz.questions.filter((question) => questionKindOf(question) !== 'ORAL') : quiz.questions;
+  let questions = (playable.length > 0 ? playable : quiz.questions).map((question) => {
     let next = question;
     if (options.shuffleAnswers && questionKindOf(question) === 'CHOICE' && question.options.length > 1) {
       const order = shuffled(question.options.map((_, index) => index), random);

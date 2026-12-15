@@ -22,6 +22,7 @@ import {
 import { scoringLimitSeconds } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
 import { winningAttempt } from './buzzRound';
+import { isGameOver, isOneOfTen } from './oneOfTen';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
 const BUZZER_BASE_POINTS = 1000;
@@ -44,7 +45,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   const question = snapshot.quiz.questions[questionIndex];
   const correctOptionIndex = correctAnswerCode(question);
   const correctText = correctAnswerText(question);
-  const isFinalQuestion = questionIndex === snapshot.quiz.questions.length - 1;
+  const lastQuestion = questionIndex === snapshot.quiz.questions.length - 1;
+  const oneOfTen = isOneOfTen(snapshot);
   const answers = snapshot.answers ?? {};
   const scoringLimit = scoringLimitSeconds({
     question,
@@ -99,6 +101,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     return {
       ...person,
       score: person.score + pointsGained,
+      // "1 z 10": a wrong answer, or none, costs the asked Player a life.
+      ...(oneOfTen ? { lives: isCorrect ? person.lives : Math.max(0, (person.lives ?? 0) - 1) } : {}),
       correctAnswers: person.correctAnswers + Number(isCorrect),
       reactionMs: person.reactionMs + reactionMs,
       roundScore: pointsGained,
@@ -106,6 +110,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       lastCorrect: isCorrect,
     };
   });
+  // "1 z 10" ends as soon as one Player is left, however many questions remain.
+  const isFinalQuestion = lastQuestion || (oneOfTen && isGameOver(scoredPlayers));
   const rankedPlayers = rankPlayers(scoredPlayers);
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({

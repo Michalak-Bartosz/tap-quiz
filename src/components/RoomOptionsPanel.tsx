@@ -45,6 +45,17 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
           <Select labelledBy={`${id}-time`} value={options.timeLimitOverride ?? 0} onChange={(value) => set('timeLimitOverride', value === 0 ? null : value)}
             options={[{ value: 0, label: t('timePerQuestionOriginal') }, ...TIME_LIMIT_CHOICES.map((seconds) => ({ value: seconds as number, label: t('timePerQuestionValue', { seconds }) }))]} />
         </div>
+        <div className="field-label"><span id={`${id}-format`}>{t('optionFormat')}</span>
+          <Select labelledBy={`${id}-format`} value={options.format} onChange={(value) => set('format', value)}
+            options={[{ value: 'classic' as const, label: t('formatClassic') }, { value: 'oneOfTen' as const, label: t('formatOneOfTen') }]} />
+          {options.format === 'oneOfTen' && <small>{t('formatOneOfTenHint')}</small>}
+        </div>
+        {options.format === 'oneOfTen' && (
+          <div className="field-label"><span id={`${id}-lives`}>{t('optionLives')}</span>
+            <Select labelledBy={`${id}-lives`} value={options.lives} onChange={(value) => set('lives', value)}
+              options={[1, 2, 3, 4, 5].map((count) => ({ value: count, label: String(count) }))} />
+          </div>
+        )}
         {TOGGLES.map(({ key, label, hint }) => (
           <label key={key} className="room-toggle">
             <input type="checkbox" checked={options[key]} onChange={(event) => set(key, event.target.checked)} />

@@ -8,6 +8,7 @@ import { useCountdownSound } from '../audio/useCountdownSound';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { sliderValueAt } from '../questionTypes';
 import type { AppModel } from '../app/useAppModel';
+import { Lives, livesTotal } from '../components/Lives';
 import { BuzzerAnswering } from '../components/BuzzerAnswering';
 
 /** How the question is answered decides the screen; each is its own component so their hooks never mix. */
@@ -22,6 +23,8 @@ export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnap
         <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
         <h1 className="player-question-text">{currentQuestion.text}</h1>
         <div className="answer-status" role="status"><Icon name="person" size="1.2em" /> {app.t('singleWaiting', { name: snapshot.single.targetNickname })}</div>
+        {snapshot.self.lives === 0 && <p className="judge-note">{app.t('outOfGame')}</p>}
+        <div className="player-score-line"><span>{snapshot.self.nickname}</span><Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={app.t('livesLeft', { count: snapshot.self.lives ?? 0 })} /></div>
       </main>
     );
   }
@@ -60,7 +63,7 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
         ))}
       </div>
       )}
-      <div className="player-score-line"><span>{player?.nickname}{player?.teamId ? ` · ${teamLabel(snapshot.teams.find((team) => team.id === player.teamId), locale)}` : ''}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
+      <div className="player-score-line"><span>{player?.nickname}{player?.teamId ? ` · ${teamLabel(snapshot.teams.find((team) => team.id === player.teamId), locale)}` : ''}</span><Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} /><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
     </main>
   );
 }

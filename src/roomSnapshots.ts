@@ -87,7 +87,8 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         timeLimit: publicQuestion.timeLimit,
         ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
         ...(publicQuestion.youtubeMode && publicQuestion.youtubeMode !== 'both' ? { youtubeMode: publicQuestion.youtubeMode } : {}),
-        ...(publicQuestion.delivery && publicQuestion.delivery !== 'all' ? { delivery: publicQuestion.delivery } : {}),
+        // "1 z 10" asks one Player at a time, whatever delivery the author chose.
+        ...(snapshot.options?.format === 'oneOfTen' ? { delivery: 'single' as const } : publicQuestion.delivery && publicQuestion.delivery !== 'all' ? { delivery: publicQuestion.delivery } : {}),
         ...(publicQuestion.slider
           ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
           : {}),
@@ -156,6 +157,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       connected: self.connected,
       teamId: self.teamId,
       lastAnswer: self.lastAnswer,
+      ...(self.lives !== undefined ? { lives: self.lives } : {}),
       ...(self.lastAnswerText !== undefined ? { lastAnswerText: self.lastAnswerText } : {}),
       correctAnswers: self.correctAnswers,
       reactionMs: self.reactionMs,
