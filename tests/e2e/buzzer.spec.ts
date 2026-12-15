@@ -231,7 +231,7 @@ test('1 z 10: a wrong answer costs the asked Player a life and the last Player s
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 1 }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 1, buzzerFrom: 0 }));
     const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'knock', quiz: { title: 'Knockout', description: '', questions: [q('one'), q('two'), q('three')] } }]));
   });
@@ -261,7 +261,7 @@ test('1 z 10: whoever answers correctly picks the next Player to be asked', asyn
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 2 }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 2, buzzerFrom: 0 }));
     const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'pick', quiz: { title: 'Pick', description: '', questions: [q('one'), q('two'), q('three')] } }]));
   });
@@ -287,4 +287,35 @@ test('1 z 10: whoever answers correctly picks the next Player to be asked', asyn
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(host.locator('.single-target')).toContainText('Zosia answers');
   await expect(zosia.locator('.answer-status')).toContainText('Your turn');
+});
+
+test('1 z 10: with three Players or fewer left the question is fought out on the buzzer and a wrong tile costs a life', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 2 }));
+    const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'final', quiz: { title: 'Showdown', description: '', questions: [q('one'), q('two')] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Showdown' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  // Two Players are left, so nobody is asked alone: both can buzz.
+  await expect(host.locator('.single-target')).toHaveCount(0);
+  await ola.locator('.buzzer-button').click();
+  await ola.locator('.answer-option').filter({ hasText: 'Wrong' }).click();
+  await expect(bartek.locator('.buzzer-button')).toBeVisible();
+  await bartek.locator('.buzzer-button').click();
+  await bartek.locator('.answer-option').filter({ hasText: 'Right' }).click();
+  await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
+  await expect(ola.locator('.result-page .lives')).toHaveAttribute('data-lives', '1');
+  await expect(bartek.locator('.result-page .lives')).toHaveAttribute('data-lives', '2');
 });

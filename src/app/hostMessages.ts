@@ -12,7 +12,7 @@ import {
 import { addRttSample, answerGraceMs } from '../answerGrace';
 import { mayNominate, nominationChoices } from '../round/oneOfTen';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
-import { claimRefusal, isAutoJudged } from '../round/buzzRound';
+import { claimRefusal, isAutoJudgedIn } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../translations';
 import { removeRoomPlayer } from '../roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
@@ -140,7 +140,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const { snapshot: current } = runtime;
     const question = current.quiz.questions[current.questionIndex];
     const buzz = current.buzz;
-    if (playerId === undefined || !buzz || buzz.step !== 'HELD' || buzz.holder !== playerId || !question || !isAutoJudged(question)) return;
+    if (playerId === undefined || !buzz || buzz.step !== 'HELD' || buzz.holder !== playerId || !question || !isAutoJudgedIn(current)) return;
     if (message.questionIndex !== current.questionIndex || typeof message.selectedOption !== 'number') return;
     const isText = questionKindOf(question) === 'TEXT';
     const text = isText ? cleanSubmittedText(message.text) : null;

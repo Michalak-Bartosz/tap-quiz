@@ -2,10 +2,24 @@
  * "1 z 10": a knockout where every question goes to one Player at a time, a wrong or missing answer costs a life, and the last
  * Player standing wins. These are the pure rules; the Host hook decides when they apply.
  */
-import type { Player, RoomSnapshot } from '../domain';
-import type { RoomOptions } from '../roomOptions';
+import { questionKindOf, type Player, type RoomSnapshot } from '../domain';
 
-export function isOneOfTen(snapshot: { options?: Pick<RoomOptions, 'format'> }): boolean {
+/**
+ * The last phase of "1 z 10": with `buzzerFrom` Players or fewer still in the game, a question the app can judge is fought out
+ * on the buzzer by those Players instead of being asked of one of them.
+ */
+export function inBuzzPhase(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & { options?: { format?: string; buzzerFrom?: number } }): boolean {
+  if (!isOneOfTen(snapshot)) return false;
+  const from = snapshot.options?.buzzerFrom ?? 3;
+  const alive = snapshot.players.filter(isAlive).length;
+  if (from < 2 || alive < 2 || alive > from) return false;
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  if (!question) return false;
+  const kind = questionKindOf(question);
+  return kind === 'CHOICE' || kind === 'TRUE_FALSE' || kind === 'TEXT';
+}
+
+export function isOneOfTen(snapshot: { options?: { format?: string } }): boolean {
   return snapshot.options?.format === 'oneOfTen';
 }
 

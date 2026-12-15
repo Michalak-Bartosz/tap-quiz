@@ -22,7 +22,7 @@ import {
 import { scoringLimitSeconds } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
 import { winningAttempt } from './buzzRound';
-import { isGameOver, isOneOfTen } from './oneOfTen';
+import { isAlive, isGameOver, isOneOfTen } from './oneOfTen';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
 const BUZZER_BASE_POINTS = 1000;
@@ -62,6 +62,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     if (snapshot.target && person.id !== snapshot.target) {
       return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     }
+    // "1 z 10", buzzer phase: Players already out did not play.
+    if (buzz && oneOfTen && !isAlive(person)) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     if (buzz) {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
@@ -73,6 +75,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       return {
         ...person,
         score: person.score + gained,
+        // "1 z 10": every wrong answer on the buzzer costs a life; not buzzing costs nothing.
+        ...(oneOfTen ? { lives: Math.max(0, (person.lives ?? 0) - mine.filter((attempt) => attempt.verdict === 'wrong').length) } : {}),
         correctAnswers: person.correctAnswers + Number(wins),
         reactionMs: person.reactionMs + reactionMs,
         roundScore: gained,

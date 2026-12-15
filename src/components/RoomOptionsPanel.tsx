@@ -57,6 +57,13 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
           </div>
         )}
         {options.format === 'oneOfTen' && (
+          <div className="field-label"><span id={`${id}-buzzer-from`}>{t('optionBuzzerFrom')}</span>
+            <Select labelledBy={`${id}-buzzer-from`} value={options.buzzerFrom} onChange={(value) => set('buzzerFrom', value)}
+              options={[0, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('buzzerFromNever') : t('buzzerFromValue', { count }) }))} />
+            <small>{t('buzzerFromHint')}</small>
+          </div>
+        )}
+        {options.format === 'oneOfTen' && (
           <label className="room-toggle">
             <input type="checkbox" checked={options.nominate} onChange={(event) => set('nominate', event.target.checked)} />
             <span><strong>{t('optionNominate')}</strong></span>
