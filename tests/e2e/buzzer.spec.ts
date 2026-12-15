@@ -192,3 +192,37 @@ test('a multiple-choice buzzer question is judged from the tile: a wrong tile di
   await expect(host.locator('.buzzer-summary')).toContainText('Bartek took the round');
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
 });
+
+test('a single-delivery question is answered by one picked Player in turns while the others watch', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = (id: string, text: string) => ({ id, text, options: ['Yes', 'No'], correctOptionIndex: 0, timeLimit: 20, delivery: 'single' });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'turns', quiz: { title: 'Turns', description: '', questions: [q('one', 'First turn?'), q('two', 'Second turn?')] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Turns' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await expect(host.locator('.single-target')).toContainText('Ola answers');
+  await expect(bartek.locator('.single-waiting')).toContainText('Ola is answering');
+  await expect(bartek.locator('.answer-option')).toHaveCount(0);
+  await expect(ola.locator('.answer-status')).toContainText('Your turn');
+  await ola.locator('.answer-option').first().click();
+  // Only the target had to answer, so the question closes by itself.
+  await expect(bartek.locator('.result-page')).toContainText('This one was for Ola', { timeout: 15_000 });
+  await expect(ola.locator('.result-page h1')).toHaveText('You got it.');
+
+  await host.getByRole('button', { name: /Next question|See final podium/ }).click();
+  await expect(host.locator('.single-target')).toContainText('Bartek answers');
+  await expect(ola.locator('.single-waiting')).toContainText('Bartek is answering');
+  await bartek.locator('.answer-option').first().click();
+  await expect(bartek.locator('.result-page h1')).toHaveText('You got it.', { timeout: 15_000 });
+});

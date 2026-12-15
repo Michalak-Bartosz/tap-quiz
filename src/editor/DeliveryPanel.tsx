@@ -7,9 +7,10 @@ import './delivery.css';
 
 type Props = { question: Question; tx: EditorText; onChange: (question: Question) => void };
 
-const OPTIONS: ReadonlyArray<{ value: Delivery; label: 'deliveryAll' | 'deliveryBuzzer'; icon: 'group' | 'bolt' }> = [
+const OPTIONS: ReadonlyArray<{ value: Delivery; label: 'deliveryAll' | 'deliveryBuzzer' | 'deliverySingle'; icon: 'group' | 'bolt' | 'person' }> = [
   { value: 'all', label: 'deliveryAll', icon: 'group' },
   { value: 'buzzer', label: 'deliveryBuzzer', icon: 'bolt' },
+  { value: 'single', label: 'deliverySingle', icon: 'person' },
 ];
 
 /** Who answers this question: everybody within the time, or the first Player to buzz in (the Host judges them). */
@@ -29,11 +30,22 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
       <h3><Icon name="bolt" /> {tx('deliveryTitle')}</h3>
       <div className="chip-row" role="group" aria-label={tx('deliveryTitle')}>
         {OPTIONS.map((option) => (
-          <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={(oral && option.value === 'all') || (!canBuzz && option.value === 'buzzer')}
+          <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={(oral && option.value !== 'buzzer') || (!canBuzz && option.value === 'buzzer')}
             onClick={() => onChange(withDelivery(question, option.value))}><Icon name={option.icon} size="1.1em" /> {tx(option.label)}</button>
         ))}
       </div>
-      <small className="field-hint">{!canBuzz ? tx('deliveryNoBuzzer') : oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : 'deliveryAllHint')}</small>
+      <small className="field-hint">{!canBuzz ? tx('deliveryNoBuzzer') : oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : delivery === 'single' ? 'deliverySingleHint' : 'deliveryAllHint')}</small>
+      {delivery === 'single' && (
+        <div className="setting delivery-settings">
+          <span className="setting-label">{tx('singlePickTitle')}</span>
+          <div className="chip-row" role="group" aria-label={tx('singlePickTitle')}>
+            {(['rotate', 'random', 'host'] as const).map((pick) => (
+              <button key={pick} type="button" aria-pressed={(question.single?.pick ?? 'rotate') === pick}
+                onClick={() => onChange({ ...question, single: pick === 'rotate' ? undefined : { pick } })}>{tx(pick === 'rotate' ? 'pickRotate' : pick === 'random' ? 'pickRandom' : 'pickHost')}</button>
+            ))}
+          </div>
+        </div>
+      )}
       {delivery === 'buzzer' && (
         <div className="settings-grid delivery-settings">
           <div className="setting">

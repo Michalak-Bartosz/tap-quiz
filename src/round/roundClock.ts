@@ -22,7 +22,7 @@ export function deadlineCloseAt(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' 
  * The pause is capped by the time left, so it only ever brings the end closer.
  */
 export function autoEndCloseAt(
-  snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending' | 'endsAt' | 'buzz'>,
+  snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending' | 'endsAt' | 'buzz' | 'target'>,
   now: number,
   delayMs = AUTO_END_DELAY_MS,
 ): number | null {

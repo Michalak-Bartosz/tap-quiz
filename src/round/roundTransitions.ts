@@ -5,15 +5,18 @@
  */
 import type { RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../clipAnswerWindow';
+import { pickTarget, isSingleQuestion } from './singleRound';
 import { armedBuzz, isBuzzerQuestion, rearmAt } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
-  const { buzz: _previous, ...withoutBuzz } = snapshot;
+  const { buzz: _previous, target: _target, ...withoutBuzz } = snapshot;
+  const target = isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
   return {
     ...withoutBuzz,
     ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now) } : {}),
+    ...(target ? { target } : {}),
     phase: 'QUESTION_ACTIVE',
     startTime: now,
     answerWindowStartTime: hasAudioClip ? undefined : now,

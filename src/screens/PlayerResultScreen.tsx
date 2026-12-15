@@ -23,6 +23,8 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   const lastCorrect = player?.lastCorrect === true;
   // A buzzer question has no answer to show: the Host judged what was said aloud.
   const isBuzzer = currentQuestion.delivery === 'buzzer';
+  // Single delivery: somebody else was asked; this Player only watched.
+  const watched = currentQuestion.delivery === 'single' && snapshot.single !== undefined && snapshot.single.targetId !== snapshot.self.id;
   const yourAnswerText = formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText);
   const correctAnswerText = formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText);
   // A correct answer that matches the key verbatim needs one card, not two identical ones.
@@ -37,15 +39,15 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><LeaveRoomButton app={app} className="text-button danger" /></div>
       <PlayerConnectionBanner app={app} />
       {lastCorrect && <Confetti count={22} />}
-      <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
-      <p className="eyebrow">{player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
-      <h1>{isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+      <div className={`result-mark ${watched ? '' : player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
+      <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
+      <h1>{watched ? t('correctAnswer') : isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
       {!isBuzzer && <div className="result-answers">
-        <div className="correct-answer">
+        {!watched && <div className="correct-answer">
           <span className="correct-label">{sameAnswer ? t('correctAnswer') : t('yourAnswer')}</span>
           <strong>{yourAnswerText}</strong>
-        </div>
-        {!sameAnswer && <div className="correct-answer">
+        </div>}
+        {(watched || !sameAnswer) && <div className="correct-answer">
           <span className="correct-label">{t('correctAnswer')}</span>
           <strong>{correctAnswerText}</strong>
         </div>}

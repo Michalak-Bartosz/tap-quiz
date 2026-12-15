@@ -18,6 +18,7 @@ import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_C
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { toJudgeView } from '../round/judgeView';
+import { canRetarget } from '../round/singleRound';
 import { pendingGraceMs } from '../answerGrace';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
@@ -579,6 +580,13 @@ export function useHostRoom(state: AppState) {
     if (verdict === 'correct' || eligibleBuzzers(next).length === 0) finishRound(runtime);
   };
 
+  /** "Host picks": hands the open single-delivery question to another Player, until somebody has answered. */
+  const retargetSingle = (playerId: string) => {
+    const runtime = hostRef.current;
+    if (!runtime || !canRetarget(runtime.snapshot, playerId)) return;
+    saveSnapshot(runtime, { ...runtime.snapshot, target: playerId });
+  };
+
   const startQuestion = (skipMissingMedia = false) => {
     if (!hostRef.current) return;
     const runtime = hostRef.current;
@@ -761,6 +769,6 @@ export function useHostRoom(state: AppState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { autoEndMs, judgeBuzz, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

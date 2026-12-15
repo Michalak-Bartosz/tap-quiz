@@ -13,7 +13,7 @@ export function changeQuestionKind(question: Question, next: QuestionKind, label
   if (next === kind) return question;
   const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = question;
   // Spoken answers are judged by the Host: nobody can answer them without buzzing in, and the judged parts stay with the question.
-  if (next === 'ORAL') return { ...rest, kind: next, options: [], correctOptionIndex: 0, delivery: question.delivery && question.delivery !== 'all' ? question.delivery : 'buzzer', parts: question.parts ?? [] };
+  if (next === 'ORAL') return { ...withoutSingle(rest), kind: next, options: [], correctOptionIndex: 0, delivery: 'buzzer', parts: question.parts ?? [] };
   // Slider and ordering answers cannot be given by one Player holding the floor.
   if (next === 'SLIDER') return { ...withoutBuzzer(rest), kind: next, options: [], correctOptionIndex: 0, slider: { ...DEFAULT_SLIDER } };
   if (next === 'TEXT') return { ...rest, kind: next, options: [], correctOptionIndex: 0, acceptedAnswers: [''] };
@@ -30,6 +30,11 @@ export function changeQuestionKind(question: Question, next: QuestionKind, label
     return { ...withoutBuzzer(rest), kind: next, options: options.length < 2 ? ['', ''] : options.slice(0, ORDERING_MAX_ITEMS), correctOptionIndex: 0 };
   }
   return { ...rest, kind: next, options: base.length < 2 ? ['', ''] : base, correctOptionIndex: Math.min(question.correctOptionIndex, Math.max(0, base.length - 1)) };
+}
+
+function withoutSingle<Q extends Question>(question: Q): Q {
+  const { single: _single, ...rest } = question;
+  return rest as Q;
 }
 
 function withoutBuzzer<Q extends Question>(question: Q): Q {
