@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import type { RoomSnapshot } from '../domain';
-import { isAutoJudged, winningAttempt } from '../round/buzzRound';
+import { isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
 import type { TranslationKey } from '../i18n';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -9,7 +9,7 @@ type Translate = (key: TranslationKey, values?: Record<string, string | number>)
 export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapshot; t: Translate; onJudge: (verdict: 'correct' | 'wrong') => void }) {
   const buzz = snapshot.buzz;
   // Choice and short-answer questions are judged by the app from the tile or text; the Host can only skip a Player who is not answering.
-  const auto = isAutoJudged(snapshot.quiz.questions[snapshot.questionIndex]);
+  const auto = isAutoJudgedIn(snapshot);
   const holder = buzz?.holder ? snapshot.players.find((person) => person.id === buzz.holder) : undefined;
   const shutOut = (buzz?.blocked ?? []).map((id) => snapshot.players.find((person) => person.id === id)?.nickname).filter(Boolean);
   return (

@@ -16,7 +16,7 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
   const oneOfTen = isOneOfTen(snapshot);
   const players = oneOfTen ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 3) : snapshot.players;
   const picked = oneOfTen ? players.find((person) => person.id === nextTarget && isAlive(person) && person.connected) : undefined;
-  const target = oneOfTen ? picked?.id ?? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
+  const target = oneOfTen && isSingleQuestion({ ...snapshot, players }) ? picked?.id ?? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
   return {
     ...withoutBuzz,
     ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now) } : {}),

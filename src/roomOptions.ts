@@ -32,6 +32,8 @@ export const roomOptionsSchema = z.object({
   lives: z.number().int().min(1).max(5).default(3),
   /** "1 z 10": whoever answers correctly picks who is asked next (otherwise the turn simply rotates). */
   nominate: z.boolean().default(true),
+  /** "1 z 10": once this many Players or fewer are left, the questions are fought out on the buzzer (0 = never). */
+  buzzerFrom: z.number().int().min(0).max(5).default(3),
 });
 export type RoomOptions = z.infer<typeof roomOptionsSchema>;
 

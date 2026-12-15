@@ -17,7 +17,7 @@ import {
   type TeamStanding,
 } from './domain';
 import { correctAnswerText, playerOptions, questionSlotCount } from './questionTypes';
-import { mayNominate, nominationChoices } from './round/oneOfTen';
+import { inBuzzPhase, isAlive, mayNominate, nominationChoices } from './round/oneOfTen';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 import { localizeQuiz, resolveQuizLanguage } from './translations';
 
@@ -28,14 +28,14 @@ export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLangu
 }
 
 /** What a Player is told about the buzzer: who holds the floor and whether they themselves are shut out. */
-function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWrongTile: boolean): PublicBuzz {
+function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWrongTile: boolean, out = false): PublicBuzz {
   const holder = buzz.holder ? players.find((person) => person.id === buzz.holder) : undefined;
   return {
     attempt: buzz.attempt,
     step: buzz.step,
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
     ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
-    blocked: buzz.blocked.includes(selfId),
+    blocked: out || buzz.blocked.includes(selfId),
     // Which tiles were wrong is public once it has been judged: everyone sees the tile go.
     ...(dropWrongTile ? { dropped: buzz.attempts.filter((attempt) => attempt.verdict === 'wrong' && attempt.answer).map((attempt) => attempt.answer!.option) } : {}),
   };
@@ -81,7 +81,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       id,
       title,
       description,
-      questions: questions.map((publicQuestion) => ({
+      questions: questions.map((publicQuestion, questionNumber) => ({
         id: publicQuestion.id,
         text: publicQuestion.text,
         options: playerOptions(publicQuestion),
@@ -89,7 +89,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
         ...(publicQuestion.youtubeMode && publicQuestion.youtubeMode !== 'both' ? { youtubeMode: publicQuestion.youtubeMode } : {}),
         // "1 z 10" asks one Player at a time, whatever delivery the author chose.
-        ...(snapshot.options?.format === 'oneOfTen' ? { delivery: 'single' as const } : publicQuestion.delivery && publicQuestion.delivery !== 'all' ? { delivery: publicQuestion.delivery } : {}),
+        ...(snapshot.options?.format === 'oneOfTen' ? { delivery: questionNumber === snapshot.questionIndex && inBuzzPhase(roomSnapshot) ? 'buzzer' as const : 'single' as const } : publicQuestion.delivery && publicQuestion.delivery !== 'all' ? { delivery: publicQuestion.delivery } : {}),
         ...(publicQuestion.slider
           ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
           : {}),
@@ -106,7 +106,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     ...(mayNominate(snapshot, self.id)
       ? { nominate: { choices: nominationChoices(snapshot.players, self.id).map((person) => ({ id: person.id, nickname: person.nickname, lives: person.lives ?? 0 })), ...(snapshot.nextTarget ? { chosenId: snapshot.nextTarget } : {}) } }
       : {}),
-    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true) } : {}),
+    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true, snapshot.options?.format === 'oneOfTen' && !isAlive(self)) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
       ? {
         currentQuestion: {

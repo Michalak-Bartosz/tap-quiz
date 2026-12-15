@@ -2,10 +2,11 @@
  * The single delivery: one picked Player answers the question, everybody else waits and watches. The target is chosen when the
  * question opens (rotation through the Players, a random one, or, for "Host picks", the rotation until the Host changes it).
  */
+import { inBuzzPhase } from './oneOfTen';
 import { deliveryOf, type Player, type RoomSnapshot } from '../domain';
 
-export function isSingleQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'> & { options?: { format?: string } }): boolean {
-  if (snapshot.options?.format === 'oneOfTen') return true;
+export function isSingleQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & { options?: { format?: string; buzzerFrom?: number } }): boolean {
+  if (snapshot.options?.format === 'oneOfTen') return !inBuzzPhase(snapshot);
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   return question !== undefined && deliveryOf(question) === 'single';
 }
