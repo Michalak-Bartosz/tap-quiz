@@ -12,10 +12,10 @@ const snapshot: RoomSnapshot = {
 };
 
 function setup(runtimeExtra: Partial<HostRuntime> = {}) {
-  const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), rttSamples: new Map(), ...runtimeExtra } as unknown as HostRuntime;
+  const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), rttSamples: new Map(), judgeToken: 'secret', judges: new Set(), ...runtimeExtra } as unknown as HostRuntime;
   const context = {
     runtime, key: null, saveSnapshot: vi.fn(), updatePlayerConnections: vi.fn(),
-    sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(), scheduleBuzzSettle: vi.fn(),
+    sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(), scheduleBuzzSettle: vi.fn(), judgeBuzz: vi.fn(),
   } satisfies HostMessageContext;
   return { runtime, context };
 }
@@ -312,5 +312,34 @@ describe('handleHostMessage buzzer claims', () => {
     expect(runtime.buzzRound).toBeUndefined();
     expect(plain.runtime.buzzRound).toBeUndefined();
     expect(context.scheduleBuzzSettle).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleHostMessage judge', () => {
+  const held = (attempt = 0): RoomSnapshot => ({
+    ...snapshot, phase: 'QUESTION_ACTIVE', questionIndex: 0,
+    buzz: { attempt, step: 'HELD', armedAt: 0, holder: 'p1', blocked: [], attempts: [] },
+  });
+  it('refuses a wrong judge token and gives no view', () => {
+    const { context, runtime } = setup();
+    handleHostMessage(context, {} as RoomConnection, { type: 'JUDGE_JOIN', judgeToken: 'guess' } as never);
+    expect(context.sendJoinFailure).toHaveBeenCalledWith(expect.anything(), 'INVALID_JUDGE', expect.any(String), true);
+    expect(runtime.judges.size).toBe(0);
+  });
+  it('accepts the judge token and then the verdict for the current attempt only', () => {
+    const { context, runtime } = setup({ snapshot: held(1), peer: { id: 'host' } as never });
+    const connection = { on: vi.fn(), open: true, send: vi.fn() } as unknown as RoomConnection;
+    vi.spyOn(transport, 'sendSecure').mockResolvedValue(undefined as never);
+    handleHostMessage(context, connection, { type: 'JUDGE_JOIN', judgeToken: 'secret' } as never);
+    expect(runtime.judges.has(connection)).toBe(true);
+    handleHostMessage(context, connection, { type: 'JUDGE_VERDICT', questionIndex: 0, attempt: 0, verdict: 'correct' } as never);
+    expect(context.judgeBuzz).not.toHaveBeenCalled();
+    handleHostMessage(context, connection, { type: 'JUDGE_VERDICT', questionIndex: 0, attempt: 1, verdict: 'wrong' } as never);
+    expect(context.judgeBuzz).toHaveBeenCalledWith('wrong');
+  });
+  it('ignores a verdict from a connection that never joined as judge', () => {
+    const { context } = setup({ snapshot: held() });
+    handleHostMessage(context, {} as RoomConnection, { type: 'JUDGE_VERDICT', questionIndex: 0, attempt: 0, verdict: 'correct' } as never);
+    expect(context.judgeBuzz).not.toHaveBeenCalled();
   });
 });

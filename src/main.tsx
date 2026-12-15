@@ -2,6 +2,8 @@ import './app/installStorage';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { JudgeApp } from './judge/JudgeApp';
+import { readJudgeLink } from './judge/useJudgeRoom';
 import { NotifyProvider } from './ui/notify';
 import './styles/fonts.css';
 import './styles/tokens.css';
@@ -11,6 +13,7 @@ import './styles/player.css';
 import './styles/host.css';
 import './styles/auto-end.css';
 import './styles/buzzer.css';
+import './styles/judge.css';
 import './styles/host-players.css';
 import './styles/host-lobby.css';
 import './styles/host-reveal.css';
@@ -76,12 +79,14 @@ import { preloadStoredImages } from './app/imageStore';
 import { initLibrary } from './app/libraryStore';
 
 installAudioUnlock();
+// A link with the judge's secret opens the judge's phone page instead of the app.
+const judgeLink = readJudgeLink();
 
 void preloadStoredImages().then(() => initLibrary()).then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <NotifyProvider>
-        <App />
+        {judgeLink ? <JudgeApp link={judgeLink} /> : <App />}
       </NotifyProvider>
     </React.StrictMode>,
   );

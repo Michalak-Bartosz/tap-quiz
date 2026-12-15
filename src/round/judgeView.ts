@@ -1,0 +1,40 @@
+/**
+ * What the judge's phone is shown. The judge is the Host's helper who hears the spoken answer and knows the correct one, so this
+ * is the only place the Host-only `parts[].value` leaves the Host. It is built for judge connections alone and never for Players.
+ */
+import { z } from '../zod';
+import { deliveryOf, type RoomSnapshot } from '../domain';
+import { isBuzzerQuestion } from './buzzRound';
+
+export const judgeViewSchema = z.object({
+  /** Where the game is: nothing to judge outside an open buzzer question. */
+  state: z.enum(['IDLE', 'WAITING', 'HELD']),
+  questionIndex: z.number().int().nonnegative(),
+  attempt: z.number().int().nonnegative(),
+  questionText: z.string().max(400).optional(),
+  holder: z.string().max(60).optional(),
+  /** When the Player who holds the floor should be done (Host clock); a signal only. */
+  answerBy: z.number().finite().optional(),
+  parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string(), visibility: z.enum(['hidden', 'hint', 'shown']) })).max(6),
+  shutOut: z.array(z.string().max(60)).max(60),
+});
+export type JudgeView = z.infer<typeof judgeViewSchema>;
+
+export function toJudgeView(snapshot: RoomSnapshot): JudgeView {
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  const base = { questionIndex: snapshot.questionIndex, attempt: snapshot.buzz?.attempt ?? 0, parts: [], shutOut: [] };
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || !question || !snapshot.buzz || !isBuzzerQuestion(snapshot) || deliveryOf(question) !== 'buzzer') {
+    return { ...base, state: 'IDLE' };
+  }
+  const nameOf = (id: string) => snapshot.players.find((person) => person.id === id)?.nickname;
+  const holder = snapshot.buzz.holder ? nameOf(snapshot.buzz.holder) : undefined;
+  return {
+    ...base,
+    state: snapshot.buzz.step === 'HELD' ? 'HELD' : 'WAITING',
+    questionText: question.text.slice(0, 400),
+    ...(holder ? { holder } : {}),
+    ...(snapshot.buzz.answerBy !== undefined ? { answerBy: snapshot.buzz.answerBy } : {}),
+    parts: (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value, visibility: part.visibility })),
+    shutOut: snapshot.buzz.blocked.map(nameOf).filter((name): name is string => Boolean(name)),
+  };
+}

@@ -1,5 +1,6 @@
 import { deflateSync, Inflate } from 'fflate';
 import { z } from './zod';
+import { judgeViewSchema } from './round/judgeView';
 import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from './domain';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
@@ -92,6 +93,14 @@ export const wireMessageSchema = z.union([
     questionIndex: z.number().int().nonnegative(),
     attempt: z.number().int().nonnegative(),
     clientTimestamp: z.number().finite().optional(),
+  }).passthrough(),
+  z.object({ type: z.literal('JUDGE_JOIN'), judgeToken: z.string().min(1).max(100) }).passthrough(),
+  z.object({ type: z.literal('JUDGE_STATE'), view: judgeViewSchema }).passthrough(),
+  z.object({
+    type: z.literal('JUDGE_VERDICT'),
+    questionIndex: z.number().int().nonnegative(),
+    attempt: z.number().int().nonnegative(),
+    verdict: z.enum(['correct', 'wrong']),
   }).passthrough(),
   z.object({ type: z.literal('ANSWER_REJECTED'), questionIndex: z.number().int().nonnegative(), reason: z.literal('TOO_LATE') }).passthrough(),
   z.object({ type: z.literal('TIME_UP'), correctOption: z.number().int().nonnegative(), correctText: z.string().max(200).optional() }).passthrough(),

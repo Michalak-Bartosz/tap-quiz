@@ -119,3 +119,39 @@ test('the Host can reload while a Player holds the floor and the verdict still c
   await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
   await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
 });
+
+test('a judge on a phone sees the answer, gives the verdict, and a wrong link gets nothing', async ({ context }) => {
+  await seed(context);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const judgeLink = await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue();
+  expect(judgeLink).toContain('&judge=');
+  const ola = await joinPhone(context, link, 'Ola');
+
+  const judge = await context.newPage();
+  await judge.setViewportSize({ width: 360, height: 640 });
+  await judge.goto(judgeLink);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });
+  await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
+
+  const stranger = await context.newPage();
+  await stranger.goto(judgeLink.replace(/judge=[^&#]+/, 'judge=wrong'));
+  await expect(stranger.locator('.judge-page')).toHaveAttribute('data-status', 'invalid', { timeout: 10_000 });
+  await expect(stranger.getByText('Yesterday')).toHaveCount(0);
+
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  // The judge sees the correct answer before anybody buzzes; the phones of the players never do.
+  await expect(judge.locator('.judge-answers')).toContainText('Yesterday');
+  await expect(ola.getByText('Yesterday')).toHaveCount(0);
+  await ola.locator('.buzzer-button').click();
+  await expect(judge.locator('.judge-holder')).toContainText('Ola has the floor');
+  await judge.getByRole('button', { name: 'Correct' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
+  await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
+  await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
+});

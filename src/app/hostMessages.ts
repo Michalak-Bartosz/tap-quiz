@@ -11,6 +11,7 @@ import { addRttSample, answerGraceMs } from '../answerGrace';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
 import { claimRefusal } from '../round/buzzRound';
 import { removeRoomPlayer } from '../roomSnapshots';
+import { toJudgeView } from '../round/judgeView';
 import { sendSecure } from '../transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
 import type { HostRuntime, WireMessage } from './types';
@@ -26,6 +27,8 @@ export type HostMessageContext = {
   completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
   /** Settles the collected buzzer claims `delayMs` from now (the Host hook owns the timer). */
   scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
+  /** Applies the judge's verdict on the Player who holds the floor (ignored unless it is still current). */
+  judgeBuzz: (verdict: 'correct' | 'wrong') => void;
 };
 
 /** The id of the Player this connection belongs to, if it has been linked to one. */
@@ -36,13 +39,31 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle } = context;
+  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz } = context;
+  if (message.type === 'JUDGE_JOIN') {
+    if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
+      sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
+      return;
+    }
+    runtime.judges.add(connection);
+    connection.on('close', () => runtime.judges.delete(connection));
+    void sendSecure(connection, { type: 'JUDGE_STATE', view: toJudgeView(runtime.snapshot) }, key, runtime.peer.id);
+    return;
+  }
+  if (message.type === 'JUDGE_VERDICT') {
+    const buzz = runtime.snapshot.buzz;
+    // Only a connection that joined as the judge, and only for the attempt it was looking at.
+    if (!runtime.judges.has(connection) || !buzz || buzz.step !== 'HELD') return;
+    if (message.questionIndex !== runtime.snapshot.questionIndex || message.attempt !== buzz.attempt) return;
+    if (message.verdict === 'correct' || message.verdict === 'wrong') judgeBuzz(message.verdict);
+    return;
+  }
   if (message.type === 'JOIN' || message.type === 'RECONNECT') {
     // One connection is one Player: a repeated JOIN/RECONNECT (double tap, retry on a slow link) must not create a
     // second Player or a second pending request that share this connection.
     const linkedId = linkedPlayerId(runtime, connection);
     const isPending = [...runtime.pendingJoins.values()].some((entry) => entry.connection === connection);
-    if (isPending || linkedId !== undefined) return;
+    if (isPending || linkedId !== undefined || runtime.judges.has(connection)) return;
     const decision = admitPlayer(runtime.snapshot, message);
     if (!decision.ok) {
       sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
