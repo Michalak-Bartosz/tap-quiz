@@ -2,12 +2,14 @@ import {
   persistedHostSessionSchema,
   toQuizPackage,
   validateQuiz,
+  type BuzzState,
   type FinalPodium,
   type HostState,
   type HostStatePersistence,
   type Player,
   type PlayerRoomSnapshot,
   type PlayerUiPhase,
+  type PublicBuzz,
   type Quiz,
   type RoomSnapshot,
   type RoundAnswerEntry,
@@ -22,6 +24,18 @@ import { localizeQuiz, resolveQuizLanguage } from './translations';
 export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLanguage'>, player: Pick<Player, 'language'>): Quiz {
   if (snapshot.playerLanguage === 'ROOM' || !player.language) return snapshot.quiz;
   return localizeQuiz(snapshot.quiz, resolveQuizLanguage(snapshot.quiz, player.language));
+}
+
+/** What a Player is told about the buzzer: who holds the floor and whether they themselves are shut out. */
+function publicBuzz(buzz: BuzzState, players: Player[], selfId: string): PublicBuzz {
+  const holder = buzz.holder ? players.find((person) => person.id === buzz.holder) : undefined;
+  return {
+    attempt: buzz.attempt,
+    step: buzz.step,
+    ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
+    ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
+    blocked: buzz.blocked.includes(selfId),
+  };
 }
 
 export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): PlayerRoomSnapshot | null {
@@ -79,6 +93,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     },
     questionIndex: snapshot.questionIndex,
     uiPhase,
+    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
       ? {
         currentQuestion: {
@@ -293,6 +308,7 @@ export function toPersistedHostState(
     ...(snapshot.clipPending ? { audioClipPending: true } : {}),
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
     ...(snapshot.history?.length ? { history: snapshot.history } : {}),
+    ...(snapshot.buzz ? { buzz: snapshot.buzz } : {}),
   };
 }
 
@@ -335,5 +351,6 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     ...(audioClipPending ? { clipPending: true } : {}),
     answers: state.roundAnswers,
     ...(parsed.data.history ? { history: parsed.data.history } : {}),
+    ...(parsed.data.buzz ? { buzz: parsed.data.buzz } : {}),
   };
 }

@@ -42,6 +42,8 @@ export function tappedAt(claim: Pick<BuzzClaim, 'receivedAt' | 'travelMs'>): num
 }
 
 export type BuzzRound = {
+  /** The question this attempt belongs to (set by the Host, which owns the question index). */
+  questionIndex?: number;
   attempt: number;
   /** Players who may not claim in this attempt (an earlier error, or a false start). */
   blocked: readonly string[];

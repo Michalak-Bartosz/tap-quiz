@@ -21,6 +21,8 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   };
   const { hapticsEnabled, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
   const lastCorrect = player?.lastCorrect === true;
+  // A buzzer question has no answer to show: the Host judged what was said aloud.
+  const isBuzzer = currentQuestion.delivery === 'buzzer';
   const yourAnswerText = formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText);
   const correctAnswerText = formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText);
   // A correct answer that matches the key verbatim needs one card, not two identical ones.
@@ -37,8 +39,8 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       {lastCorrect && <Confetti count={22} />}
       <div className={`result-mark ${player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
       <p className="eyebrow">{player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
-      <h1>{player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
-      <div className="result-answers">
+      <h1>{isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+      {!isBuzzer && <div className="result-answers">
         <div className="correct-answer">
           <span className="correct-label">{sameAnswer ? t('correctAnswer') : t('yourAnswer')}</span>
           <strong>{yourAnswerText}</strong>
@@ -47,7 +49,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           <span className="correct-label">{t('correctAnswer')}</span>
           <strong>{correctAnswerText}</strong>
         </div>}
-      </div>
+      </div>}
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>+{new Intl.NumberFormat(locale).format(player?.roundScore ?? 0)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
         {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{t('rankOf', { rank: player.rank, total: snapshot.players.length })}</strong></div>}

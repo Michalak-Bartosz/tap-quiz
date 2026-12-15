@@ -10,6 +10,7 @@ import './styles/brand.css';
 import './styles/player.css';
 import './styles/host.css';
 import './styles/auto-end.css';
+import './styles/buzzer.css';
 import './styles/host-players.css';
 import './styles/host-lobby.css';
 import './styles/host-reveal.css';

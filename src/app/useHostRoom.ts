@@ -4,6 +4,8 @@ import { translate } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
+import { eligibleBuzzers, isBuzzerQuestion, judgeFloor, takeFloor } from '../round/buzzRound';
+import { BUZZER_PING_INTERVAL_MS, pickWinner, tappedAt } from '../buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
@@ -231,6 +233,9 @@ export function useHostRoom(state: AppState) {
 
   const finishRound = useCallback((runtime: HostRuntime) => {
     if (runtime.snapshot.phase !== 'QUESTION_ACTIVE') return;
+    if (runtime.buzzTimer !== undefined) window.clearTimeout(runtime.buzzTimer);
+    runtime.buzzTimer = undefined;
+    runtime.buzzRound = undefined;
     const { question, correctOptionIndex, correctText, finalPodium, next } = scoreRound(runtime.snapshot, Date.now());
     saveSnapshot(runtime, next);
     const rankedUpdatedPlayers = rankPlayers(next.players);
@@ -272,8 +277,15 @@ export function useHostRoom(state: AppState) {
   useEffect(() => {
     const runtime = hostRef.current;
     if (!runtime) return;
+    // Checked every second; a Player is pinged every 5 s, every second while a buzzer question is open, so the round-trip
+    // estimates that order the claims are fresh.
+    let lastPing = 0;
     const interval = window.setInterval(() => {
       const now = Date.now();
+      const buzzerOpen = runtime.snapshot.phase === 'QUESTION_ACTIVE' && isBuzzerQuestion(runtime.snapshot);
+      const pingEvery = buzzerOpen ? BUZZER_PING_INTERVAL_MS : 5_000;
+      if (now - lastPing < pingEvery - 100) return;
+      lastPing = now;
       for (const [playerId, connection] of runtime.connections) {
         if (!connection.open) continue;
         const lastPong = runtime.lastPong.get(playerId) ?? 0;
@@ -284,7 +296,7 @@ export function useHostRoom(state: AppState) {
         }
         void sendSecure(connection, { type: 'PING', timestamp: now }, runtime.key, runtime.peer.id);
       }
-    }, 5_000);
+    }, 1_000);
     return () => window.clearInterval(interval);
   }, [hostRuntime, updatePlayerConnections]);
 
@@ -478,7 +490,7 @@ export function useHostRoom(state: AppState) {
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
-          handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin }, connection, message);
+          handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle }, connection, message);
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });
@@ -522,6 +534,35 @@ export function useHostRoom(state: AppState) {
       }, runtime.key, runtime.peer.id);
     }
   }, [saveSnapshot]);
+
+  // The collected claims of a buzzer attempt are settled a moment after the first one, so a tap that travelled slower but was
+  // pressed first can still win; the arbiter orders them by corrected time.
+  const settleBuzz = (runtime: HostRuntime) => {
+    runtime.buzzTimer = undefined;
+    const round = runtime.buzzRound;
+    const current = runtime.snapshot;
+    if (!round || !current.buzz || current.buzz.step !== 'ARMED' || round.attempt !== current.buzz.attempt ||
+      round.questionIndex !== current.questionIndex) return;
+    const winner = pickWinner(round);
+    runtime.buzzRound = undefined;
+    if (!winner) return;
+    const question = current.quiz.questions[current.questionIndex];
+    saveSnapshot(runtime, takeFloor(current, winner.playerId, tappedAt(winner), Date.now(), question.buzzer?.answerSec));
+  };
+  const scheduleBuzzSettle = (runtime: HostRuntime, delayMs: number) => {
+    if (runtime.buzzTimer !== undefined) return;
+    runtime.buzzTimer = window.setTimeout(() => settleBuzz(runtime), delayMs);
+  };
+
+  /** The Host's verdict on the answer of the Player who holds the floor. */
+  const judgeBuzz = (verdict: 'correct' | 'wrong') => {
+    const runtime = hostRef.current;
+    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || runtime.snapshot.buzz?.step !== 'HELD') return;
+    const next = judgeFloor(runtime.snapshot, verdict, Date.now());
+    saveSnapshot(runtime, next);
+    // Nobody left to buzz in after a wrong answer: the question is over.
+    if (verdict === 'correct' || eligibleBuzzers(next).length === 0) finishRound(runtime);
+  };
 
   const startQuestion = (skipMissingMedia = false) => {
     if (!hostRef.current) return;
@@ -705,6 +746,6 @@ export function useHostRoom(state: AppState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { autoEndMs, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { autoEndMs, judgeBuzz, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

@@ -12,9 +12,10 @@ import { formatPlayerCount, translate, type Locale, type TranslationKey } from '
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { TeamSelector } from './TeamSelector';
+import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 
-export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, locale }: {
+export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, locale }: {
   snapshot: RoomSnapshot;
   locale: Locale;
   countdown: number;
@@ -31,6 +32,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   onClipStarted: (clipSeconds?: number) => void;
   onClipEnded: () => void;
   onSkipAudio: () => void;
+  onJudge: (verdict: 'correct' | 'wrong') => void;
 }) {
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   const question = snapshot.quiz.questions[snapshot.questionIndex];
@@ -40,6 +42,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const connectedPlayers = snapshot.players.filter((person) => person.connected);
   const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
+  const isBuzzer = snapshot.buzz !== undefined;
   const showRanking = snapshot.options?.showRoundRanking !== false;
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
@@ -75,6 +78,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   );
   const summaryInfo = (
     <>
+          {isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small>{isOrdering
             ? <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index}>{option}</li>)}</ol>
             : isFreeForm
@@ -88,7 +92,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               const isRight = correctVersusOther ? index === 0 : index === question.correctOptionIndex;
               return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? (index === 0 ? 'right' : 'other') : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
             })}
-          </div>
+          </div></>}
           {snapshot.teamMode && <>
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
@@ -134,7 +138,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               key={`${snapshot.questionIndex}:${question.id}`}
               question={question}
               autoPlay={autoPlay}
-              stopPlayback={!snapshot.clipPending && !snapshot.audioClipActive}
+              stopPlayback={(!snapshot.clipPending && !snapshot.audioClipActive) || snapshot.buzz?.step === 'HELD'}
+              clipCommand={snapshot.buzz && snapshot.buzz.attempt > 0 ? { id: snapshot.buzz.attempt, mode: question.buzzer?.afterWrong ?? 'restart' } : undefined}
               onClipStarted={onClipStarted}
               onClipEnded={onClipEnded}
               onReplay={() => setCinema(true)}
@@ -148,7 +153,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
-          {isFreeForm
+          {isBuzzer
+            ? <BuzzerHostPanel snapshot={snapshot} t={t} onJudge={onJudge} />
+            : isFreeForm
             ? <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
             : isOrdering
             ? <p className="order-hint">{t('tapInOrder')}</p>
@@ -156,16 +163,18 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             </div>
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => (
-              <li key={person.id} className={`${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''}`}>
+              <li key={person.id} className={`${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
                 <span className={`player-dot ${person.connected ? '' : 'waiting'}`} title={person.connected ? t('here') : t('away')} />
                 <span className="active-player-name">{person.nickname}</span>
                 {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
+                {snapshot.buzz?.holder === person.id && <span className="floor-badge">{t('buzzerFloorBadge')}</span>}
+                {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge">{t('buzzerOutBadge')}</span>}
                 <button className="text-button danger" onClick={() => onKick(person.id)} aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')}><Icon name="personRemove" /></button>
               </li>
             ))}
           </ul>
           </div>
-          <div className="stage-footer"><span className="stage-progress" role="status">{t('answeredProgress', {
+          <div className="stage-footer"><span className="stage-progress" role="status">{isBuzzer ? '' : t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),
           })}</span><button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></div>

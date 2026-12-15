@@ -8,6 +8,8 @@ import {
   type RoomSnapshot,
 } from '../domain';
 import { addRttSample, answerGraceMs } from '../answerGrace';
+import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
+import { claimRefusal } from '../round/buzzRound';
 import { removeRoomPlayer } from '../roomSnapshots';
 import { sendSecure } from '../transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
@@ -22,6 +24,8 @@ export type HostMessageContext = {
   sendJoinFailure: (connection: RoomConnection, errorCode: string, errorMessage: string, closeAfterSend?: boolean) => void;
   queueJoin: (connection: RoomConnection, message: WireMessage, player: Player) => void;
   completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
+  /** Settles the collected buzzer claims `delayMs` from now (the Host hook owns the timer). */
+  scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
 };
 
 /** The id of the Player this connection belongs to, if it has been linked to one. */
@@ -32,7 +36,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin } = context;
+  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle } = context;
   if (message.type === 'JOIN' || message.type === 'RECONNECT') {
     // One connection is one Player: a repeated JOIN/RECONNECT (double tap, retry on a slow link) must not create a
     // second Player or a second pending request that share this connection.
@@ -155,6 +159,28 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       // The time used for scoring never goes past the question's limit, however much grace the Player got.
       runtime.snapshot.endsAt === undefined || runtime.snapshot.audioClipActive ? Date.now() : Math.min(Date.now(), runtime.snapshot.endsAt), text ?? undefined);
     saveSnapshot(runtime, next, true);
+  }
+  if (message.type === BUZZ_CLAIM) {
+    const playerId = linkedPlayerId(runtime, connection);
+    const claim = parseBuzzClaim(message);
+    const snapshot = runtime.snapshot;
+    if (playerId === undefined || !claim || claim.questionIndex !== snapshot.questionIndex || !snapshot.buzz) return;
+    if (claim.attempt !== snapshot.buzz.attempt) return;
+    const receivedAt = Date.now();
+    if (claimRefusal(snapshot, playerId, receivedAt, answerGraceMs(runtime.rttSamples?.get(playerId))) !== null) return;
+    const person = snapshot.players.find((candidate) => candidate.id === playerId);
+    if (!person) return;
+    const round = runtime.buzzRound?.attempt === snapshot.buzz.attempt && runtime.buzzRound.questionIndex === snapshot.questionIndex
+      ? runtime.buzzRound
+      : { ...openBuzzRound(snapshot.buzz.attempt, snapshot.buzz.blocked), questionIndex: snapshot.questionIndex };
+    const added = addClaim(round, {
+      playerId, attempt: claim.attempt, receivedAt, travelMs: halfRttMs(runtime.rttSamples?.get(playerId)), score: person.score,
+    });
+    if ('refused' in added) return;
+    runtime.buzzRound = { ...added.round, questionIndex: snapshot.questionIndex };
+    const at = settleAt(runtime.buzzRound);
+    if (at !== null) scheduleBuzzSettle(runtime, Math.max(0, at - receivedAt));
+    return;
   }
   if (message.type === 'LEAVE') {
     const playerId = linkedPlayerId(runtime, connection);
