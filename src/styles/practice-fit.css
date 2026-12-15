@@ -1,0 +1,94 @@
+/*
+ * Practice with a picture or clip: the same fit-to-window rules as the Host (host-fit.css), so neither the question nor the
+ * result of it scrolls. `--fit-h` is the window height in layout pixels (`vh` ignores the TV `zoom`, so it is divided by it).
+ * Measured in tests/e2e/practice-fit.spec.ts. Imported after display-sizes.css so that it wins over the TV media height.
+ */
+.practice-play.has-media:not(.is-cinema), .practice-feedback { --fit-h: calc(100vh / var(--host-zoom, 1)); }
+
+/* Tiles that follow the window height (the same sizes as the Host's) instead of 15svh rows that grow past the screen. */
+.practice-play.has-media:not(.is-cinema) {
+  --fit-fs: clamp(16px, calc(var(--fit-h) * .027), 24px);
+  --fit-pad: clamp(6px, calc(var(--fit-h) * .011), 14px);
+  --fit-gap: clamp(6px, calc(var(--fit-h) * .012), 12px);
+  --fit-tile: clamp(48px, calc(var(--fit-h) * .075), 96px);
+}
+main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board { grid-auto-rows: auto; gap: var(--fit-gap); }
+main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answer-option { min-height: var(--fit-tile); padding-block: var(--fit-pad); }
+main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answer-option-text { font-size: var(--fit-fs); line-height: 1.15; }
+.practice-play.has-media:not(.is-cinema) .player-question-text { font-size: clamp(1.0625rem, calc(var(--fit-h) * .03), 1.5rem); line-height: 1.2; }
+
+/* The question, 4 answers and the picture on one screen: the page chrome (progress, score) gets slimmer. */
+.practice-play.has-media:not(.is-cinema) .practice-score { margin-block: 0 var(--space-1); }
+.practice-play.has-media:not(.is-cinema) .player-progress { margin-bottom: var(--space-2); }
+
+/* Two columns (>= 1000 px and 4:3 or wider): the picture is as tall as what is left under the chrome (top bar, line, score, progress). */
+@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+  .practice-play.has-media:not(.is-cinema) { --media-h: max(240px, calc(var(--fit-h) - 232px)); }
+}
+
+/*
+ * One column (a narrow or portrait window of 600 px and wider): the answers sit 2x2 like on the Host, and the picture takes
+ * what the chrome, the question and the tiles leave of the window height. 330px is the measured chrome (top bar, line, score,
+ * progress, a two-line question, page bottom); a 3-4 answer board has two rows of tiles, a 2 answer board one.
+ */
+@media (min-width: 600px) and (not ((min-width: 1000px) and (min-aspect-ratio: 4/3))) and (min-height: 521px) {
+  .practice-play.has-media:not(.is-cinema) {
+    --fit-rows: 1;
+    --media-h: clamp(90px, min(calc(var(--fit-h) * .34), calc(var(--fit-h) - 330px - var(--fit-rows) * var(--fit-tile) - (var(--fit-rows) - 1) * var(--fit-gap))), 520px);
+  }
+  .practice-play.has-media:not(.is-cinema):has(.answer-option:nth-child(3)) { --fit-rows: 2; }
+  .practice-play.has-media:not(.is-cinema) { width: min(100%, 960px); max-width: none; } /* .player-page is 440px wide */
+  .practice-play.has-media:not(.is-cinema) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* A phone held upright keeps one column of answers: the picture gives way to them as far as 110px, a long text may still scroll. */
+@media (max-width: 599px) and (min-height: 521px) {
+  .practice-play.has-media:not(.is-cinema) { --media-h: clamp(110px, calc(var(--fit-h) - 330px - 4 * var(--fit-tile) - 3 * var(--fit-gap) - 40px), 354px); }
+}
+
+/* A phone held sideways: the score line leaves the page (it stays in the result) so the question and four answers fit next to the picture. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .practice-play.has-media:not(.is-cinema) .practice-score { display: none; }
+  .practice-play.has-media:not(.is-cinema) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); --media-h: max(110px, calc(100svh - 180px)); }
+}
+
+/*
+ * The result with a picture (.practice-feedback-body): the same compaction on every window height (the result mark gives way, the
+ * spacing is slimmer) and a picture that takes what is left of the window, so the total and "Next question" never go below the fold.
+ */
+.practice-feedback:has(.practice-feedback-body) { padding-top: var(--space-2); }
+.practice-feedback:has(.practice-feedback-body) .result-mark { display: none; }
+.practice-feedback:has(.practice-feedback-body) .practice-score { margin-block: var(--space-1) 0; }
+.practice-feedback:has(.practice-feedback-body) h1 { margin-bottom: var(--space-2); font-size: clamp(1.25rem, calc(var(--fit-h) * .035), 1.75rem); }
+.practice-feedback:has(.practice-feedback-body) .practice-question-recap { margin-bottom: var(--space-2); }
+.practice-feedback:has(.practice-feedback-body) .result-answers { gap: var(--space-2); }
+.practice-feedback:has(.practice-feedback-body) .correct-answer { gap: var(--space-1); padding: var(--space-2) var(--space-4); }
+.practice-feedback:has(.practice-feedback-body) .result-stats { gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
+.practice-feedback:has(.practice-feedback-body) .result-stats > div { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+/* One column: 548px is the measured rest of the page (top bar, line, score, heading, recap, answers, totals, button, bottom). */
+.practice-feedback-body > .reveal-image { margin-bottom: var(--space-2); --media-h: clamp(110px, calc(var(--fit-h) - 548px), 520px); }
+@media (min-width: 700px) and (min-aspect-ratio: 4/3) {
+  .practice-feedback-body > .reveal-image { --media-h: max(160px, calc(var(--fit-h) - 215px)); }
+}
+
+/* A phone held sideways: the result sits flush with the bottom edge (the 10px page padding made "Next" 10px too low). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .practice-feedback { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .practice-feedback .practice-score { display: none; } /* "Your total" below says the same */
+  .practice-feedback .correct-answer { padding: var(--space-1h) var(--space-3); }
+  .practice-feedback .correct-answer strong { font-size: var(--fs-md, 1rem); line-height: 1.2; }
+  .practice-feedback .result-stats > div { padding: var(--space-1h) var(--space-3); }
+  .practice-feedback .result-stats strong { font-size: var(--fs-lg); }
+  .practice-feedback-body { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: start; margin-top: var(--space-1); }
+  .practice-feedback-body > .reveal-image { --media-h: max(110px, calc(100svh - 140px)); }
+}
+
+/* A window of 640px or lower (1024x600 projectors, a sideways phone): the result gives up a little more spacing. */
+@media (max-height: 640px) {
+  .practice-feedback { padding-top: var(--space-1h); }
+  .practice-feedback h1 { margin-block: var(--space-1) var(--space-1h); }
+  .practice-feedback .result-stats { margin-block: var(--space-1h); }
+  .practice-feedback .practice-question-recap { margin-bottom: var(--space-1h); }
+  .practice-feedback .correct-answer { padding-block: var(--space-1h); }
+  .practice-feedback .result-stats > div { padding-block: var(--space-1h); }
+}
