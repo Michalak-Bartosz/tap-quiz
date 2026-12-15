@@ -15,6 +15,7 @@ import './styles/auto-end.css';
 import './styles/buzzer.css';
 import './styles/judge.css';
 import './styles/lives.css';
+import './styles/nominate.css';
 import './styles/host-players.css';
 import './styles/host-lobby.css';
 import './styles/host-reveal.css';

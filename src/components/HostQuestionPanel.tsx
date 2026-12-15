@@ -12,7 +12,7 @@ import { formatPlayerCount, translate, type Locale, type TranslationKey } from '
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { Lives, livesTotal } from './Lives';
-import { SingleHostBanner } from './SingleHostBanner';
+import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
@@ -130,6 +130,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   return (
     <div className="host-stage">
       {!active && stageHeader}
+      <NextTargetNote snapshot={snapshot} t={t} />
       {active ? (
         <>
           <div className={`host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>

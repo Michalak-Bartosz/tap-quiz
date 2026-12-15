@@ -37,3 +37,16 @@ export function nextAskedPlayer(snapshot: Pick<RoomSnapshot, 'players' | 'target
   }
   return eligible[0].id;
 }
+
+/** Whether the Player just asked may pick who is next: only after a correct answer, while the game goes on and the Host allows it. */
+export function mayNominate(snapshot: Pick<RoomSnapshot, 'players' | 'target' | 'phase' | 'options' | 'finalPodium'>, playerId: string): boolean {
+  if (!isOneOfTen(snapshot) || snapshot.options?.nominate === false || snapshot.phase !== 'ROUND_SUMMARY' || snapshot.finalPodium) return false;
+  if (snapshot.target !== playerId) return false;
+  const person = snapshot.players.find((candidate) => candidate.id === playerId);
+  return person !== undefined && person.lastCorrect === true && isAlive(person);
+}
+
+/** Who the chooser can pick: every other Player still in the game and here. */
+export function nominationChoices(players: Player[], chooserId: string): Player[] {
+  return players.filter((person) => person.id !== chooserId && isAlive(person) && person.connected);
+}

@@ -17,6 +17,7 @@ import {
   type TeamStanding,
 } from './domain';
 import { correctAnswerText, playerOptions, questionSlotCount } from './questionTypes';
+import { mayNominate, nominationChoices } from './round/oneOfTen';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 import { localizeQuiz, resolveQuizLanguage } from './translations';
 
@@ -101,6 +102,9 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         const target = snapshot.players.find((person) => person.id === snapshot.target);
         return target ? { single: { targetId: target.id, targetNickname: target.nickname } } : {};
       })()
+      : {}),
+    ...(mayNominate(snapshot, self.id)
+      ? { nominate: { choices: nominationChoices(snapshot.players, self.id).map((person) => ({ id: person.id, nickname: person.nickname, lives: person.lives ?? 0 })), ...(snapshot.nextTarget ? { chosenId: snapshot.nextTarget } : {}) } }
       : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
@@ -325,6 +329,7 @@ export function toPersistedHostState(
     ...(snapshot.history?.length ? { history: snapshot.history } : {}),
     ...(snapshot.buzz ? { buzz: snapshot.buzz } : {}),
     ...(snapshot.target ? { target: snapshot.target } : {}),
+    ...(snapshot.nextTarget ? { nextTarget: snapshot.nextTarget } : {}),
   };
 }
 
@@ -369,5 +374,6 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     ...(parsed.data.history ? { history: parsed.data.history } : {}),
     ...(parsed.data.buzz ? { buzz: parsed.data.buzz } : {}),
     ...(parsed.data.target ? { target: parsed.data.target } : {}),
+    ...(parsed.data.nextTarget ? { nextTarget: parsed.data.nextTarget } : {}),
   };
 }

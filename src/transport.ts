@@ -94,6 +94,7 @@ export const wireMessageSchema = z.union([
     attempt: z.number().int().nonnegative(),
     clientTimestamp: z.number().finite().optional(),
   }).passthrough(),
+  z.object({ type: z.literal('NOMINATE'), questionIndex: z.number().int().nonnegative(), targetId: z.string().min(1).max(100) }).passthrough(),
   z.object({ type: z.literal('JUDGE_JOIN'), judgeToken: z.string().min(1).max(100) }).passthrough(),
   z.object({ type: z.literal('JUDGE_STATE'), view: judgeViewSchema }).passthrough(),
   z.object({

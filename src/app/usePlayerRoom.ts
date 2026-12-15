@@ -435,6 +435,18 @@ export function usePlayerRoom(state: AppState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
+  /** "1 z 10": the Player who just answered correctly picks who is asked next. */
+  const nominatePlayer = (targetId: string) => {
+    const runtime = playerRef.current;
+    if (!runtime || !snapshot || !('self' in snapshot) || !snapshot.nominate) return;
+    if (!runtime.connection.open) {
+      setNotice(t('answerNotSent'), 'error');
+      return;
+    }
+    void sendSecure(runtime.connection, { type: 'NOMINATE', questionIndex: snapshot.questionIndex, targetId }, runtime.key, runtime.peer.id);
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
+  };
+
   const leaveRoom = (to: 'join' | 'library' = 'library') => {
     const runtime = playerRef.current;
     if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
@@ -492,6 +504,6 @@ export function usePlayerRoom(state: AppState) {
   };
 
 
-  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, buzzedKey, leaveRoom, changePlayerTeam };
+  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, nominatePlayer, buzzedKey, leaveRoom, changePlayerTeam };
 }
 

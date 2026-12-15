@@ -56,6 +56,12 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
               options={[1, 2, 3, 4, 5].map((count) => ({ value: count, label: String(count) }))} />
           </div>
         )}
+        {options.format === 'oneOfTen' && (
+          <label className="room-toggle">
+            <input type="checkbox" checked={options.nominate} onChange={(event) => set('nominate', event.target.checked)} />
+            <span><strong>{t('optionNominate')}</strong></span>
+          </label>
+        )}
         {TOGGLES.map(({ key, label, hint }) => (
           <label key={key} className="room-toggle">
             <input type="checkbox" checked={options[key]} onChange={(event) => set(key, event.target.checked)} />
