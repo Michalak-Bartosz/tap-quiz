@@ -319,3 +319,66 @@ test('1 z 10: with three Players or fewer left the question is fought out on the
   await expect(ola.locator('.result-page .lives')).toHaveAttribute('data-lives', '1');
   await expect(bartek.locator('.result-page .lives')).toHaveAttribute('data-lives', '2');
 });
+
+test('an auction question: the lowest bid wins, and after its seconds of the clip that Player answers', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = {
+      id: 'a', text: 'Name that tune', options: ['Rome', 'Paris', 'Berlin', 'Madrid'], correctOptionIndex: 1, timeLimit: 20,
+      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioEndSec: 10,
+      delivery: 'buzzer', buzzer: { bid: true },
+    };
+    const w = window as unknown as { __clip: { start: () => void; end: () => void }; YT: unknown };
+    w.__clip = { start: () => undefined, end: () => undefined };
+    w.YT = {
+      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
+      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
+        this.destroy = () => undefined;
+        this.getCurrentTime = () => 1;
+        this.getDuration = () => 10;
+        this.seekTo = () => undefined;
+        this.mute = () => undefined;
+        this.isMuted = () => false;
+        this.getVolume = () => 100;
+        this.pauseVideo = () => undefined;
+        this.playVideo = () => undefined;
+        if (element.style.left === '-10000px') {
+          this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
+        } else {
+          w.__clip = { start: () => options.events.onStateChange({ data: 1 }), end: () => options.events.onStateChange({ data: 0 }) };
+        }
+        setTimeout(() => options.events.onReady(), 0);
+      },
+    };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'auction', quiz: { title: 'Auction', description: '', questions: [q] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Auction' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await expect(ola.locator('.bid-panel')).toBeVisible();
+  await expect(ola.locator('.buzzer-button')).toHaveCount(0);
+  await ola.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ }).click();
+  await expect(bartek.locator('.bid-best')).toContainText('Ola bid 6 s');
+  // Bids only go down: 6 s is no longer on offer, 3 s is.
+  await expect(bartek.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ })).toBeDisabled();
+  await bartek.locator('.bid-panel .chip').filter({ hasText: /^3 s$/ }).click();
+  await expect(host.locator('.buzzer-host')).toContainText('Bartek, 3 s');
+  // Bidding closes a few seconds after the last bid; then only the 3 s of the clip are played.
+  await expect(host.locator('.buzzer-host')).toContainText('Bartek will hear 3 s', { timeout: 15_000 });
+  // The player was rebuilt for the 3 s; the stub clip plays and ends.
+  await host.waitForTimeout(500);
+  await host.evaluate(() => { const clip = (window as unknown as { __clip: { start: () => void; end: () => void } }).__clip; clip.start(); clip.end(); });
+  await expect(bartek.locator('.answer-option').first()).toBeEnabled({ timeout: 10_000 });
+  await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
+  await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
+  await expect(bartek.locator('.result-stats')).toContainText(/\+2[,\s.]?\d{3}/);
+});

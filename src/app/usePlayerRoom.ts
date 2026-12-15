@@ -435,6 +435,18 @@ export function usePlayerRoom(state: AppState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
+  /** Auction: "I need only this many seconds of the clip". */
+  const placeBid = (seconds: number) => {
+    const runtime = playerRef.current;
+    if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.buzz?.bid || snapshot.buzz.bid.done) return;
+    if (!runtime.connection.open) {
+      setNotice(t('answerNotSent'), 'error');
+      return;
+    }
+    void sendSecure(runtime.connection, { type: 'BID', questionIndex: snapshot.questionIndex, seconds }, runtime.key, runtime.peer.id);
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
+  };
+
   /** "1 z 10": the Player who just answered correctly picks who is asked next. */
   const nominatePlayer = (targetId: string) => {
     const runtime = playerRef.current;
@@ -504,6 +516,6 @@ export function usePlayerRoom(state: AppState) {
   };
 
 
-  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, nominatePlayer, buzzedKey, leaveRoom, changePlayerTeam };
+  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, placeBid, nominatePlayer, buzzedKey, leaveRoom, changePlayerTeam };
 }
 

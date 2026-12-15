@@ -30,7 +30,12 @@ export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLangu
 /** What a Player is told about the buzzer: who holds the floor and whether they themselves are shut out. */
 function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWrongTile: boolean, out = false): PublicBuzz {
   const holder = buzz.holder ? players.find((person) => person.id === buzz.holder) : undefined;
+  const bidder = buzz.bid?.best ? players.find((person) => person.id === buzz.bid?.best?.playerId) : undefined;
   return {
+    ...(buzz.bid ? { bid: {
+      length: buzz.bid.length, endsAt: buzz.bid.endsAt, done: buzz.bid.done === true,
+      ...(buzz.bid.best ? { bestSeconds: buzz.bid.best.seconds, ...(bidder ? { bestNickname: bidder.nickname } : {}), ...(buzz.bid.best.playerId === selfId ? { mine: true } : {}) } : {}),
+    } } : {}),
     attempt: buzz.attempt,
     step: buzz.step,
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),

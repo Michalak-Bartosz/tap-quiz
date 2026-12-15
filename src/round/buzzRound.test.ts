@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
-import { claimRefusal, eligibleBuzzers, isAutoJudged, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudged, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
-import { clipStarted, openQuestion } from './roundTransitions';
+import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
@@ -99,5 +99,45 @@ describe('auto-judged buzzer questions', () => {
     expect(isAutoJudged(q('TEXT'))).toBe(true);
     expect(isAutoJudged(q('ORAL'))).toBe(false);
     expect(isAutoJudged(q('CHOICE', 'all'))).toBe(false);
+  });
+});
+
+describe('auction', () => {
+  const clip = { audioSourceType: 'url' as const, audioUrl: 'https://example.com/a.mp3', audioStartSec: 10, audioEndSec: 20, buzzer: { bid: true } };
+  const auction = () => open(clip, true);
+  it('opens with bidding for a clip question that takes bids and scales the multiplier from x1 to x2.5', () => {
+    expect(auction().buzz?.bid).toMatchObject({ length: 10, endsAt: 1000 + 6000 });
+    expect(open({ ...clip, buzzer: {} }, true).buzz?.bid).toBeUndefined();
+    expect(bidMultiplier(10, 1)).toBe(2.5);
+    expect(bidMultiplier(10, 10)).toBe(1);
+    expect(bidMultiplier(1, 1)).toBe(1);
+  });
+  it('accepts only lower bids within the clip while bidding is open', () => {
+    const a = auction();
+    expect(bidRefusal(a, 'ann', 11, 2000)).toBe('out-of-range');
+    expect(bidRefusal(a, 'ann', 5, 2000)).toBeNull();
+    const b = placeBid(a, 'ann', 5, 2000);
+    expect(b.buzz?.bid?.endsAt).toBe(6000);
+    expect(bidRefusal(b, 'bob', 5, 2100)).toBe('not-lower');
+    expect(bidRefusal(b, 'bob', 4, 2100)).toBeNull();
+    expect(bidRefusal(b, 'bob', 4, 7000)).toBe('closed');
+    expect(claimRefusal({ ...b, clipPending: false, audioClipActive: true }, 'bob', 2100)).toBe('not-playing');
+  });
+  it('plays the winning seconds, then gives the floor to the bidder and pays the multiplier', () => {
+    const closed = closeBidding(placeBid(auction(), 'bob', 2, 2000));
+    expect(bidSecondsToPlay(closed.buzz)).toBe(2);
+    const started = clipStarted(closed, 3000, 2)!;
+    const ended = clipEnded(started, 5000)!;
+    expect(ended.buzz).toMatchObject({ step: 'HELD', holder: 'bob' });
+    const judged = judgeFloor(ended, 'correct', 6000);
+    const scored = scoreRound(judged, 7000).next.players.find((entry) => entry.id === 'bob')!;
+    // x2.5 for 2 of 10 s: 1 + 1.5 * 8 / 9
+    expect(scored.roundScore).toBe(Math.round(1000 * bidMultiplier(10, 2)));
+  });
+  it('plays the whole clip and lets anybody buzz when nobody bid', () => {
+    const closed = closeBidding(auction());
+    expect(bidSecondsToPlay(closed.buzz)).toBeUndefined();
+    const ended = clipEnded(clipStarted(closed, 3000, 10)!, 13000)!;
+    expect(ended.buzz?.step).toBe('ARMED');
   });
 });

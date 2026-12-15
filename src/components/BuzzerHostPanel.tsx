@@ -12,8 +12,11 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   const auto = isAutoJudgedIn(snapshot);
   const holder = buzz?.holder ? snapshot.players.find((person) => person.id === buzz.holder) : undefined;
   const shutOut = (buzz?.blocked ?? []).map((id) => snapshot.players.find((person) => person.id === id)?.nickname).filter(Boolean);
+  const bid = buzz?.bid;
+  const bidder = bid?.best ? snapshot.players.find((person) => person.id === bid.best?.playerId) : undefined;
   return (
     <div className="buzzer-host" data-step={buzz?.step ?? 'ARMED'}>
+      {bid && <p className="buzzer-holder" role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
       {holder ? (
         <>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>

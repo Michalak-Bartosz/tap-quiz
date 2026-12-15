@@ -64,6 +64,13 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
               </div>
             </div>
           )}
+          {question.audioSourceType && (
+            <label className="clip-answer-mode">
+              <input type="checkbox" checked={settings.bid === true} disabled={question.audioEndSec === undefined && question.audioDurationSec === undefined}
+                onChange={(event) => setBuzzer({ bid: event.target.checked ? true : undefined })} />
+              <span><strong>{tx('buzzBid')}</strong><small>{tx('buzzBidHint')}{oral && ` ${tx('buzzBidOralHint')}`}</small></span>
+            </label>
+          )}
           {kind === 'CHOICE' && (
             <label className="clip-answer-mode">
               <input type="checkbox" checked={settings.dropWrongTile === true} onChange={(event) => setBuzzer({ dropWrongTile: event.target.checked ? true : undefined })} />

@@ -7,7 +7,7 @@ import type { RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
 import { isAlive, isOneOfTen, nextAskedPlayer, withStartingLives } from './oneOfTen';
-import { armedBuzz, isBuzzerQuestion, rearmAt } from './buzzRound';
+import { armedBuzz, bidLengthOf, bidSecondsToPlay, isBuzzerQuestion, rearmAt, takeFloor } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
@@ -19,7 +19,7 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
   const target = oneOfTen && isSingleQuestion({ ...snapshot, players }) ? picked?.id ?? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
   return {
     ...withoutBuzz,
-    ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now) } : {}),
+    ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now, hasAudioClip ? bidLengthOf(question) : undefined) } : {}),
     ...(target ? { target } : {}),
     phase: 'QUESTION_ACTIVE',
     startTime: now,
@@ -72,11 +72,14 @@ export function clipEnded(snapshot: RoomSnapshot, now: number): RoomSnapshot | n
     snapshot.answerWindowStartTime !== undefined
     ? snapshot.answerWindowStartTime
     : now;
-  return {
+  const ended: RoomSnapshot = {
     ...snapshot,
     audioClipActive: false,
     clipPending: false,
     answerWindowStartTime,
     endsAt: now + question.timeLimit * 1000,
   };
+  // The auction's winner heard the seconds they bid and answers now; nobody else can buzz in on this attempt.
+  const winner = snapshot.buzz?.step === 'ARMED' && bidSecondsToPlay(snapshot.buzz) !== undefined ? snapshot.buzz.bid?.best?.playerId : undefined;
+  return winner ? takeFloor(ended, winner, now, now, question.buzzer?.answerSec) : ended;
 }
