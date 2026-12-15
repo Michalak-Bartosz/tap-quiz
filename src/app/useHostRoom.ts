@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
-import { buildRoundRecord } from '../gameResults';
-import { localizeQuiz, resolveQuizLanguage, withAllAcceptedAnswers, correctAnswerCode, correctAnswerText, isAnswerCorrect, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, selectMvp, removePlayerFromPodium, scoreAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
+import { scoreRound } from '../round/scoreRound';
+import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
 import { AUTO_END_DELAY_MS, autoEndDelayMs, countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -14,7 +14,7 @@ import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_C
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { pendingGraceMs } from '../answerGrace';
-import { answersFromClipStart, scoringLimitSeconds } from '../clipAnswerWindow';
+import { answersFromClipStart } from '../clipAnswerWindow';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
 import { useWakeLock } from './useWakeLock';
@@ -227,84 +227,7 @@ export function useHostRoom(state: AppState) {
 
   const finishRound = useCallback((runtime: HostRuntime) => {
     if (runtime.snapshot.phase !== 'QUESTION_ACTIVE') return;
-    const questionIndex = runtime.snapshot.questionIndex;
-    const question = runtime.snapshot.quiz.questions[questionIndex];
-    const correctOptionIndex = correctAnswerCode(question);
-    const correctText = correctAnswerText(question);
-    const isFinalQuestion = questionIndex === runtime.snapshot.quiz.questions.length - 1;
-    const answers = runtime.snapshot.answers ?? {};
-    const scoringLimit = scoringLimitSeconds({
-      question,
-      answerWindowStartTime: runtime.snapshot.answerWindowStartTime,
-      endsAt: runtime.snapshot.endsAt,
-      now: Date.now(),
-    });
-    const scoredPlayers = runtime.snapshot.players.map((person) => {
-      const answer = answers[person.token];
-      const isCorrect = Boolean(answer && isAnswerCorrect(withAllAcceptedAnswers(runtime.snapshot.quiz, question), answer.selectedOption, answer.text));
-      const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
-        ? Math.max(0, answer.timestamp - (runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime ?? answer.timestamp))
-        : 0;
-      const elapsedMs = answer
-        ? Math.max(0, answer.timestamp - (runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime ?? answer.timestamp))
-        : 0;
-      const pointsGained = answer
-        ? scoreAnswer(
-          isCorrect,
-          elapsedMs,
-          scoringLimit,
-          runtime.snapshot.scoringMode ?? 'DYNAMIC',
-          question.pointsWeight,
-          answer.answeredDuringAudioClip,
-        )
-        : 0;
-      return {
-        ...person,
-        score: person.score + pointsGained,
-        correctAnswers: person.correctAnswers + Number(isCorrect),
-        reactionMs: person.reactionMs + reactionMs,
-        roundScore: pointsGained,
-        roundReactionMs: reactionMs,
-        lastCorrect: isCorrect,
-      };
-    });
-    const rankedPlayers = rankPlayers(scoredPlayers);
-    const finalPodium = isFinalQuestion ? {
-      finalStandings: rankedPlayers.map((person) => ({
-        playerId: person.id,
-        nickname: person.nickname,
-        score: person.score,
-        rank: person.rank,
-        correctAnswersCount: person.correctAnswers,
-        totalQuestions: runtime.snapshot.quiz.questions.length,
-        ...(person.teamId ? { teamId: person.teamId } : {}),
-      })),
-      ...(runtime.snapshot.teamMode ? { teamStandings: rankTeams(runtime.snapshot.teams, scoredPlayers) } : {}),
-      mvp: runtime.snapshot.teamMode
-        ? (() => {
-          const winner = selectMvp(scoredPlayers);
-          return winner ? { playerId: winner.id, nickname: winner.nickname } : null;
-        })()
-        : null,
-    } : undefined;
-    const next: RoomSnapshot = {
-      ...runtime.snapshot,
-      phase: 'ROUND_SUMMARY',
-      endsAt: undefined,
-      correctOptionIndex,
-      podiumReadyEmitted: isFinalQuestion,
-      roundAnswers: countRoundAnswers(runtime.snapshot.players, answers),
-      ...(finalPodium ? { finalPodium } : {}),
-      history: [
-        ...(runtime.snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
-        buildRoundRecord({
-          questionIndex, question, players: rankedPlayers, answers,
-          answerWindowStart: runtime.snapshot.answerWindowStartTime ?? runtime.snapshot.startTime,
-          scoringMode: runtime.snapshot.scoringMode ?? 'DYNAMIC',
-        }),
-      ],
-      players: rankedPlayers,
-    };
+    const { question, correctOptionIndex, correctText, finalPodium, next } = scoreRound(runtime.snapshot, Date.now());
     saveSnapshot(runtime, next);
     const rankedUpdatedPlayers = rankPlayers(next.players);
     for (const [playerId, connection] of runtime.connections) {
