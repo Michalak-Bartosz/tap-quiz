@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { clampView, focusPixel, focusPosition, IMAGE_MAX_SCALE, IMAGE_VIEW_RESET, panBy, startView, zoomAt, zoomToFocus, type ImageView } from './imageZoom';
+import { clampView, focusPixel, focusPosition, IMAGE_VIEW_RESET, panBy, startView, zoomAt, zoomToFocus, type ImageView } from './imageZoom';
 import { eventBelongsToOtherControl } from './mediaClip';
 import { Icon } from './ui/Icon';
 import './styles/image-stage.css';
@@ -238,4 +238,3 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
     </div>
   );
 }
-export { IMAGE_MAX_SCALE, clampView };

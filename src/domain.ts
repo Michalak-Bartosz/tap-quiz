@@ -61,7 +61,6 @@ const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
 /** How a YouTube / YouTube Music clip is presented: picture and sound, sound only (picture covered) or picture only (muted). */
 export const YOUTUBE_CLIP_MODES = ['both', 'audio', 'video'] as const;
-export type YouTubeClipMode = typeof YOUTUBE_CLIP_MODES[number];
 
 /** Which service a pasted link points at; a bare video id is plain YouTube. */
 export function youtubeLinkSource(value: string): 'youtube' | 'music' | null {
@@ -138,7 +137,7 @@ const imageUrlSchema = z.preprocess(
 
 export const IMAGE_ALT_MAX_LENGTH = 200;
 /** Where the subject sits in the picture (0..1 from the top-left corner): zoom keys and cropped thumbnails aim there. */
-export const imageFocusSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+const imageFocusSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
 
 const audioUrlSchema = optionalNonEmptyString.superRefine((value, context) => {
   if (value === undefined) return;
@@ -419,7 +418,7 @@ export type BuzzAnswer = { option: number; text?: string };
 export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong'; answer?: BuzzAnswer };
 /** The state of an open question whose delivery is the buzzer (Host side). */
 /** The auction before the clip plays: Players bid how many seconds of it they need, each bid has to go lower than the best one. */
-export type BidState = {
+type BidState = {
   /** Whole seconds of the clip; a bid is between 1 and this. */
   length: number;
   /** When bidding ends if nobody bids lower (Host clock); every bid moves it. */
@@ -447,7 +446,7 @@ export type BuzzState = {
   attempts: BuzzAttempt[];
 };
 /** What a Player is told about the buzzer. */
-export type PublicBid = { length: number; endsAt: number; done: boolean; bestSeconds?: number; bestNickname?: string; mine?: boolean };
+type PublicBid = { length: number; endsAt: number; done: boolean; bestSeconds?: number; bestNickname?: string; mine?: boolean };
 export type PublicBuzz = {
   bid?: PublicBid;
   attempt: number;

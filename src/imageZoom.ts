@@ -1,7 +1,7 @@
 /** Pure zoom and pan maths for the question image (Host and Practice). The picture is scaled from its top-left corner. */
 export type ImageView = { scale: number; x: number; y: number };
 export const IMAGE_VIEW_RESET: ImageView = { scale: 1, x: 0, y: 0 };
-export const IMAGE_MIN_SCALE = 1;
+const IMAGE_MIN_SCALE = 1;
 export const IMAGE_MAX_SCALE = 6;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

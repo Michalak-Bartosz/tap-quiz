@@ -1,7 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
 
-export function png(width: number, height: number): string {
+function png(width: number, height: number): string {
   const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)])));
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc = (buffer: Buffer) => { let c = 0xffffffff; for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -17,9 +17,9 @@ export function png(width: number, height: number): string {
 }
 
 
-export const PICTURES = { wide: [600, 200], tall: [200, 500], square: [300, 300] } as const;
-export const SHORT = { text: 'Which one?', options: ['Paris', 'Rome', 'Oslo', 'Kyiv'] };
-export const LONG = {
+const PICTURES = { wide: [600, 200], tall: [200, 500], square: [300, 300] } as const;
+const SHORT = { text: 'Which one?', options: ['Paris', 'Rome', 'Oslo', 'Kyiv'] };
+const LONG = {
   text: 'Which of these famous landmarks is shown in this photograph taken from the river at sunset, and in which city is it located?',
   options: ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'],
 };

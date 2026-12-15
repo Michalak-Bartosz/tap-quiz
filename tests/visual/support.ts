@@ -56,7 +56,7 @@ export async function seed(context: BrowserContext, opts: { locale: Locale; them
 }
 
 /** Everything that changes between runs: room ids and links, QR codes, timers, clocks, scores that depend on speed. */
-export function volatile(page: Page) {
+function volatile(page: Page) {
   return [
     page.locator('.timer-orb, .countdown-ring, .room-qr, .qr-code, svg[role="img"][aria-label*="QR" i], canvas'),
     page.locator('.stage-score, .player-self-score, .result-stats, .score-value, .final-standing-row > span:nth-last-child(2)'),

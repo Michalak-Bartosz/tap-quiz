@@ -8,7 +8,7 @@
 import { MAX_ANSWER_GRACE_MS } from './answerGrace';
 
 /** Claims whose corrected times differ by less than this are a tie. */
-export const BUZZ_TIE_WINDOW_MS = 30;
+const BUZZ_TIE_WINDOW_MS = 30;
 /** After the first claim of an attempt the Host waits this long for claims that were tapped earlier but travel slower. */
 export const BUZZ_COLLECT_WINDOW_MS = 60;
 /** Ping interval (ms) the Host uses while a buzzer round is open, so round-trip estimates stay fresh; otherwise the normal one. */
