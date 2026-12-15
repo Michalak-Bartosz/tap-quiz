@@ -129,12 +129,38 @@
   --z-dialog: 80;
   --z-popup: 1000; /* portal menus (Select, team select) above everything else */
 
+
+  /* Elevation: four steps, each a close contact shadow plus a soft ambient one. Strength follows the theme (--shadow-k). */
+  --shadow-base: #14231d;
+  --shadow-k: 1;
+  --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent), 0 1px 3px color-mix(in srgb, var(--shadow-base) calc(6% * var(--shadow-k)), transparent); /* chips, active segment */
+  --elev-2: 0 1px 3px color-mix(in srgb, var(--shadow-base) calc(7% * var(--shadow-k)), transparent), 0 6px 16px color-mix(in srgb, var(--shadow-base) calc(7% * var(--shadow-k)), transparent); /* cards, panels */
+  --elev-3: 0 3px 6px color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent), 0 12px 30px color-mix(in srgb, var(--shadow-base) calc(11% * var(--shadow-k)), transparent); /* hovered cards, menus, top bar */
+  --elev-4: 0 6px 12px color-mix(in srgb, var(--shadow-base) calc(10% * var(--shadow-k)), transparent), 0 24px 64px color-mix(in srgb, var(--shadow-base) calc(18% * var(--shadow-k)), transparent); /* dialogs, toasts */
+  --elev-up: 0 -6px 24px color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent); /* bars fixed to the bottom edge */
+
+  /* Glass: translucent card colour over a blurred backdrop. Used only by .glass (ui/surfaces.css) on bars, menus and dialogs. */
+  --glass-blur: 14px;
+  --glass-tint: 72%;
+  --glass-edge: color-mix(in srgb, var(--white) 38%, var(--line));
+
+  /* Page widths: one scale for every screen. */
+  --page-narrow: 640px; /* forms: Practice setup, Join */
+  --page-medium: 1080px; /* Setup, AI, podium */
+  --page-wide: 1200px; /* library, Host room */
+  --page-studio: 1480px; /* editor */
+  --page-gutter: 30px;
+
   /* Motion. */
   --dur-press: 80ms;
   --dur-fast: 120ms;
   --dur-base: 150ms;
   --dur-slow: 220ms;
+  --dur-enter: 280ms;
   --ease-press: ease-out;
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .5, 1); /* pops and lifts */
+  --lift: -3px; /* hover lift of cards */
   --ease-enter: cubic-bezier(.2, 0, 0, 1);
   --dur-zoom-out: 1300ms; /* the summary picture zooming out to the whole frame */
   --ease-zoom-out: cubic-bezier(.4, 0, .15, 1);
@@ -167,7 +193,6 @@
   --option-b: #1d4ed8;
   --option-c: #b45309;
   --option-d: #047857;
-  --shadow: 0 16px 48px rgba(28, 42, 36, .07);
 }
 
 :root[data-theme='dark'] {
@@ -188,7 +213,9 @@
   --success: #83d6c0;
   --success-soft: #00382d;
   --danger: #ffb4ab;
-  --shadow: 0 18px 60px rgba(0, 0, 0, .22);
+  --shadow-base: #000;
+  --shadow-k: 2.4;
+  --glass-tint: 62%;
 }
 
 /* Projector mode (Host screens only, set by App.tsx as data-projector='on'): larger type and a stronger palette, whichever theme is active. */
@@ -219,7 +246,13 @@
   --option-b: #1e3a8a;
   --option-c: #8a3f06;
   --option-d: #065f46;
-  --shadow: none;
+  --elev-1: none;
+  --elev-2: none;
+  --elev-3: none;
+  --elev-4: none;
+  --elev-up: none;
+  --glass-blur: 0px;
+  --glass-tint: 100%;
 }
 
 :root[data-projector='on'][data-theme='dark'] {

@@ -38,7 +38,7 @@ describe('design tokens', () => {
     const block = (start: string) => tokens.slice(tokens.indexOf(start)).split('\n}')[0];
     const names = (text: string) => new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
     const dark = names(block(":root[data-theme='dark'] {"));
-    const semantic = ['--surface', '--card', '--ink', '--muted', '--line', '--primary', '--secondary', '--success', '--danger', '--shadow'];
+    const semantic = ['--surface', '--card', '--ink', '--muted', '--line', '--primary', '--secondary', '--success', '--danger', '--shadow-base'];
     for (const name of semantic) expect(dark.has(name), name).toBe(true);
   });
 });
