@@ -1,0 +1,71 @@
+/**
+ * How the open question moves through its states, as pure snapshot-to-snapshot functions: the question opens (possibly
+ * waiting for its clip), the clip starts, the clip ends. The Host hook only decides *when* these happen and sends the
+ * messages; what the Room looks like afterwards is decided here and can be tested without a Host.
+ */
+import type { RoomSnapshot } from '../domain';
+import { answersFromClipStart } from '../clipAnswerWindow';
+
+/** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
+export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  return {
+    ...snapshot,
+    phase: 'QUESTION_ACTIVE',
+    startTime: now,
+    answerWindowStartTime: hasAudioClip ? undefined : now,
+    endsAt: hasAudioClip ? undefined : now + question.timeLimit * 1000,
+    audioClipActive: false,
+    clipPending: hasAudioClip,
+    answers: {},
+    roundAnswers: 0,
+    correctOptionIndex: undefined,
+    players: snapshot.players.map((person) => ({
+      ...person,
+      lastAnswer: undefined,
+      lastAnswerText: undefined,
+      lastCorrect: undefined,
+      roundScore: undefined,
+      roundReactionMs: undefined,
+    })),
+  };
+}
+
+/**
+ * The clip of the open question has started playing. For a question answered from the start of the clip the answer
+ * clock starts now; with a known clip length its countdown runs from here, but that end is only a forecast until the clip
+ * really ends (the question never closes while the clip still plays). Null when no clip was pending.
+ */
+export function clipStarted(snapshot: RoomSnapshot, now: number, clipSeconds?: number): RoomSnapshot | null {
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.clipPending) return null;
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  return {
+    ...snapshot,
+    audioClipActive: true,
+    clipPending: false,
+    ...(answersFromClipStart(question) ? {
+      answerWindowStartTime: now,
+      ...(clipSeconds !== undefined && clipSeconds > 0 ? { endsAt: now + (clipSeconds + question.timeLimit) * 1000 } : {}),
+    } : {}),
+  };
+}
+
+/**
+ * The clip ended (or was skipped): the answer window opens now, or, for a question answered from the start of the clip,
+ * keeps the clock that already runs and only gets its real end. Null when no clip was pending or playing.
+ */
+export function clipEnded(snapshot: RoomSnapshot, now: number): RoomSnapshot | null {
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || (!snapshot.clipPending && !snapshot.audioClipActive)) return null;
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  const answerWindowStartTime = answersFromClipStart(question) && snapshot.audioClipActive &&
+    snapshot.answerWindowStartTime !== undefined
+    ? snapshot.answerWindowStartTime
+    : now;
+  return {
+    ...snapshot,
+    audioClipActive: false,
+    clipPending: false,
+    answerWindowStartTime,
+    endsAt: now + question.timeLimit * 1000,
+  };
+}

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import type { RoomConnection, RoomPeer } from '../p2p';
 import { translate } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
+import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
+import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
 import { scoreRound } from '../round/scoreRound';
 import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { AUTO_END_DELAY_MS, autoEndDelayMs, countRoundAnswers, everyActivePlayerAnswered, toPlayerSnapshot } from '../roomSnapshots';
+import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
@@ -14,49 +16,51 @@ import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_C
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { pendingGraceMs } from '../answerGrace';
-import { answersFromClipStart } from '../clipAnswerWindow';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
 import { useWakeLock } from './useWakeLock';
 
 export function useHostRoom(state: AppState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
+  // The countdown shown on the Host; closing the question is the job of the round clock below.
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
-    const update = () => {
-      const remaining = Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000));
-      setCountdown(remaining);
-      const runtime = hostRef.current;
-      // The question closes once the longest grace of a Player who has not answered yet has passed, so a late-arriving answer
-      // can still be recorded. Each Player's own grace still decides whether their answer counts.
-      if (remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' && !runtime.snapshot.audioClipActive &&
-        Date.now() >= snapshot.endsAt! + pendingGraceMs(runtime)) {
-        finishRound(runtime);
-      }
-    };
+    const update = () => setCountdown(Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000)));
     update();
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
   }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive]);
 
-  // Early end: once every connected Player has answered (or the rest drop out), close the question after a short
-  // visible pause. Any change (a new answer, a Player joining) restarts the check, so a changed answer cancels it.
-  // The pause is capped by the time left, so it never delays the end past the question's own deadline.
+  // Closing the open question: at its deadline plus the longest grace of a Player who has not answered yet (so a late-arriving
+  // answer can still be recorded; each Player's own grace still decides whether theirs counts), or early, after a short visible
+  // pause, once every connected Player has answered. Any change (a new answer, a Player joining) restarts the early-end pause,
+  // so a changed answer cancels it. One timer, set for whichever of the two comes first; the grace is read again when it fires.
   const [autoEndMs, setAutoEndMs] = useState<number | null>(null);
   useEffect(() => {
     const runtime = hostRef.current;
-    if (!runtime || !everyActivePlayerAnswered(runtime.snapshot)) {
+    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE') {
       setAutoEndMs(null);
       return;
     }
-    const delay = autoEndDelayMs(Date.now() + clockOffsetRef.current, runtime.snapshot.endsAt, AUTO_END_DELAY_MS);
-    setAutoEndMs(delay);
-    const timer = window.setTimeout(() => {
-      setAutoEndMs(null);
-      if (hostRef.current === runtime) finishRound(runtime);
-    }, delay);
+    const autoEndAt = autoEndCloseAt(runtime.snapshot, Date.now() + clockOffsetRef.current);
+    setAutoEndMs(autoEndAt === null ? null : Math.max(0, autoEndAt - (Date.now() + clockOffsetRef.current)));
+    let timer: number | undefined;
+    const tick = () => {
+      if (hostRef.current !== runtime) return;
+      const now = Date.now();
+      const deadlineAt = deadlineCloseAt(runtime.snapshot, pendingGraceMs(runtime));
+      const due = Math.min(deadlineAt ?? Infinity, autoEndAt === null ? Infinity : autoEndAt - clockOffsetRef.current);
+      if (due === Infinity) return;
+      if (now >= due) {
+        setAutoEndMs(null);
+        finishRound(runtime);
+        return;
+      }
+      timer = window.setTimeout(tick, due - now);
+    };
+    tick();
     return () => window.clearTimeout(timer);
-  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
+  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
 
   useEffect(() => {
     const runtime = hostRef.current;
@@ -496,49 +500,25 @@ export function useHostRoom(state: AppState) {
 
   const markAudioClipStarted = useCallback((clipSeconds?: number) => {
     const runtime = hostRef.current;
-    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || !runtime.snapshot.clipPending) return;
-    const question = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
-    saveSnapshot(runtime, {
-      ...runtime.snapshot,
-      audioClipActive: true,
-      clipPending: false,
-      // Answering from the start of the clip: the answer clock starts with the clip, not after it.
-      // With a known clip length the countdown runs from the start; it is only a forecast until the clip ends
-      // (the real end is set then), so the question never closes while the clip still plays.
-      ...(answersFromClipStart(question) ? {
-        answerWindowStartTime: Date.now(),
-        ...(clipSeconds !== undefined && clipSeconds > 0 ? { endsAt: Date.now() + (clipSeconds + question.timeLimit) * 1000 } : {}),
-      } : {}),
-    });
+    if (!runtime) return;
+    const next = clipStarted(runtime.snapshot, Date.now(), clipSeconds);
+    if (next) saveSnapshot(runtime, next);
   }, [saveSnapshot]);
 
   const endAudioClip = useCallback(() => {
     const runtime = hostRef.current;
-    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' ||
-      (!runtime.snapshot.clipPending && !runtime.snapshot.audioClipActive)) return;
-    const clipEndedAt = Date.now();
-    const question = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
-    // The clock of a question answered from the start of the clip already runs; only its end is fixed now.
-    const answerWindowStartTime = answersFromClipStart(question) && runtime.snapshot.audioClipActive &&
-      runtime.snapshot.answerWindowStartTime !== undefined
-      ? runtime.snapshot.answerWindowStartTime
-      : clipEndedAt;
-    const endsAt = clipEndedAt + question.timeLimit * 1000;
-    const next = {
-      ...runtime.snapshot,
-      audioClipActive: false,
-      clipPending: false,
-      answerWindowStartTime,
-      endsAt,
-    };
+    if (!runtime) return;
+    const next = clipEnded(runtime.snapshot, Date.now());
+    if (!next) return;
     saveSnapshot(runtime, next);
+    const question = next.quiz.questions[next.questionIndex];
     for (const connection of runtime.connections.values()) {
       void sendSecure(connection, {
         type: 'AUDIO_CLIP_ENDED',
-        questionIndex: runtime.snapshot.questionIndex,
-        answerWindowStartTime,
+        questionIndex: next.questionIndex,
+        answerWindowStartTime: next.answerWindowStartTime,
         timeLimit: question.timeLimit,
-        endsAt,
+        endsAt: next.endsAt,
       }, runtime.key, runtime.peer.id);
     }
   }, [saveSnapshot]);
@@ -558,26 +538,7 @@ export function useHostRoom(state: AppState) {
     }
     const startTime = Date.now();
     const hasAudioClip = Boolean(question.audioSourceType && !missingUpload);
-    const next: RoomSnapshot = {
-      ...runtime.snapshot,
-      phase: 'QUESTION_ACTIVE',
-      startTime,
-      answerWindowStartTime: hasAudioClip ? undefined : startTime,
-      endsAt: hasAudioClip ? undefined : startTime + question.timeLimit * 1000,
-      audioClipActive: false,
-      clipPending: hasAudioClip,
-      answers: {},
-      roundAnswers: 0,
-      correctOptionIndex: undefined,
-      players: runtime.snapshot.players.map((person) => ({
-        ...person,
-        lastAnswer: undefined,
-        lastAnswerText: undefined,
-        lastCorrect: undefined,
-        roundScore: undefined,
-        roundReactionMs: undefined,
-      })),
-    };
+    const next = openQuestion(runtime.snapshot, startTime, hasAudioClip);
     saveSnapshot(runtime, next);
     setCountdown(0);
     for (const connection of runtime.connections.values()) {
