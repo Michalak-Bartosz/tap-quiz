@@ -2,7 +2,6 @@ import { en } from './en';
 import { pl } from './pl';
 import { peerErrors, protocolErrors } from './errors';
 
-export type { ProtocolErrorCode } from './errors';
 export type Locale = 'en' | 'pl';
 
 const translations: Record<Locale, Record<keyof typeof en, string>> = { en, pl };

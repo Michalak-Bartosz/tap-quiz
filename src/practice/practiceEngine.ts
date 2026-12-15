@@ -41,7 +41,7 @@ export type PracticeResult = {
 
 export type Rng = () => number;
 
-export function shuffled<T>(items: readonly T[], rng: Rng = Math.random): T[] {
+function shuffled<T>(items: readonly T[], rng: Rng = Math.random): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rng() * (i + 1));
