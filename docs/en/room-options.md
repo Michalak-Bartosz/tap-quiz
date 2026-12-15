@@ -17,6 +17,8 @@ The Room setup screen has the big choices (solo or teams, scoring mode, language
 
 A one-sentence summary of the current rules is always shown under the presets. Pick a preset and then adjust single options; the label switches to **Custom**.
 
+If you tune the rules yourself, **Save these rules** keeps them under a name next to the presets (on this device only; the little × deletes a saved set). A quiz can also **suggest rules** (set in the quiz details in the editor): they are selected for you when you set up a Room with that quiz, and you can change them.
+
 ## Advanced rules
 
 | Option | Effect |

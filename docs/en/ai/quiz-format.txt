@@ -4,6 +4,7 @@ TapQuiz quiz format (JSON). Return ONE JSON object inside a single ```json code 
   "title": "string, 1-70 chars",
   "description": "string, up to 180 chars (may be empty)",
   "language": "en" | "pl"            // language of title/questions/answers (required)
+  "suggestedRules": one of: LESSON PARTY MELODY ELIMINATION DUEL SPRINT   (optional; room rules that suit the quiz: MELODY = first to buzz in, ELIMINATION = lives, one Player at a time)
   "icon": one of: sparkle trophy star bolt heart flag target bulb crown rocket gift question book globe atom flask calculator pencil cap chat code music film gamepad palette camera mic dice koala beaver leaf paw fish flower tree sun moon mountain drop fire ball bike coffee pizza pin compass landmark clock shield key   (optional, pick one that fits the topic)
   "color": one of: teal green sky blue indigo violet plum rose crimson coral amber slate   (optional)
   "translations": { "<other language, en|pl>": { "title": "", "description": "", "questions": { "<question id>": { "text": "", "options": [], "acceptedAnswers": [] } } } }   (optional)

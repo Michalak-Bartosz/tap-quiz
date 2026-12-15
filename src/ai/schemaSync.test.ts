@@ -89,7 +89,7 @@ describe('docs JSON Schema matches the app', () => {
   });
 
   it('the documented top-level properties are the only ones the schema allows', () => {
-    expect(Object.keys(schema.properties).sort()).toEqual(['color', 'description', 'icon', 'language', 'questions', 'title', 'translations']);
+    expect(Object.keys(schema.properties).sort()).toEqual(['color', 'description', 'icon', 'language', 'questions', 'suggestedRules', 'title', 'translations']);
   });
 });
 

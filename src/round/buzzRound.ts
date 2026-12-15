@@ -9,9 +9,9 @@ import { currentDelivery, isAutoJudgedKind } from './rules';
 import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
 
 /** Seconds a Player who took the floor is shown to have to answer, when the question sets none. */
-export const DEFAULT_BUZZ_ANSWER_SEC = 15;
+const DEFAULT_BUZZ_ANSWER_SEC = 15;
 /** After a wrong answer on a question without a restarting clip, at least this long is left to buzz in again. */
-export const MIN_REARM_MS = 5000;
+const MIN_REARM_MS = 5000;
 
 /** Whether the open question is answered on the buzzer (the author's choice, or the Room's rules). */
 export function isBuzzerQuestion(snapshot: Parameters<typeof currentDelivery>[0]): boolean {
@@ -25,8 +25,8 @@ export function isAutoJudgedIn(snapshot: Parameters<typeof currentDelivery>[0]):
 }
 
 /** The first bid has to come in this long after the question opens; later ones after the last bid. */
-export const BID_OPENING_MS = 6000;
-export const BID_AFTER_BID_MS = 4000;
+const BID_OPENING_MS = 6000;
+const BID_AFTER_BID_MS = 4000;
 
 /** Whole seconds of the clip, the most a Player can bid; undefined when the question does not take bids. */
 export function bidLengthOf(question: Parameters<typeof clipSecondsOf>[0]): number | undefined {
@@ -40,7 +40,7 @@ export function armedBuzz(now: number, bidLength?: number): BuzzState {
   return { attempt: 0, step: 'ARMED', armedAt: now, blocked: [], attempts: [], ...(bidLength ? { bid: { length: bidLength, endsAt: now + BID_OPENING_MS } } : {}) };
 }
 
-export type BidRefusal = 'no-auction' | 'closed' | 'not-lower' | 'out-of-range' | 'out';
+type BidRefusal = 'no-auction' | 'closed' | 'not-lower' | 'out-of-range' | 'out';
 
 /** Whether this Player's bid of `seconds` is allowed now: bidding is open, within the clip, lower than the best bid, from a Player who is playing. */
 export function bidRefusal(snapshot: RoomSnapshot, playerId: string, seconds: number, now: number): BidRefusal | null {

@@ -11,7 +11,7 @@ export function isSingleQuestion(snapshot: Parameters<typeof currentDelivery>[0]
 }
 
 /** Players who can be asked: those still in the game and connected now, or everybody in it when nobody is (the Room is still lobbying). */
-export function askablePlayers(players: Player[]): Player[] {
+function askablePlayers(players: Player[]): Player[] {
   const inGame = players.filter(isAlive);
   const here = inGame.filter((person) => person.connected);
   return here.length > 0 ? here : inGame;

@@ -1,0 +1,31 @@
+# Buzzer, odpowiedzi ustne i jeden gracz naraz
+
+Każde pytanie mówi, **kto na nie odpowiada**. Ustawiasz to przy pytaniu w edytorze albo dla całej gry w [Opcjach pokoju](room-options.md) (**Kto odpowiada**).
+
+| Sposób | Co się dzieje |
+| --- | --- |
+| **Wszyscy** (domyślnie) | Wszyscy gracze odpowiadają w czasie na pytanie; im szybsza poprawna odpowiedź, tym więcej punktów. |
+| **Pierwszy, kto się zgłosi** | Gracze wciskają BUZZ na telefonach. Pierwszy dostaje głos i odpowiada; zła odpowiedź wyklucza go z pytania, a buzzer znów jest uzbrojony dla pozostałych. |
+| **Jeden wskazany gracz** | Odpowiada jeden gracz (po kolei, losowo albo wskazany przez poprawnie odpowiadającego), reszta patrzy. Punkty dostaje tylko on. |
+
+## Odpowiedzi ustne
+
+Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Wypisujesz **co oceniasz** (wykonawca, tytuł, …) i dla każdej części, czy jest ukryta przed graczami, pokazana jako podpowiedź, czy widoczna na TV.
+
+Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje **link prowadzącego** (jest, gdy quiz ma pytanie ustne). Prowadzący na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
+
+## Wybór, prawda/fałsz i tekst na buzzerze
+
+Te pytania też mogą działać na buzzerze. Gracz z głosem wybiera kafelek lub wpisuje odpowiedź, a aplikacja ocenia ją sama. Przy wyborze **Błędny kafelek znika** usuwa zły kafelek pozostałym. Pytania o kolejność i suwak nie mogą używać buzzera.
+
+## Nagrania i licytacja
+
+Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Wymaga nagrania z ustawionym końcem lub długością.
+
+## Punkty
+
+Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy waga pytania, niezależnie od trybu punktacji. Zła odpowiedź może kosztować ułamek tej kwoty (**Kara za złą odpowiedź**, per pytanie lub dla całego pokoju). Przy włączonych życiach każdy zły głos kosztuje życie.
+
+## Tryb ćwiczeniowy
+
+[Tryb ćwiczeniowy](practice.md) to gra solo: ustawienia buzzera i jednego gracza są ignorowane, pytanie ustne pokazuje odpowiedź na życzenie, a Ty oceniasz się sam: **Znałem / Nie znałem**.

@@ -17,7 +17,7 @@ export type AutoKind = typeof QUESTION_KINDS[number];
  * ORAL: the answer is said aloud and judged by the Host, so there is nothing to send or score automatically (answer code
  * 0, never correct on its own). It is only played with a `delivery` other than `all` (someone is picked or buzzes in).
  */
-export const ORAL_KIND = 'ORAL';
+const ORAL_KIND = 'ORAL';
 export const ALL_QUESTION_KINDS = [...QUESTION_KINDS, ORAL_KIND] as const;
 export type QuestionKind = typeof ALL_QUESTION_KINDS[number];
 

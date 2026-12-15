@@ -9,6 +9,7 @@ A quiz is one JSON object. TapQuiz also accepts an array of such objects when im
 | `title` | string | Required, 1-70 characters. |
 | `description` | string | Optional, up to 180 characters. |
 | `language` | `"en"` or `"pl"` | Language of the title, questions and answers. |
+| `suggestedRules` | text | Optional: `LESSON PARTY MELODY ELIMINATION DUEL SPRINT`. The room rules the quiz suggests when a Host sets it up; the Host can change them. |
 | `icon` | string | Optional, one of the icon ids below. |
 | `color` | string | Optional: `teal green sky blue indigo violet plum rose crimson coral amber slate`. |
 | `translations` | object | Optional, see [Translations](#translations). |

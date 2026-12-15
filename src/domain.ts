@@ -1,4 +1,5 @@
 import { z } from './zod';
+import { ROOM_PRESET_IDS } from './rulePresetIds';
 import {
   ORDERING_MAX_ITEMS,
   ORDERING_MIN_ITEMS,
@@ -327,6 +328,8 @@ export const quizPackageSchema = z.object({
   icon: z.enum(QUIZ_ICON_IDS).optional(),
   color: z.enum(QUIZ_COLOR_IDS).optional(),
   language: z.enum(QUIZ_LANGUAGES).optional(),
+  /** The set of Room rules the author recommends for this quiz; the Host can change it. */
+  suggestedRules: z.enum(ROOM_PRESET_IDS).optional(),
   translations: quizTranslationsSchema.optional(),
   questions: z.array(questionSchema).min(1, 'Add at least one question.'),
 }).superRefine((quiz, context) => {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { formatQuestionCount, formatTeamCount } from '../i18n';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
@@ -9,9 +10,15 @@ import { hasTranslations, playableLanguages } from '../domain';
 import { languageName } from '../editor/translationText';
 import { useErrorToast } from '../ui/notify';
 import { RoomOptionsPanel } from '../components/RoomOptionsPanel';
+import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../rulePresets';
 
 export function SetupScreen({ app }: { app: AppModel }) {
   const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, roomOptions, setRoomOptions, savedHostSession, scoringMode, selectedQuiz, setScoringMode, roomLanguage, setRoomLanguage, playerLanguage, setPlayerLanguage, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
+  // A quiz can recommend a set of rules: it is selected when the Host sets up a Room with it (and they can still change it).
+  const suggested = selectedQuiz.suggestedRules;
+  useEffect(() => {
+    if (suggested && !savedHostSession) setRoomOptions(ROOM_PRESETS[suggested]);
+  }, [selectedQuiz.id, suggested]);
   useErrorToast('host-start-error', peerError && !savedHostSession ? peerErrorMessage : null);
   return (
     <main className="page setup-page">
@@ -31,6 +38,7 @@ export function SetupScreen({ app }: { app: AppModel }) {
           {teamMode && <div className="field-label"><span id="setup-teams-label">{t('numberOfTeams')}</span><Select labelledBy="setup-teams-label" value={teamCount} onChange={setTeamCount} options={[2, 3, 4, 5, 6].map((number) => ({ value: number, label: formatTeamCount(number, locale) }))} /></div>}
           {teamMode && <div className="field-label"><span id="setup-assignment-label">{t('teamAssignment')}</span><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
           <div className="field-label"><span id="setup-scoring-label">{t('scoringMode')}</span><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
+          {suggested && !savedHostSession && matchingPreset(roomOptions) === suggested && <p className="small-note suggested-rules-note">{t('suggestedRulesNote', { name: t(ROOM_PRESET_LABELS[suggested]) })}</p>}
           {!savedHostSession && <RoomOptionsPanel options={roomOptions} onChange={setRoomOptions} t={t} />}
           {hasTranslations(selectedQuiz) && <div className="field-label"><span id="setup-language-label">{t('roomLanguage')}</span><Select labelledBy="setup-language-label" value={roomLanguage} onChange={setRoomLanguage} options={playableLanguages(selectedQuiz).map((language) => ({ value: language, label: languageName(language, locale) }))} /></div>}
           {hasTranslations(selectedQuiz) && <div className="field-label"><span id="setup-player-language-label">{t('playerLanguageMode')}</span><Select labelledBy="setup-player-language-label" value={playerLanguage} onChange={setPlayerLanguage} options={[{ value: 'OWN', label: t('playerLanguageOwn') }, { value: 'ROOM', label: t('playerLanguageRoom') }]} /></div>}

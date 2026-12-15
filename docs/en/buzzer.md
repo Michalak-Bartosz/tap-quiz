@@ -1,0 +1,31 @@
+# Buzzer, spoken answers and one Player at a time
+
+Every question says **who answers** it. You choose this per question in the editor, or override it for the whole game with **Who answers** in the [Room options](room-options.md).
+
+| Delivery | What happens |
+| --- | --- |
+| **Everyone** (default) | All Players answer within the time limit; the faster the correct answer, the more points. |
+| **First to buzz in** | Players tap BUZZ on their phones. The first gets the floor and answers; a wrong answer shuts that Player out of the question and the buzzer arms again for the others. |
+| **One picked Player** | One Player answers (in turn, at random, or as the correct answerer picks) and the others watch. Points go to that Player alone. |
+
+## Spoken answers
+
+Add a **Spoken answer (buzzer)** question when the answer is said aloud, for example "Name that tune". The Host decides: the Player who has the floor speaks and the Host presses **Correct** or **Wrong**. You list **what to judge** (artist, title, …) and for each part whether it is hidden from Players, shown as a hint, or shown on the TV.
+
+A second person can judge from a phone: in the lobby the Host copies the **judge link** (offered when the quiz has a spoken question). The judge sees the correct answer and gives the verdict; the TV never shows it.
+
+## Multiple choice, true/false and text on the buzzer
+
+These can use the buzzer too. The Player who has the floor taps a tile or types the answer and the app judges it itself. For multiple choice, **Wrong tile disappears** removes a wrong tile for the others. Ordering and slider questions cannot use the buzzer.
+
+## Clips and the auction
+
+With a clip, **After a wrong answer** decides whether the clip starts over or goes on. **Auction before the clip** lets Players bid how few seconds of the clip they need: the lowest bid wins, hears only that much and answers for more points (up to ×2.5). It needs a clip with a set end or length.
+
+## Points
+
+On the buzzer the Player who answers correctly gets 1000 points times the question's weight, regardless of the scoring mode. A wrong answer can cost a share of that (**Penalty for a wrong answer**, per question or for the whole Room). With lives on, every wrong buzz costs a life.
+
+## Practice
+
+[Practice](practice.md) plays on your own: buzzer and one-Player settings are ignored, a spoken question shows the answer on request and you rate yourself **I knew it / I did not know it**.

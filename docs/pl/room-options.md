@@ -17,6 +17,8 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 
 Pod zestawami zawsze widać jedno zdanie opisujące aktualne zasady. Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Własne**.
 
+Gdy dostroisz zasady po swojemu, **Zapisz te zasady** zachowa je pod nazwą obok zestawów (tylko na tym urządzeniu; małe × usuwa zapisany zestaw). Quiz może też **podpowiadać zasady** (ustawiane w szczegółach quizu w edytorze): są wybrane za Ciebie przy konfiguracji pokoju z tym quizem i możesz je zmienić.
+
 ## Zasady zaawansowane
 
 | Opcja | Efekt |

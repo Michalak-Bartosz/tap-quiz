@@ -39,7 +39,7 @@ Both Host and Player screens support light and dark themes that follow the TapQu
 
 ## Room options
 
-Presets (Lesson, Party), a Player limit, one time limit for all questions, shuffling, nickname rules and manual approval. See [Room options](room-options.md).
+Presets (Lesson, Party), a Player limit, one time limit for all questions, shuffling, nickname rules and manual approval. See [Room options](room-options.md) and, for the buzzer and spoken answers, [Buzzer and spoken answers](buzzer.md).
 
 ## Install
 

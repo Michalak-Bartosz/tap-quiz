@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../rulePresets';
 import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
@@ -317,6 +318,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
                   <label id="base-language-label">{tl('baseLanguage')}</label>
                   <Select labelledBy="base-language-label" value={baseLanguage} options={QUIZ_LANGUAGES.map((language) => ({ value: language, label: languageName(language, locale) }))} onChange={changeBaseLanguage} />
                   <small className="field-hint">{tl('baseLanguageHint')}</small>
+                </div>
+                <div className="base-language-field">
+                  <label id="suggested-rules-label">{t('suggestedRules')}</label>
+                  <Select labelledBy="suggested-rules-label" value={quiz.suggestedRules ?? 'NONE'} options={[{ value: 'NONE' as const, label: t('suggestedRulesNone') }, ...ROOM_PRESET_IDS.map((id) => ({ value: id, label: t(ROOM_PRESET_LABELS[id]) }))]}
+                    onChange={(value) => setEditingQuiz((c) => { const { suggestedRules: _old, ...rest } = c; return value === 'NONE' ? rest : { ...rest, suggestedRules: value }; })} />
+                  <small className="field-hint">{t('suggestedRulesHint')}</small>
                 </div>
                 <QuizAppearancePicker icon={icon} color={color} locale={locale} t={t} onIcon={(next) => setEditingQuiz((c) => ({ ...c, icon: next }))} onColor={(next) => setEditingQuiz((c) => ({ ...c, color: next }))} />
               </section>

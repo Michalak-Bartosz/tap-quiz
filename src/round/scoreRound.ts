@@ -27,7 +27,7 @@ import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
 const BUZZER_BASE_POINTS = 1000;
 
-export type ScoredRound = {
+type ScoredRound = {
   question: Question;
   /** The correct answer code in Player coordinates, for the reveal. */
   correctOptionIndex: number;
