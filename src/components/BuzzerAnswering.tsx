@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { AnswerOption } from './AnswerOption';
+import { TextAnswer } from './FreeAnswerInputs';
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from './PlayerConnectionBanner';
 import type { PlayerRoomSnapshot, PublicQuestion } from '../domain';
@@ -5,7 +8,8 @@ import type { AppModel } from '../app/useAppModel';
 
 /** The phone while a question is answered by buzzing in: one big button, and who holds the floor. */
 export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
-  const { countdown, player, submitBuzz, buzzedKey, t } = app;
+  const { countdown, player, submitBuzz, submitBuzzAnswer, buzzedKey, t } = app;
+  const [picked, setPicked] = useState<{ key: string; option: number; text?: string } | null>(null);
   const buzz = snapshot.buzz;
   const listening = snapshot.clipPending === true;
   const timeIsUp = snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive;
@@ -13,6 +17,15 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const mine = buzz?.step === 'HELD' && buzz.holderId === snapshot.self.id;
   const theirs = buzz?.step === 'HELD' && !mine;
   const state = mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
+  const attemptKey = `${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
+  const mineAnswer = picked?.key === attemptKey ? picked : null;
+  const isText = currentQuestion.kind === 'TEXT';
+  // A question without a `kind` is a multiple-choice one.
+  const hasTiles = currentQuestion.kind === undefined || currentQuestion.kind === 'CHOICE' || currentQuestion.kind === 'TRUE_FALSE';
+  const answer = (option: number, text?: string) => {
+    setPicked({ key: attemptKey, option, ...(text !== undefined ? { text } : {}) });
+    submitBuzzAnswer(option, text);
+  };
   const message = {
     mine: t('buzzerYours'),
     other: t('buzzerOther', { name: buzz?.holderNickname ?? '' }),
@@ -29,10 +42,19 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status buzzer-status" role="status">{message}</div>
-      <button type="button" className="buzzer-button" disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={submitBuzz}>
+      {hasTiles && (
+        <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
+          {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
+            <AnswerOption key={index} index={index} text={option} disabled={!mine || mineAnswer !== null}
+              state={mineAnswer === null ? undefined : mineAnswer.option === index ? 'selected' : 'dim'} onClick={() => answer(index)} />
+          ))}
+        </div>
+      )}
+      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
+      {!(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={submitBuzz}>
         <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
         <span>{t('buzzerButton')}</span>
-      </button>
+      </button>}
       <div className="player-score-line"><span>{player?.nickname}</span><strong>{new Intl.NumberFormat(app.locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
     </main>
   );

@@ -29,7 +29,7 @@ Kinds:
               matching ignores case, accents and punctuation).
   ORAL        "options": [], "correctOptionIndex": 0, "delivery": "buzzer" (required): the first player to buzz in answers aloud and the host judges.
               Optional "parts": [{"id":"p1","label":"Artist","value":"Queen","visibility":"hidden"}] (up to 6; visibility hidden|hint|shown)
-              and "buzzer": {"answerSec":15,"afterWrong":"restart"|"resume","wrongPenalty":0-1}. Any kind may also set "delivery": "buzzer".
+              and "buzzer": {"answerSec":15,"afterWrong":"restart"|"resume","wrongPenalty":0-1}. CHOICE, TRUE_FALSE and TEXT may also set "delivery": "buzzer" (the player who buzzes in answers on the phone; "buzzer":{"dropWrongTile":true} removes a wrong CHOICE tile). Not for ORDERING or SLIDER.
 
 Example of each kind (one object per kind; ids must be unique in a real quiz):
   {"id":"q1","kind":"CHOICE","text":"Which planet is closest to the Sun?","options":["Venus","Mercury","Mars","Earth"],"correctOptionIndex":1,"timeLimit":15,"pointsWeight":1}

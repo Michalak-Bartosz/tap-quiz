@@ -27,7 +27,7 @@ export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLangu
 }
 
 /** What a Player is told about the buzzer: who holds the floor and whether they themselves are shut out. */
-function publicBuzz(buzz: BuzzState, players: Player[], selfId: string): PublicBuzz {
+function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWrongTile: boolean): PublicBuzz {
   const holder = buzz.holder ? players.find((person) => person.id === buzz.holder) : undefined;
   return {
     attempt: buzz.attempt,
@@ -35,6 +35,8 @@ function publicBuzz(buzz: BuzzState, players: Player[], selfId: string): PublicB
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
     ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
     blocked: buzz.blocked.includes(selfId),
+    // Which tiles were wrong is public once it has been judged: everyone sees the tile go.
+    ...(dropWrongTile ? { dropped: buzz.attempts.filter((attempt) => attempt.verdict === 'wrong' && attempt.answer).map((attempt) => attempt.answer!.option) } : {}),
   };
 }
 
@@ -93,7 +95,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     },
     questionIndex: snapshot.questionIndex,
     uiPhase,
-    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id) } : {}),
+    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
       ? {
         currentQuestion: {

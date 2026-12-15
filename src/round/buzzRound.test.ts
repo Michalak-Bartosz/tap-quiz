@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
-import { claimRefusal, eligibleBuzzers, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { claimRefusal, eligibleBuzzers, isAutoJudged, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipStarted, openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
@@ -88,5 +88,16 @@ describe('buzzer round', () => {
     const { next } = scoreRound(open(), 25_000);
     expect(next.players.every((person) => person.lastCorrect === false)).toBe(true);
     expect(next.players.map((person) => person.score).sort()).toEqual([0, 500]);
+  });
+});
+
+describe('auto-judged buzzer questions', () => {
+  it('judges choice, true/false and text; leaves spoken answers to the judge', () => {
+    const q = (kind: string, delivery = 'buzzer') => ({ id: 'x', text: 'Q?', kind, options: [], correctOptionIndex: 0, timeLimit: 10, pointsWeight: 1, delivery }) as never;
+    expect(isAutoJudged(q('CHOICE'))).toBe(true);
+    expect(isAutoJudged(q('TRUE_FALSE'))).toBe(true);
+    expect(isAutoJudged(q('TEXT'))).toBe(true);
+    expect(isAutoJudged(q('ORAL'))).toBe(false);
+    expect(isAutoJudged(q('CHOICE', 'all'))).toBe(false);
   });
 });

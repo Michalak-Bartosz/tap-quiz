@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import type { RoomSnapshot } from '../domain';
-import { winningAttempt } from '../round/buzzRound';
+import { isAutoJudged, winningAttempt } from '../round/buzzRound';
 import type { TranslationKey } from '../i18n';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -8,6 +8,8 @@ type Translate = (key: TranslationKey, values?: Record<string, string | number>)
 /** The Host's controls while a buzzer question is open: who holds the floor and the verdict on their spoken answer. */
 export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapshot; t: Translate; onJudge: (verdict: 'correct' | 'wrong') => void }) {
   const buzz = snapshot.buzz;
+  // Choice and short-answer questions are judged by the app from the tile or text; the Host can only skip a Player who is not answering.
+  const auto = isAutoJudged(snapshot.quiz.questions[snapshot.questionIndex]);
   const holder = buzz?.holder ? snapshot.players.find((person) => person.id === buzz.holder) : undefined;
   const shutOut = (buzz?.blocked ?? []).map((id) => snapshot.players.find((person) => person.id === id)?.nickname).filter(Boolean);
   return (
@@ -15,9 +17,9 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
       {holder ? (
         <>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
-          <p className="buzzer-hint">{t('buzzerJudgeHint')}</p>
+          <p className="buzzer-hint">{t(auto ? 'buzzerAutoHint' : 'buzzerJudgeHint')}</p>
           <div className="buzzer-verdicts">
-            <button type="button" className="button button-primary" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>
+            {!auto && <button type="button" className="button button-primary" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}
             <button type="button" className="button button-quiet button-danger" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
           </div>
         </>

@@ -372,6 +372,7 @@ export const en = {
   buzzerWaiting: 'Waiting for someone to buzz in',
   buzzerHolds: '{name} has the floor',
   buzzerJudgeHint: 'Judge the spoken answer',
+  buzzerAutoHint: 'The answer is judged automatically. Skip only if they do not answer.',
   buzzerCorrect: 'Correct',
   buzzerWrong: 'Wrong',
   buzzerWinner: '{name} took the round',

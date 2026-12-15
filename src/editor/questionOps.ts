@@ -14,11 +14,12 @@ export function changeQuestionKind(question: Question, next: QuestionKind, label
   const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = question;
   // Spoken answers are judged by the Host: nobody can answer them without buzzing in, and the judged parts stay with the question.
   if (next === 'ORAL') return { ...rest, kind: next, options: [], correctOptionIndex: 0, delivery: question.delivery && question.delivery !== 'all' ? question.delivery : 'buzzer', parts: question.parts ?? [] };
-  if (next === 'SLIDER') return { ...rest, kind: next, options: [], correctOptionIndex: 0, slider: { ...DEFAULT_SLIDER } };
+  // Slider and ordering answers cannot be given by one Player holding the floor.
+  if (next === 'SLIDER') return { ...withoutBuzzer(rest), kind: next, options: [], correctOptionIndex: 0, slider: { ...DEFAULT_SLIDER } };
   if (next === 'TEXT') return { ...rest, kind: next, options: [], correctOptionIndex: 0, acceptedAnswers: [''] };
   if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL') {
     const options = next === 'TRUE_FALSE' ? [labels.trueLabel, labels.falseLabel] : next === 'ORDERING' ? ['', '', ''] : ['', ''];
-    return { ...rest, kind: next, options, correctOptionIndex: 0 };
+    return { ...(next === 'ORDERING' ? withoutBuzzer(rest) : rest), kind: next, options, correctOptionIndex: 0 };
   }
   if (next === 'TRUE_FALSE') {
     return { ...rest, kind: next, options: [labels.trueLabel, labels.falseLabel], correctOptionIndex: 0 };
@@ -26,9 +27,15 @@ export function changeQuestionKind(question: Question, next: QuestionKind, label
   const base = kind === 'TRUE_FALSE' ? ['', ''] : question.options;
   if (next === 'ORDERING') {
     const options = kind === 'CHOICE' ? base : ['', '', ''];
-    return { ...rest, kind: next, options: options.length < 2 ? ['', ''] : options.slice(0, ORDERING_MAX_ITEMS), correctOptionIndex: 0 };
+    return { ...withoutBuzzer(rest), kind: next, options: options.length < 2 ? ['', ''] : options.slice(0, ORDERING_MAX_ITEMS), correctOptionIndex: 0 };
   }
   return { ...rest, kind: next, options: base.length < 2 ? ['', ''] : base, correctOptionIndex: Math.min(question.correctOptionIndex, Math.max(0, base.length - 1)) };
+}
+
+function withoutBuzzer<Q extends Question>(question: Q): Q {
+  if (question.delivery !== 'buzzer') return question;
+  const { delivery: _delivery, buzzer: _buzzer, ...rest } = question;
+  return rest as Q;
 }
 
 export type SavedAnswers = { options: string[]; correctOptionIndex: number };

@@ -154,7 +154,10 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             </div>}
             <div className="host-question-answers">
           {isBuzzer
-            ? <BuzzerHostPanel snapshot={snapshot} t={t} onJudge={onJudge} />
+            ? <>
+              {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : <AnswerOption key={index} as="div" index={index} text={option} />)}</div>}
+              <BuzzerHostPanel snapshot={snapshot} t={t} onJudge={onJudge} />
+            </>
             : isFreeForm
             ? <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
             : isOrdering

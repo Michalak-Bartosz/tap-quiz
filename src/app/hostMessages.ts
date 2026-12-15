@@ -3,13 +3,16 @@ import {
   answerCount,
   cleanSubmittedText,
   getAnswerSubmissionRejection,
+  isAnswerCorrect,
   questionKindOf,
+  type BuzzAnswer,
   type Player,
   type RoomSnapshot,
 } from '../domain';
 import { addRttSample, answerGraceMs } from '../answerGrace';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
-import { claimRefusal } from '../round/buzzRound';
+import { claimRefusal, isAutoJudged } from '../round/buzzRound';
+import { withAllAcceptedAnswers } from '../translations';
 import { removeRoomPlayer } from '../roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
 import { sendSecure } from '../transport';
@@ -28,7 +31,7 @@ export type HostMessageContext = {
   /** Settles the collected buzzer claims `delayMs` from now (the Host hook owns the timer). */
   scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
   /** Applies the judge's verdict on the Player who holds the floor (ignored unless it is still current). */
-  judgeBuzz: (verdict: 'correct' | 'wrong') => void;
+  judgeBuzz: (verdict: 'correct' | 'wrong', answer?: BuzzAnswer) => void;
 };
 
 /** The id of the Player this connection belongs to, if it has been linked to one. */
@@ -128,6 +131,21 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       type: 'TEAM_CHANGE_ACK',
       success: true,
     }, key, runtime.peer.id);
+    return;
+  }
+  if (message.type === 'SUBMIT_ANSWER' && runtime.snapshot.buzz) {
+    // On a buzzer question only the Player who holds the floor answers, and the app judges it at once.
+    const playerId = linkedPlayerId(runtime, connection);
+    const { snapshot: current } = runtime;
+    const question = current.quiz.questions[current.questionIndex];
+    const buzz = current.buzz;
+    if (playerId === undefined || !buzz || buzz.step !== 'HELD' || buzz.holder !== playerId || !question || !isAutoJudged(question)) return;
+    if (message.questionIndex !== current.questionIndex || typeof message.selectedOption !== 'number') return;
+    const isText = questionKindOf(question) === 'TEXT';
+    const text = isText ? cleanSubmittedText(message.text) : null;
+    if (isText ? text === null : !Number.isInteger(message.selectedOption) || message.selectedOption < 0 || message.selectedOption >= answerCount(question)) return;
+    const correct = isAnswerCorrect(withAllAcceptedAnswers(current.quiz, question), message.selectedOption, text ?? undefined);
+    judgeBuzz(correct ? 'correct' : 'wrong', { option: message.selectedOption, ...(text !== null ? { text } : {}) });
     return;
   }
   if (message.type === 'SUBMIT_ANSWER') {

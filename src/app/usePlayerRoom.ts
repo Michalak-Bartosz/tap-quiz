@@ -422,6 +422,19 @@ export function usePlayerRoom(state: AppState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(30);
   };
 
+  /** The answer of the Player who holds the floor on a buzzer question the app judges (a tile, or typed text). */
+  const submitBuzzAnswer = (option: number, text?: string) => {
+    const runtime = playerRef.current;
+    if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.buzz?.step !== 'HELD' ||
+      snapshot.buzz.holderId !== snapshot.self.id) return;
+    if (!runtime.connection.open) {
+      setNotice(t('answerNotSent'), 'error');
+      return;
+    }
+    void sendSecure(runtime.connection, { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, ...(text !== undefined ? { text } : {}), clientTimestamp: Date.now() }, runtime.key, runtime.peer.id);
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
+  };
+
   const leaveRoom = (to: 'join' | 'library' = 'library') => {
     const runtime = playerRef.current;
     if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
@@ -479,6 +492,6 @@ export function usePlayerRoom(state: AppState) {
   };
 
 
-  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, buzzedKey, leaveRoom, changePlayerTeam };
+  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, buzzedKey, leaveRoom, changePlayerTeam };
 }
 

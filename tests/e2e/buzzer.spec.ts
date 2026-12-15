@@ -155,3 +155,40 @@ test('a judge on a phone sees the answer, gives the verdict, and a wrong link ge
   await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
   await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
 });
+
+test('a multiple-choice buzzer question is judged from the tile: a wrong tile disappears and the next to buzz can win', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = {
+      id: 'c', text: 'Capital of France?', options: ['Rome', 'Paris', 'Berlin', 'Madrid'], correctOptionIndex: 1, timeLimit: 20,
+      delivery: 'buzzer', buzzer: { dropWrongTile: true, wrongPenalty: 0.5 },
+    };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'abcd', quiz: { title: 'Fast capitals', description: '', questions: [q] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Fast capitals' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await expect(ola.locator('.answer-option')).toHaveCount(4);
+  await expect(ola.locator('.answer-option').first()).toBeDisabled();
+  await ola.locator('.buzzer-button').click();
+  await expect(ola.locator('.buzzer-button')).toHaveCount(0);
+  await ola.locator('.answer-option').filter({ hasText: 'Rome' }).click();
+
+  // Wrong: the tile is gone for everybody, and the Host did not have to judge anything.
+  await expect(bartek.locator('.answer-option')).toHaveCount(3);
+  await expect(bartek.locator('.answer-option').filter({ hasText: 'Rome' })).toHaveCount(0);
+  await expect(host.locator('.answer-option')).toHaveCount(3);
+  await bartek.locator('.buzzer-button').click();
+  await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Bartek took the round');
+  await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
+});
