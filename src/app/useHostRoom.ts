@@ -624,7 +624,7 @@ export function useHostRoom(state: AppState) {
     const runtime = hostRef.current;
     // Only a scored round can be left: a double click on "Next" would otherwise skip an unscored question.
     if (runtime.snapshot.phase !== 'ROUND_SUMMARY') return;
-    if (runtime.snapshot.questionIndex + 1 >= runtime.snapshot.quiz.questions.length) {
+    if (runtime.snapshot.questionIndex + 1 >= runtime.snapshot.quiz.questions.length || runtime.snapshot.finalPodium) {
       const next = { ...runtime.snapshot, phase: 'FINAL_PODIUM' as Phase, endsAt: undefined };
       saveSnapshot(runtime, next);
       setScreen('podium');

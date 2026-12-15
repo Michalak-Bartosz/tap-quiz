@@ -87,13 +87,15 @@ function compareTieBreak(a: Pick<Player, 'nickname' | 'correctAnswers' | 'reacti
 
 /** Players ordered by score; equal scores go to whoever answers correctly faster on average. Tied scores share a rank. */
 export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }>(players: T[]): Array<T & { rank: number }> {
+  // "1 z 10": the Player with more lives left stands higher, then points decide.
   const sorted = [...players].sort((a, b) =>
-    b.score - a.score || compareTieBreak(a, b));
+    (b.lives ?? 0) - (a.lives ?? 0) || b.score - a.score || compareTieBreak(a, b));
   let rank = 0;
-  let previousScore: number | undefined;
+  let previousScore: string | undefined;
   return sorted.map((player, index) => {
-    if (player.score !== previousScore) rank = index + 1;
-    previousScore = player.score;
+    const standing = `${player.lives ?? ''}:${player.score}`;
+    if (standing !== previousScore) rank = index + 1;
+    previousScore = standing;
     return { ...player, rank };
   });
 }

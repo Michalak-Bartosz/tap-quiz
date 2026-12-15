@@ -11,6 +11,7 @@ import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
+import { Lives, livesTotal } from './Lives';
 import { SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
@@ -169,9 +170,10 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             </div>
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => (
-              <li key={person.id} className={`${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
+              <li key={person.id} className={`${person.lives === 0 ? 'out-of-game' : ''} ${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
                 <span className={`player-dot ${person.connected ? '' : 'waiting'}`} title={person.connected ? t('here') : t('away')} />
                 <span className="active-player-name">{person.nickname}</span>
+                <Lives lives={person.lives} total={livesTotal(snapshot.players)} label={t('livesLeft', { count: person.lives ?? 0 })} />
                 {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
                 {snapshot.buzz?.holder === person.id && <span className="floor-badge">{t('buzzerFloorBadge')}</span>}
                 {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge">{t('buzzerOutBadge')}</span>}
@@ -190,7 +192,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {revealImage
             ? <div className="host-summary-body"><RevealImage key={snapshot.questionIndex} question={question} locale={locale} /><div className="host-summary-info">{summaryInfo}</div></div>
             : summaryInfo}
-          <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
+          <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length || snapshot.finalPodium ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
         </>
       )}
     </div>

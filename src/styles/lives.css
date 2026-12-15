@@ -1,0 +1,4 @@
+.lives { display: inline-flex; gap: var(--space-1); align-items: center; }
+.lives .life { color: var(--state-wrong); }
+.lives .life.lost { opacity: 0.25; }
+.active-player-list li.out-of-game { opacity: 0.45; }

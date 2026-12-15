@@ -370,6 +370,8 @@ export const pl: Record<keyof typeof en, string> = {
   judgeLinkTitle: 'Prowadzący na telefonie',
   judgeLinkHint: 'Druga osoba otwiera ten link, żeby widzieć poprawną odpowiedź na pytania ustne i je oceniać. Telewizor niczego nie zdradza.',
   judgeCopyLink: 'Kopiuj link prowadzącego',
+  livesLeft: 'Życia: {count}',
+  outOfGame: 'Odpadłeś z gry. Możesz dalej oglądać.',
   singleAnswers: 'Odpowiada: {name}',
   singleHostPick: 'Przekaż pytanie innemu graczowi',
   singleYourTurn: 'Twoja kolej: odpowiadaj!',

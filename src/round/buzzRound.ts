@@ -10,7 +10,9 @@ export const DEFAULT_BUZZ_ANSWER_SEC = 15;
 /** After a wrong answer on a question without a restarting clip, at least this long is left to buzz in again. */
 export const MIN_REARM_MS = 5000;
 
-export function isBuzzerQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'>): boolean {
+export function isBuzzerQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'> & { options?: { format?: string } }): boolean {
+  // "1 z 10" asks every question of one Player at a time, whatever the author chose.
+  if (snapshot.options?.format === 'oneOfTen') return false;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   return question !== undefined && deliveryOf(question) === 'buzzer';
 }
