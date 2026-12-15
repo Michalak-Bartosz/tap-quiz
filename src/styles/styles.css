@@ -116,17 +116,6 @@ h1, h2, h3, p { margin-top: 0; }
 .setup-quiz-card > div span { color: var(--muted); font-size: var(--fs-2xs); }
 .setup-options { display: flex; flex-direction: column; gap: 14px; padding: 25px; }
 .setup-options h2 { margin-bottom: 3px; }
-.mode-option { display: flex; align-items: center; gap: 13px; width: 100%; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 13px; text-align: left; background: var(--surface); cursor: pointer; }
-.mode-option.active { border: 2px solid var(--primary); padding: var(--space-3); background: var(--primary-soft); }
-.mode-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--primary); background: var(--card); font-size: 1.375rem; }
-.mode-icon.teams { display: flex; align-items: center; justify-content: center; color: var(--secondary); }
-.mode-icon.teams span { font-size: 1.1875rem; line-height: 1; }
-.mode-icon.teams span:first-child { transform: translateY(3px); }
-.mode-icon.teams span + span { margin-left: -6px; transform: translateY(-3px); }
-.mode-option > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-.mode-option strong { font-size: var(--fs-xs); }
-.mode-option small { color: var(--muted); font-size: var(--fs-2xs); }
-.mode-option i { color: var(--primary); font-style: normal; }
 .field-label { display: flex; flex-direction: column; gap: var(--space-1h); color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
 .privacy-note { display: flex; align-items: flex-start; gap: var(--space-3); margin: 3px 0; border-radius: var(--radius-md); padding: var(--space-3); color: var(--primary); background: var(--primary-soft); }
 .privacy-note > span { font-size: var(--fs-lg); }

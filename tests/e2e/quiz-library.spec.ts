@@ -281,7 +281,7 @@ test('uses a secure invitation link without asking for the same code again', asy
 
 test('defaults team rooms to player-selected teams', async ({ page }) => {
   await page.getByRole('button', { name: /Set up a Room/ }).click();
-  await page.locator('.mode-option').nth(1).click();
+  await page.locator('.radio-card').nth(1).click();
 
   await expect(page.getByRole('button', { name: /Team assignment/ })).toContainText('Players choose when joining');
 });

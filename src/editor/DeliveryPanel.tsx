@@ -1,5 +1,6 @@
 import { questionKindOf, type Delivery, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
+import { CheckRow } from '../ui/CheckRow';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { BUZZER_PENALTIES, withDelivery } from './questionOps';
@@ -65,17 +66,11 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
             </div>
           )}
           {question.audioSourceType && (
-            <label className="clip-answer-mode">
-              <input type="checkbox" checked={settings.bid === true} disabled={question.audioEndSec === undefined && question.audioDurationSec === undefined}
-                onChange={(event) => setBuzzer({ bid: event.target.checked ? true : undefined })} />
-              <span><strong>{tx('buzzBid')}</strong><small>{tx('buzzBidHint')}{oral && ` ${tx('buzzBidOralHint')}`}</small></span>
-            </label>
+            <CheckRow checked={settings.bid === true} disabled={question.audioEndSec === undefined && question.audioDurationSec === undefined}
+              onChange={(checked) => setBuzzer({ bid: checked ? true : undefined })} label={tx('buzzBid')} hint={<>{tx('buzzBidHint')}{oral && ` ${tx('buzzBidOralHint')}`}</>} />
           )}
           {kind === 'CHOICE' && (
-            <label className="clip-answer-mode">
-              <input type="checkbox" checked={settings.dropWrongTile === true} onChange={(event) => setBuzzer({ dropWrongTile: event.target.checked ? true : undefined })} />
-              <span><strong>{tx('buzzDropTile')}</strong><small>{tx('buzzDropTileHint')}</small></span>
-            </label>
+            <CheckRow checked={settings.dropWrongTile === true} onChange={(checked) => setBuzzer({ dropWrongTile: checked ? true : undefined })} label={tx('buzzDropTile')} hint={tx('buzzDropTileHint')} />
           )}
           <div className="setting">
             <span className="setting-label">{tx('buzzPenalty')}</span>

@@ -1,10 +1,10 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Icon } from '../ui/Icon';
+import { CheckRow } from '../ui/CheckRow';
 import { ImageFileError, imageFileToDataUrl } from '../imageFile';
 import { getUploadedMedia } from '../media';
 import { IMAGE_ALT_MAX_LENGTH, normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
 import './youtube-mode.css';
-import './clip-answer-mode.css';
 import './image-focus.css';
 import './image-start-zoom.css';
 import { IMAGE_MAX_SCALE, IMAGE_START_ZOOM_MIN, IMAGE_START_ZOOM_STEP, startViewFractions } from '../imageZoom';
@@ -282,10 +282,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             <label>{tx('clipEnd')}<NumberInput min={0} step="any" value={question.audioEndSec} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></label>
             <label>{tx('clipLength')}<NumberInput min={0.01} step="any" value={question.audioDurationSec} onCommit={(value) => onChange({ ...question, audioDurationSec: value, audioEndSec: undefined })} optional /></label>
             <small className="field-hint">{tx('clipHint')}</small>
-            {question.delivery !== 'buzzer' && <label className="clip-answer-mode">
-              <input type="checkbox" checked={question.answerFromClipStart === true} onChange={(event) => onChange({ ...question, answerFromClipStart: event.target.checked ? true : undefined })} />
-              <span><strong>{tx('clipAnswerFromStart')}</strong><small>{tx('clipAnswerFromStartHint')}</small></span>
-            </label>}
+            {question.delivery !== 'buzzer' && <CheckRow checked={question.answerFromClipStart === true} onChange={(checked) => onChange({ ...question, answerFromClipStart: checked ? true : undefined })} label={tx('clipAnswerFromStart')} hint={tx('clipAnswerFromStartHint')} />}
           </fieldset>
         )}
         {mediaIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}

@@ -7,6 +7,7 @@ import type { PasteImportResult } from '../app/useQuizLibrary';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
+import { CheckRow } from '../ui/CheckRow';
 
 const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
 const KIND_LABELS: Record<AutoKind, TranslationKey> = {
@@ -124,14 +125,8 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
               <label className="ai-wide">{t('aiNotes')}
                 <input value={notes} maxLength={600} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
               </label>
-              <label className="ai-check ai-wide">
-                <input type="checkbox" checked={useMedia} onChange={(event) => setUseMedia(event.target.checked)} />
-                <span><strong>{t('aiUseMedia')}</strong><small>{t('aiUseMediaHint')}</small></span>
-              </label>
-              <label className="ai-check ai-wide">
-                <input type="checkbox" checked={includeFormat} onChange={(event) => setIncludeFormat(event.target.checked)} />
-                <span><strong>{t('aiIncludeFormat')}</strong><small>{t('aiIncludeFormatHint')}</small></span>
-              </label>
+              <CheckRow card className="ai-wide" checked={useMedia} onChange={setUseMedia} label={t('aiUseMedia')} hint={t('aiUseMediaHint')} />
+              <CheckRow card className="ai-wide" checked={includeFormat} onChange={setIncludeFormat} label={t('aiIncludeFormat')} hint={t('aiIncludeFormatHint')} />
                 </div>
             </details>
           </div>

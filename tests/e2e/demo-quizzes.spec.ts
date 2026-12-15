@@ -26,7 +26,7 @@ for (const demo of demos) {
     await host.locator('.quiz-card').filter({ hasText: demo.title }).locator('.quiz-select').click();
     await host.getByRole('button', { name: /Set up a Room/ }).click();
     if (demo.fixed) {
-      await host.getByRole('button', { name: /Team up/ }).click();
+      await host.getByRole('radio', { name: /Team up/ }).click();
       await host.locator('[aria-labelledby^="setup-scoring-label"]').click();
       await host.getByRole('option', { name: /Fixed/ }).click();
     }

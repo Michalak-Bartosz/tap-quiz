@@ -1,14 +1,6 @@
 /* Host Room options: presets, collapsible advanced rules, and lobby approvals. */
 .room-options { display: flex; flex-direction: column; gap: var(--space-3); }
-.room-presets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .room-presets .field-caption { margin-right: var(--space-1); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
-.room-presets .chip {
-  min-height: 36px; padding: var(--space-1h) 14px; border: 1px solid var(--line); border-radius:var(--radius-full);
-  color: var(--ink); background: var(--surface); font: 700 var(--fs-sm) var(--font-body); cursor: pointer;
-}
-.room-presets .chip:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
-.room-presets .chip.active { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
-.room-presets .chip:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--primary-soft); }
 .room-advanced { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .room-advanced > summary {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; padding: var(--space-2h) 14px;
@@ -18,12 +10,10 @@
 .room-advanced > summary::after { content: '▾'; color: var(--muted); transition: transform var(--dur-base); }
 .room-advanced[open] > summary::after { transform: rotate(180deg); }
 .room-advanced > summary small { margin-left: auto; color: var(--muted); font-weight: 600; }
-.room-advanced-body { display: flex; flex-direction: column; gap: 14px; padding: var(--space-1) 14px var(--space-4); }
-.room-toggle { display: flex; align-items: flex-start; gap: var(--space-3); cursor: pointer; color: var(--ink); }
-.room-toggle input { flex: none; margin-top: 2px; }
-.room-toggle span { display: flex; flex-direction: column; gap: 2px; }
-.room-toggle strong { font-size: var(--fs-md); font-weight: 600; }
-.room-toggle small { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; }
+.room-advanced-body { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-1) var(--space-4) var(--space-4); }
+.rules-group { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.rules-group > legend { float: left; width: 100%; padding: 0 0 var(--space-1h); margin: 0; border-bottom: 1px solid var(--line); color: var(--primary); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.rules-group > legend + * { clear: both; }
 
 .pending-joins { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: 14px; padding: var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--primary-soft); }
 .pending-joins-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

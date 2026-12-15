@@ -17,6 +17,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
 import { formatSeconds } from '../i18n/format';
 import { Select } from '../ui/Select';
+import { CheckRow } from '../ui/CheckRow';
 import {
   DEFAULT_PRACTICE_OPTIONS,
   buildPracticeQuestions,
@@ -103,10 +104,7 @@ function OptionsView({ quiz, locale, options, setOptions, onStart, onExit, t }: 
         <p className="lede">{t('practiceDescription')}</p>
         <p className="practice-meta">{formatQuestionCount(quiz.questions.length, locale)}</p>
         {toggles.map(({ key, label, hint }) => (
-          <label key={key} className="practice-toggle">
-            <input type="checkbox" checked={options[key]} onChange={(event) => setOptions({ ...options, [key]: event.target.checked })} />
-            <span><strong>{t(label)}</strong><small>{t(hint)}</small></span>
-          </label>
+          <CheckRow key={key} card checked={options[key]} onChange={(checked) => setOptions({ ...options, [key]: checked })} label={t(label)} hint={t(hint)} />
         ))}
         {hasTranslations(quiz) && (
           <div className="field-label"><span id="practice-language-label">{t('practiceQuizLanguage')}</span>

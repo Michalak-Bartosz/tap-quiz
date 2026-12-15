@@ -46,7 +46,7 @@ for (const viewport of ['phone', 'desktop'] as const) {
     await host.goto('/');
     await host.locator('.quiz-card').filter({ hasText: 'Kinds overflow' }).locator('.quiz-select').click();
     await host.getByRole('button', { name: /Set up a Room/ }).click();
-    await host.locator('.mode-option').nth(1).click();
+    await host.locator('.radio-card').nth(1).click();
     await host.getByRole('button', { name: /Create Room/ }).click();
     const link = await host.getByRole('textbox', { name: /room link/i }).inputValue();
     const phone = await context.newPage();
