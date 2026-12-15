@@ -368,3 +368,14 @@ describe('handleHostMessage auto-judged buzzer answers', () => {
     expect(mine.context.saveSnapshot).not.toHaveBeenCalled();
   });
 });
+
+describe('handleHostMessage single delivery', () => {
+  it('ignores an answer from a Player who is not the target', () => {
+    const open: RoomSnapshot = { ...snapshot, phase: 'QUESTION_ACTIVE', startTime: 0, answerWindowStartTime: 0, endsAt: Date.now() + 10_000, target: 'someone-else' } as RoomSnapshot;
+    const { context, runtime } = setup({ snapshot: open });
+    const connection = {} as RoomConnection;
+    runtime.connections.set('p1', connection);
+    handleHostMessage(context, connection, { type: 'SUBMIT_ANSWER', questionIndex: 0, selectedOption: 0 } as never);
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+  });
+});

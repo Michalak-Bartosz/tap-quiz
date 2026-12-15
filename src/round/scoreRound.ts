@@ -56,6 +56,10 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   const buzz = snapshot.buzz;
   const winner = winningAttempt(buzz);
   const scoredPlayers = snapshot.players.map((person) => {
+    // Single delivery: the others did not play this question, so nothing changes for them (and nothing is counted as a miss).
+    if (snapshot.target && person.id !== snapshot.target) {
+      return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
+    }
     if (buzz) {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
@@ -134,7 +138,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       buzz
         ? buzzerRoundRecord(questionIndex, rankedPlayers, buzz.attempts)
         : buildRoundRecord({
-          questionIndex, question, players: rankedPlayers, answers,
+          questionIndex, question, players: snapshot.target ? rankedPlayers.filter((person) => person.id === snapshot.target) : rankedPlayers, answers,
           answerWindowStart: windowStart,
           scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
         }),

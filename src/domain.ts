@@ -212,8 +212,8 @@ export const questionSchema = z.object({
 }).superRefine((question, context) => {
   const kind = questionKindOf(question);
   const answerless = kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL';
-  if (kind === 'ORAL' && (question.delivery ?? 'all') === 'all') {
-    context.addIssue({ code: 'custom', path: ['delivery'], message: 'A spoken answer needs a Player who buzzes in or is picked.' });
+  if (kind === 'ORAL' && question.delivery !== 'buzzer') {
+    context.addIssue({ code: 'custom', path: ['delivery'], message: 'A spoken answer needs a Player who buzzes in.' });
   }
   if (question.buzzer && question.delivery !== 'buzzer') {
     context.addIssue({ code: 'custom', path: ['buzzer'], message: 'Buzzer settings need the buzzer delivery.' });
@@ -456,6 +456,8 @@ export type RoomSnapshot = {
   answers?: Record<string, RoundAnswerEntry>;
   /** Present while a question with the buzzer delivery is open (and kept in the summary for the record). */
   buzz?: BuzzState;
+  /** Single delivery: the Player (id) who answers the open question; the others wait. Kept in the summary. */
+  target?: string;
   /** One record per finished question, in play order. */
   history?: RoundRecord[];
 };
@@ -518,7 +520,7 @@ export type RoundResultSummary = {
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz'> & {
+export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz' | 'target'> & {
   /** False when the Host hides the ranking after each question. */
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
@@ -534,6 +536,8 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   lastCorrectOption?: number | null;
   lastCorrectText?: string | null;
   buzz?: PublicBuzz;
+  /** Single delivery: who answers this question. */
+  single?: { targetId: string; targetNickname: string };
   lastRoundResult?: RoundResultSummary | null;
   finalPodium?: FinalPodium;
 };
@@ -749,6 +753,7 @@ const hostStateExtrasSchema = z.object({
   finalPodium: finalPodiumSchema.optional(),
   history: z.array(roundRecordSchema).optional(),
   buzz: buzzStateSchema.optional(),
+  target: z.string().min(1).optional(),
 });
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
@@ -803,6 +808,7 @@ export const playerRoomSnapshotSchema = z.object({
     lastAnswerText: z.string().max(TEXT_MAX_LENGTH).optional(),
   }),
   uiPhase: z.enum(['LOBBY', 'ANSWERING', 'ANSWER_SENT', 'ROUND_RESULT', 'FINAL_PODIUM']).optional(),
+  single: z.object({ targetId: z.string().min(1), targetNickname: z.string().max(60) }).optional(),
   buzz: z.object({
     attempt: z.number().int().nonnegative(),
     step: z.enum(['ARMED', 'HELD']),

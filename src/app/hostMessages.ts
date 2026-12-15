@@ -150,6 +150,8 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
   }
   if (message.type === 'SUBMIT_ANSWER') {
     const playerId = linkedPlayerId(runtime, connection);
+    // Single delivery: only the picked Player answers.
+    if (runtime.snapshot.target && playerId !== runtime.snapshot.target) return;
     const q = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
     if (playerId === undefined) return;
     const rejection = getAnswerSubmissionRejection({

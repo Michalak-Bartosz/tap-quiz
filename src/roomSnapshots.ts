@@ -95,6 +95,12 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     },
     questionIndex: snapshot.questionIndex,
     uiPhase,
+    ...(snapshot.target && (snapshot.phase === 'QUESTION_ACTIVE' || snapshot.phase === 'ROUND_SUMMARY')
+      ? (() => {
+        const target = snapshot.players.find((person) => person.id === snapshot.target);
+        return target ? { single: { targetId: target.id, targetNickname: target.nickname } } : {};
+      })()
+      : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
       ? {
@@ -226,9 +232,14 @@ export function countRoundAnswers(
  * Players are not waited for (they may rejoin and answer while time remains, but never hold the game up).
  * Never true with nobody connected, while an audio clip is still playing, or if the Host turned it off.
  */
-export function everyActivePlayerAnswered(snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending'>): boolean {
+export function everyActivePlayerAnswered(snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending'> & { target?: string }): boolean {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.options?.autoEndWhenAllAnswered === false) return false;
   if (snapshot.audioClipActive || snapshot.clipPending) return false;
+  // One picked Player answers: the question is done when they have.
+  if (snapshot.target) {
+    const target = snapshot.players.find((player) => player.id === snapshot.target);
+    return Boolean(target?.connected && snapshot.answers?.[target.token] !== undefined);
+  }
   const active = snapshot.players.filter((player) => player.connected);
   return active.length > 0 && active.every((player) => snapshot.answers?.[player.token] !== undefined);
 }
@@ -311,6 +322,7 @@ export function toPersistedHostState(
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
     ...(snapshot.history?.length ? { history: snapshot.history } : {}),
     ...(snapshot.buzz ? { buzz: snapshot.buzz } : {}),
+    ...(snapshot.target ? { target: snapshot.target } : {}),
   };
 }
 
@@ -354,5 +366,6 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     answers: state.roundAnswers,
     ...(parsed.data.history ? { history: parsed.data.history } : {}),
     ...(parsed.data.buzz ? { buzz: parsed.data.buzz } : {}),
+    ...(parsed.data.target ? { target: parsed.data.target } : {}),
   };
 }

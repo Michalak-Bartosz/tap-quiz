@@ -348,10 +348,11 @@
           "type": "string",
           "enum": [
             "all",
-            "buzzer"
+            "buzzer",
+            "single"
           ],
           "default": "all",
-          "description": "How answers are collected: all players answer at once (default) or the first to press the buzzer answers aloud and the Host judges. Required as buzzer for ORAL. Not allowed for ORDERING and SLIDER. CHOICE, TRUE_FALSE and TEXT are judged automatically from the tile or text."
+          "description": "How answers are collected: all players answer at once (default) or the first to press the buzzer answers aloud and the Host judges. Required as buzzer for ORAL. Not allowed for ORDERING and SLIDER. CHOICE, TRUE_FALSE and TEXT are judged automatically from the tile or text. single: only one picked player answers (everyone else watches)."
         },
         "buzzer": {
           "type": "object",
@@ -429,6 +430,24 @@
               }
             }
           }
+        },
+        "single": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Only with delivery single. pick: rotate (default), random or host.",
+          "properties": {
+            "pick": {
+              "type": "string",
+              "enum": [
+                "rotate",
+                "random",
+                "host"
+              ]
+            }
+          },
+          "required": [
+            "pick"
+          ]
         }
       },
       "allOf": [
