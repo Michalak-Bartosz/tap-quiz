@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clipEndOf, eventBelongsToOtherControl, formatClock } from './mediaClip';
+import { clipEndOf, clipSecondsOf, eventBelongsToOtherControl, formatClock } from './mediaClip';
 import type { Question } from './domain';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -61,5 +61,16 @@ describe('eventBelongsToOtherControl', () => {
   it('handles a target that is not an element', () => {
     setup(false);
     expect(eventBelongsToOtherControl(event(null), false)).toBe(false);
+  });
+});
+
+describe('clipSecondsOf', () => {
+  const q = { audioStartSec: 5 } as Parameters<typeof clipSecondsOf>[0];
+  it('uses the clip end or length, else the media duration, else nothing', () => {
+    expect(clipSecondsOf({ ...q, audioEndSec: 15 })).toBe(10);
+    expect(clipSecondsOf({ ...q, audioDurationSec: 7 })).toBe(7);
+    expect(clipSecondsOf(q, 65)).toBe(60);
+    expect(clipSecondsOf(q, Number.NaN)).toBeUndefined();
+    expect(clipSecondsOf(q)).toBeUndefined();
   });
 });

@@ -3,7 +3,7 @@ import { mediaIsVideo } from './mediaKind';
 import type { Question } from './domain';
 import { translate, type Locale, type TranslationKey } from './i18n';
 import { getUploadedMedia } from './media';
-import { clipEndOf } from './mediaClip';
+import { clipEndOf, clipSecondsOf } from './mediaClip';
 import { Icon } from './ui/Icon';
 import { ImageStage } from './ImageStage';
 import { MediaClipActions } from './MediaClipActions';
@@ -196,7 +196,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   locale: Locale;
   autoPlay?: boolean;
   stopPlayback?: boolean;
-  onClipStarted: () => void;
+  /** `clipSeconds` is the length of the clip when it is known at the start (else undefined). */
+  onClipStarted: (clipSeconds?: number) => void;
   onClipEnded: () => void;
   /** Called when the Host restarts the clip, so the layout can go back to the big picture. */
   onReplay?: () => void;
@@ -354,7 +355,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 begun = true;
                 setYoutubeStarted(true);
                 setClipEnded(false);
-                onClipStartedRef.current();
+                let total: number | undefined;
+                try { total = playerRef.current?.getDuration(); } catch { /* length unknown */ }
+                onClipStartedRef.current(clipSecondsOf(question, total));
               };
               if (clipIsRunning()) begin();
               interval = window.setInterval(() => {
@@ -577,7 +580,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
             onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
-            onPlay={() => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(); }}
+            onPlay={(event) => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
                 event.currentTarget.pause();
@@ -595,7 +598,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
             onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
-            onPlay={() => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(); }}
+            onPlay={(event) => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
                 event.currentTarget.pause();

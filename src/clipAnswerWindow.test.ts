@@ -46,3 +46,13 @@ describe('practiceLimitSeconds', () => {
     expect(practiceLimitSeconds(clip({ answerFromClipStart: undefined, audioDurationSec: 12 }))).toBe(20);
   });
 });
+
+describe('answer window while the clip plays', () => {
+  it('stays open during the clip even past the forecast end, and closes by the end time afterwards', async () => {
+    const { getAnswerSubmissionRejection } = await import('./scoring');
+    const input = { phase: 'QUESTION_ACTIVE' as const, questionIndex: 0, submittedQuestionIndex: 0, selectedOption: 0, optionCount: 4, endsAt: 1000 };
+    expect(getAnswerSubmissionRejection({ ...input, now: 5000, audioClipActive: true })).toBeNull();
+    expect(getAnswerSubmissionRejection({ ...input, now: 5000 })).toBe('answer-window-closed');
+    expect(getAnswerSubmissionRejection({ ...input, now: 500 })).toBeNull();
+  });
+});

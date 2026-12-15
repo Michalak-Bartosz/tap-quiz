@@ -29,7 +29,7 @@ export function useHostRoom(state: AppState) {
       const runtime = hostRef.current;
       // The question closes once the longest grace of a Player who has not answered yet has passed, so a late-arriving answer
       // can still be recorded. Each Player's own grace still decides whether their answer counts.
-      if (remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' &&
+      if (remaining === 0 && runtime?.snapshot.phase === 'QUESTION_ACTIVE' && !runtime.snapshot.audioClipActive &&
         Date.now() >= snapshot.endsAt! + pendingGraceMs(runtime)) {
         finishRound(runtime);
       }
@@ -37,7 +37,7 @@ export function useHostRoom(state: AppState) {
     update();
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
-  }, [snapshot?.endsAt, snapshot?.phase]);
+  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive]);
 
   // Early end: once every connected Player has answered (or the rest drop out), close the question after a short
   // visible pause. Any change (a new answer, a Player joining) restarts the check, so a changed answer cancels it.
@@ -571,7 +571,7 @@ export function useHostRoom(state: AppState) {
     }
   };
 
-  const markAudioClipStarted = useCallback(() => {
+  const markAudioClipStarted = useCallback((clipSeconds?: number) => {
     const runtime = hostRef.current;
     if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || !runtime.snapshot.clipPending) return;
     const question = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
@@ -580,7 +580,12 @@ export function useHostRoom(state: AppState) {
       audioClipActive: true,
       clipPending: false,
       // Answering from the start of the clip: the answer clock starts with the clip, not after it.
-      ...(answersFromClipStart(question) ? { answerWindowStartTime: Date.now() } : {}),
+      // With a known clip length the countdown runs from the start; it is only a forecast until the clip ends
+      // (the real end is set then), so the question never closes while the clip still plays.
+      ...(answersFromClipStart(question) ? {
+        answerWindowStartTime: Date.now(),
+        ...(clipSeconds !== undefined && clipSeconds > 0 ? { endsAt: Date.now() + (clipSeconds + question.timeLimit) * 1000 } : {}),
+      } : {}),
     });
   }, [saveSnapshot]);
 

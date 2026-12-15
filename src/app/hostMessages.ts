@@ -153,7 +153,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (previous?.selectedOption === option && previous.text === (text ?? undefined)) return;
     const next = withPlayerAnswer(runtime.snapshot, linkedPerson, option,
       // The time used for scoring never goes past the question's limit, however much grace the Player got.
-      runtime.snapshot.endsAt === undefined ? Date.now() : Math.min(Date.now(), runtime.snapshot.endsAt), text ?? undefined);
+      runtime.snapshot.endsAt === undefined || runtime.snapshot.audioClipActive ? Date.now() : Math.min(Date.now(), runtime.snapshot.endsAt), text ?? undefined);
     saveSnapshot(runtime, next, true);
   }
   if (message.type === 'LEAVE') {
