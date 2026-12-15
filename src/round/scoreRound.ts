@@ -21,7 +21,7 @@ import {
 } from '../domain';
 import { scoringLimitSeconds } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
-import { winningAttempt } from './buzzRound';
+import { bidMultiplier, winningAttempt } from './buzzRound';
 import { isAlive, isGameOver, isOneOfTen } from './oneOfTen';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
@@ -68,8 +68,10 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
       const wins = winner?.playerId === person.id;
-      const base = Math.round(BUZZER_BASE_POINTS * question.pointsWeight);
-      const penalty = Math.round(base * (question.buzzer?.wrongPenalty ?? 0)) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
+      // A bid that won the auction pays more the fewer seconds of the clip were needed.
+      const bidWin = buzz.bid?.best && winner?.attempt === 0 && winner.playerId === buzz.bid.best.playerId ? buzz.bid : undefined;
+      const base = Math.round(BUZZER_BASE_POINTS * question.pointsWeight * (bidWin ? bidMultiplier(bidWin.length, bidWin.best!.seconds) : 1));
+      const penalty = Math.round(Math.round(BUZZER_BASE_POINTS * question.pointsWeight) * (question.buzzer?.wrongPenalty ?? 0)) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
       const gained = Math.max(-person.score, (wins ? base : 0) - penalty);
       const reactionMs = wins ? Math.max(0, winner.claimedAt - (buzz.armedAt)) : 0;
       return {

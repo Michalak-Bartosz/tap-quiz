@@ -12,6 +12,7 @@ import { formatPlayerCount, translate, type Locale, type TranslationKey } from '
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { Lives, livesTotal } from './Lives';
+import { bidSecondsToPlay } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
@@ -42,6 +43,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const nextQuestion = snapshot.quiz.questions[snapshot.questionIndex + 1];
   const nextQuestionMissingMedia = nextQuestion?.audioSourceType === 'upload' && !nextQuestion.uploadedMediaId;
   const active = snapshot.phase === 'QUESTION_ACTIVE';
+  // Auction: the clip waits for the bids, then plays only the seconds the best bidder asked for.
+  const auctionOpen = snapshot.buzz?.bid !== undefined && !snapshot.buzz.bid.done;
+  const bidSeconds = bidSecondsToPlay(snapshot.buzz);
   const connectedPlayers = snapshot.players.filter((person) => person.connected);
   const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
@@ -139,9 +143,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             {hasMedia && <div className="host-question-media">
           {(question.imageUrl || question.audioSourceType) &&
             <HostMediaPlayer
-              key={`${snapshot.questionIndex}:${question.id}`}
-              question={question}
-              autoPlay={autoPlay}
+              key={`${snapshot.questionIndex}:${question.id}:${bidSeconds ?? 0}`}
+              question={bidSeconds !== undefined ? { ...question, audioEndSec: undefined, audioDurationSec: bidSeconds } : question}
+              autoPlay={autoPlay && !auctionOpen}
               stopPlayback={(!snapshot.clipPending && !snapshot.audioClipActive) || snapshot.buzz?.step === 'HELD'}
               clipCommand={snapshot.buzz && snapshot.buzz.attempt > 0 ? { id: snapshot.buzz.attempt, mode: question.buzzer?.afterWrong ?? 'restart' } : undefined}
               onClipStarted={onClipStarted}

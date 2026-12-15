@@ -3,6 +3,7 @@
  * arbiter settles, the Host judges the answer, a wrong answer shuts that Player out and arms the buzzer again. The Host hook
  * decides when these happen (a claim settled, a button pressed) and sends the results; the rules live here.
  */
+import { clipSecondsOf } from '../mediaClip';
 import { inBuzzPhase, isAlive, isOneOfTen } from './oneOfTen';
 import { deliveryOf, questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
 
@@ -32,9 +33,59 @@ export function isAutoJudgedIn(snapshot: Parameters<typeof isBuzzerQuestion>[0])
   return kind === 'CHOICE' || kind === 'TRUE_FALSE' || kind === 'TEXT';
 }
 
-/** A buzzer that is armed for its first attempt. */
-export function armedBuzz(now: number): BuzzState {
-  return { attempt: 0, step: 'ARMED', armedAt: now, blocked: [], attempts: [] };
+/** The first bid has to come in this long after the question opens; later ones after the last bid. */
+export const BID_OPENING_MS = 6000;
+export const BID_AFTER_BID_MS = 4000;
+
+/** Whole seconds of the clip, the most a Player can bid; undefined when the question does not take bids. */
+export function bidLengthOf(question: Parameters<typeof clipSecondsOf>[0]): number | undefined {
+  if (!(question as { buzzer?: { bid?: boolean } }).buzzer?.bid) return undefined;
+  const seconds = clipSecondsOf(question);
+  return seconds !== undefined && seconds >= 1 ? Math.floor(seconds) : undefined;
+}
+
+/** A buzzer that is armed for its first attempt (with an auction first, for a question that takes bids). */
+export function armedBuzz(now: number, bidLength?: number): BuzzState {
+  return { attempt: 0, step: 'ARMED', armedAt: now, blocked: [], attempts: [], ...(bidLength ? { bid: { length: bidLength, endsAt: now + BID_OPENING_MS } } : {}) };
+}
+
+export type BidRefusal = 'no-auction' | 'closed' | 'not-lower' | 'out-of-range' | 'out';
+
+/** Whether this Player's bid of `seconds` is allowed now: bidding is open, within the clip, lower than the best bid, from a Player who is playing. */
+export function bidRefusal(snapshot: RoomSnapshot, playerId: string, seconds: number, now: number): BidRefusal | null {
+  const bid = snapshot.buzz?.bid;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || !bid) return 'no-auction';
+  if (bid.done || now > bid.endsAt) return 'closed';
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > bid.length) return 'out-of-range';
+  if (bid.best && seconds >= bid.best.seconds) return 'not-lower';
+  const person = snapshot.players.find((candidate) => candidate.id === playerId);
+  if (!person || (isOneOfTen(snapshot) && !isAlive(person))) return 'out';
+  return null;
+}
+
+/** Takes the bid: it becomes the best, and the auction runs on a few seconds longer unless nobody can go lower. */
+export function placeBid(snapshot: RoomSnapshot, playerId: string, seconds: number, now: number): RoomSnapshot {
+  const buzz = snapshot.buzz;
+  if (!buzz?.bid) return snapshot;
+  return { ...snapshot, buzz: { ...buzz, bid: { ...buzz.bid, best: { playerId, seconds }, endsAt: seconds <= 1 ? now : now + BID_AFTER_BID_MS } } };
+}
+
+/** The auction is over: the best bid (if any) decides how much of the clip is played before that Player answers. */
+export function closeBidding(snapshot: RoomSnapshot): RoomSnapshot {
+  const buzz = snapshot.buzz;
+  if (!buzz?.bid || buzz.bid.done) return snapshot;
+  return { ...snapshot, buzz: { ...buzz, bid: { ...buzz.bid, done: true } } };
+}
+
+/** Seconds of the clip to play for the bid that won, while that bid is the one being answered. */
+export function bidSecondsToPlay(buzz: BuzzState | undefined): number | undefined {
+  return buzz?.bid?.done && buzz.attempt === 0 ? buzz.bid.best?.seconds : undefined;
+}
+
+/** The auction's multiplier on the points: ×2.5 for one second, ×1 for the whole clip. */
+export function bidMultiplier(length: number, seconds: number): number {
+  if (length <= 1) return 1;
+  return 1 + 1.5 * (length - Math.min(length, Math.max(1, seconds))) / (length - 1);
 }
 
 /** The clip started: the buzzer's reaction clock starts with it. */
@@ -49,6 +100,9 @@ export function claimRefusal(snapshot: RoomSnapshot, playerId: string, now: numb
   const { buzz } = snapshot;
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !buzz || !isBuzzerQuestion(snapshot)) return 'no-buzzer';
   if (buzz.step !== 'ARMED') return 'not-armed';
+  // While the auction runs nobody buzzes in; afterwards only the winner of it answers, once the clip has played its seconds.
+  if (buzz.bid && !buzz.bid.done) return 'not-playing';
+  if (bidSecondsToPlay(buzz) !== undefined) return 'not-armed';
   if (buzz.blocked.includes(playerId)) return 'blocked';
   // "1 z 10": a Player who is out of lives watches.
   if (isOneOfTen(snapshot) && !isAlive(snapshot.players.find((person) => person.id === playerId) ?? { lives: 0 })) return 'blocked';

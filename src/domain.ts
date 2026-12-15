@@ -173,6 +173,8 @@ const buzzerSettingsSchema = z.object({
   wrongPenalty: z.number().min(0).max(1).optional(),
   /** Choice questions: the wrong tile disappears for the others. */
   dropWrongTile: z.boolean().optional(),
+  /** Before the clip plays, Players bid how few seconds of it they need; the lowest bid wins the floor, at a higher multiplier. */
+  bid: z.boolean().optional(),
 });
 
 export const questionSchema = z.object({
@@ -223,6 +225,16 @@ export const questionSchema = z.object({
   }
   if (question.delivery === 'buzzer' && (kind === 'ORDERING' || kind === 'SLIDER')) {
     context.addIssue({ code: 'custom', path: ['delivery'], message: 'Ordering and slider questions cannot use the buzzer.' });
+  }
+  if (question.buzzer?.bid) {
+    if (question.delivery !== 'buzzer') context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], message: 'Bidding needs the buzzer delivery.' });
+    if (!question.audioSourceType || (question.audioEndSec === undefined && question.audioDurationSec === undefined)) {
+      context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], message: 'Bidding needs a clip with a set end or length.' });
+    }
+    // Bidding on something nobody can see would be a blind guess: one part of a spoken answer must be shown.
+    if (kind === 'ORAL' && !(question.parts ?? []).some((part) => part.visibility === 'shown')) {
+      context.addIssue({ code: 'custom', path: ['parts'], message: 'Bidding needs one part of the answer to be shown to the Players.' });
+    }
   }
   if (question.buzzer?.dropWrongTile && kind !== 'CHOICE') {
     context.addIssue({ code: 'custom', path: ['buzzer'], message: 'Only multiple-choice questions can drop a wrong tile.' });
@@ -403,7 +415,18 @@ export type PendingJoin = { id: string; nickname: string; teamId?: string };
 export type BuzzAnswer = { option: number; text?: string };
 export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong'; answer?: BuzzAnswer };
 /** The state of an open question whose delivery is the buzzer (Host side). */
+/** The auction before the clip plays: Players bid how many seconds of it they need, each bid has to go lower than the best one. */
+export type BidState = {
+  /** Whole seconds of the clip; a bid is between 1 and this. */
+  length: number;
+  /** When bidding ends if nobody bids lower (Host clock); every bid moves it. */
+  endsAt: number;
+  best?: { playerId: string; seconds: number };
+  /** Bidding is over: the best bid (if any) decides how much of the clip is played. */
+  done?: boolean;
+};
 export type BuzzState = {
+  bid?: BidState;
   /** Counts up after every wrong answer, so a late claim from an earlier go is refused. */
   attempt: number;
   /** ARMED: anybody not blocked may buzz in. HELD: `holder` has the floor and the Host judges the answer. */
@@ -421,7 +444,9 @@ export type BuzzState = {
   attempts: BuzzAttempt[];
 };
 /** What a Player is told about the buzzer. */
+export type PublicBid = { length: number; endsAt: number; done: boolean; bestSeconds?: number; bestNickname?: string; mine?: boolean };
 export type PublicBuzz = {
+  bid?: PublicBid;
   attempt: number;
   step: 'ARMED' | 'HELD';
   holderId?: string;
@@ -726,7 +751,14 @@ const buzzAttemptSchema = z.object({
   verdict: z.enum(['correct', 'wrong']),
   answer: z.object({ option: z.number().int().nonnegative(), text: z.string().max(TEXT_MAX_LENGTH).optional() }).optional(),
 });
+const bidStateSchema = z.object({
+  length: z.number().int().min(1).max(3600),
+  endsAt: z.number().finite(),
+  best: z.object({ playerId: z.string().min(1), seconds: z.number().int().min(1).max(3600) }).optional(),
+  done: z.boolean().optional(),
+});
 const buzzStateSchema = z.object({
+  bid: bidStateSchema.optional(),
   attempt: z.number().int().nonnegative(),
   step: z.enum(['ARMED', 'HELD']),
   armedAt: z.number().finite(),
@@ -824,6 +856,10 @@ export const playerRoomSnapshotSchema = z.object({
     chosenId: z.string().min(1).optional(),
   }).optional(),
   buzz: z.object({
+    bid: z.object({
+      length: z.number().int().min(1).max(3600), endsAt: z.number().finite(), done: z.boolean(),
+      bestSeconds: z.number().int().min(1).max(3600).optional(), bestNickname: z.string().max(60).optional(), mine: z.boolean().optional(),
+    }).optional(),
     attempt: z.number().int().nonnegative(),
     step: z.enum(['ARMED', 'HELD']),
     holderId: z.string().optional(),

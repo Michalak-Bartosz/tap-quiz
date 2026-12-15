@@ -4,7 +4,7 @@ import { translate } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
-import { eligibleBuzzers, isBuzzerQuestion, judgeFloor, takeFloor } from '../round/buzzRound';
+import { closeBidding, eligibleBuzzers, isBuzzerQuestion, judgeFloor, takeFloor } from '../round/buzzRound';
 import { BUZZER_PING_INTERVAL_MS, pickWinner, tappedAt } from '../buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type BuzzAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
@@ -311,7 +311,12 @@ export function useHostRoom(state: AppState) {
       // Doubles as the judge's heartbeat: a phone that hears nothing for a while knows the link is dead.
       pushJudgeState(runtime);
     }, 1_000);
-    return () => window.clearInterval(interval);
+    // The auction ends on time, not on the next once-a-second check.
+    const auction = window.setInterval(() => {
+      const bid = runtime.snapshot.phase === 'QUESTION_ACTIVE' ? runtime.snapshot.buzz?.bid : undefined;
+      if (bid && !bid.done && Date.now() >= bid.endsAt) saveSnapshot(runtime, closeBidding(runtime.snapshot));
+    }, 250);
+    return () => { window.clearInterval(interval); window.clearInterval(auction); };
   }, [hostRuntime, updatePlayerConnections]);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {

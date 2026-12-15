@@ -29,7 +29,7 @@ Kinds:
               matching ignores case, accents and punctuation).
   ORAL        "options": [], "correctOptionIndex": 0, "delivery": "buzzer" (required): the first player to buzz in answers aloud and the host judges.
               Optional "parts": [{"id":"p1","label":"Artist","value":"Queen","visibility":"hidden"}] (up to 6; visibility hidden|hint|shown)
-              and "buzzer": {"answerSec":15,"afterWrong":"restart"|"resume","wrongPenalty":0-1}. CHOICE, TRUE_FALSE and TEXT may also set "delivery": "buzzer" (the player who buzzes in answers on the phone; "buzzer":{"dropWrongTile":true} removes a wrong CHOICE tile). Not for ORDERING or SLIDER.
+              and "buzzer": {"answerSec":15,"afterWrong":"restart"|"resume","wrongPenalty":0-1,"bid":true (auction before a clip with audioEndSec/audioDurationSec)}. CHOICE, TRUE_FALSE and TEXT may also set "delivery": "buzzer" (the player who buzzes in answers on the phone; "buzzer":{"dropWrongTile":true} removes a wrong CHOICE tile). Not for ORDERING or SLIDER.
               "delivery": "single" (any kind except ORAL): one picked player answers, the others watch; optional "single":{"pick":"rotate"|"random"|"host"}.
 
 Example of each kind (one object per kind; ids must be unique in a real quiz):

@@ -379,6 +379,10 @@
               "maximum": 1,
               "description": "Share of the question's points lost for a wrong answer."
             },
+            "bid": {
+              "type": "boolean",
+              "description": "Auction before the clip: players bid how few seconds they need; the lowest bid wins. Needs a clip with audioEndSec or audioDurationSec; for ORAL one part must have visibility shown."
+            },
             "dropWrongTile": {
               "type": "boolean",
               "description": "CHOICE only: a wrong tile disappears for the other players."

@@ -12,7 +12,7 @@ import {
 import { addRttSample, answerGraceMs } from '../answerGrace';
 import { mayNominate, nominationChoices } from '../round/oneOfTen';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
-import { claimRefusal, isAutoJudgedIn } from '../round/buzzRound';
+import { bidRefusal, claimRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../translations';
 import { removeRoomPlayer } from '../roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
@@ -201,6 +201,15 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       // The time used for scoring never goes past the question's limit, however much grace the Player got.
       runtime.snapshot.endsAt === undefined || runtime.snapshot.audioClipActive ? Date.now() : Math.min(Date.now(), runtime.snapshot.endsAt), text ?? undefined);
     saveSnapshot(runtime, next, true);
+  }
+  if (message.type === 'BID') {
+    const playerId = linkedPlayerId(runtime, connection);
+    const snapshot = runtime.snapshot;
+    const seconds = message.seconds;
+    if (playerId === undefined || typeof seconds !== 'number' || message.questionIndex !== snapshot.questionIndex) return;
+    if (bidRefusal(snapshot, playerId, seconds, Date.now()) !== null) return;
+    saveSnapshot(runtime, placeBid(snapshot, playerId, seconds, Date.now()), true);
+    return;
   }
   if (message.type === 'NOMINATE') {
     const playerId = linkedPlayerId(runtime, connection);

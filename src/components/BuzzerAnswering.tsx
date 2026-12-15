@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnswerOption } from './AnswerOption';
 import { TextAnswer } from './FreeAnswerInputs';
+import { BidPanel } from './BidPanel';
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from './PlayerConnectionBanner';
 import type { PlayerRoomSnapshot, PublicQuestion } from '../domain';
@@ -16,7 +17,9 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const sent = buzz !== undefined && buzzedKey === `${snapshot.questionIndex}:${buzz.attempt}`;
   const mine = buzz?.step === 'HELD' && buzz.holderId === snapshot.self.id;
   const theirs = buzz?.step === 'HELD' && !mine;
-  const state = mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
+  const auction = buzz?.bid !== undefined && !buzz.bid.done;
+  const bidPlay = buzz?.bid?.done === true && buzz.bid.bestSeconds !== undefined && buzz.attempt === 0 && buzz.step === 'ARMED';
+  const state = auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
   const attemptKey = `${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
   const mineAnswer = picked?.key === attemptKey ? picked : null;
   const isText = currentQuestion.kind === 'TEXT';
@@ -27,6 +30,8 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     submitBuzzAnswer(option, text);
   };
   const message = {
+    auction: t('bidAuction'),
+    bidPlay: buzz?.bid?.mine ? t('bidYours', { seconds: buzz.bid.bestSeconds ?? 0 }) : t('bidPlaying', { name: buzz?.bid?.bestNickname ?? '', seconds: buzz?.bid?.bestSeconds ?? 0 }),
     mine: t('buzzerYours'),
     other: t('buzzerOther', { name: buzz?.holderNickname ?? '' }),
     blocked: t('buzzerBlocked'),
@@ -42,6 +47,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status buzzer-status" role="status">{message}</div>
+      {auction && <BidPanel app={app} snapshot={snapshot} />}
       {hasTiles && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
           {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
@@ -51,7 +57,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
         </div>
       )}
       {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
-      {!(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={submitBuzz}>
+      {!auction && !(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={submitBuzz}>
         <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
         <span>{t('buzzerButton')}</span>
       </button>}
