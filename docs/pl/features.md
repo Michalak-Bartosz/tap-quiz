@@ -39,7 +39,7 @@ Ekrany Hosta i Gracza mają motyw jasny i ciemny zgodny z systemem designu TapQu
 
 ## Opcje pokoju
 
-Gotowe zestawy (Lekcja, Impreza), limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady imion i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
+Gotowe zestawy (Lekcja, Impreza), limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady imion i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md) oraz, o buzzerze i odpowiedziach ustnych, [Buzzer i odpowiedzi ustne](buzzer.md).
 
 ## Instalacja
 

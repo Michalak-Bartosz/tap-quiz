@@ -2,7 +2,7 @@
 import { z } from '../zod';
 import { roomOptionsSchema, type RoomOptions } from '../roomOptions';
 
-export const CUSTOM_PRESETS_KEY = 'tapquiz_rule_presets_v1';
+const CUSTOM_PRESETS_KEY = 'tapquiz_rule_presets_v1';
 const MAX_SAVED_PRESETS = 12;
 export const PRESET_NAME_MAX_LENGTH = 30;
 

@@ -85,6 +85,7 @@ plugins:
                 - Creating quizzes: creator.md
                 - Practice mode: practice.md
                 - Room options: room-options.md
+                - Buzzer and spoken answers: buzzer.md
                 - Statistics and export: results.md
                 - Import and export: import-export.md
                 - Install the app: install.md
@@ -118,6 +119,7 @@ plugins:
                 - Tworzenie quizów: creator.md
                 - Tryb ćwiczeniowy: practice.md
                 - Opcje pokoju: room-options.md
+                - Buzzer i odpowiedzi ustne: buzzer.md
                 - Statystyki i eksport: results.md
                 - Import i eksport: import-export.md
                 - Instalacja aplikacji: install.md
