@@ -242,8 +242,11 @@ The YAML above is the design intent; `src/styles/tokens.css` is the implementati
 | Radius | `--radius-xs…xl` (6, 8, 10, 12, 14, 16, 18, 24 px), `--radius-full`, `--radius-round` | 12px for controls, 16px for cards, full for pills |
 | Spacing | `--space-1…7` (4, 8, 12, 16, 24, 32, 48 px) plus half steps `--space-1h` (6) and `--space-2h` (10) | 4px rhythm |
 | Stacking | `--z-raised`, `--z-dropdown`, `--z-sticky`, `--z-overlay`, `--z-toast`, `--z-dialog`, `--z-popup` | Portal menus sit on `--z-popup` |
-| Motion | `--dur-press` 80ms, `--dur-fast` 120ms, `--dur-base` 150ms, `--dur-slow` 220ms, `--ease-press`, `--ease-enter` | Press feedback and bars move on `transform` and `opacity`; reduced motion switches animations off |
-| Overlays | `--scrim`, `--shadow`, `--shadow-tint*`, `--black-aNN` | Backdrops and shadow colours |
+| Motion | `--dur-press` 80ms, `--dur-fast` 120ms, `--dur-base` 150ms, `--dur-slow` 220ms, `--dur-enter` 280ms, `--ease-press`, `--ease-enter`, `--ease-exit`, `--ease-spring`, `--lift` | Press feedback and bars move on `transform` and `opacity`; reduced motion switches animations off |
+| Elevation | `--elev-1..4`, `--elev-up` (strength follows the theme through `--shadow-k`; none in projector mode) | 1 chips, 2 cards and panels, 3 hovered cards and menus, 4 dialogs and toasts; no literal `box-shadow` outside tokens.css |
+| Glass | `--glass-blur`, `--glass-tint`, `--glass-edge`, rules in `styles/surfaces.css` | Menus, dialogs and the editor save bar only; off on small touch phones, in projector mode and with reduced transparency |
+| Page width | `--page-narrow` 640, `--page-medium` 1080, `--page-wide` 1200, `--page-studio` 1480, `--page-gutter` | One width scale for every screen; the top bar follows `--page-wide` so the brand lines up with the content |
+| Overlays | `--scrim`, `--shadow-tint*`, `--black-aNN` | Backdrops and shadow colours |
 
 The quiz artwork palette (`--art-a` / `--art-b` per colour in `src/styles/quiz-art.css`) is a data palette chosen by the quiz author and is deliberately kept next to the artwork.
 
@@ -281,7 +284,7 @@ Each component lists its code location, variants and the states it must handle. 
 
 | Component | Code | States and rules |
 |---|---|---|
-| Card | `.quiz-card`, `.join-card`, `.setup-quiz-card`, `.quiz-stats-card` | Static, interactive (hover lifts, whole card is a button), selected; 16px radius, `--shadow` |
+| Card | `.quiz-card`, `.join-card`, `.setup-quiz-card`, `.quiz-stats-card` | Static, interactive (hover lifts, whole card is a button), selected; 16px radius, `--elev-2` resting and `--elev-3` hovered |
 | Status pill | `.secure-pill[data-status]` | `connected` (jade), `connecting` (persimmon), `disconnected` / `error` (danger); text plus dot, never colour alone |
 | Connection banner | `PlayerConnectionBanner`, `SavedRoomBanner` | Reconnecting, lost, saved Room available (resume or forget) |
 | Countdown ring | `src/components/CountdownRing.tsx` | Running, `urgent` (last seconds, persimmon), finished; digits use `tabular-nums` |

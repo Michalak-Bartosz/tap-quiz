@@ -29,7 +29,7 @@
 
 /* Dialogs (crop, shortcuts) */
 .crop-backdrop { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; padding: var(--space-4); background: var(--scrim); }
-.crop-dialog { width: min(560px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: var(--space-3); padding: 22px; border-radius: var(--radius-lg-plus); background: var(--card); box-shadow: 0 30px 80px var(--black-a35); outline: 0; }
+.crop-dialog { width: min(560px, 100%); max-height: 92vh; overflow: auto; display: grid; gap: var(--space-3); padding: 22px; border-radius: var(--radius-lg-plus); background: var(--card); box-shadow: var(--elev-4); outline: 0; }
 .crop-dialog h2 { margin: 0; }
 .crop-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
 .crop-aspects { display: flex; flex-wrap: wrap; gap: var(--space-1h); }

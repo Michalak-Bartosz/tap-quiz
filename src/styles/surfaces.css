@@ -1,0 +1,66 @@
+/* Surfaces: one place for how layers look and move. Elevation (--elev-1..4), glass (--glass-*), page widths (--page-*) and
+   motion come from tokens.css. Glass is used only on floating layers that sit over content: menus, toasts, dialogs and the
+   editor save bar. It falls back to the plain card where backdrop-filter is missing, in projector mode and in forced colours. */
+
+/* Floating layers share the glass recipe (toasts stay opaque: they sit on screens that update every second). */
+.select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
+  border-color: var(--glass-edge);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .select-menu, .team-select-menu, .dialog-card, .studio-footer {
+    background: color-mix(in srgb, var(--card) var(--glass-tint), transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  }
+  .dialog-backdrop { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+}
+.studio-footer { box-shadow: var(--elev-up); }
+.toast-item, .dialog-card { box-shadow: var(--elev-4); }
+.select-menu, .team-select-menu { box-shadow: var(--elev-3); }
+
+/* Weak phones: drop the blur but keep the translucent colour readable (nearly opaque). */
+@media (pointer: coarse) and (max-width: 560px) {
+  .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: color-mix(in srgb, var(--card) 96%, transparent);
+  }
+  .dialog-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer, .dialog-backdrop {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--card);
+  }
+  .dialog-backdrop { background-color: var(--scrim); }
+}
+:root[data-projector='on'] .select-menu, :root[data-projector='on'] .team-select-menu, :root[data-projector='on'] .toast-item,
+:root[data-projector='on'] .dialog-card, :root[data-projector='on'] .studio-footer, :root[data-projector='on'] .dialog-backdrop {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--card);
+}
+:root[data-projector='on'] .dialog-backdrop { background-color: var(--scrim); }
+
+/* Cards and panels: resting elevation 2, hovered cards rise to 3 (pointer devices only, never in projector mode). */
+.panel, .quiz-card { box-shadow: var(--elev-2); }
+.quiz-card.selected { box-shadow: var(--elev-2), 0 0 0 3px var(--jade-a055); }
+@media (hover: hover) {
+  .quiz-card:hover { transform: translateY(var(--lift)); box-shadow: var(--elev-3); }
+  .quiz-card.selected:hover { box-shadow: var(--elev-3), 0 0 0 3px var(--jade-a055); }
+}
+.quiz-card { transition: transform var(--dur-base) var(--ease-enter), border-color var(--dur-base), box-shadow var(--dur-base) var(--ease-enter); }
+
+/* Page widths: one scale. Forms are narrow, task pages medium, library and Host wide, the editor widest. */
+.page { max-width: var(--page-wide); }
+.setup-page, .ai-page, .podium-page, .practice-page.practice-summary { max-width: var(--page-medium); }
+.practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: var(--page-narrow); }
+.host-room-page { max-width: var(--page-wide); }
+.editor-studio { max-width: var(--page-studio); }
+.page-top { display: flex; align-items: center; min-height: 44px; margin-bottom: var(--space-4); }
+.page > .back-link, .page-top > .back-link { display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 44px; margin: 0 0 var(--space-3); }
+.page > .back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Library, Setup, AI and the editor follow the same big-screen scale as the Host (see display-sizes.css). */
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .library-page, .setup-page, .ai-page { zoom: var(--display-zoom); }
+  body:has(.library-page, .setup-page, .ai-page) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 1200px) / 2 + var(--page-gutter))); }
+  .editor-studio { max-width: 1760px; }
+}
+@media (min-width: 2500px) and (min-height: 1400px) { .editor-studio { max-width: 2200px; } }

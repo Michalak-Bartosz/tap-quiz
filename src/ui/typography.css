@@ -6,6 +6,5 @@
 .field-label, .field-label > .field-caption { font-size: var(--fs-xs); }
 /* A form screen keeps its back link on the same edge as its card. */
 @media (min-width: 900px) { .setup-copy { position: sticky; top: var(--space-5); } }
-.practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: 640px; }
 
 .practice-page > .back-link { margin-bottom: var(--space-4); }
