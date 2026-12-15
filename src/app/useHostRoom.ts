@@ -13,7 +13,7 @@ import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptio
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
-import { balancedTeamAssignments, makeTeams } from '../app/teams';
+import { assignTeams, balancedTeamAssignments, canEditTeams, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
@@ -720,17 +720,9 @@ export function useHostRoom(state: AppState) {
 
   const applyTeamAssignments = (assignments: Map<string, string>) => {
     const runtime = hostRef.current;
-    if (!runtime || !runtime.snapshot.teamMode ||
-      (runtime.snapshot.phase !== 'LOBBY' && runtime.snapshot.phase !== 'ROUND_SUMMARY')) return false;
-    const previousPlayers = runtime.snapshot.players;
-    const players = previousPlayers.map((person) => {
-      const teamId = assignments.get(person.id);
-      return teamId && runtime.snapshot.teams.some((team) => team.id === teamId)
-        ? { ...person, teamId }
-        : person;
-    });
-    const changed = players.filter((person, index) => person.teamId !== previousPlayers[index].teamId);
-    if (!changed.length) return false;
+    if (!runtime || !canEditTeams(runtime.snapshot)) return false;
+    const players = assignTeams(runtime.snapshot, assignments);
+    if (!players) return false;
     saveSnapshot(runtime, { ...runtime.snapshot, players });
     return true;
   };
@@ -746,8 +738,7 @@ export function useHostRoom(state: AppState) {
 
   const balanceTeams = (shuffle = false) => {
     const runtime = hostRef.current;
-    if (!runtime || !runtime.snapshot.teamMode ||
-      (runtime.snapshot.phase !== 'LOBBY' && runtime.snapshot.phase !== 'ROUND_SUMMARY')) return;
+    if (!runtime || !canEditTeams(runtime.snapshot)) return;
     const assignments = balancedTeamAssignments(runtime.snapshot.players, runtime.snapshot.teams, shuffle);
     applyTeamAssignments(assignments);
   };

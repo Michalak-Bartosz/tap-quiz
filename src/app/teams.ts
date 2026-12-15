@@ -1,4 +1,4 @@
-import { type Player, type Team } from '../domain';
+import { type Player, type RoomSnapshot, type Team } from '../domain';
 import { TEAM_PALETTE } from './constants';
 
 export function makeTeams(count: number): Team[] {
@@ -27,4 +27,18 @@ export function balancedTeamAssignments(
     players.sort((left, right) => left.nickname.localeCompare(right.nickname));
   }
   return new Map(players.map((person, index) => [person.id, teams[index % teams.length].id]));
+}
+
+/** Teams can be reshuffled only before a question starts: in the lobby or between rounds. */
+export function canEditTeams(snapshot: RoomSnapshot): boolean {
+  return snapshot.teamMode && (snapshot.phase === 'LOBBY' || snapshot.phase === 'ROUND_SUMMARY');
+}
+
+/** The players with the given team assignments applied (unknown teams ignored), or null when nobody changes team. */
+export function assignTeams(snapshot: RoomSnapshot, assignments: ReadonlyMap<string, string>): Player[] | null {
+  const players = snapshot.players.map((person) => {
+    const teamId = assignments.get(person.id);
+    return teamId && snapshot.teams.some((team) => team.id === teamId) ? { ...person, teamId } : person;
+  });
+  return players.some((person, index) => person.teamId !== snapshot.players[index].teamId) ? players : null;
 }
