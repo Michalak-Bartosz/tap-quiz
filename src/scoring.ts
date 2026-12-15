@@ -49,9 +49,9 @@ export function getAnswerSubmissionRejection(input: {
 }): AnswerSubmissionRejection | null {
   if (input.phase !== 'QUESTION_ACTIVE') return 'inactive-round';
   if (input.submittedQuestionIndex !== input.questionIndex) return 'stale-question';
-  const answerWindowOpen = input.endsAt === undefined
-    ? input.audioClipActive === true
-    : input.now <= input.endsAt + Math.max(0, input.graceMs ?? 0);
+  // While the clip plays the window is open, whatever the forecast end of a question answered from the clip's start says.
+  const answerWindowOpen = input.audioClipActive === true || (input.endsAt !== undefined &&
+    input.now <= input.endsAt + Math.max(0, input.graceMs ?? 0));
   if (!answerWindowOpen) return 'answer-window-closed';
   if (typeof input.selectedOption !== 'number' ||
     !Number.isInteger(input.selectedOption) ||

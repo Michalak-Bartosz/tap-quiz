@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 // "Name that tune": the answer clock runs from the start of the clip and players can answer while it plays.
-test('a question answered from the start of the clip scores the speed of an answer given during the clip', async ({ context }) => {
-  await context.addInitScript(() => {
+for (const knownLength of [true, false]) test(`a question answered from the start of the clip counts down and scores from the clip start (${knownLength ? 'clip length set' : 'length from the player'})`, async ({ context }) => {
+  await context.addInitScript((withLength) => {
     localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     const question = {
       id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20,
-      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10, answerFromClipStart: true,
+      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, ...(withLength ? { audioDurationSec: 10 } : {}), answerFromClipStart: true,
     };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'tune', quiz: { title: 'Tune quiz', description: '', questions: [question] } }]));
     const w = window as unknown as { __clip: { start: () => void; end: () => void }; YT: unknown };
@@ -33,7 +33,7 @@ test('a question answered from the start of the clip scores the speed of an answ
         setTimeout(() => options.events.onReady(), 0);
       },
     };
-  });
+  }, knownLength);
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Tune quiz' }).locator('.quiz-select').click();
@@ -51,7 +51,10 @@ test('a question answered from the start of the clip scores the speed of an answ
   // The answers are on the phone from the start, but locked until the clip really plays.
   await expect(phone.locator('.answer-option').first()).toBeVisible();
   await host.evaluate(() => (window as unknown as { __clip: { start: () => void } }).__clip.start());
-  await expect(phone.getByRole('timer')).not.toHaveText('…');
+  // The countdown runs through the clip: 10 s clip + 20 s limit on the Host and on the phone.
+  await expect(host.locator('.timer-orb span')).toHaveText(/^(29|30)$/);
+  await expect(phone.getByRole('timer')).toHaveText(/^(29|30)s$/);
+  await expect(host.locator('.timer-orb span')).toHaveText(/^(2[5-9])$/, { timeout: 8000 });
   await expect(phone.locator('.answer-option').nth(1)).toBeEnabled();
   await phone.waitForTimeout(1000);
   await phone.locator('.answer-option').nth(1).click();

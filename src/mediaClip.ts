@@ -6,6 +6,14 @@ export function clipEndOf(question: Question): number | undefined {
     (question.audioDurationSec !== undefined ? question.audioStartSec + question.audioDurationSec : undefined);
 }
 
+/** Length of the playable clip in seconds, from its end or length, else from the media's own duration; undefined if unknown. */
+export function clipSecondsOf(question: Question, mediaDurationSec?: number): number | undefined {
+  const end = clipEndOf(question) ?? mediaDurationSec;
+  if (end === undefined || !Number.isFinite(end)) return undefined;
+  const seconds = end - question.audioStartSec;
+  return seconds > 0 ? seconds : undefined;
+}
+
 /** m:ss for clip positions; negative or non-finite input reads as 0:00. */
 export function formatClock(seconds: number): string {
   const whole = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;

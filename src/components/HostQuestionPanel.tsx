@@ -28,7 +28,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   onKick: (id: string) => void;
   onMoveTeam: (playerId: string, teamId: string) => void;
   onBalanceTeams: (shuffle: boolean) => void;
-  onClipStarted: () => void;
+  onClipStarted: (clipSeconds?: number) => void;
   onClipEnded: () => void;
   onSkipAudio: () => void;
 }) {
@@ -64,10 +64,14 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const timed = active && snapshot.endsAt !== undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
   const shownSeconds = timed ? countdown : question.timeLimit;
-  useCountdownSound(countdown, timed, { timeUp: true });
+  // A question answered from the start of the clip counts down through the clip too, so its ring covers clip + time limit.
+  const ringTotal = timed && snapshot.answerWindowStartTime !== undefined
+    ? Math.max(question.timeLimit, Math.round((snapshot.endsAt! - snapshot.answerWindowStartTime) / 1000))
+    : question.timeLimit;
+  useCountdownSound(countdown, timed && !clipRunning, { timeUp: true });
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={question.timeLimit} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>
