@@ -42,6 +42,7 @@ W **Zasadach zaawansowanych** wybierasz, jak odpowiada się na pytania i czy bł
 - **Kara za złą odpowiedź** (domyślnie brak): od punktów odejmowany jest ułamek bazy za pytanie; własne ustawienie pytania z buzzerem ma pierwszeństwo. Punkty nie spadają poniżej zera.
 - **Koniec gry**: ostatnie pytanie (domyślnie) albo gdy ktoś zdobędzie 3000, 5000 lub 10 000 punktów.
 - **Życia na gracza** (domyślnie brak, do 5): zła lub brakująca odpowiedź kosztuje życie, gracz bez żyć ogląda, a gra kończy się, gdy został jeden; ranking: życia, potem punkty.
+- W **grze drużynowej** życia należą do drużyny: co stracą jej członkowie, schodzi ze wspólnych żyć, a gra kończy się, gdy została jedna drużyna. Wynik drużyny to nadal średnia na gracza.
 - **Kto odpowie dobrze, wskazuje następnego gracza** (przy jednym graczu naraz): poprawnie odpowiadający wybiera na telefonie, kto pyta się dalej; jeśli nikogo nie wskaże, kolejka po prostu idzie dalej.
 - **Finał na buzzerze** (jeden gracz naraz, z życiami): gdy zostaje kilku graczy (wybierasz ilu, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.
 

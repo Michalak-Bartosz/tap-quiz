@@ -22,7 +22,7 @@ import {
 import { scoringLimitSeconds } from '../clipAnswerWindow';
 import { countRoundAnswers } from '../roomSnapshots';
 import { bidMultiplier, winningAttempt } from './buzzRound';
-import { hasLives, isAlive, isGameOver } from './lives';
+import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
 const BUZZER_BASE_POINTS = 1000;
@@ -59,7 +59,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   // A wrong answer takes a share of the question's base points: the question's own on the buzzer, else the Room's.
   const penaltyShare = question.buzzer?.wrongPenalty ?? snapshot.options?.wrongPenalty ?? 0;
   const winner = winningAttempt(buzz);
-  const scoredPlayers = snapshot.players.map((person) => {
+  const playedPlayers = snapshot.players.map((person) => {
     // Single delivery: the others did not play this question, so nothing changes for them (and nothing is counted as a miss).
     if (snapshot.target && person.id !== snapshot.target) {
       return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
@@ -119,9 +119,11 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       lastCorrect: isCorrect,
     };
   });
+  // Teams play on shared lives.
+  const scoredPlayers = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers) : playedPlayers;
   // A game ends early when one Player is left (with lives) or somebody reaches the target score, however many questions remain.
   const target = snapshot.options?.targetScore ?? 0;
-  const isFinalQuestion = lastQuestion || (withLives && isGameOver(scoredPlayers)) || (target > 0 && scoredPlayers.some((person) => person.score >= target));
+  const isFinalQuestion = lastQuestion || (withLives && isGameOver(scoredPlayers, snapshot.teamMode)) || (target > 0 && scoredPlayers.some((person) => person.score >= target));
   const rankedPlayers = rankPlayers(scoredPlayers);
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({

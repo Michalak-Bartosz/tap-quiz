@@ -42,6 +42,7 @@ In **Advanced rules** you decide how questions are answered and whether mistakes
 - **Penalty for a wrong answer** (none by default): a share of the question's base points is taken away; a buzzer question's own setting wins over this one. Points never go below zero.
 - **Game ends at**: the last question (default) or as soon as somebody reaches 3000, 5000 or 10 000 points.
 - **Lives per Player** (none by default, up to 5): a wrong or missing answer costs a life, a Player with no lives left watches, and the game ends as soon as one Player is left; the ranking is by lives, then by points.
+- In a **team game** the lives belong to the team: whatever its members lose comes off the shared lives, and the game ends when one team is left. Team scores stay the average per Player.
 - **The correct answerer picks the next Player** (with one Player at a time): whoever answers correctly chooses on their phone who is asked next; if they do not, the turn simply moves on.
 - **Buzzer showdown** (one Player at a time, with lives): when only a few Players are left (choose how many, or "Never"), the questions that can be judged automatically (choice, true/false, text) are fought out on the buzzer. A wrong answer costs a life, a correct one scores points, and not buzzing costs nothing.
 
