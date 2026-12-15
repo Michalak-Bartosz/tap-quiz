@@ -81,7 +81,8 @@ export function evaluatePracticeAnswer(
   elapsedMs: number,
   options: PracticeOptions,
 ): PracticeResult {
-  const correct = answer !== null && isAnswerCorrect(question, answer.code, answer.text);
+  // A spoken answer has no key to compare with: the Player says whether they knew it (code 1) after seeing the answer.
+  const correct = answer !== null && (questionKindOf(question) === 'ORAL' ? answer.code === 1 : isAnswerCorrect(question, answer.code, answer.text));
   const mode = practiceScoringMode(options);
   const points = scoreAnswer(correct, elapsedMs, practiceLimitSeconds(question), mode, question.pointsWeight);
   return {

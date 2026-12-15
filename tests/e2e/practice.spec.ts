@@ -191,3 +191,26 @@ test('practice with long unbroken words stays inside a 320px phone on every scre
   await expect(page.locator('.practice-mistakes')).toBeVisible();
   expect(await fits()).toBe(true);
 });
+
+test('a spoken question in practice shows its answer on request and the Player says whether they knew it', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    const tune = { id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 30, delivery: 'buzzer',
+      parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }] };
+    const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20, delivery: 'buzzer' };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Mixed quiz', description: '', questions: [tune, plain] } }]));
+  });
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByText('Yesterday')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await expect(page.getByText('Yesterday')).toBeVisible();
+  await page.getByRole('button', { name: 'I knew it' }).click();
+  await expect(page.locator('.practice-feedback h1')).toHaveText('Correct!');
+  await page.getByRole('button', { name: /Next/ }).click();
+  // A choice question that uses the buzzer in a Room is a plain choice in practice.
+  await page.locator('.answer-option').first().click();
+  await page.getByRole('button', { name: /See results|Results/ }).click();
+  await expect(page.getByRole('heading', { name: 'Practice results' })).toBeVisible();
+});

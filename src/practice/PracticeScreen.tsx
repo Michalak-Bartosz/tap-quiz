@@ -151,7 +151,9 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
   useMarkPracticeQuestionOpen();
   // A YouTube ad in front of the clip stops the clock too, so the question does not run out before the clip starts.
   const [adPlaying, setAdPlaying] = useState(false);
-  const clockPaused = paused || adPlaying;
+  // A spoken question stops its clock when the answer is revealed: the Player then says whether they knew it.
+  const [revealed, setRevealed] = useState(false);
+  const clockPaused = paused || adPlaying || revealed;
   const pausedAt = useRef<number | null>(null);
   useEffect(() => {
     // The clock stands still while the quit dialog is open or an ad plays.
@@ -197,7 +199,19 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
         {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
       </div>}
       <h1 ref={questionRef} tabIndex={-1} className="player-question-text">{question.text}</h1>
-      {kind === 'SLIDER' && question.slider
+      {kind === 'ORAL'
+        ? (revealed
+          ? <div className="practice-oral">
+            <ul className="buzzer-parts">{(question.parts ?? []).map((part) => <li key={part.id}><small>{part.label}</small> <strong>{part.value}</strong></li>)}</ul>
+            <p className="answer-status">{t('practiceOralJudge')}</p>
+            <div className="buzzer-verdicts">
+              <button type="button" className="button button-primary" onClick={() => submit({ code: 1 })}><Icon name="check" /> {t('practiceKnew')}</button>
+              <button type="button" className="button button-quiet button-danger" onClick={() => submit({ code: 0 })}><Icon name="close" /> {t('practiceMissed')}</button>
+            </div>
+          </div>
+          : <div className="practice-oral"><p className="answer-status">{t('practiceOralHint')}</p>
+            <button type="button" className="button button-primary button-wide" onClick={() => setRevealed(true)}>{t('practiceShowAnswer')}</button></div>)
+        : kind === 'SLIDER' && question.slider
         ? <SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} />
         : kind === 'TEXT'
           ? <TextAnswer sentText={null} locked={false} onSubmit={(text) => submit({ code: 0, text })} t={t} />
@@ -227,7 +241,7 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
       <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
-        <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'))}</strong></div>
+        <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>
         {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t('practiceNoAnswer'))}</strong></div>}
       </div>
       <div className="result-stats">
@@ -275,7 +289,7 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
                 {mistakes.map((result) => (
                   <li key={result.question.id}>
                     <strong>{result.question.text}</strong>
-                    <span className="practice-wrong"><Icon name="close" size="1em" /> {formatPracticeAnswer(result.question, result.answer, t('practiceNoAnswer'))}</span>
+                    <span className="practice-wrong"><Icon name="close" size="1em" /> {formatPracticeAnswer(result.question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</span>
                     <span className="practice-right"><Icon name="check" size="1em" /> {formatCorrectAnswer(result.question, t('practiceNoAnswer'))}</span>
                   </li>
                 ))}
