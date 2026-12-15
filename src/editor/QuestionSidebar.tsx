@@ -24,6 +24,7 @@ const PRESETS: readonly PresetRow[] = [
   ['ORDERING', 'presetOrdering', 'presetOrderingHint'],
   ['SLIDER', 'presetSlider', 'presetSliderHint'],
   ['TEXT', 'presetText', 'presetTextHint'],
+  ['ORAL', 'presetOral', 'presetOralHint'],
   ['IMAGE', 'presetImage', 'presetImageHint'],
   ['MEDIA', 'presetMedia', 'presetMediaHint'],
 ];

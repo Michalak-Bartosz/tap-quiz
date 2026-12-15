@@ -338,6 +338,7 @@ const pendingMediaUploadSchema = z.object({
 });
 
 export type Question = z.infer<typeof questionSchema>;
+export type AnswerPart = z.infer<typeof answerPartSchema>;
 export type QuizPackage = z.infer<typeof quizPackageSchema>;
 export type QuizIconId = typeof QUIZ_ICON_IDS[number];
 export type QuizColorId = typeof QUIZ_COLOR_IDS[number];

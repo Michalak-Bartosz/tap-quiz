@@ -40,7 +40,9 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
               <div className="preview-image-frame"><ImageStage src={image} alt={question.imageAlt ?? ''} focus={question.imageFocus} startZoom={question.imageZoom} interactive={false} labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }} /></div>
             </div>}
             {question.audioSourceType && <p className="preview-media-note"><Icon name="volumeUp" size="1em" /> {tx('previewMediaClip')}</p>}
-            {kind === 'SLIDER' || kind === 'TEXT'
+            {kind === 'ORAL' || question.delivery === 'buzzer'
+              ? <p className="host-free-answer-hint">{tx('previewBuzz')}</p>
+              : kind === 'SLIDER' || kind === 'TEXT'
               ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${slider.min} – ${slider.max}` : tx('previewTextHint')}</p>
               : kind === 'ORDERING'
               ? <ol className="host-order-list preview-order">{options.map((option, i) => <li key={i}>{option}</li>)}</ol>
@@ -54,7 +56,9 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
             <div className="player-progress"><span style={{ width: '100%' }} /></div>
             <p className="eyebrow player-round-label">{quizTitle || tx('details')}</p>
             <h1 className="player-question-text">{text}</h1>
-            {kind === 'SLIDER' && slider ? (
+            {kind === 'ORAL' || question.delivery === 'buzzer' ? (
+              <button type="button" className="buzzer-button" tabIndex={-1}><Icon name="bolt" size="1.4em" /><span>{t('buzzerButton')}</span></button>
+            ) : kind === 'SLIDER' && slider ? (
               <div className="free-answer slider-answer"><output className="slider-value">{slider.min + Math.round((slider.max - slider.min) / slider.step / 2) * slider.step}</output><input type="range" className="slider-input" tabIndex={-1} min={slider.min} max={slider.max} step={slider.step} defaultValue={slider.min} /><div className="slider-bounds"><span>{slider.min}</span><span>{slider.max}</span></div></div>
             ) : kind === 'TEXT' ? (
               <div className="free-answer text-answer"><input className="text-answer-input" tabIndex={-1} readOnly placeholder={t('textInputPlaceholder')} /></div>

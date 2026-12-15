@@ -12,10 +12,10 @@ TapQuiz quiz format (JSON). Return ONE JSON object inside a single ```json code 
 
 Question object, common fields:
   "id": unique short string, e.g. "q1", "q2" ...
-  "kind": "CHOICE" | "TRUE_FALSE" | "ORDERING" | "SLIDER" | "TEXT"   (CHOICE if omitted)
+  "kind": "CHOICE" | "TRUE_FALSE" | "ORDERING" | "SLIDER" | "TEXT" | "ORAL"   (CHOICE if omitted)
   "text": question, 3-300 chars
   "options": array of answer strings, each 1-150 chars (see per kind)
-  "correctOptionIndex": integer, 0-based index into options (always 0 for ORDERING, SLIDER, TEXT)
+  "correctOptionIndex": integer, 0-based index into options (always 0 for ORDERING, SLIDER, TEXT, ORAL)
   "timeLimit": whole seconds 5-120 (default 20)
   "pointsWeight": number > 0 (default 1; use 0.5 easy, 1 normal, 2-3 hard)
 
@@ -27,6 +27,9 @@ Kinds:
               correct must lie on the grid min + k*step; at most 1000 steps; tolerance >= 0 (0 = exact).
   TEXT        "options": [], "correctOptionIndex": 0, "acceptedAnswers": ["main answer","synonym"]  (1-10 strings, each up to 60 chars;
               matching ignores case, accents and punctuation).
+  ORAL        "options": [], "correctOptionIndex": 0, "delivery": "buzzer" (required): the first player to buzz in answers aloud and the host judges.
+              Optional "parts": [{"id":"p1","label":"Artist","value":"Queen","visibility":"hidden"}] (up to 6; visibility hidden|hint|shown)
+              and "buzzer": {"answerSec":15,"afterWrong":"restart"|"resume","wrongPenalty":0-1}. Any kind may also set "delivery": "buzzer".
 
 Example of each kind (one object per kind; ids must be unique in a real quiz):
   {"id":"q1","kind":"CHOICE","text":"Which planet is closest to the Sun?","options":["Venus","Mercury","Mars","Earth"],"correctOptionIndex":1,"timeLimit":15,"pointsWeight":1}
