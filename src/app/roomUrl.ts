@@ -20,6 +20,12 @@ export function getRoomUrl(roomId: string, key: string, info: RoomInviteInfo = {
   return `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(roomId)}${fragment}`;
 }
 
+/** The same Room link with the judge's secret: the phone that opens it sees the answers and gives the verdicts instead of playing. */
+export function getJudgeUrl(roomUrl: string, judgeToken: string): string {
+  if (!roomUrl) return '';
+  return roomUrl.replace(/\?join=([^#&]+)/, (_all, id: string) => `?join=${id}&judge=${encodeURIComponent(judgeToken)}`);
+}
+
 export function clearRoomAccessFromUrl(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('join') && !url.hash) return;

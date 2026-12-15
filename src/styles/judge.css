@@ -1,0 +1,14 @@
+.judge-page { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); min-height: 100dvh; }
+.judge-head { display: flex; align-items: center; gap: var(--space-2); }
+.judge-head h1 { font-size: var(--fs-lg); margin: 0; }
+.judge-question { font-size: var(--fs-lg); margin: 0; }
+.judge-note { opacity: 0.8; display: flex; gap: var(--space-2); align-items: center; }
+.judge-answers ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
+.judge-answers li { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); border: 1px solid var(--line); }
+.judge-answers li strong { font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.judge-holder { font-size: var(--fs-lg); font-weight: 800; display: flex; gap: var(--space-2); align-items: center; }
+.judge-verdicts { display: grid; gap: var(--space-3); margin-top: auto; }
+.judge-verdicts .button { min-height: 4rem; }
+.judge-page[data-state='HELD'] { outline: 3px solid var(--state-correct); outline-offset: -3px; }
+.judge-invite { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.judge-invite h3 { margin: 0; font-size: var(--fs-md, 1rem); }

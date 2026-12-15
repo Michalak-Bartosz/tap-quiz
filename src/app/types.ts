@@ -34,6 +34,10 @@ export type HostRuntime = {
   /** Claims collected for the current attempt of a buzzer question, until the arbiter settles them (never saved). */
   buzzRound?: BuzzRound;
   buzzTimer?: number;
+  /** Secret in the judge's link: whoever presents it may see the answer to a spoken question and give the verdict. */
+  judgeToken: string;
+  /** Phones that joined as the judge (not Players: they never appear in the roster or the scores). */
+  judges: Set<RoomConnection>;
   suppressAutoplay: boolean;
   /** Join requests waiting for the Host's decision (manual approval), by pending Player id. */
   pendingJoins: Map<string, { connection: RoomConnection; message: WireMessage }>;

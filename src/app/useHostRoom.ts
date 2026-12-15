@@ -17,6 +17,7 @@ import { balancedTeamAssignments, makeTeams } from '../app/teams';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
+import { toJudgeView } from '../round/judgeView';
 import { pendingGraceMs } from '../answerGrace';
 import { applyRoomOptionsToQuiz } from '../roomOptions';
 import type { AppState } from './useAppState';
@@ -147,6 +148,15 @@ export function useHostRoom(state: AppState) {
     setSavedHostSession(persisted);
   }, []);
 
+  /** The judge's phone gets what it needs to hear the answer and decide; it is not a Player and receives no Player snapshot. */
+  const pushJudgeState = (runtime: HostRuntime) => {
+    if (runtime.judges.size === 0) return;
+    const view = toJudgeView(runtime.snapshot);
+    for (const connection of runtime.judges) {
+      if (connection.open) void sendSecure(connection, { type: 'JUDGE_STATE', view }, runtime.key, runtime.peer.id);
+    }
+  };
+
   /** Sends each connected Player their own snapshot, skipping Players whose view did not change. */
   const broadcastState = useCallback((runtime: HostRuntime) => {
     if (hostRef.current !== runtime) return;
@@ -154,6 +164,7 @@ export function useHostRoom(state: AppState) {
     const previous = sync.base ?? runtime.snapshot;
     sync.base = undefined;
     const next = runtime.snapshot;
+    pushJudgeState(runtime);
     for (const [playerId, connection] of runtime.connections) {
       const connectedPlayer = next.players.find((person) => person.id === playerId);
       const playerSnapshot = connectedPlayer ? toPlayerSnapshot(next, connectedPlayer.token) : null;
@@ -296,6 +307,8 @@ export function useHostRoom(state: AppState) {
         }
         void sendSecure(connection, { type: 'PING', timestamp: now }, runtime.key, runtime.peer.id);
       }
+      // Doubles as the judge's heartbeat: a phone that hears nothing for a while knows the link is dead.
+      pushJudgeState(runtime);
     }, 1_000);
     return () => window.clearInterval(interval);
   }, [hostRuntime, updatePlayerConnections]);
@@ -367,6 +380,8 @@ export function useHostRoom(state: AppState) {
         connections: new Map(),
         lastPong: new Map(),
         rttSamples: new Map(),
+        judgeToken: crypto.randomUUID(),
+        judges: new Set(),
         snapshot: initialSnapshot,
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
         pendingJoins: new Map(),
@@ -490,7 +505,7 @@ export function useHostRoom(state: AppState) {
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
-          handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle }, connection, message);
+          handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz }, connection, message);
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });

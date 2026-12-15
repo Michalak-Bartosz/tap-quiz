@@ -6,7 +6,8 @@ import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
 import { hasRevealImage } from '../components/RevealImage';
 import { TeamLobby } from '../components/TeamLobby';
-import { type RoomSnapshot } from '../domain';
+import { questionKindOf, type RoomSnapshot } from '../domain';
+import { getJudgeUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
@@ -14,6 +15,7 @@ import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { autoEndMs, judgeBuzz, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
+  const hasSpokenQuestions = snapshot.quiz.questions.some((question) => questionKindOf(question) === 'ORAL');
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
@@ -73,6 +75,12 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           <button className="button button-primary button-wide" onClick={() => void copyRoomLink()}>{t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')} <Icon name="copy" /></button>
           {canShareLink && <button className="button button-quiet button-wide" onClick={() => void shareRoomLink()}>{t('shareLink')} <Icon name="share" /></button>}
           <p className="small-note">{t('roomLinkHint')}</p>
+          {hasSpokenQuestions && hostRuntime && <div className="judge-invite">
+            <h3>{t('judgeLinkTitle')}</h3>
+            <p className="small-note">{t('judgeLinkHint')}</p>
+            <input readOnly aria-label={t('judgeLinkTitle')} value={getJudgeUrl(roomUrl, hostRuntime.judgeToken)} onFocus={(event) => event.target.select()} />
+            <button className="button button-quiet button-wide" onClick={() => void navigator.clipboard?.writeText(getJudgeUrl(roomUrl, hostRuntime.judgeToken)).catch(() => undefined)}>{t('judgeCopyLink')} <Icon name="copy" /></button>
+          </div>}
         </section>}
         <section className="panel roster-panel">
           {(snapshot.pendingJoins?.length ?? 0) > 0 && <div className="pending-joins" role="region" aria-label={t('pendingJoinsTitle')}>
