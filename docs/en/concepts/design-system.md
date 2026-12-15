@@ -244,7 +244,7 @@ The YAML above is the design intent; `src/styles/tokens.css` is the implementati
 | Stacking | `--z-raised`, `--z-dropdown`, `--z-sticky`, `--z-overlay`, `--z-toast`, `--z-dialog`, `--z-popup` | Portal menus sit on `--z-popup` |
 | Motion | `--dur-press` 80ms, `--dur-fast` 120ms, `--dur-base` 150ms, `--dur-slow` 220ms, `--dur-enter` 280ms, `--ease-press`, `--ease-enter`, `--ease-exit`, `--ease-spring`, `--lift` | Press feedback and bars move on `transform` and `opacity`; reduced motion switches animations off |
 | Elevation | `--elev-1..4`, `--elev-up` (strength follows the theme through `--shadow-k`; none in projector mode) | 1 chips, 2 cards and panels, 3 hovered cards and menus, 4 dialogs and toasts; no literal `box-shadow` outside tokens.css |
-| Glass | `--glass-blur`, `--glass-tint`, `--glass-edge`, rules in `styles/surfaces.css` | Menus, toasts, dialogs and the editor save bar only; off on small touch phones, in projector mode and with reduced transparency |
+| Glass | `--glass-blur`, `--glass-tint`, `--glass-edge`, rules in `styles/surfaces.css` | Menus, dialogs and the editor save bar only; off on small touch phones, in projector mode and with reduced transparency |
 | Page width | `--page-narrow` 640, `--page-medium` 1080, `--page-wide` 1200, `--page-studio` 1480, `--page-gutter` | One width scale for every screen; the top bar follows `--page-wide` so the brand lines up with the content |
 | Overlays | `--scrim`, `--shadow-tint*`, `--black-aNN` | Backdrops and shadow colours |
 
