@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { QUESTION_KINDS, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage } from '../domain';
+import { QUESTION_KINDS, QUIZ_LANGUAGES, type AutoKind, type QuizLanguage } from '../domain';
 import type { TranslationKey } from '../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../ai/buildPrompt';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../ai/quizFormat';
@@ -9,7 +9,7 @@ import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 
 const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
-const KIND_LABELS: Record<QuestionKind, TranslationKey> = {
+const KIND_LABELS: Record<AutoKind, TranslationKey> = {
   CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText',
 };
 const DIFFICULTY_LABELS: Record<Difficulty, TranslationKey> = {
@@ -30,7 +30,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
   const [countText, setCountText] = useState('10');
   const count = Math.min(30, Math.max(3, Math.round(Number(countText)) || 10));
   const [difficulty, setDifficulty] = useState<Difficulty>('mixed');
-  const [kinds, setKinds] = useState<QuestionKind[]>([...QUESTION_KINDS]);
+  const [kinds, setKinds] = useState<AutoKind[]>([...QUESTION_KINDS]);
   const [notes, setNotes] = useState('');
   const [useMedia, setUseMedia] = useState(false);
   const [includeFormat, setIncludeFormat] = useState(true);
@@ -50,7 +50,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
       setNotice(t('aiCopyFailed'), 'error');
     }
   };
-  const toggleKind = (kind: QuestionKind) => setKinds((current) => current.includes(kind)
+  const toggleKind = (kind: AutoKind) => setKinds((current) => current.includes(kind)
     ? current.length > 1 ? current.filter((entry) => entry !== kind) : current
     : QUESTION_KINDS.filter((entry) => entry === kind || current.includes(entry)));
   const submit = async () => setResult(pasted.trim() ? await importQuizText(pasted) : { ok: false, kind: 'empty', problems: [], fixRequest: '' });

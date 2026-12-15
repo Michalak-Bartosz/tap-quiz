@@ -20,7 +20,7 @@ import { Select } from '../ui/Select';
 import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
-const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' };
+const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
   const { confirmDiscard, discardEditor, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;

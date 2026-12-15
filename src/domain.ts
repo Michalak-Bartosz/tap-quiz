@@ -2,7 +2,13 @@ import { z } from './zod';
 import {
   ORDERING_MAX_ITEMS,
   ORDERING_MIN_ITEMS,
-  QUESTION_KINDS,
+  ALL_QUESTION_KINDS,
+  ANSWER_PART_VISIBILITIES,
+  DELIVERIES,
+  ORAL_MAX_PARTS,
+  PART_LABEL_MAX_LENGTH,
+  PART_VALUE_MAX_LENGTH,
+  SINGLE_PICKS,
   TEXT_MAX_ACCEPTED,
   TEXT_MAX_LENGTH,
   answerCount,
@@ -147,10 +153,32 @@ const sliderSchema = z.object({
   tolerance: z.number().finite().min(0).default(0),
 });
 
+/** One thing the Host judges in a spoken answer (an artist, a title). The value is for the Host only. */
+const answerPartSchema = z.object({
+  id: z.string().trim().min(1).max(30),
+  label: z.string().trim().min(1).max(PART_LABEL_MAX_LENGTH),
+  /** What a correct answer for this part is; never sent to Players. */
+  value: z.string().trim().min(1).max(PART_VALUE_MAX_LENGTH),
+  /** Whether Players are told this part before it is guessed: not at all, as a hint, or in full. */
+  visibility: z.enum(ANSWER_PART_VISIBILITIES).default('hidden'),
+  weight: z.number().min(0.01).max(100).optional(),
+});
+
+const buzzerSettingsSchema = z.object({
+  /** Seconds the Player who buzzed in has to answer; the end is signalled, not enforced. */
+  answerSec: z.number().int().min(1).max(120).optional(),
+  /** After a wrong answer the clip starts again from its start (default) or continues from where it stopped. */
+  afterWrong: z.enum(['restart', 'resume']).optional(),
+  /** Share of the question's points taken for a wrong answer (0 = none). */
+  wrongPenalty: z.number().min(0).max(1).optional(),
+  /** Choice questions: the wrong tile disappears for the others. */
+  dropWrongTile: z.boolean().optional(),
+});
+
 export const questionSchema = z.object({
   id: z.string().trim().min(1, 'Every question needs an id.'),
   text: z.string().trim().min(3, 'Question text must contain at least 3 characters.').max(300),
-  kind: z.enum(QUESTION_KINDS).optional(),
+  kind: z.enum(ALL_QUESTION_KINDS).optional(),
   imageUrl: imageUrlSchema,
   imageAlt: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH).optional()),
   imageFocus: imageFocusSchema.optional(),
@@ -175,11 +203,29 @@ export const questionSchema = z.object({
   acceptedAnswers: z.array(z.string().trim().min(1).max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
   timeLimit: z.number().int().min(5).max(120).default(DEFAULT_TIME_LIMIT_SEC),
   pointsWeight: z.number().min(0.01).max(100).default(1),
+  /** Who answers: everybody (the default, left out), the first to buzz in, or one picked Player. */
+  delivery: z.enum(DELIVERIES).optional(),
+  buzzer: buzzerSettingsSchema.optional(),
+  single: z.object({ pick: z.enum(SINGLE_PICKS) }).optional(),
+  /** Spoken-answer questions: what the Host judges. */
+  parts: z.array(answerPartSchema).max(ORAL_MAX_PARTS).optional(),
 }).superRefine((question, context) => {
   const kind = questionKindOf(question);
-  const answerless = kind === 'SLIDER' || kind === 'TEXT';
+  const answerless = kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL';
+  if (kind === 'ORAL' && (question.delivery ?? 'all') === 'all') {
+    context.addIssue({ code: 'custom', path: ['delivery'], message: 'A spoken answer needs a Player who buzzes in or is picked.' });
+  }
+  if (question.buzzer && question.delivery !== 'buzzer') {
+    context.addIssue({ code: 'custom', path: ['buzzer'], message: 'Buzzer settings need the buzzer delivery.' });
+  }
+  if (question.single && question.delivery !== 'single') {
+    context.addIssue({ code: 'custom', path: ['single'], message: 'Pick settings need the single delivery.' });
+  }
+  if (question.parts && kind !== 'ORAL') {
+    context.addIssue({ code: 'custom', path: ['parts'], message: 'Only spoken-answer questions have parts to judge.' });
+  }
   if (answerless && question.options.length !== 0) {
-    context.addIssue({ code: 'custom', path: ['options'], message: 'Slider and text questions have no answer options.' });
+    context.addIssue({ code: 'custom', path: ['options'], message: 'Slider, text and spoken-answer questions have no answer options.' });
   }
   if (!answerless && question.options.length < 2) {
     context.addIssue({ code: 'custom', path: ['options'], message: 'Use between 2 and 4 answers.' });
@@ -195,7 +241,7 @@ export const questionSchema = z.object({
     context.addIssue({
       code: 'custom',
       path: ['correctOptionIndex'],
-      message: 'Ordering, slider and text questions keep correctOptionIndex at 0.',
+      message: 'Ordering, slider, text and spoken-answer questions keep correctOptionIndex at 0.',
     });
   }
   if (!answerless && question.correctOptionIndex >= question.options.length) {
@@ -397,7 +443,7 @@ export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText
   lastCorrect?: boolean;
   roundScore?: number;
 };
-export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind' | 'youtubeMode'> & { slider?: PublicSliderConfig };
+export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind' | 'youtubeMode' | 'delivery'> & { slider?: PublicSliderConfig };
 export type PlayerUiPhase = 'LOBBY' | 'ANSWERING' | 'ANSWER_SENT' | 'ROUND_RESULT' | 'FINAL_PODIUM';
 type PlayerTeamInfo = {
   teamId: string;
@@ -655,8 +701,9 @@ export const playerRoomSnapshotSchema = z.object({
       text: z.string(),
       options: z.array(z.string()),
       timeLimit: z.number().int(),
-      kind: z.enum(QUESTION_KINDS).optional(),
+      kind: z.enum(ALL_QUESTION_KINDS).optional(),
       youtubeMode: z.enum(YOUTUBE_CLIP_MODES).optional(),
+      delivery: z.enum(DELIVERIES).optional(),
       slider: z.object({ min: z.number(), max: z.number(), step: z.number().positive() }).optional(),
     })),
   }),
@@ -826,7 +873,7 @@ export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string):
       if (sub !== undefined) return 'answerText';
       if (message.startsWith('True/false')) return 'trueFalseCount';
       if (message.startsWith('Ordering')) return 'orderingCount';
-      if (message.startsWith('Slider and text')) return 'noOptions';
+      if (message.startsWith('Slider, text')) return 'noOptions';
       return 'answerCount';
     case 'correctOptionIndex': return message.startsWith('Ordering, slider') ? 'correctIndexZero' : 'correctAnswer';
     case 'slider':

@@ -1,4 +1,4 @@
-import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, type Question, type QuestionKind } from '../domain';
+import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, type AutoKind, type Question } from '../domain';
 
 export type NewQuestionPreset = 'CHOICE' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'IMAGE' | 'MEDIA';
 
@@ -8,13 +8,13 @@ export const TIME_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120] as const;
 export const POINTS_PRESETS = [0.5, 1, 1.5, 2, 3] as const;
 
 /** Switches a question to another kind, keeping what still makes sense (answers, correct index). */
-export function changeQuestionKind(question: Question, next: QuestionKind, labels: { trueLabel: string; falseLabel: string }): Question {
+export function changeQuestionKind(question: Question, next: AutoKind, labels: { trueLabel: string; falseLabel: string }): Question {
   const kind = questionKindOf(question);
   if (next === kind) return question;
-  const { slider: _slider, acceptedAnswers: _accepted, ...rest } = question;
+  const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = question;
   if (next === 'SLIDER') return { ...rest, kind: next, options: [], correctOptionIndex: 0, slider: { ...DEFAULT_SLIDER } };
   if (next === 'TEXT') return { ...rest, kind: next, options: [], correctOptionIndex: 0, acceptedAnswers: [''] };
-  if (kind === 'SLIDER' || kind === 'TEXT') {
+  if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL') {
     const options = next === 'TRUE_FALSE' ? [labels.trueLabel, labels.falseLabel] : next === 'ORDERING' ? ['', '', ''] : ['', ''];
     return { ...rest, kind: next, options, correctOptionIndex: 0 };
   }
@@ -34,7 +34,7 @@ export type SavedAnswers = { options: string[]; correctOptionIndex: number };
 /** Answers worth keeping when the author switches to a kind without options (slider, short answer) and back. */
 export function savedAnswersOf(question: Question): SavedAnswers | undefined {
   const kind = questionKindOf(question);
-  if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'TRUE_FALSE' || !question.options.some((option) => option.trim())) return undefined;
+  if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL' || kind === 'TRUE_FALSE' || !question.options.some((option) => option.trim())) return undefined;
   return { options: [...question.options], correctOptionIndex: question.correctOptionIndex };
 }
 

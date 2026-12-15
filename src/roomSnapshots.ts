@@ -71,6 +71,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         timeLimit: publicQuestion.timeLimit,
         ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
         ...(publicQuestion.youtubeMode && publicQuestion.youtubeMode !== 'both' ? { youtubeMode: publicQuestion.youtubeMode } : {}),
+        ...(publicQuestion.delivery && publicQuestion.delivery !== 'all' ? { delivery: publicQuestion.delivery } : {}),
         ...(publicQuestion.slider
           ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
           : {}),

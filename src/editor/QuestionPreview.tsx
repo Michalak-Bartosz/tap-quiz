@@ -71,7 +71,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
       <ul className="preview-facts">
         <li><Icon name="timer" size="1em" /> {question.timeLimit}{tx('seconds')}</li>
         <li><Icon name="bolt" size="1em" /> {formatWeight(question.pointsWeight, locale)}</li>
-        <li>{t(({ CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' } as const)[kind])}</li>
+        <li>{t(({ CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' } as const)[kind])}</li>
         {image && <li><Icon name="image" size="1em" /> {tx('previewMediaImage')}</li>}
       </ul>
     </aside>

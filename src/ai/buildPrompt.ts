@@ -1,4 +1,4 @@
-import { QUESTION_KINDS, type QuestionKind, type QuizLanguage } from '../domain';
+import { QUESTION_KINDS, type AutoKind, type QuizLanguage } from '../domain';
 import type { Locale } from '../i18n';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'mixed';
@@ -10,7 +10,7 @@ export type PromptOptions = {
   extraLanguages: QuizLanguage[];
   count: number;
   difficulty: Difficulty;
-  kinds: QuestionKind[];
+  kinds: AutoKind[];
   notes: string;
   /** The user will supply image/audio/YouTube links in the notes, and the assistant should attach them to questions. */
   useMedia?: boolean;
@@ -30,7 +30,7 @@ const DIFFICULTY_NAME: Record<Locale, Record<Difficulty, string>> = {
   pl: { easy: 'łatwy', medium: 'średni', hard: 'trudny', mixed: 'mieszany (od łatwych do trudnych)' },
 };
 
-const KIND_HINT: Record<Locale, Record<QuestionKind, string>> = {
+const KIND_HINT: Record<Locale, Record<AutoKind, string>> = {
   en: {
     CHOICE: 'CHOICE: 2-4 options, one correct; vary its position',
     TRUE_FALSE: 'TRUE_FALSE: a statement with exactly two options ("True"/"False")',
@@ -51,7 +51,7 @@ export function buildPrompt(options: PromptOptions): string {
   const { locale } = options;
   const language = LANGUAGE_NAME[locale];
   const topic = options.topic.trim() || (locale === 'pl' ? '[TEMAT]' : '[TOPIC]');
-  const kindList: QuestionKind[] = options.kinds.length ? options.kinds : [...QUESTION_KINDS];
+  const kindList: AutoKind[] = options.kinds.length ? options.kinds : [...QUESTION_KINDS];
   const kinds = kindList.join(', ');
   const hints = KIND_HINT[locale];
   const kindLines = kindList.map((kind) => `- ${hints[kind]}`);

@@ -8,12 +8,13 @@ import type { NewQuestionPreset } from './questionOps';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import type { QuizColorKey, QuizIconKey } from '../quizIconCatalog';
 
-const KIND_SHORT: Record<QuestionKind, { en: string; icon: 'check' | 'shuffle' | 'list' | 'tune' | 'edit' }> = {
+const KIND_SHORT: Record<QuestionKind, { en: string; icon: 'check' | 'shuffle' | 'list' | 'tune' | 'edit' | 'volumeUp' }> = {
   CHOICE: { en: 'ABCD', icon: 'list' },
   TRUE_FALSE: { en: 'T/F', icon: 'check' },
   ORDERING: { en: '1·2·3', icon: 'shuffle' },
   SLIDER: { en: '0–100', icon: 'tune' },
   TEXT: { en: 'Abc', icon: 'edit' },
+  ORAL: { en: 'Oral', icon: 'volumeUp' },
 };
 
 type PresetRow = readonly [NewQuestionPreset, EditorTextKey, EditorTextKey];

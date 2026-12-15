@@ -356,6 +356,7 @@ export const en = {
   correctOrderLabel: 'Correct order',
   kindSlider: 'Number slider',
   kindText: 'Short answer',
+  kindOral: 'Spoken answer',
   tapSlider: 'Slide to your answer, then send it',
   typeAnswer: 'Type your answer, then send it',
   sliderSend: 'Send value',
