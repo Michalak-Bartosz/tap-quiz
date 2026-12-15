@@ -1,0 +1,24 @@
+/* RadioCards (ui/RadioCards.tsx): big either-or choices with a radio dot on the right. */
+.radio-cards { display: flex; flex-direction: column; gap: var(--space-2h); }
+.radio-card {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 64px; padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--line); border-radius: var(--radius-md); color: var(--ink); background: var(--surface); text-align: left; font-family: inherit; cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.radio-card:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.radio-card.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.radio-card:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--primary-soft), 0 0 0 5px var(--primary); }
+.radio-card::after {
+  content: ''; flex: none; width: 20px; height: 20px; margin-left: auto; border: 2px solid var(--muted); border-radius: var(--radius-round);
+  background: radial-gradient(circle, var(--primary) 0 4px, transparent 5px);
+  background-color: var(--card);
+}
+.radio-card:not(.is-selected)::after { background-image: none; }
+.radio-card.is-selected::after { border-color: var(--primary); }
+.radio-card-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--primary); background: var(--card); }
+.radio-card:nth-child(2) .radio-card-icon { color: var(--secondary); }
+.radio-card-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.radio-card-text strong { font-size: var(--fs-md); }
+.radio-card-text small { color: var(--muted); font-size: var(--fs-xs); }
+@media (prefers-reduced-motion: reduce) { .radio-card { transition: none; } }
+@media (forced-colors: active) { .radio-card.is-selected { border-color: Highlight; } .radio-card::after { border-color: CanvasText; } }

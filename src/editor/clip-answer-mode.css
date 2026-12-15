@@ -1,6 +1,0 @@
-/* Editor: "answers from the start of the clip" switch under the clip window. */
-.clip-answer-mode { display: flex; align-items: flex-start; gap: var(--space-3); cursor: pointer; color: var(--ink); min-height: 44px; padding-block: var(--space-2); }
-.clip-answer-mode input { flex: none; margin-top: 2px; }
-.clip-answer-mode span { display: flex; flex-direction: column; gap: 2px; }
-.clip-answer-mode strong { font-size: var(--fs-md); font-weight: 600; }
-.clip-answer-mode small { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; }

@@ -94,6 +94,9 @@
   --fs-xl: 1.25rem;
   --fs-2xl: 1.5rem;
 
+  /* Label tracking. */
+  --tracking-label: .08em; /* mono labels above fields and sections */
+
   /* Corner radius. */
   --radius-xs: 6px;
   --radius-sm: 8px;

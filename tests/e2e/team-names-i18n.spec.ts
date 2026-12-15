@@ -9,7 +9,7 @@ test('team names follow each device language', async ({ context }) => {
   await host.goto('/');
   await host.locator('.quiz-card').first().locator('.quiz-select').click();
   await host.getByRole('button', { name: /Skonfiguruj pokój/ }).click();
-  await host.locator('.mode-option').nth(1).click();
+  await host.locator('.radio-card').nth(1).click();
   await host.getByRole('button', { name: /Utwórz pokój/ }).click();
   const link = await host.getByRole('textbox').first().inputValue();
 

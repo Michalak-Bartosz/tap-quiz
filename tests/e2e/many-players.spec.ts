@@ -19,7 +19,7 @@ test('Host roster shows every Player during a question and team mode works on a 
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Crowd quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.locator('.mode-option').nth(1).click();
+  await host.locator('.radio-card').nth(1).click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
 

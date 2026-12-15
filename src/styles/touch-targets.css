@@ -13,6 +13,7 @@
   /* A floor, not a design: it must win over the older, more specific rules of editor and stage buttons. */
   :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit) { min-height: 44px !important; }
   :is(button.chip, button.icon-button) { min-width: 44px !important; }
+  :is(.chip-row > button, .ai-chip) { min-height: 44px !important; }
   button.icon-button { width: 44px !important; height: 44px !important; }
   button.text-button { display: inline-flex !important; align-items: center; justify-content: center; }
   .back-link { display: inline-flex; align-items: center; min-height: 44px; }

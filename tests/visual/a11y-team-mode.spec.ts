@@ -36,7 +36,7 @@ for (const combo of [{ theme: 'light', locale: 'en' }, { theme: 'dark', locale: 
     await host.goto('/');
     await host.locator('.quiz-card').filter({ hasText: QUIZ.quiz.title }).locator('.quiz-select').click();
     await host.getByRole('button', { name: /Set up a Room|Skonfiguruj pokój|Ustaw pokój/ }).click();
-    await host.locator('.mode-option').nth(1).click();
+    await host.locator('.radio-card').nth(1).click();
     await audit(host, 'host team setup');
     await host.getByRole('button', { name: /Create Room|Utwórz pokój/ }).click();
     const link = await host.getByRole('textbox', { name: /room link|link do pokoju/i }).inputValue();

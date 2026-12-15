@@ -66,7 +66,7 @@ test('a reload with a saved session but no Host shows the error once and Leave c
 
 test('an INVALID_TEAM answer after the Host accepts lets the Player pick another team and keep their spot', async ({ context }) => {
   const { host, link } = await startRoom(context, async (setupHost) => {
-    await setupHost.locator('.mode-option').nth(1).click();
+    await setupHost.locator('.radio-card').nth(1).click();
     await setupHost.locator('.room-advanced > summary').click();
     await setupHost.getByLabel('Approve each Player manually').check();
   });

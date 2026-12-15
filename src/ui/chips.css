@@ -1,0 +1,12 @@
+/* One chip look for every pill choice: Room presets, editor option rows, AI question kinds. Selected = aria-pressed or .active. */
+.chip, .chip-row > button, .ai-chip {
+  min-height: 36px; padding: var(--space-1h) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-full);
+  color: var(--ink); background: var(--surface); font: 600 var(--fs-sm) var(--font-body); cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+.chip-row > button { min-width: 44px; padding-inline: var(--space-3); }
+.chip:hover:not(:disabled), .chip-row > button:hover:not(:disabled), .ai-chip:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.chip.is-selected, .chip.active, .chip[aria-pressed='true'], .chip-row > button[aria-pressed='true'], .ai-chip.active { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.chip:focus-visible, .chip-row > button:focus-visible, .ai-chip:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--primary-soft), 0 0 0 5px var(--primary); }
+.chip:disabled, .chip-row > button:disabled { opacity: .55; cursor: not-allowed; }
+.chip-row, .ai-chips, .room-presets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

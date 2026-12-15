@@ -1,0 +1,11 @@
+/* Section labels: one mono, uppercase, tracked look for every small heading above a block (eyebrows, editor setting labels, link caption, selected-quiz caption). */
+.eyebrow, .setting-label, .share-link, .setup-quiz-card small {
+  font-family: var(--font-mono); font-weight: 700; text-transform: uppercase; letter-spacing: var(--tracking-label);
+}
+/* Field labels (above inputs and selects) are one size everywhere. */
+.field-label, .field-label > .field-caption { font-size: var(--fs-xs); }
+/* A form screen keeps its back link on the same edge as its card. */
+@media (min-width: 900px) { .setup-copy { position: sticky; top: var(--space-5); } }
+.practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: 640px; }
+
+.practice-page > .back-link { margin-bottom: var(--space-4); }

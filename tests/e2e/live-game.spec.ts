@@ -128,7 +128,7 @@ test('team mode: manual teams, team standings in the round summary and on the fi
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.locator('.mode-option').nth(1).click();
+  await host.locator('.radio-card').nth(1).click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const ola = await joinPlayer(context, link, 'Ola', 0);
@@ -201,7 +201,7 @@ test('team mode: the team list on a joining phone updates while it is open', asy
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.locator('.mode-option').nth(1).click();
+  await host.locator('.radio-card').nth(1).click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const waiting = await context.newPage();
