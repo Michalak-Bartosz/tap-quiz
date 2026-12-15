@@ -10,6 +10,7 @@ import {
   type RoomSnapshot,
 } from '../domain';
 import { addRttSample, answerGraceMs } from '../answerGrace';
+import { mayNominate, nominationChoices } from '../round/oneOfTen';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
 import { claimRefusal, isAutoJudged } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../translations';
@@ -200,6 +201,15 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       // The time used for scoring never goes past the question's limit, however much grace the Player got.
       runtime.snapshot.endsAt === undefined || runtime.snapshot.audioClipActive ? Date.now() : Math.min(Date.now(), runtime.snapshot.endsAt), text ?? undefined);
     saveSnapshot(runtime, next, true);
+  }
+  if (message.type === 'NOMINATE') {
+    const playerId = linkedPlayerId(runtime, connection);
+    const snapshot = runtime.snapshot;
+    if (playerId === undefined || message.questionIndex !== snapshot.questionIndex || !mayNominate(snapshot, playerId)) return;
+    const chosen = message.targetId;
+    if (typeof chosen !== 'string' || !nominationChoices(snapshot.players, playerId).some((person) => person.id === chosen)) return;
+    saveSnapshot(runtime, { ...snapshot, nextTarget: chosen }, true);
+    return;
   }
   if (message.type === BUZZ_CLAIM) {
     const playerId = linkedPlayerId(runtime, connection);

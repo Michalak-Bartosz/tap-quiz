@@ -6,16 +6,17 @@
 import type { RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
-import { isOneOfTen, nextAskedPlayer, withStartingLives } from './oneOfTen';
+import { isAlive, isOneOfTen, nextAskedPlayer, withStartingLives } from './oneOfTen';
 import { armedBuzz, isBuzzerQuestion, rearmAt } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
-  const { buzz: _previous, target: _target, ...withoutBuzz } = snapshot;
+  const { buzz: _previous, target: _target, nextTarget, ...withoutBuzz } = snapshot;
   const oneOfTen = isOneOfTen(snapshot);
   const players = oneOfTen ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 3) : snapshot.players;
-  const target = oneOfTen ? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
+  const picked = oneOfTen ? players.find((person) => person.id === nextTarget && isAlive(person) && person.connected) : undefined;
+  const target = oneOfTen ? picked?.id ?? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
   return {
     ...withoutBuzz,
     ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now) } : {}),

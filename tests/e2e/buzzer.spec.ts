@@ -256,3 +256,35 @@ test('1 z 10: a wrong answer costs the asked Player a life and the last Player s
   await host.getByRole('button', { name: 'See final podium' }).click();
   await expect(host.locator('.podium, .podium-stage, [class*="podium"]').first()).toBeVisible();
 });
+
+test('1 z 10: whoever answers correctly picks the next Player to be asked', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ format: 'oneOfTen', lives: 2 }));
+    const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'pick', quiz: { title: 'Pick', description: '', questions: [q('one'), q('two'), q('three')] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Pick' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  const zosia = await joinPhone(context, link, 'Zosia');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await expect(host.locator('.single-target')).toContainText('Ola answers');
+  await ola.locator('.answer-option').first().click();
+  await expect(ola.locator('.result-page')).toContainText('Pick who is asked next', { timeout: 15_000 });
+  await expect(bartek.locator('.nominate')).toHaveCount(0);
+  // The rotation would ask Bartek; Ola picks Zosia instead.
+  await ola.locator('.nominate .chip').filter({ hasText: 'Zosia' }).click();
+  await expect(host.locator('.single-target')).toContainText('Zosia was picked');
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(host.locator('.single-target')).toContainText('Zosia answers');
+  await expect(zosia.locator('.answer-status')).toContainText('Your turn');
+});

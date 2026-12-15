@@ -53,6 +53,18 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           <strong>{correctAnswerText}</strong>
         </div>}
       </div>}
+      {snapshot.nominate && (
+        <section className="nominate" aria-labelledby="nominate-title">
+          <h2 id="nominate-title">{t('nominatePrompt')}</h2>
+          <div className="chip-row">
+            {snapshot.nominate.choices.map((choice) => (
+              <button key={choice.id} type="button" className={`chip ${snapshot.nominate?.chosenId === choice.id ? 'is-selected' : ''}`} aria-pressed={snapshot.nominate?.chosenId === choice.id}
+                onClick={() => app.nominatePlayer(choice.id)}>{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
+            ))}
+          </div>
+          <p className="small-note">{t('nominateHint')}</p>
+        </section>
+      )}
       <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>+{new Intl.NumberFormat(locale).format(player?.roundScore ?? 0)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>

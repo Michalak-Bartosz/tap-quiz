@@ -30,6 +30,8 @@ export const roomOptionsSchema = z.object({
   format: z.enum(['classic', 'oneOfTen']).default('classic'),
   /** "1 z 10": lives each Player starts with. */
   lives: z.number().int().min(1).max(5).default(3),
+  /** "1 z 10": whoever answers correctly picks who is asked next (otherwise the turn simply rotates). */
+  nominate: z.boolean().default(true),
 });
 export type RoomOptions = z.infer<typeof roomOptionsSchema>;
 

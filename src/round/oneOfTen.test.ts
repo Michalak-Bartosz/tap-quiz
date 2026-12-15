@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, rankPlayers, type Player, type RoomSnapshot } from '../domain';
-import { isGameOver, nextAskedPlayer, withStartingLives } from './oneOfTen';
+import { isGameOver, mayNominate, nominationChoices, nextAskedPlayer, withStartingLives } from './oneOfTen';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
 import { DEFAULT_ROOM_OPTIONS } from '../roomOptions';
@@ -42,5 +42,23 @@ describe('1 z 10 rules', () => {
     const { next, finalPodium } = scoreRound({ ...opened, endsAt: 21_000 }, 21_000);
     expect(next.players.find((entry) => entry.id === 'a')?.lives).toBe(0);
     expect(finalPodium?.finalStandings[0].playerId).toBe('b');
+  });
+});
+
+describe('1 z 10 nominating', () => {
+  const players = [person('a', { lives: 2, lastCorrect: true }), person('b', { lives: 2 }), person('c', { lives: 0 }), person('d', { lives: 2, connected: false })];
+  const summary = room(players, { phase: 'ROUND_SUMMARY', target: 'a' });
+  it('lets only a correct answerer of the finished question pick, among others still in the game and here', () => {
+    expect(mayNominate(summary, 'a')).toBe(true);
+    expect(mayNominate(summary, 'b')).toBe(false);
+    expect(mayNominate({ ...summary, options: { ...summary.options!, nominate: false } }, 'a')).toBe(false);
+    expect(mayNominate({ ...summary, phase: 'QUESTION_ACTIVE' }, 'a')).toBe(false);
+    expect(nominationChoices(players, 'a').map((entry) => entry.id)).toEqual(['b']);
+  });
+  it('asks the picked Player next, and the rotation when the pick is out or gone', () => {
+    const open = (nextTarget: string) => openQuestion({ ...summary, nextTarget }, 1000, false);
+    expect(open('b').target).toBe('b');
+    expect(open('b').nextTarget).toBeUndefined();
+    expect(open('c').target).toBe('b');
   });
 });

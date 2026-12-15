@@ -460,6 +460,8 @@ export type RoomSnapshot = {
   buzz?: BuzzState;
   /** Single delivery: the Player (id) who answers the open question; the others wait. Kept in the summary. */
   target?: string;
+  /** "1 z 10": the Player (id) the last correct answerer picked to be asked next; used by the next question and then cleared. */
+  nextTarget?: string;
   /** One record per finished question, in play order. */
   history?: RoundRecord[];
 };
@@ -522,7 +524,7 @@ export type RoundResultSummary = {
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz' | 'target'> & {
+export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz' | 'target' | 'nextTarget'> & {
   /** False when the Host hides the ranking after each question. */
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
@@ -540,6 +542,8 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   buzz?: PublicBuzz;
   /** Single delivery: who answers this question. */
   single?: { targetId: string; targetNickname: string };
+  /** "1 z 10": sent only to the Player who may pick who is asked next. */
+  nominate?: { choices: Array<{ id: string; nickname: string; lives: number }>; chosenId?: string };
   lastRoundResult?: RoundResultSummary | null;
   finalPodium?: FinalPodium;
 };
@@ -757,6 +761,7 @@ const hostStateExtrasSchema = z.object({
   history: z.array(roundRecordSchema).optional(),
   buzz: buzzStateSchema.optional(),
   target: z.string().min(1).optional(),
+  nextTarget: z.string().min(1).optional(),
 });
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
@@ -814,6 +819,10 @@ export const playerRoomSnapshotSchema = z.object({
   }),
   uiPhase: z.enum(['LOBBY', 'ANSWERING', 'ANSWER_SENT', 'ROUND_RESULT', 'FINAL_PODIUM']).optional(),
   single: z.object({ targetId: z.string().min(1), targetNickname: z.string().max(60) }).optional(),
+  nominate: z.object({
+    choices: z.array(z.object({ id: z.string().min(1), nickname: z.string().max(60), lives: z.number().int().nonnegative().max(5) })).max(60),
+    chosenId: z.string().min(1).optional(),
+  }).optional(),
   buzz: z.object({
     attempt: z.number().int().nonnegative(),
     step: z.enum(['ARMED', 'HELD']),
