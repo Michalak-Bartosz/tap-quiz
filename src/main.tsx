@@ -59,6 +59,7 @@ import './styles/team-select.css';
 import './styles/room-long-text.css';
 import './styles/answer-option.css';
 import './styles/surfaces.css';
+import './styles/layout.css';
 import './styles/host-stage.css';
 import './styles/host-lobby-polish.css';
 import './styles/player-polish.css';
