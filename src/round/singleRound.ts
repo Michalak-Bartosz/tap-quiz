@@ -2,19 +2,19 @@
  * The single delivery: one picked Player answers the question, everybody else waits and watches. The target is chosen when the
  * question opens (rotation through the Players, a random one, or, for "Host picks", the rotation until the Host changes it).
  */
-import { inBuzzPhase } from './oneOfTen';
+import { isAlive } from './lives';
+import { currentDelivery } from './rules';
 import { deliveryOf, type Player, type RoomSnapshot } from '../domain';
 
-export function isSingleQuestion(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & { options?: { format?: string; buzzerFrom?: number } }): boolean {
-  if (snapshot.options?.format === 'oneOfTen') return !inBuzzPhase(snapshot);
-  const question = snapshot.quiz.questions[snapshot.questionIndex];
-  return question !== undefined && deliveryOf(question) === 'single';
+export function isSingleQuestion(snapshot: Parameters<typeof currentDelivery>[0]): boolean {
+  return currentDelivery(snapshot) === 'single';
 }
 
-/** Players who can be asked: those connected now, or everybody when nobody is (the Room is still lobbying). */
+/** Players who can be asked: those still in the game and connected now, or everybody in it when nobody is (the Room is still lobbying). */
 export function askablePlayers(players: Player[]): Player[] {
-  const here = players.filter((person) => person.connected);
-  return here.length > 0 ? here : players;
+  const inGame = players.filter(isAlive);
+  const here = inGame.filter((person) => person.connected);
+  return here.length > 0 ? here : inGame;
 }
 
 /** The Player who answers question `snapshot.questionIndex`; undefined without Players. */

@@ -447,7 +447,7 @@ export function usePlayerRoom(state: AppState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
-  /** "1 z 10": the Player who just answered correctly picks who is asked next. */
+  /** The Player who just answered correctly picks who is asked next. */
   const nominatePlayer = (targetId: string) => {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || !snapshot.nominate) return;

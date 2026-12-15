@@ -17,7 +17,8 @@ import {
   type TeamStanding,
 } from './domain';
 import { correctAnswerText, playerOptions, questionSlotCount } from './questionTypes';
-import { inBuzzPhase, isAlive, mayNominate, nominationChoices } from './round/oneOfTen';
+import { hasLives, isAlive, nominationChoices } from './round/lives';
+import { deliveryAt, mayNominate } from './round/rules';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 import { localizeQuiz, resolveQuizLanguage } from './translations';
 
@@ -93,8 +94,8 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         timeLimit: publicQuestion.timeLimit,
         ...(publicQuestion.kind ? { kind: publicQuestion.kind } : {}),
         ...(publicQuestion.youtubeMode && publicQuestion.youtubeMode !== 'both' ? { youtubeMode: publicQuestion.youtubeMode } : {}),
-        // "1 z 10" asks one Player at a time, whatever delivery the author chose.
-        ...(snapshot.options?.format === 'oneOfTen' ? { delivery: questionNumber === snapshot.questionIndex && inBuzzPhase(roomSnapshot) ? 'buzzer' as const : 'single' as const } : publicQuestion.delivery && publicQuestion.delivery !== 'all' ? { delivery: publicQuestion.delivery } : {}),
+        // How it is answered is the Room's rules over the author's choice.
+        ...(deliveryAt(snapshot, questionNumber) !== 'all' ? { delivery: deliveryAt(snapshot, questionNumber) } : {}),
         ...(publicQuestion.slider
           ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
           : {}),
@@ -111,7 +112,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     ...(mayNominate(snapshot, self.id)
       ? { nominate: { choices: nominationChoices(snapshot.players, self.id).map((person) => ({ id: person.id, nickname: person.nickname, lives: person.lives ?? 0 })), ...(snapshot.nextTarget ? { chosenId: snapshot.nextTarget } : {}) } }
       : {}),
-    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true, snapshot.options?.format === 'oneOfTen' && !isAlive(self)) } : {}),
+    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true, hasLives(snapshot) && !isAlive(self)) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
       ? {
         currentQuestion: {
@@ -251,7 +252,7 @@ export function everyActivePlayerAnswered(snapshot: Pick<RoomSnapshot, 'phase' |
     const target = snapshot.players.find((player) => player.id === snapshot.target);
     return Boolean(target?.connected && snapshot.answers?.[target.token] !== undefined);
   }
-  const active = snapshot.players.filter((player) => player.connected);
+  const active = snapshot.players.filter((player) => player.connected && isAlive(player));
   return active.length > 0 && active.every((player) => snapshot.answers?.[player.token] !== undefined);
 }
 

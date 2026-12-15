@@ -94,3 +94,13 @@ test('presets apply a bundle of rules', async ({ context }) => {
   await expect(host.getByLabel('Shuffle question order')).not.toBeChecked();
   await expect(host.getByLabel('Filter offensive nicknames')).toBeChecked();
 });
+
+test('the elimination preset sets one Player at a time with lives and says so', async ({ context }) => {
+  const host = await openSetup(context);
+  await host.getByRole('button', { name: 'Elimination' }).click();
+  await expect(host.locator('.rules-summary')).toContainText('One Player at a time; 3 lives each');
+  await host.locator('.room-advanced > summary').click();
+  await expect(host.getByLabel('Who answers')).toContainText('One Player at a time');
+  await host.getByRole('button', { name: 'Name that tune' }).click();
+  await expect(host.locator('.rules-summary')).toContainText('first to buzz in');
+});

@@ -6,17 +6,19 @@
 import type { RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
-import { isAlive, isOneOfTen, nextAskedPlayer, withStartingLives } from './oneOfTen';
+import { hasLives, isAlive, nextAskedPlayer, withStartingLives } from './lives';
 import { armedBuzz, bidLengthOf, bidSecondsToPlay, isBuzzerQuestion, rearmAt, takeFloor } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const { buzz: _previous, target: _target, nextTarget, ...withoutBuzz } = snapshot;
-  const oneOfTen = isOneOfTen(snapshot);
-  const players = oneOfTen ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 3) : snapshot.players;
-  const picked = oneOfTen ? players.find((person) => person.id === nextTarget && isAlive(person) && person.connected) : undefined;
-  const target = oneOfTen && isSingleQuestion({ ...snapshot, players }) ? picked?.id ?? nextAskedPlayer({ players, target: snapshot.target }) : isSingleQuestion(snapshot) ? pickTarget(snapshot) : undefined;
+  const players = hasLives(snapshot) ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 0) : snapshot.players;
+  const room = { ...snapshot, players };
+  // One Player is asked: the one the last answerer picked, else the next in turn (or as the question's own pick rule says).
+  const picked = players.find((person) => person.id === nextTarget && isAlive(person) && person.connected);
+  const target = !isSingleQuestion(room) ? undefined
+    : picked?.id ?? (snapshot.options?.turn === 'single' ? nextAskedPlayer({ players, target: snapshot.target }) : pickTarget(room));
   return {
     ...withoutBuzz,
     ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now, hasAudioClip ? bidLengthOf(question) : undefined) } : {}),

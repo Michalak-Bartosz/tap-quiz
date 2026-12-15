@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Quiz } from './domain';
-import { applyRoomOptionsToQuiz, containsProfanity, DEFAULT_ROOM_OPTIONS, matchingPreset, parseRoomOptions, ROOM_PRESETS } from './roomOptions';
+import { applyRoomOptionsToQuiz, containsProfanity, DEFAULT_ROOM_OPTIONS, parseRoomOptions } from './roomOptions';
+import { matchingPreset, ROOM_PRESETS } from './rulePresets';
 
 const quiz: Quiz = {
   ...demoQuiz,

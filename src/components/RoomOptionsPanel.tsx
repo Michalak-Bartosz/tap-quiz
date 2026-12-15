@@ -1,11 +1,14 @@
 import { useId } from 'react';
-import { matchingPreset, PLAYER_LIMIT_CHOICES, ROOM_PRESETS, TIME_LIMIT_CHOICES, type RoomOptions, type RoomPresetId } from '../roomOptions';
+import { PLAYER_LIMIT_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../roomOptions';
+import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESETS, type RoomPresetId } from '../rulePresets';
+import { describeRules } from '../rulesSummary';
 import type { TranslationKey } from '../i18n';
 import { Select } from '../ui/Select';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty' };
+const TURN_LABELS: Record<RoomOptions['turn'], TranslationKey> = { quiz: 'turnQuiz', all: 'turnAll', single: 'turnSingle', buzzer: 'turnBuzzer' };
+const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty', MELODY: 'presetMelody', ELIMINATION: 'presetElimination', DUEL: 'presetDuel', SPRINT: 'presetSprint' };
 
 type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K : never }[keyof RoomOptions];
 const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[] = [
@@ -29,11 +32,12 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
     <div className="room-options">
       <div className="room-presets" role="group" aria-label={t('roomOptionsPresets')}>
         <span className="field-caption">{t('roomOptionsPresets')}</span>
-        {(Object.keys(ROOM_PRESETS) as RoomPresetId[]).map((presetId) => (
+        {ROOM_PRESET_IDS.map((presetId) => (
           <button key={presetId} type="button" className={`chip ${preset === presetId ? 'active' : ''}`} aria-pressed={preset === presetId}
             onClick={() => onChange(ROOM_PRESETS[presetId])}>{t(PRESET_LABELS[presetId])}</button>
         ))}
       </div>
+      <p className="rules-summary" role="status" data-preset={preset ?? 'custom'}>{describeRules(options, t)}</p>
       <details className="room-advanced">
         <summary>{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
         <div className="room-advanced-body">
@@ -45,25 +49,24 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
           <Select labelledBy={`${id}-time`} value={options.timeLimitOverride ?? 0} onChange={(value) => set('timeLimitOverride', value === 0 ? null : value)}
             options={[{ value: 0, label: t('timePerQuestionOriginal') }, ...TIME_LIMIT_CHOICES.map((seconds) => ({ value: seconds as number, label: t('timePerQuestionValue', { seconds }) }))]} />
         </div>
-        <div className="field-label"><span id={`${id}-format`}>{t('optionFormat')}</span>
-          <Select labelledBy={`${id}-format`} value={options.format} onChange={(value) => set('format', value)}
-            options={[{ value: 'classic' as const, label: t('formatClassic') }, { value: 'oneOfTen' as const, label: t('formatOneOfTen') }]} />
-          {options.format === 'oneOfTen' && <small>{t('formatOneOfTenHint')}</small>}
+        <div className="field-label"><span id={`${id}-turn`}>{t('optionTurn')}</span>
+          <Select labelledBy={`${id}-turn`} value={options.turn} onChange={(value) => set('turn', value)}
+            options={TURNS.map((turn) => ({ value: turn, label: t(TURN_LABELS[turn]) }))} />
+          {options.turn !== 'quiz' && <small>{t('turnHint')}</small>}
         </div>
-        {options.format === 'oneOfTen' && (
-          <div className="field-label"><span id={`${id}-lives`}>{t('optionLives')}</span>
-            <Select labelledBy={`${id}-lives`} value={options.lives} onChange={(value) => set('lives', value)}
-              options={[1, 2, 3, 4, 5].map((count) => ({ value: count, label: String(count) }))} />
-          </div>
-        )}
-        {options.format === 'oneOfTen' && (
+        <div className="field-label"><span id={`${id}-lives`}>{t('optionLives')}</span>
+          <Select labelledBy={`${id}-lives`} value={options.lives} onChange={(value) => set('lives', value)}
+            options={[0, 1, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('livesOff') : String(count) }))} />
+          {options.lives > 0 && <small>{t('livesHint')}</small>}
+        </div>
+        {options.turn === 'single' && options.lives > 0 && (
           <div className="field-label"><span id={`${id}-buzzer-from`}>{t('optionBuzzerFrom')}</span>
             <Select labelledBy={`${id}-buzzer-from`} value={options.buzzerFrom} onChange={(value) => set('buzzerFrom', value)}
               options={[0, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('buzzerFromNever') : t('buzzerFromValue', { count }) }))} />
             <small>{t('buzzerFromHint')}</small>
           </div>
         )}
-        {options.format === 'oneOfTen' && (
+        {options.turn !== 'all' && options.turn !== 'buzzer' && (
           <label className="room-toggle">
             <input type="checkbox" checked={options.nominate} onChange={(event) => set('nominate', event.target.checked)} />
             <span><strong>{t('optionNominate')}</strong></span>

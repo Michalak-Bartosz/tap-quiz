@@ -10,7 +10,8 @@ import {
   type RoomSnapshot,
 } from '../domain';
 import { addRttSample, answerGraceMs } from '../answerGrace';
-import { mayNominate, nominationChoices } from '../round/oneOfTen';
+import { isAlive, hasLives, nominationChoices } from '../round/lives';
+import { mayNominate } from '../round/rules';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
 import { bidRefusal, claimRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../translations';
@@ -153,6 +154,8 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const playerId = linkedPlayerId(runtime, connection);
     // Single delivery: only the picked Player answers.
     if (runtime.snapshot.target && playerId !== runtime.snapshot.target) return;
+    // With lives, a Player who is out only watches.
+    if (hasLives(runtime.snapshot) && !isAlive(runtime.snapshot.players.find((person) => person.id === playerId) ?? { lives: 0 })) return;
     const q = runtime.snapshot.quiz.questions[runtime.snapshot.questionIndex];
     if (playerId === undefined) return;
     const rejection = getAnswerSubmissionRejection({

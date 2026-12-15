@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { demoQuiz, type RoomSnapshot } from '../domain';
+import { DEFAULT_ROOM_OPTIONS, TURNS, type RoomOptions } from '../roomOptions';
+import { currentDelivery, deliveryAt } from './rules';
+
+const question = (kind: string, delivery?: string) => ({ ...demoQuiz.questions[0], id: kind, kind, ...(delivery ? { delivery } : {}) });
+const room = (kind: string, options: Partial<RoomOptions>, delivery?: string, lives = 3) => ({
+  quiz: { ...demoQuiz, questions: [question(kind, delivery)] }, questionIndex: 0, options: { ...DEFAULT_ROOM_OPTIONS, ...options },
+  players: ['a', 'b', 'c', 'd'].map((id) => ({ id, token: id, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...(options.lives ? { lives } : {}) })),
+}) as unknown as RoomSnapshot;
+
+describe('how a question is answered', () => {
+  it('follows the question when the Room does not override it', () => {
+    expect(currentDelivery(room('CHOICE', {}))).toBe('all');
+    expect(currentDelivery(room('CHOICE', {}, 'single'))).toBe('single');
+    expect(currentDelivery(room('TEXT', {}, 'buzzer'))).toBe('buzzer');
+  });
+  it('lets the Room override the question, except that a spoken answer always buzzes', () => {
+    expect(currentDelivery(room('CHOICE', { turn: 'all' }, 'buzzer'))).toBe('all');
+    expect(currentDelivery(room('CHOICE', { turn: 'single' }, 'buzzer'))).toBe('single');
+    expect(currentDelivery(room('CHOICE', { turn: 'buzzer' }))).toBe('buzzer');
+    for (const turn of TURNS) expect(currentDelivery(room('ORAL', { turn }, 'buzzer'))).toBe('buzzer');
+  });
+  it('sends kinds that cannot buzz to one Player at a time under the buzzer rule', () => {
+    expect(currentDelivery(room('ORDERING', { turn: 'buzzer' }))).toBe('single');
+    expect(currentDelivery(room('SLIDER', { turn: 'buzzer' }))).toBe('single');
+  });
+  it('moves the last few Players to the buzzer when lives are on', () => {
+    const lives = { turn: 'single' as const, lives: 3, buzzerFrom: 4 };
+    expect(currentDelivery(room('CHOICE', lives))).toBe('buzzer');
+    expect(currentDelivery(room('CHOICE', { ...lives, buzzerFrom: 3 }))).toBe('single');
+    expect(currentDelivery(room('ORDERING', lives))).toBe('single');
+    expect(deliveryAt(room('CHOICE', lives), 5)).toBe('all');
+  });
+});

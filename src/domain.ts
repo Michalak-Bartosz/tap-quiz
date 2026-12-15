@@ -398,7 +398,7 @@ export type Player = {
   roundScore?: number;
   roundReactionMs?: number;
   lastCorrect?: boolean;
-  /** "1 z 10": lives left; 0 means out of the game. Absent in classic games. */
+  /** Lives left; 0 means out of the game. Absent in games without lives. */
   lives?: number;
 };
 
@@ -485,7 +485,7 @@ export type RoomSnapshot = {
   buzz?: BuzzState;
   /** Single delivery: the Player (id) who answers the open question; the others wait. Kept in the summary. */
   target?: string;
-  /** "1 z 10": the Player (id) the last correct answerer picked to be asked next; used by the next question and then cleared. */
+  /** The Player (id) the last correct answerer picked to be asked next; used by the next question and then cleared. */
   nextTarget?: string;
   /** One record per finished question, in play order. */
   history?: RoundRecord[];
@@ -567,7 +567,7 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   buzz?: PublicBuzz;
   /** Single delivery: who answers this question. */
   single?: { targetId: string; targetNickname: string };
-  /** "1 z 10": sent only to the Player who may pick who is asked next. */
+  /** Sent only to the Player who may pick who is asked next. */
   nominate?: { choices: Array<{ id: string; nickname: string; lives: number }>; chosenId?: string };
   lastRoundResult?: RoundResultSummary | null;
   finalPodium?: FinalPodium;
