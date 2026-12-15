@@ -10,8 +10,32 @@
  *  - TEXT: always 0; the typed answer travels beside it as a short string.
  */
 
+/** Kinds an author can pick and a Player answers in the app; each is scored automatically. */
 export const QUESTION_KINDS = ['CHOICE', 'TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT'] as const;
-export type QuestionKind = typeof QUESTION_KINDS[number];
+export type AutoKind = typeof QUESTION_KINDS[number];
+/**
+ * ORAL: the answer is said aloud and judged by the Host, so there is nothing to send or score automatically (answer code
+ * 0, never correct on its own). It is only played with a `delivery` other than `all` (someone is picked or buzzes in).
+ */
+export const ORAL_KIND = 'ORAL';
+export const ALL_QUESTION_KINDS = [...QUESTION_KINDS, ORAL_KIND] as const;
+export type QuestionKind = typeof ALL_QUESTION_KINDS[number];
+
+/**
+ * Who answers a question: everybody within the time (`all`, the classic game), the first Player to buzz in (`buzzer`) or one
+ * Player picked for the question (`single`).
+ */
+export const DELIVERIES = ['all', 'buzzer', 'single'] as const;
+export type Delivery = typeof DELIVERIES[number];
+export const SINGLE_PICKS = ['host', 'rotate', 'random', 'nominated'] as const;
+export const ANSWER_PART_VISIBILITIES = ['hidden', 'hint', 'shown'] as const;
+export const ORAL_MAX_PARTS = 6;
+export const PART_LABEL_MAX_LENGTH = 40;
+export const PART_VALUE_MAX_LENGTH = 100;
+
+export function deliveryOf(question: { delivery?: Delivery }): Delivery {
+  return question.delivery ?? 'all';
+}
 
 export const ORDERING_MIN_ITEMS = 2;
 export const ORDERING_MAX_ITEMS = 4;
@@ -108,7 +132,8 @@ export function answerCount(question: Pick<QuestionLike, 'kind' | 'options'> & {
   switch (questionKindOf(question)) {
     case 'ORDERING': return factorial(question.options.length);
     case 'SLIDER': return question.slider ? sliderStepCount(question.slider) + 1 : 1;
-    case 'TEXT': return 1;
+    case 'TEXT':
+    case 'ORAL': return 1;
     default: return question.options.length;
   }
 }
@@ -177,7 +202,7 @@ function textMatchesAccepted(text: string, accepted: string[]): boolean {
 export function correctAnswerCode(question: QuestionLike): number {
   const kind = questionKindOf(question);
   if (kind === 'SLIDER') return question.slider ? sliderIndexOf(question.slider, question.slider.correct) : 0;
-  if (kind === 'TEXT') return 0;
+  if (kind === 'TEXT' || kind === 'ORAL') return 0;
   if (kind !== 'ORDERING') return question.correctOptionIndex;
   // Player must pick display positions in the order that restores 0..n-1.
   const display = orderingDisplayOrder(question);
@@ -186,6 +211,8 @@ export function correctAnswerCode(question: QuestionLike): number {
 
 export function isAnswerCorrect(question: QuestionLike, selectedOption: number, text?: string): boolean {
   const kind = questionKindOf(question);
+  // An oral answer is judged by the Host, never by comparing codes.
+  if (kind === 'ORAL') return false;
   if (kind === 'TEXT') return text !== undefined && textMatchesAccepted(text, question.acceptedAnswers ?? []);
   if (kind === 'SLIDER' && question.slider) {
     return Math.abs(selectedOption - correctAnswerCode(question)) * question.slider.step <= question.slider.tolerance + 1e-9;

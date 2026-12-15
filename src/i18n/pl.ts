@@ -357,6 +357,7 @@ export const pl: Record<keyof typeof en, string> = {
   correctOrderLabel: 'Poprawna kolejność',
   kindSlider: 'Liczba na suwaku',
   kindText: 'Krótka odpowiedź',
+  kindOral: 'Odpowiedź ustna',
   tapSlider: 'Ustaw suwak na swoją odpowiedź i wyślij',
   typeAnswer: 'Wpisz odpowiedź i wyślij',
   sliderSend: 'Wyślij wartość',

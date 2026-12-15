@@ -20,10 +20,18 @@ function snapshot(phase: RoomSnapshot['phase']): RoomSnapshot {
     ...demoQuiz.questions[0], id: 'qslider', kind: 'SLIDER', options: [], correctOptionIndex: 0,
     slider: { min: 0, max: 100, step: 1, correct: 73, tolerance: 4 },
   };
+  const oral: Question = {
+    ...demoQuiz.questions[0], id: 'qoral', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
+    buzzer: { answerSec: 10, afterWrong: 'restart' },
+    parts: [
+      { id: 'artist', label: 'Artist', value: `${SECRET}-artist`, visibility: 'hidden' },
+      { id: 'title', label: 'Title', value: `${SECRET}-title`, visibility: 'hint' },
+    ],
+  };
   return {
     phase,
     quiz: {
-      ...demoQuiz, questions: [text, slider],
+      ...demoQuiz, questions: [text, slider, oral],
       translations: { de: { title: 'T', description: 'D', questions: { qtext: { text: 'Frage', options: [], acceptedAnswers: [`${SECRET}-de`] } } } },
     } as RoomSnapshot['quiz'],
     questionIndex: 0, players: [player('ann'), player('bob')], teams: [], teamMode: false, roundAnswers: 0,

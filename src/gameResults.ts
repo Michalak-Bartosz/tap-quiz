@@ -47,6 +47,8 @@ export function describeAnswer(question: Question, code: number | undefined, tex
   if (code === undefined) return '';
   const kind = questionKindOf(question);
   if (kind === 'TEXT') return text ?? '';
+  // A spoken answer is judged by the Host and leaves no code behind.
+  if (kind === 'ORAL') return '';
   if (kind === 'SLIDER' && question.slider) {
     const value = sliderValueAt(question.slider, code);
     return locale ? new Intl.NumberFormat(locale, { maximumFractionDigits: 6, useGrouping: false }).format(value) : String(value);

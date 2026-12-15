@@ -1,6 +1,6 @@
 import { formatWeight } from './weightFormat';
 import { forwardRef, useRef } from 'react';
-import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
+import { questionKindOf, QUESTION_KINDS, type PendingMediaUpload, type AutoKind, type Question, type QuestionKind } from '../domain';
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
@@ -11,8 +11,8 @@ import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withS
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText' };
-const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit' };
+const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
+const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit', ORAL: 'volumeUp' };
 
 const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
 
@@ -38,7 +38,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
   const kind = questionKindOf(question);
   // Answers typed before switching to slider / short answer come back when the author switches back.
   const savedAnswers = useRef(new Map<string, SavedAnswers>());
-  const switchKind = (next: QuestionKind) => {
+  const switchKind = (next: AutoKind) => {
     const saved = savedAnswersOf(question);
     if (saved && (next === 'SLIDER' || next === 'TEXT')) savedAnswers.current.set(question.id, saved);
     const changed = changeQuestionKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') });
