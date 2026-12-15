@@ -9,6 +9,7 @@ Quiz to jeden obiekt JSON (przy imporcie pliku można też podać tablicę takic
 | `title` | tekst | Wymagane, 1-70 znaków. |
 | `description` | tekst | Opcjonalne, do 180 znaków. |
 | `language` | `"en"` lub `"pl"` | Język tytułu, pytań i odpowiedzi. |
+| `suggestedRules` | tekst | Opcjonalne: `LESSON PARTY MELODY ELIMINATION DUEL SPRINT`. Zasady pokoju, które quiz podpowiada przy konfiguracji; prowadzący może je zmienić. |
 | `icon` | tekst | Opcjonalne, jedna z ikon poniżej. |
 | `color` | tekst | Opcjonalne: `teal green sky blue indigo violet plum rose crimson coral amber slate`. |
 | `translations` | obiekt | Opcjonalne, patrz [Tłumaczenia](#tumaczenia). |

@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { deleteSavedPreset, PRESET_NAME_MAX_LENGTH, readSavedPresets, savePreset, type SavedPreset } from '../app/customPresets';
 import { PENALTY_CHOICES, PLAYER_LIMIT_CHOICES, TARGET_SCORE_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../roomOptions';
-import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESETS, type RoomPresetId } from '../rulePresets';
+import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESET_LABELS, ROOM_PRESETS, sameRoomOptions } from '../rulePresets';
 import { describeRules } from '../rulesSummary';
 import type { TranslationKey } from '../i18n';
 import { Select } from '../ui/Select';
@@ -8,7 +9,6 @@ import { Select } from '../ui/Select';
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 const TURN_LABELS: Record<RoomOptions['turn'], TranslationKey> = { quiz: 'turnQuiz', all: 'turnAll', single: 'turnSingle', buzzer: 'turnBuzzer' };
-const PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty', MELODY: 'presetMelody', ELIMINATION: 'presetElimination', DUEL: 'presetDuel', SPRINT: 'presetSprint' };
 
 type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K : never }[keyof RoomOptions];
 const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[] = [
@@ -27,6 +27,9 @@ const TOGGLES: { key: ToggleKey; label: TranslationKey; hint?: TranslationKey }[
 export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOptions; onChange: (options: RoomOptions) => void; t: Translate }) {
   const id = useId();
   const preset = matchingPreset(options);
+  const [saved, setSaved] = useState<SavedPreset[]>(readSavedPresets);
+  const [naming, setNaming] = useState<string | null>(null);
+  const savedMatch = saved.find((entry) => sameRoomOptions(entry.options, options));
   const set = <K extends keyof RoomOptions>(key: K, value: RoomOptions[K]) => onChange({ ...options, [key]: value });
   return (
     <div className="room-options">
@@ -34,10 +37,29 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
         <span className="field-caption">{t('roomOptionsPresets')}</span>
         {ROOM_PRESET_IDS.map((presetId) => (
           <button key={presetId} type="button" className={`chip ${preset === presetId ? 'active' : ''}`} aria-pressed={preset === presetId}
-            onClick={() => onChange(ROOM_PRESETS[presetId])}>{t(PRESET_LABELS[presetId])}</button>
+            onClick={() => onChange(ROOM_PRESETS[presetId])}>{t(ROOM_PRESET_LABELS[presetId])}</button>
         ))}
       </div>
+      {saved.length > 0 && (
+        <div className="room-presets" role="group" aria-label={t('customPresets')}>
+          <span className="field-caption">{t('customPresets')}</span>
+          {saved.map((entry) => (
+            <span key={entry.id} className="saved-preset">
+              <button type="button" className={`chip ${savedMatch?.id === entry.id ? 'active' : ''}`} aria-pressed={savedMatch?.id === entry.id} onClick={() => onChange(entry.options)}>{entry.name}</button>
+              <button type="button" className="saved-preset-delete" aria-label={t('deleteSavedRules', { name: entry.name })} onClick={() => setSaved(deleteSavedPreset(entry.id, saved))}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
       <p className="rules-summary" role="status" data-preset={preset ?? 'custom'}>{describeRules(options, t)}</p>
+      {preset === null && !savedMatch && (naming === null
+        ? <button type="button" className="text-button save-rules" onClick={() => setNaming('')}>{t('saveRules')}</button>
+        : (
+          <form className="save-rules-form" onSubmit={(event) => { event.preventDefault(); setSaved(savePreset(naming, options, saved)); setNaming(null); }}>
+            <input value={naming} maxLength={PRESET_NAME_MAX_LENGTH} onChange={(event) => setNaming(event.target.value)} placeholder={t('saveRulesName')} aria-label={t('saveRulesName')} autoFocus />
+            <button type="submit" className="button button-quiet" disabled={naming.trim() === ''}>{t('saveRulesConfirm')}</button>
+          </form>
+        ))}
       <details className="room-advanced">
         <summary>{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
         <div className="room-advanced-body">

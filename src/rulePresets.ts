@@ -2,9 +2,13 @@
  * Ready-made sets of Room rules. A preset is only data: values for the options, chosen so that the rules fit together; the
  * Host can change any option afterwards and the panel then calls the set "Custom".
  */
+import type { TranslationKey } from './i18n';
 import { DEFAULT_ROOM_OPTIONS, type RoomOptions } from './roomOptions';
+import { ROOM_PRESET_IDS, type RoomPresetId } from './rulePresetIds';
 
-export type RoomPresetId = 'LESSON' | 'PARTY' | 'MELODY' | 'ELIMINATION' | 'DUEL' | 'SPRINT';
+export { ROOM_PRESET_IDS, type RoomPresetId };
+
+export const ROOM_PRESET_LABELS: Record<RoomPresetId, TranslationKey> = { LESSON: 'presetLesson', PARTY: 'presetParty', MELODY: 'presetMelody', ELIMINATION: 'presetElimination', DUEL: 'presetDuel', SPRINT: 'presetSprint' };
 
 const preset = (overrides: Partial<RoomOptions>): RoomOptions => ({ ...DEFAULT_ROOM_OPTIONS, ...overrides });
 
@@ -18,9 +22,7 @@ export const ROOM_PRESETS: Record<RoomPresetId, RoomOptions> = {
   DUEL: preset({ turn: 'buzzer', lives: 1 }),
   SPRINT: preset({ turn: 'all', timeLimitOverride: 10, shuffleQuestions: true, shuffleAnswers: true, showRoundRanking: false }),
 };
-export const ROOM_PRESET_IDS = Object.keys(ROOM_PRESETS) as RoomPresetId[];
-
-function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
+export function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
   return (Object.keys(DEFAULT_ROOM_OPTIONS) as (keyof RoomOptions)[]).every((key) => left[key] === right[key]);
 }
 

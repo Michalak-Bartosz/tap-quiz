@@ -28,6 +28,18 @@
       ],
       "description": "Language of title, questions and answers."
     },
+    "suggestedRules": {
+      "type": "string",
+      "enum": [
+        "LESSON",
+        "PARTY",
+        "MELODY",
+        "ELIMINATION",
+        "DUEL",
+        "SPRINT"
+      ],
+      "description": "Optional: the set of room rules that suits this quiz (LESSON, PARTY, MELODY = first to buzz in, ELIMINATION = lives and one Player at a time, DUEL, SPRINT). The Host can change it."
+    },
     "icon": {
       "type": "string",
       "enum": [

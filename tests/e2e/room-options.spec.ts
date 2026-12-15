@@ -104,3 +104,19 @@ test('the elimination preset sets one Player at a time with lives and says so', 
   await host.getByRole('button', { name: 'Name that tune' }).click();
   await expect(host.locator('.rules-summary')).toContainText('first to buzz in');
 });
+
+test('rules the Host tuned can be saved under a name, chosen again and deleted', async ({ context }) => {
+  const host = await openSetup(context);
+  await host.locator('.room-advanced > summary').click();
+  await host.getByLabel('Lives per Player').click();
+  await host.getByRole('option', { name: '2' }).click();
+  await host.getByRole('button', { name: 'Save these rules' }).click();
+  await host.locator('.save-rules-form input').fill('My rules');
+  await host.getByRole('button', { name: 'Save', exact: true }).click();
+  await host.getByRole('button', { name: 'Party' }).click();
+  await expect(host.getByRole('button', { name: 'My rules', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await host.getByRole('button', { name: 'My rules', exact: true }).click();
+  await expect(host.getByRole('button', { name: 'My rules', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await host.getByRole('button', { name: 'Delete saved rules My rules' }).click();
+  await expect(host.getByRole('button', { name: 'My rules', exact: true })).toHaveCount(0);
+});
