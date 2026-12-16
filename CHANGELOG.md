@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- CI is faster: the end-to-end suite runs in four parallel shards with 4 workers each (was one runner with 2 workers, about 11 minutes), the required `check` waits for the fast static gate plus all shards, the WebKit desktop and iPad cross-browser jobs are split in two, failing tests are retried once and reported as flaky, and the Pages deployment no longer repeats the tests that the pull request already passed. The set of tests is unchanged (344 end-to-end, 659 unit).
+
 - All CSS lengths and media queries are now `rem` (about 1,100 values, the same layout at the default 16 px font): spacing, radii, sizes and breakpoints follow the browser font size. The only `px` left is the `--hairline` token for borders; a test rejects new `px` values.
 
 - Join screen and spacing pass: the Join card is one left-aligned column (header block, room info with an accent edge, one gap between fields), scales up on TV and 4K like the other pages, and its styles live in `join.css`; every padding, margin and gap in the app now uses the `--space-*` tokens (new half steps 2, 14, 20 and 28 px, see the design system page) instead of literal pixel values.
