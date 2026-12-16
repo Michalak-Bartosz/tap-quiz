@@ -192,12 +192,16 @@ test('authors a spoken-answer buzzer question with parts and stores it', async (
   await page.getByRole('textbox', { name: 'Correct answer 1' }).fill('The Beatles');
   await page.getByRole('button', { name: 'Title', exact: true }).click();
   await page.getByRole('textbox', { name: 'Correct answer 2' }).fill('Yesterday');
+  // Who sees a part is set here; the auction hint and the validation message both point at this control.
+  await page.getByLabel('Who sees it 1').click();
+  await page.getByRole('option', { name: 'Shown to Players' }).click();
   await page.getByRole('button', { name: 'Save quiz' }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Name that tune' })).toBeVisible();
   const [entry] = await storedLibrary(page);
   const question = entry.quiz.questions[0] as Record<string, unknown>;
   expect(question).toMatchObject({ kind: 'ORAL', delivery: 'buzzer', options: [] });
   expect((question.parts as Array<{ value: string }>).map((part) => part.value)).toEqual(['The Beatles', 'Yesterday']);
+  expect((question.parts as Array<{ visibility: string }>).map((part) => part.visibility)).toEqual(['shown', 'hidden']);
 });
 
 test('the details page suggests Room rules, summarises the quiz and the buzzer options stay usable', async ({ page }) => {

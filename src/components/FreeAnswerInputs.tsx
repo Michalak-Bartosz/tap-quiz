@@ -76,7 +76,7 @@ export function TextAnswer({ sentText, locked, secondsLeft = null, onSubmit, t }
         {sent ? t('textSent') : sentText !== null ? t('textUpdate') : t('textSend')}
       </button>
       {/* The sentence is announced once when it appears; the changing seconds stay silent for screen readers. */}
-      {warn && <p className="text-answer-warning" role="alert">{t('textUnsentWarning')} <b aria-hidden="true">{secondsLeft}s</b></p>}
+      {warn && <p className="text-answer-warning" role="alert">{t('textUnsentWarning', { action: sentText !== null ? t('textUpdate') : t('textSend') })} <b aria-hidden="true">{secondsLeft}s</b></p>}
     </form>
   );
 }

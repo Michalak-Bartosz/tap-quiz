@@ -5,7 +5,7 @@
 - **Live quiz, no install.** One Host screen, up to 60 phones (about 40 recommended), join by QR code or link. [Hosting](hosting.md)
 - **Five question types.** Choice, true/false, ordering, slider, text. [Creating quizzes](creator.md)
 - **Bilingual quizzes.** English and Polish in one quiz. [Translations](#translations)
-- **Fair scoring.** Fixed or dynamic points, weights per question. [Scoring](concepts/scoring.md)
+- **Fair scoring.** Fixed or dynamic points, a points multiplier per question. [Scoring](concepts/scoring.md)
 - **Solo and teams.** Individual leaderboard plus team standing. [Game flow](concepts/game-flow.md)
 - **Practice mode.** Play alone, offline, review mistakes. [Practice](practice.md)
 - **AI quiz generation.** Prompt builder and forgiving import. [Quizzes with AI](ai/index.md)

@@ -24,10 +24,10 @@ Otwórz TapQuiz na urządzeniu Hosta. **Biblioteka** pokazuje quizy demo i Twoje
 
 {{shot:setup|Konfiguracja pokoju: tryb gry, punktacja i gotowe zestawy}}
 
-- **Solo lub drużyny** („Każdy gra dla siebie” albo „Gra drużynowa”). W grze drużynowej ustaw liczbę drużyn oraz to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu.
+- **Jak chcecie grać?** („Każdy gra dla siebie” albo „Gra drużynowa”). W grze drużynowej ustaw liczbę drużyn oraz to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu.
 - **Punktacja.** *Stała*: 1000 punktów za poprawną odpowiedź. *Dynamiczna*: szybsza odpowiedź daje więcej punktów. Zobacz [Punktacja](concepts/scoring.md).
-- **Gotowe zestawy i zasady zaawansowane**, np. limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady imion i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
-- **Język.** Jeśli quiz ma tłumaczenia, wybierz język ekranu Hosta i to, czy Gracze widzą własny język, czy język Hosta.
+- **Gotowe zestawy** i panel **Zaawansowane** z zasadami, np. limit graczy, jeden czas na wszystkie pytania, mieszanie, zasady imion i ręczna akceptacja. Zobacz [Opcje pokoju](room-options.md).
+- **Język quizu na ekranie Hosta.** Jeśli quiz ma tłumaczenia, wybierz język ekranu Hosta i to, czy Gracze widzą własny język, czy język Hosta.
 
 ## 3. Otwórz poczekalnię
 
@@ -49,7 +49,7 @@ Po każdej rundzie Host widzi poprawną odpowiedź, rozkład odpowiedzi i rankin
 
 ## Klipy multimedialne i tryb kinowy
 
-Pytania z wideo, audio lub klipem YouTube mają kompaktowy pasek sterowania: odtwarzanie/pauza, pasek przewijania ograniczony do klipu, czas, głośność, prędkość i (YouTube) napisy, a po zakończeniu klipu przycisk **Powtórz**. Skróty: **Spacja** odtwarzanie/pauza, **R** powtórz, **M** wyciszenie, **←/→** przewinięcie o 5 s.
+Pytania z wideo, audio lub klipem YouTube mają kompaktowy pasek sterowania: odtwarzanie/pauza, pasek przewijania ograniczony do klipu, czas, głośność, prędkość i (YouTube) napisy, a po zakończeniu klipu przycisk **Odtwórz klip ponownie**. Skróty: **Spacja** odtwarzanie/pauza, **R** powtórz, **M** wyciszenie, **←/→** przewinięcie o 5 s.
 
 Gdy gra wideo lub klip, **tryb kinowy** oddaje całą scenę mediom, a odpowiedzi czekają. Przełączasz go przyciskiem lub klawiszem **F**; wybór dotyczy jednego pytania. Tryb ćwiczeniowy ma te same skróty.
 

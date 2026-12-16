@@ -16,7 +16,7 @@ import { ToastViewport, useNotify, useStickyToast } from './ui/notify';
 import { onImageStoreProblem } from './app/imageStore';
 import { ScreenSkeleton } from './ui/Skeleton';
 import { usePwa } from './pwa/usePwa';
-import { useBackButton } from './app/useBackButton';
+import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
 
 const AiQuizScreen = lazy(() => import('./screens/AiQuizScreen').then((m) => ({ default: m.AiQuizScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
@@ -96,7 +96,10 @@ function App() {
   const notify = useNotify();
   useBackButton({
     screen, setScreen, leaveEditor,
-    onBlocked: () => notify.show({ id: 'back-blocked', tone: 'info', message: t('backBlocked') })
+    onBlocked: () => {
+      const button = BACK_EXIT_BUTTON[screen];
+      notify.show({ id: 'back-blocked', tone: 'info', message: button ? t('backBlocked', { button: t(button) }) : t('backBlockedAnswering') });
+    }
   });
 
   // A new version is offered, never forced: reloading mid-game would drop the Room. While a question is open on a

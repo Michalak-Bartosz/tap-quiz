@@ -1,8 +1,18 @@
 import { useEffect, useRef } from 'react';
+import type { TranslationKey } from '../i18n';
 import type { Screen } from './types';
 
 /** Screens where a stray Back must not drop the Room or unsaved work: the button is absorbed and a hint is shown. */
-const GUARDED: ReadonlySet<Screen> = new Set(['lobby', 'question', 'summary', 'podium', 'playerLobby', 'answering', 'playerResult', 'playerPodium', 'editor']);
+export const GUARDED: ReadonlySet<Screen> = new Set(['lobby', 'question', 'summary', 'podium', 'playerLobby', 'answering', 'playerResult', 'playerPodium', 'editor']);
+
+/**
+ * The label of the button that really leaves each guarded screen, so the hint names the control the person can see.
+ * `null` means the screen has none (a question is open); the hint then says when leaving becomes possible.
+ */
+export const BACK_EXIT_BUTTON: Partial<Record<Screen, TranslationKey | null>> = {
+  lobby: 'closeRoom', question: 'closeRoom', summary: 'closeRoom', podium: 'exitToLibrary',
+  playerLobby: 'leaveRoom', playerResult: 'leaveRoom', playerPodium: 'backToJoin', answering: null
+};
 
 type Options = {
   screen: Screen;

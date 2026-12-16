@@ -1,6 +1,6 @@
 # Scoring
 
-Every correct answer is worth up to **1,000 points × the question's points weight**. A wrong or missing answer scores 0.
+Every correct answer is worth up to **1,000 points × the question's Points multiplier**. A wrong or missing answer scores 0.
 
 ## Modes
 
@@ -13,7 +13,7 @@ Example: a question with `timeLimit` 20 and `pointsWeight` 2, answered correctly
 
 ```mermaid
 xychart-beta
-    title "Dynamic scoring, weight 1, 20 s limit"
+    title "Dynamic scoring, multiplier 1, 20 s limit"
     x-axis "Seconds taken" [0, 5, 10, 15, 20]
     y-axis "Points" 0 --> 1000
     line [1000, 875, 750, 625, 500]

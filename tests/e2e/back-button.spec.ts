@@ -16,5 +16,7 @@ test('Back inside a live Room is absorbed with a hint', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Bring your people in.' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Bring your people in.' })).toBeVisible();
-  await expect(page.getByText('Use “Leave Room” to exit the game.')).toBeVisible();
+  // The hint names the button that really exists on the Host screen.
+  await expect(page.getByText('Use “Close Room” to leave the game.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close Room' })).toBeVisible();
 });

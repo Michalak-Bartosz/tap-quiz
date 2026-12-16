@@ -19,11 +19,11 @@ The studio has a question list on the left, the editor in the middle and a live 
 
 ## Basics
 
-Give the quiz a **title**, an optional **description**, a base **language**, and pick an icon and colour for its card. Under **Quiz details** you can also choose the **Room rules** the quiz suggests (for example Name that tune or Elimination): the Host sees them selected in Setup and can change them. The page ends with an at-a-glance summary of the question types, media and buzzer questions.
+Give the quiz a **Quiz title**, an optional **Short description**, a base **Quiz language**, and pick an icon and colour for its card. Under **Quiz details** you can also choose the **Suggested room rules** of the quiz (for example Name that tune or Elimination): the Host sees them selected in Setup and can change them. The page ends with an at-a-glance summary of the question types, media and buzzer questions.
 
 ## Questions
 
-Add questions with the **+** button; reorder or duplicate them in the sidebar. Every question has a text, a **time limit** (5-120 s) and a **points weight** (a multiplier of the base points).
+Add questions with the **Add question** button (more types are under **More question types**); reorder or duplicate them in the sidebar. Every question has a text, a **Time limit** (5-120 s) and a **Points multiplier** (a factor applied to the base points).
 
 | Kind | Description |
 | --- | --- |
