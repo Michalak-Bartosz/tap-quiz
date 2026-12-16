@@ -20,10 +20,13 @@ import { initialHostSnapshot, screenForPhase, snapshotWithoutPlayer } from './ho
 import { canRetarget } from '../round/singleRound';
 import type { AppState } from '../app/useAppState';
 import { useWakeLock } from '../app/useWakeLock';
-import { useHostPresence } from './useHostPresence';
-import { useHostCountdown, useHostHeartbeat, useRoundClock } from './useHostTimers';
+import { useHostPresence, type HostPresenceState } from './useHostPresence';
+import { useHostCountdown, useHostHeartbeat, useRoundClock, type HostCountdownState, type HostHeartbeatState, type RoundClockState } from './useHostTimers';
 
-export function useHostRoom(state: AppState) {
+export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setNotice' | 'hostRuntime' | 'setHostRuntime' | 'hostRef' | 'hostChannelRef' | 'clockOffsetRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setPeerError' | 'setPeerConnectionState' | 'setHostBusy' | 'setSavedHostSession' | 'setCountdown' | 'setCopyState' | 'teamMode' | 'teamCount' | 'teamAssignment' | 'scoringMode' | 'roomOptions' | 'roomLanguage' | 'playerLanguage' | 't' | 'selectedQuiz' | 'roomUrl'> &
+  HostPresenceState & HostCountdownState & RoundClockState & HostHeartbeatState;
+
+export function useHostRoom(state: HostRoomState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
   useHostPresence(state);
   useHostCountdown(state);

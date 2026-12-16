@@ -10,7 +10,9 @@ import type { AppState } from '../app/useAppState';
 import { pushJudgeState } from './hostBroadcast';
 
 /** The countdown the Host shows while a question is open (closing the question is the job of `useRoundClock`). */
-export function useHostCountdown(state: AppState) {
+export type HostCountdownState = Pick<AppState, 'snapshot' | 'setCountdown' | 'clockOffsetRef' | 'hostRef' | 'hostRuntime'>;
+
+export function useHostCountdown(state: HostCountdownState) {
   const { snapshot, setCountdown, clockOffsetRef, hostRef, hostRuntime } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
@@ -39,7 +41,9 @@ export function useHostCountdown(state: AppState) {
  * so a changed answer cancels it. One timer, set for whichever of the two comes first; the grace is read again when it fires.
  * Returns the pause before an early end, for the Host's progress hint.
  */
-export function useRoundClock(state: AppState, finishRound: (runtime: HostRuntime) => void): number | null {
+export type RoundClockState = Pick<AppState, 'snapshot' | 'hostRef' | 'clockOffsetRef'>;
+
+export function useRoundClock(state: RoundClockState, finishRound: (runtime: HostRuntime) => void): number | null {
   const { snapshot, hostRef, clockOffsetRef } = state;
   const [autoEndMs, setAutoEndMs] = useState<number | null>(null);
   useEffect(() => {
@@ -74,8 +78,10 @@ export function useRoundClock(state: AppState, finishRound: (runtime: HostRuntim
  * Pings every Player (every 5 s, every second while a buzzer question is open, so the round-trip estimates that order the
  * claims are fresh), marks the silent ones offline, and ends a buzzer auction on time instead of on the next check.
  */
+export type HostHeartbeatState = Pick<AppState, 'hostRef' | 'hostRuntime'>;
+
 export function useHostHeartbeat(
-  state: AppState,
+  state: HostHeartbeatState,
   updatePlayerConnections: (runtime: HostRuntime, players: Player[]) => void,
   saveSnapshot: (runtime: HostRuntime, next: RoomSnapshot) => void,
 ) {

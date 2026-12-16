@@ -9,7 +9,9 @@ import type { AppState } from '../app/useAppState';
  * The Host's presence across browser tabs: a second tab can take the Room over, a tab without a Room learns that another
  * one hosts it, and the saved session follows the storage. Also flushes coalesced state when the tab goes away.
  */
-export function useHostPresence(state: AppState) {
+export type HostPresenceState = Pick<AppState, 'locale' | 'setNotice' | 'hostRuntime' | 'hostRef' | 'hostChannelRef' | 'lastPresenceRef' | 'playerRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setScreen' | 'setHostRuntime' | 'savedHostSession' | 'setSavedHostSession' | 'setOtherTabActive'>;
+
+export function useHostPresence(state: HostPresenceState) {
   const { locale, setNotice, hostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, setSnapshot, setRoomKeyText, setRoomId, setScreen, setHostRuntime, savedHostSession, setSavedHostSession, setOtherTabActive } = state;
 
   useEffect(() => () => {
