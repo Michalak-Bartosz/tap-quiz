@@ -108,11 +108,11 @@ test('offers a retry action when initial signaling fails', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Could not reach the signaling relays', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Polski' }).click();
   await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z przekaźnikami sygnalizacyjnymi');
-  const retryButton = page.getByRole('button', { name: /Spróbuj ponownie uruchomić pokój/ });
+  const retryButton = page.getByRole('button', { name: /Uruchom pokój ponownie/ });
   await expect(retryButton).toBeEnabled();
   await retryButton.click();
   await expect(page.getByRole('alert')).toContainText('Nie udało się połączyć z przekaźnikami sygnalizacyjnymi');
-  await expect(page.getByRole('button', { name: /Spróbuj ponownie uruchomić pokój/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Uruchom pokój ponownie/ })).toBeEnabled();
 });
 
 test('preserves a saved Host room and retries transient signaling errors on resume', async ({ page }) => {
