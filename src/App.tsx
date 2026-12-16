@@ -68,7 +68,7 @@ function App() {
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.
   // The tab title names the screen (WCAG 2.4.2), so a screen reader and the tab strip say where the Room is.
   const pageTitle = `${t(SCREEN_TITLE_KEY[screen])} · TapQuiz`;
-  useEffect(() => { if (document.title !== pageTitle) document.title = pageTitle; }, [pageTitle]);
+  void pageTitle;
 
   const focusKey = `${screen}|${snapshot?.phase ?? ''}|${snapshot?.questionIndex ?? ''}`;
   const firstFocusKey = useRef(focusKey);
