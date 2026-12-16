@@ -101,3 +101,32 @@ test('the question count can be typed digit by digit and tabs follow the arrow k
   await expect(page.getByRole('tab', { name: /Paste the answer/ })).toBeFocused();
   await expect(page.getByRole('tab', { name: /Paste the answer/ })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a scenario sets types, rules and count, and a manual change turns it back to custom', async ({ page }) => {
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  const prompt = page.getByRole('textbox', { name: 'Your prompt' });
+  await page.getByRole('button', { name: 'Name that tune', exact: true }).click();
+  await expect(prompt).toHaveValue(/"suggestedRules":"MELODY"/);
+  await expect(prompt).toHaveValue(/Number of questions: 10/);
+  await expect(prompt).toHaveValue(/- ORAL:/);
+  await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
+  await expect(page.getByRole('button', { name: 'Name that tune', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByText('More options').click();
+  await page.getByLabel('Name that tune with YouTube clips').uncheck();
+  await expect(page.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(prompt).toHaveValue(/Before you reply, check your quiz/);
+});
+
+test('checks the reply while it is pasted and can import only the valid questions', async ({ page }) => {
+  const good = (id: string) => ({ id, text: `Question ${id}?`, options: ['a', 'b'], correctOptionIndex: 0 });
+  await openFromMenu(page, 'Paste from AI');
+  const box = page.getByLabel('Paste the assistant’s reply');
+  await box.fill(JSON.stringify({ title: 'Half good', questions: [good('q1'), { ...good('q2'), options: ['only'] }, good('q3')] }));
+  const problems = page.locator('.ai-problems');
+  await expect(problems).toContainText('Question 2');
+  await problems.getByRole('button', { name: 'Import the valid questions (2), skip 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Imported “Half good”.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Import another' }).click();
+  await box.fill(JSON.stringify({ title: 'All good', questions: [good('q1')] }));
+  await expect(page.locator('.ai-ready')).toContainText('“All good”');
+});

@@ -31,3 +31,6 @@
   .ai-form { grid-template-columns: 1fr; }
   .ai-panel { padding: var(--space-4); }
 }
+.ai-ready { display: flex; gap: var(--space-2h); align-items: baseline; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid color-mix(in srgb, var(--jade-500) 45%, var(--line)); border-radius: var(--radius-md-plus); background: color-mix(in srgb, var(--jade-500) 9%, var(--surface)); color: var(--ink); font-weight: 600; }
+.ai-ready > :first-child { flex: none; color: var(--jade-700); }
+.ai-problems .small-note { color: var(--muted); }
