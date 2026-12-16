@@ -12,7 +12,7 @@ Każde pytanie mówi, **kto na nie odpowiada**. Ustawiasz to przy pytaniu w edyt
 
 Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Wypisujesz **co oceniasz** (wykonawca, tytuł, …) i dla każdej części, czy jest ukryta przed graczami, pokazana jako podpowiedź, czy widoczna na TV.
 
-Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje **link sędziego** (jest, gdy quiz ma pytanie ustne). Sędzia na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
+Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje **link oceniającego** (jest, gdy quiz ma pytanie ustne). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
 
 ## Wybór, prawda/fałsz i tekst na buzzerze
 
