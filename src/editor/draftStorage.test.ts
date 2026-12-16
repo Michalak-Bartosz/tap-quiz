@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { demoQuiz } from '../demoQuizDefinitions';
+import { demoQuiz } from '../demo/demoQuizDefinitions';
 import { writeEditorDraft } from './draftStorage';
 
 describe('writeEditorDraft', () => {

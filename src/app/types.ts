@@ -1,7 +1,7 @@
-import type { RoomConnection, RoomPeer } from '../p2p';
+import type { RoomConnection, RoomPeer } from '../net/p2p';
 import { type Locale } from '../i18n';
 import { type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
-import type { BuzzRound } from '../buzzer';
+import type { BuzzRound } from '../game/buzzer';
 
 
 export type Screen =

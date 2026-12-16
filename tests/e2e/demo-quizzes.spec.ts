@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { localizedDemoQuizzes } from '../../src/demoQuizzes';
+import { localizedDemoQuizzes } from '../../src/demo/demoQuizzes';
 
 // Every demo quiz covers each question kind and option; this plays each one through with a Host and a Player.
 // Koala runs solo with dynamic scoring; Beaver runs in team mode with fixed scoring.

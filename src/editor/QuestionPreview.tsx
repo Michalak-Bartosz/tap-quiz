@@ -1,4 +1,4 @@
-import { ImageStage } from '../ImageStage';
+import { ImageStage } from '../media/ImageStage';
 import { formatWeight } from './weightFormat';
 import { useState } from 'react';
 import { questionKindOf, type Question } from '../domain';

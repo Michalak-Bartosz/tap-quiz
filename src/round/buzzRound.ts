@@ -3,7 +3,7 @@
  * arbiter settles, the Host judges the answer, a wrong answer shuts that Player out and arms the buzzer again. The Host hook
  * decides when these happen (a claim settled, a button pressed) and sends the results; the rules live here.
  */
-import { clipSecondsOf } from '../mediaClip';
+import { clipSecondsOf } from '../media/mediaClip';
 import { hasLives, isAlive } from './lives';
 import { currentDelivery, isAutoJudgedKind } from './rules';
 import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';

@@ -1,7 +1,7 @@
 /** The wording of the AI prompt that depends on the person's choices: kinds, rules, who answers and media. English and Polish. */
 import type { AutoKind } from '../domain';
 import type { Locale } from '../i18n';
-import type { RoomPresetId } from '../rulePresetIds';
+import type { RoomPresetId } from '../game/rulePresetIds';
 
 /** The question types the prompt can ask for: the five that everybody answers, and the spoken one (the first to buzz in answers aloud). */
 export type PromptKind = AutoKind | 'ORAL';

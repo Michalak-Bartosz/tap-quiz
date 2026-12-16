@@ -1,12 +1,12 @@
 import { useEffect, type CSSProperties } from 'react';
-import { hasCinemaMedia } from '../mediaKind';
-import { preloadImage } from '../preloadImage';
-import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
+import { hasCinemaMedia } from '../media/mediaKind';
+import { preloadImage } from '../media/preloadImage';
+import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { CountdownRing } from './CountdownRing';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
-import { HostMediaPlayer } from '../HostMediaPlayer';
+import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';

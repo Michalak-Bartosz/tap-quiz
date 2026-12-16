@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { deleteSavedPreset, PRESET_NAME_MAX_LENGTH, readSavedPresets, savePreset, type SavedPreset } from '../app/customPresets';
-import { PENALTY_CHOICES, PLAYER_LIMIT_CHOICES, TARGET_SCORE_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../roomOptions';
-import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESET_LABELS, ROOM_PRESETS, sameRoomOptions } from '../rulePresets';
-import { describeRules } from '../rulesSummary';
+import { PENALTY_CHOICES, PLAYER_LIMIT_CHOICES, TARGET_SCORE_CHOICES, TIME_LIMIT_CHOICES, TURNS, type RoomOptions } from '../game/roomOptions';
+import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESET_LABELS, ROOM_PRESETS, sameRoomOptions } from '../game/rulePresets';
+import { describeRules } from '../game/rulesSummary';
 import type { TranslationKey } from '../i18n';
 import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';

@@ -2,7 +2,7 @@
  * What the judge's phone is shown. The judge is the Host's helper who hears the spoken answer and knows the correct one, so this
  * is the only place the Host-only `parts[].value` leaves the Host. It is built for judge connections alone and never for Players.
  */
-import { z } from '../zod';
+import { z } from '../quiz/zod';
 import { deliveryOf, type RoomSnapshot } from '../domain';
 import { isBuzzerQuestion } from './buzzRound';
 

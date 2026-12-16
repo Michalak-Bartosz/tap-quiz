@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '../ui/Icon';
-import { decodeSequence, encodeSequence } from '../questionTypes';
+import { decodeSequence, encodeSequence } from '../quiz/questionTypes';
 import type { TranslationKey } from '../i18n';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;

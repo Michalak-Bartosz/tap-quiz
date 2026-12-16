@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { RoomSnapshot } from '../domain';
 import { translate, type Locale, type TranslationKey } from '../i18n';
-import { buildQuizStats, type AnswerBucket, type QuestionStats } from '../quizStats';
+import { buildQuizStats, type AnswerBucket, type QuestionStats } from '../quiz/quizStats';
 import { Icon } from '../ui/Icon';
 
 /** Host-only post-game statistics: class summary, hardest/easiest questions and a per-question answer distribution. */

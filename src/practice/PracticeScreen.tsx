@@ -8,18 +8,18 @@ import { OrderingAnswer } from '../components/OrderingAnswer';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
-import { HostMediaPlayer } from '../HostMediaPlayer';
+import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from '../components/RevealImage';
-import { hasCinemaMedia } from '../mediaKind';
-import { preloadImage } from '../preloadImage';
-import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
+import { hasCinemaMedia } from '../media/mediaKind';
+import { preloadImage } from '../media/preloadImage';
+import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
 import { formatSeconds } from '../i18n/format';
 import { Lives } from '../components/Lives';
 import { PracticeOptionsView } from './PracticeOptionsView';
 import { readPracticeRules, type PracticeOptions, suggestedPracticeRules, writePracticeRules, matchingPracticePreset } from './practiceRules';
-import { ROOM_PRESET_LABELS } from '../rulePresets';
+import { ROOM_PRESET_LABELS } from '../game/rulePresets';
 import {
   buildPracticeQuestions,
   evaluatePracticeAnswer,
@@ -30,7 +30,7 @@ import {
   type PracticeResult,
 } from './practiceEngine';
 import { formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
-import { practiceLimitSeconds } from '../clipAnswerWindow';
+import { practiceLimitSeconds } from '../media/clipAnswerWindow';
 
 
 type Phase = 'options' | 'playing' | 'feedback' | 'summary';

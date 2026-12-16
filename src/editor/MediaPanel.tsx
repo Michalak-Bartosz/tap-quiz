@@ -1,13 +1,13 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
-import { ImageFileError, imageFileToDataUrl } from '../imageFile';
-import { getUploadedMedia } from '../media';
+import { ImageFileError, imageFileToDataUrl } from '../media/imageFile';
+import { getUploadedMedia } from '../media/media';
 import { IMAGE_ALT_MAX_LENGTH, normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
 import './youtube-mode.css';
 import './image-focus.css';
 import './image-start-zoom.css';
-import { IMAGE_MAX_SCALE, IMAGE_START_ZOOM_MIN, IMAGE_START_ZOOM_STEP, startViewFractions } from '../imageZoom';
+import { IMAGE_MAX_SCALE, IMAGE_START_ZOOM_MIN, IMAGE_START_ZOOM_STEP, startViewFractions } from '../media/imageZoom';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { sliderValueAt } from '../questionTypes';
+import { sliderValueAt } from '../quiz/questionTypes';
 import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';

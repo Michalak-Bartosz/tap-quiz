@@ -1,19 +1,19 @@
 import { setSoundEnabled as setSfxEnabled } from '../audio/sfx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNotify, type ToastTone } from '../ui/notify';
-import { preloadMediaQuestion } from '../HostMediaPlayer';
-import { localizedDemoQuizzes } from '../demoQuizzes';
+import { preloadMediaQuestion } from '../media/HostMediaPlayer';
+import { localizedDemoQuizzes } from '../demo/demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
 import { takeInitialLibrary, subscribeLibraryChanges } from './libraryStore';
 import { resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, demoQuiz, rankPlayers, type QuizIssue, type PlayerRoomSnapshot, type Quiz, type RoomSnapshot, type ScoringMode, type Team, type TeamAssignmentMode } from '../domain';
-import { countConnectedPlayers } from '../roomSnapshots';
-import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../transport';
-import { shouldClearPlayerSessionForRejection } from '../reconnect';
+import { countConnectedPlayers } from '../game/roomSnapshots';
+import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../net/transport';
+import { shouldClearPlayerSessionForRejection } from '../net/reconnect';
 import { Screen, PlayerConnectionState, WireMessage, HostRuntime, PlayerRuntime, SavedPlayerSession, SavedHostSession, RoomInviteInfo } from '../app/types';
 import { SETTINGS_KEY } from './constants';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { readSelectedQuizId, rememberSelectedQuizId, readRoomOptions, readSavedHostSession, readSavedPlayer, playerSessionRecentlyActive, readLastNickname, writePlayerSession, clearPlayerSession, readSavedFinalSnapshot, readSettings, getInitialTheme } from '../app/storage';
-import type { RoomOptions } from '../roomOptions';
+import type { RoomOptions } from '../game/roomOptions';
 import { readRoomInviteInfo, getRoomUrl } from './roomUrl';
 
 

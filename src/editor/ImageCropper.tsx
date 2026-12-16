@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { cropImageDataUrl, cropRect, effectiveRatio } from '../imageFile';
+import { cropImageDataUrl, cropRect, effectiveRatio } from '../media/imageFile';
 import type { EditorText } from './editorText';
 import './crop.css';
 

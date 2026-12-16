@@ -12,7 +12,7 @@ import { hasTranslations, playableLanguages } from '../domain';
 import { languageName } from '../editor/translationText';
 import { useErrorToast } from '../ui/notify';
 import { RoomOptionsPanel } from '../components/RoomOptionsPanel';
-import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../rulePresets';
+import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../game/rulePresets';
 import { LabelWithTip } from '../ui/InfoTip';
 
 export function SetupScreen({ app }: { app: AppModel }) {

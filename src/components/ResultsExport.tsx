@@ -1,4 +1,4 @@
-import { buildResultsExport, resultsFileStem, resultsToCsv, resultsToJson } from '../gameResults';
+import { buildResultsExport, resultsFileStem, resultsToCsv, resultsToJson } from '../game/gameResults';
 import type { RoomSnapshot } from '../domain';
 import { downloadBlob } from '../app/useQuizLibrary';
 import { translate, type Locale } from '../i18n';

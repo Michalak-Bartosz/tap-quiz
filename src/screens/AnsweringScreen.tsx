@@ -6,7 +6,7 @@ import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { OrderingAnswer } from '../components/OrderingAnswer';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
-import { sliderValueAt } from '../questionTypes';
+import { sliderValueAt } from '../quiz/questionTypes';
 import type { AppModel } from '../app/useAppModel';
 import { Lives, livesTotal } from '../components/Lives';
 import { BuzzerAnswering } from '../components/BuzzerAnswering';

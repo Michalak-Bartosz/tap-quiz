@@ -40,7 +40,7 @@ reloads at once). Results go to `loadtest-results/*.json`.
 4. **Full-mesh WebRTC** (fixed, with a trade-off). Trystero connects every peer in a room to every other peer, although
    Players only talk to the Host. Players now join the shared "reception" room only to ring a doorbell; the Host answers
    with a private room for that Player and the Player leaves reception, so steady-state connections are Host<->Player
-   (`src/p2p.ts`). Reconnects after a Room-wide drop are jittered by up to 3 s to keep reception small.
+   (`src/net/p2p.ts`). Reconnects after a Room-wide drop are jittered by up to 3 s to keep reception small.
    Trade-off: every join is two handshakes, and a mass reconnect still funnels through reception (and Nostr event
    signing on the Host, the top CPU item in a profile).
 5. Per-message cost is small: a STATE is ~6 KB JSON, ~1-2 KB on the wire, encode ~0.6 ms at 40 Players.

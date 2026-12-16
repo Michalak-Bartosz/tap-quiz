@@ -1,5 +1,5 @@
 import { emptyTranslation, questionKindOf, type Question, type Quiz, type QuizLanguage, type QuizTranslation, type TranslatedQuestion } from '../domain';
-import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../questionTypes';
+import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../quiz/questionTypes';
 import type { Locale } from '../i18n';
 import { Icon } from '../ui/Icon';
 import { languageName, type TranslationText } from './translationText';

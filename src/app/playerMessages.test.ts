@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoQuiz, type Player, type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
-import { toPlayerSnapshot } from '../roomSnapshots';
-import * as transport from '../transport';
+import { toPlayerSnapshot } from '../game/roomSnapshots';
+import * as transport from '../net/transport';
 import * as storage from './storage';
 import { handlePlayerMessage, type PlayerMessageContext } from './playerMessages';
 import type { SavedPlayerSession, WireMessage } from './types';
@@ -14,7 +14,7 @@ vi.mock('./storage', () => ({
   writePlayerSession: vi.fn(),
 }));
 vi.mock('./roomUrl', () => ({ clearRoomAccessFromUrl: vi.fn() }));
-vi.mock('../transport', async (importOriginal) => ({ ...(await importOriginal<typeof transport>()), sendSecure: vi.fn() }));
+vi.mock('../net/transport', async (importOriginal) => ({ ...(await importOriginal<typeof transport>()), sendSecure: vi.fn() }));
 
 const player: Player = { id: 'p1', token: 'tok', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
 const room = (phase: RoomSnapshot['phase']): RoomSnapshot => ({

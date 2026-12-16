@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BUZZ_CLAIM } from '../buzzer';
-import type { RoomPeer } from '../p2p';
+import { BUZZ_CLAIM } from '../game/buzzer';
+import type { RoomPeer } from '../net/p2p';
 import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
-import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../transport';
-import { nextReconnectRetry, roomErrorForPeerError } from '../reconnect';
+import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../net/transport';
+import { nextReconnectRetry, roomErrorForPeerError } from '../net/reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from './constants';
 import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession } from '../app/storage';
@@ -205,7 +205,7 @@ export function usePlayerRoom(state: AppState) {
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
-      const p2p = await import('../p2p');
+      const p2p = await import('../net/p2p');
       peer = await p2p.createPlayerPeerReady(id, keyText ?? '', existingSession ? p2p.RECONNECT_JITTER_MS : 0);
       const connection = peer.connect();
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };

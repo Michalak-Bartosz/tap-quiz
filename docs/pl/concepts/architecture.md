@@ -34,16 +34,16 @@ flowchart LR
 
 ## Transport
 
-- `src/p2p.ts` opakowuje Trystero. `RoomPeer` i `RoomConnection` ukrywają szczegóły sygnalizacji (przekaźniki Nostr, zapas MQTT, STUN/TURN). Gracze najpierw spotykają Hosta we wspólnym pokoju *recepcji*, a potem są przenoszeni do pokoju prywatnego, więc topologia to gwiazda, nie pełna siatka.
-- `src/transport.ts` definiuje protokół. Każda wiadomość to `Envelope` walidowany przez zod; ładunek jest kompresowany (`fflate`) i szyfrowany AES-GCM kluczem Pokoju z linku zaproszenia. `createOrderedReceiver` odrzuca spóźnione lub powtórzone wiadomości, a limity rozmiaru (`MAX_ENVELOPE_PAYLOAD_CHARS`, `MAX_DECOMPRESSED_BYTES`) chronią Hosta przed zbyt dużymi danymi.
-- `src/reconnect.ts` zawiera czyste reguły ponawiania połączenia po jego utracie.
+- `src/net/p2p.ts` opakowuje Trystero. `RoomPeer` i `RoomConnection` ukrywają szczegóły sygnalizacji (przekaźniki Nostr, zapas MQTT, STUN/TURN). Gracze najpierw spotykają Hosta we wspólnym pokoju *recepcji*, a potem są przenoszeni do pokoju prywatnego, więc topologia to gwiazda, nie pełna siatka.
+- `src/net/transport.ts` definiuje protokół. Każda wiadomość to `Envelope` walidowany przez zod; ładunek jest kompresowany (`fflate`) i szyfrowany AES-GCM kluczem Pokoju z linku zaproszenia. `createOrderedReceiver` odrzuca spóźnione lub powtórzone wiadomości, a limity rozmiaru (`MAX_ENVELOPE_PAYLOAD_CHARS`, `MAX_DECOMPRESSED_BYTES`) chronią Hosta przed zbyt dużymi danymi.
+- `src/net/reconnect.ts` zawiera czyste reguły ponawiania połączenia po jego utracie.
 - Puls Hosta: Host wysyła `PING`, Gracze odpowiadają `PONG`; `PRESENCE_POLL_MS` i `PRESENCE_TIMEOUT_MS` (`src/app/constants.ts`) decydują, kiedy Gracz jest uznany za rozłączonego.
 
 ## Stan Pokoju
 
 - `RoomSnapshot` (`src/domain.ts`) to cały Pokój: faza (`LOBBY`, `QUESTION_ACTIVE`, `ROUND_SUMMARY`, `FINAL_PODIUM`), quiz, gracze, drużyny, odpowiedzi, opcje, czas.
-- `src/roomSnapshots.ts` zamienia go na inne postaci, wyłącznie czystymi funkcjami: `toPlayerSnapshot` (to, co może zobaczyć jeden Gracz; nie zawiera odpowiedzi innych ani poprawnej odpowiedzi przed końcem rundy), `toPersistedHostState` / `roomSnapshotFromHostState` (zapis i odtworzenie), liczniki i `removeRoomPlayer`.
-- `src/scoring.ts` i funkcje rankingu w `src/domain.ts` liczą punkty, bonus za szybkość, serie, MVP i podium.
+- `src/game/roomSnapshots.ts` zamienia go na inne postaci, wyłącznie czystymi funkcjami: `toPlayerSnapshot` (to, co może zobaczyć jeden Gracz; nie zawiera odpowiedzi innych ani poprawnej odpowiedzi przed końcem rundy), `toPersistedHostState` / `roomSnapshotFromHostState` (zapis i odtworzenie), liczniki i `removeRoomPlayer`.
+- `src/game/scoring.ts` i funkcje rankingu w `src/domain.ts` liczą punkty, bonus za szybkość, serie, MVP i podium.
 - Aktualizacje są **łączone** (`src/app/hostSync.ts`): seria odpowiedzi daje jedną rozsyłkę (ok. 120 ms), jedno odświeżenie UI (80 ms) i jeden zapis (500 ms) zamiast pracy na każdą wiadomość. Gracz dostaje nowy snapshot tylko wtedy, gdy jego zserializowana postać się zmieniła.
 
 ## Przepływ wiadomości
@@ -69,9 +69,10 @@ Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/app/hostMess
 
 | Ścieżka | Zawartość |
 |---|---|
-| `src/domain.ts`, `scoring.ts`, `questionTypes.ts`, `translations.ts` | Schematy zod, typy i czysta logika gry (bez Reacta) |
-| `src/roomSnapshots.ts`, `gameResults.ts`, `quizStats.ts`, `roomOptions.ts` | Projekcje Pokoju, wyniki, statystyki, opcje Pokoju |
-| `src/p2p.ts`, `transport.ts`, `reconnect.ts` | Sieć i protokół |
+| `src/domain.ts` (barrel), `src/quiz/` (`quizSchema`, `questionTypes`, `translations`, `quizStats`, ikony), `src/game/` (`roomSchema`, `scoring`) | Schematy zod, typy i czysta logika gry (bez Reacta) |
+| `src/game/roomSnapshots.ts`, `gameResults.ts`, `quizStats.ts`, `roomOptions.ts` | Projekcje Pokoju, wyniki, statystyki, opcje Pokoju |
+| `src/net/p2p.ts`, `transport.ts`, `reconnect.ts` | Sieć i protokół |
+| `src/media/`, `src/demo/` | Odtwarzacze klipów i obrazów, pomocnicze funkcje mediów; wbudowane quizy demo |
 | `src/app/` | Model aplikacji: hooki, storage, obsługa wiadomości, routing ekranów, stałe |
 | `src/screens/` | Jeden komponent na ekran (Host, Gracz, biblioteka, ustawienia, edytor, AI, ćwiczenie) |
 | `src/components/` | Współdzielone elementy, np. `AnswerOption`, `Podium`, `CountdownRing` |

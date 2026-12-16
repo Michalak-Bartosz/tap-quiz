@@ -34,16 +34,16 @@ flowchart LR
 
 ## Transport
 
-- `src/p2p.ts` wraps Trystero. `RoomPeer` and `RoomConnection` hide the signalling details (Nostr relays, MQTT fallback, STUN/TURN). Players first meet the Host in a shared *reception* room and are then moved to a private room, so the topology is a star, not a mesh.
-- `src/transport.ts` defines the wire protocol. Every message is a zod-validated `Envelope`; the payload is deflate-compressed (`fflate`) and encrypted with AES-GCM using the Room key from the invitation link. `createOrderedReceiver` drops stale or replayed messages; size limits (`MAX_ENVELOPE_PAYLOAD_CHARS`, `MAX_DECOMPRESSED_BYTES`) protect the Host from oversized input.
-- `src/reconnect.ts` holds the pure retry/back-off rules for Players that lose the connection.
+- `src/net/p2p.ts` wraps Trystero. `RoomPeer` and `RoomConnection` hide the signalling details (Nostr relays, MQTT fallback, STUN/TURN). Players first meet the Host in a shared *reception* room and are then moved to a private room, so the topology is a star, not a mesh.
+- `src/net/transport.ts` defines the wire protocol. Every message is a zod-validated `Envelope`; the payload is deflate-compressed (`fflate`) and encrypted with AES-GCM using the Room key from the invitation link. `createOrderedReceiver` drops stale or replayed messages; size limits (`MAX_ENVELOPE_PAYLOAD_CHARS`, `MAX_DECOMPRESSED_BYTES`) protect the Host from oversized input.
+- `src/net/reconnect.ts` holds the pure retry/back-off rules for Players that lose the connection.
 - Host heartbeat: the Host sends `PING`, Players answer with `PONG`; `PRESENCE_POLL_MS` / `PRESENCE_TIMEOUT_MS` (`src/app/constants.ts`) decide when a Player counts as disconnected.
 
 ## Room state
 
 - `RoomSnapshot` (`src/domain.ts`) is the full Room: phase (`LOBBY`, `QUESTION_ACTIVE`, `ROUND_SUMMARY`, `FINAL_PODIUM`), quiz, players, teams, answers, options, timer.
-- `src/roomSnapshots.ts` turns it into the other shapes, all pure functions: `toPlayerSnapshot` (what one Player may see; it never contains other Players' answers or correct answers before the round ends), `toPersistedHostState` / `roomSnapshotFromHostState` (what is saved and restored), counters and `removeRoomPlayer`.
-- `src/scoring.ts` and the ranking helpers in `src/domain.ts` compute points, speed bonus, streaks, MVP and the podium.
+- `src/game/roomSnapshots.ts` turns it into the other shapes, all pure functions: `toPlayerSnapshot` (what one Player may see; it never contains other Players' answers or correct answers before the round ends), `toPersistedHostState` / `roomSnapshotFromHostState` (what is saved and restored), counters and `removeRoomPlayer`.
+- `src/game/scoring.ts` and the ranking helpers in `src/domain.ts` compute points, speed bonus, streaks, MVP and the podium.
 - Updates are **coalesced** (`src/app/hostSync.ts`): a burst of answers causes one broadcast (about 120 ms), one UI update (80 ms) and one persist (500 ms) instead of work per message. Each Player is sent a new snapshot only if its serialised form changed.
 
 ## Message flow
@@ -69,9 +69,10 @@ Message handlers are pure-ish functions that receive a context object: `src/app/
 
 | Path | Contents |
 |---|---|
-| `src/domain.ts`, `scoring.ts`, `questionTypes.ts`, `translations.ts` | Zod schemas, types and pure game logic (no React) |
-| `src/roomSnapshots.ts`, `gameResults.ts`, `quizStats.ts`, `roomOptions.ts` | Room projections, results, statistics, Room options |
-| `src/p2p.ts`, `transport.ts`, `reconnect.ts` | Networking and wire protocol |
+| `src/domain.ts` (barrel), `src/quiz/` (`quizSchema`, `questionTypes`, `translations`, `quizStats`, icons), `src/game/` (`roomSchema`, `scoring`) | Zod schemas, types and pure game logic (no React) |
+| `src/game/roomSnapshots.ts`, `gameResults.ts`, `quizStats.ts`, `roomOptions.ts` | Room projections, results, statistics, Room options |
+| `src/net/p2p.ts`, `transport.ts`, `reconnect.ts` | Networking and wire protocol |
+| `src/media/`, `src/demo/` | Clip/image players and media helpers; built-in demo quizzes |
 | `src/app/` | Application model: hooks, storage, message handlers, screen routing, constants |
 | `src/screens/` | One component per screen (Host, Player, library, setup, editor, AI, practice) |
 | `src/components/` | Reusable UI pieces such as `AnswerOption`, `Podium`, `CountdownRing` |

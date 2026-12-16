@@ -1,4 +1,4 @@
-import { nicknameInitial } from '../nicknameFilter';
+import { nicknameInitial } from '../game/nicknameFilter';
 import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';

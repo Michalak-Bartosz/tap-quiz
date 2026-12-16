@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { RoomConnection, RoomPeer } from '../p2p';
+import type { RoomConnection, RoomPeer } from '../net/p2p';
 import { translate } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
 import { closeBidding, eligibleBuzzers, isBuzzerQuestion, judgeFloor, takeFloor } from '../round/buzzRound';
-import { BUZZER_PING_INTERVAL_MS, pickWinner, tappedAt } from '../buzzer';
+import { BUZZER_PING_INTERVAL_MS, pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type BuzzAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { countRoundAnswers, toPlayerSnapshot } from '../roomSnapshots';
-import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../transport';
+import { countRoundAnswers, toPlayerSnapshot } from '../game/roomSnapshots';
+import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../net/transport';
 import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
@@ -19,8 +19,8 @@ import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { handleHostMessage } from './hostMessages';
 import { toJudgeView } from '../round/judgeView';
 import { canRetarget } from '../round/singleRound';
-import { pendingGraceMs } from '../answerGrace';
-import { applyRoomOptionsToQuiz } from '../roomOptions';
+import { pendingGraceMs } from '../game/answerGrace';
+import { applyRoomOptionsToQuiz } from '../game/roomOptions';
 import type { AppState } from './useAppState';
 import { useWakeLock } from './useWakeLock';
 
@@ -354,7 +354,7 @@ export function useHostRoom(state: AppState) {
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
-      peer = await (await import('../p2p')).createHostPeerReady(id, keyText);
+      peer = await (await import('../net/p2p')).createHostPeerReady(id, keyText);
       setPeerConnectionState('connected');
       setHostBusy(false);
       const initialSnapshot: RoomSnapshot = restored

@@ -1,4 +1,4 @@
-import { ImageStage } from '../ImageStage';
+import { ImageStage } from '../media/ImageStage';
 import { translate, type Locale } from '../i18n';
 import type { Question } from '../domain';
 import '../styles/reveal-image.css';
