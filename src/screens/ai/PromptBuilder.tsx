@@ -88,6 +88,10 @@ export function PromptBuilder({ locale, t, onCopy, onNext }: { locale: Locale; t
 
   return (
     <div className="ai-builder">
+      <div className="ai-copybar">
+        <button className="button button-primary" onClick={() => onCopy(prompt)}><Icon name="contentCopy" /> {t('aiCopyPrompt')}</button>
+        <button className="button button-quiet" onClick={onNext}>{t('aiNextStep')} <Icon name="arrowForward" /></button>
+      </div>
       <div className="ai-steps">
         <Section open title={t('aiSectionQuiz')}>
           <div className="ai-form">
