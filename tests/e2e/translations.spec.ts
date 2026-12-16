@@ -45,3 +45,13 @@ test('the built-in demo quizzes are fully translated', async ({ page }) => {
   await pl.click();
   await expect(page.locator('.language-status')).toContainText('Complete');
 });
+
+test('a long unbroken title in translation mode does not widen the page on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('x'.repeat(70));
+  await page.getByRole('button', { name: /Add translation: Polish/ }).click();
+  await expect(page.locator('.studio-title-readonly')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

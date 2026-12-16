@@ -40,7 +40,8 @@ test('keeps the older library and says so when IndexedDB refuses to take it over
   await expect(page.locator('.quiz-card').filter({ hasText: 'Kept quiz' })).toBeVisible();
   await cardAction(page.locator('.quiz-card').filter({ hasText: 'Kept quiz' }), 'Duplicate');
   await expect(page.locator('.quiz-card').filter({ hasText: 'Kept quiz (copy)' })).toBeVisible();
-  expect(JSON.parse((await page.evaluate((key) => localStorage.getItem(key), KEY)) ?? '[]')).toHaveLength(2);
+  // The write to the fallback storage trails the card appearing (slow WebKit runners): poll instead of reading once.
+  await expect.poll(async () => JSON.parse((await page.evaluate((key) => localStorage.getItem(key), KEY)) ?? '[]').length).toBe(2);
 });
 
 test('two quick duplicates both end up in the library', async ({ page }) => {

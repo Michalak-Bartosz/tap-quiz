@@ -38,10 +38,12 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(host.locator('.roster-player')).toHaveCount(3);
 
   // Removing a Player in the lobby needs no confirmation.
+  await host.bringToFront();
   await host.locator('.roster-player').filter({ hasText: 'Eve' }).getByRole('button', { name: 'Remove player' }).click();
   await expect(host.locator('.roster-player')).toHaveCount(2);
   await expect(eve.locator('.join-page')).toBeVisible({ timeout: 10_000 });
 
+  await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 2');
@@ -52,14 +54,18 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 2 / 2');
 
   // Removing a Player mid-game asks first; cancelling keeps them.
+  await host.bringToFront();
   await host.locator('.active-player-list > li').filter({ hasText: 'Bob' }).getByRole('button', { name: 'Remove player' }).click();
   await expect(host.getByRole('alertdialog')).toContainText('Remove Bob?');
+  await host.bringToFront();
   await host.getByRole('button', { name: 'Cancel' }).click();
   await expect(host.getByRole('alertdialog')).toHaveCount(0);
   await expect(host.locator('.active-player-list > li')).toHaveCount(2);
 
+  await host.bringToFront();
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(host.locator('.answer-distribution')).toBeVisible();
+  await host.bringToFront();
   await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
 
   // Both Players answered correctly within the same second, so scores may differ, but the
@@ -73,6 +79,7 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(host.getByRole('heading', { name: 'Quiz statistics' })).toBeVisible();
   // Statistics start collapsed so the standings and the actions stay in front.
   await expect(host.locator('.stats-section[open]')).toHaveCount(0);
+  await host.bringToFront();
   await host.locator('.stats-section > summary').last().click();
   await expect(host.locator('.quiz-stats-card')).toBeVisible();
   await expect(host.locator('.quiz-stats-card')).toHaveCount(1);
@@ -81,13 +88,16 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
 
   // The Host can save the results as CSV and JSON.
   const csvDownload = host.waitForEvent('download');
+  await host.bringToFront();
   await host.getByRole('button', { name: /Results \(CSV/ }).click();
   const csv = await csvDownload;
   expect(csv.suggestedFilename()).toMatch(/^[a-z0-9-]+-results-\d{4}-\d{2}-\d{2}\.csv$/);
   const jsonDownload = host.waitForEvent('download');
+  await host.bringToFront();
   await host.getByRole('button', { name: /Full results \(JSON/ }).click();
   expect((await jsonDownload).suggestedFilename()).toMatch(/-results-.*\.json$/);
 
+  await host.bringToFront();
   await host.getByRole('button', { name: /^End/ }).click();
   await expect(host.locator('.library-page, .quiz-card').first()).toBeVisible();
 });
@@ -97,10 +107,13 @@ test('closing a running Room asks for confirmation first', async ({ context }) =
   const ola = await joinPhone(context, link, 'Ola');
   // Closing an empty lobby skips the confirmation, so wait until the Host has actually seen Ola.
   await expect(host.getByText('Ola').first()).toBeVisible();
+  await host.bringToFront();
   await host.getByRole('button', { name: 'Close Room' }).click();
   await expect(host.getByRole('alertdialog')).toContainText('Close this Room?');
+  await host.bringToFront();
   await host.getByRole('button', { name: 'Cancel' }).click();
   await expect(host.getByRole('button', { name: /Start game/ })).toBeVisible();
+  await host.bringToFront();
   await host.getByRole('button', { name: 'Close Room' }).click();
   await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
   await expect(host.getByRole('button', { name: /Start game/ })).toHaveCount(0);
@@ -190,6 +203,7 @@ test('while an audio clip plays the Host timer shows the full time limit, and Sk
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.getByRole('button', { name: /Skip audio/ })).toBeVisible();
   await expect(host.locator('.timer-orb span')).toHaveText('20');
+  await host.bringToFront();
   await host.getByRole('button', { name: /Skip audio/ }).click();
   await expect(host.locator('.timer-orb span')).toHaveText(/^(20|19)$/);
   expect(crashes).toEqual([]);
