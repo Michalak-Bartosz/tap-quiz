@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- One page grid: "Back to library" always starts on the top bar's left edge (Practice, Setup, Join, editor), the top bar follows the editor's width, library cards share one height per row with actions pinned to the bottom and an unchanged box when selected, the first-visit banner is slimmer, and the Room setup column explains what happens next.
+- One page grid: "Back to library" always starts on the top bar's left edge (Practice, Setup, Join, editor), the top bar follows the editor's width, library cards share one height per row with actions pinned to the bottom and an unchanged box when selected, the first-visit banner is slimmer, and the Room setup column explains what happens next (visual baselines refreshed).
 
 - Stylesheets are one explicit cascade with no visual change: `src/styles/index.css` declares the layers (tokens, base, components, screens, overrides) and is the single import order; the `*-polish.css` and `ux-final.css` patch files are merged into the stylesheets of the components they adjusted (rules that never applied were dropped), most `!important` is gone, and every type size, corner radius, animation time and quiz artwork colour now comes from `tokens.css` (`styleTokens.test.ts` enforces it).
 
