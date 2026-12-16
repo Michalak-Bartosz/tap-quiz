@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { en } from '../i18n/en';
+import { en } from '../i18n/dictionaries';
 import { parseRoomOptions } from './roomOptions';
 import { matchingPreset, ROOM_PRESET_IDS, ROOM_PRESETS } from './rulePresets';
 import { describeRules } from './rulesSummary';

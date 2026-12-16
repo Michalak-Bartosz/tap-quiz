@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { en } from './en';
-import { pl } from './pl';
-import { peerErrors, protocolErrors } from './errors';
+import { copyModules, en, pl } from './dictionaries';
+import { editorDictionaries } from '../editor/editorText';
+import { translationDictionaries } from '../editor/translationText';
+import { peerErrors, protocolErrors } from './copy/errors';
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -41,5 +42,48 @@ describe('translation completeness', () => {
   it('has the same error codes in both languages', () => {
     expect(Object.keys(protocolErrors.pl).sort()).toEqual(Object.keys(protocolErrors.en).sort());
     expect(Object.keys(peerErrors.pl).sort()).toEqual(Object.keys(peerErrors.en).sort());
+  });
+
+  it('defines every key in exactly one copy module', () => {
+    const seen = new Map<string, string>();
+    const duplicates: string[] = [];
+    for (const [name, module] of Object.entries(copyModules)) {
+      for (const key of Object.keys(module.en)) {
+        if (seen.has(key)) duplicates.push(`${key} (${seen.get(key)} and ${name})`);
+        seen.set(key, name);
+      }
+    }
+    expect(duplicates).toEqual([]);
+  });
+
+  it('keeps the editor and translation panels complete in both languages', () => {
+    for (const [name, dictionaries] of Object.entries({ editor: editorDictionaries, translation: translationDictionaries })) {
+      const e = dictionaries.en as Record<string, string>;
+      const p = dictionaries.pl as Record<string, string>;
+      expect(Object.keys(p).sort(), name).toEqual(Object.keys(e).sort());
+      expect(Object.keys(e).filter((k) => !e[k].trim() || !p[k].trim()), name).toEqual([]);
+      expect(Object.keys(e).filter((k) => JSON.stringify(placeholders(e[k])) !== JSON.stringify(placeholders(p[k]))), name).toEqual([]);
+    }
+  });
+
+  it('uses the agreed Polish terminology', () => {
+    const forbidden = /\b(lobby|nick(name)?s?|treningow\w*|sędzi\w*)\b/i;
+    const all = { ...pl, ...editorDictionaries.pl, ...translationDictionaries.pl } as Record<string, string>;
+    expect(Object.entries(all).filter(([, text]) => forbidden.test(text)).map(([key]) => key)).toEqual([]);
+  });
+});
+
+/** Keys read by building the name at run time (`issue_${code}`), so a plain text search cannot see them. */
+const DYNAMIC_PREFIXES = ['issue_', 'mediaErr_'];
+
+const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../i18n/copy/**', '!../i18n/dictionaries.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+describe('translation usage', () => {
+  const source = Object.values(sources).join('\n');
+  const isUsed = (key: string) => DYNAMIC_PREFIXES.some((prefix) => key.startsWith(prefix)) || new RegExp(`['"\`]${key}['"\`]`).test(source);
+
+  it('has no key that nothing in the app reads', () => {
+    const unused = Object.keys({ ...en, ...editorDictionaries.en, ...translationDictionaries.en }).filter((key) => !isUsed(key));
+    expect(unused, 'Delete these keys or use them').toEqual([]);
   });
 });
