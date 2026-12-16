@@ -11,9 +11,9 @@ import type { Quiz, QuizLanguage } from '../domain';
 const PRACTICE_KEYS = { shuffleQuestions: true, shuffleAnswers: true, timeLimitOverride: true, wrongPenalty: true, lives: true, targetScore: true } as const;
 
 /** The Room rules practice shares, plus whether the clock runs (a flat score without it). */
-export const practiceRulesSchema = roomOptionsSchema.pick(PRACTICE_KEYS).extend({
+export const practiceRulesSchema = z.extend(z.pick(roomOptionsSchema, PRACTICE_KEYS), {
   /** Timed practice counts down and awards the speed bonus; untimed practice scores a flat amount. */
-  timed: z.boolean().default(true),
+  timed: z._default(z.boolean(), true),
 });
 export type PracticeRules = z.infer<typeof practiceRulesSchema>;
 export type PracticeOptions = PracticeRules & { language?: QuizLanguage };

@@ -12,14 +12,14 @@ export type QuizLanguage = typeof QUIZ_LANGUAGES[number];
 const DEFAULT_QUIZ_LANGUAGE: QuizLanguage = 'en';
 
 const translatedQuestionSchema = z.object({
-  text: z.string().trim().max(300).default(''),
-  options: z.array(z.string().trim().max(150)).max(4).default([]),
-  acceptedAnswers: z.array(z.string().trim().max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
+  text: z._default(z.string().check(z.trim()).check(z.maxLength(300)), ''),
+  options: z._default(z.array(z.string().check(z.trim()).check(z.maxLength(150))).check(z.maxLength(4)), []),
+  acceptedAnswers: z.optional(z.array(z.string().check(z.trim()).check(z.maxLength(TEXT_MAX_LENGTH))).check(z.maxLength(TEXT_MAX_ACCEPTED))),
 });
 const quizTranslationSchema = z.object({
-  title: z.string().trim().max(70).default(''),
-  description: z.string().trim().max(180).default(''),
-  questions: z.record(z.string(), translatedQuestionSchema).default({}),
+  title: z._default(z.string().check(z.trim()).check(z.maxLength(70)), ''),
+  description: z._default(z.string().check(z.trim()).check(z.maxLength(180)), ''),
+  questions: z._default(z.record(z.string(), translatedQuestionSchema), {}),
 });
 export const quizTranslationsSchema = z.partialRecord(z.enum(QUIZ_LANGUAGES), quizTranslationSchema);
 
