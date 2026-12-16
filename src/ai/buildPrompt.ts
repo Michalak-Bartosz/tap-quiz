@@ -27,8 +27,11 @@ export type PromptOptions = {
   kindCounts?: Partial<Record<PromptKind, number>>;
   /** Options of every CHOICE question. */
   choiceOptions?: 2 | 3 | 4;
-  /** Typical time limit in seconds. */
+  /** Typical time limit in seconds, or one per question kind. */
   timeLimit?: number;
+  timeLimits?: Partial<Record<PromptKind, number>>;
+  /** Every question is answered the same way: all at once (explicit), only by buzzer, or only by one picked player. */
+  deliveryOnly?: PromptDelivery | 'everyone';
   /** Percent of the questions that use the chosen deliveries. */
   deliveryShare?: number;
   /** Links the assistant may attach, each with a short note on what it is. */
@@ -126,6 +129,7 @@ export function buildPrompt(options: PromptOptions): string {
     ? PROMPT_KINDS.filter((kind) => exact.some(([entry]) => entry === kind))
     : options.kinds.length ? options.kinds : PROMPT_KINDS.filter((kind) => kind !== 'ORAL');
   const count = exact.length ? exact.reduce((sum, [, amount]) => sum + amount, 0) : options.count;
+  const timeLimits = PROMPT_KINDS.filter((kind) => kindList.includes(kind)).flatMap((kind) => options.timeLimits?.[kind] ? [[kind, options.timeLimits[kind]] as const] : []);
   const links = (options.links ?? []).filter((link) => link.url.trim());
   const music = options.musicClips === true;
   const media = options.useMedia === true || music || links.length > 0;
@@ -148,8 +152,9 @@ export function buildPrompt(options: PromptOptions): string {
     ...kindList.map((kind) => `- ${hints.kinds[kind]}`),
     ...(options.choiceOptions && kindList.includes('CHOICE') ? [hints.choiceOptions(options.choiceOptions)] : []),
     ...(options.timeLimit ? [hints.timeLimit(options.timeLimit)] : []),
+    ...(timeLimits.length ? [hints.timeLimits(timeLimits.map(([kind, seconds]) => `${kind} ${seconds} s`).join(', '))] : []),
     hints.rules[options.rules ?? 'auto'],
-    ...(options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share)),
+    ...(options.deliveryOnly === 'everyone' ? [hints.everyone] : options.deliveryOnly ? [hints.deliveryOnly[options.deliveryOnly]] : (options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share))),
     ...(media ? [hints.media] : []),
     ...(music ? [hints.music] : []),
     ...(links.length ? [hints.links(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
