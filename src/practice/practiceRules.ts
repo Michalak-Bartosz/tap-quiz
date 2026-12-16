@@ -5,10 +5,11 @@
  */
 import { z } from '../quiz/zod';
 import { DEFAULT_ROOM_OPTIONS, roomOptionsSchema, type RoomOptions } from '../game/roomOptions';
-import { ROOM_PRESETS, type RoomPresetId } from '../game/rulePresets';
+import { matchingPresetIn, SOLO_PRESET_IDS, SOLO_RULE_KEYS } from '../game/ruleScope';
+import { ROOM_PRESETS } from '../game/rulePresets';
 import type { Quiz, QuizLanguage } from '../domain';
 
-const PRACTICE_KEYS = { shuffleQuestions: true, shuffleAnswers: true, timeLimitOverride: true, wrongPenalty: true, lives: true, targetScore: true } as const;
+const PRACTICE_KEYS = Object.fromEntries(SOLO_RULE_KEYS.map((key) => [key, true])) as Record<typeof SOLO_RULE_KEYS[number], true>;
 
 /** The Room rules practice shares, plus whether the clock runs (a flat score without it). */
 export const practiceRulesSchema = z.extend(z.pick(roomOptionsSchema, PRACTICE_KEYS), {
@@ -26,7 +27,7 @@ export function practiceRulesOf(options: RoomOptions, timed = true): PracticeRul
 }
 
 /** Ready-made sets that make sense alone; the Room's other sets are about rivals. */
-export const PRACTICE_PRESET_IDS = ['LESSON', 'SPRINT', 'ELIMINATION'] as const satisfies readonly RoomPresetId[];
+export const PRACTICE_PRESET_IDS = SOLO_PRESET_IDS;
 export type PracticePresetId = typeof PRACTICE_PRESET_IDS[number];
 
 export const PRACTICE_PRESETS: Record<PracticePresetId, PracticeRules> = {
@@ -35,12 +36,8 @@ export const PRACTICE_PRESETS: Record<PracticePresetId, PracticeRules> = {
   ELIMINATION: practiceRulesOf(ROOM_PRESETS.ELIMINATION),
 };
 
-export function sameRules(left: PracticeRules, right: PracticeRules): boolean {
-  return (Object.keys(PRACTICE_KEYS) as Array<keyof typeof PRACTICE_KEYS>).every((key) => left[key] === right[key]) && left.timed === right.timed;
-}
-
 export function matchingPracticePreset(rules: PracticeRules): PracticePresetId | null {
-  return PRACTICE_PRESET_IDS.find((id) => sameRules(rules, PRACTICE_PRESETS[id])) ?? null;
+  return matchingPresetIn('solo', asRoomOptions(rules), rules.timed) as PracticePresetId | null;
 }
 
 /** The rules a quiz suggests for a Room, as far as they apply to one Player; null when it suggests none. */

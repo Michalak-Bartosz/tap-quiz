@@ -11,7 +11,7 @@ import { Select } from '../ui/Select';
 import { hasTranslations, playableLanguages } from '../domain';
 import { languageName } from '../editor/translationText';
 import { useErrorToast } from '../ui/notify';
-import { RoomOptionsPanel } from '../components/RoomOptionsPanel';
+import { RulesPanel } from '../components/rules/RulesPanel';
 import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../game/rulePresets';
 import { LabelWithTip } from '../ui/InfoTip';
 
@@ -44,7 +44,7 @@ export function SetupScreen({ app }: { app: AppModel }) {
           {teamMode && <div className="field-label"><LabelWithTip id="setup-assignment-label" label={t('teamAssignment')} tip={t('tipTeamAssignment')} /><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
           <div className="field-label"><LabelWithTip id="setup-scoring-label" label={t('scoringMode')} tip={t('tipScoringMode')} /><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
           {suggested && !savedHostSession && matchingPreset(roomOptions) === suggested && <p className="small-note suggested-rules-note">{t('suggestedRulesNote', { name: t(ROOM_PRESET_LABELS[suggested]) })}</p>}
-          {!savedHostSession && <RoomOptionsPanel options={roomOptions} onChange={setRoomOptions} t={t} />}
+          {!savedHostSession && <RulesPanel mode="host" options={roomOptions} onChange={setRoomOptions} t={t} />}
           {hasTranslations(selectedQuiz) && <div className="field-label"><LabelWithTip id="setup-language-label" label={t('roomLanguage')} tip={t('tipRoomLanguage')} /><Select labelledBy="setup-language-label" value={roomLanguage} onChange={setRoomLanguage} options={playableLanguages(selectedQuiz).map((language) => ({ value: language, label: languageName(language, locale) }))} /></div>}
           {hasTranslations(selectedQuiz) && <div className="field-label"><LabelWithTip id="setup-player-language-label" label={t('playerLanguageMode')} tip={t('tipPlayerLanguage')} /><Select labelledBy="setup-player-language-label" value={playerLanguage} onChange={setPlayerLanguage} options={[{ value: 'OWN', label: t('playerLanguageOwn') }, { value: 'ROOM', label: t('playerLanguageRoom') }]} /></div>}
           <div className="privacy-note"><span><Icon name="lock" size="1.4em" /></span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>

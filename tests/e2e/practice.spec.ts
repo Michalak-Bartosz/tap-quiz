@@ -31,8 +31,8 @@ test('practice solo plays a whole quiz offline-style, then retries the missed qu
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { name: /Koala quiz/ })).toBeVisible();
-  await page.getByLabel(/Shuffle questions/).check();
-  await page.getByLabel(/Shuffle answers/).check();
+  await page.getByLabel(/Shuffle question order/).check();
+  await page.getByLabel(/Shuffle answer order/).check();
   await page.getByRole('button', { name: /Start practice/ }).click();
 
   const total = await (async () => {
@@ -146,7 +146,7 @@ test('a 300-character question is shown in full in practice on a small phone', a
 test('practice shows the audio, video, YouTube and image of media questions', async ({ page }) => {
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
-  await page.getByLabel(/Shuffle questions/).uncheck();
+  await page.getByLabel(/Shuffle question order/).uncheck();
   await page.getByLabel(/Countdown/).uncheck();
   await page.getByRole('button', { name: /Start practice/ }).click();
   const seen = new Set<string>();
@@ -249,4 +249,22 @@ test('practice remembers its rules', async ({ page }) => {
   // The extra rules open by themselves when one of them is in use.
   await expect(page.locator('.room-advanced')).toHaveJSProperty('open', true);
   await expect(page.locator('.room-advanced')).toContainText('10 s for every question');
+});
+
+test('practice saves its own rules and brings them back with one tap', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByLabel('Lives', { exact: true }).click();
+  await page.getByRole('option', { name: '2', exact: true }).click();
+  await page.getByRole('button', { name: 'Save these rules' }).click();
+  await page.getByPlaceholder('Name').fill('Two lives');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Two lives', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Sprint' }).click();
+  await expect(page.getByRole('button', { name: 'Two lives', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Two lives', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Two lives', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.rules-summary')).toContainText('2 lives');
+  // Rules that only make sense with rivals are not offered alone.
+  await expect(page.getByLabel('Who answers')).toHaveCount(0);
 });
