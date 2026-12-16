@@ -6,7 +6,7 @@ const CUSTOM_PRESETS_KEY = 'tapquiz_rule_presets_v1';
 const MAX_SAVED_PRESETS = 12;
 export const PRESET_NAME_MAX_LENGTH = 30;
 
-const savedPresetSchema = z.object({ id: z.string().min(1), name: z.string().trim().min(1).max(PRESET_NAME_MAX_LENGTH), options: roomOptionsSchema });
+const savedPresetSchema = z.object({ id: z.string().check(z.minLength(1)), name: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(PRESET_NAME_MAX_LENGTH)), options: roomOptionsSchema });
 export type SavedPreset = z.infer<typeof savedPresetSchema>;
 
 export function readSavedPresets(): SavedPreset[] {

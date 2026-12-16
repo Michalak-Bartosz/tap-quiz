@@ -1,4 +1,3 @@
-import { strFromU8, unzipSync } from 'fflate';
 import { collectQuizIssues, validateQuiz, type PendingMediaUpload, type Quiz } from '../../domain';
 import { MediaError, saveUploadedMedia } from '../../media/media';
 import type { TranslationKey } from '../../i18n';
@@ -31,6 +30,7 @@ export interface QuizFileImport {
  */
 export async function readQuizFile(file: File, t: Translate, storedIds: string[]): Promise<QuizFileImport> {
   if (file.size > MAX_IMPORT_BYTES) throw new ImportError('importErrTooLarge');
+  const { strFromU8, unzipSync } = await import('fflate');
   let parsed: unknown;
   let archiveFiles: Record<string, Uint8Array> | null = null;
   let archiveQuizPath = '';

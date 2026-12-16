@@ -1,5 +1,5 @@
 // Quiz content: media validation, question and quiz-package schemas, import validation and issue codes.
-import { z } from './zod';
+import { preprocess, z } from './zod';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import {
   ORDERING_MAX_ITEMS,
@@ -112,97 +112,98 @@ function checkDataUrl(value: string, allowedMimeTypes: string[]): boolean {
   return size !== null && size > 0 && size <= MAX_EMBEDDED_MEDIA_BYTES;
 }
 
-const optionalNonEmptyString = z.preprocess(
+const optionalNonEmptyString = preprocess(
   (value) => value === '' ? undefined : value,
-  z.string().trim().min(1).optional(),
+  z.optional(z.string().check(z.trim()).check(z.minLength(1))),
 );
 
-const imageUrlSchema = z.preprocess(
+const imageUrlSchema = preprocess(
   (value) => value === '' ? '' : value,
-  z.string().optional().superRefine((value, context) => {
+  z.optional(z.string()).check(z.superRefine((value, context) => {
     if (value === undefined || value === '') return;
     if (isHttpUrl(value) || dataUrlIsValid(value, imageMimeTypes)) return;
     context.addIssue({ code: 'custom', message: 'Image must be an HTTP(S) URL or an image Data URL up to 2 MiB.' });
-  }),
+  })),
 );
 
 export const IMAGE_ALT_MAX_LENGTH = 200;
 /** Where the subject sits in the picture (0..1 from the top-left corner): zoom keys and cropped thumbnails aim there. */
-const imageFocusSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+const imageFocusSchema = z.object({ x: z.number().check(z.gte(0)).check(z.lte(1)), y: z.number().check(z.gte(0)).check(z.lte(1)) });
 
-const audioUrlSchema = optionalNonEmptyString.superRefine((value, context) => {
+const audioUrlSchema = optionalNonEmptyString.check(z.superRefine((value, context) => {
   if (value === undefined) return;
   if (isHttpUrl(value) || dataUrlIsValid(value, audioMimeTypes)) return;
   context.addIssue({ code: 'custom', message: 'Audio must be an HTTP(S) URL or a supported audio/video Data URL up to 2 MiB.' });
-});
+}));
 
 const sliderSchema = z.object({
-  min: z.number().finite(),
-  max: z.number().finite(),
-  step: z.number().finite().positive(),
-  correct: z.number().finite(),
-  tolerance: z.number().finite().min(0).default(0),
+  min: z.number(),
+  max: z.number(),
+  step: z.number().check(z.positive()),
+  correct: z.number(),
+  tolerance: z._default(z.number().check(z.gte(0)), 0),
 });
 
 /** One thing the Host judges in a spoken answer (an artist, a title). The value is for the Host only. */
 const answerPartSchema = z.object({
-  id: z.string().trim().min(1).max(30),
-  label: z.string().trim().min(1).max(PART_LABEL_MAX_LENGTH),
+  id: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(30)),
+  label: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(PART_LABEL_MAX_LENGTH)),
   /** What a correct answer for this part is; never sent to Players. */
-  value: z.string().trim().min(1).max(PART_VALUE_MAX_LENGTH),
+  value: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(PART_VALUE_MAX_LENGTH)),
   /** Whether Players are told this part before it is guessed: not at all, as a hint, or in full. */
-  visibility: z.enum(ANSWER_PART_VISIBILITIES).default('hidden'),
-  weight: z.number().min(0.01).max(100).optional(),
+  visibility: z._default(z.enum(ANSWER_PART_VISIBILITIES), 'hidden'),
+  weight: z.optional(z.number().check(z.gte(0.01)).check(z.lte(100))),
 });
 
 const buzzerSettingsSchema = z.object({
   /** Seconds the Player who buzzed in has to answer; the end is signalled, not enforced. */
-  answerSec: z.number().int().min(1).max(120).optional(),
+  answerSec: z.optional(z.int().check(z.gte(1)).check(z.lte(120))),
   /** After a wrong answer the clip starts again from its start (default) or continues from where it stopped. */
-  afterWrong: z.enum(['restart', 'resume']).optional(),
+  afterWrong: z.optional(z.enum(['restart', 'resume'])),
   /** Share of the question's points taken for a wrong answer (0 = none). */
-  wrongPenalty: z.number().min(0).max(1).optional(),
+  wrongPenalty: z.optional(z.number().check(z.gte(0)).check(z.lte(1))),
   /** Choice questions: the wrong tile disappears for the others. */
-  dropWrongTile: z.boolean().optional(),
+  dropWrongTile: z.optional(z.boolean()),
   /** Before the clip plays, Players bid how few seconds of it they need; the lowest bid wins the floor, at a higher multiplier. */
-  bid: z.boolean().optional(),
+  bid: z.optional(z.boolean()),
 });
 
 export const questionSchema = z.object({
-  id: z.string().trim().min(1, 'Every question needs an id.'),
-  text: z.string().trim().min(3, 'Question text must contain at least 3 characters.').max(300),
-  kind: z.enum(ALL_QUESTION_KINDS).optional(),
+  id: z.string().check(z.trim()).check(z.minLength(1, 'Every question needs an id.')),
+  text: z.string().check(z.trim()).check(z.minLength(3, 'Question text must contain at least 3 characters.')).check(z.maxLength(300)),
+  kind: z.optional(z.enum(ALL_QUESTION_KINDS)),
   imageUrl: imageUrlSchema,
-  imageAlt: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(1).max(IMAGE_ALT_MAX_LENGTH).optional()),
-  imageFocus: imageFocusSchema.optional(),
-  imageZoom: z.number().min(1).max(6).optional(),
-  audioSourceType: z.enum(['url', 'youtube', 'base64', 'upload']).optional(),
+  imageAlt: preprocess((value) => value === '' ? undefined : value, z.optional(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(IMAGE_ALT_MAX_LENGTH)))),
+  imageFocus: z.optional(imageFocusSchema),
+  imageZoom: z.optional(z.number().check(z.gte(1)).check(z.lte(6))),
+  audioSourceType: z.optional(z.enum(['url', 'youtube', 'base64', 'upload'])),
   audioUrl: audioUrlSchema,
-  youtubeVideoId: optionalNonEmptyString
-    .transform((value) => value === undefined ? undefined : normalizeYouTubeVideoId(value) ?? value)
-    .optional(),
-  youtubeMode: z.enum(YOUTUBE_CLIP_MODES).optional(),
+  youtubeVideoId: z.optional(z.pipe(
+    optionalNonEmptyString,
+    z.transform((value) => value === undefined ? undefined : normalizeYouTubeVideoId(value) ?? value),
+  )),
+  youtubeMode: z.optional(z.enum(YOUTUBE_CLIP_MODES)),
   /** Quick-guess mode ("name that tune"): the answer clock starts with the clip and answers count while it plays. */
-  answerFromClipStart: z.boolean().optional(),
+  answerFromClipStart: z.optional(z.boolean()),
   uploadedMediaId: optionalNonEmptyString,
   uploadedMediaName: optionalNonEmptyString,
   uploadedMediaMimeType: optionalNonEmptyString,
-  audioStartSec: z.number().nonnegative().default(0),
-  audioEndSec: z.number().nonnegative().optional(),
-  audioDurationSec: z.number().positive().optional(),
-  options: z.array(z.string().trim().min(1).max(150)).max(4),
-  correctOptionIndex: z.number().int().min(0),
-  slider: sliderSchema.optional(),
-  acceptedAnswers: z.array(z.string().trim().min(1).max(TEXT_MAX_LENGTH)).max(TEXT_MAX_ACCEPTED).optional(),
-  timeLimit: z.number().int().min(5).max(120).default(DEFAULT_TIME_LIMIT_SEC),
-  pointsWeight: z.number().min(0.01).max(100).default(1),
+  audioStartSec: z._default(z.number().check(z.nonnegative()), 0),
+  audioEndSec: z.optional(z.number().check(z.nonnegative())),
+  audioDurationSec: z.optional(z.number().check(z.positive())),
+  options: z.array(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(150))).check(z.maxLength(4)),
+  correctOptionIndex: z.int().check(z.gte(0)),
+  slider: z.optional(sliderSchema),
+  acceptedAnswers: z.optional(z.array(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(TEXT_MAX_LENGTH))).check(z.maxLength(TEXT_MAX_ACCEPTED))),
+  timeLimit: z._default(z.int().check(z.gte(5)).check(z.lte(120)), DEFAULT_TIME_LIMIT_SEC),
+  pointsWeight: z._default(z.number().check(z.gte(0.01)).check(z.lte(100)), 1),
   /** Who answers: everybody (the default, left out), the first to buzz in, or one picked Player. */
-  delivery: z.enum(DELIVERIES).optional(),
-  buzzer: buzzerSettingsSchema.optional(),
-  single: z.object({ pick: z.enum(SINGLE_PICKS) }).optional(),
+  delivery: z.optional(z.enum(DELIVERIES)),
+  buzzer: z.optional(buzzerSettingsSchema),
+  single: z.optional(z.object({ pick: z.enum(SINGLE_PICKS) })),
   /** Spoken-answer questions: what the Host judges. */
-  parts: z.array(answerPartSchema).max(ORAL_MAX_PARTS).optional(),
-}).superRefine((question, context) => {
+  parts: z.optional(z.array(answerPartSchema).check(z.maxLength(ORAL_MAX_PARTS))),
+}).check(z.superRefine((question, context) => {
   const kind = questionKindOf(question);
   const answerless = kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL';
   if (kind === 'ORAL' && question.delivery !== 'buzzer') {
@@ -310,19 +311,19 @@ export const questionSchema = z.object({
       message: 'Add a valid 11-character YouTube video id or URL.',
     });
   }
-});
+}));
 
 export const quizPackageSchema = z.object({
-  title: z.string().trim().min(1, 'Give your quiz a title.'),
-  description: z.string().trim().default(''),
-  icon: z.enum(QUIZ_ICON_IDS).optional(),
-  color: z.enum(QUIZ_COLOR_IDS).optional(),
-  language: z.enum(QUIZ_LANGUAGES).optional(),
+  title: z.string().check(z.trim()).check(z.minLength(1, 'Give your quiz a title.')),
+  description: z._default(z.string().check(z.trim()), ''),
+  icon: z.optional(z.enum(QUIZ_ICON_IDS)),
+  color: z.optional(z.enum(QUIZ_COLOR_IDS)),
+  language: z.optional(z.enum(QUIZ_LANGUAGES)),
   /** The set of Room rules the author recommends for this quiz; the Host can change it. */
-  suggestedRules: z.enum(ROOM_PRESET_IDS).optional(),
-  translations: quizTranslationsSchema.optional(),
-  questions: z.array(questionSchema).min(1, 'Add at least one question.'),
-}).superRefine((quiz, context) => {
+  suggestedRules: z.optional(z.enum(ROOM_PRESET_IDS)),
+  translations: z.optional(quizTranslationsSchema),
+  questions: z.array(questionSchema).check(z.minLength(1, 'Add at least one question.')),
+}).check(z.superRefine((quiz, context) => {
   const byId = new Map(quiz.questions.map((question) => [question.id, question]));
   for (const [language, translation] of Object.entries(quiz.translations ?? {})) {
     if (language === baseLanguageOf(quiz)) {
@@ -341,11 +342,11 @@ export const quizPackageSchema = z.object({
       }
     }
   }
-});
+}));
 const pendingMediaUploadSchema = z.object({
-  questionId: z.string().min(1),
-  questionIndex: z.number().int().nonnegative(),
-  expectedName: z.string().min(1),
+  questionId: z.string().check(z.minLength(1)),
+  questionIndex: z.int().check(z.nonnegative()),
+  expectedName: z.string().check(z.minLength(1)),
 });
 
 export type Question = z.infer<typeof questionSchema>;

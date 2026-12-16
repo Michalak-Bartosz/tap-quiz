@@ -9,14 +9,14 @@ import { isBuzzerQuestion } from './buzzRound';
 export const judgeViewSchema = z.object({
   /** Where the game is: nothing to judge outside an open buzzer question. */
   state: z.enum(['IDLE', 'WAITING', 'HELD']),
-  questionIndex: z.number().int().nonnegative(),
-  attempt: z.number().int().nonnegative(),
-  questionText: z.string().max(400).optional(),
-  holder: z.string().max(60).optional(),
+  questionIndex: z.int().check(z.nonnegative()),
+  attempt: z.int().check(z.nonnegative()),
+  questionText: z.optional(z.string().check(z.maxLength(400))),
+  holder: z.optional(z.string().check(z.maxLength(60))),
   /** When the Player who holds the floor should be done (Host clock); a signal only. */
-  answerBy: z.number().finite().optional(),
-  parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string(), visibility: z.enum(['hidden', 'hint', 'shown']) })).max(6),
-  shutOut: z.array(z.string().max(60)).max(60),
+  answerBy: z.optional(z.number()),
+  parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string(), visibility: z.enum(['hidden', 'hint', 'shown']) })).check(z.maxLength(6)),
+  shutOut: z.array(z.string().check(z.maxLength(60))).check(z.maxLength(60)),
 });
 export type JudgeView = z.infer<typeof judgeViewSchema>;
 

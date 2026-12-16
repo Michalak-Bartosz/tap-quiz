@@ -14,34 +14,34 @@ export const TURNS = ['quiz', 'all', 'single', 'buzzer'] as const;
 /** Host-chosen rules for one Room, beyond solo/teams and scoring. */
 export const roomOptionsSchema = z.object({
   /** Largest number of Players the Room accepts. */
-  maxPlayers: z.number().int().min(MIN_ROOM_PLAYERS).max(MAX_ROOM_PLAYERS).default(MAX_ROOM_PLAYERS),
+  maxPlayers: z._default(z.int().check(z.gte(MIN_ROOM_PLAYERS)).check(z.lte(MAX_ROOM_PLAYERS)), MAX_ROOM_PLAYERS),
   /** When true, nobody can join once the first question starts. */
-  lockJoinAfterStart: z.boolean().default(true),
+  lockJoinAfterStart: z._default(z.boolean(), true),
   /** End a question as soon as every connected Player has answered. */
-  autoEndWhenAllAnswered: z.boolean().default(true),
+  autoEndWhenAllAnswered: z._default(z.boolean(), true),
   /** The first answer a Player sends stands; changing it is not allowed. */
-  lockAnswerAfterFirstChoice: z.boolean().default(false),
-  shuffleQuestions: z.boolean().default(false),
-  shuffleAnswers: z.boolean().default(false),
+  lockAnswerAfterFirstChoice: z._default(z.boolean(), false),
+  shuffleQuestions: z._default(z.boolean(), false),
+  shuffleAnswers: z._default(z.boolean(), false),
   /** Seconds applied to every question, or null to keep each question's own limit. */
-  timeLimitOverride: z.number().int().min(5).max(120).nullable().default(null),
-  showRoundRanking: z.boolean().default(true),
-  uniqueNicknames: z.boolean().default(true),
-  profanityFilter: z.boolean().default(false),
+  timeLimitOverride: z._default(z.nullable(z.int().check(z.gte(5)).check(z.lte(120))), null),
+  showRoundRanking: z._default(z.boolean(), true),
+  uniqueNicknames: z._default(z.boolean(), true),
+  profanityFilter: z._default(z.boolean(), false),
   /** The Host must accept each Player before they enter the Room. */
-  manualApproval: z.boolean().default(false),
+  manualApproval: z._default(z.boolean(), false),
   /** Who answers: as each question says (`quiz`), everybody (`all`), one Player at a time (`single`) or whoever buzzes in first (`buzzer`). */
-  turn: z.enum(TURNS).default('quiz'),
+  turn: z._default(z.enum(TURNS), 'quiz'),
   /** Share of a question's base points a wrong answer takes away, unless the question sets its own on the buzzer. */
-  wrongPenalty: z.number().min(0).max(1).default(0),
+  wrongPenalty: z._default(z.number().check(z.gte(0)).check(z.lte(1)), 0),
   /** The game ends as soon as somebody reaches this many points; 0 plays to the last question. */
-  targetScore: z.number().int().min(0).max(100000).default(0),
+  targetScore: z._default(z.int().check(z.gte(0)).check(z.lte(100000)), 0),
   /** Lives each Player starts with; 0 plays without lives. A Player without lives watches, and the game ends when one is left. */
-  lives: z.number().int().min(0).max(5).default(0),
+  lives: z._default(z.int().check(z.gte(0)).check(z.lte(5)), 0),
   /** One Player at a time: whoever answers correctly picks who is asked next (otherwise the turn simply rotates). */
-  nominate: z.boolean().default(false),
+  nominate: z._default(z.boolean(), false),
   /** One Player at a time with lives: once this many Players or fewer are left, the questions are fought out on the buzzer (0 = never). */
-  buzzerFrom: z.number().int().min(0).max(5).default(0),
+  buzzerFrom: z._default(z.int().check(z.gte(0)).check(z.lte(5)), 0),
 });
 export type RoomOptions = z.infer<typeof roomOptionsSchema>;
 

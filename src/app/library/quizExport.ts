@@ -1,4 +1,3 @@
-import { strToU8, zipSync } from 'fflate';
 import { toQuizPackage, type Quiz } from '../../domain';
 import { getUploadedMedia, MediaError } from '../../media/media';
 import type { TranslationKey } from '../../i18n';
@@ -59,6 +58,7 @@ export function exportQuiz(quiz: Quiz, t: Translate, setNotice: Notice) {
 /** Downloads the quiz as a ZIP with its uploaded clips. */
 export async function exportQuizWithMedia(quiz: Quiz, t: Translate, setNotice: Notice) {
   try {
+    const { strToU8, zipSync } = await import('fflate');
     let missing = 0;
     const media: Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> = [];
     const files: Record<string, Uint8Array> = {};
