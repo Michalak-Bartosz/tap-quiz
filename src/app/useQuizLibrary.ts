@@ -9,14 +9,7 @@ import type { AppState } from './useAppState';
 import { saveLibrary, takeLibraryNotices } from './libraryStore';
 import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, uniqueQuizTitle, withoutForeignUploads } from './importedQuiz';
 import { localizedDemoQuizzes } from '../demo/demoQuizzes';
-import { docsUrl } from '../ai/quizFormat';
 import { clampQuizText } from '../ai/normalizeAiQuiz';
-import { inspectReply } from '../ai/inspectReply';
-import type { QuizProblem } from '../ai/quizIssues';
-
-export type PasteImportResult =
-  | { ok: true; title: string; count: number }
-  | { ok: false; kind: 'empty' | 'noJson' | 'syntax' | 'truncated' | 'invalid' | 'storage'; detail?: string; problems: QuizProblem[]; fixRequest: string };
 
 const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
 
@@ -387,25 +380,6 @@ export function useQuizLibrary(state: AppState) {
     }
   };
 
-  /** Imports quizzes from text copied out of an AI chat (see `inspectReply`). With `skipBroken`, questions that fail validation are left out. */
-  const importQuizText = async (text: string, options: { skipBroken?: boolean } = {}): Promise<PasteImportResult> => {
-    const inspection = inspectReply(text, t, docsUrl());
-    if (inspection.state === 'empty') return { ok: false, kind: 'empty', problems: [], fixRequest: '' };
-    if (inspection.state === 'broken') return { ok: false, kind: inspection.kind, detail: inspection.detail, problems: [], fixRequest: inspection.fixRequest };
-    if (inspection.state === 'invalid' && !(options.skipBroken && inspection.salvage)) {
-      return { ok: false, kind: 'invalid', problems: inspection.problems, fixRequest: inspection.fixRequest };
-    }
-    const quizzes = inspection.state === 'ready' ? inspection.quizzes : inspection.salvage?.quizzes ?? [];
-    const named = await enqueue(async () => {
-      const renamed = withFreeTitles(quizzes.map((quiz) => ({ ...quiz, id: crypto.randomUUID() })));
-      return await persistQuizzes([...latestLibraryRef.current, ...renamed], renamed.map((quiz) => quiz.id)) ? renamed : null;
-    });
-    if (!named) return { ok: false, kind: 'storage', problems: [], fixRequest: '' };
-    setSelectedQuizId(named[0].id);
-    setNotice(formatImportedQuizzes(named.length, locale), 'success');
-    return { ok: true, title: named[0].title, count: named.length };
-  };
-
   const uploadPendingMediaFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     const pending = resolvePendingUploads(editingQuiz);
@@ -488,6 +462,6 @@ export function useQuizLibrary(state: AppState) {
     }
   };
 
-  return { editorDirty, removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, importQuizText, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
+  return { editorDirty, removeQuizEntry, duplicateQuiz, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, importQuiz, uploadPendingMediaFiles, uploadQuestionMedia, exportQuiz, exportQuizWithMedia };
 }
 

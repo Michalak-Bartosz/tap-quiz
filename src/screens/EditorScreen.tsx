@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -10,6 +10,9 @@ import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { useEditorText } from '../editor/editorText';
 import { useEditHistory } from '../editor/useEditHistory';
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/draftStorage';
+import { AiSheet, type AiTab } from '../editor/ai/AiSheet';
+import { appendGenerated, replaceWithGenerated } from '../editor/ai/applyGenerated';
+import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
 import { QuestionPreview } from '../editor/QuestionPreview';
@@ -23,7 +26,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, discardEditor, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -33,6 +36,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const notify = useNotify();
   const [showShortcuts, setShowShortcuts] = useState(false);
+  // The AI helper opens straight away when the editor was started from "Generate with AI" in the library.
+  const [aiOpen, setAiOpen] = useState<AiTab | null>(editorAi);
   const [draftAt, setDraftAt] = useState<number | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -137,6 +142,18 @@ export function EditorScreen({ app }: { app: AppModel }) {
     notify.show({ message: tl('translationRemoved'), action: { label: tx('undo'), onClick: () => history.undo() } });
   };
   const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
+  useEffect(() => { if (editorAi) setEditorAi(null); }, [editorAi, setEditorAi]);
+  const applyGenerated = (scope: PromptScope, generated: Quiz) => {
+    history.breakGroup();
+    const replacing = scope === 'quiz';
+    const next = replacing ? replaceWithGenerated(quiz, generated) : appendGenerated(quiz, generated);
+    setEditingQuiz(next);
+    setLanguageChoice(null);
+    setSelected(replacing ? next.questions[0]?.id ?? 'details' : generated.questions.length ? next.questions[next.questions.length - generated.questions.length].id : selected);
+    setAiOpen(null);
+    setPane('edit');
+    notify.show({ message: tx(replacing ? 'aiApplied' : 'aiAdded', { count: generated.questions.length }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
+  };
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
   const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
@@ -272,6 +289,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
         <div className="studio-tools">
           <button type="button" className="icon-button" disabled={!history.canUndo} onClick={history.undo} aria-label={tx('undo')} title={`${tx('undo')} (Ctrl+Z)`}><Icon name="undo" /></button>
           <button type="button" className="icon-button" disabled={!history.canRedo} onClick={history.redo} aria-label={tx('redo')} title={`${tx('redo')} (Ctrl+Shift+Z)`}><Icon name="redo" /></button>
+          <button type="button" className="icon-button" onClick={() => setAiOpen('build')} aria-label={tx('aiOpen')} title={tx('aiOpen')}><Icon name="sparkle" /></button>
           <button type="button" className="icon-button" onClick={() => setShowShortcuts(true)} aria-label={tx('shortcuts')} title={`${tx('shortcuts')} (?)`}><Icon name="keyboard" /></button>
         </div>
       </header>
@@ -300,6 +318,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           onSelect={select}
           onReorder={reorder}
           onAdd={addQuestion}
+          onAi={() => setAiOpen('build')}
           onDuplicate={duplicate}
           onDelete={remove}
         />
@@ -342,6 +361,11 @@ export function EditorScreen({ app }: { app: AppModel }) {
         <button type="button" className="button button-quiet" onClick={() => saveEditedQuiz(false)}>{t('saveQuiz')}</button>
         <button type="button" className="button button-primary" onClick={() => saveEditedQuiz(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>
       </footer>
+
+      {aiOpen && (
+        <AiSheet quiz={quiz} locale={locale} t={t} initialTab={aiOpen} onApply={applyGenerated} onClose={() => setAiOpen(null)}
+          onCopied={(key) => notify.show({ message: t(key), tone: 'success' })} onCopyFailed={(key) => notify.show({ message: t(key), tone: 'error' })} />
+      )}
 
       {showShortcuts && (
         <div className="crop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowShortcuts(false); }}>

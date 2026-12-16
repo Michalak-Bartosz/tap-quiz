@@ -6,23 +6,23 @@ You can have an AI assistant write a TapQuiz quiz for you. There is no account, 
 
 ```mermaid
 flowchart LR
-    A[Generate with AI: topic, language, count] --> B[Copy the prompt]
+    A[Editor: Generate with AI, topic, count] --> B[Copy the prompt]
     B --> C[Assistant: Gemini, ChatGPT, Claude...]
     C --> D[Reply with a JSON quiz]
-    D --> E[Paste from AI]
+    D --> E[Paste the answer]
     E --> F{Valid?}
-    F -- yes --> G[Quiz in your library]
+    F -- yes --> G[Quiz or new questions in the editor]
     F -- no --> H[Copy fix request]
     H --> C
 ```
 
 {{shot:ai-generate|Generate with AI: topic, language, difficulty and the prompt}}
 
-1. In TapQuiz open the library and press **Generate with AI**. Choose topic, language, number of questions and difficulty. TapQuiz builds a prompt for you.
+1. In TapQuiz press **Generate with AI** in the library (it opens a new quiz in the editor) or, in the editor, the sparkle button at the top or **Generate with AI** under the question list. Choose what to write: **The whole quiz**, or **Add questions to this quiz** (from one question up; the assistant is told what the quiz already contains so it does not repeat it). Then choose topic, language, number of questions and difficulty. TapQuiz builds a prompt for you.
 
     Everything is on one page and the prompt updates as you go. Start from a ready scenario (Lesson, Party, Name that tune, Elimination, Duel, Sprint) or set it all yourself: the audience, the number of questions or exactly how many of each type (including spoken answers for the buzzer), difficulty, time per question, the Room rules the quiz should suggest, how many questions go to the buzzer or to one picked player, links to images, audio or YouTube with a note on each, tone, title, icon, colour and things to avoid. You can edit the finished prompt by hand, choose its language, and TapQuiz remembers your choices.
 2. Paste the prompt into Gemini, ChatGPT, Claude or any other assistant.
-3. Copy the assistant's reply (the whole reply is fine) and press **I have the answer** (or open the **2. Paste the answer** tab), paste it into the box and press **Import quiz**. TapQuiz finds the JSON and checks it first. **Paste from AI** in the library's **More ways to add a quiz** menu opens the same step.
+3. Copy the assistant's reply (the whole reply is fine) and press **I have the answer** (or open the **2. Paste the answer** tab), paste it into the box and press **Use in the editor** (or **Add to the quiz**). TapQuiz finds the JSON and checks it first. The result lands in the editor and nothing is saved until you save the quiz; **Undo** brings back what was there before. **Paste from AI** in the library's **More ways to add a quiz** menu opens a new quiz with the same step.
 4. If the quiz is invalid, TapQuiz shows exactly what is wrong. Press **Copy fix request** and paste it back to the assistant.
 
 {{shot:ai-paste|The paste step}}

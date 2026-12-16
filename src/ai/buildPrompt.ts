@@ -45,6 +45,8 @@ export type PromptOptions = {
   notes: string;
   /** The user will supply image/audio/YouTube links in the notes, and the assistant should attach them to questions. */
   useMedia?: boolean;
+  /** Adding to an existing quiz instead of writing a new one: its title and the texts of the questions it already has. */
+  addTo?: { title: string; questions: string[] };
   /** Embed the compact format specification, so assistants that cannot open links still know the format. */
   includeFormat: boolean;
   docsUrl: string;
@@ -73,6 +75,10 @@ type Copy = {
   checkTitle: string;
   checks: (count: number, translations: boolean) => string[];
   output: string;
+  addIntro: (topic: string, title: string, count: number) => string;
+  existing: (list: string) => string;
+  checkNew: string;
+  addOutput: (title: string, count: number) => string;
 };
 
 const COPY: Record<Locale, Copy> = {
@@ -94,6 +100,10 @@ const COPY: Record<Locale, Copy> = {
       'Plain text in all strings (no Markdown); double quotes, no comments, no trailing commas.',
       ...(translations ? ['Each translation has the same question ids and exactly the same number and order of options as the original.'] : []),
     ],
+    addIntro: (topic, title, count) => `Write ${count} new ${count === 1 ? 'question' : 'questions'} to add to an existing TapQuiz quiz titled "${title}". Topic: ${topic}.`,
+    existing: (list) => `The quiz already has these questions. Do not repeat or paraphrase them:\n${list}`,
+    checkNew: 'None of the new questions repeats or paraphrases an existing one.',
+    addOutput: (title, count) => `Reply with ONE JSON object in a single \`\`\`json code block and nothing else: "title" set to "${title}" and "questions" holding ONLY the ${count} new ${count === 1 ? 'question' : 'questions'} (ids q1, q2, ...), without the existing ones. No text before or after the block.`,
     output: 'Reply with ONE JSON object in a single ```json code block and nothing else: no text before or after it. If the quiz would be too long to finish, write fewer questions instead of cutting the JSON off.',
   },
   pl: {
@@ -114,6 +124,10 @@ const COPY: Record<Locale, Copy> = {
       'W tekstach zwykły tekst (bez Markdown); cudzysłowy proste, bez komentarzy i bez przecinków na końcu list.',
       ...(translations ? ['Każde tłumaczenie ma te same id pytań oraz dokładnie tyle samo opcji, w tej samej kolejności, co oryginał.'] : []),
     ],
+    addIntro: (topic, title, count) => `Napisz ${count} ${count === 1 ? 'nowe pytanie' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'nowe pytania' : 'nowych pytań'} do dodania do istniejącego quizu TapQuiz o tytule „${title}”. Temat: ${topic}.`,
+    existing: (list) => `Quiz ma już te pytania. Nie powtarzaj ich ani nie parafrazuj:\n${list}`,
+    checkNew: 'Żadne z nowych pytań nie powtarza ani nie parafrazuje istniejącego.',
+    addOutput: (title, count) => `Odpowiedz JEDNYM obiektem JSON w jednym bloku kodu \`\`\`json i niczym więcej: "title" ustaw na „${title}”, a w "questions" umieść WYŁĄCZNIE ${count} ${count === 1 ? 'nowe pytanie' : 'nowych pytań'} (id q1, q2, ...), bez istniejących. Bez tekstu przed ani po bloku.`,
     output: 'Odpowiedz JEDNYM obiektem JSON w jednym bloku kodu ```json i niczym więcej: bez tekstu przed ani po nim. Jeśli quiz byłby zbyt długi, napisz mniej pytań zamiast urywać JSON.',
   },
 };
@@ -123,7 +137,8 @@ export function buildPrompt(options: PromptOptions): string {
   const copy = COPY[locale];
   const language = LANGUAGE_NAME[locale];
   const hints = PROMPT_HINTS[locale];
-  const topic = options.topic.trim() || (locale === 'pl' ? '[TEMAT]' : '[TOPIC]');
+  const adding = options.addTo;
+  const topic = options.topic.trim() || adding?.title.trim() || (locale === 'pl' ? '[TEMAT]' : '[TOPIC]');
   const exact = Object.entries(options.kindCounts ?? {}).filter(([, amount]) => (amount ?? 0) > 0) as [PromptKind, number][];
   const kindList: PromptKind[] = exact.length
     ? PROMPT_KINDS.filter((kind) => exact.some(([entry]) => entry === kind))
@@ -139,10 +154,12 @@ export function buildPrompt(options: PromptOptions): string {
   const avoid = options.avoid?.trim();
   const title = options.title?.trim();
   const share = options.deliveryShare ?? 25;
+  const existingList = (adding?.questions ?? []).map((text, index) => `${index + 1}. ${text}`).join('\n');
   const lines = [
-    copy.intro(topic),
+    adding ? copy.addIntro(topic, adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.intro(topic),
+    ...(adding && existingList ? [copy.existing(existingList)] : []),
     copy.language(language[options.language], translations.map((extra) => language[extra])),
-    ...(title ? [hints.title(title)] : []),
+    ...(title && !adding ? [hints.title(title)] : []),
     copy.size(count, DIFFICULTY_NAME[locale][options.difficulty]),
     ...(audience ? [hints.audience(audience)] : []),
     ...(options.tone && options.tone !== 'neutral' ? [hints.tones[options.tone]] : []),
@@ -153,12 +170,12 @@ export function buildPrompt(options: PromptOptions): string {
     ...(options.choiceOptions && kindList.includes('CHOICE') ? [hints.choiceOptions(options.choiceOptions)] : []),
     ...(options.timeLimit ? [hints.timeLimit(options.timeLimit)] : []),
     ...(timeLimits.length ? [hints.timeLimits(timeLimits.map(([kind, seconds]) => `${kind} ${seconds} s`).join(', '))] : []),
-    hints.rules[options.rules ?? 'auto'],
+    ...(adding ? [] : [hints.rules[options.rules ?? 'auto']]),
     ...(options.deliveryOnly === 'everyone' ? [hints.everyone] : options.deliveryOnly ? [hints.deliveryOnly[options.deliveryOnly]] : (options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share))),
     ...(media ? [hints.media] : []),
     ...(music ? [hints.music] : []),
     ...(links.length ? [hints.links(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
-    hints.appearance(options.icon ?? '', options.color ?? ''),
+    ...(adding ? [] : [hints.appearance(options.icon ?? '', options.color ?? '')]),
     ...(avoid ? [hints.avoid(avoid)] : []),
     ...(notes ? [copy.notes(notes)] : []),
     '',
@@ -166,6 +183,6 @@ export function buildPrompt(options: PromptOptions): string {
   ];
   // The format goes before the checklist and the output rule, so the last thing the assistant reads is what to return.
   if (options.includeFormat) lines.push('', copy.formatStart, options.formatText.trim(), copy.formatEnd);
-  lines.push('', copy.checkTitle, ...copy.checks(count, translations.length > 0).map((check) => `- ${check}`), '', copy.output);
+  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output);
   return lines.join('\n');
 }

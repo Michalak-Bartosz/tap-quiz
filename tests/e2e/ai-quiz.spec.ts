@@ -45,17 +45,17 @@ test('the prompt follows the rules, who-answers and music options and the music 
   const example = await readFile('docs/en/ai/example-music-quiz.json', 'utf8');
   await page.getByRole('tab', { name: '2. Paste the answer' }).click();
   await page.getByLabel('Paste the assistant’s reply').fill(example);
-  await page.getByRole('button', { name: 'Import quiz' }).click();
-  await expect(page.getByRole('heading', { name: 'Imported “Name That Tune”.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use in the editor' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Name That Tune');
 });
 
 test('imports a quiz pasted from a chat reply, including prose and a code fence', async ({ page }) => {
   const example = await readFile('docs/en/ai/example-quiz.json', 'utf8');
   await openFromMenu(page, 'Paste from AI');
   await page.getByLabel('Paste the assistant’s reply').fill(`Here is your quiz!\n\n\`\`\`json\n${example}\n\`\`\`\nEnjoy.`);
-  await page.getByRole('button', { name: 'Import quiz' }).click();
-  await expect(page.getByRole('heading', { name: 'Imported “Solar System Basics”.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open the library' }).click();
+  await page.getByRole('button', { name: 'Use in the editor' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Solar System Basics');
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Solar System Basics' })).toBeVisible();
 });
 
@@ -63,20 +63,21 @@ test('explains what is wrong and offers a fix request for the assistant', async 
   const broken = JSON.stringify({ title: 'Broken', questions: [{ id: 'q1', text: 'Pick one', options: ['only one'], correctOptionIndex: 0 }] });
   await openFromMenu(page, 'Paste from AI');
   await page.getByLabel('Paste the assistant’s reply').fill(broken);
-  await page.getByRole('button', { name: 'Import quiz' }).click();
   const problems = page.locator('.ai-problems');
+  await expect(page.getByRole('button', { name: 'Use in the editor' })).toBeDisabled();
   await expect(problems).toContainText('This reply cannot be imported yet');
   await expect(problems).toContainText('questions[0].options');
   await expect(problems).toContainText('Use between 2 and 4 answers.');
   await problems.getByRole('button', { name: 'Copy fix request' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('- questions[0].options:');
-  await expect(page.locator('.quiz-card').filter({ hasText: 'Broken' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close the AI helper' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('');
 });
 
 test('shows Polish copy', async ({ page }) => {
   await page.locator('.language-toggle').first().getByRole('button', { name: 'Polski' }).click();
   await page.getByRole('button', { name: 'Generuj z AI' }).click();
-  await expect(page.getByRole('heading', { name: 'Niech AI napisze Twój quiz' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pisz pytania z AI' })).toBeVisible();
   await page.getByLabel('Temat').fill('Wulkany');
   await expect(page.getByRole('textbox', { name: 'Twój prompt' })).toHaveValue(/Stwórz quiz dla aplikacji TapQuiz na temat: Wulkany/);
 });
@@ -85,6 +86,29 @@ async function openFromMenu(page: Page, name: string) {
   await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
   await page.getByRole('menuitem', { name }).click();
 }
+
+test('adds questions to the quiz being edited, tells the assistant what exists, and can be undone', async ({ page }) => {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Rivers');
+  await page.getByLabel('Your question').fill('Which river flows through Paris?');
+  await page.getByRole('button', { name: 'Generate with AI' }).last().click();
+  const prompt = page.getByRole('textbox', { name: 'Your prompt' });
+  await expect(page.getByRole('button', { name: 'Add questions to this quiz' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Number of new questions').fill('2');
+  await expect(prompt).toHaveValue(/Write 2 new questions to add to an existing TapQuiz quiz titled "Rivers"/);
+  await expect(prompt).toHaveValue(/1\. Which river flows through Paris\?/);
+  await expect(prompt).not.toHaveValue(/suggestedRules" to the preset/);
+  await page.getByRole('tab', { name: '2. Paste the answer' }).click();
+  const added = JSON.stringify({ title: 'Ignored', questions: [
+    { id: 'q1', text: 'Longest river in Africa?', options: ['Nile', 'Congo'], correctOptionIndex: 0 },
+    { id: 'q2', text: 'River through London?', options: ['Thames', 'Seine'], correctOptionIndex: 0 }] });
+  await page.getByLabel('Paste the assistant’s reply').fill(added);
+  await page.getByRole('button', { name: 'Add to the quiz' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Rivers');
+  await expect(page.locator('.sidebar-list .sidebar-item')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  await expect(page.locator('.sidebar-list .sidebar-item')).toHaveCount(1);
+});
 
 test('the question count can be typed digit by digit and tabs follow the arrow keys', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate with AI' }).click();
@@ -125,11 +149,12 @@ test('checks the reply while it is pasted and can import only the valid question
   await box.fill(JSON.stringify({ title: 'Half good', questions: [good('q1'), { ...good('q2'), options: ['only'] }, good('q3')] }));
   const problems = page.locator('.ai-problems');
   await expect(problems).toContainText('Question 2');
-  await problems.getByRole('button', { name: 'Import the valid questions (2), skip 1' }).click();
-  await expect(page.getByRole('heading', { name: 'Imported “Half good”.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Import another' }).click();
   await box.fill(JSON.stringify({ title: 'All good', questions: [good('q1')] }));
   await expect(page.locator('.ai-ready')).toContainText('“All good”');
+  await box.fill(JSON.stringify({ title: 'Half good', questions: [good('q1'), { ...good('q2'), options: ['only'] }, good('q3')] }));
+  await page.locator('.ai-problems').getByRole('button', { name: 'Use the valid questions (2), skip 1' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Half good');
+  await expect(page.locator('.sidebar-list .sidebar-item')).toHaveCount(2);
 });
 
 test('the builder gives full control: exact counts, links, tone, a hand-edited prompt, and remembers the choices', async ({ page }) => {

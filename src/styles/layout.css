@@ -1,6 +1,6 @@
 /* Page rhythm: the same vertical spacing on library, Setup and AI, and one hover/press language for controls.
    Widths and elevation come from tokens.css; see surfaces.css for the layers themselves. */
-.library-page, .setup-page, .ai-page { padding-top: var(--space-6); }
+.library-page, .setup-page { padding-top: var(--space-6); }
 .library-page .section-heading { margin-block: var(--space-5) var(--space-4); }
 .setup-layout { margin-top: var(--space-5); }
 .page-foot { margin-top: var(--space-6); }

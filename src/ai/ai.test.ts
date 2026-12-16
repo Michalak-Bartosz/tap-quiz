@@ -128,6 +128,17 @@ describe('buildPrompt', () => {
     topic: 'Volcanoes', language: 'en' as const, extraLanguages: [], count: 8, difficulty: 'hard' as const, kinds: ['CHOICE' as const, 'SLIDER' as const],
     notes: '', includeFormat: true, docsUrl: 'https://example.com/tap-quiz/docs/ai/', formatText: QUIZ_FORMAT_TEXT, locale: 'en' as const,
   };
+  it('asks for new questions only when adding to a quiz, without rules or appearance, and lists what exists', () => {
+    const prompt = buildPrompt({ ...base, includeFormat: false, count: 2, rules: 'PARTY', icon: 'sparkle', addTo: { title: 'Volcano quiz', questions: ['Where is Etna?', 'What is magma?'] } });
+    expect(prompt).toContain('Write 2 new questions to add to an existing TapQuiz quiz titled "Volcano quiz"');
+    expect(prompt).toContain('1. Where is Etna?');
+    expect(prompt).toContain('2. What is magma?');
+    expect(prompt).toContain('ONLY the 2 new questions');
+    expect(prompt).not.toContain('suggestedRules');
+    expect(prompt).not.toContain('"icon"');
+    const polish = buildPrompt({ ...base, locale: 'pl', count: 1, addTo: { title: 'Wulkany', questions: [] } });
+    expect(polish).toContain('Napisz 1 nowe pytanie');
+  });
   it('includes the topic, link and embedded format', () => {
     const prompt = buildPrompt(base);
     expect(prompt).toContain('Volcanoes');

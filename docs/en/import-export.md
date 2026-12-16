@@ -13,7 +13,7 @@ Open **More ways to add a quiz**, press **Import quiz** and choose a `.json` or 
 
 ## Paste from AI
 
-**Generate with AI** also has a paste step (**2. Paste the answer**, also under **Paste from AI** in **More ways to add a quiz**) that accepts text copied from an AI chat: it finds the JSON even when it is wrapped in a Markdown code block or surrounded by explanations, and lists precise problems if the quiz is invalid.
+**Generate with AI** (in the editor) also has a paste step (**2. Paste the answer**; **Paste from AI** in **More ways to add a quiz** opens a new quiz with it) that accepts text copied from an AI chat: it finds the JSON even when it is wrapped in a Markdown code block or surrounded by explanations, and lists precise problems if the quiz is invalid.
 
 {{shot:ai-paste|The paste step}}
 

@@ -1,6 +1,4 @@
 /* "Generate with AI" screen: prompt builder and paste-and-import. */
-.ai-page { margin-inline: auto; }
-.ai-heading { display: flex; gap: var(--space-4); align-items: flex-start; margin: var(--space-2) 0 var(--space-4); }
 .ai-badge { flex: none; width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: var(--radius-lg); font-size: 1.625rem; color: var(--white); background: linear-gradient(135deg, var(--jade-700), var(--jade-900)); }
 .ai-badge.ok { background: linear-gradient(135deg, var(--jade-500), var(--jade-700)); }
 .ai-tabs { display: flex; gap: var(--space-1h); margin-bottom: var(--space-3h); padding: var(--space-1); width: fit-content; max-width: 100%; border: var(--hairline) solid var(--line); border-radius:var(--radius-full); background: var(--surface); }

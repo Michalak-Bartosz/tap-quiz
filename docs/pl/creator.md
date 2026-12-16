@@ -75,7 +75,7 @@ Naciśnij **?** w studiu (albo przycisk z klawiaturą), aby je zobaczyć. Gdy ot
 
 ## Szybciej: niech napisze to AI
 
-Użyj **Generuj z AI** w bibliotece, zbuduj prompt, wklej go do asystenta AI i zaimportuj odpowiedź. Zobacz [Quizy z AI](ai/index.md).
+Użyj **Generuj z AI** (w bibliotece albo w edytorze, by przepisać quiz lub dodać pytania), zbuduj prompt, wklej go do asystenta AI i użyj odpowiedzi. Zobacz [Quizy z AI](ai/index.md).
 
 ## Co dalej
 

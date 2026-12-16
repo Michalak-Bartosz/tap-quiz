@@ -15,8 +15,13 @@ import { ConfirmDialog } from '../ui/notify';
 const SEARCH_FROM = 6;
 
 export function LibraryScreen({ app }: { app: AppModel }) {
-  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setAiTab, removeQuizEntry, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
+  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setEditorAi, removeQuizEntry, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
+  /** A new quiz in the editor; with `ai` the AI helper is already open on that tab. */
+  const createQuiz = (ai?: 'build' | 'paste') => {
+    setEditorAi(ai ?? null);
+    editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] });
+  };
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
   const [query, setQuery] = useState('');
@@ -78,11 +83,11 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <input ref={fileInput} className="visually-hidden-input" type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} tabIndex={-1} aria-hidden="true" />
           <ActionMenu label={t('moreWaysToAdd')} items={[
             { label: t('importQuiz'), icon: 'upload', onSelect: () => fileInput.current?.click() },
-            { label: t('aiPasteButton'), icon: 'contentCopy', onSelect: () => { setAiTab('paste'); setScreen('aiQuiz'); } },
+            { label: t('aiPasteButton'), icon: 'contentCopy', onSelect: () => createQuiz('paste') },
             { label: t('joinWithCode'), icon: 'qr', onSelect: () => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); } },
           ]} />
-          <button className="button button-quiet" onClick={() => { setAiTab('build'); setScreen('aiQuiz'); }}><Icon name="sparkle" /> {t('aiGenerate')}</button>
-          <button className="button button-primary" onClick={() => editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] })}><Icon name="add" /> {t('createQuiz')}</button>
+          <button className="button button-quiet" onClick={() => createQuiz('build')}><Icon name="sparkle" /> {t('aiGenerate')}</button>
+          <button className="button button-primary" onClick={() => createQuiz()}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
       {searchShown && (
