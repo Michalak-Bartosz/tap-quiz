@@ -67,10 +67,10 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
           )}
           {question.audioSourceType && (
             <CheckRow checked={settings.bid === true} disabled={question.audioEndSec === undefined && question.audioDurationSec === undefined}
-              onChange={(checked) => setBuzzer({ bid: checked ? true : undefined })} label={tx('buzzBid')} hint={<>{tx('buzzBidHint')}{oral && ` ${tx('buzzBidOralHint')}`}</>} />
+              onChange={(checked) => setBuzzer({ bid: checked ? true : undefined })} label={tx('buzzBid')} tip={<>{tx('buzzBidHint')}{oral && ` ${tx('buzzBidOralHint')}`}</>} />
           )}
           {kind === 'CHOICE' && (
-            <CheckRow checked={settings.dropWrongTile === true} onChange={(checked) => setBuzzer({ dropWrongTile: checked ? true : undefined })} label={tx('buzzDropTile')} hint={tx('buzzDropTileHint')} />
+            <CheckRow checked={settings.dropWrongTile === true} onChange={(checked) => setBuzzer({ dropWrongTile: checked ? true : undefined })} label={tx('buzzDropTile')} tip={tx('buzzDropTileHint')} />
           )}
           <div className="setting">
             <span className="setting-label">{tx('buzzPenalty')}</span>

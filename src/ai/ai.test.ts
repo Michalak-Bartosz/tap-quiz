@@ -97,6 +97,29 @@ describe('quiz problems', () => {
   });
 });
 
+describe('quiz problems for delivery, buzzer and parts', () => {
+  const base = { id: 'q1', text: 'Name it', options: ['a', 'b'], correctOptionIndex: 0 };
+  const codes = (question: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    quizProblems({ title: 'T', questions: [{ ...base, ...question }], ...extra }, t).map((problem) => problem.message);
+  it('translates every rule of the new question fields', () => {
+    const msg = (key: Parameters<typeof copy>[1]) => copy('en', key);
+    expect(codes({ buzzer: { bid: true } })).toContain(msg('issue_buzzerSettings'));
+    expect(codes({ single: { pick: 'random' } })).toContain(msg('issue_singleSettings'));
+    expect(codes({ options: [], kind: 'ORAL', parts: [{ id: 'p1', label: 'x', value: 'y', visibility: 'hidden' }] })).toContain(msg('issue_oralNeedsBuzzer'));
+    expect(codes({ delivery: 'buzzer', parts: [{ id: 'p1', label: 'x', value: 'y', visibility: 'hidden' }] })).toContain(msg('issue_partsKind'));
+    expect(codes({ delivery: 'buzzer', buzzer: { dropWrongTile: true }, kind: 'TRUE_FALSE', options: ['t', 'f'] })).toContain(msg('issue_dropTileKind'));
+    expect(codes({ delivery: 'buzzer', buzzer: { bid: true } })).toContain(msg('issue_bidNeedsClip'));
+  });
+  it('translates translation problems', () => {
+    const translations = { en: { title: 'x', questions: {} } };
+    expect(quizProblems({ title: 'T', language: 'en', questions: [base], translations }, t).map((problem) => problem.message)).toContain(copy('en', 'issue_translationBase'));
+  });
+  it('never leaves an English schema message in the Polish list', () => {
+    const pl = (key: Parameters<typeof copy>[1]) => copy('pl', key);
+    for (const key of ['issue_oralNeedsBuzzer', 'issue_buzzerKind', 'issue_bidNeedsShownPart', 'issue_translationOptions'] as const) expect(pl(key)).not.toBe(copy('en', key));
+  });
+});
+
 describe('buildPrompt', () => {
   const base = {
     topic: 'Volcanoes', language: 'en' as const, extraLanguages: [], count: 8, difficulty: 'hard' as const, kinds: ['CHOICE' as const, 'SLIDER' as const],

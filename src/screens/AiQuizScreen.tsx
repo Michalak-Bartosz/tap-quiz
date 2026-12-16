@@ -11,6 +11,7 @@ import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';
+import { LabelWithTip } from '../ui/InfoTip';
 
 const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
 const KIND_LABELS: Record<PromptKind, TranslationKey> = {
@@ -133,24 +134,22 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
                     <button key={kind} type="button" className={`ai-chip ${kinds.includes(kind) ? 'active' : ''}`} aria-pressed={kinds.includes(kind)} onClick={() => toggleKind(kind)}>{t(KIND_LABELS[kind])}</button>
                   ))}
                 </div></div>
-              <div className="field-group"><span id="ai-rules-label">{t('aiRules')}</span>
+              <div className="field-group"><LabelWithTip id="ai-rules-label" label={t('aiRules')} tip={t('aiRulesHint')} />
                 <Select labelledBy="ai-rules-label" value={rules} onChange={setRules}
                   options={[{ value: 'auto', label: t('aiRulesAuto') }, ...ROOM_PRESET_IDS.map((id) => ({ value: id, label: t(ROOM_PRESET_LABELS[id]) })),
-                    { value: 'none', label: t('aiRulesNone') }] as { value: PromptRules; label: string }[]} />
-                <small className="small-note">{t('aiRulesHint')}</small></div>
-              <div className="field-group"><span id="ai-delivery-label">{t('aiDeliveries')}</span>
+                    { value: 'none', label: t('aiRulesNone') }] as { value: PromptRules; label: string }[]} /></div>
+              <div className="field-group"><LabelWithTip id="ai-delivery-label" label={t('aiDeliveries')} tip={t('aiDeliveriesHint')} />
                 <div className="ai-chips" role="group" aria-labelledby="ai-delivery-label">
                   {PROMPT_DELIVERIES.map((delivery) => (
                     <button key={delivery} type="button" className={`ai-chip ${deliveries.includes(delivery) ? 'active' : ''}`} aria-pressed={deliveries.includes(delivery)} onClick={() => toggleDelivery(delivery)}>{t(DELIVERY_LABELS[delivery])}</button>
                   ))}
-                </div>
-                <small className="small-note">{t('aiDeliveriesHint')}</small></div>
+                </div></div>
               <label className="ai-wide">{t('aiNotes')}
                 <input value={notes} maxLength={600} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
               </label>
-              <CheckRow card className="ai-wide" checked={useMedia} onChange={setUseMedia} label={t('aiUseMedia')} hint={t('aiUseMediaHint')} />
-              <CheckRow card className="ai-wide" checked={musicClips} onChange={setMusicClips} label={t('aiMusicClips')} hint={t('aiMusicClipsHint')} />
-              <CheckRow card className="ai-wide" checked={includeFormat} onChange={setIncludeFormat} label={t('aiIncludeFormat')} hint={t('aiIncludeFormatHint')} />
+              <CheckRow card className="ai-wide" checked={useMedia} onChange={setUseMedia} label={t('aiUseMedia')} tip={t('aiUseMediaHint')} />
+              <CheckRow card className="ai-wide" checked={musicClips} onChange={setMusicClips} label={t('aiMusicClips')} tip={t('aiMusicClipsHint')} />
+              <CheckRow card className="ai-wide" checked={includeFormat} onChange={setIncludeFormat} label={t('aiIncludeFormat')} tip={t('aiIncludeFormatHint')} />
                 </div>
             </details>
           </div>

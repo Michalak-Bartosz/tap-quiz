@@ -993,14 +993,32 @@ export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
   | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
   | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers'
-  | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField' | 'other';
+  | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField'
+  | 'oralNeedsBuzzer' | 'buzzerKind' | 'buzzerSettings' | 'singleSettings' | 'bidNeedsBuzzer' | 'bidNeedsClip'
+  | 'bidNeedsShownPart' | 'dropTileKind' | 'partsKind'
+  | 'translationBase' | 'translationQuestion' | 'translationOptions' | 'translationAccepted' | 'other';
+
+function translationIssueCode(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
+  if (message.startsWith('A translation cannot')) return 'translationBase';
+  if (message.startsWith('Translation refers')) return 'translationQuestion';
+  if (message.startsWith('A translation needs')) return 'translationOptions';
+  if (message.startsWith('Only text') && path.includes('acceptedAnswers')) return 'translationAccepted';
+  return 'other';
+}
 
 export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
   const [root, , field, sub] = path;
   if (root === 'title') return 'title';
+  if (root === 'translations') return translationIssueCode(path, message);
   if (root !== 'questions') return 'other';
   if (path.length <= 2) return 'questionsMin';
   switch (field) {
+    case 'delivery': return message.startsWith('A spoken') ? 'oralNeedsBuzzer' : 'buzzerKind';
+    case 'buzzer':
+      if (sub === 'bid') return message.startsWith('Bidding needs a clip') ? 'bidNeedsClip' : 'bidNeedsBuzzer';
+      return message.startsWith('Only multiple') ? 'dropTileKind' : 'buzzerSettings';
+    case 'single': return 'singleSettings';
+    case 'parts': return message.startsWith('Bidding') ? 'bidNeedsShownPart' : 'partsKind';
     case 'text': return 'questionText';
     case 'imageUrl': return 'imageUrl';
     case 'options':

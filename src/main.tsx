@@ -33,6 +33,7 @@ import './ui/icons.css';
 import './ui/forms.css';
 import './ui/chips.css';
 import './ui/check-row.css';
+import './ui/info-tip.css';
 import './ui/radio-cards.css';
 import './ui/typography.css';
 import './styles/topbar.css';

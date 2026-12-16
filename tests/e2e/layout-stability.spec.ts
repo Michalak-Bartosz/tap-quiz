@@ -39,6 +39,7 @@ function diff(before: Record<string, Rect>, after: Record<string, Rect>, toleran
 }
 
 async function settle(page: Page) {
+  await page.mouse.move(0, 0); // a pointer resting on a button lifts it (hover), which is not a layout shift
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(350); // let colour/background transitions finish
 }

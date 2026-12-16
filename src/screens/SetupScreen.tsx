@@ -13,6 +13,7 @@ import { languageName } from '../editor/translationText';
 import { useErrorToast } from '../ui/notify';
 import { RoomOptionsPanel } from '../components/RoomOptionsPanel';
 import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../rulePresets';
+import { LabelWithTip } from '../ui/InfoTip';
 
 export function SetupScreen({ app }: { app: AppModel }) {
   const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, roomOptions, setRoomOptions, savedHostSession, scoringMode, selectedQuiz, setScoringMode, roomLanguage, setRoomLanguage, playerLanguage, setPlayerLanguage, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
@@ -39,13 +40,13 @@ export function SetupScreen({ app }: { app: AppModel }) {
             { value: false, title: t('soloMode'), hint: t('soloSubtitle'), icon: <Icon name="person" size="1.4em" /> },
             { value: true, title: t('teamMode'), hint: t('teamSubtitle'), icon: <Icon name="group" size="1.4em" /> },
           ]} />
-          {teamMode && <div className="field-label"><span id="setup-teams-label">{t('numberOfTeams')}</span><Select labelledBy="setup-teams-label" value={teamCount} onChange={setTeamCount} options={[2, 3, 4, 5, 6].map((number) => ({ value: number, label: formatTeamCount(number, locale) }))} /></div>}
-          {teamMode && <div className="field-label"><span id="setup-assignment-label">{t('teamAssignment')}</span><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
-          <div className="field-label"><span id="setup-scoring-label">{t('scoringMode')}</span><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
+          {teamMode && <div className="field-label"><LabelWithTip id="setup-teams-label" label={t('numberOfTeams')} tip={t('tipNumberOfTeams')} /><Select labelledBy="setup-teams-label" value={teamCount} onChange={setTeamCount} options={[2, 3, 4, 5, 6].map((number) => ({ value: number, label: formatTeamCount(number, locale) }))} /></div>}
+          {teamMode && <div className="field-label"><LabelWithTip id="setup-assignment-label" label={t('teamAssignment')} tip={t('tipTeamAssignment')} /><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
+          <div className="field-label"><LabelWithTip id="setup-scoring-label" label={t('scoringMode')} tip={t('tipScoringMode')} /><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
           {suggested && !savedHostSession && matchingPreset(roomOptions) === suggested && <p className="small-note suggested-rules-note">{t('suggestedRulesNote', { name: t(ROOM_PRESET_LABELS[suggested]) })}</p>}
           {!savedHostSession && <RoomOptionsPanel options={roomOptions} onChange={setRoomOptions} t={t} />}
-          {hasTranslations(selectedQuiz) && <div className="field-label"><span id="setup-language-label">{t('roomLanguage')}</span><Select labelledBy="setup-language-label" value={roomLanguage} onChange={setRoomLanguage} options={playableLanguages(selectedQuiz).map((language) => ({ value: language, label: languageName(language, locale) }))} /></div>}
-          {hasTranslations(selectedQuiz) && <div className="field-label"><span id="setup-player-language-label">{t('playerLanguageMode')}</span><Select labelledBy="setup-player-language-label" value={playerLanguage} onChange={setPlayerLanguage} options={[{ value: 'OWN', label: t('playerLanguageOwn') }, { value: 'ROOM', label: t('playerLanguageRoom') }]} /></div>}
+          {hasTranslations(selectedQuiz) && <div className="field-label"><LabelWithTip id="setup-language-label" label={t('roomLanguage')} tip={t('tipRoomLanguage')} /><Select labelledBy="setup-language-label" value={roomLanguage} onChange={setRoomLanguage} options={playableLanguages(selectedQuiz).map((language) => ({ value: language, label: languageName(language, locale) }))} /></div>}
+          {hasTranslations(selectedQuiz) && <div className="field-label"><LabelWithTip id="setup-player-language-label" label={t('playerLanguageMode')} tip={t('tipPlayerLanguage')} /><Select labelledBy="setup-player-language-label" value={playerLanguage} onChange={setPlayerLanguage} options={[{ value: 'OWN', label: t('playerLanguageOwn') }, { value: 'ROOM', label: t('playerLanguageRoom') }]} /></div>}
           <div className="privacy-note"><span><Icon name="lock" size="1.4em" /></span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>
           {savedHostSession ? (
             <div className="setup-room-actions">

@@ -10,6 +10,7 @@ import type { EditorText } from './editorText';
 import { languageName, type TranslationText } from './translationText';
 import { totalSeconds } from './questionOps';
 import './details.css';
+import { LabelWithTip } from '../ui/InfoTip';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 type Props = {
@@ -56,20 +57,18 @@ export function DetailsForm({ quiz, icon, color, locale, t, tx, tl, onChange, on
           <small className="char-counter">{quiz.description.length} / 180</small>
         </label>
         <div className="base-language-field">
-          <label id="base-language-label">{tl('baseLanguage')}</label>
+          <LabelWithTip id="base-language-label" label={tl('baseLanguage')} tip={tl('baseLanguageHint')} />
           <Select labelledBy="base-language-label" value={baseLanguage} options={QUIZ_LANGUAGES.map((language) => ({ value: language, label: languageName(language, locale) }))} onChange={onBaseLanguage} />
-          <small className="field-hint">{tl('baseLanguageHint')}</small>
         </div>
       </section>
 
       <section className="editor-card" aria-label={tx('rulesTitle')}>
-        <h3><Icon name="tune" /> {t('suggestedRules')}</h3>
+        <h3><Icon name="tune" /> <LabelWithTip label={t('suggestedRules')} tip={t('suggestedRulesHint')} /></h3>
         <div className="chip-row" role="group" aria-label={t('suggestedRules')}>
           <button type="button" aria-pressed={!suggested} onClick={() => setRules(undefined)}>{t('suggestedRulesNone')}</button>
           {ROOM_PRESET_IDS.map((id) => <button key={id} type="button" aria-pressed={suggested === id} onClick={() => setRules(id)}>{t(ROOM_PRESET_LABELS[id])}</button>)}
         </div>
-        <small className="field-hint rules-summary" aria-live="polite">{suggested ? describeRules(ROOM_PRESETS[suggested], t) : t('suggestedRulesHint')}</small>
-        {suggested && <small className="field-hint">{t('suggestedRulesHint')}</small>}
+        <small className="field-hint rules-summary" aria-live="polite">{suggested ? describeRules(ROOM_PRESETS[suggested], t) : t('suggestedRulesNone')}</small>
       </section>
 
       <section className="editor-card"><QuizAppearancePicker icon={icon} color={color} locale={locale} t={t} onIcon={(next) => onChange((current) => ({ ...current, icon: next }))} onColor={(next) => onChange((current) => ({ ...current, color: next }))} /></section>

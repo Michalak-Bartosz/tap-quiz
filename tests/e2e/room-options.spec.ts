@@ -55,7 +55,7 @@ test('manual approval holds a Player until the Host accepts them', async ({ cont
 test('player limit, nickname filter and late joining follow the Host rules, and settings are remembered', async ({ context }) => {
   const host = await openSetup(context);
   await host.locator('.room-advanced > summary').click();
-  await host.getByLabel('Filter offensive nicknames').check();
+  await host.getByLabel('Filter offensive names').check();
   await host.getByLabel('Lock joining after the game starts').uncheck();
   await host.getByRole('button', { name: /Player limit/ }).click();
   await host.getByRole('option', { name: 'Up to 10 players' }).click();
@@ -80,7 +80,7 @@ test('player limit, nickname filter and late joining follow the Host rules, and 
   await next.locator('.quiz-card').filter({ hasText: 'Options quiz' }).locator('.quiz-select').click();
   await next.getByRole('button', { name: /Set up a Room/ }).click();
   await next.locator('.room-advanced > summary').click();
-  await expect(next.getByLabel('Filter offensive nicknames')).toBeChecked();
+  await expect(next.getByLabel('Filter offensive names')).toBeChecked();
   await expect(next.getByLabel('Lock joining after the game starts')).not.toBeChecked();
 });
 
@@ -92,7 +92,7 @@ test('presets apply a bundle of rules', async ({ context }) => {
   await expect(host.getByLabel('Lock joining after the game starts')).not.toBeChecked();
   await host.getByRole('button', { name: 'Lesson' }).click();
   await expect(host.getByLabel('Shuffle question order')).not.toBeChecked();
-  await expect(host.getByLabel('Filter offensive nicknames')).toBeChecked();
+  await expect(host.getByLabel('Filter offensive names')).toBeChecked();
 });
 
 test('the elimination preset sets one Player at a time with lives and says so', async ({ context }) => {
