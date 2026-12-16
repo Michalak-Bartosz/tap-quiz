@@ -17,3 +17,11 @@ export const SCREEN_TITLE_KEY: Record<Screen, TranslationKey> = {
   playerPodium: 'pageTitle_playerPodium',
   practice: 'pageTitle_practice',
 };
+
+/**
+ * The title key for the screen in its current phase. The Host keeps the `question` screen while a round
+ * ends, so the round result is told apart by the Room phase, not by the screen.
+ */
+export function titleKeyFor(screen: Screen, phase: string | undefined): TranslationKey {
+  return phase === 'ROUND_SUMMARY' && screen === 'question' ? SCREEN_TITLE_KEY.summary : SCREEN_TITLE_KEY[screen];
+}
