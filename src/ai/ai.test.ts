@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { QUESTION_KINDS, QUIZ_COLOR_IDS, QUIZ_ICON_IDS, QUIZ_LANGUAGES, validateQuiz } from '../domain';
+import { ALL_QUESTION_KINDS, QUESTION_KINDS, QUIZ_COLOR_IDS, QUIZ_ICON_IDS, QUIZ_LANGUAGES, validateQuiz } from '../domain';
 import { copy } from '../i18n';
+import { ROOM_PRESET_IDS } from '../rulePresetIds';
 import { buildPrompt } from './buildPrompt';
 import { extractQuizJson, repairJson } from './extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';
@@ -121,12 +122,12 @@ describe('every question type and option from the prompt imports', () => {
   const importText = (value: unknown) => validateQuiz(normalizeAiQuiz(value));
   const kindExamples = QUIZ_FORMAT_TEXT.split('\n').filter((line) => line.startsWith('  {"id"')).map((line) => JSON.parse(line) as Record<string, unknown>);
   it('the format text has an example for each kind and each one is valid', () => {
-    expect(kindExamples.map((entry) => entry.kind)).toEqual([...QUESTION_KINDS]);
+    expect(kindExamples.map((entry) => entry.kind)).toEqual([...ALL_QUESTION_KINDS]);
     for (const entry of kindExamples) {
       const result = importText({ title: 'T', language: 'en', questions: [entry] });
       expect(result.error, String(entry.kind)).toBeUndefined();
     }
-    expect(importText({ title: 'T', language: 'en', questions: kindExamples }).quiz?.questions).toHaveLength(QUESTION_KINDS.length);
+    expect(importText({ title: 'T', language: 'en', questions: kindExamples }).quiz?.questions).toHaveLength(ALL_QUESTION_KINDS.length);
   });
   it('the prompt describes every selected kind and asks to mix them', () => {
     const prompt = buildPrompt({ topic: 'x', language: 'en', extraLanguages: [], count: 10, difficulty: 'mixed', kinds: [...QUESTION_KINDS],
@@ -169,7 +170,71 @@ describe('every question type and option from the prompt imports', () => {
   });
 });
 
+describe('prompt options for rules, who answers and music', () => {
+  const base = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 10, difficulty: 'mixed' as const, kinds: ['CHOICE' as const],
+    notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
+  it('lets the assistant choose the rules by default and names every preset it may use', () => {
+    const prompt = buildPrompt(base);
+    for (const id of ROOM_PRESET_IDS) expect(prompt).toContain(id);
+    expect(prompt).toContain('"icon"');
+  });
+  it('asks for a chosen preset, none, or buzzer and picked-player questions', () => {
+    for (const id of ROOM_PRESET_IDS) expect(buildPrompt({ ...base, rules: id })).toContain(`"suggestedRules":"${id}"`);
+    expect(buildPrompt({ ...base, rules: 'none' })).toContain('Do not set "suggestedRules"');
+    const mixed = buildPrompt({ ...base, deliveries: ['buzzer', 'single'], kinds: ['CHOICE', 'ORAL'] });
+    expect(mixed).toContain('"delivery":"buzzer"');
+    expect(mixed).toContain('"delivery":"single"');
+    expect(mixed).toContain('- ORAL:');
+    expect(buildPrompt({ ...base, locale: 'pl', rules: 'MELODY' })).toContain('"suggestedRules":"MELODY"');
+  });
+  it('music mode implies media and asks for audio-only clips counted from their start', () => {
+    const prompt = buildPrompt({ ...base, musicClips: true });
+    expect(prompt).toContain('ONLY links I supplied');
+    expect(prompt).toContain('"answerFromClipStart":true');
+    expect(prompt).toContain('"youtubeMode":"audio"');
+    expect(buildPrompt(base)).not.toContain('answerFromClipStart');
+  });
+});
+
+describe('AI slips in rules, delivery and spoken answers are repaired', () => {
+  const importText = (value: unknown) => validateQuiz(normalizeAiQuiz(value));
+  it('reads rule names loosely and drops unknown ones', () => {
+    const quiz = (suggestedRules: string) => ({ title: 'T', language: 'en', suggestedRules, questions: [{ id: 'q1', text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] });
+    expect(importText(quiz('melody')).quiz?.suggestedRules).toBe('MELODY');
+    expect(importText(quiz('Name that tune')).quiz?.suggestedRules).toBe('MELODY');
+    expect(importText(quiz('one-of-ten')).quiz?.suggestedRules).toBe('ELIMINATION');
+    expect(importText(quiz('Chaos')).error).toBeUndefined();
+    expect(importText(quiz('Chaos')).quiz?.suggestedRules).toBeUndefined();
+  });
+  it('infers the delivery and cleans up the buzzer settings and parts', () => {
+    const result = importText({ title: 'T', language: 'en', questions: [
+      { id: 'q1', kind: 'ORAL', text: 'Which band?', buzzer: { answerSec: '15', wrongPenalty: 25, bid: 'false', afterWrong: 'Restart' },
+        parts: [{ label: 'Artist', value: 'Queen', visibility: 'Shown' }, { id: 2, label: 'Title', value: 'Radio Ga Ga' }] },
+      { id: 'q2', text: 'Pick one?', options: ['a', 'b'], correctOptionIndex: 0, buzzer: { dropWrongTile: 'true' } },
+      { id: 'q3', kind: 'TEXT', text: 'Who is next?', acceptedAnswers: ['x'], single: { pick: 'Random' } },
+      { id: 'q4', text: 'Everyone?', options: ['a', 'b'], correctOptionIndex: 0, delivery: 'all' },
+    ] });
+    expect(result.error).toBeUndefined();
+    const [oral, choice, text, all] = result.quiz?.questions ?? [];
+    expect(oral).toMatchObject({ delivery: 'buzzer', buzzer: { answerSec: 15, wrongPenalty: 0.25, bid: false, afterWrong: 'restart' } });
+    expect(oral.parts?.map((part) => [part.id, part.visibility])).toEqual([['p1', 'shown'], ['2', 'hidden']]);
+    expect(choice).toMatchObject({ delivery: 'buzzer', buzzer: { dropWrongTile: true } });
+    expect(text).toMatchObject({ delivery: 'single', single: { pick: 'random' } });
+    expect(all.delivery).toBeUndefined();
+  });
+});
+
 describe('published AI documentation', () => {
+  it('the name-that-tune example is valid and uses rules, buzzer, single and spoken answers', () => {
+    const result = validateQuiz(JSON.parse(read('docs/en/ai/example-music-quiz.json')));
+    expect(result.error).toBeUndefined();
+    expect(result.quiz?.suggestedRules).toBe('MELODY');
+    expect(new Set(result.quiz?.questions.map((question) => question.delivery))).toEqual(new Set(['buzzer', 'single', undefined]));
+    expect(result.quiz?.questions.some((question) => question.kind === 'ORAL' && question.answerFromClipStart)).toBe(true);
+    const json = read('docs/en/ai/example-music-quiz.json').trim();
+    expect(read('docs/en/ai/examples.md')).toContain(json);
+    expect(read('docs/pl/ai/examples.md')).toContain(json);
+  });
   it('example quiz is valid and covers every question kind', () => {
     const result = validateQuiz(example);
     expect(result.error).toBeUndefined();

@@ -25,6 +25,29 @@ test('builds a prompt for an AI assistant with the topic, link and format', asyn
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Volcanoes of Iceland');
 });
 
+test('the prompt follows the rules, who-answers and music options and the music example imports', async ({ page }) => {
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await page.getByText('More options').click();
+  const prompt = page.getByRole('textbox', { name: 'Your prompt' });
+  await expect(prompt).toHaveValue(/set "suggestedRules" to the preset that fits/);
+  await page.getByRole('button', { name: 'Spoken answer' }).click();
+  await page.getByRole('button', { name: 'Some buzzer questions' }).click();
+  await page.getByLabel('Name that tune with YouTube clips').check();
+  await page.getByRole('button', { name: 'Room rules to suggest' }).click();
+  await page.getByRole('option', { name: 'Name that tune' }).click();
+  await expect(prompt).toHaveValue(/- ORAL:/);
+  await expect(prompt).toHaveValue(/"delivery":"buzzer"/);
+  await expect(prompt).toHaveValue(/"suggestedRules":"MELODY"/);
+  await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
+  await expect(prompt).toHaveValue(/ONLY links I supplied/);
+
+  const example = await readFile('docs/en/ai/example-music-quiz.json', 'utf8');
+  await page.getByRole('tab', { name: '2. Paste the answer' }).click();
+  await page.getByLabel('Paste the assistant’s reply').fill(example);
+  await page.getByRole('button', { name: 'Import quiz' }).click();
+  await expect(page.getByRole('heading', { name: 'Imported “Name That Tune”.' })).toBeVisible();
+});
+
 test('imports a quiz pasted from a chat reply, including prose and a code fence', async ({ page }) => {
   const example = await readFile('docs/en/ai/example-quiz.json', 'utf8');
   await openFromMenu(page, 'Paste from AI');

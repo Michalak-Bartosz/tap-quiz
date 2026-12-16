@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { QUESTION_KINDS, QUIZ_LANGUAGES, type AutoKind, type QuizLanguage } from '../domain';
+import { QUESTION_KINDS, QUIZ_LANGUAGES, type QuizLanguage } from '../domain';
 import type { TranslationKey } from '../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../ai/buildPrompt';
+import { PROMPT_DELIVERIES, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptRules } from '../ai/promptHints';
+import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../rulePresets';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../ai/quizFormat';
 import type { PasteImportResult } from '../app/useQuizLibrary';
 import type { AppModel } from '../app/useAppModel';
@@ -10,9 +12,10 @@ import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';
 
 const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
-const KIND_LABELS: Record<AutoKind, TranslationKey> = {
-  CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText',
+const KIND_LABELS: Record<PromptKind, TranslationKey> = {
+  CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
 };
+const DELIVERY_LABELS: Record<PromptDelivery, TranslationKey> = { buzzer: 'aiDeliveryBuzzer', single: 'aiDeliverySingle' };
 const DIFFICULTY_LABELS: Record<Difficulty, TranslationKey> = {
   easy: 'aiDifficultyEasy', medium: 'aiDifficultyMedium', hard: 'aiDifficultyHard', mixed: 'aiDifficultyMixed',
 };
@@ -31,7 +34,10 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
   const [countText, setCountText] = useState('10');
   const count = Math.min(30, Math.max(3, Math.round(Number(countText)) || 10));
   const [difficulty, setDifficulty] = useState<Difficulty>('mixed');
-  const [kinds, setKinds] = useState<AutoKind[]>([...QUESTION_KINDS]);
+  const [kinds, setKinds] = useState<PromptKind[]>([...QUESTION_KINDS]);
+  const [rules, setRules] = useState<PromptRules>('auto');
+  const [deliveries, setDeliveries] = useState<PromptDelivery[]>([]);
+  const [musicClips, setMusicClips] = useState(false);
   const [notes, setNotes] = useState('');
   const [useMedia, setUseMedia] = useState(false);
   const [includeFormat, setIncludeFormat] = useState(true);
@@ -40,8 +46,8 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
 
   const prompt = useMemo(() => buildPrompt({
     topic, language, extraLanguages: translateTo ? [translateTo] : [], count, difficulty, kinds, notes, useMedia,
-    includeFormat, docsUrl: docsUrl(), formatText: QUIZ_FORMAT_TEXT, locale,
-  }), [topic, language, translateTo, count, difficulty, kinds, notes, useMedia, includeFormat, locale]);
+    rules, deliveries, musicClips, includeFormat, docsUrl: docsUrl(), formatText: QUIZ_FORMAT_TEXT, locale,
+  }), [topic, language, translateTo, count, difficulty, kinds, notes, useMedia, rules, deliveries, musicClips, includeFormat, locale]);
 
   const copy = async (text: string, success: TranslationKey) => {
     try {
@@ -51,9 +57,13 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
       setNotice(t('aiCopyFailed'), 'error');
     }
   };
-  const toggleKind = (kind: AutoKind) => setKinds((current) => current.includes(kind)
+  const toggleKind = (kind: PromptKind) => setKinds((current) => current.includes(kind)
     ? current.length > 1 ? current.filter((entry) => entry !== kind) : current
-    : QUESTION_KINDS.filter((entry) => entry === kind || current.includes(entry)));
+    : PROMPT_KINDS.filter((entry) => entry === kind || current.includes(entry)));
+  const toggleDelivery = (delivery: PromptDelivery) => setDeliveries((current) => current.includes(delivery)
+    ? current.filter((entry) => entry !== delivery)
+    : PROMPT_DELIVERIES.filter((entry) => entry === delivery || current.includes(entry)));
+  const changed = difficulty !== 'mixed' || kinds.length !== QUESTION_KINDS.length || kinds.includes('ORAL') || rules !== 'auto' || deliveries.length > 0 || musicClips;
   const submit = async () => setResult(pasted.trim() ? await importQuizText(pasted) : { ok: false, kind: 'empty', problems: [], fixRequest: '' });
   const failureText = (failure: Extract<PasteImportResult, { ok: false }>) => {
     switch (failure.kind) {
@@ -104,7 +114,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
               <input type="number" min={3} max={30} value={countText} onChange={(event) => setCountText(event.target.value)} onBlur={() => setCountText(String(count))} />
             </label>
             <details className="room-advanced ai-wide ai-more">
-              <summary>{t('aiMoreOptions')}<small>{t(DIFFICULTY_LABELS[difficulty])}{kinds.length < QUESTION_KINDS.length ? ` · ${kinds.length}/${QUESTION_KINDS.length}` : ''}</small></summary>
+              <summary>{t('aiMoreOptions')}<small>{t(DIFFICULTY_LABELS[difficulty])}{changed ? ` · ${kinds.length}/${PROMPT_KINDS.length}` : ''}</small></summary>
               <div className="ai-form ai-more-body">
             <div className="field-group"><span id="ai-trans-label">{t('aiTranslateTo')}</span>
               <Select labelledBy="ai-trans-label" value={translateTo} onChange={(value) => setTranslateTo(value)}
@@ -118,14 +128,27 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
                 </div></div>
               <div className="field-group ai-wide"><span id="ai-kinds-label">{t('aiKinds')}</span>
                 <div className="ai-chips" role="group" aria-labelledby="ai-kinds-label">
-                  {QUESTION_KINDS.map((kind) => (
+                  {PROMPT_KINDS.map((kind) => (
                     <button key={kind} type="button" className={`ai-chip ${kinds.includes(kind) ? 'active' : ''}`} aria-pressed={kinds.includes(kind)} onClick={() => toggleKind(kind)}>{t(KIND_LABELS[kind])}</button>
                   ))}
                 </div></div>
+              <div className="field-group"><span id="ai-rules-label">{t('aiRules')}</span>
+                <Select labelledBy="ai-rules-label" value={rules} onChange={setRules}
+                  options={[{ value: 'auto', label: t('aiRulesAuto') }, ...ROOM_PRESET_IDS.map((id) => ({ value: id, label: t(ROOM_PRESET_LABELS[id]) })),
+                    { value: 'none', label: t('aiRulesNone') }] as { value: PromptRules; label: string }[]} />
+                <small className="small-note">{t('aiRulesHint')}</small></div>
+              <div className="field-group"><span id="ai-delivery-label">{t('aiDeliveries')}</span>
+                <div className="ai-chips" role="group" aria-labelledby="ai-delivery-label">
+                  {PROMPT_DELIVERIES.map((delivery) => (
+                    <button key={delivery} type="button" className={`ai-chip ${deliveries.includes(delivery) ? 'active' : ''}`} aria-pressed={deliveries.includes(delivery)} onClick={() => toggleDelivery(delivery)}>{t(DELIVERY_LABELS[delivery])}</button>
+                  ))}
+                </div>
+                <small className="small-note">{t('aiDeliveriesHint')}</small></div>
               <label className="ai-wide">{t('aiNotes')}
                 <input value={notes} maxLength={600} onChange={(event) => setNotes(event.target.value)} placeholder={t('aiNotesPlaceholder')} />
               </label>
               <CheckRow card className="ai-wide" checked={useMedia} onChange={setUseMedia} label={t('aiUseMedia')} hint={t('aiUseMediaHint')} />
+              <CheckRow card className="ai-wide" checked={musicClips} onChange={setMusicClips} label={t('aiMusicClips')} hint={t('aiMusicClipsHint')} />
               <CheckRow card className="ai-wide" checked={includeFormat} onChange={setIncludeFormat} label={t('aiIncludeFormat')} hint={t('aiIncludeFormatHint')} />
                 </div>
             </details>

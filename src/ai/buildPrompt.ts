@@ -1,5 +1,6 @@
-import { QUESTION_KINDS, type AutoKind, type QuizLanguage } from '../domain';
+import type { QuizLanguage } from '../domain';
 import type { Locale } from '../i18n';
+import { PROMPT_HINTS, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptRules } from './promptHints';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'mixed';
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'mixed'];
@@ -10,7 +11,13 @@ export type PromptOptions = {
   extraLanguages: QuizLanguage[];
   count: number;
   difficulty: Difficulty;
-  kinds: AutoKind[];
+  kinds: PromptKind[];
+  /** Which room rules the quiz should suggest (default: the assistant decides). */
+  rules?: PromptRules;
+  /** Question kinds that are not answered by everybody at once, to mix in. */
+  deliveries?: PromptDelivery[];
+  /** The links in the notes are song clips for name-that-tune questions (implies media). */
+  musicClips?: boolean;
   notes: string;
   /** The user will supply image/audio/YouTube links in the notes, and the assistant should attach them to questions. */
   useMedia?: boolean;
@@ -30,33 +37,24 @@ const DIFFICULTY_NAME: Record<Locale, Record<Difficulty, string>> = {
   pl: { easy: 'łatwy', medium: 'średni', hard: 'trudny', mixed: 'mieszany (od łatwych do trudnych)' },
 };
 
-const KIND_HINT: Record<Locale, Record<AutoKind, string>> = {
-  en: {
-    CHOICE: 'CHOICE: 2-4 options, one correct; vary its position',
-    TRUE_FALSE: 'TRUE_FALSE: a statement with exactly two options ("True"/"False")',
-    ORDERING: 'ORDERING: 2-4 items listed in the correct order (the app shuffles them)',
-    SLIDER: 'SLIDER: a numeric answer with "slider" {min,max,step,correct,tolerance}, options []',
-    TEXT: 'TEXT: a short free answer with "acceptedAnswers" (synonyms), options []',
-  },
-  pl: {
-    CHOICE: 'CHOICE: 2-4 odpowiedzi, jedna poprawna; zmieniaj jej pozycję',
-    TRUE_FALSE: 'TRUE_FALSE: twierdzenie i dokładnie dwie opcje ("Prawda"/"Fałsz")',
-    ORDERING: 'ORDERING: 2-4 elementy w poprawnej kolejności (aplikacja je pomiesza)',
-    SLIDER: 'SLIDER: odpowiedź liczbowa z obiektem "slider" {min,max,step,correct,tolerance}, options []',
-    TEXT: 'TEXT: krótka odpowiedź tekstowa z "acceptedAnswers" (synonimy), options []',
-  },
-};
-
 export function buildPrompt(options: PromptOptions): string {
   const { locale } = options;
   const language = LANGUAGE_NAME[locale];
   const topic = options.topic.trim() || (locale === 'pl' ? '[TEMAT]' : '[TOPIC]');
-  const kindList: AutoKind[] = options.kinds.length ? options.kinds : [...QUESTION_KINDS];
+  const kindList: PromptKind[] = options.kinds.length ? options.kinds : PROMPT_KINDS.filter((kind) => kind !== 'ORAL');
   const kinds = kindList.join(', ');
-  const hints = KIND_HINT[locale];
-  const kindLines = kindList.map((kind) => `- ${hints[kind]}`);
+  const hints = PROMPT_HINTS[locale];
+  const kindLines = kindList.map((kind) => `- ${hints.kinds[kind]}`);
   const mixes = kindList.length > 1;
-  const media = options.useMedia === true;
+  const music = options.musicClips === true;
+  const media = options.useMedia === true || music;
+  const extras = [
+    hints.rules[options.rules ?? 'auto'],
+    ...(options.deliveries ?? []).map((delivery) => hints.deliveries[delivery]),
+    ...(media ? [hints.media] : []),
+    ...(music ? [hints.music] : []),
+    hints.look,
+  ];
   const translations = options.extraLanguages.filter((extra) => extra !== options.language);
   const notes = options.notes.trim();
   const url = options.docsUrl;
@@ -67,7 +65,7 @@ export function buildPrompt(options: PromptOptions): string {
       `Liczba pytań: ${options.count}. Trudność: ${DIFFICULTY_NAME.pl[options.difficulty]}.`,
       `Użyj typów pytań: ${kinds}.${mixes ? ` Wykorzystaj każdy z nich co najmniej raz (jeśli liczba pytań na to pozwala) i rozłóż je mniej więcej równo, w mieszanej kolejności.` : ''}`,
       ...kindLines,
-      ...(media ? ['Media: do pytań dołącz linki podane w dodatkowych życzeniach (imageUrl, audioUrl albo youtubeVideoId; opcjonalnie audioStartSec/audioEndSec). Używaj WYŁĄCZNIE linków podanych przeze mnie, niczego nie wymyślaj.'] : []),
+      ...extras,
       ...(notes ? [`Dodatkowe życzenia: ${notes}`] : []),
       '',
       `Specyfikacja formatu: ${url} (wersja tekstowa: ${url}quiz-format.txt). Jeśli nie możesz otworzyć linku, trzymaj się specyfikacji poniżej.`,
@@ -79,7 +77,7 @@ export function buildPrompt(options: PromptOptions): string {
       `Number of questions: ${options.count}. Difficulty: ${DIFFICULTY_NAME.en[options.difficulty]}.`,
       `Question types to use: ${kinds}.${mixes ? ' Use every one of them at least once (if the number of questions allows) and spread them roughly evenly, in a mixed order.' : ''}`,
       ...kindLines,
-      ...(media ? ['Media: attach the links I give in the extra wishes to the matching questions (imageUrl, audioUrl or youtubeVideoId; optionally audioStartSec/audioEndSec). Use ONLY links I supplied; never invent any.'] : []),
+      ...extras,
       ...(notes ? [`Extra wishes: ${notes}`] : []),
       '',
       `Format specification: ${url} (plain text: ${url}quiz-format.txt). If you cannot open links, follow the specification below.`,

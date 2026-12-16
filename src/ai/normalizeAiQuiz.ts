@@ -1,4 +1,5 @@
 /** Gentle clean-up of quizzes written by AI assistants, applied before strict validation. */
+import { ROOM_PRESET_IDS } from '../rulePresetIds';
 import { ALL_QUESTION_KINDS, baseLanguageOf, normalizeYouTubeVideoId, type QuizLanguage } from '../domain';
 
 type Record_ = Record<string, unknown>;
@@ -13,9 +14,37 @@ const KIND_ALIASES: Record<string, string> = {
   SHORT_ANSWER: 'TEXT', OPEN: 'TEXT', FREE_TEXT: 'TEXT',
 };
 
+const RULE_ALIASES: Record<string, string> = {
+  CLASSROOM: 'LESSON', SCHOOL: 'LESSON', QUIZ_NIGHT: 'PARTY', NAME_THAT_TUNE: 'MELODY', BUZZER: 'MELODY', ONE_OF_TEN: 'ELIMINATION', LIVES: 'ELIMINATION',
+};
+
 function toNumber(value: unknown): unknown {
   if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value);
   return value;
+}
+
+const toBoolean = (value: unknown): unknown => typeof value === 'string' && /^(true|false)$/i.test(value.trim()) ? value.trim().toLowerCase() === 'true' : value;
+
+function numbers(record: Record_): Record_ {
+  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== null).map(([key, value]) => [key, toNumber(value)]));
+}
+
+function normalizeBuzzer(raw: Record_): Record_ {
+  const buzzer = numbers(raw);
+  for (const key of ['bid', 'dropWrongTile']) if (key in buzzer) buzzer[key] = toBoolean(buzzer[key]);
+  if (typeof buzzer.afterWrong === 'string') buzzer.afterWrong = buzzer.afterWrong.trim().toLowerCase();
+  // A share of the points: 25 (percent) is what a person would write, 0.25 is what the format wants.
+  if (typeof buzzer.wrongPenalty === 'number' && buzzer.wrongPenalty > 1 && buzzer.wrongPenalty <= 100) buzzer.wrongPenalty /= 100;
+  return buzzer;
+}
+
+function normalizePart(raw: unknown, index: number): unknown {
+  if (!isRecord(raw)) return raw;
+  const part = numbers(raw);
+  if (typeof part.id === 'number') part.id = String(part.id);
+  if (typeof part.id !== 'string' || !part.id.trim()) part.id = `p${index + 1}`;
+  if (typeof part.visibility === 'string') part.visibility = part.visibility.trim().toLowerCase();
+  return part;
 }
 
 function normalizeKind(question: Record_): void {
@@ -41,10 +70,10 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (typeof question.id === 'number') question.id = String(question.id);
   if (typeof question.id !== 'string' || !question.id.trim()) question.id = `q${index + 1}`;
   normalizeKind(question);
-  for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec']) {
+  for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec', 'imageZoom']) {
     question[key] = toNumber(question[key]);
   }
-  if (typeof question.answerFromClipStart === 'string') question.answerFromClipStart = question.answerFromClipStart.trim().toLowerCase() === 'true';
+  if ('answerFromClipStart' in question) question.answerFromClipStart = toBoolean(question.answerFromClipStart);
   if (typeof question.timeLimit === 'number') question.timeLimit = Math.min(120, Math.max(5, Math.round(question.timeLimit)));
   if (isRecord(question.slider)) {
     const slider: Record_ = {};
@@ -63,7 +92,16 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
     const delivery = question.delivery.trim().toLowerCase();
     question.delivery = delivery === 'buzz' || delivery === 'first' ? 'buzzer' : delivery;
   }
+  // The sub-objects only make sense with their delivery, so a sloppy assistant that leaves "delivery" out still gets what it meant.
+  if (question.delivery === undefined && isRecord(question.buzzer)) question.delivery = 'buzzer';
+  if (question.delivery === undefined && isRecord(question.single)) question.delivery = 'single';
   if (question.kind === 'ORAL' && question.delivery === undefined) question.delivery = 'buzzer';
+  if (question.delivery === 'all' || question.delivery === 'everyone') delete question.delivery;
+  if (isRecord(question.buzzer)) question.buzzer = normalizeBuzzer(question.buzzer);
+  if (isRecord(question.single) && typeof question.single.pick === 'string') question.single = { ...question.single, pick: question.single.pick.trim().toLowerCase() };
+  if (Array.isArray(question.parts)) question.parts = question.parts.map(normalizePart);
+  if (typeof question.youtubeMode === 'string') question.youtubeMode = question.youtubeMode.trim().toLowerCase();
+  if (isRecord(question.imageFocus)) question.imageFocus = numbers(question.imageFocus);
   if (question.audioSourceType === undefined) {
     if (typeof question.youtubeVideoId === 'string') question.audioSourceType = 'youtube';
     else if (typeof question.audioUrl === 'string') {
@@ -114,6 +152,12 @@ function normalizeOne(raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
   const quiz: Record_ = {};
   for (const [key, value] of Object.entries(clampQuizText(raw) as Record_)) if (value !== null) quiz[key] = value;
+  if (typeof quiz.suggestedRules === 'string') {
+    const key = quiz.suggestedRules.trim().toUpperCase().replace(/[\s-]+/g, '_');
+    const rules = RULE_ALIASES[key] ?? key;
+    if ((ROOM_PRESET_IDS as readonly string[]).includes(rules)) quiz.suggestedRules = rules;
+    else delete quiz.suggestedRules; // a hint, not worth rejecting the quiz for
+  }
   if (Array.isArray(quiz.questions)) quiz.questions = quiz.questions.map(normalizeQuestion);
   if (isRecord(quiz.translations)) {
     const base: QuizLanguage = baseLanguageOf({ language: quiz.language as QuizLanguage | undefined });

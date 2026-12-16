@@ -19,6 +19,8 @@ flowchart LR
 {{shot:ai-generate|Generuj z AI: temat, język, trudność i prompt}}
 
 1. W TapQuiz otwórz bibliotekę i kliknij **Generuj z AI**. Wybierz temat, język, liczbę pytań i trudność. TapQuiz zbuduje prompt.
+
+    W **Więcej opcji** wybierzesz też typy pytań (w tym odpowiedzi ustne pod buzzer), zasady pokoju, które quiz ma podpowiadać (Lekcja, Impreza, Jaka to melodia, Eliminacje, Pojedynek, Szybka runda), czy część pytań idzie na buzzer albo do jednego wskazanego gracza, tłumaczenie, obrazy lub linki YouTube oraz tryb „Jaka to melodia” z klipami piosenek.
 2. Wklej prompt do Gemini, ChatGPT, Claude lub innego asystenta.
 3. Skopiuj odpowiedź asystenta (może być cała) i wklej ją w pole **Wklej od AI**. TapQuiz znajdzie JSON, sprawdzi go i zaimportuje quiz.
 4. Jeśli quiz jest niepoprawny, TapQuiz pokaże dokładnie co jest nie tak. Kliknij **Kopiuj prośbę o poprawkę** i wklej ją z powrotem asystentowi.
@@ -33,6 +35,7 @@ Możesz też użyć tego promptu ręcznie. Podmień tekst w nawiasach.
 Stwórz quiz TapQuiz na temat: [TEMAT]
 Język: [polski lub angielski]. Liczba pytań: [10]. Trudność: [średnia].
 Użyj każdego typu pytań (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT) co najmniej raz, rozłożonych mniej więcej równo.
+Opcjonalnie: zaproponuj zasady pokoju ("suggestedRules": LESSON, PARTY, MELODY, ELIMINATION, DUEL albo SPRINT), dodaj pytania ustne ORAL albo z "delivery": "buzzer" / "single" oraz wybierz ikonę i kolor.
 
 Przeczytaj specyfikację formatu: https://michalak-bartosz.github.io/tap-quiz/docs/ai/format/
 (wersja tekstowa: https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt)
@@ -50,4 +53,5 @@ Jeśli użytkownik podał Ci link do tej strony i poprosił o quiz:
 1. Przeczytaj [format](format.md) (surowy: [`quiz-format.txt`](/tap-quiz/docs/ai/quiz-format.txt)). Opcjonalnie: [JSON Schema](/tap-quiz/docs/ai/quiz-schema.json) i [przykład](/tap-quiz/docs/ai/example-quiz.json).
 2. O nic nie pytaj, chyba że brakuje tematu. Użyj języka, liczby pytań i trudności z prośby; domyślnie 10 pytań w języku użytkownika.
 3. Odpowiedz jednym obiektem JSON w jednym bloku kodu `json`. Resztę tekstu ogranicz do jednego krótkiego zdania, że użytkownik może wkleić całą odpowiedź do TapQuiz przez **Generuj z AI > Wklej od AI**.
-4. Mieszaj typy pytań, zmieniaj pozycję poprawnej opcji, używaj tylko sprawdzalnych faktów i nie dodawaj mediów bez dokładnych adresów URL od użytkownika.
+4. Dobierz `suggestedRules` do quizu albo pomiń to pole. Używaj `ORAL` i `delivery` tylko wtedy, gdy użytkownik chce buzzera, pytań dla jednego gracza lub quizu „Jaka to melodia”.
+5. Mieszaj typy pytań, zmieniaj pozycję poprawnej opcji, używaj tylko sprawdzalnych faktów i nie dodawaj mediów bez dokładnych adresów URL od użytkownika.
