@@ -142,6 +142,7 @@
   /* Glass: translucent card colour over a blurred backdrop. Used only by .glass (ui/surfaces.css) on bars, menus and dialogs. */
   --glass-blur: 14px;
   --glass-tint: 72%;
+  --glass-tint-toast: 88%; /* toasts sit over live screens: denser than menus */
   --glass-edge: color-mix(in srgb, var(--white) 38%, var(--line));
 
   /* Page widths: one scale for every screen. */
@@ -216,6 +217,7 @@
   --shadow-base: #000;
   --shadow-k: 2.4;
   --glass-tint: 62%;
+  --glass-tint-toast: 82%;
 }
 
 /* Projector mode (Host screens only, set by App.tsx as data-projector='on'): larger type and a stronger palette, whichever theme is active. */
@@ -253,6 +255,7 @@
   --elev-up: none;
   --glass-blur: 0px;
   --glass-tint: 100%;
+  --glass-tint-toast: 100%;
 }
 
 :root[data-projector='on'][data-theme='dark'] {

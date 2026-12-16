@@ -1,5 +1,5 @@
 /* Language tabs and translation entry in the quiz editor. */
-.language-bar { display: grid; gap: var(--space-2); margin: 0 0 14px; }
+.language-bar { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
 .language-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1h); padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-md-plus); background: var(--card); }
 .language-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-1h) var(--space-3); border: 0; border-radius: var(--radius-base); color: var(--muted); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
 .language-tab[aria-pressed='true'] { color: var(--primary); background: var(--primary-soft); }

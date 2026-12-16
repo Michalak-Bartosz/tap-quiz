@@ -1,0 +1,17 @@
+/* Opacity only: a moving box would shift measured layout (layout-stability) and make clicks wait for a stable element.
+ * Section entrance for the calm, mostly static pages (library, setup, AI, practice setup, join).
+ * Animations run once per mounted element, so they only play when the screen opens: these pages keep their
+ * sections mounted while they update. Never add this to live screens (Host room, answering) that re-render every second. */
+@keyframes section-in { from { opacity: 0; } }
+
+:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > * {
+  animation: section-in var(--dur-enter) var(--ease-enter) backwards;
+}
+:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > :nth-child(2) { animation-delay: 40ms; }
+:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > :nth-child(3) { animation-delay: 80ms; }
+:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > :nth-child(n+4) { animation-delay: 120ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > * { animation: none; }
+}
+:root[data-projector='on'] :is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > * { animation: none; }

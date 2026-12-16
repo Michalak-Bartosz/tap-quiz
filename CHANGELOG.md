@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Motion and glass polish: library, Setup, AI, Practice and join pages fade their sections in once when they open (opacity only, never on live screens); toasts use the same glass as menus and dialogs with a denser tint; editor spacing uses the spacing tokens; cross-browser tests wait up to 10 s per assertion.
+
 - Copy review (PL and EN): one term per thing (Polish "klip" for clips, "Oceniający" for the phone judge, "oryginał" instead of "wersja fabryczna", "Extra notes" instead of "Extra wishes"), "Everyone" everywhere, no gendered forms addressed to Players, shorter hints and error texts, first-person "Czekam/Łączę" replaced by "Czekamy/Łączenie"; nine unused texts removed.
 
 - Polish: the person who rates spoken answers from a phone is now "Oceniający" (was "sędzia"); "Prowadzący" stays for the person at the Host.
