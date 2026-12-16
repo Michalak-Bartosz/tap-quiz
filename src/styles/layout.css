@@ -10,8 +10,8 @@
 
 /* Controls: hover lifts to a higher elevation, press settles back. Pointer devices only. */
 @media (hover: hover) {
-  .button-primary:hover { box-shadow: inset 0 -4px var(--black-a13), var(--elev-2); }
+  .button-primary:hover { box-shadow: inset 0 -0.25rem var(--black-a13), var(--elev-2); }
   .button-quiet:hover { border-color: var(--primary); box-shadow: var(--elev-1); }
   .chip:hover, .chip-row > button:hover { box-shadow: var(--elev-1); }
 }
-.button-primary:active { box-shadow: inset 0 -2px var(--black-a13); }
+.button-primary:active { box-shadow: inset 0 -0.125rem var(--black-a13); }

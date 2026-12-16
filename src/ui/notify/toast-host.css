@@ -1,10 +1,10 @@
 /* Host screens: toasts sit at the top centre. The top-right corner holds Close Room and the player count, which a toast
  * used to cover (the "more than 20 Players" warning, a failed media preload). The centre of the top strip is empty. */
-@media (min-width: 900px) {
+@media (min-width: 56.25rem) {
   body:has(.host-room-page) .toast-viewport {
-    top: 8px; right: auto; left: 50%; transform: translateX(-50%); width: min(460px, 36vw);
+    top: 0.5rem; right: auto; left: 50%; transform: translateX(-50%); width: min(28.75rem, 36vw);
   }
 }
-@media (min-width: 1500px) {
-  body:has(.host-room-page) .toast-viewport { width: min(620px, 36vw); }
+@media (min-width: 93.75rem) {
+  body:has(.host-room-page) .toast-viewport { width: min(38.75rem, 36vw); }
 }

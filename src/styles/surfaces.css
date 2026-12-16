@@ -6,7 +6,7 @@
 .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
   border-color: var(--glass-edge);
 }
-@supports (backdrop-filter: blur(1px)) {
+@supports (backdrop-filter: blur(var(--hairline))) {
   .select-menu, .team-select-menu, .dialog-card, .studio-footer {
     background: color-mix(in srgb, var(--card) var(--glass-tint), transparent);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
@@ -23,7 +23,7 @@
 .select-menu, .team-select-menu { box-shadow: var(--elev-3); }
 
 /* Weak phones: drop the blur but keep the translucent colour readable (nearly opaque). */
-@media (pointer: coarse) and (max-width: 560px) {
+@media (pointer: coarse) and (max-width: 35rem) {
   .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: color-mix(in srgb, var(--card) 96%, transparent);
@@ -43,10 +43,10 @@
 
 /* Cards and panels: resting elevation 2, hovered cards rise to 3 (pointer devices only, never in projector mode). */
 .panel, .quiz-card { box-shadow: var(--elev-2); }
-.quiz-card.selected { box-shadow: var(--elev-2), 0 0 0 3px var(--jade-a055); }
+.quiz-card.selected { box-shadow: var(--elev-2), 0 0 0 0.1875rem var(--jade-a055); }
 @media (hover: hover) {
   .quiz-card:hover { transform: translateY(var(--lift)); box-shadow: var(--elev-3); }
-  .quiz-card.selected:hover { box-shadow: var(--elev-3), 0 0 0 3px var(--jade-a055); }
+  .quiz-card.selected:hover { box-shadow: var(--elev-3), 0 0 0 0.1875rem var(--jade-a055); }
 }
 .quiz-card { transition: transform var(--dur-base) var(--ease-enter), border-color var(--dur-base), box-shadow var(--dur-base) var(--ease-enter); }
 
@@ -58,10 +58,10 @@
 .editor-studio { max-width: var(--page-studio); }
 
 /* Library, Setup, AI and the editor follow the same big-screen scale as the Host (see display-sizes.css). */
-@media (min-width: 1700px) and (min-height: 1000px) {
+@media (min-width: 106.25rem) and (min-height: 62.5rem) {
   .library-page, .setup-page, .ai-page, .join-page { zoom: var(--display-zoom); }
-  body:has(.library-page, .setup-page, .ai-page, .join-page) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 1200px) / 2 + var(--page-gutter))); }
-  .player-shell .join-page, .join-page { min-height: calc(100svh / var(--display-zoom) - 76px); }
-  .editor-studio { max-width: 1760px; }
+  body:has(.library-page, .setup-page, .ai-page, .join-page) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 75rem) / 2 + var(--page-gutter))); }
+  .player-shell .join-page, .join-page { min-height: calc(100svh / var(--display-zoom) - 4.75rem); }
+  .editor-studio { max-width: 110rem; }
 }
-@media (min-width: 2500px) and (min-height: 1400px) { .editor-studio { max-width: 2200px; } }
+@media (min-width: 156.25rem) and (min-height: 87.5rem) { .editor-studio { max-width: 137.5rem; } }

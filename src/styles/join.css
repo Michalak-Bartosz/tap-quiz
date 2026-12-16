@@ -7,12 +7,12 @@
 .join-head { display: grid; gap: var(--space-2); padding-right: var(--space-7); }
 .join-head > * { margin: 0; }
 .join-head .eyebrow { margin-bottom: var(--space-1); }
-.join-head h1 { font: 800 clamp(2rem, 8vw, 2.375rem) / 1.08 var(--font-display); letter-spacing: -1px; text-wrap: balance; overflow-wrap: anywhere; }
+.join-head h1 { font: 800 clamp(2rem, 8vw, 2.375rem) / 1.08 var(--font-display); letter-spacing: -0.0625rem; text-wrap: balance; overflow-wrap: anywhere; }
 .join-head .lede { font-size: var(--fs-xs); }
 
-.join-room-info { display: grid; gap: var(--space-0h); border-left: 3px solid var(--primary); border-radius: var(--radius-md); padding: var(--space-2h) var(--space-3); background: var(--low); }
+.join-room-info { display: grid; gap: var(--space-0h); border-left: 0.1875rem solid var(--primary); border-radius: var(--radius-md); padding: var(--space-2h) var(--space-3); background: var(--low); }
 .join-room-info strong { font: 700 var(--fs-md) var(--font-display); overflow-wrap: anywhere; }
-.join-room-info span { color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: .5px; }
+.join-room-info span { color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.03125rem; }
 
 .join-card form { display: grid; gap: var(--space-4); }
 .join-card input { padding: var(--space-3h); font-size: var(--fs-md); }
@@ -27,6 +27,6 @@
 .invite-link-note .text-button { flex: 0 0 auto; }
 
 /* The team picker is a native <select> in some paths; match it to the text inputs. */
-.join-card select { width: 100%; border: 1px solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3h); color: var(--ink); background: var(--surface); font-size: var(--fs-sm); }
+.join-card select { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3h); color: var(--ink); background: var(--surface); font-size: var(--fs-sm); }
 
-@media (max-width: 480px) { .join-page { padding-top: var(--space-5); } .join-card { padding: var(--space-4h) var(--space-4); } .join-head { padding-right: var(--space-6); } }
+@media (max-width: 30rem) { .join-page { padding-top: var(--space-5); } .join-card { padding: var(--space-4h) var(--space-4); } .join-head { padding-right: var(--space-6); } }

@@ -1,7 +1,7 @@
 /* Editor: question settings (time, points) and the "who answers" switch. */
 .setting-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.setting-head .number-field.chip-number { width: 96px; gap: var(--space-1); }
-.setting-head .number-field.chip-number input { min-height: 34px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--fs-sm); }
+.setting-head .number-field.chip-number { width: 6rem; gap: var(--space-1); }
+.setting-head .number-field.chip-number input { min-height: 2.125rem; padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--fs-sm); }
 .delivery-segmented button { flex: 1 1 0; min-width: max-content; }
 
 /* The editor's generic "label is a grid" rule must not turn a CheckRow into a stack with a stretched checkbox. */

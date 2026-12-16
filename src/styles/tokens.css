@@ -98,31 +98,32 @@
   --tracking-label: .08em; /* mono labels above fields and sections */
 
   /* Corner radius. */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-base: 10px;
-  --radius-md: 12px; /* buttons, inputs, player tiles */
-  --radius-md-plus: 14px;
-  --radius-lg: 16px; /* cards, team columns, QR containers */
-  --radius-lg-plus: 18px;
-  --radius-xl: 24px;
-  --radius-full: 999px; /* badges, pills */
+  --radius-xs: 0.375rem;
+  --radius-sm: 0.5rem;
+  --radius-base: 0.625rem;
+  --radius-md: 0.75rem; /* buttons, inputs, player tiles */
+  --radius-md-plus: 0.875rem;
+  --radius-lg: 1rem; /* cards, team columns, QR containers */
+  --radius-lg-plus: 1.125rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 62.4375rem; /* badges, pills */
   --radius-round: 50%;
 
   /* Spacing on a 4px rhythm; the "h" steps are the half steps between two whole ones. */
-  --space-0h: 2px;
-  --space-1: 4px;
-  --space-1h: 6px;
-  --space-2: 8px;
-  --space-2h: 10px;
-  --space-3: 12px;
-  --space-3h: 14px;
-  --space-4: 16px;
-  --space-4h: 20px;
-  --space-5: 24px;
-  --space-5h: 28px;
-  --space-6: 32px;
-  --space-7: 48px;
+  --hairline: 1px; /* the one px value: borders and rules stay a device-pixel hairline */
+  --space-0h: 0.125rem;
+  --space-1: 0.25rem;
+  --space-1h: 0.375rem;
+  --space-2: 0.5rem;
+  --space-2h: 0.625rem;
+  --space-3: 0.75rem;
+  --space-3h: 0.875rem;
+  --space-4: 1rem;
+  --space-4h: 1.25rem;
+  --space-5: 1.5rem;
+  --space-5h: 1.75rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
 
   /* Stacking order. */
   --z-raised: 1;
@@ -137,24 +138,24 @@
   /* Elevation: four steps, each a close contact shadow plus a soft ambient one. Strength follows the theme (--shadow-k). */
   --shadow-base: #14231d;
   --shadow-k: 1;
-  --elev-1: 0 1px 2px color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent), 0 1px 3px color-mix(in srgb, var(--shadow-base) calc(6% * var(--shadow-k)), transparent); /* chips, active segment */
-  --elev-2: 0 1px 3px color-mix(in srgb, var(--shadow-base) calc(7% * var(--shadow-k)), transparent), 0 6px 16px color-mix(in srgb, var(--shadow-base) calc(7% * var(--shadow-k)), transparent); /* cards, panels */
-  --elev-3: 0 3px 6px color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent), 0 12px 30px color-mix(in srgb, var(--shadow-base) calc(11% * var(--shadow-k)), transparent); /* hovered cards, menus, top bar */
-  --elev-4: 0 6px 12px color-mix(in srgb, var(--shadow-base) calc(10% * var(--shadow-k)), transparent), 0 24px 64px color-mix(in srgb, var(--shadow-base) calc(18% * var(--shadow-k)), transparent); /* dialogs, toasts */
-  --elev-up: 0 -6px 24px color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent); /* bars fixed to the bottom edge */
+  --elev-1: 0 var(--hairline) 0.125rem color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent), 0 var(--hairline) 0.1875rem color-mix(in srgb, var(--shadow-base) calc(6% * var(--shadow-k)), transparent); /* chips, active segment */
+  --elev-2: 0 var(--hairline) 0.1875rem color-mix(in srgb, var(--shadow-base) calc(7% * var(--shadow-k)), transparent), 0 0.375rem 1rem color-mix(in srgb, var(--shadow-base) calc(7% * var(--shadow-k)), transparent); /* cards, panels */
+  --elev-3: 0 0.1875rem 0.375rem color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent), 0 0.75rem 1.875rem color-mix(in srgb, var(--shadow-base) calc(11% * var(--shadow-k)), transparent); /* hovered cards, menus, top bar */
+  --elev-4: 0 0.375rem 0.75rem color-mix(in srgb, var(--shadow-base) calc(10% * var(--shadow-k)), transparent), 0 1.5rem 4rem color-mix(in srgb, var(--shadow-base) calc(18% * var(--shadow-k)), transparent); /* dialogs, toasts */
+  --elev-up: 0 -0.375rem 1.5rem color-mix(in srgb, var(--shadow-base) calc(8% * var(--shadow-k)), transparent); /* bars fixed to the bottom edge */
 
   /* Glass: translucent card colour over a blurred backdrop. Used only by .glass (ui/surfaces.css) on bars, menus and dialogs. */
-  --glass-blur: 14px;
+  --glass-blur: 0.875rem;
   --glass-tint: 72%;
   --glass-tint-toast: 88%; /* toasts sit over live screens: denser than menus */
   --glass-edge: color-mix(in srgb, var(--white) 38%, var(--line));
 
   /* Page widths: one scale for every screen. */
-  --page-narrow: 640px; /* forms: Practice setup, Join */
-  --page-medium: 1080px; /* AI, podium */
-  --page-wide: 1200px; /* library, Host room */
-  --page-studio: 1480px; /* editor */
-  --page-gutter: 30px;
+  --page-narrow: 40rem; /* forms: Practice setup, Join */
+  --page-medium: 67.5rem; /* AI, podium */
+  --page-wide: 75rem; /* library, Host room */
+  --page-studio: 92.5rem; /* editor */
+  --page-gutter: 1.875rem;
 
   /* Motion. */
   --dur-press: 80ms;
@@ -165,7 +166,7 @@
   --ease-press: ease-out;
   --ease-exit: cubic-bezier(.4, 0, 1, 1);
   --ease-spring: cubic-bezier(.34, 1.4, .5, 1); /* pops and lifts */
-  --lift: -3px; /* hover lift of cards */
+  --lift: -0.1875rem; /* hover lift of cards */
   --ease-enter: cubic-bezier(.2, 0, 0, 1);
   --dur-zoom-out: 1300ms; /* the summary picture zooming out to the whole frame */
   --ease-zoom-out: cubic-bezier(.4, 0, .15, 1);
@@ -257,7 +258,7 @@
   --elev-3: none;
   --elev-4: none;
   --elev-up: none;
-  --glass-blur: 0px;
+  --glass-blur: 0rem;
   --glass-tint: 100%;
   --glass-tint-toast: 100%;
 }

@@ -16,20 +16,20 @@
 .practice-play.is-cinema .media-clip-actions { display: none; }
 .practice-play.is-cinema > .practice-topline { position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 1); padding: var(--space-3) var(--space-4); color: var(--white); background: linear-gradient(var(--black-a70), transparent); }
 .practice-play.is-cinema > .practice-topline .player-clock { color: var(--white); }
-.practice-play.is-cinema > .practice-media .cinema-toggle { top: 72px; }
+.practice-play.is-cinema > .practice-media .cinema-toggle { top: 4.5rem; }
 .practice-play.is-cinema > .practice-score,
 .practice-play.is-cinema > .player-question-text { display: none; }
 .practice-play.is-cinema > .player-progress { position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 2); margin: 0; border-radius: 0; }
 
-@media (min-width: 900px) {
-  .practice-play.has-media { width: min(100%, 960px); max-width: none; }
+@media (min-width: 56.25rem) {
+  .practice-play.has-media { width: min(100%, 60rem); max-width: none; }
   .practice-play.has-media .answer-board { grid-template-columns: 1fr 1fr; }
 }
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
   .practice-play.has-media:not(.is-cinema) {
-    width: min(100%, 2200px); max-width: none; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    width: min(100%, 137.5rem); max-width: none; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(18.75rem, 1fr);
     column-gap: var(--space-4); align-content: start; align-items: start; min-height: 0;
-    --media-h: max(240px, calc(100vh - 260px));
+    --media-h: max(15rem, calc(100vh - 16.25rem));
   }
   .practice-play.has-media:not(.is-cinema) > * { grid-column: 2; }
   .practice-play.has-media:not(.is-cinema) > :is(.practice-topline, .player-progress, .practice-score) { grid-column: 1 / -1; }
@@ -41,9 +41,9 @@
  * Answer tiles keep a sensible height whatever the window shape: they used to stretch over the whole viewport height,
  * so a tall window turned four answers into a 1800 px scroll. The rows now grow with the window only up to a cap.
  */
-main.practice-play.answering-page .answer-board { flex: 0 0 auto; grid-auto-rows: minmax(72px, clamp(72px, 15svh, 150px)); }
-main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(110px, clamp(110px, 24svh, 220px)); }
+main.practice-play.answering-page .answer-board { flex: 0 0 auto; grid-auto-rows: minmax(4.5rem, clamp(4.5rem, 15svh, 9.375rem)); }
+main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(6.875rem, clamp(6.875rem, 24svh, 13.75rem)); }
 
 /* Practice screens sit under the top bar: their minimum height leaves room for it, so a short screen does not scroll
  * into emptiness (the top bar is about 76 px; the TV rule in display-sizes.css divides by the display zoom). */
-.practice-play, .practice-feedback { min-height: calc(100svh - 76px); }
+.practice-play, .practice-feedback { min-height: calc(100svh - 4.75rem); }

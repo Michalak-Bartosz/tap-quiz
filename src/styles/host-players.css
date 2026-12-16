@@ -1,11 +1,11 @@
 /* Player roster shown on the Host screen during a question. It never scrolls: tiles flow into
    as many columns as fit, and the type shrinks as the Room grows so everyone stays readable
    on a projector. */
-.active-player-list { --tile: 150px; --tile-font: clamp(.875rem, 1.5vw, 1.25rem); margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); gap: var(--space-1h); }
-.active-player-list[data-density='medium'] { --tile: 120px; --tile-font: clamp(.75rem, 1.2vw, 1rem); gap: var(--space-1); }
-.active-player-list[data-density='dense'] { --tile: 96px; --tile-font: clamp(.6875rem, 1vw, .875rem); gap: var(--space-0h); }
+.active-player-list { --tile: 9.375rem; --tile-font: clamp(.875rem, 1.5vw, 1.25rem); margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); gap: var(--space-1h); }
+.active-player-list[data-density='medium'] { --tile: 7.5rem; --tile-font: clamp(.75rem, 1.2vw, 1rem); gap: var(--space-1); }
+.active-player-list[data-density='dense'] { --tile: 6rem; --tile-font: clamp(.6875rem, 1vw, .875rem); gap: var(--space-0h); }
 .active-player-list > li { min-width: 0; display: flex; align-items: center; gap: var(--space-1h); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); background: var(--surface); font-size: var(--tile-font); }
 .active-player-list > li.away { opacity: 0.55; }
-.active-player-list > li.answered { box-shadow: inset 0 0 0 1.5px var(--success); }
+.active-player-list > li.answered { box-shadow: inset 0 0 0 0.09375rem var(--success); }
 .active-player-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .active-player-list .text-button { padding: var(--space-0h); min-height: 0; flex: 0 0 auto; }

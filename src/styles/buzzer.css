@@ -32,5 +32,5 @@
 .buzzer-waiting { display: flex; gap: var(--space-2); align-items: center; opacity: 0.8; }
 .buzzer-parts { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); }
 .buzzer-parts small { opacity: 0.7; margin-right: var(--space-2); }
-.active-player-list li.has-floor { outline: 2px solid var(--state-correct); }
+.active-player-list li.has-floor { outline: 0.125rem solid var(--state-correct); }
 .active-player-list li.shut-out { opacity: 0.5; }

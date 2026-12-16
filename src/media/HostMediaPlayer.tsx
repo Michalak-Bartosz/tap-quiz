@@ -118,7 +118,7 @@ export async function preloadMediaQuestion(
     await new Promise<void>((resolve, reject) => {
       const container = document.createElement('div');
       container.setAttribute('aria-hidden', 'true');
-      container.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden';
+      container.style.cssText = 'position:fixed;left:-10000px;top:0;width:var(--hairline);height:var(--hairline);overflow:hidden';
       document.body.appendChild(container);
       let settled = false;
       let player: YouTubePlayerInstance | null = null;

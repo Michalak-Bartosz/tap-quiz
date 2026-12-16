@@ -1,10 +1,10 @@
 /* Motion: one calm entrance for every screen and a consistent answer micro-interaction (select, send, reveal).
  * Only opacity and transform are animated (cheap on weak phones). Everything is skipped under prefers-reduced-motion. */
 @keyframes screen-in { from { opacity: 0; } }
-@keyframes rise-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 0.625rem; } }
 @keyframes answer-pop { 0% { scale: 1; } 45% { scale: 1.045; } 100% { scale: 1; } }
 @keyframes answer-correct { 0% { scale: 1; } 40% { scale: 1.035; } 100% { scale: 1; } }
-@keyframes answer-wrong { 20% { translate: -6px 0; } 40% { translate: 5px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+@keyframes answer-wrong { 20% { translate: -0.375rem 0; } 40% { translate: 0.3125rem 0; } 60% { translate: -0.1875rem 0; } 80% { translate: 0.125rem 0; } }
 @keyframes mark-in { from { opacity: 0; scale: .3; } }
 
 /* Screen change: fade only. A transform here would become the containing block of fixed overlays (cinema mode). */

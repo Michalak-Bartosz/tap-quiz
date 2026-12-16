@@ -1,5 +1,5 @@
 /* The one "back to library" link: Setup, Practice, AI, the editor and the Join screen all use <BackLink>. */
-.back-link { display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--primary); font-family: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+.back-link { display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: transparent; color: var(--primary); font-family: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
 .back-link:disabled { opacity: 0.55; cursor: default; }
-@media (hover: hover) { .back-link:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; } }
+@media (hover: hover) { .back-link:not(:disabled):hover { text-decoration: underline; text-underline-offset: 0.1875rem; } }
 .practice-page > .back-link, .join-page > .back-link { margin-bottom: var(--space-4); }
