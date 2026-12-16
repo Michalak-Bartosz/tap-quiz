@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BUZZ_CLAIM } from '../game/buzzer';
 import type { RoomPeer } from '../net/p2p';
-import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
-import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../net/transport';
-import { nextReconnectRetry, roomErrorForPeerError } from '../net/reconnect';
-import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
+import { type PlayerRoomSnapshot } from '../domain';
+import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, payloadEncryptionEnabled, sendSecure } from '../net/transport';
+import { nextReconnectRetry } from '../net/reconnect';
+import { WireMessage, PlayerRuntime, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from '../app/constants';
 import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession } from '../app/storage';
 import { clearRoomAccessFromUrl, parseRoomAccessCode } from '../app/roomUrl';
 import type { AppState } from '../app/useAppState';
 import { handlePlayerMessage } from './playerMessages';
+import { handshakeMessage, pendingPlayerSession, resolveJoinInput } from './connect/joinInput';
+import { connectionClosedAction, peerFailureAction } from './connect/peerFailure';
 import { clearUnconfirmedAnswer, rememberUnconfirmedAnswer } from './unconfirmedAnswer';
 import { useWakeLock } from '../app/useWakeLock';
-
-const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
 /** The Host pings every 5 s; this long without any message from it means the connection is dead. */
 const HOST_SILENCE_LIMIT_MS = 15_000;
@@ -143,31 +143,17 @@ export function usePlayerRoom(state: PlayerRoomState) {
       if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
     }
     const saved = readSavedPlayer();
-    const id = normalizeRoomId(roomAccess?.roomId ??
-      new URLSearchParams(window.location.search).get('join') ?? joinRoomId ?? saved?.roomId ?? '');
-    if (!isValidRoomId(id)) {
-      setJoinError({ kind: 'protocol', code: 'INVALID_ROOM' });
+    const input = resolveJoinInput({
+      roomAccess, saved, nickname, joinRoomId,
+      urlJoin: new URLSearchParams(window.location.search).get('join'),
+      hashKey: new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '',
+      encrypted: payloadEncryptionEnabled, insecureAllowed: insecureNoKeyAllowed,
+    });
+    if (!input.ok) {
+      setJoinError(input.error);
       return;
     }
-    const roomSession = saved?.roomId === id ? saved : null;
-    const existingSession = roomSession && roomSession.token ? roomSession : null;
-    const hashKey = new URLSearchParams(window.location.hash.slice(1)).get('key') ?? '';
-    const keyText = payloadEncryptionEnabled
-      ? roomAccess?.key ?? roomSession?.sessionKey ?? hashKey
-      : '';
-    const cleanName = sanitizeNickname(nickname || roomSession?.nickname || '');
-    if (!existingSession && (!cleanName || cleanName.length < 2 || cleanName.length > 20)) {
-      setJoinError({ kind: 'protocol', code: 'INVALID_NICKNAME' });
-      return;
-    }
-    if (payloadEncryptionEnabled && !keyText) {
-      setJoinError({ kind: 'protocol', code: 'MISSING_OR_INVALID_KEY' });
-      return;
-    }
-    if (!payloadEncryptionEnabled && !insecureNoKeyAllowed) {
-      setJoinError({ kind: 'copy', key: 'unencryptedDisabled' });
-      return;
-    }
+    const { id, existingSession, keyText, cleanName } = input;
     const activeRuntime = playerRef.current;
     if (joinTeams.length && activeRuntime?.roomId === id && activeRuntime.connection.open) {
       playerReconnectEnabledRef.current = true;
@@ -195,15 +181,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         sessionStorage.removeItem(PLAYER_SESSION_KEY);
         sessionStorage.removeItem('tapquiz_final_podium_snapshot');
       }
-      const pendingSession: SavedPlayerSession = {
-        roomId: id,
-        token: existingSession?.token ?? '',
-        sessionKey: keyText || null,
-        nickname: cleanName || existingSession?.nickname,
-        pendingJoin: !existingSession,
-        ...(existingSession?.playerSnapshot ? { playerSnapshot: existingSession.playerSnapshot } : {}),
-        ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
-      };
+      const pendingSession = pendingPlayerSession(id, keyText, cleanName, existingSession);
       writePlayerSession(pendingSession);
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
@@ -263,9 +241,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       };
       connection.on('open', () => {
         startHandshakeTimer();
-        const message = existingSession
-        ? { type: 'RECONNECT', sessionToken: existingSession.token, language: locale }
-        : { type: 'JOIN', nickname: cleanName, language: locale, ...(selectedTeamId ? { selectedTeamId } : {}) };
+        const message = handshakeMessage(existingSession, cleanName, locale, selectedTeamId);
         void sendSecure(connection, message, key, runtime.peer.id);
       });
       const receive = createOrderedReceiver<WireMessage>(key, (message) => {
@@ -284,11 +260,12 @@ export function usePlayerRoom(state: PlayerRoomState) {
         void receive.idle().then(() => {
           // The signalling rooms of a dead connection are useless; leaving them avoids piling up relay subscriptions on retries.
           peer?.destroy();
-          if (playerRef.current === runtime && readSavedPlayer()) {
+          const action = connectionClosedAction(playerRef.current === runtime, Boolean(readSavedPlayer()), reconnectTimerRef.current !== null);
+          if (action === 'retry') {
             playerRef.current = null;
             setPlayerConnectionState('reconnecting');
             retryPlayerConnection();
-          } else if (reconnectTimerRef.current === null) {
+          } else if (action === 'settle') {
             setPlayerBusy(false);
             if (!playerRef.current) setPlayerConnectionState('disconnected');
           }
@@ -297,29 +274,28 @@ export function usePlayerRoom(state: PlayerRoomState) {
       peer.on('error', (error) => {
         window.clearTimeout(handshakeTimer);
         const errorType = error.type || 'network';
-        if (playerRef.current === runtime && roomErrorForPeerError(errorType)) {
+        const action = peerFailureAction(errorType, playerRef.current === runtime, reconnectTimerRef.current !== null);
+        if (action === 'room-unavailable') {
           handleRoomUnavailable();
           return;
         }
-        void (async () => {
-          setJoinError({ kind: 'peer', code: errorType });
-          if (playerRef.current === runtime && DIAGNOSED_PEER_ERRORS.has(errorType)) {
-            // The discovery timeout already waited long enough and knows the cause; automatic
-            // retries would only hide it. Show it and let the Player retry manually.
-            playerRef.current = null;
-            peer?.destroy();
-            setPlayerBusy(false);
-            setPlayerConnectionState('disconnected');
-          } else if (playerRef.current === runtime) {
-            playerRef.current = null;
-            setPlayerConnectionState('reconnecting');
-            peer?.destroy();
-            retryPlayerConnection();
-          } else if (reconnectTimerRef.current === null) {
-            setPlayerBusy(false);
-            if (!playerRef.current) setPlayerConnectionState('disconnected');
-          }
-        })();
+        setJoinError({ kind: 'peer', code: errorType });
+        if (action === 'show-and-stop') {
+          // The discovery timeout already waited long enough and knows the cause; automatic
+          // retries would only hide it. Show it and let the Player retry manually.
+          playerRef.current = null;
+          peer?.destroy();
+          setPlayerBusy(false);
+          setPlayerConnectionState('disconnected');
+        } else if (action === 'retry') {
+          playerRef.current = null;
+          setPlayerConnectionState('reconnecting');
+          peer?.destroy();
+          retryPlayerConnection();
+        } else if (action === 'settle') {
+          setPlayerBusy(false);
+          if (!playerRef.current) setPlayerConnectionState('disconnected');
+        }
       });
     } catch (error) {
       peer?.destroy();

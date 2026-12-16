@@ -1,7 +1,7 @@
 import { useAppState } from './useAppState';
 import { useHostRoom } from '../host/useHostRoom';
 import { usePlayerRoom } from '../player/usePlayerRoom';
-import { useQuizLibrary } from './useQuizLibrary';
+import { useQuizLibrary } from './library/useQuizLibrary';
 
 /** Composes the app's state and its Host, Player and library controllers into one view model. */
 export function useAppModel() {
