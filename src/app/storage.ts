@@ -95,6 +95,7 @@ export function readSavedHostSession(): SavedHostSession | null {
     let saved: SavedHostSession = {
       roomId: parsed.data.roomId,
       roomKey: parsed.data.roomKey,
+      judgeToken: parsed.data.judgeToken,
       snapshot,
       lastActiveTimestamp: parsed.data.hostState.lastActiveTimestamp,
     };
@@ -134,6 +135,7 @@ export function persistHostSession(session: SavedHostSession): boolean {
     const parsed = persistedHostSessionSchema.safeParse({
       roomId: session.roomId,
       roomKey: session.roomKey,
+      judgeToken: session.judgeToken,
       ...persisted,
     });
     if (!parsed.success) {
