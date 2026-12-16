@@ -146,7 +146,7 @@
 
   /* Page widths: one scale for every screen. */
   --page-narrow: 640px; /* forms: Practice setup, Join */
-  --page-medium: 1080px; /* Setup, AI, podium */
+  --page-medium: 1080px; /* AI, podium */
   --page-wide: 1200px; /* library, Host room */
   --page-studio: 1480px; /* editor */
   --page-gutter: 30px;

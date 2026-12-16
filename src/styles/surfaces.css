@@ -49,7 +49,7 @@
 
 /* Page widths: one scale. Forms are narrow, task pages medium, library and Host wide, the editor widest. */
 .page { max-width: var(--page-wide); }
-.setup-page, .ai-page, .podium-page, .practice-page.practice-summary { max-width: var(--page-medium); }
+.ai-page, .podium-page, .practice-page.practice-summary { max-width: var(--page-medium); }
 .practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: var(--page-narrow); }
 .host-room-page { max-width: var(--page-wide); }
 .editor-studio { max-width: var(--page-studio); }
