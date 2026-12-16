@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
 import { initialHostSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
-import type { SavedHostSession } from './types';
+import type { SavedHostSession } from '../app/types';
 
 const ada: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 5, connected: true, correctAnswers: 1, reactionMs: 0 };
 const bea: Player = { ...ada, id: 'p2', token: 't2', nickname: 'Bea' };

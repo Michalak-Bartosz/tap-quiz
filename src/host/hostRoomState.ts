@@ -1,8 +1,8 @@
 import { localizeQuiz, removePlayerFromPodium, resolveQuizLanguage, type RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { applyRoomOptionsToQuiz } from '../game/roomOptions';
-import { makeTeams } from './teams';
-import type { SavedHostSession } from './types';
+import { makeTeams } from '../app/teams';
+import type { SavedHostSession } from '../app/types';
 
 type NewRoomSettings = Pick<RoomSnapshot, 'teamMode' | 'teamAssignment' | 'scoringMode' | 'options' | 'playerLanguage'> & {
   quiz: RoomSnapshot['quiz'];

@@ -5,8 +5,8 @@ import { closeBidding, isBuzzerQuestion } from '../round/buzzRound';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
 import { sendSecure } from '../net/transport';
 import type { Player, RoomSnapshot } from '../domain';
-import type { HostRuntime } from './types';
-import type { AppState } from './useAppState';
+import type { HostRuntime } from '../app/types';
+import type { AppState } from '../app/useAppState';
 import { pushJudgeState } from './hostBroadcast';
 
 /** The countdown the Host shows while a question is open (closing the question is the job of `useRoundClock`). */

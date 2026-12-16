@@ -2,12 +2,12 @@ import type { RoomPeer } from '../net/p2p';
 import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type Team } from '../domain';
 import { applyFinalPodiumToPlayerSnapshot } from '../game/roomSnapshots';
 import { sendSecure } from '../net/transport';
-import { screenForPlayerPhase } from './screens';
-import { clearPlayerSession, persistPlayerSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
-import { clearRoomAccessFromUrl } from './roomUrl';
+import { screenForPlayerPhase } from '../app/screens';
+import { clearPlayerSession, persistPlayerSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
+import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import { answerToResend } from './unconfirmedAnswer';
-import type { PlayerRuntime, SavedPlayerSession, WireMessage } from './types';
-import type { AppState } from './useAppState';
+import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/types';
+import type { AppState } from '../app/useAppState';
 
 /** The connection-specific values a Player message handler needs on top of the app state. */
 export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'snapshot' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {

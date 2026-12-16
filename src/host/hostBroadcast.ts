@@ -5,7 +5,7 @@ import type { scoreRound } from '../round/scoreRound';
 import { sendSecure } from '../net/transport';
 import { teamCountsOf } from './hostJoin';
 import type { HostSync } from './hostSync';
-import type { HostRuntime } from './types';
+import type { HostRuntime } from '../app/types';
 
 /** Everything the Host sends to Players and judges, kept out of the React hook so the hook only decides when to send. */
 

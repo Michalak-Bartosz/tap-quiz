@@ -4,7 +4,7 @@ import { toPlayerSnapshot } from '../game/roomSnapshots';
 import type { PendingJoin, Player, RoomSnapshot } from '../domain';
 import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import type { HostSync } from './hostSync';
-import type { HostRuntime, WireMessage } from './types';
+import type { HostRuntime, WireMessage } from '../app/types';
 
 type JoinFlowDeps = {
   runtime: HostRuntime;

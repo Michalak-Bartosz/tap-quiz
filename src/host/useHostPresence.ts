@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { translate } from '../i18n';
-import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
+import { translate } from '../i18n/index';
+import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
 import { disposeHostSync, flushHostSync } from './hostSync';
-import { readSavedHostSession } from './storage';
-import type { AppState } from './useAppState';
+import { readSavedHostSession } from '../app/storage';
+import type { AppState } from '../app/useAppState';
 
 /**
  * The Host's presence across browser tabs: a second tab can take the Room over, a tab without a Room learns that another

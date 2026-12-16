@@ -4,7 +4,7 @@ import type { RoomConnection } from '../net/p2p';
 import * as transport from '../net/transport';
 import { announceRoomEnded, broadcastPlayerStates, pushJudgeState, sendAudioClipEnded, sendQuestionStart } from './hostBroadcast';
 import type { HostSync } from './hostSync';
-import type { HostRuntime } from './types';
+import type { HostRuntime } from '../app/types';
 
 const player: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
 const snapshot: RoomSnapshot = {
