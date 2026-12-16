@@ -15,6 +15,8 @@ The Room setup screen has the big choices (solo or teams, scoring mode, language
 | **Duel** | Buzzer and 1 life; whoever gets it wrong is out, the last one standing wins. |
 | **Sprint** | Everybody at once, 10 s per question, shuffled questions and answers, no ranking between questions. |
 
+Practice uses the same panel with the rules that make sense for one Player (order, time, lives, penalty, target score) and shares the saved rules.
+
 A one-sentence summary of the current rules is always shown under the presets. Pick a preset and then adjust single options; the label switches to **Custom**.
 
 If you tune the rules yourself, **Save these rules** keeps them under a name next to the presets (on this device only; the little × deletes a saved set). A quiz can also carry **Suggested room rules** (set under *Quiz details* in the editor): they are selected for you when you set up a Room with that quiz, and you can change them.

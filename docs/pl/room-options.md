@@ -15,6 +15,8 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 | **Pojedynek** | Buzzer i 1 życie; kto się pomyli, odpada, wygrywa ostatni. |
 | **Szybka runda** | Wszyscy naraz, 10 s na pytanie, wymieszane pytania i odpowiedzi, bez rankingu między pytaniami. |
 
+Ćwiczenie solo korzysta z tego samego panelu, z zasadami, które mają sens dla jednego gracza (kolejność, czas, życia, kara, cel punktowy), i ma wspólne zapisane zasady.
+
 Pod zestawami zawsze widać jedno zdanie opisujące aktualne zasady. Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Własne**.
 
 Gdy dostroisz zasady po swojemu, **Zapisz te zasady** zachowa je pod nazwą obok zestawów (tylko na tym urządzeniu; małe × usuwa zapisany zestaw). Quiz może też zawierać **Podpowiadane zasady pokoju** (ustawiane w sekcji *Dane quizu* w edytorze): są wybrane za Ciebie przy konfiguracji pokoju z tym quizem i możesz je zmienić.
