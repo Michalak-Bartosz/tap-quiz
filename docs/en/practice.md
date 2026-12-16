@@ -22,6 +22,6 @@ You get feedback right after every answer, then move on to the next question.
 
 ## Review
 
-At the end you see how the run ended (finished, out of lives or goal reached), your accuracy, average answer time and the questions to review, and you can **retry only the missed ones**.
+At the end you see how the run ended (finished, out of lives or goal reached), your accuracy, average answer time and the questions to review, and you can use **Retry N missed** to go through only the missed ones.
 
 Practice is a good way to check a freshly imported or AI-generated quiz before hosting it, or to learn the material on the way home. It works offline once the app has been opened once; see [Install the app](install.md).

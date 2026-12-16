@@ -6,7 +6,7 @@
   position: sticky;
   bottom: var(--space-3);
   z-index: var(--z-sticky);
-  box-shadow: 0 0 0 var(--space-2) var(--card), 0 6px 18px var(--shadow-tint-strong);
+  box-shadow: 0 0 0 var(--space-2) var(--card), 0 0.375rem 1.125rem var(--shadow-tint-strong);
 }
 
 /* The same during a question: the footer with "End question" and the answered counter stays in view. */

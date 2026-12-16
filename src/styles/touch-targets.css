@@ -3,34 +3,34 @@
  * The visible look stays the same where it can: only the box grows. Mouse and keyboard layouts are untouched.
  */
 @media (pointer: coarse) {
-  .topbar-icon-button { width: 44px; height: 44px; }
-  .language-option { min-height: 44px; width: 44px; }
+  .topbar-icon-button { width: 2.75rem; height: 2.75rem; }
+  .language-option { min-height: 2.75rem; width: 2.75rem; }
   .language-toggle { padding: var(--space-0h); }
-  .brand { min-height: 44px; }
-  .install-button { min-height: 44px; }
+  .brand { min-height: 2.75rem; }
+  .install-button { min-height: 2.75rem; }
   button:not(.quiz-select, .answer-option, .brand, .topbar-icon-button, .language-option, [class*='order-'], [class*='slider'], [class*='youtube'], [class*='clip'], [class*='cinema'], [class*='zoom'], [class*='image']),
-  [role='button']:not(.quiz-select) { min-height: 44px; min-width: 44px; }
+  [role='button']:not(.quiz-select) { min-height: 2.75rem; min-width: 2.75rem; }
   /* A floor, not a design: it must win over the older, more specific rules of editor and stage buttons. */
-  :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit) { min-height: 44px !important; }
-  :is(button.chip, button.icon-button) { min-width: 44px !important; }
-  :is(.chip-row > button, .ai-chip) { min-height: 44px !important; }
-  button.icon-button { width: 44px !important; height: 44px !important; }
+  :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit) { min-height: 2.75rem !important; }
+  :is(button.chip, button.icon-button) { min-width: 2.75rem !important; }
+  :is(.chip-row > button, .ai-chip) { min-height: 2.75rem !important; }
+  button.icon-button { width: 2.75rem !important; height: 2.75rem !important; }
   button.text-button { display: inline-flex !important; align-items: center; justify-content: center; }
-  .roster-player > .icon-button { flex-basis: 44px; }
-  .roster-player { min-height: 52px; }
-  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']), textarea { min-height: 44px !important; }
-  label:has(> input[type='checkbox'], > input[type='radio']) { min-height: 44px; display: flex; align-items: center; }
+  .roster-player > .icon-button { flex-basis: 2.75rem; }
+  .roster-player { min-height: 3.25rem; }
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']), textarea { min-height: 2.75rem !important; }
+  label:has(> input[type='checkbox'], > input[type='radio']) { min-height: 2.75rem; display: flex; align-items: center; }
   /* The kick button on a player chip is always visible on touch and big enough to hit. */
-  .row-menu > summary { width: 44px; height: 44px; }
-  .row-menu > button.text-button { min-height: 44px !important; box-sizing: border-box; }
+  .row-menu > summary { width: 2.75rem; height: 2.75rem; }
+  .row-menu > button.text-button { min-height: 2.75rem !important; box-sizing: border-box; }
   .active-player-list > li { padding-right: 0; }
-  .active-player-list > li > .text-button { min-width: 44px; min-height: 44px; margin: -6px 0; justify-content: center; }
+  .active-player-list > li > .text-button { min-width: 2.75rem; min-height: 2.75rem; margin: -0.375rem 0; justify-content: center; }
 }
 
 /* Narrow Host or Practice screens: a 2-column answer board leaves words only a few letters wide, so it becomes one column. */
-@media (max-width: 420px) {
+@media (max-width: 26.25rem) {
   .host-question-answers .answer-board, .practice-play .answer-board { grid-template-columns: minmax(0, 1fr); }
-  .host-question-answers .answer-option { min-height: 64px; padding: var(--space-2h) var(--space-3h); }
+  .host-question-answers .answer-option { min-height: 4rem; padding: var(--space-2h) var(--space-3h); }
   .answer-board > .answer-option:last-child:nth-child(odd):not(:only-child) { grid-column: auto; }
 }
 

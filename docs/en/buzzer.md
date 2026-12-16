@@ -1,6 +1,6 @@
 # Buzzer, spoken answers and one Player at a time
 
-Every question says **who answers** it. You choose this per question in the editor, or override it for the whole game with **Who answers** in the [Room options](room-options.md).
+Every question has a **Who answers** setting. You choose this per question in the editor, or override it for the whole game with **Who answers** in the [Room options](room-options.md).
 
 | Delivery | What happens |
 | --- | --- |
@@ -10,9 +10,9 @@ Every question says **who answers** it. You choose this per question in the edit
 
 ## Spoken answers
 
-Add a **Spoken answer (buzzer)** question when the answer is said aloud, for example "Name that tune". The Host decides: the Player who has the floor speaks and the Host presses **Correct** or **Wrong**. You list **what to judge** (artist, title, …) and for each part whether it is hidden from Players, shown as a hint, or shown on the TV.
+Add a **Spoken answer (buzzer)** question when the answer is said aloud, for example "Name that tune". The Host decides: the Player who has the floor speaks and the Host presses **Correct** or **Wrong**. You add the parts to judge (artist, title, …) and set **Who sees it** for each: **Only you**, **Shown as a hint** or **Shown to Players**.
 
-A second person can judge from a phone: in the lobby the Host copies the **judge link** (offered when the quiz has a spoken question). The judge sees the correct answer and gives the verdict; the TV never shows it.
+A second person can judge from a phone: in the lobby the Host copies the link with **Copy judge link** (offered when the quiz has a spoken question). The judge sees the correct answer and gives the verdict; the TV never shows it.
 
 ## Multiple choice, true/false and text on the buzzer
 
@@ -24,7 +24,7 @@ With a clip, **After a wrong answer** decides whether the clip starts over or go
 
 ## Points
 
-On the buzzer the Player who answers correctly gets 1000 points times the question's weight, regardless of the scoring mode. A wrong answer can cost a share of that (**Penalty for a wrong answer**, per question or for the whole Room). With lives on, every wrong buzz costs a life.
+On the buzzer the Player who answers correctly gets 1000 points times the question's **Points multiplier**, regardless of the scoring mode. A wrong answer can cost a share of that (**Penalty for a wrong answer**, per question or for the whole Room). With lives on, every wrong buzz costs a life.
 
 ## Practice
 

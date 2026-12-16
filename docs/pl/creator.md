@@ -19,11 +19,11 @@ Studio ma listę pytań po lewej, edytor pośrodku i podgląd na żywo po prawej
 
 ## Podstawy
 
-Nadaj quizowi **tytuł**, opcjonalny **opis**, język bazowy oraz wybierz ikonę i kolor karty. W sekcji **Dane quizu** wybierzesz też **zasady pokoju** podpowiadane przez quiz (np. Jaka to melodia albo Eliminacje): prowadzący zobaczy je zaznaczone w konfiguracji i może je zmienić. Na końcu strony jest podsumowanie typów pytań, mediów i pytań z buzzerem.
+Nadaj quizowi **Tytuł quizu**, opcjonalny **Krótki opis**, **Język quizu** bazowy oraz wybierz ikonę i kolor karty. W sekcji **Dane quizu** wybierzesz też **Podpowiadane zasady pokoju** quizu (np. Jaka to melodia albo Eliminacje): prowadzący zobaczy je zaznaczone w konfiguracji i może je zmienić. Na końcu strony jest podsumowanie typów pytań, mediów i pytań z buzzerem.
 
 ## Pytania
 
-Dodawaj pytania przyciskiem **+**; zmieniaj ich kolejność lub duplikuj w panelu bocznym. Każde pytanie ma treść, **limit czasu** (5-120 s) i **wagę punktów** (mnożnik punktów bazowych).
+Dodawaj pytania przyciskiem **Dodaj pytanie** (więcej typów jest pod **Więcej typów pytań**); zmieniaj ich kolejność lub duplikuj w panelu bocznym. Każde pytanie ma treść, **Limit czasu** (5-120 s) i **Mnożnik punktów** (współczynnik punktów bazowych).
 
 | Typ | Opis |
 | --- | --- |
@@ -35,7 +35,7 @@ Dodawaj pytania przyciskiem **+**; zmieniaj ich kolejność lub duplikuj w panel
 
 === "Kolejność"
 
-    Wpisz elementy w **poprawnej** kolejności. Gracze dostaną je pomieszane.
+    Wpisz elementy w poprawnej kolejności. Gracze dostaną je pomieszane.
 
     {{shot:editor-ordering|Edycja pytania o kolejność}}
 

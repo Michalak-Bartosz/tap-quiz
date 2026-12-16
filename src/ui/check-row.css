@@ -1,24 +1,24 @@
 /* CheckRow (ui/CheckRow.tsx): one checkbox look everywhere (Room rules, Practice, AI, editor). The native input stays, so keyboard and screen readers work. */
-.check-row { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 44px; padding-block: var(--space-1h); color: var(--ink); cursor: pointer; }
-.check-row.is-card { align-items: center; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.check-row { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 2.75rem; padding-block: var(--space-1h); color: var(--ink); cursor: pointer; }
+.check-row.is-card { align-items: center; padding: var(--space-3) var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .check-row.is-card:has(> input:checked) { border-color: var(--primary); }
 .check-row-text { min-width: 0; display: flex; flex-direction: column; gap: var(--space-0h); }
 .check-row-text strong { font-size: var(--fs-md); font-weight: 600; }
 .check-row-text strong { display: inline-flex; align-items: center; gap: var(--space-1h); flex-wrap: wrap; }
 .check-row-text small { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; }
 .check-row > input.check-row-input[type=checkbox] {
-  appearance: none; -webkit-appearance: none; flex: none; order: -1; display: grid; place-content: center; width: 22px; height: 22px; margin: 1px 0 0;
-  border: 2px solid var(--muted); border-radius: var(--radius-xs); background: var(--card); cursor: pointer;
+  appearance: none; -webkit-appearance: none; flex: none; order: -1; display: grid; place-content: center; width: 1.375rem; height: 1.375rem; margin: var(--hairline) 0 0;
+  border: 0.125rem solid var(--muted); border-radius: var(--radius-xs); background: var(--card); cursor: pointer;
   transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 .check-row.is-card > input.check-row-input { margin-top: 0; }
 .check-row > input.check-row-input::before {
-  content: ''; width: 12px; height: 12px; background: var(--surface); transform: scale(0); transition: transform var(--dur-fast) var(--ease-enter);
+  content: ''; width: 0.75rem; height: 0.75rem; background: var(--surface); transform: scale(0); transition: transform var(--dur-fast) var(--ease-enter);
   clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
 }
 .check-row > input.check-row-input:checked { border-color: var(--primary); background: var(--primary); }
 .check-row > input.check-row-input:checked::before { transform: scale(1); }
-.check-row > input.check-row-input:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--primary-soft), 0 0 0 5px var(--primary); }
+.check-row > input.check-row-input:focus-visible { outline: 0; box-shadow: 0 0 0 0.1875rem var(--primary-soft), 0 0 0 0.3125rem var(--primary); }
 .check-row:has(> input:disabled) { cursor: not-allowed; opacity: .55; }
 .check-row > input.check-row-input:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .check-row > input.check-row-input, .check-row > input.check-row-input::before { transition: none; } }
@@ -29,4 +29,4 @@
 }
 /* Checkboxes in a list of settings are separated by hairlines instead of boxes. */
 .check-list { display: flex; flex-direction: column; }
-.check-list > .check-row + .check-row { border-top: 1px solid var(--line); }
+.check-list > .check-row + .check-row { border-top: var(--hairline) solid var(--line); }

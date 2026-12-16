@@ -53,6 +53,9 @@ const pl: Record<keyof typeof en, string> = {
   noTranslatable: 'Nie ma tu nic do przetłumaczenia.',
 };
 
+/** Exported for tests that check the copy against the labels of the real UI. */
+export const translationDictionaries: Record<Locale, Record<keyof typeof en, string>> = { en, pl };
+
 type TranslationTextKey = keyof typeof en;
 export type TranslationText = (key: TranslationTextKey, values?: Record<string, string | number>) => string;
 

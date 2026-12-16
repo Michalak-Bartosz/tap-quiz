@@ -9,7 +9,7 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 | Zestaw | Co zmienia |
 | --- | --- |
 | **Lekcja** | Filtruje wulgarne imiona, miesza odpowiedzi, ukrywa ranking między pytaniami, blokuje dołączanie po starcie. |
-| **Impreza** | Miesza pytania i odpowiedzi, pokazuje ranking po każdym pytaniu, pozwala spóźnialskim dołączyć między pytaniami. |
+| **Impreza** | Miesza pytania i odpowiedzi, pokazuje ranking po każdym pytaniu, blokuje odpowiedź po pierwszym wyborze, pozwala spóźnialskim dołączyć między pytaniami. |
 | **Jaka to melodia** | Odpowiada ten, kto pierwszy wciśnie buzzer; zła odpowiedź kosztuje 25% punktów; można dołączyć w trakcie. |
 | **Eliminacje** | Jeden gracz naraz, 3 życia, wskazywanie następnego, finał na buzzerze od 3 graczy (inspirowane „1 z 10"). |
 | **Pojedynek** | Buzzer i 1 życie; kto się pomyli, odpada, wygrywa ostatni. |
@@ -17,9 +17,9 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 
 Pod zestawami zawsze widać jedno zdanie opisujące aktualne zasady. Wybierz zestaw, a potem dostosuj pojedyncze opcje; etykieta zmieni się na **Własne**.
 
-Gdy dostroisz zasady po swojemu, **Zapisz te zasady** zachowa je pod nazwą obok zestawów (tylko na tym urządzeniu; małe × usuwa zapisany zestaw). Quiz może też **podpowiadać zasady** (ustawiane w szczegółach quizu w edytorze): są wybrane za Ciebie przy konfiguracji pokoju z tym quizem i możesz je zmienić.
+Gdy dostroisz zasady po swojemu, **Zapisz te zasady** zachowa je pod nazwą obok zestawów (tylko na tym urządzeniu; małe × usuwa zapisany zestaw). Quiz może też zawierać **Podpowiadane zasady pokoju** (ustawiane w sekcji *Dane quizu* w edytorze): są wybrane za Ciebie przy konfiguracji pokoju z tym quizem i możesz je zmienić.
 
-## Zasady zaawansowane
+## Zaawansowane
 
 | Opcja | Efekt |
 | --- | --- |
@@ -38,7 +38,7 @@ Gdy dostroisz zasady po swojemu, **Zapisz te zasady** zachowa je pod nazwą obok
 
 ## Kto odpowiada i życia
 
-W **Zasadach zaawansowanych** wybierasz, jak odpowiada się na pytania i czy błędy kosztują życia. Te reguły można dowolnie łączyć; eliminacje w stylu „1 z 10" to tylko jedna z kombinacji.
+W panelu **Zaawansowane** wybierasz, jak odpowiada się na pytania i czy błędy kosztują życia. Te reguły można dowolnie łączyć; eliminacje w stylu „1 z 10" to tylko jedna z kombinacji.
 
 - **Kto odpowiada**: *Zgodnie z pytaniem* (domyślnie; wybiera autor w edytorze), *Wszyscy naraz*, *Jeden gracz naraz* albo *Kto pierwszy wciśnie buzzer*. Pytania z odpowiedzią ustną zawsze idą na buzzer; kolejność i suwak nie mogą, więc przy *Kto pierwszy wciśnie buzzer* trafiają do jednego gracza.
 - **Kara za złą odpowiedź** (domyślnie brak): od punktów odejmowany jest ułamek bazy za pytanie; własne ustawienie pytania z buzzerem ma pierwszeństwo. Punkty nie spadają poniżej zera.
@@ -49,15 +49,6 @@ W **Zasadach zaawansowanych** wybierasz, jak odpowiada się na pytania i czy bł
 - **Finał na buzzerze** (jeden gracz naraz, z życiami): gdy zostaje kilku graczy (wybierasz ilu, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.
 
 Na klasyczny klimat „1 z 10" wybierz *Jeden gracz naraz*, 3 życia, włączone wskazywanie i finał od 3 graczy.
-
-## Format „1 z 10"
-
-W **Zasadach zaawansowanych** możesz zmienić **Format** z klasycznego na **1 z 10**, czyli eliminacje z życiami.
-
-- Każdy gracz zaczyna z wybraną liczbą **żyć** (1-5). Pytania trafiają do **jednego gracza naraz**, po kolei; zła lub brak odpowiedzi kosztuje życie, a gracz bez żyć ogląda grę.
-- Przy włączonej opcji **Kto odpowie dobrze, wskazuje następnego gracza** poprawnie odpowiadający wybiera na telefonie, kto pyta się dalej; jeśli nikogo nie wskaże, kolejka po prostu idzie dalej.
-- **Finał na buzzerze**: gdy zostaje kilku graczy (domyślnie 3, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.
-- Gra kończy się, gdy zostaje jeden gracz; ranking: życia, potem punkty. Pytania z odpowiedzią ustną są w tym formacie pomijane.
 
 ## Drużyny
 

@@ -1,6 +1,6 @@
 # Buzzer, odpowiedzi ustne i jeden gracz naraz
 
-Każde pytanie mówi, **kto na nie odpowiada**. Ustawiasz to przy pytaniu w edytorze albo dla całej gry w [Opcjach pokoju](room-options.md) (**Kto odpowiada**).
+Każde pytanie ma ustawienie **Kto odpowiada**. Ustawiasz to przy pytaniu w edytorze albo dla całej gry w [Opcjach pokoju](room-options.md) (**Kto odpowiada**).
 
 | Sposób | Co się dzieje |
 | --- | --- |
@@ -10,9 +10,9 @@ Każde pytanie mówi, **kto na nie odpowiada**. Ustawiasz to przy pytaniu w edyt
 
 ## Odpowiedzi ustne
 
-Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Wypisujesz **co oceniasz** (wykonawca, tytuł, …) i dla każdej części, czy jest ukryta przed graczami, pokazana jako podpowiedź, czy widoczna na TV.
+Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Dodajesz części do oceny (wykonawca, tytuł, …) i dla każdej ustawiasz **Kto to widzi**: **Tylko Ty**, **Pokazana jako podpowiedź** albo **Widoczna dla graczy**.
 
-Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje **link oceniającego** (jest, gdy quiz ma pytanie ustne). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
+Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje link przyciskiem **Kopiuj link oceniającego** (jest, gdy quiz ma pytanie ustne). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
 
 ## Wybór, prawda/fałsz i tekst na buzzerze
 
@@ -24,7 +24,7 @@ Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od począt
 
 ## Punkty
 
-Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy waga pytania, niezależnie od trybu punktacji. Zła odpowiedź może kosztować ułamek tej kwoty (**Kara za złą odpowiedź**, per pytanie lub dla całego pokoju). Przy włączonych życiach każdy zły głos kosztuje życie.
+Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy **Mnożnik punktów** pytania, niezależnie od trybu punktacji. Zła odpowiedź może kosztować ułamek tej kwoty (**Kara za złą odpowiedź**, per pytanie lub dla całego pokoju). Przy włączonych życiach każdy zły głos kosztuje życie.
 
 ## Tryb ćwiczeniowy
 

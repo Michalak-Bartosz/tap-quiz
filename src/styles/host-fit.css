@@ -6,23 +6,23 @@
 .host-room-media, .host-room-reveal { --fit-h: calc(100vh / var(--host-zoom, 1)); }
 
 /* One column (narrow or portrait window): the picture takes less so that the answers still reach the screen. */
-.host-question-body.has-media:not(.is-cinema) { --media-h: clamp(140px, calc(var(--fit-h) * .3), 520px); }
+.host-question-body.has-media:not(.is-cinema) { --media-h: clamp(8.75rem, calc(var(--fit-h) * .3), 32.5rem); }
 
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
   /* Two columns: the old 260px reserve was short of the real top bar + heading + pinned footer by about 20px. */
-  .host-question-body.has-media:not(.is-cinema) { --media-h: max(240px, calc(var(--fit-h) - 284px)); }
+  .host-question-body.has-media:not(.is-cinema) { --media-h: max(15rem, calc(var(--fit-h) - 17.75rem)); }
   /* The tiles shrink with the window height instead of only below 860px, so four long answers stay next to the picture. */
   .host-question-body.has-media .host-question-answers { gap: clamp(var(--space-1h), calc(var(--fit-h) * .012), var(--space-3)); }
   .host-question-body.has-media .host-question-answers .answer-option {
-    min-height: clamp(48px, calc(var(--fit-h) * .075), 96px);
+    min-height: clamp(3rem, calc(var(--fit-h) * .075), 6rem);
     padding-block: clamp(var(--space-1h), calc(var(--fit-h) * .011), var(--space-4));
   }
   .host-question-body.has-media .host-question-answers .answer-option-text { font-size: clamp(1.125rem, calc(var(--fit-h) * .027), 1.5rem); line-height: 1.15; }
 }
 
 /* A short window gives the tiles more width, so long answers wrap to fewer lines. */
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) and (max-height: 820px) {
-  .host-question-body.has-media:not(.is-cinema) { grid-template-columns: minmax(0, 1.05fr) minmax(300px, 1fr); }
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-question-body.has-media:not(.is-cinema) { grid-template-columns: minmax(0, 1.05fr) minmax(18.75rem, 1fr); }
 }
 
 /*
@@ -31,30 +31,30 @@
  * 458px is the measured chrome (top bar, page padding, heading for two lines of text, gaps, players, footer, page bottom).
  * The tiles keep a two-line height that follows the window; two answers sit on one row, three or four on two.
  */
-@media (min-width: 600px) and (min-height: 480px) and (max-height: 859px) and (not ((min-width: 1000px) and (min-aspect-ratio: 4/3))) {
+@media (min-width: 37.5rem) and (min-height: 30rem) and (max-height: 53.6875rem) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))) {
   .host-question-body.has-media:not(.is-cinema) {
-    --fit-fs: clamp(16px, calc(var(--fit-h) * .024), 22px);
-    --fit-pad: clamp(6px, calc(var(--fit-h) * .009), 12px);
-    --fit-gap: clamp(6px, calc(var(--fit-h) * .01), 12px);
+    --fit-fs: clamp(1rem, calc(var(--fit-h) * .024), 1.375rem);
+    --fit-pad: clamp(0.375rem, calc(var(--fit-h) * .009), 0.75rem);
+    --fit-gap: clamp(0.375rem, calc(var(--fit-h) * .01), 0.75rem);
     --fit-tile: calc(var(--fit-fs) * 2.4 + var(--fit-pad) * 2);
     --fit-rows: 1;
-    --media-h: clamp(90px, min(calc(var(--fit-h) * .3), calc(var(--fit-h) - 458px - var(--fit-rows) * var(--fit-tile) - (var(--fit-rows) - 1) * var(--fit-gap))), 520px);
+    --media-h: clamp(5.625rem, min(calc(var(--fit-h) * .3), calc(var(--fit-h) - 28.625rem - var(--fit-rows) * var(--fit-tile) - (var(--fit-rows) - 1) * var(--fit-gap))), 32.5rem);
   }
   .host-question-body.has-media:not(.is-cinema):has(.answer-option:nth-child(3)) { --fit-rows: 2; }
   .host-question-body.has-media:not(.is-cinema) .host-question-answers .answer-board { gap: var(--fit-gap); }
   .host-question-body.has-media:not(.is-cinema) .host-question-answers { gap: var(--fit-gap); }
   .host-question-body.has-media:not(.is-cinema) .answer-option { min-height: var(--fit-tile); padding-block: var(--fit-pad); }
-  .host-question-body.has-media:not(.is-cinema) .answer-option-badge { height: clamp(30px, calc(var(--fit-tile) - var(--fit-pad) * 2), 40px); }
+  .host-question-body.has-media:not(.is-cinema) .answer-option-badge { height: clamp(1.875rem, calc(var(--fit-tile) - var(--fit-pad) * 2), 2.5rem); }
   .host-question-body.has-media:not(.is-cinema) .answer-option-text { font-size: var(--fit-fs); line-height: 1.15; }
   .host-question-body.has-media:not(.is-cinema) .stage-question h2 { font-size: clamp(1.0625rem, calc(var(--fit-h) * .03), 1.5rem); line-height: 1.15; }
 }
 
 /* Two columns on a window of 700 px or less (1024x600): slimmer tiles and a smaller question so four answers and a long question fit the right column. */
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) and (max-height: 700px) {
-  .host-question-body.has-media:not(.is-cinema) { grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); }
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 43.75rem) {
+  .host-question-body.has-media:not(.is-cinema) { grid-template-columns: minmax(0, 1fr) minmax(22.5rem, 1fr); }
   .host-question-body.has-media .host-question-answers, .host-question-body.has-media .host-question-answers .answer-board { gap: var(--space-1h); }
-  .host-question-body.has-media .host-question-answers .answer-option-badge { min-width: 44px; height: 32px; }
-  .host-question-body.has-media .host-question-answers .answer-option { min-height: 44px; padding-block: var(--space-1h); }
+  .host-question-body.has-media .host-question-answers .answer-option-badge { min-width: 2.75rem; height: 2rem; }
+  .host-question-body.has-media .host-question-answers .answer-option { min-height: 2.75rem; padding-block: var(--space-1h); }
   .host-question-body.has-media .host-question-answers .answer-option-text { font-size: 1.0625rem; }
   .host-question-body.has-media .stage-question h2 { font-size: clamp(1.0625rem, calc(var(--fit-h) * .03), 1.5rem); line-height: 1.15; }
 }
@@ -63,36 +63,36 @@
  * Answer summary with a picture (.host-room-reveal) in a window of 600 px and wider, lower than 860 px: the page chrome is trimmed like during
  * the question, the result rows are slimmer, and a landscape-ish window puts the picture beside the results.
  */
-@media (min-width: 600px) and (min-height: 480px) and (max-height: 999px) and (not ((min-width: 1000px) and (min-aspect-ratio: 4/3))),
-  (min-width: 1000px) and (min-aspect-ratio: 4/3) and (min-height: 480px) and (max-height: 700px) {
+@media (min-width: 37.5rem) and (min-height: 30rem) and (max-height: 62.4375rem) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))),
+  (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (min-height: 30rem) and (max-height: 43.75rem) {
   .host-room-page.host-room-reveal { padding-top: var(--space-3); padding-bottom: var(--space-2); }
   .host-room-reveal .room-heading { margin-bottom: var(--space-2); }
-  .host-room-reveal .room-heading h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-room-reveal .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .host-room-reveal .roster-panel { padding: var(--space-3) var(--space-4); }
   .host-room-reveal .host-stage { gap: var(--space-2); padding-top: var(--space-2); }
   .host-room-reveal .host-summary-info, .host-room-reveal .host-summary-body { gap: var(--space-2); }
   .host-room-reveal .correct-reveal { padding: var(--space-2) var(--space-3); }
   .host-room-reveal .correct-reveal strong { font-size: var(--fs-lg); }
   .host-room-reveal .answer-distribution > div, .host-room-reveal .team-standings > div { padding-block: var(--space-1h); }
-  .host-room-reveal .stage-scores > div { min-height: 40px; padding-block: var(--space-1h); }
+  .host-room-reveal .stage-scores > div { min-height: 2.5rem; padding-block: var(--space-1h); }
 }
 
-@media (min-width: 700px) and (min-height: 480px) and (min-aspect-ratio: 1/1) and (not ((min-width: 1000px) and (min-aspect-ratio: 4/3))) {
-  .host-room-reveal .host-summary-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr); align-items: start; column-gap: var(--space-4); }
-  .host-room-reveal .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(180px, calc(var(--fit-h) - 400px)); }
+@media (min-width: 43.75rem) and (min-height: 30rem) and (min-aspect-ratio: 1/1) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))) {
+  .host-room-reveal .host-summary-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(18.75rem, 1fr); align-items: start; column-gap: var(--space-4); }
+  .host-room-reveal .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(11.25rem, calc(var(--fit-h) - 25rem)); }
 }
 
 /* A portrait window: the picture gives the results below it a share of the height. */
-@media (min-width: 600px) and (max-aspect-ratio: 1/1) {
-  .host-summary-body > .reveal-image { --media-h: clamp(140px, calc(var(--fit-h) * .24), 340px); }
+@media (min-width: 37.5rem) and (max-aspect-ratio: 1/1) {
+  .host-summary-body > .reveal-image { --media-h: clamp(8.75rem, calc(var(--fit-h) * .24), 21.25rem); }
 }
 
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) and (max-height: 700px) {
-  .host-room-reveal .host-summary-body > .reveal-image { --media-h: max(150px, calc(var(--fit-h) - 400px)); }
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 43.75rem) {
+  .host-room-reveal .host-summary-body > .reveal-image { --media-h: max(9.375rem, calc(var(--fit-h) - 25rem)); }
 }
 
 /* A 600 px high window (800x600 projectors): the page padding and the panel give up a little more. */
-@media (min-width: 600px) and (min-height: 480px) and (max-height: 640px) {
+@media (min-width: 37.5rem) and (min-height: 30rem) and (max-height: 40rem) {
   .host-room-page:is(.host-room-media, .host-room-reveal) { padding-top: var(--space-2); }
   .host-room-media .roster-panel, .host-room-reveal .roster-panel { padding: var(--space-2) var(--space-3); }
   .host-room-media .host-stage, .host-room-reveal .host-stage { padding-top: 0; }

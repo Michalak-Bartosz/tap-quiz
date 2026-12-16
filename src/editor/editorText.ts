@@ -142,12 +142,16 @@ const en = {
   deliveryNoBuzzer: 'Ordering and slider questions are answered by everyone at once.',
   buzzBid: 'Auction before the clip',
   buzzBidHint: "Players bid how few seconds of the clip they need. The lowest bid hears only that much, then answers for up to ×2.5 points. Needs a clip with a set end or length.",
-  buzzBidOralHint: 'A spoken answer also needs one part set to "shown", so there is something to bid on.',
+  buzzBidOralHint: 'A spoken answer also needs one part set to “Shown to Players”, so there is something to bid on.',
   buzzDropTile: 'Wrong tile disappears',
   buzzDropTileHint: 'After a wrong answer that tile is removed for the other Players.',
-  partsHint: "Only you see these, never the Players. They are shown on the Host screen when the round ends.",
+  partsHint: "What you judge in a spoken answer, for example the artist and the title. Choose who sees each part; the correct answers appear on the Host screen when the round ends.",
   partLabel: 'Label',
   partValue: 'Correct answer',
+  partVisibility: 'Who sees it',
+  partVisHidden: 'Only you',
+  partVisHint: 'Shown as a hint',
+  partVisShown: 'Shown to Players',
   addPart: 'Add part',
   addArtist: 'Artist',
   addTitle: 'Title',
@@ -326,12 +330,16 @@ const pl: Record<EditorTextKey, string> = {
   deliveryNoBuzzer: 'Na pytania o kolejność i suwak odpowiadają wszyscy naraz.',
   buzzBid: 'Licytacja przed nagraniem',
   buzzBidHint: "Gracze licytują, ile sekund klipu potrzebują. Wygrywa najniższa oferta: słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Wymaga klipu z ustawionym końcem lub długością.",
-  buzzBidOralHint: 'Odpowiedź ustna wymaga też jednej części ustawionej na „jawna”, żeby było co licytować.',
+  buzzBidOralHint: 'Odpowiedź ustna wymaga też jednej części ustawionej na „Widoczna dla graczy”, żeby było co licytować.',
   buzzDropTile: 'Błędny kafelek znika',
   buzzDropTileHint: 'Po błędnej odpowiedzi ten kafelek znika pozostałym graczom.',
-  partsHint: "Widzisz to tylko Ty, nigdy gracze. Pokażemy to na ekranie Hosta po zakończeniu rundy.",
+  partsHint: "To, co oceniasz w odpowiedzi ustnej, na przykład wykonawca i tytuł. Wybierz, kto widzi każdą część; poprawne odpowiedzi pojawią się na ekranie Hosta po zakończeniu rundy.",
   partLabel: 'Nazwa',
   partValue: 'Poprawna odpowiedź',
+  partVisibility: 'Kto to widzi',
+  partVisHidden: 'Tylko Ty',
+  partVisHint: 'Pokazana jako podpowiedź',
+  partVisShown: 'Widoczna dla graczy',
   addPart: 'Dodaj element',
   addArtist: 'Wykonawca',
   addTitle: 'Tytuł',
@@ -367,7 +375,9 @@ const pl: Record<EditorTextKey, string> = {
   rulesTitle: 'Zasady dla prowadzącego',
 };
 
-const dictionaries: Record<Locale, Record<EditorTextKey, string>> = { en, pl };
+/** Exported for tests that check the copy against the labels of the real UI. */
+export const editorDictionaries: Record<Locale, Record<EditorTextKey, string>> = { en, pl };
+const dictionaries = editorDictionaries;
 
 export type EditorText = (key: EditorTextKey, values?: Record<string, string | number>) => string;
 

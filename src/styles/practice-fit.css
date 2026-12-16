@@ -7,10 +7,10 @@
 
 /* Tiles that follow the window height (the same sizes as the Host's) instead of 15svh rows that grow past the screen. */
 .practice-play.has-media:not(.is-cinema) {
-  --fit-fs: clamp(16px, calc(var(--fit-h) * .027), 24px);
-  --fit-pad: clamp(6px, calc(var(--fit-h) * .011), 14px);
-  --fit-gap: clamp(6px, calc(var(--fit-h) * .012), 12px);
-  --fit-tile: clamp(48px, calc(var(--fit-h) * .075), 96px);
+  --fit-fs: clamp(1rem, calc(var(--fit-h) * .027), 1.5rem);
+  --fit-pad: clamp(0.375rem, calc(var(--fit-h) * .011), 0.875rem);
+  --fit-gap: clamp(0.375rem, calc(var(--fit-h) * .012), 0.75rem);
+  --fit-tile: clamp(3rem, calc(var(--fit-h) * .075), 6rem);
 }
 main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board { grid-auto-rows: auto; gap: var(--fit-gap); }
 main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answer-option { min-height: var(--fit-tile); padding-block: var(--fit-pad); }
@@ -22,8 +22,8 @@ main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answe
 .practice-play.has-media:not(.is-cinema) .player-progress { margin-bottom: var(--space-2); }
 
 /* Two columns (>= 1000 px and 4:3 or wider): the picture is as tall as what is left under the chrome (top bar, line, score, progress). */
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
-  .practice-play.has-media:not(.is-cinema) { --media-h: max(240px, calc(var(--fit-h) - 232px)); }
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .practice-play.has-media:not(.is-cinema) { --media-h: max(15rem, calc(var(--fit-h) - 14.5rem)); }
 }
 
 /*
@@ -31,25 +31,25 @@ main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answe
  * what the chrome, the question and the tiles leave of the window height. 330px is the measured chrome (top bar, line, score,
  * progress, a two-line question, page bottom); a 3-4 answer board has two rows of tiles, a 2 answer board one.
  */
-@media (min-width: 600px) and (not ((min-width: 1000px) and (min-aspect-ratio: 4/3))) and (min-height: 521px) {
+@media (min-width: 37.5rem) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))) and (min-height: 32.5625rem) {
   .practice-play.has-media:not(.is-cinema) {
     --fit-rows: 1;
-    --media-h: clamp(90px, min(calc(var(--fit-h) * .34), calc(var(--fit-h) - 330px - var(--fit-rows) * var(--fit-tile) - (var(--fit-rows) - 1) * var(--fit-gap))), 520px);
+    --media-h: clamp(5.625rem, min(calc(var(--fit-h) * .34), calc(var(--fit-h) - 20.625rem - var(--fit-rows) * var(--fit-tile) - (var(--fit-rows) - 1) * var(--fit-gap))), 32.5rem);
   }
   .practice-play.has-media:not(.is-cinema):has(.answer-option:nth-child(3)) { --fit-rows: 2; }
-  .practice-play.has-media:not(.is-cinema) { width: min(100%, 960px); max-width: none; } /* .player-page is 440px wide */
+  .practice-play.has-media:not(.is-cinema) { width: min(100%, 60rem); max-width: none; } /* .player-page is 440px wide */
   .practice-play.has-media:not(.is-cinema) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* A phone held upright keeps one column of answers: the picture gives way to them as far as 110px, a long text may still scroll. */
-@media (max-width: 599px) and (min-height: 521px) {
-  .practice-play.has-media:not(.is-cinema) { --media-h: clamp(110px, calc(var(--fit-h) - 330px - 4 * var(--fit-tile) - 3 * var(--fit-gap) - 40px), 354px); }
+@media (max-width: 37.4375rem) and (min-height: 32.5625rem) {
+  .practice-play.has-media:not(.is-cinema) { --media-h: clamp(6.875rem, calc(var(--fit-h) - 20.625rem - 4 * var(--fit-tile) - 3 * var(--fit-gap) - 2.5rem), 22.125rem); }
 }
 
 /* A phone held sideways: the score line leaves the page (it stays in the result) so the question and four answers fit next to the picture. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 32.5rem) {
   .practice-play.has-media:not(.is-cinema) .practice-score { display: none; }
-  .practice-play.has-media:not(.is-cinema) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); --media-h: max(110px, calc(100svh - 180px)); }
+  .practice-play.has-media:not(.is-cinema) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); --media-h: max(6.875rem, calc(100svh - 11.25rem)); }
 }
 
 /*
@@ -66,25 +66,25 @@ main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answe
 .practice-feedback:has(.practice-feedback-body) .result-stats { gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
 .practice-feedback:has(.practice-feedback-body) .result-stats > div { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
 /* One column: 548px is the measured rest of the page (top bar, line, score, heading, recap, answers, totals, button, bottom). */
-.practice-feedback-body > .reveal-image { margin-bottom: var(--space-2); --media-h: clamp(110px, calc(var(--fit-h) - 548px), 520px); }
-@media (min-width: 700px) and (min-aspect-ratio: 4/3) {
-  .practice-feedback-body > .reveal-image { --media-h: max(160px, calc(var(--fit-h) - 215px)); }
+.practice-feedback-body > .reveal-image { margin-bottom: var(--space-2); --media-h: clamp(6.875rem, calc(var(--fit-h) - 34.25rem), 32.5rem); }
+@media (min-width: 43.75rem) and (min-aspect-ratio: 4/3) {
+  .practice-feedback-body > .reveal-image { --media-h: max(10rem, calc(var(--fit-h) - 13.4375rem)); }
 }
 
 /* A phone held sideways: the result sits flush with the bottom edge (the 10px page padding made "Next" 10px too low). */
-@media (orientation: landscape) and (max-height: 520px) {
-  .practice-feedback { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (orientation: landscape) and (max-height: 32.5rem) {
+  .practice-feedback { padding-bottom: env(safe-area-inset-bottom, 0rem); }
   .practice-feedback .practice-score { display: none; } /* "Your total" below says the same */
   .practice-feedback .correct-answer { padding: var(--space-1h) var(--space-3); }
   .practice-feedback .correct-answer strong { font-size: var(--fs-md, 1rem); line-height: 1.2; }
   .practice-feedback .result-stats > div { padding: var(--space-1h) var(--space-3); }
   .practice-feedback .result-stats strong { font-size: var(--fs-lg); }
   .practice-feedback-body { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: start; margin-top: var(--space-1); }
-  .practice-feedback-body > .reveal-image { --media-h: max(110px, calc(100svh - 140px)); }
+  .practice-feedback-body > .reveal-image { --media-h: max(6.875rem, calc(100svh - 8.75rem)); }
 }
 
 /* A window of 640px or lower (1024x600 projectors, a sideways phone): the result gives up a little more spacing. */
-@media (max-height: 640px) {
+@media (max-height: 40rem) {
   .practice-feedback { padding-top: var(--space-1h); }
   .practice-feedback h1 { margin-block: var(--space-1) var(--space-1h); }
   .practice-feedback .result-stats { margin-block: var(--space-1h); }

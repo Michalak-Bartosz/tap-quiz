@@ -5,5 +5,5 @@
 .image-start-zoom output { min-width: 5.5em; text-align: right; color: var(--ink); }
 .image-start-preview { display: grid; gap: var(--space-1h); margin: 0; }
 .image-start-preview figcaption { font-size: var(--fs-xs); color: var(--muted); }
-.image-start-frame { overflow: hidden; width: 100%; max-width: 360px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--high); }
+.image-start-frame { overflow: hidden; width: 100%; max-width: 22.5rem; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--high); }
 .image-start-frame img { display: block; width: 100%; height: auto; transform-origin: 0 0; }

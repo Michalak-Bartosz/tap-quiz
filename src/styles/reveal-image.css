@@ -5,14 +5,14 @@
 .image-stage.is-revealing .host-question-image { transition: transform var(--dur-zoom-out) var(--ease-zoom-out); }
 @media (prefers-reduced-motion: reduce) { .image-stage.is-revealing .host-question-image { transition: none; } }
 
-.reveal-image { min-width: 0; --media-h: min(calc(30vh / var(--host-zoom, 1)), 340px); }
+.reveal-image { min-width: 0; --media-h: min(calc(30vh / var(--host-zoom, 1)), 21.25rem); }
 .host-summary-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .host-summary-info { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .reveal-image .host-question-image { width: 100%; max-height: var(--media-h); }
 
-@media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
-  .host-summary-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); align-items: start; column-gap: var(--space-4); }
-  .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(240px, calc(100vh / var(--host-zoom, 1) - 300px)); }
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .host-summary-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(18.75rem, 1fr); align-items: start; column-gap: var(--space-4); }
+  .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(15rem, calc(100vh / var(--host-zoom, 1) - 18.75rem)); }
 }
 
 /* Practice: one column puts the picture under the question recap (the info wrapper dissolves and `order` interleaves it);
@@ -22,8 +22,8 @@
 .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 2; }
 /* One column: the picture takes the height the rest of the feedback leaves free; the result mark gives way to it on a shorter screen. */
 .practice-feedback-body > .reveal-image { order: 1; margin-bottom: var(--space-3); }
-@media (min-width: 600px) and (min-aspect-ratio: 4/3) {
-  .player-page.practice-feedback:has(.practice-feedback-body) { max-width: 1040px; width: 100%; }
+@media (min-width: 37.5rem) and (min-aspect-ratio: 4/3) {
+  .player-page.practice-feedback:has(.practice-feedback-body) { max-width: 65rem; width: 100%; }
   .practice-feedback-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; column-gap: var(--space-5); margin-top: var(--space-3); }
   .practice-feedback-info { display: flex; flex-direction: column; min-width: 0; }
   .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 0; }

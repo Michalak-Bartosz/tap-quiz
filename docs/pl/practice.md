@@ -22,6 +22,6 @@ Po każdej odpowiedzi od razu dostajesz informację zwrotną, a potem przechodzi
 
 ## Powtórka
 
-Na końcu zobaczysz, jak się skończyło (do końca, bez żyć lub cel osiągnięty), skuteczność, średni czas odpowiedzi i pytania do powtórki, a także możesz **powtórzyć tylko błędne**.
+Na końcu zobaczysz, jak się skończyło (do końca, bez żyć lub cel osiągnięty), skuteczność, średni czas odpowiedzi i pytania do powtórki, a także możesz użyć **Powtórz błędne (N)**, aby przejść tylko przez pomyłki.
 
 To dobry sposób na sprawdzenie świeżo zaimportowanego lub wygenerowanego przez AI quizu przed grą albo na naukę w drodze do domu. Działa offline po pierwszym otwarciu aplikacji; zobacz [Instalacja aplikacji](install.md).
