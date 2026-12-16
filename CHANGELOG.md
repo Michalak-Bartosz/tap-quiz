@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Join screen and spacing pass: the Join card is one left-aligned column (header block, room info with an accent edge, one gap between fields), scales up on TV and 4K like the other pages, and its styles live in `join.css`; every padding, margin and gap in the app now uses the `--space-*` tokens (new half steps 2, 14, 20 and 28 px) instead of literal pixel values.
+- Join screen and spacing pass: the Join card is one left-aligned column (header block, room info with an accent edge, one gap between fields), scales up on TV and 4K like the other pages, and its styles live in `join.css`; every padding, margin and gap in the app now uses the `--space-*` tokens (new half steps 2, 14, 20 and 28 px, see the design system page) instead of literal pixel values.
 
 - Motion and glass polish: library, Setup, AI, Practice and join pages fade their sections in once when they open (opacity only, never on live screens); toasts use the same glass as menus and dialogs with a denser tint; editor spacing uses the spacing tokens; cross-browser tests wait up to 10 s per assertion.
 
