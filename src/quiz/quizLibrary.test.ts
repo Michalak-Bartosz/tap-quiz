@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exportFileStem } from '../app/library/quizExport';
-import { resolvePendingUploads, validateQuiz } from '../domain';
+import { collectQuizIssues, resolvePendingUploads, validateQuiz } from '../domain';
 
 describe('exportFileStem', () => {
   it('transliterates Polish letters instead of dropping them', () => {
@@ -39,5 +39,22 @@ describe('quiz validation', () => {
     const ids = result.quiz?.questions.map((question) => question.id) ?? [];
     expect(new Set(ids).size).toBe(3);
     expect(ids[0]).toBe('same');
+  });
+
+  it('fills in missing or blank question ids', () => {
+    const q = { text: 'Question text', options: ['A', 'B'], correctOptionIndex: 0 };
+    const result = validateQuiz({ title: 'No ids', questions: [q, { ...q, id: '  ' }, { ...q, id: 'kept' }] });
+    const ids = result.quiz?.questions.map((question) => question.id) ?? [];
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
+    expect(ids[2]).toBe('kept');
+    expect(collectQuizIssues({ title: 'No ids', questions: [q] })).toEqual([]);
+  });
+
+  it('names the type problem when pointsWeight is text', () => {
+    const q = { id: 'a', text: 'Question text', options: ['A', 'B'], correctOptionIndex: 0, pointsWeight: '3' };
+    expect(collectQuizIssues({ title: 'Text weight', questions: [q] })).toEqual([{ questionIndex: 0, code: 'pointsWeightType' }]);
+    const small = collectQuizIssues({ title: 'Small', questions: [{ ...q, pointsWeight: 0 }] });
+    expect(small).toEqual([{ questionIndex: 0, code: 'pointsWeight' }]);
   });
 });
