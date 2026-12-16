@@ -222,3 +222,20 @@ test('the details page suggests Room rules, summarises the quiz and the buzzer o
 test('every screen with a way back uses the same link', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Back to library' })).toHaveClass(/back-link/);
 });
+
+test('lists the auction before the clip and says what is missing until it can be used', async ({ page }) => {
+  const bid = page.getByRole('checkbox', { name: 'Auction before the clip' });
+  const panel = page.locator('.delivery-panel');
+  // A fresh question: the option is there, switched off, and says to pick the buzzer first.
+  await expect(bid).toBeDisabled();
+  await expect(panel).toContainText('set “Who answers” to “First to buzz in”');
+  await panel.getByRole('button', { name: /First to buzz in/ }).click();
+  await expect(panel).toContainText('add a clip');
+  // The Buzzer demo's bidding question has everything it needs.
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Buzzer round' }).getByRole('button', { name: 'Edit quiz' }).click();
+  await page.locator('.sidebar-item').filter({ hasText: 'thunderous bellow' }).click();
+  await expect(bid).toBeEnabled();
+  await expect(bid).toBeChecked();
+  await expect(panel).not.toContainText('Not available yet');
+});

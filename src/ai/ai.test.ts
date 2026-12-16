@@ -420,3 +420,12 @@ describe('who answers and time per type', () => {
     expect(sanitizeSettings({ deliveries: ['buzzer'] }, 'en').answering).toBe('mix');
   });
 });
+
+describe('saved prompt settings with an unknown icon or colour', () => {
+  it('fall back to the defaults instead of breaking the picker', () => {
+    const settings = sanitizeSettings({ customLook: true, icon: 'removed-icon', color: 'mauve' }, 'en');
+    expect(settings.icon).toBe('sparkle');
+    expect(settings.color).toBe('teal');
+    expect(sanitizeSettings({ icon: 'trophy', color: 'coral' }, 'en')).toMatchObject({ icon: 'trophy', color: 'coral' });
+  });
+});

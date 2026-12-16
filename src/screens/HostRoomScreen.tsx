@@ -52,7 +52,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
-        <button className="button button-quiet" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
+        <button className="button button-quiet button-quiet-danger" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
       </div>
       {pendingAction && (pendingAction.type === 'close' || kickTarget) && (
         <ConfirmDialog tone="danger" title={confirmTitle} body={confirmBody} cancelLabel={t('confirmCancel')}
@@ -72,14 +72,16 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           <p>{t('cameraInstruction')}</p>
           <div className="qr-wrap">{roomUrl && <QRCodeSVG role="img" aria-label={t('qrAlt')} value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
           <label className="share-link">{t('roomLink')}<input readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
-          <button className="button button-primary button-wide" onClick={() => void copyRoomLink()}>{t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')} <Icon name="copy" /></button>
-          {canShareLink && <button className="button button-quiet button-wide" onClick={() => void shareRoomLink()}>{t('shareLink')} <Icon name="share" /></button>}
+          <div className="invite-actions">
+            <button className="button button-quiet" onClick={() => void copyRoomLink()}><Icon name="copy" /> {t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')}</button>
+            {canShareLink && <button className="button button-quiet" onClick={() => void shareRoomLink()}><Icon name="share" /> {t('shareLink')}</button>}
+          </div>
           <p className="small-note">{t('roomLinkHint')}</p>
           {hasSpokenQuestions && hostRuntime && <div className="judge-invite">
             <h3>{t('judgeLinkTitle')}</h3>
             <p className="small-note">{t('judgeLinkHint')}</p>
             <input readOnly aria-label={t('judgeLinkTitle')} value={getJudgeUrl(roomUrl, hostRuntime.judgeToken)} onFocus={(event) => event.target.select()} />
-            <button className="button button-quiet button-wide" onClick={() => void navigator.clipboard?.writeText(getJudgeUrl(roomUrl, hostRuntime.judgeToken)).catch(() => undefined)}>{t('judgeCopyLink')} <Icon name="copy" /></button>
+            <button className="button button-quiet button-wide" onClick={() => void navigator.clipboard?.writeText(getJudgeUrl(roomUrl, hostRuntime.judgeToken)).catch(() => undefined)}><Icon name="copy" /> {t('judgeCopyLink')}</button>
           </div>}
         </section>}
         <section className="panel roster-panel">
