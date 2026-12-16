@@ -1,4 +1,4 @@
-import type { Locale } from './index';
+import type { Locale } from '../index';
 export type ProtocolErrorCode =
   | 'INVALID_NICKNAME'
   | 'INVALID_ROOM'

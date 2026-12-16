@@ -1,6 +1,6 @@
-import { en } from './en';
-import { pl } from './pl';
-import { peerErrors, protocolErrors } from './errors';
+import { en, pl } from './dictionaries';
+import { interpolate, type CopyValues } from './format';
+import { peerErrors, protocolErrors } from './copy/errors';
 
 export type Locale = 'en' | 'pl';
 
@@ -17,11 +17,8 @@ export function copy(locale: Locale, key: TranslationKey): string {
   return translations[locale][key];
 }
 
-export function translate(locale: Locale, key: TranslationKey, values?: Record<string, string | number>): string {
-  return Object.entries(values ?? {}).reduce(
-    (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-    copy(locale, key),
-  );
+export function translate(locale: Locale, key: TranslationKey, values?: CopyValues): string {
+  return interpolate(copy(locale, key), values);
 }
 
 export function errorCopy(locale: Locale, code: string): string {
