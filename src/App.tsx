@@ -67,7 +67,8 @@ function App() {
   // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.
   // The tab title names the screen (WCAG 2.4.2), so a screen reader and the tab strip say where the Room is.
-  useEffect(() => { document.title = `${t(SCREEN_TITLE_KEY[screen])} · TapQuiz`; }, [screen, t]);
+  const pageTitle = `${t(SCREEN_TITLE_KEY[screen])} · TapQuiz`;
+  useEffect(() => { if (document.title !== pageTitle) document.title = pageTitle; }, [pageTitle]);
 
   const focusKey = `${screen}|${snapshot?.phase ?? ''}|${snapshot?.questionIndex ?? ''}`;
   const firstFocusKey = useRef(focusKey);
