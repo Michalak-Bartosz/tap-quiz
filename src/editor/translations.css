@@ -16,3 +16,12 @@
 .translation-row input { flex: 1; }
 .base-language-field { display: grid; gap: var(--space-1h); }
 .studio-title-readonly { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 var(--fs-xl) var(--font-display); }
+
+/* Creator on a phone: less chrome above the first question. */
+.language-add-code { display: none; }
+@media (max-width: 35rem) {
+  .language-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .language-tabs > .language-tab { flex: 0 0 auto; }
+  .language-add > span:not(.language-add-code) { display: none; }
+  .language-add > .language-add-code { display: inline; }
+}

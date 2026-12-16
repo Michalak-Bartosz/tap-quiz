@@ -73,3 +73,9 @@
 :root[data-theme='dark'] .schema-status.dirty { color: var(--mint-300); background: var(--jade-950); }
 :root[data-theme='dark'] .schema-status.invalid { color: var(--amber-100); background: var(--amber-900); }
 :root[data-theme='dark'] .studio-footer { background: color-mix(in srgb, var(--card) 92%, transparent); }
+
+/* Creator on a phone: the footer status is plain text, not a badge. */
+@media (max-width: 35rem) {
+  .studio-footer .schema-status { padding: 0; border-radius: 0; background: none !important; color: var(--muted) !important; text-align: left; font-weight: 400; }
+  .studio-footer { padding-top: var(--space-2); padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0rem)); gap: var(--space-1h) var(--space-2); }
+}

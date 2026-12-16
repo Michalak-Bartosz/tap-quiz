@@ -6,7 +6,7 @@
 .youtube-controls-bar {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--space-1);
   padding: var(--space-5) var(--space-2) var(--space-1h); background: linear-gradient(transparent, var(--black-a70));
-  color: var(--white); opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+  color: var(--white); opacity: 0; pointer-events: none; transition: opacity var(--dur-250) ease;
 }
 .youtube-controls.is-active .youtube-controls-bar { opacity: 1; pointer-events: auto; }
 .youtube-controls-button {
@@ -20,7 +20,7 @@
 .youtube-controls-button:focus-visible, .youtube-controls-seek:focus-visible { outline: 0.125rem solid var(--white); outline-offset: var(--hairline); }
 .youtube-controls-time { flex: none; margin: 0 var(--space-1); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .9; }
 .youtube-controls-volume { display: flex; flex: none; align-items: center; }
-.youtube-controls-level { flex: none; width: 0; opacity: 0; transition: width 0.2s ease, opacity 0.2s ease; }
+.youtube-controls-level { flex: none; width: 0; opacity: 0; transition: width var(--dur-200) ease, opacity var(--dur-200) ease; }
 .youtube-controls-volume:hover .youtube-controls-level, .youtube-controls-volume:focus-within .youtube-controls-level { width: 4rem; opacity: 1; }
 .youtube-controls-speed { min-width: 2.25rem; }
 @container (max-width: 26.25rem) {

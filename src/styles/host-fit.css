@@ -55,7 +55,7 @@
   .host-question-body.has-media .host-question-answers, .host-question-body.has-media .host-question-answers .answer-board { gap: var(--space-1h); }
   .host-question-body.has-media .host-question-answers .answer-option-badge { min-width: 2.75rem; height: 2rem; }
   .host-question-body.has-media .host-question-answers .answer-option { min-height: 2.75rem; padding-block: var(--space-1h); }
-  .host-question-body.has-media .host-question-answers .answer-option-text { font-size: 1.0625rem; }
+  .host-question-body.has-media .host-question-answers .answer-option-text { font-size: var(--fs-17); }
   .host-question-body.has-media .stage-question h2 { font-size: clamp(1.0625rem, calc(var(--fit-h) * .03), 1.5rem); line-height: 1.15; }
 }
 

@@ -11,7 +11,7 @@
 }
 @media (max-width: 22.5rem) {
   .player-page { padding-left: var(--space-3h); padding-right: var(--space-3h); }
-  .waiting-content h1, .player-podium-intro h1 { font-size: 2rem; }
+  .waiting-content h1, .player-podium-intro h1 { font-size: var(--fs-32); }
 }
 
 /* Answer feedback: the chosen tile is clearly marked, the others step back. */
@@ -19,8 +19,8 @@
 /* Odd last stat tile spans the full row instead of leaving a gap. */
 .result-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (max-height: 43.75rem) {
-  .result-mark { width: 3.75rem; height: 3.75rem; margin: var(--space-4) auto var(--space-2h); font-size: 2.25rem; }
-  .result-page h1 { font-size: 1.875rem; }
+  .result-mark { width: 3.75rem; height: 3.75rem; margin: var(--space-4) auto var(--space-2h); font-size: var(--fs-36); }
+  .result-page h1 { font-size: var(--fs-30); }
 }
 
 /* The brand mark used alone as the first item of the top line stays a centred tile. */
@@ -46,4 +46,11 @@
   .order-answer, .order-slots, .order-pool { gap: var(--space-1h); }
 }
 
-.leave-armed { color: var(--danger) !important; border-color: var(--danger) !important; }
+.leave-armed { color: var(--danger); border-color: var(--danger); }
+
+/* Player phone polish: a calm clock until the last seconds, answers that were not chosen fade instead of turning muddy. */
+.player-clock:not(.urgent) { color: var(--ink); background: var(--low); }
+.answer-option.is-dim { filter: saturate(.35) brightness(.65); }
+
+/* Waiting room: the two actions share one comfortable width. */
+.waiting-actions > .button { min-width: 11.25rem; }

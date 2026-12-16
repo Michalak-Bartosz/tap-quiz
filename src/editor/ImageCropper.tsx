@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { cropImageDataUrl, cropRect, effectiveRatio } from '../media/imageFile';
 import type { EditorText } from './editorText';
-import './crop.css';
 
 const ASPECTS = [
   { id: 'orig', ratio: null, label: null },

@@ -17,14 +17,14 @@
 }
 .youtube-controls-big {
   display: inline-flex; align-items: center; justify-content: center; width: 3.25rem; height: 3.25rem; border: var(--hairline) solid var(--white-a35); border-radius: 50%;
-  background: var(--black-a35); color: var(--white); cursor: pointer; pointer-events: auto; transition: background 0.15s ease;
+  background: var(--black-a35); color: var(--white); cursor: pointer; pointer-events: auto; transition: background var(--dur-base) ease;
 }
 .youtube-controls-big:hover { background: var(--black-a62); }
 .youtube-controls-big:focus-visible { outline: 0.125rem solid var(--white); outline-offset: 0.1875rem; }
 .youtube-controls-finished { color: var(--white); font-size: var(--fs-md); font-weight: 700; letter-spacing: .02em; text-shadow: 0 var(--hairline) 0.25rem var(--black-a70); }
 /* While paused, finished or just started, a blurred veil hides YouTube's own title, pause button, logo and end screen. */
 .youtube-controls-veil {
-  position: absolute; inset: 0; background: var(--black-a62); backdrop-filter: blur(1rem); opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  position: absolute; inset: 0; background: var(--black-a62); backdrop-filter: blur(1rem); opacity: 0; pointer-events: none; transition: opacity var(--dur-400) ease;
 }
 .youtube-controls.is-veiled .youtube-controls-veil { opacity: 1; }
 .youtube-controls.is-ended .youtube-controls-veil { background: var(--black-a70); }
@@ -44,11 +44,11 @@
 
 /* Thin range sliders (seek bar limited to the clip, volume) that grow a thumb on hover and focus. */
 .youtube-controls-seek { flex: 1; min-width: 0; height: 1.25rem; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
-.youtube-controls-seek::-webkit-slider-runnable-track { height: 0.1875rem; border-radius: 0.125rem; background: linear-gradient(to right, var(--white) var(--seek-progress, 0%), var(--white-a35) var(--seek-progress, 0%)); }
-.youtube-controls-seek::-moz-range-track { height: 0.1875rem; border-radius: 0.125rem; background: var(--white-a35); }
-.youtube-controls-seek::-moz-range-progress { height: 0.1875rem; border-radius: 0.125rem; background: var(--white); }
-.youtube-controls-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 0.6875rem; height: 0.6875rem; margin-top: -0.25rem; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform 0.12s ease; }
-.youtube-controls-seek::-moz-range-thumb { width: 0.6875rem; height: 0.6875rem; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform 0.12s ease; }
+.youtube-controls-seek::-webkit-slider-runnable-track { height: 0.1875rem; border-radius: var(--radius-2); background: linear-gradient(to right, var(--white) var(--seek-progress, 0%), var(--white-a35) var(--seek-progress, 0%)); }
+.youtube-controls-seek::-moz-range-track { height: 0.1875rem; border-radius: var(--radius-2); background: var(--white-a35); }
+.youtube-controls-seek::-moz-range-progress { height: 0.1875rem; border-radius: var(--radius-2); background: var(--white); }
+.youtube-controls-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 0.6875rem; height: 0.6875rem; margin-top: -0.25rem; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform var(--dur-fast) ease; }
+.youtube-controls-seek::-moz-range-thumb { width: 0.6875rem; height: 0.6875rem; border: 0; border-radius: 50%; background: var(--white); transform: scale(0); transition: transform var(--dur-fast) ease; }
 .youtube-controls-seek:hover::-webkit-slider-thumb, .youtube-controls-seek:focus-visible::-webkit-slider-thumb, .youtube-controls-seek:active::-webkit-slider-thumb { transform: scale(1); }
 .youtube-controls-seek:hover::-moz-range-thumb, .youtube-controls-seek:focus-visible::-moz-range-thumb, .youtube-controls-seek:active::-moz-range-thumb { transform: scale(1); }
 .youtube-controls-seek:disabled { cursor: default; opacity: .6; }

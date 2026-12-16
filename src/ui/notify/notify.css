@@ -26,8 +26,8 @@
 .toast-item .ui-icon { vertical-align: middle; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .toast-item { animation: toast-in .18s ease-out; }
-  .dialog-card { animation: dialog-in .16s ease-out; }
+  .toast-item { animation: toast-in var(--dur-180) ease-out; }
+  .dialog-card { animation: dialog-in var(--dur-160) ease-out; }
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-0.5rem); } }
 @keyframes dialog-in { from { opacity: 0; transform: scale(.97); } }
@@ -60,7 +60,7 @@
 }
 @media (min-width: 93.75rem) {
   .dialog-card { width: min(40rem, 100%); padding: 2.25rem; gap: var(--space-4); }
-  .dialog-card h2 { font-size: 1.875rem; }
+  .dialog-card h2 { font-size: var(--fs-30); }
   .dialog-card p { font-size: var(--fs-xl); }
   .dialog-actions .button { min-height: 3.5rem; font-size: var(--fs-lg); }
 }

@@ -9,7 +9,6 @@ import { Select } from '../ui/Select';
 import type { EditorText } from './editorText';
 import { languageName, type TranslationText } from './translationText';
 import { totalSeconds } from './questionOps';
-import './details.css';
 import { LabelWithTip } from '../ui/InfoTip';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;

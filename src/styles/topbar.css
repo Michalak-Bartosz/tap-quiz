@@ -34,3 +34,7 @@
 .order-move button { display: inline-grid; place-items: center; padding: 0; color: inherit; }
 .player-clock { display: inline-flex; align-items: center; justify-content: center; }
 .player-clock .ui-icon { vertical-align: 0; }
+
+/* Brand tagline: keep the original quiet size, and drop it on phones where the toolbar needs the room. */
+.brand small { font-size: var(--fs-9); letter-spacing: var(--hairline); }
+@media (max-width: 35rem) { .brand small { display: none; } }
