@@ -47,3 +47,6 @@ main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: 
 /* Practice screens sit under the top bar: their minimum height leaves room for it, so a short screen does not scroll
  * into emptiness (the top bar is about 76 px; the TV rule in display-sizes.css divides by the display zoom). */
 .practice-play, .practice-feedback { min-height: calc(100svh - 4.75rem); }
+
+/* In cinema mode the only control at the corner is the switch back to the answers; leaving the exercise waits until then. */
+.practice-play.is-cinema > .practice-topline .practice-quit { display: none; }
