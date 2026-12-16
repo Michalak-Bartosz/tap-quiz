@@ -171,6 +171,25 @@ test('the Host can resume from the round summary and carry on with the next ques
   await expect(phone.locator('.result-stats')).toContainText('#1 of 1', { timeout: 10_000 });
 });
 
+test('a phone keeps looking for a Host that stays unreachable longer than the quick retries', async ({ context }) => {
+  test.setTimeout(90_000);
+  const { host, link } = await startRoom(context);
+  const phone = await joinPlayer(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await phone.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+
+  type MockNet = { __tapquizMockNet?: Array<{ drop: () => void; restore: () => void }> };
+  await phone.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.drop()));
+  // Longer than the quick retries (1 s + 2 s + 4 s plus their handshakes): the phone used to give up here.
+  await expect(phone.getByText('CONNECTION LOST', { exact: true })).toBeVisible({ timeout: 40_000 });
+  await phone.evaluate(() => { (window as unknown as { __tapquizMockOffline?: boolean }).__tapquizMockOffline = false; });
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 40_000 });
+});
+
 test('a Player removed mid-question disappears from the Host roster and the answer count', async ({ context }) => {
   const { host, link } = await startRoom(context);
   const ola = await joinPlayer(context, link, 'Ola');

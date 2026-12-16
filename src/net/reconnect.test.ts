@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   nextReconnectRetry,
+  QUICK_RETRY_COUNT,
+  SLOW_RETRY_MS,
   roomErrorForPeerError,
   shouldClearPlayerSessionForRejection,
 } from './reconnect';
@@ -22,6 +24,11 @@ describe('player reconnect retry policy', () => {
     ]);
     expect(nextReconnectRetry(retriesUsed)).toBeNull();
     expect(() => nextReconnectRetry(-1)).toThrow(RangeError);
+  });
+
+  it('keeps the slow retry well above the quick ones', () => {
+    expect(QUICK_RETRY_COUNT).toBe(3);
+    expect(SLOW_RETRY_MS).toBeGreaterThan(4_000);
   });
 
   it('clears only permanently invalidated player sessions', () => {

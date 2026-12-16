@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A phone whose Host stays away longer than the quick retries (for example a slow Host reload) keeps looking for it every 12 seconds while the tab is visible, instead of stopping at "Connection lost" until the Player taps Retry. The quiz title in the editor's translation mode no longer widens the page on a phone.
+
 - Keyboard regression tests for the card menu, Select, game-mode radio cards, the editor's question types and focus hand-over between screens (the controls already worked; they are now guarded).
 
 - One page grid: "Back to library" always starts on the top bar's left edge (Practice, Setup, Join, editor), the top bar follows the editor's width, library cards share one height per row with actions pinned to the bottom and an unchanged box when selected, the first-visit banner is slimmer, and the Room setup column explains what happens next (visual baselines refreshed).
