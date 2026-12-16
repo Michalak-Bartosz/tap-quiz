@@ -1,19 +1,19 @@
 # Punktacja
 
-Każda poprawna odpowiedź jest warta do **1000 punktów × waga punktów pytania**. Zła lub brakująca odpowiedź daje 0.
+Każda poprawna odpowiedź jest warta do **1000 punktów × Mnożnik punktów pytania**. Zła lub brakująca odpowiedź daje 0.
 
 ## Tryby
 
 | Tryb | Wzór |
 | --- | --- |
-| **Stała** | `1000 × waga` za każdą poprawną odpowiedź. |
-| **Dynamiczna** (domyślna) | `1000 × (0,5 + 0,5 × pozostały czas / limit czasu) × waga`. Poprawna odpowiedź w ostatniej sekundzie daje nadal 50%. |
+| **Stała** | `1000 × mnożnik` za każdą poprawną odpowiedź. |
+| **Dynamiczna** (domyślna) | `1000 × (0,5 + 0,5 × pozostały czas / limit czasu) × mnożnik`. Poprawna odpowiedź w ostatniej sekundzie daje nadal 50%. |
 
-Przykład: pytanie z limitem 20 s i wagą 2, odpowiedziane poprawnie po 5 s w trybie dynamicznym, jest warte `1000 × (0,5 + 0,5 × 15/20) × 2 = 1750` punktów.
+Przykład: pytanie z limitem 20 s i mnożnikiem 2, odpowiedziane poprawnie po 5 s w trybie dynamicznym, jest warte `1000 × (0,5 + 0,5 × 15/20) × 2 = 1750` punktów.
 
 ```mermaid
 xychart-beta
-    title "Punktacja dynamiczna, waga 1, limit 20 s"
+    title "Punktacja dynamiczna, mnożnik 1, limit 20 s"
     x-axis "Czas odpowiedzi (s)" [0, 5, 10, 15, 20]
     y-axis "Punkty" 0 --> 1000
     line [1000, 875, 750, 625, 500]

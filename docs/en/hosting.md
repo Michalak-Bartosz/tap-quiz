@@ -24,10 +24,10 @@ Open TapQuiz on the Host device. The **library** lists the demo quizzes and your
 
 {{shot:setup|Room setup: game mode, scoring mode and presets}}
 
-- **Solo or Teams** ("Everyone for themselves" or "Team up"). With teams, choose the number of teams and whether Players are balanced automatically or pick a team when joining.
+- **How do you want to play?** ("Everyone for themselves" or "Team up"). With teams, choose the number of teams and whether Players are balanced automatically or pick a team when joining.
 - **Scoring mode.** *Fixed* gives 1,000 points per correct answer; *Dynamic* gives more points for faster answers. See [Scoring](concepts/scoring.md).
-- **Presets and advanced rules** such as a Player limit, one time limit for every question, shuffling, nickname rules and manual approval. See [Room options](room-options.md).
-- **Language.** If the quiz has translations, choose the language of the Host screen and whether Players see their own language or the Host's.
+- **Presets** and the **Advanced** panel with rules such as a Player limit, one time limit for every question, shuffling, nickname rules and manual approval. See [Room options](room-options.md).
+- **Quiz language on the Host screen.** If the quiz has translations, choose the language of the Host screen and whether Players see their own language or the Host's.
 
 ## 3. Open the lobby
 
@@ -49,7 +49,7 @@ After every round the Host sees the correct answer, how the Players answered and
 
 ## Media clips and cinema mode
 
-Questions with a video, audio or YouTube clip get a compact control bar in the player: play/pause, a seek bar limited to the clip, time, volume, speed and (YouTube) captions, plus **Replay** once the clip has finished. Keyboard shortcuts: **Space** play/pause, **R** replay, **M** mute, **←/→** seek 5 s.
+Questions with a video, audio or YouTube clip get a compact control bar in the player: play/pause, a seek bar limited to the clip, time, volume, speed and (YouTube) captions, plus **Replay clip** once the clip has finished. Keyboard shortcuts: **Space** play/pause, **R** replay, **M** mute, **←/→** seek 5 s.
 
 While a video or clip plays, **cinema mode** gives the media the whole screen and the answers wait. Switch with the button or the **F** key; the choice applies to one question. Practice mode has the same controls.
 

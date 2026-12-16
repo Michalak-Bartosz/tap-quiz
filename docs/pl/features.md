@@ -5,7 +5,7 @@
 - **Quiz na żywo bez instalacji.** Jeden ekran Hosta, do 60 telefonów (zalecane około 40), dołączanie kodem QR lub linkiem. [Prowadzenie gry](hosting.md)
 - **Pięć typów pytań.** Wybór, prawda/fałsz, kolejność, suwak, tekst. [Tworzenie quizów](creator.md)
 - **Quizy dwujęzyczne.** Angielski i polski w jednym quizie. [Tłumaczenia](#tumaczenia)
-- **Uczciwa punktacja.** Stała lub dynamiczna, wagi pytań. [Punktacja](concepts/scoring.md)
+- **Uczciwa punktacja.** Stała lub dynamiczna, mnożnik punktów pytania. [Punktacja](concepts/scoring.md)
 - **Solo i drużyny.** Ranking indywidualny i wynik drużyn. [Przebieg gry](concepts/game-flow.md)
 - **Tryb ćwiczeniowy.** Gra w pojedynkę, offline, powtórka błędów. [Ćwiczenie solo](practice.md)
 - **Generowanie quizów przez AI.** Kreator promptu i tolerancyjny import. [Quizy z AI](ai/index.md)

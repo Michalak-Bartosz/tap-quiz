@@ -33,7 +33,7 @@ sequenceDiagram
 
 | Moment | Host | Gracz |
 | --- | --- | --- |
-| Lobby | Kod QR, link, lista Graczy | „Patrz na duży ekran” |
+| Poczekalnia | Kod QR, link, lista Graczy | „Patrz na duży ekran” |
 | Pytanie | Pytanie, media, pierścień odliczania, liczba odpowiedzi | Kafelki A-D (albo suwak / tekst / kolejność) |
 | Podsumowanie | Poprawna odpowiedź, rozkład odpowiedzi, ranking | Dobrze czy źle, punkty, bonus za szybkość, miejsce |
 | Podium | Top 3, MVP, statystyki, eksport wyników | Wynik końcowy i miejsce |
@@ -44,7 +44,7 @@ sequenceDiagram
 flowchart LR
     A[Skanuj QR lub otwórz link] --> B[Wpisz imię, wybierz drużynę]
     B --> C{Host odpowiada?}
-    C -- tak --> D[Lobby]
+    C -- tak --> D[Poczekalnia]
     C -- nie --> E[Błąd z przyciskiem ponowienia]
     D --> F[Gra]
     F -- zerwane połączenie --> G[Automatyczny powrót z tokenem sesji]
