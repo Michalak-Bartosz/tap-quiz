@@ -13,6 +13,7 @@ import {
   scoreAnswer,
   selectMvp,
   withAllAcceptedAnswers,
+  wrongAnswerPenalty,
   type BuzzAttempt,
   type FinalPodium,
   type Question,
@@ -73,7 +74,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       // A bid that won the auction pays more the fewer seconds of the clip were needed.
       const bidWin = buzz.bid?.best && winner?.attempt === 0 && winner.playerId === buzz.bid.best.playerId ? buzz.bid : undefined;
       const base = Math.round(BUZZER_BASE_POINTS * question.pointsWeight * (bidWin ? bidMultiplier(bidWin.length, bidWin.best!.seconds) : 1));
-      const penalty = Math.round(Math.round(BUZZER_BASE_POINTS * question.pointsWeight) * penaltyShare) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
+      const penalty = wrongAnswerPenalty(question.pointsWeight, penaltyShare) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
       const gained = Math.max(-person.score, (wins ? base : 0) - penalty);
       const reactionMs = wins ? Math.max(0, winner.claimedAt - (buzz.armedAt)) : 0;
       return {
@@ -96,7 +97,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     const elapsedMs = answer
       ? Math.max(0, answer.timestamp - (windowStart ?? answer.timestamp))
       : 0;
-    const wrongCost = answer && !isCorrect ? Math.min(person.score, Math.round(Math.round(BUZZER_BASE_POINTS * question.pointsWeight) * penaltyShare)) : 0;
+    const wrongCost = answer && !isCorrect ? Math.min(person.score, wrongAnswerPenalty(question.pointsWeight, penaltyShare)) : 0;
     const pointsGained = answer
       ? scoreAnswer(
         isCorrect,

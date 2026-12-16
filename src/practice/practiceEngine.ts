@@ -11,21 +11,17 @@ import {
   scoreAnswer,
   speedBonusFor,
   withAllAcceptedAnswers,
+  wrongAnswerPenalty,
   type Question,
   type Quiz,
-  type QuizLanguage,
   type ScoringMode,
 } from '../domain';
+import { applyRoomOptionsToQuiz } from '../roomOptions';
+import { asRoomOptions, DEFAULT_PRACTICE_RULES, type PracticeOptions } from './practiceRules';
 
-export type PracticeOptions = {
-  shuffleQuestions: boolean;
-  shuffleOptions: boolean;
-  /** Timed practice counts down and awards the speed bonus; untimed practice scores a flat amount. */
-  timed: boolean;
-  language?: QuizLanguage;
-};
+export type { PracticeOptions };
 
-export const DEFAULT_PRACTICE_OPTIONS: PracticeOptions = { shuffleQuestions: false, shuffleOptions: false, timed: true };
+export const DEFAULT_PRACTICE_OPTIONS: PracticeOptions = DEFAULT_PRACTICE_RULES;
 
 export type PracticeAnswer = { code: number; text?: string } | null;
 
@@ -33,67 +29,66 @@ export type PracticeResult = {
   question: Question;
   answer: PracticeAnswer;
   correct: boolean;
+  /** Points this question changed the score by: what it earned, less the penalty for a wrong answer. */
   points: number;
   speedBonus: number;
+  /** Points a wrong answer cost (already part of `points`). */
+  penalty: number;
   elapsedMs: number;
   timedOut: boolean;
 };
 
 export type Rng = () => number;
 
-function shuffled<T>(items: readonly T[], rng: Rng = Math.random): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-/** Shuffles the answers of a plain choice question and keeps `correctOptionIndex` pointing at the right one. */
-export function shuffleChoiceOptions(question: Question, rng: Rng = Math.random): Question {
-  if (questionKindOf(question) !== 'CHOICE') return question;
-  const order = shuffled(question.options.map((_, index) => index), rng);
-  return {
-    ...question,
-    options: order.map((index) => question.options[index]),
-    correctOptionIndex: order.indexOf(question.correctOptionIndex),
-  };
-}
-
-/** The questions of one practice round: translated, optionally shuffled. */
+/** The questions of one practice run: translated, then put in order, re-timed and shuffled like the Room's rules say. */
 export function buildPracticeQuestions(quiz: Quiz, options: PracticeOptions, rng: Rng = Math.random): Question[] {
   const language = resolveQuizLanguage(quiz, options.language);
   const localized = localizeQuiz(quiz, language);
   // Like in a live Room, a short text answer is judged against the accepted answers of every language.
   const questions = localized.questions.map((question) => withAllAcceptedAnswers(localized, question));
-  const ordered = options.shuffleQuestions ? shuffled(questions, rng) : questions;
-  return options.shuffleOptions ? ordered.map((question) => shuffleChoiceOptions(question, rng)) : ordered;
+  return applyRoomOptionsToQuiz({ ...localized, questions }, asRoomOptions(options), rng).questions;
 }
 
-function practiceScoringMode(options: PracticeOptions): ScoringMode {
+function practiceScoringMode(options: Pick<PracticeOptions, 'timed'>): ScoringMode {
   return options.timed ? 'DYNAMIC' : 'FIXED';
 }
 
+/** `scoreBefore` is the score so far: a penalty never takes it below zero. */
 export function evaluatePracticeAnswer(
   question: Question,
   answer: PracticeAnswer,
   elapsedMs: number,
   options: PracticeOptions,
+  scoreBefore = 0,
 ): PracticeResult {
   // A spoken answer has no key to compare with: the Player says whether they knew it (code 1) after seeing the answer.
   const correct = answer !== null && (questionKindOf(question) === 'ORAL' ? answer.code === 1 : isAnswerCorrect(question, answer.code, answer.text));
   const mode = practiceScoringMode(options);
-  const points = scoreAnswer(correct, elapsedMs, practiceLimitSeconds(question), mode, question.pointsWeight);
+  const earned = scoreAnswer(correct, elapsedMs, practiceLimitSeconds(question), mode, question.pointsWeight);
+  // Like in a Room, only a wrong answer costs points: running out of time does not. The question's own penalty wins.
+  const penalty = answer !== null && !correct
+    ? Math.min(Math.max(0, scoreBefore), wrongAnswerPenalty(question.pointsWeight, question.buzzer?.wrongPenalty ?? options.wrongPenalty))
+    : 0;
   return {
     question,
     answer,
     correct,
-    points,
-    speedBonus: speedBonusFor(points, mode, question.pointsWeight),
+    points: earned - penalty,
+    speedBonus: speedBonusFor(earned, mode, question.pointsWeight),
+    penalty,
     elapsedMs,
     timedOut: answer === null,
   };
+}
+
+export type PracticeEnding = 'finished' | 'outOfLives' | 'targetReached';
+
+/** Where a run stands after `results`: the score, the lives left (undefined without lives) and whether the rules end it here. */
+export function practiceProgress(results: PracticeResult[], options: PracticeOptions): { score: number; lives?: number; ending: PracticeEnding | null } {
+  const score = results.reduce((total, result) => total + result.points, 0);
+  const lives = options.lives > 0 ? Math.max(0, options.lives - results.filter((result) => !result.correct).length) : undefined;
+  const ending = lives === 0 ? 'outOfLives' : options.targetScore > 0 && score >= options.targetScore ? 'targetReached' : null;
+  return { score, ...(lives === undefined ? {} : { lives }), ending };
 }
 
 export type PracticeSummary = {
@@ -106,14 +101,23 @@ export type PracticeSummary = {
   averageMs: number;
   /** Questions that got an answer before time ran out; the average time is meaningless without any. */
   answeredCount: number;
+  /** Questions the run was meant to ask; more than `total` when the rules ended it early. */
+  planned: number;
+  ending: PracticeEnding;
+  /** Lives left at the end, undefined when the run had none. */
+  lives?: number;
 };
 
-export function summarizePractice(results: PracticeResult[], options: PracticeOptions): PracticeSummary {
+export function summarizePractice(results: PracticeResult[], options: PracticeOptions, planned = results.length): PracticeSummary {
   const mode = practiceScoringMode(options);
+  const progress = practiceProgress(results, options);
   const answered = results.filter((result) => result.answer !== null);
   const correctCount = results.filter((result) => result.correct).length;
   return {
-    score: results.reduce((total, result) => total + result.points, 0),
+    score: progress.score,
+    planned,
+    ending: progress.ending ?? 'finished',
+    ...(progress.lives === undefined ? {} : { lives: progress.lives }),
     maxScore: results.reduce((total, result) => total + scoreAnswer(true, 0, practiceLimitSeconds(result.question), mode, result.question.pointsWeight), 0),
     correctCount,
     total: results.length,

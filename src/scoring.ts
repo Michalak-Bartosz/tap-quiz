@@ -23,6 +23,11 @@ export function scoreAnswer(
   return Math.round(score * pointsWeight);
 }
 
+/** Points a wrong answer takes away: `share` of the question's base points (never below zero, taken from a score that has it). */
+export function wrongAnswerPenalty(pointsWeight: number, share: number): number {
+  return Math.round(Math.round(DEFAULT_BASE_POINTS * pointsWeight) * share);
+}
+
 /** Points above the guaranteed base that were earned purely for answering fast. */
 export function speedBonusFor(pointsGained: number, mode: ScoringMode = 'DYNAMIC', pointsWeight = 1): number {
   if (mode === 'FIXED' || pointsGained <= 0) return 0;
