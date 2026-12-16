@@ -180,6 +180,11 @@ const en = {
   previewMediaImage: 'Picture shown on the Host screen',
   previewMediaClip: 'Clip plays on the Host screen',
   previewDetails: 'This is how the quiz card looks in your library.',
+  overviewTitle: 'At a glance',
+  overviewMedia: 'With a picture or clip',
+  overviewTime: 'Playing time',
+  overviewMinutes: 'about {minutes} min',
+  rulesTitle: 'Rules for the Host',
 } as const;
 
 export type EditorTextKey = keyof typeof en;
@@ -363,6 +368,11 @@ const pl: Record<EditorTextKey, string> = {
   previewMediaImage: 'Obraz widoczny na ekranie Hosta',
   previewMediaClip: 'Nagranie odtworzy się na ekranie Hosta',
   previewDetails: 'Tak wygląda karta quizu w Twojej bibliotece.',
+  overviewTitle: 'W skrócie',
+  overviewMedia: 'Z obrazem lub klipem',
+  overviewTime: 'Czas gry',
+  overviewMinutes: 'około {minutes} min',
+  rulesTitle: 'Zasady dla prowadzącego',
 };
 
 const dictionaries: Record<Locale, Record<EditorTextKey, string>> = { en, pl };

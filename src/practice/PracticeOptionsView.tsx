@@ -5,6 +5,7 @@ import type { AppModel } from '../app/useAppModel';
 import { languageName } from '../editor/translationText';
 import { PENALTY_CHOICES, TARGET_SCORE_CHOICES, TIME_LIMIT_CHOICES } from '../roomOptions';
 import { ROOM_PRESET_LABELS } from '../rulePresets';
+import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';
@@ -33,7 +34,7 @@ export function PracticeOptionsView({ quiz, locale, options, setOptions, suggest
   const advancedUsed = options.lives > 0 || options.wrongPenalty > 0 || options.targetScore > 0 || (options.timed && options.timeLimitOverride !== null);
   return (
     <main className="page practice-page">
-      <button className="back-link" onClick={onExit}><Icon name="arrowBack" /> {t('backToLibrary')}</button>
+      <BackLink label={t('backToLibrary')} onClick={onExit} />
       <section className="panel practice-options">
         <p className="eyebrow">{t('practiceEyebrow')}</p>
         <h1>{quiz.title}</h1>

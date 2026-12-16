@@ -91,10 +91,6 @@
 .ai-more > summary small { margin-left: auto; margin-right: var(--space-2); }
 .ai-more-body { padding: var(--space-1h) 14px var(--space-4); }
 
-/* Editor settings: the custom value sits at the end of the preset chips instead of on its own row. */
-.chip-row .number-field.chip-number { width: 96px; gap: var(--space-1); }
-.chip-row .number-field.chip-number input { min-height: 34px; padding: var(--space-1) var(--space-2); border-radius:var(--radius-full); font-size: var(--fs-sm); }
-
 /* Questions without media show one slim row instead of two empty cards. */
 .media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .media-collapsed h3 { margin: 0 0 2px; }

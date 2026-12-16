@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Editor: "Who answers" is a three-way switch, time and points have their custom value next to the label, questions in the list show a buzzer or picked-player badge, and the quiz details page offers the suggested Room rules as chips with a summary of what they do plus an at-a-glance overview of the quiz. Fixed checkboxes in the buzzer settings that were stretched across the card. One shared "Back to library" link on the editor, AI, Setup, Practice and Join screens.
+
 - AI quiz generation covers the whole app: the prompt can ask for spoken (buzzer) questions, a suggested set of Room rules, buzzer or picked-player questions, name-that-tune clips from YouTube, and an icon and colour; import repairs common slips in rules, delivery, buzzer settings and answer parts. New docs example for a name-that-tune quiz.
 
 - Practice plays by the Room's rules where they make sense for one Player: Lesson, Sprint and Elimination presets, time per question, lives, a penalty for wrong answers and a goal score; the rules a quiz suggests are used, and the last ones are remembered.

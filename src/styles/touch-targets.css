@@ -16,7 +16,6 @@
   :is(.chip-row > button, .ai-chip) { min-height: 44px !important; }
   button.icon-button { width: 44px !important; height: 44px !important; }
   button.text-button { display: inline-flex !important; align-items: center; justify-content: center; }
-  .back-link { display: inline-flex; align-items: center; min-height: 44px; }
   .roster-player > .icon-button { flex-basis: 44px; }
   .roster-player { min-height: 52px; }
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']), textarea { min-height: 44px !important; }

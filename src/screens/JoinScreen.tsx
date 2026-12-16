@@ -2,6 +2,7 @@ import { teamLabel } from '../i18n/teamNames';
 import { clearPlayerSession, readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
+import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 
@@ -11,12 +12,12 @@ export function JoinScreen({ app }: { app: AppModel }) {
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
   return (
     <main className="player-page join-page">
-      <button className="back-link join-back-link" disabled={playerBusy} onClick={() => {
+      <BackLink label={t('backToLibrary')} disabled={playerBusy} onClick={() => {
         clearRoomAccessFromUrl();
         if (savedPlayerAtStart && !savedPlayerAtStart.token) { clearPlayerSession(savedPlayerAtStart.roomId); setSavedPlayerAtStart(null); }
         setJoinError(null);
         setScreen('library');
-      }}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
+      }} />
       <div className="join-card panel">
         <span className="player-illustration" aria-hidden="true"><Icon name="sparkle" size="1em" /></span>
         <p className="eyebrow">{t('invited')}</p>

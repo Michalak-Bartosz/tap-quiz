@@ -53,9 +53,6 @@
 .practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: var(--page-narrow); }
 .host-room-page { max-width: var(--page-wide); }
 .editor-studio { max-width: var(--page-studio); }
-.page-top { display: flex; align-items: center; min-height: 44px; margin-bottom: var(--space-4); }
-.page > .back-link, .page-top > .back-link { display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 44px; margin: 0 0 var(--space-3); }
-.page > .back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Library, Setup, AI and the editor follow the same big-screen scale as the Host (see display-sizes.css). */
 @media (min-width: 1700px) and (min-height: 1000px) {

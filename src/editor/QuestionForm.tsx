@@ -8,6 +8,7 @@ import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { NumberInput } from './NumberInput';
 import { MediaPanel } from './MediaPanel';
 import { DeliveryPanel } from './DeliveryPanel';
+import './settings.css';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -82,7 +83,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
       <MediaPanel question={question} index={index} pendingMedia={pendingMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
 
       <section className="editor-card" aria-label={tx('sectionAnswers')}>
-        <h3>{tx('sectionAnswers')}</h3>
+        <h3><Icon name="list" /> {tx('sectionAnswers')}</h3>
         <AnswerEditor question={question} index={index} t={t} tx={tx} onChange={onChange} />
         {answerIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
       </section>
@@ -93,17 +94,21 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         <h3><Icon name="timer" /> {tx('sectionSettings')}</h3>
         <div className="settings-grid">
           <div className="setting">
-            <label className="setting-label" htmlFor={`time-${question.id}`}>{tx('timeLabel')}</label>
+            <div className="setting-head">
+              <label className="setting-label" htmlFor={`time-${question.id}`}>{tx('timeLabel')}</label>
+              <div className="number-field chip-number"><NumberInput id={`time-${question.id}`} min={5} max={120} step={1} value={question.timeLimit} onCommit={(value) => value !== undefined && onChange({ ...question, timeLimit: value })} /><span>{tx('seconds')}</span></div>
+            </div>
             <div className="chip-row" role="group" aria-label={tx('timeLabel')}>
               {TIME_PRESETS.map((seconds) => <button key={seconds} type="button" aria-pressed={question.timeLimit === seconds} onClick={() => onChange({ ...question, timeLimit: seconds })}>{seconds}{tx('seconds')}</button>)}
-              <div className="number-field chip-number"><NumberInput id={`time-${question.id}`} min={5} max={120} step={1} value={question.timeLimit} onCommit={(value) => value !== undefined && onChange({ ...question, timeLimit: value })} /><span>{tx('seconds')}</span></div>
             </div>
           </div>
           <div className="setting">
-            <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
+            <div className="setting-head">
+              <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
+              <div className="number-field chip-number"><NumberInput id={`points-${question.id}`} min={0.01} max={100} step="any" value={question.pointsWeight} onCommit={(value) => value !== undefined && onChange({ ...question, pointsWeight: value })} /><span>×</span></div>
+            </div>
             <div className="chip-row" role="group" aria-label={tx('pointsLabel')}>
               {POINTS_PRESETS.map((weight) => <button key={weight} type="button" aria-pressed={question.pointsWeight === weight} onClick={() => onChange({ ...question, pointsWeight: weight })}>{formatWeight(weight, locale)}</button>)}
-              <div className="number-field chip-number"><NumberInput id={`points-${question.id}`} min={0.01} max={100} step="any" value={question.pointsWeight} onCommit={(value) => value !== undefined && onChange({ ...question, pointsWeight: value })} /><span>×</span></div>
             </div>
           </div>
         </div>

@@ -19,7 +19,7 @@ The studio has a question list on the left, the editor in the middle and a live 
 
 ## Basics
 
-Give the quiz a **title**, an optional **description**, a base **language**, and pick an icon and colour for its card.
+Give the quiz a **title**, an optional **description**, a base **language**, and pick an icon and colour for its card. Under **Quiz details** you can also choose the **Room rules** the quiz suggests (for example Name that tune or Elimination): the Host sees them selected in Setup and can change them. The page ends with an at-a-glance summary of the question types, media and buzzer questions.
 
 ## Questions
 
