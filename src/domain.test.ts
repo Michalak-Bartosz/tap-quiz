@@ -476,7 +476,7 @@ describe('quiz rules', () => {
     expect(peerErrorCopy('pl', 'network')).toContain('Nie udało się połączyć');
     expect(peerErrorCopy('en', 'peer-unavailable')).toContain('Host could not be reached');
     expect(peerErrorCopy('pl', 'unknown-peer-error')).toContain('Wystąpił błąd połączenia');
-    expect(localizeError('pl', { kind: 'copy', key: 'signalingInterrupted' })).toContain('Połączenie sygnalizacyjne');
+    expect(localizeError('pl', { kind: 'copy', key: 'signalingInterrupted' })).toContain('Połączenie pokoju');
     expect(localizeError('en', { kind: 'retry', delayMs: 1_000 })).toContain('Retrying in 1 second');
     expect(getBrowserLocale('pl-PL')).toBe('pl');
     expect(getBrowserLocale('en-US')).toBe('en');

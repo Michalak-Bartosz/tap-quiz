@@ -44,7 +44,7 @@ const EN: Hints = {
     buzzer: 'About a quarter of the questions should be "delivery":"buzzer" (the first player to buzz in answers on their phone); only CHOICE, TRUE_FALSE and TEXT can, and set "buzzer":{"wrongPenalty":0.25} on them.',
     single: 'About a quarter of the questions should be "delivery":"single" (one picked player answers while the others watch); any kind but ORAL, optionally "single":{"pick":"rotate"}.',
   },
-  media: 'Media: attach the links I give in the extra wishes to the matching questions (imageUrl with a short imageAlt, audioUrl or youtubeVideoId; optionally audioStartSec and audioEndSec or audioDurationSec). Use ONLY links I supplied; never invent any.',
+  media: 'Media: attach the links I give in the extra notes to the matching questions (imageUrl with a short imageAlt, audioUrl or youtubeVideoId; optionally audioStartSec and audioEndSec or audioDurationSec). Use ONLY links I supplied; never invent any.',
   music: 'Music: for a clip of a song use "audioSourceType":"youtube" with "youtubeMode":"audio" (so the picture does not give the answer away), a clip of 5-20 seconds ("audioStartSec" and "audioDurationSec") and "answerFromClipStart":true. Ask for the title or artist as TEXT, or as ORAL with "parts".',
   look: 'Also choose an "icon" and a "color" that suit the topic.',
 };
