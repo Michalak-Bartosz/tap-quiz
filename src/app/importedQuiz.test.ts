@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateQuiz } from '../domain';
-import { normalizedMimeType } from '../media';
+import { normalizedMimeType } from '../media/media';
 import { uniqueQuizTitle, findArchiveEntry, findQuizPath, looksLikeZip, ownEntry, parseJsonText, withoutForeignUploads } from './importedQuiz';
 
 describe('imported quiz hygiene', () => {

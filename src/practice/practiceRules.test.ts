@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROOM_PRESET_IDS } from '../rulePresets';
+import { ROOM_PRESET_IDS } from '../game/rulePresets';
 import {
   DEFAULT_PRACTICE_RULES,
   matchingPracticePreset,

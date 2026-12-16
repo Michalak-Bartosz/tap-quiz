@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
-import { DEFAULT_ROOM_OPTIONS, type RoomOptions } from '../roomOptions';
+import { DEFAULT_ROOM_OPTIONS, type RoomOptions } from '../game/roomOptions';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { RoomPeer } from '../p2p';
+import type { RoomPeer } from '../net/p2p';
 import type { JudgeView } from '../round/judgeView';
-import { createOrderedReceiver, importRoomKey, isValidRoomId, normalizeRoomId, sendSecure } from '../transport';
+import { createOrderedReceiver, importRoomKey, isValidRoomId, normalizeRoomId, sendSecure } from '../net/transport';
 
 export type JudgeStatus = 'connecting' | 'live' | 'invalid' | 'reconnecting';
 type JudgeMessage = { type: string; view?: JudgeView; errorCode?: string };
@@ -37,7 +37,7 @@ export function useJudgeRoom(link: JudgeLink) {
     const connect = async () => {
       try {
         const key = await importRoomKey(link.key);
-        const p2p = await import('../p2p');
+        const p2p = await import('../net/p2p');
         peer = await p2p.createPlayerPeerReady(link.roomId, link.key);
         if (stopped) { peer.destroy(); return; }
         const current = peer;

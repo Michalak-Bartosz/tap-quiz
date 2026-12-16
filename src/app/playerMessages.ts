@@ -1,7 +1,7 @@
-import type { RoomPeer } from '../p2p';
+import type { RoomPeer } from '../net/p2p';
 import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type Team } from '../domain';
-import { applyFinalPodiumToPlayerSnapshot } from '../roomSnapshots';
-import { sendSecure } from '../transport';
+import { applyFinalPodiumToPlayerSnapshot } from '../game/roomSnapshots';
+import { sendSecure } from '../net/transport';
 import { screenForPlayerPhase } from './screens';
 import { clearPlayerSession, persistPlayerSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
 import { clearRoomAccessFromUrl } from './roomUrl';

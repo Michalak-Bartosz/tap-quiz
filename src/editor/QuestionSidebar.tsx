@@ -1,12 +1,12 @@
 import { formatWeight } from './weightFormat';
-import { focusPosition } from '../imageZoom';
+import { focusPosition } from '../media/imageZoom';
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
 import { Icon } from '../ui/Icon';
 import type { EditorText, EditorTextKey } from './editorText';
 import type { NewQuestionPreset } from './questionOps';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
-import type { QuizColorKey, QuizIconKey } from '../quizIconCatalog';
+import type { QuizColorKey, QuizIconKey } from '../quiz/quizIconCatalog';
 
 const KIND_SHORT: Record<QuestionKind, { en: string; icon: 'check' | 'shuffle' | 'list' | 'tune' | 'edit' | 'volumeUp' }> = {
   CHOICE: { en: 'ABCD', icon: 'list' },

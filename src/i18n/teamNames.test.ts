@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEAM_PALETTE } from '../app/constants';
 import { makeTeams } from '../app/teams';
-import { buildResultsExport } from '../gameResults';
+import { buildResultsExport } from '../game/gameResults';
 import { demoQuiz, type RoomSnapshot } from '../domain';
 import { teamLabel } from './teamNames';
 

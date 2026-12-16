@@ -1,5 +1,5 @@
 /** Gentle clean-up of quizzes written by AI assistants, applied before strict validation. */
-import { ROOM_PRESET_IDS } from '../rulePresetIds';
+import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { ALL_QUESTION_KINDS, baseLanguageOf, normalizeYouTubeVideoId, type QuizLanguage } from '../domain';
 
 type Record_ = Record<string, unknown>;

@@ -2,7 +2,7 @@
  * Pure logic of the single-player practice mode. It reuses the Room's own scoring and answer
  * checking (`scoreAnswer`, `isAnswerCorrect`, ...) so a practice run scores exactly like a live game.
  */
-import { practiceLimitSeconds } from '../clipAnswerWindow';
+import { practiceLimitSeconds } from '../media/clipAnswerWindow';
 import {
   isAnswerCorrect,
   localizeQuiz,
@@ -16,7 +16,7 @@ import {
   type Quiz,
   type ScoringMode,
 } from '../domain';
-import { applyRoomOptionsToQuiz } from '../roomOptions';
+import { applyRoomOptionsToQuiz } from '../game/roomOptions';
 import { asRoomOptions, DEFAULT_PRACTICE_RULES, type PracticeOptions } from './practiceRules';
 
 export type { PracticeOptions };

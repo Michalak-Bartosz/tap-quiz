@@ -1,4 +1,4 @@
-import { nicknameInitial } from '../nicknameFilter';
+import { nicknameInitial } from '../game/nicknameFilter';
 import { formatPlayerCount } from '../i18n';
 import { TeamSelector } from '../components/TeamSelector';
 import { type PlayerRoomSnapshot } from '../domain';

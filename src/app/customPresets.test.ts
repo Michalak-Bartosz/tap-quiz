@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateQuiz } from '../domain';
-import { DEFAULT_ROOM_OPTIONS } from '../roomOptions';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { deleteSavedPreset, readSavedPresets, savePreset } from './customPresets';
 
 describe('saved rule sets', () => {

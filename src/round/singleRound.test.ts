@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
 import { canRetarget, pickTarget } from './singleRound';
 import { openQuestion } from './roundTransitions';
-import { everyActivePlayerAnswered } from '../roomSnapshots';
+import { everyActivePlayerAnswered } from '../game/roomSnapshots';
 import { scoreRound } from './scoreRound';
 
 const person = (id: string, connected = true): Player => ({ id, token: `t-${id}`, nickname: id, score: 100, connected, correctAnswers: 0, reactionMs: 0 });

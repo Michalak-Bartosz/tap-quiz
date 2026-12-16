@@ -3,7 +3,7 @@ import { QUESTION_KINDS, QUIZ_LANGUAGES, type QuizLanguage } from '../domain';
 import type { TranslationKey } from '../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../ai/buildPrompt';
 import { PROMPT_DELIVERIES, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptRules } from '../ai/promptHints';
-import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../rulePresets';
+import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../game/rulePresets';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../ai/quizFormat';
 import type { PasteImportResult } from '../app/useQuizLibrary';
 import type { AppModel } from '../app/useAppModel';

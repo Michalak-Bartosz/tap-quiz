@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Player, RoomSnapshot } from '../domain';
-import { AUTO_END_DELAY_MS } from '../roomSnapshots';
+import { AUTO_END_DELAY_MS } from '../game/roomSnapshots';
 import { autoEndCloseAt, deadlineCloseAt } from './roundClock';
 
 const player = (id: string, connected = true): Player =>

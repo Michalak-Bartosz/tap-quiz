@@ -1,4 +1,4 @@
-import { nicknameInitial } from '../nicknameFilter';
+import { nicknameInitial } from '../game/nicknameFilter';
 import type { Player, Team } from '../domain';
 import { formatPlayerCount, type Locale, type TranslationKey } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';

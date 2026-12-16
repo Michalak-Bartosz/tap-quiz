@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { demoQuiz, demoQuizTwo, pruneTranslations, remapTranslationIds, toQuizPackage, validateQuiz, collectQuizIssues, resolvePendingUploads, uploadedMediaIdsOf, type PendingMediaUpload, type Quiz } from '../domain';
-import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media';
+import { deleteUploadedMedia, getUploadedMedia, MediaError, saveUploadedMedia } from '../media/media';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { clearEditorDraft } from '../editor/draftStorage';
 import { formatImportedQuizzes, formatMediaFilesAdded, type TranslationKey } from '../i18n';
 import type { AppState } from './useAppState';
 import { saveLibrary, takeLibraryNotices } from './libraryStore';
 import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, uniqueQuizTitle, withoutForeignUploads } from './importedQuiz';
-import { localizedDemoQuizzes } from '../demoQuizzes';
+import { localizedDemoQuizzes } from '../demo/demoQuizzes';
 import { docsUrl } from '../ai/quizFormat';
 import { extractQuizJson } from '../ai/extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from '../ai/normalizeAiQuiz';

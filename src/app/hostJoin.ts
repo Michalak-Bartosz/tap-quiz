@@ -1,8 +1,8 @@
 import { QUIZ_LANGUAGES, type QuizLanguage, sanitizeNickname, type Player, type RoomSnapshot, type Team } from '../domain';
-import { answersFromClipStart } from '../clipAnswerWindow';
-import { countRoundAnswers } from '../roomSnapshots';
-import { nicknameKey } from '../nicknameFilter';
-import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../roomOptions';
+import { answersFromClipStart } from '../media/clipAnswerWindow';
+import { countRoundAnswers } from '../game/roomSnapshots';
+import { nicknameKey } from '../game/nicknameFilter';
+import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../game/roomOptions';
 
 type JoinRejection = {
   errorCode: string;

@@ -4,7 +4,7 @@ import { isGameOver, nominationChoices, nextAskedPlayer, shareTeamLives, withSta
 import { inBuzzPhase, mayNominate } from './rules';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
-import { DEFAULT_ROOM_OPTIONS } from '../roomOptions';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 
 const person = (id: string, extra: Partial<Player> = {}): Player => ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
 const room = (players: Player[], extra: Partial<RoomSnapshot> = {}): RoomSnapshot => ({

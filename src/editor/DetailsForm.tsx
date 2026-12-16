@@ -1,9 +1,9 @@
 import { baseLanguageOf, questionKindOf, QUIZ_LANGUAGES, type Question, type Quiz, type QuestionKind, type QuizLanguage } from '../domain';
 import type { Locale, TranslationKey } from '../i18n';
-import { describeRules } from '../rulesSummary';
-import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../rulePresets';
+import { describeRules } from '../game/rulesSummary';
+import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../game/rulePresets';
 import { QuizAppearancePicker } from '../components/QuizAppearancePicker';
-import type { QuizColorKey, QuizIconKey } from '../quizIconCatalog';
+import type { QuizColorKey, QuizIconKey } from '../quiz/quizIconCatalog';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import type { EditorText } from './editorText';

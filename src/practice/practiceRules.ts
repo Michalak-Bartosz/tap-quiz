@@ -3,9 +3,9 @@
  * the cost of a mistake, a target score), so a practice run and a game of the same quiz play by the same rules. The rest
  * (teams, who answers, joining, ranking) needs other Players and has no counterpart here.
  */
-import { z } from '../zod';
-import { DEFAULT_ROOM_OPTIONS, roomOptionsSchema, type RoomOptions } from '../roomOptions';
-import { ROOM_PRESETS, type RoomPresetId } from '../rulePresets';
+import { z } from '../quiz/zod';
+import { DEFAULT_ROOM_OPTIONS, roomOptionsSchema, type RoomOptions } from '../game/roomOptions';
+import { ROOM_PRESETS, type RoomPresetId } from '../game/rulePresets';
 import type { Quiz, QuizLanguage } from '../domain';
 
 const PRACTICE_KEYS = { shuffleQuestions: true, shuffleAnswers: true, timeLimitOverride: true, wrongPenalty: true, lives: true, targetScore: true } as const;

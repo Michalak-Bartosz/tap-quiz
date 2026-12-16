@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfig } from '../questionTypes';
+import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfig } from '../quiz/questionTypes';
 import type { TranslationKey } from '../i18n';
 
 /** Seconds before the deadline at which an unsent text draft starts to warn. */

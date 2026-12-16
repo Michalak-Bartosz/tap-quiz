@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type RoomSnapshot } from '../domain';
-import { DEFAULT_ROOM_OPTIONS, TURNS, type RoomOptions } from '../roomOptions';
+import { DEFAULT_ROOM_OPTIONS, TURNS, type RoomOptions } from '../game/roomOptions';
 import { currentDelivery, deliveryAt } from './rules';
 
 const question = (kind: string, delivery?: string) => ({ ...demoQuiz.questions[0], id: kind, kind, ...(delivery ? { delivery } : {}) });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
-import { DEFAULT_ROOM_OPTIONS } from '../roomOptions';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { admitPlayer, withJoinedPlayer, withPlayerAnswer } from './hostJoin';
 
 const person = (id: string, nickname: string, extra: Partial<Player> = {}): Player =>

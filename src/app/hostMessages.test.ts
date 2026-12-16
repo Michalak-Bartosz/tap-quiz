@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
-import type { RoomConnection } from '../p2p';
-import * as transport from '../transport';
+import type { RoomConnection } from '../net/p2p';
+import * as transport from '../net/transport';
 import { handleHostMessage, type HostMessageContext } from './hostMessages';
 import type { HostRuntime } from './types';
 

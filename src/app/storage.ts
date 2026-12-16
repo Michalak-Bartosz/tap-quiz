@@ -1,10 +1,10 @@
 import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, persistedHostSessionSchema, validateQuiz, type PlayerRoomSnapshot, type Quiz } from '../domain';
-import { roomSnapshotFromHostState, toPersistedHostState } from '../roomSnapshots';
-import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../transport';
+import { roomSnapshotFromHostState, toPersistedHostState } from '../game/roomSnapshots';
+import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../net/transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, PLAYER_SESSION_LOCAL_PREFIX, PLAYER_SESSION_TTL_MS, LAST_NICKNAME_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
 import { externalizeImages, imageStoreUsable, isImageRef, markImageStoreUnusable, pendingRefs, reportImageStoreProblem, resolveRef, restoreImages, storeImagesInBackground } from './imageStore';
-import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../roomOptions';
+import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../game/roomOptions';
 
 /** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
 export const CUSTOM_QUIZZES_BACKUP_KEY = `${CUSTOM_QUIZZES_KEY}_unreadable_backup`;

@@ -1,6 +1,6 @@
 /** Sets of Room rules the Host saved under a name; kept on this device only. */
-import { z } from '../zod';
-import { roomOptionsSchema, type RoomOptions } from '../roomOptions';
+import { z } from '../quiz/zod';
+import { roomOptionsSchema, type RoomOptions } from '../game/roomOptions';
 
 const CUSTOM_PRESETS_KEY = 'tapquiz_rule_presets_v1';
 const MAX_SAVED_PRESETS = 12;

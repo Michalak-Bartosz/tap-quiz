@@ -3,7 +3,7 @@
  * Room in its round-summary state comes out. No React, no network and no clock besides the `now` it is given, so the
  * rules (points, ranking, tie-breaks, final podium, history record) can be tested without a Host.
  */
-import { buildRoundRecord } from '../gameResults';
+import { buildRoundRecord } from '../game/gameResults';
 import {
   correctAnswerCode,
   correctAnswerText,
@@ -20,8 +20,8 @@ import {
   type RoomSnapshot,
   type RoundRecord,
 } from '../domain';
-import { scoringLimitSeconds } from '../clipAnswerWindow';
-import { countRoundAnswers } from '../roomSnapshots';
+import { scoringLimitSeconds } from '../media/clipAnswerWindow';
+import { countRoundAnswers } from '../game/roomSnapshots';
 import { bidMultiplier, winningAttempt } from './buzzRound';
 import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 

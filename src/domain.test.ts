@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, youtubeLinkSource, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
-import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './roomSnapshots';
+import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './game/roomSnapshots';
 import type { FinalPodium, Player, Quiz } from './domain';
 import {
   decodeMessage,
@@ -11,7 +11,7 @@ import {
   isValidRoomId,
   sendSecure,
   wireMessageSchema,
-} from './transport';
+} from './net/transport';
 import { copy, errorCopy, formatPlayerCount, formatQuestionCount, formatTeamCount, getBrowserLocale, localizeError, peerErrorCopy, translate } from './i18n';
 
 describe('quiz rules', () => {

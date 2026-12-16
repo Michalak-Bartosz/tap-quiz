@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { QUIZ_COLOR_CATALOG, QUIZ_COLOR_IDS, QUIZ_ICON_CATALOG, QUIZ_ICON_CATEGORIES, QUIZ_ICON_CATEGORY_LABELS, QUIZ_ICON_IDS, quizColorLabel, quizIconLabel, type QuizColorKey, type QuizIconKey } from '../quizIconCatalog';
+import { QUIZ_COLOR_CATALOG, QUIZ_COLOR_IDS, QUIZ_ICON_CATALOG, QUIZ_ICON_CATEGORIES, QUIZ_ICON_CATEGORY_LABELS, QUIZ_ICON_IDS, quizColorLabel, quizIconLabel, type QuizColorKey, type QuizIconKey } from '../quiz/quizIconCatalog';
 import type { Locale, TranslationKey } from '../i18n';
 import { QuizArtworkIcon } from './QuizArtworkIcon';
 

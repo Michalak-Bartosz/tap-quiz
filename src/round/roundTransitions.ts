@@ -4,7 +4,7 @@
  * messages; what the Room looks like afterwards is decided here and can be tested without a Host.
  */
 import type { RoomSnapshot } from '../domain';
-import { answersFromClipStart } from '../clipAnswerWindow';
+import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
 import { hasLives, isAlive, nextAskedPlayer, withStartingLives } from './lives';
 import { armedBuzz, bidLengthOf, bidSecondsToPlay, isBuzzerQuestion, rearmAt, takeFloor } from './buzzRound';

@@ -1,4 +1,4 @@
-import type { RoomConnection } from '../p2p';
+import type { RoomConnection } from '../net/p2p';
 import {
   answerCount,
   cleanSubmittedText,
@@ -9,15 +9,15 @@ import {
   type Player,
   type RoomSnapshot,
 } from '../domain';
-import { addRttSample, answerGraceMs } from '../answerGrace';
+import { addRttSample, answerGraceMs } from '../game/answerGrace';
 import { isAlive, hasLives, nominationChoices } from '../round/lives';
 import { mayNominate } from '../round/rules';
-import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../buzzer';
+import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../game/buzzer';
 import { bidRefusal, claimRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
-import { withAllAcceptedAnswers } from '../translations';
-import { removeRoomPlayer } from '../roomSnapshots';
+import { withAllAcceptedAnswers } from '../quiz/translations';
+import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
-import { sendSecure } from '../transport';
+import { sendSecure } from '../net/transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
 import type { HostRuntime, WireMessage } from './types';
 

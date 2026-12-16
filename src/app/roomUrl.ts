@@ -1,4 +1,4 @@
-import { isValidRoomId } from '../transport';
+import { isValidRoomId } from '../net/transport';
 import { RoomInviteInfo } from './types';
 
 export function readRoomInviteInfo(hash: string): RoomInviteInfo {

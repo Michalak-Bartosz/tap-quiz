@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_QUESTION_KINDS, QUESTION_KINDS, QUIZ_COLOR_IDS, QUIZ_ICON_IDS, QUIZ_LANGUAGES, validateQuiz } from '../domain';
 import { copy } from '../i18n';
-import { ROOM_PRESET_IDS } from '../rulePresetIds';
+import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { buildPrompt } from './buildPrompt';
 import { extractQuizJson, repairJson } from './extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';

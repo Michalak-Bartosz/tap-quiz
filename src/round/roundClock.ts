@@ -4,7 +4,7 @@
  * earlier of the two.
  */
 import type { RoomSnapshot } from '../domain';
-import { AUTO_END_DELAY_MS, autoEndDelayMs, everyActivePlayerAnswered } from '../roomSnapshots';
+import { AUTO_END_DELAY_MS, autoEndDelayMs, everyActivePlayerAnswered } from '../game/roomSnapshots';
 
 /**
  * The time (ms) at which the question closes because its time ran out: the deadline plus `graceMs`, so a late-arriving
