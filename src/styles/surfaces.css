@@ -59,8 +59,9 @@
 
 /* Library, Setup, AI and the editor follow the same big-screen scale as the Host (see display-sizes.css). */
 @media (min-width: 1700px) and (min-height: 1000px) {
-  .library-page, .setup-page, .ai-page { zoom: var(--display-zoom); }
-  body:has(.library-page, .setup-page, .ai-page) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 1200px) / 2 + var(--page-gutter))); }
+  .library-page, .setup-page, .ai-page, .join-page { zoom: var(--display-zoom); }
+  body:has(.library-page, .setup-page, .ai-page, .join-page) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 1200px) / 2 + var(--page-gutter))); }
+  .player-shell .join-page, .join-page { min-height: calc(100svh / var(--display-zoom) - 76px); }
   .editor-studio { max-width: 1760px; }
 }
 @media (min-width: 2500px) and (min-height: 1400px) { .editor-studio { max-width: 2200px; } }

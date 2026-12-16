@@ -1,5 +1,5 @@
 /* Single-player practice mode. */
-.practice-options { max-width: 640px; margin: 0 auto; padding: var(--space-5); display: grid; gap: 14px; }
+.practice-options { max-width: 640px; margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-3h); }
 .practice-options h1 { margin: 0; }
 .practice-meta { margin: 0; color: var(--muted, inherit); }
 .practice-play, .practice-feedback { max-width: 640px; margin: 0 auto; }

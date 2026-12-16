@@ -1,5 +1,5 @@
 /* Visual polish found in the screen-by-screen sweep. */
-.invite-link-note { gap: 2px; }
+.invite-link-note { gap: var(--space-0h); }
 .invite-link-note .text-button { min-height: 0; padding: var(--space-1h) 0; }
 .room-heading .button { white-space: nowrap; flex: none; }
 .media-card .segmented { flex-wrap: nowrap; }
@@ -44,7 +44,7 @@
 
 /* Podium: the champion ribbon had no background, so its white text vanished into the card. */
 .champion-ribbon { z-index: var(--z-raised); background: var(--primary); box-shadow: var(--elev-1); font-size: 0.625rem; text-transform: uppercase; white-space: nowrap; }
-.player-podium .champion-ribbon { font-size: 0.625rem; padding: var(--space-1) 9px; }
+.player-podium .champion-ribbon { font-size: 0.625rem; padding: var(--space-1) var(--space-2h); }
 .podium-card > p { font-size: var(--fs-xs); }
 /* The Host screen is read from across a room. */
 .podium-page .final-standing-row { font-size: var(--fs-base); min-height: 46px; }
@@ -62,7 +62,7 @@
 
 /* Tablets: stack the setup copy above the form so neither column is squeezed. */
 @media (max-width: 960px) {
-  .setup-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 28px; }
+  .setup-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5h); margin-top: var(--space-5h); }
   .setup-copy h1 { font-size: clamp(2.125rem, 7vw, 3rem); }
   .setup-quiz-card { margin-top: var(--space-5); max-width: none; }
   .setup-layout > :last-child { max-width: 560px; width: 100%; justify-self: center; }
@@ -89,11 +89,11 @@
 
 /* AI form: topic, language and count up front; the rest folds away. */
 .ai-more > summary small { margin-left: auto; margin-right: var(--space-2); }
-.ai-more-body { padding: var(--space-1h) 14px var(--space-4); }
+.ai-more-body { padding: var(--space-1h) var(--space-3h) var(--space-4); }
 
 /* Questions without media show one slim row instead of two empty cards. */
 .media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-.media-collapsed h3 { margin: 0 0 2px; }
+.media-collapsed h3 { margin: 0 0 var(--space-0h); }
 .media-collapsed .field-hint { margin: 0; }
 
 /* Contrast: the ribbon's mint background in dark mode needs dark text, and unchosen answer tiles stay readable. */

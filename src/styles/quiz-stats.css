@@ -1,8 +1,8 @@
 /* Post-game quiz statistics (Host podium). Large type and high contrast for projectors. */
-.quiz-stats { margin: var(--space-6) 0 20px; text-align: left; }
+.quiz-stats { margin: var(--space-6) 0 var(--space-4h); text-align: left; }
 .quiz-stats h2 { display: flex; align-items: center; gap: var(--space-2h); font-size: clamp(1.5rem, 2.4vw, 2rem); margin: 0 0 var(--space-4); }
-.quiz-stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin: 0 0 20px; }
-.quiz-stats-tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 14px var(--space-4); }
+.quiz-stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4h); }
+.quiz-stats-tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3h) var(--space-4); }
 .quiz-stats-tile dt { color: var(--muted); font-size: .95rem; font-weight: 600; }
 .quiz-stats-tile dd { margin: var(--space-1) 0 0; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; color: var(--primary); }
 .quiz-stats-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
@@ -18,7 +18,7 @@
 .quiz-stats-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-4); }
 .quiz-stats-card h4 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
 .quiz-stats-card h4 span { color: var(--primary); margin-right: var(--space-1); }
-.quiz-stats-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) 14px; margin: var(--space-1h) 0 var(--space-3); color: var(--muted); }
+.quiz-stats-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3h); margin: var(--space-1h) 0 var(--space-3); color: var(--muted); }
 .quiz-stats-facts strong { color: var(--ink); font-size: 1.5rem; }
 .quiz-stats-bars { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
 .quiz-stats-bar { display: grid; grid-template-columns: minmax(80px, 38%) 1fr 2.2em; align-items: center; gap: var(--space-2h); font-size: 1rem; }

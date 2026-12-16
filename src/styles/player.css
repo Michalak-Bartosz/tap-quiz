@@ -1,10 +1,6 @@
 /* Player phone controller styles (kept out of styles.css to avoid merge conflicts). */
 .result-stats > div small { color: var(--muted); font-size: var(--fs-2xs); }
 .result-stats > div:nth-child(n+3) strong { font-size: var(--fs-base); }
-.join-card .nickname-counter { text-align: right !important; font-family: var(--font-mono); }
-.join-room-info { display: flex; flex-direction: column; gap: 2px; margin: -8px 0 18px; border-radius: var(--radius-md); padding: var(--space-2h) var(--space-3); background: var(--low); }
-.join-room-info strong { font: 700 var(--fs-md) var(--font-display); overflow-wrap: anywhere; }
-.join-room-info span { color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: .5px; }
 .result-timing { margin: var(--space-1h) 0 0; color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); text-align: center; }
 
 /* Player controller: comfortable touch targets and short-screen fit */
@@ -14,8 +10,8 @@
   .answer-status { min-height: 24px; }
 }
 @media (max-width: 360px) {
-  .player-page { padding-left: 14px; padding-right: 14px; }
-  .waiting-content h1, .player-podium-intro h1, .join-card h1 { font-size: 2rem; }
+  .player-page { padding-left: var(--space-3h); padding-right: var(--space-3h); }
+  .waiting-content h1, .player-podium-intro h1 { font-size: 2rem; }
 }
 
 /* Answer feedback: the chosen tile is clearly marked, the others step back. */

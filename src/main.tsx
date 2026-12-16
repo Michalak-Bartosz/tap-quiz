@@ -23,7 +23,7 @@ import './styles/host-media-layout.css';
 import './styles/host-fit.css';
 import './styles/practice-media.css';
 import './styles/host-results-polish.css';
-import './styles/join-form.css';
+import './styles/join.css';
 import './styles/question-types.css';
 import './styles/free-answer.css';
 import './styles/long-text.css';

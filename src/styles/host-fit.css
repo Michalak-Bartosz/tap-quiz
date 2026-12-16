@@ -52,9 +52,9 @@
 /* Two columns on a window of 700 px or less (1024x600): slimmer tiles and a smaller question so four answers and a long question fit the right column. */
 @media (min-width: 1000px) and (min-aspect-ratio: 4/3) and (max-height: 700px) {
   .host-question-body.has-media:not(.is-cinema) { grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); }
-  .host-question-body.has-media .host-question-answers, .host-question-body.has-media .host-question-answers .answer-board { gap: 6px; }
+  .host-question-body.has-media .host-question-answers, .host-question-body.has-media .host-question-answers .answer-board { gap: var(--space-1h); }
   .host-question-body.has-media .host-question-answers .answer-option-badge { min-width: 44px; height: 32px; }
-  .host-question-body.has-media .host-question-answers .answer-option { min-height: 44px; padding-block: 6px; }
+  .host-question-body.has-media .host-question-answers .answer-option { min-height: 44px; padding-block: var(--space-1h); }
   .host-question-body.has-media .host-question-answers .answer-option-text { font-size: 1.0625rem; }
   .host-question-body.has-media .stage-question h2 { font-size: clamp(1.0625rem, calc(var(--fit-h) * .03), 1.5rem); line-height: 1.15; }
 }

@@ -5,7 +5,7 @@
 @media (pointer: coarse) {
   .topbar-icon-button { width: 44px; height: 44px; }
   .language-option { min-height: 44px; width: 44px; }
-  .language-toggle { padding: 2px; }
+  .language-toggle { padding: var(--space-0h); }
   .brand { min-height: 44px; }
   .install-button { min-height: 44px; }
   button:not(.quiz-select, .answer-option, .brand, .topbar-icon-button, .language-option, [class*='order-'], [class*='slider'], [class*='youtube'], [class*='clip'], [class*='cinema'], [class*='zoom'], [class*='image']),
@@ -30,7 +30,7 @@
 /* Narrow Host or Practice screens: a 2-column answer board leaves words only a few letters wide, so it becomes one column. */
 @media (max-width: 420px) {
   .host-question-answers .answer-board, .practice-play .answer-board { grid-template-columns: minmax(0, 1fr); }
-  .host-question-answers .answer-option { min-height: 64px; padding: var(--space-2h) 14px; }
+  .host-question-answers .answer-option { min-height: 64px; padding: var(--space-2h) var(--space-3h); }
   .answer-board > .answer-option:last-child:nth-child(odd):not(:only-child) { grid-column: auto; }
 }
 

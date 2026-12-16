@@ -31,8 +31,8 @@
 
 /* Landscape phones with a notch: keep Player content out of the side safe areas. */
 .player-page {
-  padding-left: max(20px, env(safe-area-inset-left));
-  padding-right: max(20px, env(safe-area-inset-right));
+  padding-left: max(var(--space-4h), env(safe-area-inset-left));
+  padding-right: max(var(--space-4h), env(safe-area-inset-right));
 }
 
 /* Unsent text draft with a few seconds left: red field and a counter, no auto-send. */
