@@ -49,7 +49,7 @@ test('duplicates a built-in demo quiz as an editable user quiz', async ({ page }
   await page.keyboard.press('Escape');
 });
 
-test('built-in demo quizzes cover every question type with embedded media', async ({ page }) => {
+test('built-in demo quizzes open in the editor with their kinds and linked media', async ({ page }) => {
   const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
   expect(stored).toBeNull();
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
@@ -57,13 +57,14 @@ test('built-in demo quizzes cover every question type with embedded media', asyn
   await page.locator('.sidebar-select').nth(1).click();
   await expect(kind('True / False')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.sidebar-select').nth(2).click();
-  await expect(kind('Put in order')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.sidebar-select').nth(3).click();
   await expect(page.locator('.editor-image-preview')).toHaveCount(1);
-  for (const index of [4, 5]) {
-    await page.locator('.sidebar-select').nth(index).click();
-    await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Base64' })).toHaveAttribute('aria-pressed', 'true');
-  }
+  await page.locator('.sidebar-select').nth(4).click();
+  await expect(kind('Put in order')).toHaveAttribute('aria-pressed', 'true');
+  const source = (name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name });
+  await page.locator('.sidebar-select').nth(7).click();
+  await expect(source('Link')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.sidebar-select').nth(8).click();
+  await expect(source('YouTube')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {

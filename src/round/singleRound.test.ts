@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { canRetarget, pickTarget } from './singleRound';
 import { openQuestion } from './roundTransitions';
 import { everyActivePlayerAnswered } from '../game/roomSnapshots';
@@ -7,9 +7,9 @@ import { scoreRound } from './scoreRound';
 
 const person = (id: string, connected = true): Player => ({ id, token: `t-${id}`, nickname: id, score: 100, connected, correctAnswers: 0, reactionMs: 0 });
 const single = (id: string, pick?: 'host' | 'rotate' | 'random'): Question =>
-  ({ ...demoQuiz.questions[0], id, delivery: 'single', ...(pick ? { single: { pick } } : {}) }) as Question;
+  ({ ...DEFAULT_DEMO_QUIZ.questions[0], id, delivery: 'single', ...(pick ? { single: { pick } } : {}) }) as Question;
 const room = (questionIndex = 0, players = [person('ann'), person('bob'), person('cy')]): RoomSnapshot => ({
-  phase: 'LOBBY', quiz: { ...demoQuiz, questions: [single('a'), single('b'), single('c'), single('d')] }, questionIndex, players, teams: [], teamMode: false, roundAnswers: 0,
+  phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [single('a'), single('b'), single('c'), single('d')] }, questionIndex, players, teams: [], teamMode: false, roundAnswers: 0,
 } as unknown as RoomSnapshot);
 
 describe('single delivery', () => {
@@ -18,7 +18,7 @@ describe('single delivery', () => {
   });
   it('skips Players who are away and can pick at random', () => {
     expect(pickTarget(room(0, [person('ann', false), person('bob')]))).toBe('bob');
-    const withRandom = { ...room(), quiz: { ...demoQuiz, questions: [single('a', 'random')] } };
+    const withRandom = { ...room(), quiz: { ...DEFAULT_DEMO_QUIZ, questions: [single('a', 'random')] } };
     expect(pickTarget(withRandom, () => 0.99)).toBe('cy');
   });
   it('opens the question with a target and ends it when only the target has answered', () => {

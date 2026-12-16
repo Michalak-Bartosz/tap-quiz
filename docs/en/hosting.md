@@ -16,7 +16,7 @@ flowchart LR
 
 ## 1. Pick a quiz
 
-Open TapQuiz on the Host device. The **library** lists the demo quizzes and your own quizzes. Select a card, then press **Set up a Room**.
+Open TapQuiz on the Host device. The **library** lists the [demo quizzes](demo-quizzes.md) and your own quizzes. Select a card, then press **Set up a Room**.
 
 {{shot:library|The quiz library with the Space quiz card}}
 

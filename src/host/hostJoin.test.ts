@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { admitPlayer, withJoinedPlayer, withPlayerAnswer } from './hostJoin';
 
 const person = (id: string, nickname: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
 const lobby = (extra: Partial<RoomSnapshot> = {}): RoomSnapshot => ({
-  phase: 'LOBBY', quiz: demoQuiz, questionIndex: 0, players: [], teams: [], teamMode: false,
+  phase: 'LOBBY', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players: [], teams: [], teamMode: false,
   teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 0, ...extra,
 });
 
@@ -72,9 +72,9 @@ describe('withPlayerAnswer', () => {
   });
   it('times an answer during the clip like any other when the clock runs from the start of the clip', () => {
     const ada = person('1', 'Ada');
-    const clipQuiz = { ...demoQuiz, questions: demoQuiz.questions.map((question, index) => index === 0
+    const clipQuiz = { ...DEFAULT_DEMO_QUIZ, questions: DEFAULT_DEMO_QUIZ.questions.map((question, index) => index === 0
       ? { ...question, audioSourceType: 'url' as const, answerFromClipStart: true } : question) };
-    const classic = withPlayerAnswer(lobby({ phase: 'QUESTION_ACTIVE', audioClipActive: true, players: [ada], quiz: demoQuiz }), ada, 1, 5);
+    const classic = withPlayerAnswer(lobby({ phase: 'QUESTION_ACTIVE', audioClipActive: true, players: [ada], quiz: DEFAULT_DEMO_QUIZ }), ada, 1, 5);
     const fromStart = withPlayerAnswer(lobby({ phase: 'QUESTION_ACTIVE', audioClipActive: true, players: [ada], quiz: clipQuiz }), ada, 1, 5);
     expect(classic.answers?.['t-1'].answeredDuringAudioClip).toBe(true);
     expect(fromStart.answers?.['t-1'].answeredDuringAudioClip).toBe(false);

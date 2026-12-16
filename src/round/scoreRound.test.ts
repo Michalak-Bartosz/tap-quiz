@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { scoreRound } from './scoreRound';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
 
 function room(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
-  const quiz = { ...demoQuiz, questions: demoQuiz.questions.map((question) => ({ ...question, kind: 'CHOICE' as const })) };
+  const quiz = { ...DEFAULT_DEMO_QUIZ, questions: DEFAULT_DEMO_QUIZ.questions.map((question) => ({ ...question, kind: 'CHOICE' as const })) };
   return {
     phase: 'QUESTION_ACTIVE', quiz, questionIndex: 0, players: [player('ann'), player('bob'), player('cy')],
     teams: [], teamMode: false, roundAnswers: 0, startTime: 1000, answerWindowStartTime: 1000, endsAt: 21_000,

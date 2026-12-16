@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { initialHostSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import type { SavedHostSession } from '../app/types';
 
 const ada: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 5, connected: true, correctAnswers: 1, reactionMs: 0 };
 const bea: Player = { ...ada, id: 'p2', token: 't2', nickname: 'Bea' };
 const room: RoomSnapshot = {
-  phase: 'QUESTION_ACTIVE', quiz: demoQuiz, questionIndex: 0, players: [ada, bea], teams: [], teamMode: false,
+  phase: 'QUESTION_ACTIVE', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players: [ada, bea], teams: [], teamMode: false,
   teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 1, answers: { t1: { selectedOption: 0, timestamp: 1 } as never },
 };
 
 describe('initialHostSnapshot', () => {
-  const settings = { quiz: demoQuiz, roomLanguage: 'AUTO' as never, teamCount: 3, teamMode: true, teamAssignment: 'AUTO' as const, scoringMode: 'DYNAMIC' as const, options: {} as never, playerLanguage: 'OWN' as const };
+  const settings = { quiz: DEFAULT_DEMO_QUIZ, roomLanguage: 'AUTO' as never, teamCount: 3, teamMode: true, teamAssignment: 'AUTO' as const, scoringMode: 'DYNAMIC' as const, options: {} as never, playerLanguage: 'OWN' as const };
   it('opens a fresh lobby with the chosen teams', () => {
     const snapshot = initialHostSnapshot(undefined, settings);
     expect(snapshot).toMatchObject({ phase: 'LOBBY', questionIndex: 0, players: [], roundAnswers: 0, teamMode: true });

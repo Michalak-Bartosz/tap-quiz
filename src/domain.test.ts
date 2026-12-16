@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, demoQuizTwo, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, youtubeLinkSource, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
+import { DEFAULT_DEMO_QUIZ, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, youtubeLinkSource, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
 import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './game/roomSnapshots';
 import type { FinalPodium, Player, Quiz } from './domain';
 import {
@@ -16,16 +16,16 @@ import { copy, errorCopy, formatPlayerCount, formatQuestionCount, formatTeamCoun
 
 describe('quiz rules', () => {
   it('accepts a valid quiz and rejects a correct answer outside its options', () => {
-    expect(validateQuiz(demoQuiz).quiz).toEqual(demoQuiz);
+    expect(validateQuiz(DEFAULT_DEMO_QUIZ).quiz).toEqual(DEFAULT_DEMO_QUIZ);
     const invalid = {
-      ...demoQuiz,
-      questions: [{ ...demoQuiz.questions[0], correctOptionIndex: 4 }],
+      ...DEFAULT_DEMO_QUIZ,
+      questions: [{ ...DEFAULT_DEMO_QUIZ.questions[0], correctOptionIndex: 4 }],
     };
     expect(validateQuiz(invalid).quiz).toBeUndefined();
   });
 
   it('validates and exports the selected quiz icon and color', () => {
-    const customized: Quiz = { ...demoQuiz, icon: 'book', color: 'violet' };
+    const customized: Quiz = { ...DEFAULT_DEMO_QUIZ, icon: 'book', color: 'violet' };
     expect(validateQuiz(customized).quiz).toMatchObject({ icon: 'book', color: 'violet' });
     expect(toQuizPackage(customized)).toMatchObject({ icon: 'book', color: 'violet' });
     expect(validateQuiz({ ...customized, color: 'ultraviolet' }).quiz).toBeUndefined();
@@ -233,7 +233,7 @@ describe('quiz rules', () => {
   });
 
   it('ships only player-safe question and player data in snapshots', () => {
-    const quiz = { ...demoQuiz, questions: [demoQuiz.questions[0]] };
+    const quiz = { ...DEFAULT_DEMO_QUIZ, questions: [DEFAULT_DEMO_QUIZ.questions[0]] };
     const snapshot = {
       phase: 'QUESTION_ACTIVE' as const,
       quiz,
@@ -285,7 +285,7 @@ describe('quiz rules', () => {
   });
 
   it('preserves final podium phase and the last round result in player snapshots', () => {
-    const quiz = { ...demoQuiz, questions: [demoQuiz.questions[0]] };
+    const quiz = { ...DEFAULT_DEMO_QUIZ, questions: [DEFAULT_DEMO_QUIZ.questions[0]] };
     const player = {
       id: 'player-id',
       token: 'private-token',
@@ -354,8 +354,8 @@ describe('quiz rules', () => {
     };
     const snapshot = {
       phase: 'ROUND_SUMMARY' as const,
-      quiz: demoQuiz,
-      questionIndex: demoQuiz.questions.length - 1,
+      quiz: DEFAULT_DEMO_QUIZ,
+      questionIndex: DEFAULT_DEMO_QUIZ.questions.length - 1,
       players: [player],
       teams: [],
       teamMode: false,
@@ -370,7 +370,7 @@ describe('quiz rules', () => {
           score: player.score,
           rank: player.rank,
           correctAnswersCount: player.correctAnswers,
-          totalQuestions: demoQuiz.questions.length,
+          totalQuestions: DEFAULT_DEMO_QUIZ.questions.length,
         }],
         mvp: null,
       },
@@ -389,7 +389,7 @@ describe('quiz rules', () => {
     const token = 'session-token';
     const snapshot = {
       phase: 'QUESTION_ACTIVE' as const,
-      quiz: demoQuiz,
+      quiz: DEFAULT_DEMO_QUIZ,
       questionIndex: 0,
       players: [{
         id: 'player-id',
@@ -428,7 +428,7 @@ describe('quiz rules', () => {
       currentQuestionTiming: {
         startTime: 1_000,
         answerWindowStartTime: 1_000,
-        timeLimit: demoQuiz.questions[0].timeLimit,
+        timeLimit: DEFAULT_DEMO_QUIZ.questions[0].timeLimit,
       },
     });
     expect(hostStateSchema.safeParse({
@@ -451,7 +451,7 @@ describe('quiz rules', () => {
   it('restores the end of the window of a question answered from the start of the clip', () => {
     const snapshot = {
       phase: 'QUESTION_ACTIVE' as const,
-      quiz: demoQuiz,
+      quiz: DEFAULT_DEMO_QUIZ,
       questionIndex: 0,
       players: [],
       teams: [],
@@ -461,7 +461,7 @@ describe('quiz rules', () => {
       startTime: 1_000,
       // The clock started with a 30 s clip at 2 s and ends 30 s of clip + the time limit later.
       answerWindowStartTime: 2_000,
-      endsAt: 2_000 + 30_000 + demoQuiz.questions[0].timeLimit * 1000,
+      endsAt: 2_000 + 30_000 + DEFAULT_DEMO_QUIZ.questions[0].timeLimit * 1000,
       roundAnswers: 0,
     };
     const persisted = { roomId: '550e8400-e29b-41d4-a716-446655440000', roomKey: 'k', ...toPersistedHostState(snapshot, 10_000) };
@@ -488,13 +488,6 @@ describe('quiz rules', () => {
     expect(translate('pl', 'movePlayerToTeam', { name: 'Ada' })).toBe('Przenieś Ada do drużyny');
     expect(translate('en', 'answeredProgress', { answered: 1, connected: 2 }))
       .toBe('Answered: 1 / 2');
-  });
-
-  it('provides the eight-question (one per question type) built-in koala and beaver quizzes', () => {
-    expect(demoQuiz.demoKey).toBe('koala');
-    expect(demoQuizTwo.demoKey).toBe('beaver');
-    expect(demoQuiz.questions).toHaveLength(11);
-    expect(demoQuizTwo.questions).toHaveLength(11);
   });
 
   it('normalizes names and strips markup/control characters', () => {

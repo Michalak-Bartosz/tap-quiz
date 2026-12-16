@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz } from '../domain';
+import { DEFAULT_DEMO_QUIZ } from '../domain';
 import {
   buildPracticeQuestions,
   evaluatePracticeAnswer,
@@ -21,10 +21,10 @@ const choice: Question = {
 
 describe('practice engine', () => {
   it('builds a shuffled round that contains every question exactly once', () => {
-    const questions = buildPracticeQuestions(demoQuiz, { ...DEFAULT_PRACTICE_OPTIONS, shuffleQuestions: true, shuffleAnswers: true }, seeded(7));
-    expect(questions.map((question) => question.id).sort()).toEqual(demoQuiz.questions.map((question) => question.id).sort());
+    const questions = buildPracticeQuestions(DEFAULT_DEMO_QUIZ, { ...DEFAULT_PRACTICE_OPTIONS, shuffleQuestions: true, shuffleAnswers: true }, seeded(7));
+    expect(questions.map((question) => question.id).sort()).toEqual(DEFAULT_DEMO_QUIZ.questions.map((question) => question.id).sort());
     for (const question of questions) {
-      const original = demoQuiz.questions.find((entry) => entry.id === question.id)!;
+      const original = DEFAULT_DEMO_QUIZ.questions.find((entry) => entry.id === question.id)!;
       if (questionKindOf(question) === 'CHOICE') expect(question.options[question.correctOptionIndex]).toBe(original.options[original.correctOptionIndex]);
     }
   });
@@ -56,8 +56,8 @@ describe('practice engine', () => {
   });
 
   it('plays the demo quiz in its translation', () => {
-    const questions = buildPracticeQuestions(demoQuiz, { ...DEFAULT_PRACTICE_OPTIONS, language: 'pl' });
-    expect(questions).toHaveLength(demoQuiz.questions.length);
+    const questions = buildPracticeQuestions(DEFAULT_DEMO_QUIZ, { ...DEFAULT_PRACTICE_OPTIONS, language: 'pl' });
+    expect(questions).toHaveLength(DEFAULT_DEMO_QUIZ.questions.length);
   });
 });
 
@@ -80,7 +80,7 @@ describe('practice text answers across languages', () => {
 });
 
 describe('spoken questions in practice', () => {
-  const oral = { ...demoQuiz.questions[0], id: 'o', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', pointsWeight: 1,
+  const oral = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', pointsWeight: 1,
     parts: [{ id: 't', label: 'Title', value: 'Yesterday', visibility: 'hidden' }] } as unknown as Question;
   it('counts what the Player says about their own answer', () => {
     expect(evaluatePracticeAnswer(oral, { code: 1 }, 2000, DEFAULT_PRACTICE_OPTIONS).correct).toBe(true);
@@ -89,8 +89,8 @@ describe('spoken questions in practice', () => {
   });
 
   it('applies the time override and keeps the order when nothing is shuffled', () => {
-    const questions = buildPracticeQuestions(demoQuiz, { ...DEFAULT_PRACTICE_OPTIONS, timeLimitOverride: 12 });
-    expect(questions.map((question) => question.id)).toEqual(demoQuiz.questions.map((question) => question.id));
+    const questions = buildPracticeQuestions(DEFAULT_DEMO_QUIZ, { ...DEFAULT_PRACTICE_OPTIONS, timeLimitOverride: 12 });
+    expect(questions.map((question) => question.id)).toEqual(DEFAULT_DEMO_QUIZ.questions.map((question) => question.id));
     expect(questions.every((question) => question.timeLimit === 12)).toBe(true);
   });
 

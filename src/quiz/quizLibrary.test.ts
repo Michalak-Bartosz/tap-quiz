@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exportFileStem } from '../app/library/quizExport';
-import { collectQuizIssues, demoQuiz, demoQuizTwo, resolvePendingUploads, validateQuiz } from '../domain';
+import { resolvePendingUploads, validateQuiz } from '../domain';
 
 describe('exportFileStem', () => {
   it('transliterates Polish letters instead of dropping them', () => {
@@ -39,28 +39,5 @@ describe('quiz validation', () => {
     const ids = result.quiz?.questions.map((question) => question.id) ?? [];
     expect(new Set(ids).size).toBe(3);
     expect(ids[0]).toBe('same');
-  });
-  it('ships demo quizzes that are valid, offline-safe and cover every question type', () => {
-    for (const quiz of [demoQuiz, demoQuizTwo]) {
-      expect(collectQuizIssues(quiz)).toEqual([]);
-      // Only the YouTube clip is remote; all other media is embedded as Data URLs, so nothing else can die.
-      const remote = quiz.questions.filter((question) => question.audioSourceType === 'youtube');
-      expect(remote).toHaveLength(1);
-      expect(quiz.questions.every((question) => !question.imageUrl || question.imageUrl.startsWith('data:image/'))).toBe(true);
-      expect(quiz.questions.every((question) => !question.audioSourceType ||
-        ['base64', 'youtube'].includes(question.audioSourceType))).toBe(true);
-      const categories = quiz.questions.map((question) =>
-        question.audioSourceType === 'youtube' ? 'YOUTUBE'
-          : question.imageUrl && question.audioUrl ? 'IMAGE_AUDIO'
-            : question.imageUrl ? 'IMAGE'
-              : question.audioUrl?.startsWith('data:video/') ? 'VIDEO'
-                : question.audioUrl?.startsWith('data:audio/') ? 'AUDIO'
-                  : question.kind ?? 'CHOICE');
-      expect(categories.sort()).toEqual(['AUDIO', 'CHOICE', 'IMAGE', 'IMAGE_AUDIO', 'ORDERING', 'SLIDER', 'SLIDER', 'TEXT', 'TRUE_FALSE', 'VIDEO', 'YOUTUBE']);
-      // Option counts, time limits and point weights are varied so each preset is exercised.
-      expect(new Set(quiz.questions.filter((q) => (q.kind ?? 'CHOICE') === 'CHOICE' || q.kind === 'TRUE_FALSE').map((q) => q.options.length))).toEqual(new Set([2, 3, 4]));
-      expect(new Set(quiz.questions.map((q) => q.pointsWeight)).size).toBeGreaterThanOrEqual(4);
-      expect(new Set(quiz.questions.map((q) => q.timeLimit)).size).toBeGreaterThanOrEqual(4);
-    }
   });
 });

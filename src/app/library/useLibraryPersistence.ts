@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { demoQuiz, demoQuizTwo, uploadedMediaIdsOf, type Quiz } from '../../domain';
+import { DEFAULT_DEMO_QUIZ, isDemoQuizId, uploadedMediaIdsOf, type Quiz } from '../../domain';
 import { localizedDemoQuizzes } from '../../demo/demoQuizzes';
 import { deleteUploadedMedia } from '../../media/media';
 import { clearEditorDraft } from '../../editor/draftStorage';
@@ -18,7 +18,7 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
 
   /** Gives each imported quiz a title no card in the library (or earlier in the same batch) already has. */
   const withFreeTitles = (incoming: Quiz[]): Quiz[] => {
-    const taken = [demoQuiz.title, demoQuizTwo.title, ...localizedDemoQuizzes(locale).map((quiz) => quiz.title), ...latestLibraryRef.current.map((quiz) => quiz.title)];
+    const taken = [...localizedDemoQuizzes(locale).map((quiz) => quiz.title), ...latestLibraryRef.current.map((quiz) => quiz.title)];
     return incoming.map((quiz) => {
       const title = uniqueQuizTitle(quiz.title, taken);
       taken.push(title);
@@ -74,11 +74,11 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
   };
 
   const removeQuizEntry = (quiz: Quiz) => enqueue(async () => {
-    const demoRestore = quiz.id.startsWith('demo-');
+    const demoRestore = isDemoQuizId(quiz.id);
     const remaining = latestLibraryRef.current.filter((entry) => entry.id !== quiz.id);
     if (!await persistQuizzes(remaining)) { setNotice(t('storageFull'), 'error'); return; }
     clearEditorDraft(quiz.id);
-    if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(demoQuiz.id);
+    if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(DEFAULT_DEMO_QUIZ.id);
     releaseMedia(uploadedMediaIdsOf(quiz), remaining);
     setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'), 'success');
   });

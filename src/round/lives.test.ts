@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, rankPlayers, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, rankPlayers, type Player, type RoomSnapshot } from '../domain';
 import { isGameOver, nominationChoices, nextAskedPlayer, shareTeamLives, withStartingLives } from './lives';
 import { inBuzzPhase, mayNominate } from './rules';
 import { openQuestion } from './roundTransitions';
@@ -8,7 +8,7 @@ import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 
 const person = (id: string, extra: Partial<Player> = {}): Player => ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
 const room = (players: Player[], extra: Partial<RoomSnapshot> = {}): RoomSnapshot => ({
-  phase: 'LOBBY', quiz: demoQuiz, questionIndex: 0, players, teams: [], teamMode: false, roundAnswers: 0,
+  phase: 'LOBBY', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players, teams: [], teamMode: false, roundAnswers: 0,
   options: { ...DEFAULT_ROOM_OPTIONS, turn: 'single', nominate: true, lives: 2, buzzerFrom: 0 }, ...extra,
 }) as unknown as RoomSnapshot;
 
@@ -91,7 +91,7 @@ describe('lives with everybody answering at once', () => {
     const options = { ...DEFAULT_ROOM_OPTIONS, lives: 2 };
     const open = openQuestion(room([person('a'), person('b'), person('c', { lives: 0 })], { options }), 1000, false);
     expect(open.target).toBeUndefined();
-    const correct = demoQuiz.questions[0].correctOptionIndex;
+    const correct = DEFAULT_DEMO_QUIZ.questions[0].correctOptionIndex;
     const answered = { ...open, answers: { 't-a': { selectedOption: correct, timestamp: 1500 } } } as unknown as RoomSnapshot;
     const scored = scoreRound(answered, 2000).next.players;
     expect(scored.map((entry) => [entry.id, entry.lives])).toEqual([['a', 2], ['b', 1], ['c', 0]]);

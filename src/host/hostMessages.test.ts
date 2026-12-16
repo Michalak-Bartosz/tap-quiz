@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import type { RoomConnection } from '../net/p2p';
 import * as transport from '../net/transport';
 import { handleHostMessage, type HostMessageContext } from './hostMessages';
@@ -7,7 +7,7 @@ import type { HostRuntime } from '../app/types';
 
 const player: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
 const snapshot: RoomSnapshot = {
-  phase: 'LOBBY', quiz: demoQuiz, questionIndex: 0, players: [player], teams: [], teamMode: false,
+  phase: 'LOBBY', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players: [player], teams: [], teamMode: false,
   teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 0,
 };
 
@@ -59,10 +59,10 @@ describe('handleHostMessage join handling', () => {
 });
 
 describe('handleHostMessage answer grace', () => {
-  const question = demoQuiz.questions[0];
+  const question = DEFAULT_DEMO_QUIZ.questions[0];
   function active(endsAt: number, rtt: number[]) {
     const connection = {} as RoomConnection;
-    const active: RoomSnapshot = { ...snapshot, phase: 'QUESTION_ACTIVE', endsAt, answers: {}, quiz: { ...demoQuiz, questions: [question] } };
+    const active: RoomSnapshot = { ...snapshot, phase: 'QUESTION_ACTIVE', endsAt, answers: {}, quiz: { ...DEFAULT_DEMO_QUIZ, questions: [question] } };
     const { runtime, context } = setup({ snapshot: active, connections: new Map([['p1', connection]]), rttSamples: new Map([['p1', rtt]]), peer: { id: 'host' } as never });
     return { connection, runtime, context };
   }
@@ -200,11 +200,11 @@ describe('handleHostMessage connection housekeeping', () => {
 
 describe('handleHostMessage answer submissions', () => {
   const connection = {} as RoomConnection;
-  const choice = demoQuiz.questions[0];
+  const choice = DEFAULT_DEMO_QUIZ.questions[0];
   const textQuestion = { id: 'qt', kind: 'TEXT', text: 'Capital?', options: [], correctOptionIndex: 0, acceptedAnswers: ['Warsaw'], timeLimit: 20, pointsWeight: 1 } as never;
   function room(extra: Partial<RoomSnapshot> = {}, question = choice) {
     const active: RoomSnapshot = {
-      ...snapshot, phase: 'QUESTION_ACTIVE', endsAt: Date.now() + 60_000, answers: {}, quiz: { ...demoQuiz, questions: [question] }, ...extra,
+      ...snapshot, phase: 'QUESTION_ACTIVE', endsAt: Date.now() + 60_000, answers: {}, quiz: { ...DEFAULT_DEMO_QUIZ, questions: [question] }, ...extra,
     };
     return setup({ snapshot: active, connections: new Map([['p1', connection]]), peer: { id: 'host' } as never });
   }
@@ -269,9 +269,9 @@ describe('handleHostMessage answer submissions', () => {
 describe('handleHostMessage buzzer claims', () => {
   const ann: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
   const bob: Player = { ...ann, id: 'p2', token: 't2', nickname: 'Bo' };
-  const oral = { ...demoQuiz.questions[0], id: 'o', kind: 'ORAL' as const, options: [], correctOptionIndex: 0, delivery: 'buzzer' as const };
+  const oral = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL' as const, options: [], correctOptionIndex: 0, delivery: 'buzzer' as const };
   const open = (): RoomSnapshot => ({
-    ...snapshot, phase: 'QUESTION_ACTIVE', quiz: { ...demoQuiz, questions: [oral] }, players: [ann, bob], startTime: Date.now(), endsAt: Date.now() + 20_000,
+    ...snapshot, phase: 'QUESTION_ACTIVE', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [oral] }, players: [ann, bob], startTime: Date.now(), endsAt: Date.now() + 20_000,
     buzz: { attempt: 0, step: 'ARMED', armedAt: Date.now(), blocked: [], attempts: [] },
   });
   const link = (runtime: HostRuntime, connection: RoomConnection, id: string) => runtime.connections.set(id, connection);
@@ -345,9 +345,9 @@ describe('handleHostMessage judge', () => {
 });
 
 describe('handleHostMessage auto-judged buzzer answers', () => {
-  const choice = { ...demoQuiz.questions[0], id: 'c', kind: 'CHOICE' as const, options: ['A', 'B', 'C'], correctOptionIndex: 1, delivery: 'buzzer' as const };
+  const choice = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'c', kind: 'CHOICE' as const, options: ['A', 'B', 'C'], correctOptionIndex: 1, delivery: 'buzzer' as const };
   const held = (holder = 'p1'): RoomSnapshot => ({
-    ...snapshot, phase: 'QUESTION_ACTIVE', quiz: { ...demoQuiz, questions: [choice] }, questionIndex: 0,
+    ...snapshot, phase: 'QUESTION_ACTIVE', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [choice] }, questionIndex: 0,
     buzz: { attempt: 0, step: 'HELD', armedAt: 0, holder, blocked: [], attempts: [] },
   });
   const connectionOf = (runtime: HostRuntime) => { const connection = {} as RoomConnection; runtime.connections.set('p1', connection); return connection; };

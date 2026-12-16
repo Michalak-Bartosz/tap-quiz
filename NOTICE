@@ -6,3 +6,6 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Bundled fonts (src/assets/fonts), all under the SIL Open Font License 1.1:
 Work Sans (The Work Sans Project Authors), Bricolage Grotesque (The Bricolage Grotesque Project Authors),
 Space Mono (The Space Mono Project Authors). Packaged from the Fontsource distribution.
+
+Demo quizzes link to pictures and video on Wikimedia Commons (CC BY, CC BY-SA or public domain) and to YouTube clips; the authors and
+licences are listed in docs/en/demo-quizzes.md and src/demo/demoMedia.ts.

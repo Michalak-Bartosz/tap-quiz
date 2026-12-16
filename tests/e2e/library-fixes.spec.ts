@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { DEMO_QUIZZES } from '../../src/domain';
 import { cardAction, storedLibrary } from './fixtures';
 
 const PORTRAIT_PNG = 'iVBORw0KGgoAAAANSUhEUgAAACgAAABQCAIAAADk7aCWAAAAQklEQVR4nO3NQQEAQAQAsHNRlNRJSjF4bAUW2fU2/JVVLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8/GA6zaAeN48AQAAAAAAElFTkSuQmCC';
@@ -64,8 +65,8 @@ test('removing a base answer removes the matching translated answer', async ({ p
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
   await page.getByRole('button', { name: 'Remove answer 2' }).click();
   await page.locator('.language-tabs').getByRole('button', { name: /^PL/ }).click();
-  await expect(page.locator('.translation-form input[value="Pędami bambusa"]')).toHaveCount(0);
-  await expect(page.locator('.translation-form input[value="Korą drzew"]')).toHaveCount(1);
+  await expect(page.locator('.translation-form input[value="Na Madagaskarze"]')).toHaveCount(0);
+  await expect(page.locator('.translation-form input[value="W Papui-Nowej Gwinei"]')).toHaveCount(1);
   await expect(page.locator('.language-status')).toContainText('Complete');
 });
 
@@ -124,12 +125,12 @@ test('library menus: Tab leaves the menu to the next control, delete keeps keybo
   await triggers.first().focus();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: /^Duplicate/ }).click();
-  await expect(page.locator('.quiz-card')).toHaveCount(3);
+  await expect(page.locator('.quiz-card')).toHaveCount(DEMO_QUIZZES.length + 1);
   await triggers.last().focus();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: /Delete/ }).click();
   await page.getByRole('alertdialog').getByRole('button').last().click();
-  await expect(page.locator('.quiz-card')).toHaveCount(2);
+  await expect(page.locator('.quiz-card')).toHaveCount(DEMO_QUIZZES.length);
   await expect(page.locator('.quiz-select').last()).toBeFocused();
 });
 

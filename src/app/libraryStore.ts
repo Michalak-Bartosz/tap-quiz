@@ -85,7 +85,6 @@ function recordToQuiz(entry: unknown): Quiz | undefined {
     id: entry.storageId,
     ...('createdAt' in entry && typeof entry.createdAt === 'number' ? { createdAt: entry.createdAt } : {}),
     ...('updatedAt' in entry && typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),
-    ...('demoKey' in entry && (entry.demoKey === 'koala' || entry.demoKey === 'beaver') ? { demoKey: entry.demoKey } : {}),
     ...('pendingMediaUploads' in entry && Array.isArray(entry.pendingMediaUploads) ? { pendingMediaUploads: entry.pendingMediaUploads } : {}),
   }).quiz;
 }
@@ -95,7 +94,6 @@ function quizToRecord(quiz: Quiz, now = Date.now()): StoredQuizEntry {
     storageId: quiz.id,
     createdAt: quiz.createdAt ?? now,
     updatedAt: quiz.updatedAt ?? now,
-    ...(quiz.demoKey ? { demoKey: quiz.demoKey } : {}),
     ...(quiz.pendingMediaUploads?.length ? { pendingMediaUploads: quiz.pendingMediaUploads } : {}),
     quiz: toQuizPackage(quiz),
   };

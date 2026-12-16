@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { roomSnapshotFromHostState, toPersistedHostState } from './roomSnapshots';
 import { buildResultsExport, buildRoundRecord, describeAnswer, resultsFileStem, resultsToCsv, resultsToJson } from './gameResults';
 
-const q0 = demoQuiz.questions[0];
+const q0 = DEFAULT_DEMO_QUIZ.questions[0];
 function player(id: string, nickname: string, extra: Partial<Player> = {}): Player {
   return { id, token: `t-${id}`, nickname, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra };
 }
@@ -20,7 +20,7 @@ function snapshot(): RoomSnapshot {
       't-b': { selectedOption: (q0.correctOptionIndex + 1) % q0.options.length, timestamp: 2000, answeredDuringAudioClip: false },
     },
   });
-  return { phase: 'FINAL_PODIUM', quiz: demoQuiz, questionIndex: 0, players, teams: [], teamMode: false,
+  return { phase: 'FINAL_PODIUM', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players, teams: [], teamMode: false,
     roundAnswers: 2, history: [record] };
 }
 

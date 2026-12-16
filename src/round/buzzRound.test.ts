@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
@@ -9,9 +9,9 @@ const player = (id: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
 
 function room(question: Partial<Question> = {}, extra: Partial<RoomSnapshot> = {}): RoomSnapshot {
-  const oral = { ...demoQuiz.questions[0], id: 'o', kind: 'ORAL' as const, options: [], correctOptionIndex: 0, delivery: 'buzzer' as const, timeLimit: 20, ...question };
+  const oral = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL' as const, options: [], correctOptionIndex: 0, delivery: 'buzzer' as const, timeLimit: 20, ...question };
   return {
-    phase: 'LOBBY', quiz: { ...demoQuiz, questions: [oral] }, questionIndex: 0,
+    phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [oral] }, questionIndex: 0,
     players: [player('ann'), player('bob', { score: 500 })], teams: [], teamMode: false, roundAnswers: 0, scoringMode: 'DYNAMIC', ...extra,
   };
 }

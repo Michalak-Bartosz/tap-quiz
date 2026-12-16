@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { demoQuiz, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import type { RoomConnection } from '../net/p2p';
 import * as transport from '../net/transport';
 import { announceRoomEnded, broadcastPlayerStates, pushJudgeState, sendAudioClipEnded, sendQuestionStart } from './hostBroadcast';
@@ -8,7 +8,7 @@ import type { HostRuntime } from '../app/types';
 
 const player: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
 const snapshot: RoomSnapshot = {
-  phase: 'LOBBY', quiz: demoQuiz, questionIndex: 0, players: [player], teams: [], teamMode: false,
+  phase: 'LOBBY', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players: [player], teams: [], teamMode: false,
   teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 0,
 };
 const connection = { open: true } as RoomConnection;
@@ -50,7 +50,7 @@ describe('hostBroadcast', () => {
   it('announces the QUESTION_START of the opened question to every Player', () => {
     const { runtime, sent } = setup();
     sendQuestionStart(runtime, 0, 1234, false);
-    expect(sent[0]).toMatchObject({ type: 'QUESTION_START', questionIndex: 0, startTime: 1234, timeLimit: demoQuiz.questions[0].timeLimit });
+    expect(sent[0]).toMatchObject({ type: 'QUESTION_START', questionIndex: 0, startTime: 1234, timeLimit: DEFAULT_DEMO_QUIZ.questions[0].timeLimit });
     expect(sent[0]).not.toHaveProperty('audioClipDurationSec');
   });
   it('announces the end of an audio clip with the new deadline', () => {

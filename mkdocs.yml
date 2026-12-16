@@ -88,6 +88,7 @@ plugins:
                 - Buzzer and spoken answers: buzzer.md
                 - Statistics and export: results.md
                 - Import and export: import-export.md
+                - Demo quizzes: demo-quizzes.md
                 - Install the app: install.md
             - Features:
                 - Feature overview: features.md
@@ -122,6 +123,7 @@ plugins:
                 - Buzzer i odpowiedzi ustne: buzzer.md
                 - Statystyki i eksport: results.md
                 - Import i eksport: import-export.md
+                - Quizy demo: demo-quizzes.md
                 - Instalacja aplikacji: install.md
             - Funkcje:
                 - Przegląd funkcji: features.md

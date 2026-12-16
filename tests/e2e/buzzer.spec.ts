@@ -299,7 +299,7 @@ test('1 z 10: with three Players or fewer left the question is fought out on the
   });
   const host = await context.newPage();
   await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Showdown' }).locator('.quiz-select').click();
+  await host.locator('.quiz-card').filter({ has: host.locator('strong', { hasText: /^Showdown$/ }) }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
@@ -355,7 +355,7 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   });
   const host = await context.newPage();
   await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Auction' }).locator('.quiz-select').click();
+  await host.locator('.quiz-card').filter({ has: host.locator('strong', { hasText: /^Auction$/ }) }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Quiz } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Quiz } from '../domain';
 import { applyRoomOptionsToQuiz, containsProfanity, DEFAULT_ROOM_OPTIONS, parseRoomOptions } from './roomOptions';
 import { matchingPreset, ROOM_PRESETS } from './rulePresets';
 
 const quiz: Quiz = {
-  ...demoQuiz,
+  ...DEFAULT_DEMO_QUIZ,
   questions: [0, 1, 2, 3].map((index) => ({
     id: `q${index}`, text: `Q${index}`, options: ['a', 'b', 'c', 'd'], correctOptionIndex: index, timeLimit: 30, audioStartSec: 0, pointsWeight: 1,
   })),
