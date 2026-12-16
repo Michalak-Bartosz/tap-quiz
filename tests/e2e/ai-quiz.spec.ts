@@ -31,6 +31,7 @@ test('the prompt follows the rules, who-answers and music options and the music 
   const prompt = page.getByRole('textbox', { name: 'Your prompt' });
   await expect(prompt).toHaveValue(/set "suggestedRules" to the preset that fits/);
   await page.getByRole('button', { name: 'Spoken answer' }).click();
+  await page.getByRole('button', { name: 'A mix' }).click();
   await page.getByRole('button', { name: 'Some buzzer questions' }).click();
   await page.getByLabel('Name that tune with YouTube clips').check();
   await page.getByRole('button', { name: 'Room rules to suggest' }).click();
@@ -163,4 +164,25 @@ test('the builder gives full control: exact counts, links, tone, a hand-edited p
   await page.getByText('The prompt itself').click();
   await page.getByRole('button', { name: 'Reset all options' }).click();
   await expect(page.getByLabel('Topic')).toHaveValue('');
+});
+
+test('who answers is an explicit choice, time can differ per type and the look uses the editor picker', async ({ page }) => {
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  const prompt = page.getByRole('textbox', { name: 'Your prompt' });
+  await expect(page.getByRole('button', { name: 'Everybody at once (default)' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(prompt).toHaveValue(/Everybody answers every question at once/);
+  await page.getByRole('button', { name: 'Buzzer only' }).click();
+  await expect(prompt).toHaveValue(/EVERY question must have "delivery":"buzzer"/);
+  await expect(page.getByRole('button', { name: 'Put in order' })).toBeDisabled();
+  await page.getByRole('button', { name: 'One picked Player only' }).click();
+  await expect(prompt).toHaveValue(/"delivery":"single"/);
+  await expect(page.getByRole('button', { name: 'Spoken answer' })).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Per question type' }).click();
+  await expect(prompt).toHaveValue(/Time limit \("timeLimit"\) by question type: CHOICE 15 s/);
+
+  await page.getByText('Style and details').click();
+  await page.getByLabel('Let the assistant choose the icon and colour').uncheck();
+  await page.getByRole('button', { name: 'Rocket' }).click();
+  await expect(prompt).toHaveValue(/Set "icon":"rocket"/);
 });

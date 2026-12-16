@@ -27,6 +27,9 @@ type Hints = {
   ramp: string;
   choiceOptions: (count: number) => string;
   timeLimit: (seconds: number) => string;
+  timeLimits: (list: string) => string;
+  deliveryOnly: Record<PromptDelivery, string>;
+  everyone: string;
   links: (list: string) => string;
   title: (title: string) => string;
   appearance: (icon: string, color: string) => string;
@@ -68,6 +71,12 @@ const EN: Hints = {
   ramp: 'Order the questions from the easiest to the hardest, and give the harder ones a higher "pointsWeight".',
   choiceOptions: (count) => `Every CHOICE question has exactly ${count} options.`,
   timeLimit: (seconds) => `Use "timeLimit":${seconds} for typical questions; longer only where reading or thinking needs it (ORDERING, SLIDER, TEXT, ORAL).`,
+  timeLimits: (list) => `Time limit ("timeLimit") by question type: ${list}. Use these for the matching questions.`,
+  deliveryOnly: {
+    buzzer: 'EVERY question must have "delivery":"buzzer" (the first player to buzz in answers on their phone). Only CHOICE, TRUE_FALSE, TEXT and ORAL can, so use only those types; set "buzzer":{"wrongPenalty":0.25} on the non-ORAL ones.',
+    single: 'EVERY question must have "delivery":"single" (one picked player answers while the others watch), optionally "single":{"pick":"rotate"}. Do not use ORAL.',
+  },
+  everyone: 'Everybody answers every question at once: do not set "delivery", "buzzer" or "single" (only ORAL questions need "delivery":"buzzer").',
   links: (list) => `Links I supply (use ONLY these, exactly as written; never invent or change a link):\n${list}`,
   title: (title) => `Use exactly this quiz title: "${title}".`,
   appearance: (icon, color) => `${icon ? `Set "icon":"${icon}". ` : ''}${color ? `Set "color":"${color}". ` : ''}${icon && color ? '' : `Also choose ${icon ? 'a "color"' : color ? 'an "icon"' : 'an "icon" and a "color"'} that suit the topic.`}`.trim(),
@@ -109,6 +118,12 @@ const PL: Hints = {
   ramp: 'Ułóż pytania od najłatwiejszych do najtrudniejszych i trudniejszym nadaj wyższe "pointsWeight".',
   choiceOptions: (count) => `Każde pytanie CHOICE ma dokładnie ${count} opcje (odpowiedzi).`,
   timeLimit: (seconds) => `Dla typowych pytań użyj "timeLimit":${seconds}; dłużej tylko tam, gdzie potrzeba czasu na czytanie lub namysł (ORDERING, SLIDER, TEXT, ORAL).`,
+  timeLimits: (list) => `Limit czasu ("timeLimit") według typu pytania: ${list}. Stosuj go do pasujących pytań.`,
+  deliveryOnly: {
+    buzzer: 'KAŻDE pytanie musi mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer). Mogą to być tylko CHOICE, TRUE_FALSE, TEXT i ORAL, więc użyj wyłącznie tych typów; przy pytaniach innych niż ORAL ustaw "buzzer":{"wrongPenalty":0.25}.',
+    single: 'KAŻDE pytanie musi mieć "delivery":"single" (odpowiada jeden wskazany gracz, reszta patrzy), opcjonalnie "single":{"pick":"rotate"}. Nie używaj ORAL.',
+  },
+  everyone: 'Wszyscy odpowiadają na każde pytanie jednocześnie: nie ustawiaj "delivery", "buzzer" ani "single" (tylko pytania ORAL wymagają "delivery":"buzzer").',
   links: (list) => `Linki, które podaję (używaj WYŁĄCZNIE ich, dokładnie tak, jak są zapisane; niczego nie wymyślaj ani nie zmieniaj):\n${list}`,
   title: (title) => `Użyj dokładnie takiego tytułu quizu: "${title}".`,
   appearance: (icon, color) => `${icon ? `Ustaw "icon":"${icon}". ` : ''}${color ? `Ustaw "color":"${color}". ` : ''}${icon && color ? '' : `Wybierz też ${icon ? '"color"' : color ? '"icon"' : '"icon" i "color"'} pasujące do tematu.`}`.trim(),

@@ -9,7 +9,18 @@ import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 export const COUNT_MIN = 3;
 export const COUNT_MAX = 40;
 export const LINKS_MAX = 30;
-export const TIME_LIMITS = [10, 15, 20, 30, 45, 60] as const;
+export const TIME_LIMITS = [5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
+export const DEFAULT_TIME_LIMITS: Record<PromptKind, number> = { CHOICE: 15, TRUE_FALSE: 10, ORDERING: 40, SLIDER: 25, TEXT: 30, ORAL: 30 };
+/** Who answers: everybody at once (the default, stated outright), only by buzzer, only one picked player, or a share of each. */
+export type PromptAnswering = 'everyone' | 'buzzer' | 'single' | 'mix';
+export const PROMPT_ANSWERING: readonly PromptAnswering[] = ['everyone', 'buzzer', 'single', 'mix'];
+
+/** Which question kinds can be answered that way (only CHOICE, TRUE_FALSE, TEXT and the spoken kind can use the buzzer; the spoken kind cannot go to one picked player). */
+export function allowedKinds(answering: PromptAnswering): readonly PromptKind[] {
+  if (answering === 'buzzer') return ['CHOICE', 'TRUE_FALSE', 'TEXT', 'ORAL'];
+  if (answering === 'single') return PROMPT_KINDS.filter((kind) => kind !== 'ORAL');
+  return PROMPT_KINDS;
+}
 const STORAGE_KEY = 'tapquiz_ai_prompt_v2';
 
 export type PromptSettings = {
@@ -27,13 +38,19 @@ export type PromptSettings = {
   mix: 'even' | 'exact';
   kindCounts: Record<PromptKind, number>;
   choiceOptions: 'auto' | 2 | 3 | 4;
-  timeLimit: number | 'auto';
+  /** `auto`: the assistant picks; `fixed`: one limit; `perType`: one limit per question type. */
+  timeMode: 'auto' | 'fixed' | 'perType';
+  timeLimit: number;
+  timeLimits: Record<PromptKind, number>;
+  answering: PromptAnswering;
   rules: PromptRules;
   deliveries: PromptDelivery[];
   deliveryShare: number;
   links: PromptLink[];
   musicClips: boolean;
   title: string;
+  /** Pick the icon and colour here instead of leaving them to the assistant. */
+  customLook: boolean;
   icon: string;
   color: string;
   avoid: string;
@@ -48,8 +65,8 @@ export const emptyKindCounts = (): Record<PromptKind, number> => ({ CHOICE: 4, T
 export function defaultSettings(locale: Locale): PromptSettings {
   return {
     topic: '', audience: '', tone: 'neutral', language: locale, translateTo: '', countText: '10', difficulty: 'mixed', ramp: false,
-    kinds: [...QUESTION_KINDS], mix: 'even', kindCounts: emptyKindCounts(), choiceOptions: 'auto', timeLimit: 'auto',
-    rules: 'auto', deliveries: [], deliveryShare: 25, links: [], musicClips: false, title: '', icon: '', color: '', avoid: '', notes: '',
+    kinds: [...QUESTION_KINDS], mix: 'even', kindCounts: emptyKindCounts(), choiceOptions: 'auto', timeMode: 'auto', timeLimit: 20, timeLimits: { ...DEFAULT_TIME_LIMITS }, answering: 'everyone',
+    rules: 'auto', deliveries: [], deliveryShare: 25, links: [], musicClips: false, title: '', customLook: false, icon: 'sparkle', color: 'teal', avoid: '', notes: '',
     includeFormat: true, promptLanguage: 'app',
   };
 }
@@ -76,10 +93,12 @@ export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
     countText: String(clampCount(text(raw.countText, '10', 3))), difficulty: oneOf(raw.difficulty, DIFFICULTIES, 'mixed'), ramp: raw.ramp === true,
     kinds: kinds.length ? kinds : base.kinds, mix: raw.mix === 'exact' ? 'exact' : 'even',
     kindCounts: Object.fromEntries(PROMPT_KINDS.map((kind) => [kind, Math.min(COUNT_MAX, Math.max(0, Math.round(Number(counts[kind])) || 0))])) as Record<PromptKind, number>,
-    choiceOptions: oneOf(raw.choiceOptions, ['auto', 2, 3, 4] as const, 'auto'), timeLimit: oneOf(raw.timeLimit, ['auto', ...TIME_LIMITS] as const, 'auto'),
+    choiceOptions: oneOf(raw.choiceOptions, ['auto', 2, 3, 4] as const, 'auto'), timeMode: oneOf(raw.timeMode, ['auto', 'fixed', 'perType'] as const, 'auto'), timeLimit: oneOf(raw.timeLimit, TIME_LIMITS, 20),
+    timeLimits: Object.fromEntries(PROMPT_KINDS.map((kind) => [kind, oneOf((isRecord(raw.timeLimits) ? raw.timeLimits : {})[kind], TIME_LIMITS, DEFAULT_TIME_LIMITS[kind])])) as Record<PromptKind, number>,
+    answering: raw.answering === undefined && Array.isArray(raw.deliveries) && raw.deliveries.length ? 'mix' : oneOf(raw.answering, PROMPT_ANSWERING, 'everyone'),
     rules: oneOf(raw.rules, ['auto', 'none', ...ROOM_PRESET_IDS] as const, 'auto'), deliveries: PROMPT_DELIVERIES.filter((entry) => Array.isArray(raw.deliveries) && raw.deliveries.includes(entry)),
     deliveryShare: oneOf(raw.deliveryShare, DELIVERY_SHARES, 25), links, musicClips: raw.musicClips === true,
-    title: text(raw.title, '', 70), icon: text(raw.icon, '', 30), color: text(raw.color, '', 30), avoid: text(raw.avoid, '', 300), notes: text(raw.notes, '', 1000),
+    title: text(raw.title, '', 70), customLook: raw.customLook === true, icon: text(raw.icon, 'sparkle', 30), color: text(raw.color, 'teal', 30), avoid: text(raw.avoid, '', 300), notes: text(raw.notes, '', 1000),
     includeFormat: raw.includeFormat !== false, promptLanguage: oneOf(raw.promptLanguage, ['app', 'en', 'pl'] as const, 'app'),
   };
 }
@@ -109,10 +128,11 @@ export function settingsToOptions(settings: PromptSettings, appLocale: Locale, s
     ...(exact ? { kindCounts: settings.kindCounts } : {}),
     audience: settings.audience, tone: settings.tone, ramp: settings.ramp,
     ...(settings.choiceOptions !== 'auto' ? { choiceOptions: settings.choiceOptions } : {}),
-    ...(settings.timeLimit !== 'auto' ? { timeLimit: settings.timeLimit } : {}),
-    rules: settings.rules, deliveries: settings.deliveries, deliveryShare: settings.deliveryShare,
+    ...(settings.timeMode === 'fixed' ? { timeLimit: settings.timeLimit } : settings.timeMode === 'perType' ? { timeLimits: settings.timeLimits } : {}),
+    rules: settings.rules, deliveries: settings.answering === 'mix' ? settings.deliveries : [], deliveryShare: settings.deliveryShare,
+    deliveryOnly: settings.answering === 'everyone' ? 'everyone' : settings.answering === 'mix' ? undefined : settings.answering,
     links: settings.links, musicClips: settings.musicClips, title: settings.title,
-    icon: source.icons.includes(settings.icon) ? settings.icon : '', color: source.colors.includes(settings.color) ? settings.color : '',
+    icon: settings.customLook && source.icons.includes(settings.icon) ? settings.icon : '', color: settings.customLook && source.colors.includes(settings.color) ? settings.color : '',
     avoid: settings.avoid, notes: settings.notes, includeFormat: settings.includeFormat, docsUrl: source.docsUrl, formatText: source.formatText,
     locale: settings.promptLanguage === 'app' ? appLocale : settings.promptLanguage,
   };

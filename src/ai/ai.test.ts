@@ -4,7 +4,7 @@ import { copy } from '../i18n';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { buildPrompt } from './buildPrompt';
 import { inspectReply } from './inspectReply';
-import { sanitizeSettings } from './promptSettings';
+import { allowedKinds, sanitizeSettings } from './promptSettings';
 import { PROMPT_SCENARIOS, matchingScenario } from './scenarios';
 import { extractQuizJson, repairJson } from './extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';
@@ -386,5 +386,26 @@ describe('prompt controls', () => {
     expect(settings.kinds.length).toBeGreaterThan(0);
     expect(settings.links).toEqual([{ url: '', note: '' }]);
     expect(sanitizeSettings('junk', 'en').topic).toBe('');
+  });
+});
+
+describe('who answers and time per type', () => {
+  const base = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 10, difficulty: 'mixed' as const, kinds: ['CHOICE' as const, 'TEXT' as const],
+    notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
+  it('states the default outright, or limits every question to the buzzer or one picked player', () => {
+    expect(buildPrompt({ ...base, deliveryOnly: 'everyone' })).toContain('Everybody answers every question at once');
+    expect(buildPrompt({ ...base, deliveryOnly: 'buzzer' })).toContain('EVERY question must have "delivery":"buzzer"');
+    expect(buildPrompt({ ...base, deliveryOnly: 'single', locale: 'pl' })).toContain('KAŻDE pytanie musi mieć "delivery":"single"');
+  });
+  it('lists the time limit of each kind in use, and only those', () => {
+    const prompt = buildPrompt({ ...base, timeLimits: { CHOICE: 15, TEXT: 30, SLIDER: 25 } });
+    expect(prompt).toContain('CHOICE 15 s, TEXT 30 s');
+    expect(prompt).not.toContain('SLIDER 25 s');
+  });
+  it('only buzzer-capable kinds are allowed for a buzzer-only quiz, no spoken answers for a picked player', () => {
+    expect(allowedKinds('buzzer')).toEqual(['CHOICE', 'TRUE_FALSE', 'TEXT', 'ORAL']);
+    expect(allowedKinds('single')).not.toContain('ORAL');
+    expect(allowedKinds('everyone')).toContain('ORDERING');
+    expect(sanitizeSettings({ deliveries: ['buzzer'] }, 'en').answering).toBe('mix');
   });
 });
