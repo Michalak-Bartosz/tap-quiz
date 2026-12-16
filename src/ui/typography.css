@@ -7,4 +7,3 @@
 /* A form screen keeps its back link on the same edge as its card. */
 @media (min-width: 900px) { .setup-copy { position: sticky; top: var(--space-5); } }
 
-.practice-page > .back-link { margin-bottom: var(--space-4); }

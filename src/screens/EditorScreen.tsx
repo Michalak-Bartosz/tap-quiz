@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../rulePresets';
-import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, QUIZ_LANGUAGES, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
+import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useErrorToast, useNotify } from '../ui/notify';
-import { QuizAppearancePicker } from '../components/QuizAppearancePicker';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { useEditorText } from '../editor/editorText';
 import { useEditHistory } from '../editor/useEditHistory';
@@ -14,10 +13,10 @@ import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/d
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
 import { QuestionPreview } from '../editor/QuestionPreview';
+import { DetailsForm } from '../editor/DetailsForm';
 import { LanguageBar } from '../editor/LanguageBar';
 import { TranslationForm } from '../editor/TranslationForm';
-import { languageName, useTranslationText } from '../editor/translationText';
-import { Select } from '../ui/Select';
+import { useTranslationText } from '../editor/translationText';
 import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
@@ -261,7 +260,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       )}
 
       <header className="studio-bar">
-        <button type="button" className="back-link" onClick={leaveEditor}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
+        <BackLink label={t('backToLibrary')} onClick={leaveEditor} />
         <div className="studio-title">
           <span className="quiz-art" data-color={color} aria-hidden="true"><QuizArtworkIcon icon={icon} /></span>
           <label className="studio-title-field">
@@ -310,24 +309,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           {translating ? (
             <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
           ) : selected === 'details' || !current ? (
-            <div className="question-editor details-editor">
-              <header className="editor-head"><div><p className="eyebrow">{tx('details')}</p><h2>{tx('detailsTitle')}</h2></div></header>
-              <section className="editor-card">
-                <label>{t('shortDescription')}<textarea value={quiz.description} maxLength={180} onChange={(event) => setEditingQuiz({ ...quiz, description: event.target.value })} placeholder={t('descriptionPlaceholder')} rows={3} /><small className="char-counter">{quiz.description.length} / 180</small></label>
-                <div className="base-language-field">
-                  <label id="base-language-label">{tl('baseLanguage')}</label>
-                  <Select labelledBy="base-language-label" value={baseLanguage} options={QUIZ_LANGUAGES.map((language) => ({ value: language, label: languageName(language, locale) }))} onChange={changeBaseLanguage} />
-                  <small className="field-hint">{tl('baseLanguageHint')}</small>
-                </div>
-                <div className="base-language-field">
-                  <label id="suggested-rules-label">{t('suggestedRules')}</label>
-                  <Select labelledBy="suggested-rules-label" value={quiz.suggestedRules ?? 'NONE'} options={[{ value: 'NONE' as const, label: t('suggestedRulesNone') }, ...ROOM_PRESET_IDS.map((id) => ({ value: id, label: t(ROOM_PRESET_LABELS[id]) }))]}
-                    onChange={(value) => setEditingQuiz((c) => { const { suggestedRules: _old, ...rest } = c; return value === 'NONE' ? rest : { ...rest, suggestedRules: value }; })} />
-                  <small className="field-hint">{t('suggestedRulesHint')}</small>
-                </div>
-                <QuizAppearancePicker icon={icon} color={color} locale={locale} t={t} onIcon={(next) => setEditingQuiz((c) => ({ ...c, icon: next }))} onColor={(next) => setEditingQuiz((c) => ({ ...c, color: next }))} />
-              </section>
-            </div>
+            <DetailsForm quiz={quiz} icon={icon} color={color} locale={locale} t={t} tx={tx} tl={tl} onChange={setEditingQuiz} onBaseLanguage={changeBaseLanguage} />
           ) : (
             <QuestionForm
               locale={locale}

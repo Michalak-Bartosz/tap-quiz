@@ -3,7 +3,6 @@
 .library-page, .setup-page, .ai-page { padding-top: var(--space-6); }
 .library-page .section-heading { margin-block: var(--space-5) var(--space-4); }
 .setup-layout { margin-top: var(--space-5); }
-.page > .back-link { margin-bottom: 0; }
 .page-foot { margin-top: var(--space-6); }
 
 /* The bar sits above the page: a hairline plus the lowest elevation. */

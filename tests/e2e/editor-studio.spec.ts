@@ -199,3 +199,22 @@ test('authors a spoken-answer buzzer question with parts and stores it', async (
   expect(question).toMatchObject({ kind: 'ORAL', delivery: 'buzzer', options: [] });
   expect((question.parts as Array<{ value: string }>).map((part) => part.value)).toEqual(['The Beatles', 'Yesterday']);
 });
+
+test('the details page suggests Room rules, summarises the quiz and the buzzer options stay usable', async ({ page }) => {
+  await page.getByRole('button', { name: /Quiz details/ }).click();
+  const rules = page.getByRole('group', { name: 'Suggested room rules' });
+  await rules.getByRole('button', { name: 'Name that tune' }).click();
+  await expect(page.locator('.rules-summary')).toContainText('first to buzz in');
+  await expect(page.locator('.quiz-overview')).toContainText('Multiple choice');
+  await page.locator('.sidebar-select').first().click();
+  await page.getByRole('group', { name: 'Who answers' }).getByRole('button', { name: /First to buzz in/ }).click();
+  // The "wrong tile disappears" row is a real checkbox with its text beside it, not a stretched input.
+  const row = page.locator('.check-row').filter({ hasText: /wrong tile/i });
+  const box = await row.locator('input').boundingBox();
+  expect(box?.width).toBeLessThan(40);
+  await expect(page.locator('.sidebar-item').first().locator('svg').last()).toBeVisible();
+});
+
+test('every screen with a way back uses the same link', async ({ page }) => {
+  await expect(page.getByRole('button', { name: 'Back to library' })).toHaveClass(/back-link/);
+});

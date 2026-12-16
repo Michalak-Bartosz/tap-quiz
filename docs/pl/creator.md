@@ -19,7 +19,7 @@ Studio ma listę pytań po lewej, edytor pośrodku i podgląd na żywo po prawej
 
 ## Podstawy
 
-Nadaj quizowi **tytuł**, opcjonalny **opis**, język bazowy oraz wybierz ikonę i kolor karty.
+Nadaj quizowi **tytuł**, opcjonalny **opis**, język bazowy oraz wybierz ikonę i kolor karty. W sekcji **Dane quizu** wybierzesz też **zasady pokoju** podpowiadane przez quiz (np. Jaka to melodia albo Eliminacje): prowadzący zobaczy je zaznaczone w konfiguracji i może je zmienić. Na końcu strony jest podsumowanie typów pytań, mediów i pytań z buzzerem.
 
 ## Pytania
 

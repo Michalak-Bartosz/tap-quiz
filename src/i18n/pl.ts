@@ -204,7 +204,6 @@ export const pl: Record<keyof typeof en, string> = {
   updateAvailable: 'Dostępna jest nowa wersja TapQuiz.',
   updateReload: 'Odśwież',
   installApp: 'Zainstaluj aplikację',
-  backToLibraryArrow: 'Wróć do biblioteki',
   quizTitle: 'Tytuł quizu',
   issue_title: "Nadaj quizowi tytuł.",
   issue_questionsMin: "Dodaj co najmniej jedno pytanie.",

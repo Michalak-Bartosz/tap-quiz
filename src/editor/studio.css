@@ -57,7 +57,6 @@
 @media (max-width: 759px) {
   .editor-studio { padding: 14px var(--space-3) 104px; }
   .studio-bar { flex-wrap: wrap; gap: var(--space-2h); }
-  .studio-bar .back-link { order: 0; }
   .studio-tools { margin-left: auto; }
   .studio-title { order: 3; flex: 1 0 100%; }
   .studio-body { grid-template-columns: minmax(0, 1fr); }

@@ -203,7 +203,6 @@ export const en = {
   updateAvailable: 'A new version of TapQuiz is ready.',
   updateReload: 'Reload',
   installApp: 'Install app',
-  backToLibraryArrow: 'Back to library',
   quizTitle: 'Quiz title',
   issue_title: "Give your quiz a title.",
   issue_questionsMin: "Add at least one question.",

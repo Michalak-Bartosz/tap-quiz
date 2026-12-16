@@ -7,6 +7,7 @@ import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../rulePresets';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../ai/quizFormat';
 import type { PasteImportResult } from '../app/useQuizLibrary';
 import type { AppModel } from '../app/useAppModel';
+import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';
@@ -78,7 +79,7 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
 
   return (
     <main className="page ai-page">
-      <button className="back-link" onClick={() => setScreen('library')}><Icon name="arrowBack" /> {t('backToLibraryArrow')}</button>
+      <BackLink label={t('backToLibrary')} onClick={() => setScreen('library')} />
       <div className="ai-heading">
         <span className="ai-badge" aria-hidden="true"><Icon name="sparkle" /></span>
         <div>

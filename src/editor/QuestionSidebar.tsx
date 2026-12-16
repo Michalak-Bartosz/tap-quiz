@@ -137,6 +137,8 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
                     <span><Icon name="timer" size="1em" /> {question.timeLimit}{tx('seconds')}</span>
                     {question.pointsWeight !== 1 && <span>{formatWeight(question.pointsWeight, locale)}</span>}
                     {question.audioSourceType && <span title={tx('avTitle')}><Icon name="musicNote" size="1em" /></span>}
+                    {question.delivery === 'buzzer' && <span title={tx('deliveryBuzzer')}><Icon name="bolt" size="1em" /></span>}
+                    {question.delivery === 'single' && <span title={tx('deliverySingle')}><Icon name="person" size="1em" /></span>}
                   </small>
                 </span>
                 {invalid.has(question.id) && <span className="sidebar-issue" role="img" aria-label={tx('statusIssues', { count: 1 })}><Icon name="warning" size="1.1em" /></span>}

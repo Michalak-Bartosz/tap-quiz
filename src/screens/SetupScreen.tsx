@@ -4,6 +4,7 @@ import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomInfo } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
+import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { RadioCards } from '../ui/RadioCards';
 import { Select } from '../ui/Select';
@@ -23,7 +24,7 @@ export function SetupScreen({ app }: { app: AppModel }) {
   useErrorToast('host-start-error', peerError && !savedHostSession ? peerErrorMessage : null);
   return (
     <main className="page setup-page">
-      <button className="back-link" onClick={() => setScreen('library')}><Icon name="arrowBack" /> {t('backToLibrary')}</button>
+      <BackLink label={t('backToLibrary')} onClick={() => setScreen('library')} />
       {savedHostSession && <div className="resume-banner"><SavedRoomInfo app={app} /></div>}
       <div className="setup-layout">
         <section className="setup-copy">

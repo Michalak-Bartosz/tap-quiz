@@ -29,7 +29,7 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
   return (
     <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')}>
       <h3><Icon name="bolt" /> {tx('deliveryTitle')}</h3>
-      <div className="chip-row" role="group" aria-label={tx('deliveryTitle')}>
+      <div className="segmented delivery-segmented" role="group" aria-label={tx('deliveryTitle')}>
         {OPTIONS.map((option) => (
           <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={(oral && option.value !== 'buzzer') || (!canBuzz && option.value === 'buzzer')}
             onClick={() => onChange(withDelivery(question, option.value))}><Icon name={option.icon} size="1.1em" /> {tx(option.label)}</button>
