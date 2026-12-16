@@ -25,6 +25,13 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
     const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined));
     onChange({ ...question, buzzer: Object.keys(clean).length ? clean : undefined });
   };
+  // The auction is always listed for questions that can use the buzzer; what is still missing is said next to it.
+  const bidBlocker =
+    delivery !== 'buzzer' ? 'buzzBidNeedsBuzzer'
+    : !question.audioSourceType ? 'buzzBidNeedsClip'
+    : question.audioEndSec === undefined && question.audioDurationSec === undefined ? 'buzzBidNeedsEnd'
+    : oral && !(question.parts ?? []).some((part) => part.visibility === 'shown') ? 'buzzBidNeedsShownPart'
+    : null;
   return (
     <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')}>
       <h3><Icon name="bolt" /> {tx('deliveryTitle')}</h3>
@@ -64,10 +71,6 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
               </div>
             </div>
           )}
-          {question.audioSourceType && (
-            <CheckRow checked={settings.bid === true} disabled={question.audioEndSec === undefined && question.audioDurationSec === undefined}
-              onChange={(checked) => setBuzzer({ bid: checked ? true : undefined })} label={tx('buzzBid')} tip={<>{tx('buzzBidHint')}{oral && ` ${tx('buzzBidOralHint')}`}</>} />
-          )}
           {kind === 'CHOICE' && (
             <CheckRow checked={settings.dropWrongTile === true} onChange={(checked) => setBuzzer({ dropWrongTile: checked ? true : undefined })} label={tx('buzzDropTile')} tip={tx('buzzDropTileHint')} />
           )}
@@ -80,6 +83,13 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
               ))}
             </div>
           </div>
+        </div>
+      )}
+      {canBuzz && (
+        <div className="delivery-bid">
+          <CheckRow checked={settings.bid === true} disabled={bidBlocker !== null && settings.bid !== true}
+            onChange={(checked) => setBuzzer({ bid: checked ? true : undefined })} label={tx('buzzBid')} tip={tx('buzzBidHint')}
+            hint={bidBlocker ? tx(bidBlocker) : undefined} />
         </div>
       )}
     </section>
