@@ -4,7 +4,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Copy review (PL and EN): one term per thing (Polish "klip" for clips, "sędzia" for the phone judge, "oryginał" instead of "wersja fabryczna", "Extra notes" instead of "Extra wishes"), "Everyone" everywhere, no gendered forms addressed to Players, shorter hints and error texts, first-person "Czekam/Łączę" replaced by "Czekamy/Łączenie"; nine unused texts removed.
+- Copy review (PL and EN): one term per thing (Polish "klip" for clips, "Oceniający" for the phone judge, "oryginał" instead of "wersja fabryczna", "Extra notes" instead of "Extra wishes"), "Everyone" everywhere, no gendered forms addressed to Players, shorter hints and error texts, first-person "Czekam/Łączę" replaced by "Czekamy/Łączenie"; nine unused texts removed.
+
+- Polish: the person who rates spoken answers from a phone is now "Oceniający" (was "sędzia"); "Prowadzący" stays for the person at the Host.
 
 - Copy and tips: every setting that needs explaining (Room rules, Setup, Practice, AI, editor) has an "i" with a short explanation on hover, focus and tap instead of grey text under it; import and editor messages for delivery, buzzer, answer parts and translations are now translated (they were English); Polish and English use "name" for what a Player types.
 
