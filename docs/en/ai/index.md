@@ -20,7 +20,7 @@ flowchart LR
 
 1. In TapQuiz open the library and press **Generate with AI**. Choose topic, language, number of questions and difficulty. TapQuiz builds a prompt for you.
 
-    Under **More options** you can also pick the question types (including spoken answers for the buzzer), the Room rules the quiz should suggest (Lesson, Party, Name that tune, Elimination, Duel, Sprint), whether some questions go to the buzzer or to one picked player, a translation, images or YouTube links, and a name-that-tune mode with song clips.
+    Everything is on one page and the prompt updates as you go. Start from a ready scenario (Lesson, Party, Name that tune, Elimination, Duel, Sprint) or set it all yourself: the audience, the number of questions or exactly how many of each type (including spoken answers for the buzzer), difficulty, time per question, the Room rules the quiz should suggest, how many questions go to the buzzer or to one picked player, links to images, audio or YouTube with a note on each, tone, title, icon, colour and things to avoid. You can edit the finished prompt by hand, choose its language, and TapQuiz remembers your choices.
 2. Paste the prompt into Gemini, ChatGPT, Claude or any other assistant.
 3. Copy the assistant's reply (the whole reply is fine) and paste it into the **Paste from AI** box. TapQuiz finds the JSON, checks it and imports the quiz.
 4. If the quiz is invalid, TapQuiz shows exactly what is wrong. Press **Copy fix request** and paste it back to the assistant.

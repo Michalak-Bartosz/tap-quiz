@@ -11,14 +11,29 @@ export type PromptDelivery = 'buzzer' | 'single';
 export const PROMPT_DELIVERIES: readonly PromptDelivery[] = ['buzzer', 'single'];
 /** `auto`: the assistant picks (or leaves out) `suggestedRules`; `none`: the quiz suggests nothing. */
 export type PromptRules = 'auto' | 'none' | RoomPresetId;
+/** The voice of the questions. */
+export type PromptTone = 'neutral' | 'playful' | 'formal' | 'kids';
+export const PROMPT_TONES: readonly PromptTone[] = ['neutral', 'playful', 'formal', 'kids'];
+/** Share of the questions (in percent) that use a way of answering other than "everybody". */
+export const DELIVERY_SHARES = [10, 25, 50, 75] as const;
+export type PromptLink = { url: string; note: string };
 
 type Hints = {
   kinds: Record<PromptKind, string>;
   rules: Record<PromptRules, string>;
-  deliveries: Record<PromptDelivery, string>;
+  deliveries: Record<PromptDelivery, (share: number) => string>;
+  tones: Record<Exclude<PromptTone, 'neutral'>, string>;
+  audience: (audience: string) => string;
+  ramp: string;
+  choiceOptions: (count: number) => string;
+  timeLimit: (seconds: number) => string;
+  links: (list: string) => string;
+  title: (title: string) => string;
+  appearance: (icon: string, color: string) => string;
+  avoid: (text: string) => string;
+  counts: (list: string) => string;
   media: string;
   music: string;
-  look: string;
 };
 
 const EN: Hints = {
@@ -41,12 +56,25 @@ const EN: Hints = {
     SPRINT: 'Room rules: set "suggestedRules":"SPRINT" (many fast questions, 10 seconds each). Use short TRUE_FALSE and CHOICE questions with "timeLimit":10.',
   },
   deliveries: {
-    buzzer: 'About a quarter of the questions should be "delivery":"buzzer" (the first player to buzz in answers on their phone); only CHOICE, TRUE_FALSE and TEXT can, and set "buzzer":{"wrongPenalty":0.25} on them.',
-    single: 'About a quarter of the questions should be "delivery":"single" (one picked player answers while the others watch); any kind but ORAL, optionally "single":{"pick":"rotate"}.',
+    buzzer: (share) => `About ${share}% of the questions should be "delivery":"buzzer" (the first player to buzz in answers on their phone); only CHOICE, TRUE_FALSE and TEXT can, and set "buzzer":{"wrongPenalty":0.25} on them.`,
+    single: (share) => `About ${share}% of the questions should be "delivery":"single" (one picked player answers while the others watch); any kind but ORAL, optionally "single":{"pick":"rotate"}.`,
   },
-  media: 'Media: attach the links I give in the extra notes to the matching questions (imageUrl with a short imageAlt, audioUrl or youtubeVideoId; optionally audioStartSec and audioEndSec or audioDurationSec). Use ONLY links I supplied; never invent any.',
+  tones: {
+    playful: 'Tone: playful and fun, light humour is welcome, but never at the cost of accuracy.',
+    formal: 'Tone: formal and precise, like an exam; no jokes.',
+    kids: 'Tone: for children; simple words, short sentences, friendly wording.',
+  },
+  audience: (audience) => `Audience: ${audience}. Match the vocabulary and the difficulty of the questions to them.`,
+  ramp: 'Order the questions from the easiest to the hardest, and give the harder ones a higher "pointsWeight".',
+  choiceOptions: (count) => `Every CHOICE question has exactly ${count} options.`,
+  timeLimit: (seconds) => `Use "timeLimit":${seconds} for typical questions; longer only where reading or thinking needs it (ORDERING, SLIDER, TEXT, ORAL).`,
+  links: (list) => `Links I supply (use ONLY these, exactly as written; never invent or change a link):\n${list}`,
+  title: (title) => `Use exactly this quiz title: "${title}".`,
+  appearance: (icon, color) => `${icon ? `Set "icon":"${icon}". ` : ''}${color ? `Set "color":"${color}". ` : ''}${icon && color ? '' : `Also choose ${icon ? 'a "color"' : color ? 'an "icon"' : 'an "icon" and a "color"'} that suit the topic.`}`.trim(),
+  avoid: (text) => `Avoid: ${text}`,
+  counts: (list) => `Question types and how many of each: ${list}. Mix them in the order of the quiz.`,
+  media: 'Media: attach the links I give (in the list of links or in the extra notes) to the matching questions (imageUrl with a short imageAlt, audioUrl or youtubeVideoId; optionally audioStartSec and audioEndSec or audioDurationSec). Use ONLY links I supplied; never invent any.',
   music: 'Music: for a clip of a song use "audioSourceType":"youtube" with "youtubeMode":"audio" (so the picture does not give the answer away), a clip of 5-20 seconds ("audioStartSec" and "audioDurationSec") and "answerFromClipStart":true. Ask for the title or artist as TEXT, or as ORAL with "parts".',
-  look: 'Also choose an "icon" and a "color" that suit the topic.',
 };
 
 const PL: Hints = {
@@ -69,12 +97,25 @@ const PL: Hints = {
     SPRINT: 'Zasady pokoju: ustaw "suggestedRules":"SPRINT" (dużo szybkich pytań, po 10 sekund). Użyj krótkich pytań TRUE_FALSE i CHOICE z "timeLimit":10.',
   },
   deliveries: {
-    buzzer: 'Około jedna czwarta pytań ma mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer); mogą to być tylko CHOICE, TRUE_FALSE i TEXT, z "buzzer":{"wrongPenalty":0.25}.',
-    single: 'Około jedna czwarta pytań ma mieć "delivery":"single" (odpowiada jeden wskazany gracz, reszta patrzy); każdy typ poza ORAL, opcjonalnie "single":{"pick":"rotate"}.',
+    buzzer: (share) => `Około ${share}% pytań ma mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer); mogą to być tylko CHOICE, TRUE_FALSE i TEXT, z "buzzer":{"wrongPenalty":0.25}.`,
+    single: (share) => `Około ${share}% pytań ma mieć "delivery":"single" (odpowiada jeden wskazany gracz, reszta patrzy); każdy typ poza ORAL, opcjonalnie "single":{"pick":"rotate"}.`,
   },
-  media: 'Media: do pytań dołącz linki podane w dodatkowych życzeniach (imageUrl z krótkim imageAlt, audioUrl albo youtubeVideoId; opcjonalnie audioStartSec i audioEndSec albo audioDurationSec). Używaj WYŁĄCZNIE linków podanych przeze mnie, niczego nie wymyślaj.',
+  tones: {
+    playful: 'Ton: żartobliwy i zabawny, lekki humor mile widziany, ale nigdy kosztem poprawności.',
+    formal: 'Ton: formalny i precyzyjny, jak na egzaminie; bez żartów.',
+    kids: 'Ton: dla dzieci; proste słowa, krótkie zdania, przyjazne sformułowania.',
+  },
+  audience: (audience) => `Odbiorcy: ${audience}. Dopasuj słownictwo i trudność pytań do nich.`,
+  ramp: 'Ułóż pytania od najłatwiejszych do najtrudniejszych i trudniejszym nadaj wyższe "pointsWeight".',
+  choiceOptions: (count) => `Każde pytanie CHOICE ma dokładnie ${count} opcje (odpowiedzi).`,
+  timeLimit: (seconds) => `Dla typowych pytań użyj "timeLimit":${seconds}; dłużej tylko tam, gdzie potrzeba czasu na czytanie lub namysł (ORDERING, SLIDER, TEXT, ORAL).`,
+  links: (list) => `Linki, które podaję (używaj WYŁĄCZNIE ich, dokładnie tak, jak są zapisane; niczego nie wymyślaj ani nie zmieniaj):\n${list}`,
+  title: (title) => `Użyj dokładnie takiego tytułu quizu: "${title}".`,
+  appearance: (icon, color) => `${icon ? `Ustaw "icon":"${icon}". ` : ''}${color ? `Ustaw "color":"${color}". ` : ''}${icon && color ? '' : `Wybierz też ${icon ? '"color"' : color ? '"icon"' : '"icon" i "color"'} pasujące do tematu.`}`.trim(),
+  avoid: (text) => `Unikaj: ${text}`,
+  counts: (list) => `Typy pytań i ich liczba: ${list}. Wymieszaj je w kolejności quizu.`,
+  media: 'Media: do pytań dołącz linki, które podaję (na liście linków lub w dodatkowych życzeniach) (imageUrl z krótkim imageAlt, audioUrl albo youtubeVideoId; opcjonalnie audioStartSec i audioEndSec albo audioDurationSec). Używaj WYŁĄCZNIE linków podanych przeze mnie, niczego nie wymyślaj.',
   music: 'Muzyka: dla fragmentu piosenki użyj "audioSourceType":"youtube" z "youtubeMode":"audio" (obraz nie zdradzi odpowiedzi), fragmentu 5-20 sekund ("audioStartSec" i "audioDurationSec") oraz "answerFromClipStart":true. Pytaj o tytuł lub wykonawcę jako TEXT albo ORAL z "parts".',
-  look: 'Wybierz też "icon" i "color" pasujące do tematu.',
 };
 
 export const PROMPT_HINTS: Record<Locale, Hints> = { en: EN, pl: PL };
