@@ -374,7 +374,23 @@ export type StoredQuizEntry = {
 };
 
 
-export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
+/**
+ * Files written by hand or by a model often leave out question ids, which the app needs as keys.
+ * Questions with a missing or blank id get a fresh one; everything else is left for validation to judge.
+ */
+export function withQuestionIds(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || !('questions' in value) || !Array.isArray(value.questions)) return value;
+  const needsId = (question: unknown) => !!question && typeof question === 'object' && !Array.isArray(question) &&
+    !(typeof (question as { id?: unknown }).id === 'string' && (question as { id: string }).id.trim());
+  if (!value.questions.some(needsId)) return value;
+  return {
+    ...value,
+    questions: value.questions.map((question: unknown) => needsId(question) ? { ...(question as object), id: crypto.randomUUID() } : question),
+  };
+}
+
+export function validateQuiz(input: unknown): { quiz?: Quiz; error?: string } {
+  const value = withQuestionIds(input);
   const parsed = quizPackageSchema.safeParse(value);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'This quiz is not valid.' };
@@ -409,7 +425,7 @@ export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
 
 export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
-  | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'audioUrl' | 'audioBase64' | 'audioStart'
+  | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'pointsWeightType' | 'audioUrl' | 'audioBase64' | 'audioStart'
   | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers'
   | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField'
   | 'oralNeedsBuzzer' | 'buzzerKind' | 'buzzerSettings' | 'singleSettings' | 'bidNeedsBuzzer' | 'bidNeedsClip'
@@ -424,7 +440,7 @@ function translationIssueCode(path: ReadonlyArray<PropertyKey>, message: string)
   return 'other';
 }
 
-export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
+export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string, zodCode?: string): QuizIssueCode {
   const [root, , field, sub] = path;
   if (root === 'title') return 'title';
   if (root === 'translations') return translationIssueCode(path, message);
@@ -451,7 +467,7 @@ export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string):
       return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
     case 'acceptedAnswers': return message.startsWith('Only text') ? 'strayField' : 'acceptedAnswers';
     case 'timeLimit': return 'timeLimit';
-    case 'pointsWeight': return 'pointsWeight';
+    case 'pointsWeight': return zodCode === 'invalid_type' ? 'pointsWeightType' : 'pointsWeight';
     case 'audioUrl': return message.includes('Base64') || message.includes('Data URL') ? 'audioBase64' : 'audioUrl';
     case 'audioStartSec': return 'audioStart';
     case 'audioEndSec': return 'audioEnd';
@@ -461,15 +477,15 @@ export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string):
   }
 }
 
-export function collectQuizIssues(value: unknown): QuizIssue[] {
-  const parsed = quizPackageSchema.safeParse(value);
+export function collectQuizIssues(input: unknown): QuizIssue[] {
+  const parsed = quizPackageSchema.safeParse(withQuestionIds(input));
   if (parsed.success) return [];
   const seen = new Set<string>();
   const issues: QuizIssue[] = [];
   for (const issue of parsed.error.issues) {
     const [root, index] = issue.path;
     const questionIndex = root === 'questions' && typeof index === 'number' ? index : undefined;
-    const code = issueCodeFor(issue.path, issue.message);
+    const code = issueCodeFor(issue.path, issue.message, issue.code);
     const key = `${questionIndex ?? '-'}:${code}`;
     if (seen.has(key)) continue;
     seen.add(key);

@@ -1,4 +1,5 @@
 import { EmptyState } from '../ui/Skeleton';
+import { foldText } from '../quiz/foldText';
 import { useEffect, useRef, useState } from 'react';
 import { formatQuestionCount } from '../i18n';
 import { isDemoQuizId, newQuestion, type Quiz } from '../domain';
@@ -27,9 +28,9 @@ export function LibraryScreen({ app }: { app: AppModel }) {
   const [query, setQuery] = useState('');
   // The search box only exists for longer libraries; a leftover query must not keep filtering once it is gone.
   const searchShown = allQuizzes.length > SEARCH_FROM;
-  const needle = searchShown ? query.trim().toLocaleLowerCase(locale) : '';
+  const needle = searchShown ? foldText(query.trim(), locale) : '';
   const visibleQuizzes = needle
-    ? allQuizzes.filter((quiz) => `${quiz.title}\n${quiz.description}`.toLocaleLowerCase(locale).includes(needle))
+    ? allQuizzes.filter((quiz) => foldText(`${quiz.title}\n${quiz.description}`, locale).includes(needle))
     : allQuizzes;
   const gridRef = useRef<HTMLDivElement>(null);
   const focusCardAt = useRef<{ index: number; count: number } | null>(null);

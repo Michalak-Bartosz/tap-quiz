@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ResilientStorage, resilientStorageFor } from './resilientStorage';
+import { ResilientStorage, isKeyVolatile, resilientStorageFor } from './resilientStorage';
 
 function memoryStorage(options: { failWrites?: boolean } = {}): Storage {
   const data = new Map<string, string>();
@@ -65,5 +65,19 @@ describe('ResilientStorage', () => {
     delete (storage as unknown as Record<string, string>).a;
     expect(storage.getItem('a')).toBeNull();
     expect(storage.length).toBe(1);
+  });
+
+  it('reports a value as volatile only while it is not really stored', () => {
+    const full = new ResilientStorage(memoryStorage({ failWrites: true }));
+    full.setItem('a', '1');
+    expect(isKeyVolatile(full, 'a')).toBe(true);
+    expect(isKeyVolatile(resilientStorageFor(null), 'a')).toBe(false);
+    const fine = resilientStorageFor(memoryStorage());
+    fine.setItem('a', '1');
+    expect(isKeyVolatile(fine, 'a')).toBe(false);
+    const blocked = resilientStorageFor(null);
+    blocked.setItem('a', '1');
+    expect(isKeyVolatile(blocked, 'a')).toBe(true);
+    expect(isKeyVolatile(memoryStorage(), 'a')).toBe(false);
   });
 });

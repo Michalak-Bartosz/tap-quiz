@@ -1,5 +1,5 @@
 /** Turns validation failures into messages the person can read (localised) and an English request the AI can act on. */
-import { issueCodeFor, quizPackageSchema } from '../domain';
+import { issueCodeFor, quizPackageSchema, withQuestionIds } from '../domain';
 import type { TranslationKey } from '../i18n';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -41,7 +41,8 @@ function formatPath(path: ReadonlyArray<PropertyKey>): string {
     : `${text}${text ? '.' : ''}${String(part)}`, '');
 }
 
-export function quizProblems(value: unknown, t: Translate, limit = 12): QuizProblem[] {
+export function quizProblems(input: unknown, t: Translate, limit = 12): QuizProblem[] {
+  const value = withQuestionIds(input);
   const parsed = quizPackageSchema.safeParse(value);
   if (parsed.success) return [];
   const seen = new Set<string>();
@@ -51,7 +52,7 @@ export function quizProblems(value: unknown, t: Translate, limit = 12): QuizProb
     const key = `${path}|${issue.message}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const code = issueCodeFor(issue.path, issue.message);
+    const code = issueCodeFor(issue.path, issue.message, issue.code);
     const [root, index] = issue.path;
     const question = root === 'questions' && typeof index === 'number' ? valueAt(value, ['questions', index]) : undefined;
     const questionId = question && typeof question === 'object' && typeof (question as { id?: unknown }).id === 'string' ? (question as { id: string }).id : undefined;
