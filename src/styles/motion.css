@@ -11,14 +11,14 @@
 .app-shell > main { animation: screen-in var(--dur-slow) var(--ease-enter) backwards; }
 /* Question, results and podium headings and panels glide in a beat later. */
 .app-shell > main > :is(.room-heading, .player-question-text, .player-topline) { animation: rise-in var(--dur-slow) var(--ease-enter) backwards; }
-.app-shell > main > :is(.answer-board, .correct-reveal, .player-score-line) { animation: rise-in 280ms var(--ease-enter) 60ms backwards; }
+.app-shell > main > :is(.answer-board, .correct-reveal, .player-score-line) { animation: rise-in var(--dur-enter) var(--ease-enter) var(--dur-60) backwards; }
 
 /* Answer tiles: pop when chosen (the check mark scales in), nudge on the reveal. `scale`/`translate` stay out of the transform used by :active. */
-.answer-option.is-selected { animation: answer-pop 260ms var(--ease-enter); }
-.answer-option.is-selected .answer-option-mark { animation: mark-in 220ms var(--ease-enter) 80ms backwards; }
-.answer-option.is-correct { animation: answer-correct 420ms var(--ease-enter); }
-.answer-option.is-wrong { animation: answer-wrong 360ms ease-in-out; }
-.answer-option.is-correct .answer-option-mark, .answer-option.is-wrong .answer-option-mark { animation: mark-in 240ms var(--ease-enter) 120ms backwards; }
+.answer-option.is-selected { animation: answer-pop var(--dur-260) var(--ease-enter); }
+.answer-option.is-selected .answer-option-mark { animation: mark-in var(--dur-slow) var(--ease-enter) var(--dur-press) backwards; }
+.answer-option.is-correct { animation: answer-correct var(--dur-420) var(--ease-enter); }
+.answer-option.is-wrong { animation: answer-wrong var(--dur-360) ease-in-out; }
+.answer-option.is-correct .answer-option-mark, .answer-option.is-wrong .answer-option-mark { animation: mark-in var(--dur-240) var(--ease-enter) var(--dur-fast) backwards; }
 
 /* Answer sent: the status line settles in instead of flipping text abruptly. */
 .answer-status { animation: rise-in var(--dur-slow) var(--ease-enter) backwards; }

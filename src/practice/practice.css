@@ -4,10 +4,10 @@
 .practice-meta { margin: 0; color: var(--muted, inherit); }
 .practice-play, .practice-feedback { max-width: 40rem; margin: 0 auto; }
 .practice-topline { gap: var(--space-3); }
-.practice-score { margin: 0 0 var(--space-2); text-align: center; font-size: 0.95rem; }
+.practice-score { margin: 0 0 var(--space-2); text-align: center; font-size: var(--fs-15-2); }
 .practice-question-recap { text-align: center; margin: 0 0 var(--space-3); opacity: 0.8; overflow-wrap: anywhere; }
 .practice-big-score { display: grid; justify-items: center; }
-.practice-big-score strong { font-size: 3rem; line-height: 1; }
+.practice-big-score strong { font-size: var(--fs-48); line-height: 1; }
 .practice-mistakes { display: grid; gap: var(--space-2h); margin: 0; padding: 0; list-style: none; }
 .practice-mistakes li { display: grid; gap: var(--space-1); padding: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
 .practice-wrong, .practice-right { display: flex; gap: var(--space-1h); align-items: center; }
@@ -27,3 +27,10 @@
 .practice-mistakes li { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .practice-wrong, .practice-right { min-width: 0; align-items: flex-start; }
 .practice-wrong svg, .practice-right svg { flex: none; margin-top: 0.2em; }
+
+/* Practice on a wide screen: answers in a 2x2 grid like on the Host; "Quit" is a proper secondary button. */
+@media (min-width: 56.25rem) {
+  .practice-play:not(.has-media) { max-width: 60rem; }
+  .practice-play:not(.has-media) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(6.875rem, 1fr); }
+}
+.practice-topline .practice-quit { min-height: 2.25rem; padding: 0 var(--space-3); }

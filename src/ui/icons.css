@@ -4,5 +4,5 @@
 .correct-picker .ui-icon, .team-option-check .ui-icon, .remove-option .ui-icon { vertical-align: middle; }
 .button .ui-icon, .text-button .ui-icon { margin-inline-end: 0.1em; }
 @keyframes ui-icon-spin { to { transform: rotate(360deg); } }
-.ui-icon.spin { animation: ui-icon-spin 1.1s linear infinite; }
+.ui-icon.spin { animation: ui-icon-spin var(--dur-1100) linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ui-icon.spin { animation: none; } }

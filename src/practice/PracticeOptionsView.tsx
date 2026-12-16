@@ -11,7 +11,6 @@ import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';
 import { describePracticeRules } from './practiceFormat';
 import { matchingPracticePreset, PRACTICE_PRESET_IDS, PRACTICE_PRESETS, type PracticeOptions } from './practiceRules';
-import './practice-rules.css';
 import { LabelWithTip } from '../ui/InfoTip';
 
 type T = AppModel['t'];

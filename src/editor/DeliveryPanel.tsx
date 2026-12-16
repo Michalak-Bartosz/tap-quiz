@@ -4,7 +4,6 @@ import { CheckRow } from '../ui/CheckRow';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { BUZZER_PENALTIES, withDelivery } from './questionOps';
-import './delivery.css';
 
 type Props = { question: Question; tx: EditorText; onChange: (question: Question) => void };
 

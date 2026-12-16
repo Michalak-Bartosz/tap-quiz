@@ -93,6 +93,38 @@
   --fs-lg: 1.125rem;
   --fs-xl: 1.25rem;
   --fs-2xl: 1.5rem;
+  /* Intermediate steps for single components, named by their size at the 16px root (--fs-17 = 1.0625rem). Fixed: projector mode only scales the named steps above. */
+  --fs-9: 0.5625rem;
+  --fs-10: 0.625rem;
+  --fs-12-5: 0.78125rem;
+  --fs-14-4: 0.9rem;
+  --fs-15: 0.9375rem;
+  --fs-15-2: 0.95rem;
+  --fs-16-8: 1.05rem;
+  --fs-17: 1.0625rem;
+  --fs-17-6: 1.1rem;
+  --fs-19: 1.1875rem;
+  --fs-19-2: 1.2rem;
+  --fs-21: 1.3125rem;
+  --fs-22: 1.375rem;
+  --fs-23: 1.4375rem;
+  --fs-26: 1.625rem;
+  --fs-27: 1.6875rem;
+  --fs-28: 1.75rem;
+  --fs-29: 1.8125rem;
+  --fs-30: 1.875rem;
+  --fs-32: 2rem;
+  --fs-34: 2.125rem;
+  --fs-36: 2.25rem;
+  --fs-38: 2.375rem;
+  --fs-39: 2.4375rem;
+  --fs-40: 2.5rem;
+  --fs-43: 2.6875rem;
+  --fs-45: 2.8125rem;
+  --fs-48: 3rem;
+  --fs-51-2: 3.2rem;
+  --fs-52: 3.25rem;
+  --fs-54: 3.375rem;
 
   /* Label tracking. */
   --tracking-label: .08em; /* mono labels above fields and sections */
@@ -108,6 +140,16 @@
   --radius-xl: 1.5rem;
   --radius-full: 62.4375rem; /* badges, pills */
   --radius-round: 50%;
+  /* Intermediate corners, named by their size at the 16px root. */
+  --radius-2: 0.125rem;
+  --radius-3: 0.1875rem;
+  --radius-9: 0.5625rem;
+  --radius-11: 0.6875rem;
+  --radius-14-4: 0.9rem;
+  --radius-15: 0.9375rem;
+  --radius-19: 1.1875rem;
+  --radius-22: 1.375rem;
+  --radius-34: 2.125rem;
 
   /* Spacing on a 4px rhythm; the "h" steps are the half steps between two whole ones. */
   --hairline: 1px; /* the one px value: borders and rules stay a device-pixel hairline */
@@ -168,6 +210,35 @@
   --ease-spring: cubic-bezier(.34, 1.4, .5, 1); /* pops and lifts */
   --lift: -0.1875rem; /* hover lift of cards */
   --ease-enter: cubic-bezier(.2, 0, 0, 1);
+  /* One-off durations of single animations, named in ms. */
+  --dur-40: 40ms;
+  --dur-60: 60ms;
+  --dur-130: 130ms;
+  --dur-160: 160ms;
+  --dur-180: 180ms;
+  --dur-200: 200ms;
+  --dur-240: 240ms;
+  --dur-250: 250ms;
+  --dur-260: 260ms;
+  --dur-300: 300ms;
+  --dur-350: 350ms;
+  --dur-360: 360ms;
+  --dur-380: 380ms;
+  --dur-400: 400ms;
+  --dur-420: 420ms;
+  --dur-450: 450ms;
+  --dur-460: 460ms;
+  --dur-500: 500ms;
+  --dur-540: 540ms;
+  --dur-600: 600ms;
+  --dur-620: 620ms;
+  --dur-700: 700ms;
+  --dur-1000: 1000ms;
+  --dur-1100: 1100ms;
+  --dur-1400: 1400ms;
+  --dur-1600: 1600ms;
+  --dur-2400: 2400ms;
+  --dur-2800: 2800ms;
   --dur-zoom-out: 1300ms; /* the summary picture zooming out to the whole frame */
   --ease-zoom-out: cubic-bezier(.4, 0, .15, 1);
 
@@ -199,6 +270,35 @@
   --option-b: #1d4ed8;
   --option-c: #b45309;
   --option-d: #047857;
+  /* Quiz artwork palette: every colour a quiz can pick, as a pair for the tile gradient. */
+  --art-default-a: #00806a;
+  --art-default-b: #005445;
+  --art-teal-a: #12907b;
+  --art-teal-b: #005445;
+  --art-green-a: #4a9d3f;
+  --art-green-b: #2b6a2d;
+  --art-sky-a: #2a93c9;
+  --art-sky-b: #14638f;
+  --art-blue-a: #5b84c4;
+  --art-blue-b: #36568f;
+  --art-indigo-a: #6b69c9;
+  --art-indigo-b: #403d94;
+  --art-violet-a: #9166c4;
+  --art-violet-b: #613a93;
+  --art-plum-a: #a1488f;
+  --art-plum-b: #6c2a60;
+  --art-rose-a: #d1708f;
+  --art-rose-b: #a2425f;
+  --art-crimson-a: #cf4a4a;
+  --art-crimson-b: #962727;
+  --art-coral-a: #e08a68;
+  --art-coral-b: #b85a3a;
+  --art-amber-a: #b97d12;
+  --art-amber-b: #8a5800;
+  --art-slate-a: #5d6f7a;
+  --art-slate-b: #38464f;
+  --art-shine: rgba(255, 255, 255, .28);
+  --art-lift: rgba(0, 0, 0, .14);
 }
 
 :root[data-theme='dark'] {

@@ -2,7 +2,7 @@
 .join-page { padding-top: var(--space-6); }
 .join-card { position: relative; overflow: hidden; display: grid; gap: var(--space-4); padding: var(--space-5); }
 .join-card > * { min-width: 0; }
-.join-card .player-illustration { position: absolute; top: var(--space-3); right: var(--space-4h); color: var(--illustration-warm); font-size: 2.8125rem; }
+.join-card .player-illustration { position: absolute; top: var(--space-3); right: var(--space-4h); color: var(--illustration-warm); font-size: var(--fs-45); }
 
 .join-head { display: grid; gap: var(--space-2); padding-right: var(--space-7); }
 .join-head > * { margin: 0; }
@@ -15,7 +15,6 @@
 .join-room-info span { color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.03125rem; }
 
 .join-card form { display: grid; gap: var(--space-4); }
-.join-card input { padding: var(--space-3h); font-size: var(--fs-md); }
 .join-card .inline-alert, .join-card .resume-banner { margin: 0; }
 .join-card .form-error { margin: 0; }
 .join-card .small-note { margin: 0; }
@@ -30,3 +29,6 @@
 .join-card select { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3h); color: var(--ink); background: var(--surface); font-size: var(--fs-sm); }
 
 @media (max-width: 30rem) { .join-page { padding-top: var(--space-5); } .join-card { padding: var(--space-4h) var(--space-4); } .join-head { padding-right: var(--space-6); } }
+
+.invite-link-note { gap: var(--space-0h); }
+.invite-link-note .text-button { min-height: 0; padding: var(--space-1h) 0; }

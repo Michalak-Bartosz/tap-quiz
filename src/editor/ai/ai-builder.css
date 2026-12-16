@@ -44,3 +44,15 @@
 .ai-copybar { position: sticky; top: var(--space-2); z-index: var(--z-sticky); display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 97%, transparent); backdrop-filter: blur(0.5rem); box-shadow: var(--elev-2); }
 .ai-copybar .button { flex: 1 1 auto; justify-content: center; }
 @media (min-width: 62.5rem) { .ai-copybar { display: none; } }
+
+/* `1fr` alone lets wide children stretch the AI form past the phone screen. */
+@media (max-width: 45rem) {
+  .ai-form { grid-template-columns: minmax(0, 1fr); }
+}
+.ai-panel { grid-template-columns: minmax(0, 1fr); }
+.ai-prompt { grid-template-columns: minmax(0, 1fr); }
+.ai-prompt .button-row { flex-wrap: wrap; }
+
+/* AI form: topic, language and count up front; the rest folds away. */
+.ai-more > summary small { margin-left: auto; margin-right: var(--space-2); }
+.ai-more-body { padding: var(--space-1h) var(--space-3h) var(--space-4); }

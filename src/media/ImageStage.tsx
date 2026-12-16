@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { clampView, focusPixel, focusPosition, IMAGE_VIEW_RESET, panBy, startView, zoomAt, zoomToFocus, type ImageView } from './imageZoom';
 import { eventBelongsToOtherControl } from './mediaClip';
 import { Icon } from '../ui/Icon';
-import '../styles/image-stage.css';
 
 /** The pause before the summary picture starts zooming out, so the room sees the framed detail first. */
 const REVEAL_PAUSE_MS = 700;

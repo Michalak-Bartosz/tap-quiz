@@ -1,5 +1,0 @@
-/* Touch floor for the controls added with picture zoom and media source tabs (loaded after ux-final.css, which narrows the tabs). */
-@media (pointer: coarse) {
-  .image-stage-reset { min-height: 2.75rem !important; }
-  .media-card .segmented button { min-width: 2.75rem !important; min-height: 2.75rem !important; }
-}

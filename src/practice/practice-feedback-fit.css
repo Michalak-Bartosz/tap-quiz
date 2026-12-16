@@ -5,8 +5,8 @@
 @media (max-height: 56.1875rem) {
   .practice-feedback { padding-top: var(--space-2); }
   .practice-feedback .practice-score { margin-block: var(--space-1) 0; }
-  .practice-feedback .result-mark { width: 3.5rem; height: 3.5rem; margin: var(--space-3) auto var(--space-2); font-size: 2rem; }
-  .practice-feedback h1 { margin-bottom: var(--space-2); font-size: 1.75rem; }
+  .practice-feedback .result-mark { width: 3.5rem; height: 3.5rem; margin: var(--space-3) auto var(--space-2); font-size: var(--fs-32); }
+  .practice-feedback h1 { margin-bottom: var(--space-2); font-size: var(--fs-28); }
   .practice-feedback .practice-question-recap { margin-bottom: var(--space-2); }
   .practice-feedback .result-answers { gap: var(--space-2); }
   .practice-feedback .correct-answer { gap: var(--space-1); padding: var(--space-2h) var(--space-4); }
@@ -17,7 +17,7 @@
 /* A phone held sideways: the decorative mark and the question recap give way, the answer and the button stay. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .practice-feedback .result-mark, .practice-feedback .practice-question-recap { display: none; }
-  .practice-feedback h1 { margin-top: var(--space-2); font-size: 1.5rem; }
+  .practice-feedback h1 { margin-top: var(--space-2); font-size: var(--fs-2xl); }
   .practice-feedback .result-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .practice-feedback .result-stats { margin-block: var(--space-2); }
 }

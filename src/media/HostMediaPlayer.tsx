@@ -10,10 +10,6 @@ import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from '.
 import { MediaClipActions } from './MediaClipActions';
 import { useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
-import '../styles/youtube-controls.css';
-import '../styles/media-clip.css';
-import '../styles/youtube-clip-mode.css';
-import '../styles/youtube-ad-reveal.css';
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const REPLAY_GUARD_MS = 800;

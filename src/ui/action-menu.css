@@ -1,0 +1,5 @@
+.action-menu-trigger { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); background: var(--card); color: var(--ink); font: 800 var(--fs-lg)/1 var(--font-body); cursor: pointer; }
+.action-menu-trigger:hover, .action-menu-trigger[aria-expanded='true'] { border-color: var(--primary); color: var(--primary); }
+.action-menu .select-option.danger { color: var(--danger); }
+.action-menu .select-option.is-active.danger { background: var(--danger-soft); }
+

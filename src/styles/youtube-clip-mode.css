@@ -4,8 +4,8 @@
   gap: var(--space-3); background: linear-gradient(160deg, var(--black-soft), var(--black)); color: var(--white-a9); pointer-events: none;
 }
 .youtube-audio-bars { display: inline-flex; align-items: flex-end; gap: var(--space-1h); height: 1.75rem; }
-.youtube-audio-bars i { display: block; width: 0.375rem; height: 0.375rem; border-radius: 0.1875rem; background: currentColor; opacity: .7; }
-.youtube-player.is-playing .youtube-audio-bars i { animation: youtube-audio-bar 1s ease-in-out infinite alternate; }
+.youtube-audio-bars i { display: block; width: 0.375rem; height: 0.375rem; border-radius: var(--radius-3); background: currentColor; opacity: .7; }
+.youtube-player.is-playing .youtube-audio-bars i { animation: youtube-audio-bar var(--dur-1000) ease-in-out infinite alternate; }
 .youtube-audio-bars i:nth-child(2) { animation-delay: -.3s; }
 .youtube-audio-bars i:nth-child(3) { animation-delay: -.6s; }
 .youtube-audio-bars i:nth-child(4) { animation-delay: -.15s; }

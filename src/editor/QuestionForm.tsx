@@ -8,7 +8,6 @@ import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { NumberInput } from './NumberInput';
 import { MediaPanel } from './MediaPanel';
 import { DeliveryPanel } from './DeliveryPanel';
-import './settings.css';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;

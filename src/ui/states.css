@@ -5,14 +5,14 @@
 .empty-state p { margin: 0; font-size: var(--fs-sm); }
 .empty-state .button { margin-top: var(--space-2); }
 
-.screen-skeleton { display: grid; gap: var(--space-4); align-content: start; opacity: 0; animation: skeleton-in .2s .35s ease-out forwards; }
+.screen-skeleton { display: grid; gap: var(--space-4); align-content: start; opacity: 0; animation: skeleton-in var(--dur-200) var(--dur-350) ease-out forwards; }
 .skeleton-line, .skeleton-block { display: block; border-radius: var(--radius-base); background: var(--low); }
 .skeleton-title { height: 2rem; width: min(22.5rem, 70%); }
 .skeleton-text { height: 1rem; width: min(32.5rem, 90%); }
 .skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--space-3); }
 .skeleton-block { height: 8.75rem; border-radius: var(--radius-md); }
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-line, .skeleton-block { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+  .skeleton-line, .skeleton-block { animation: skeleton-pulse var(--dur-1400) ease-in-out infinite; }
 }
 @keyframes skeleton-in { to { opacity: 1; } }
 @keyframes skeleton-pulse { 50% { opacity: .55; } }
