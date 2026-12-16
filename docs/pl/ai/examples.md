@@ -3,6 +3,7 @@
 ## Pliki
 
 - [`example-quiz.json`](/tap-quiz/docs/ai/example-quiz.json): kompletny quiz ze wszystkimi typami pytań i tłumaczeniem na polski.
+- [`example-music-quiz.json`](/tap-quiz/docs/ai/example-music-quiz.json): buzzer, odpowiedzi ustne, pytania dla jednego gracza, klipy i sugerowane zasady.
 - [`quiz-schema.json`](/tap-quiz/docs/ai/quiz-schema.json): JSON Schema (draft 2020-12). TapQuiz wykonuje przy imporcie dodatkowe kontrole, których schemat nie wyrazi (np. że poprawna wartość suwaka leży na siatce kroku) i pokazuje dokładne błędy.
 - [`quiz-format.txt`](/tap-quiz/docs/ai/quiz-format.txt): zwarty opis formatu w czystym tekście.
 
@@ -66,6 +67,49 @@
     {
       "id": "q5", "kind": "TEXT", "text": "What is the largest planet in the Solar System?",
       "options": [], "correctOptionIndex": 0, "acceptedAnswers": ["Jupiter"], "timeLimit": 30, "pointsWeight": 2
+    }
+  ]
+}
+```
+
+## Przykład „Jaka to melodia”
+
+Quiz do zasad **Jaka to melodia**: odpowiedzi ustne oceniane przez prowadzącego, pytanie wyboru z buzzerem i klipem, pytanie dla jednego wskazanego gracza i pytanie dla wszystkich. Plik: [`example-music-quiz.json`](/tap-quiz/docs/ai/example-music-quiz.json).
+
+```json
+{
+  "title": "Name That Tune",
+  "description": "Buzz in first and name the song, the film or the answer.",
+  "language": "en",
+  "icon": "music",
+  "color": "violet",
+  "suggestedRules": "MELODY",
+  "questions": [
+    {
+      "id": "q1", "kind": "ORAL", "text": "Which band performs this song?",
+      "options": [], "correctOptionIndex": 0, "delivery": "buzzer",
+      "parts": [
+        { "id": "p1", "label": "Artist", "value": "Queen", "visibility": "hidden" },
+        { "id": "p2", "label": "Title", "value": "Bohemian Rhapsody", "visibility": "hidden" }
+      ],
+      "buzzer": { "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 },
+      "audioSourceType": "youtube", "youtubeVideoId": "aqz-KE-bpKQ", "youtubeMode": "audio",
+      "audioStartSec": 10, "audioDurationSec": 12, "answerFromClipStart": true, "timeLimit": 30, "pointsWeight": 2
+    },
+    {
+      "id": "q2", "kind": "CHOICE", "text": "Which film is this clip from?",
+      "options": ["Sintel", "Big Buck Bunny", "Tears of Steel", "Elephants Dream"], "correctOptionIndex": 1,
+      "delivery": "buzzer", "buzzer": { "dropWrongTile": true, "wrongPenalty": 0.25 },
+      "audioSourceType": "youtube", "youtubeVideoId": "aqz-KE-bpKQ", "audioStartSec": 60, "audioDurationSec": 6, "timeLimit": 20
+    },
+    {
+      "id": "q3", "kind": "TEXT", "text": "What is the capital of Australia?",
+      "options": [], "correctOptionIndex": 0, "acceptedAnswers": ["Canberra"],
+      "delivery": "single", "single": { "pick": "rotate" }, "timeLimit": 20
+    },
+    {
+      "id": "q4", "kind": "TRUE_FALSE", "text": "A piano has 88 keys.",
+      "options": ["True", "False"], "correctOptionIndex": 0, "timeLimit": 10, "pointsWeight": 0.5
     }
   ]
 }

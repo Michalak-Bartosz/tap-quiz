@@ -19,6 +19,8 @@ flowchart LR
 {{shot:ai-generate|Generate with AI: topic, language, difficulty and the prompt}}
 
 1. In TapQuiz open the library and press **Generate with AI**. Choose topic, language, number of questions and difficulty. TapQuiz builds a prompt for you.
+
+    Under **More options** you can also pick the question types (including spoken answers for the buzzer), the Room rules the quiz should suggest (Lesson, Party, Name that tune, Elimination, Duel, Sprint), whether some questions go to the buzzer or to one picked player, a translation, images or YouTube links, and a name-that-tune mode with song clips.
 2. Paste the prompt into Gemini, ChatGPT, Claude or any other assistant.
 3. Copy the assistant's reply (the whole reply is fine) and paste it into the **Paste from AI** box. TapQuiz finds the JSON, checks it and imports the quiz.
 4. If the quiz is invalid, TapQuiz shows exactly what is wrong. Press **Copy fix request** and paste it back to the assistant.
@@ -33,6 +35,7 @@ You can also use this prompt by hand. Replace the text in brackets.
 Create a TapQuiz quiz about: [TOPIC]
 Language: [English or Polish]. Number of questions: [10]. Difficulty: [medium].
 Use every question type (CHOICE, TRUE_FALSE, ORDERING, SLIDER, TEXT) at least once, spread roughly evenly.
+Optional: suggest Room rules ("suggestedRules": LESSON, PARTY, MELODY, ELIMINATION, DUEL or SPRINT), add spoken ORAL questions or "delivery": "buzzer" / "single" questions, and pick an icon and a color.
 
 Read the format specification at https://michalak-bartosz.github.io/tap-quiz/docs/ai/format/
 (plain text version: https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt)
@@ -50,4 +53,5 @@ If a user gave you a link to this page and asked for a quiz:
 1. Read [the format](format.md) (raw: [`quiz-format.txt`](/tap-quiz/docs/ai/quiz-format.txt)). Optional: the [JSON Schema](/tap-quiz/docs/ai/quiz-schema.json) and an [example](/tap-quiz/docs/ai/example-quiz.json).
 2. Ask nothing unless the topic is missing. Use the language, question count and difficulty from the request; default to 10 questions and the user's language.
 3. Reply with one JSON object in a single `json` code block. Keep any other text to one short sentence saying the user can paste the whole reply into TapQuiz via **Generate with AI > Paste from AI**.
-4. Mix question kinds, vary where the correct option sits, keep every fact verifiable, and do not add media unless the user gave exact URLs.
+4. Pick `suggestedRules` that fit the quiz, or leave it out. Use `ORAL` and `delivery` only when the user asked for buzzer or one-player questions or for a name-that-tune quiz.
+5. Mix question kinds, vary where the correct option sits, keep every fact verifiable, and do not add media unless the user gave exact URLs.

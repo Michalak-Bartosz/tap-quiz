@@ -7,6 +7,7 @@
 - [Quiz format, plain text (shortest, complete)](https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-format.txt): every field, limit and question kind.
 - [Quiz format, markdown](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/ai/format.md): same with explanations and common mistakes.
 - [Complete example quiz](https://michalak-bartosz.github.io/tap-quiz/docs/ai/example-quiz.json): all question kinds plus a Polish translation.
+- [Example with the buzzer, spoken answers, picked-player questions, clips and suggested rules](https://michalak-bartosz.github.io/tap-quiz/docs/ai/example-music-quiz.json)
 - [JSON Schema](https://michalak-bartosz.github.io/tap-quiz/docs/ai/quiz-schema.json)
 - [How the AI workflow works](https://michalak-bartosz.github.io/tap-quiz/docs/md/en/ai/index.md)
 
