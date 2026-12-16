@@ -4,6 +4,7 @@ import type { Locale } from '../i18n';
 import type { Difficulty, PromptOptions } from './buildPrompt';
 import { DIFFICULTIES } from './buildPrompt';
 import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptLink, type PromptRules, type PromptTone } from './promptHints';
+import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS, type QuizColorKey, type QuizIconKey } from '../quiz/quizIconCatalog';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 
 export const COUNT_MIN = 3;
@@ -54,8 +55,8 @@ export type PromptSettings = {
   title: string;
   /** Pick the icon and colour here instead of leaving them to the assistant. */
   customLook: boolean;
-  icon: string;
-  color: string;
+  icon: QuizIconKey;
+  color: QuizColorKey;
   avoid: string;
   notes: string;
   includeFormat: boolean;
@@ -102,7 +103,7 @@ export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
     answering: raw.answering === undefined && Array.isArray(raw.deliveries) && raw.deliveries.length ? 'mix' : oneOf(raw.answering, PROMPT_ANSWERING, 'everyone'),
     rules: oneOf(raw.rules, ['auto', 'none', ...ROOM_PRESET_IDS] as const, 'auto'), deliveries: PROMPT_DELIVERIES.filter((entry) => Array.isArray(raw.deliveries) && raw.deliveries.includes(entry)),
     deliveryShare: oneOf(raw.deliveryShare, DELIVERY_SHARES, 25), links, musicClips: raw.musicClips === true,
-    title: text(raw.title, '', 70), customLook: raw.customLook === true, icon: text(raw.icon, 'sparkle', 30), color: text(raw.color, 'teal', 30), avoid: text(raw.avoid, '', 300), notes: text(raw.notes, '', 1000),
+    title: text(raw.title, '', 70), customLook: raw.customLook === true, icon: oneOf(raw.icon, QUIZ_ICON_IDS, 'sparkle'), color: oneOf(raw.color, QUIZ_COLOR_IDS, 'teal'), avoid: text(raw.avoid, '', 300), notes: text(raw.notes, '', 1000),
     includeFormat: raw.includeFormat !== false, promptLanguage: oneOf(raw.promptLanguage, ['app', 'en', 'pl'] as const, 'app'),
   };
 }

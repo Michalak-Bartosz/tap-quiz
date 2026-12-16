@@ -229,3 +229,13 @@ test('the icon and colour picker in the prompt builder is compact, selectable an
   await page.getByRole('button', { name: 'Coral' }).click();
   await expect(page.getByRole('textbox', { name: 'Your prompt' })).toHaveValue(/"icon":"trophy"[\s\S]*"color":"coral"/);
 });
+
+test('a saved icon or colour that no longer exists does not break the page when the look is picked by hand', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tapquiz_ai_prompt_v2', JSON.stringify({ customLook: false, icon: 'removed-icon', color: 'mauve' })));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await page.getByText('Style and details').click();
+  await page.getByLabel('Let the assistant choose the icon and colour').uncheck();
+  await expect(page.locator('.ai-section .quiz-appearance')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sparkle' })).toHaveAttribute('aria-pressed', 'true');
+});

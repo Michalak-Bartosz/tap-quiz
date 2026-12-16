@@ -6,7 +6,7 @@ import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_TONES, type Pr
 import { PROMPT_SCENARIOS, matchingScenario, type PromptScenario } from '../../ai/scenarios';
 import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../../ai/quizFormat';
-import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS, type QuizColorKey, type QuizIconKey } from '../../quiz/quizIconCatalog';
+import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS } from '../../quiz/quizIconCatalog';
 import { QuizAppearancePicker } from '../../components/QuizAppearancePicker';
 import type { PromptScope } from './PasteStep';
 import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../../game/rulePresets';
@@ -237,7 +237,7 @@ export function PromptBuilder({ locale, t, scope, target, onCopy, onNext }: { lo
             <CheckRow card checked={!settings.customLook} onChange={(auto) => update({ customLook: !auto })} label={t('aiLookAuto')} tip={t('aiLookAutoHint')} />
           </div>}
           {!adding && settings.customLook && (
-            <div className="ai-wide"><QuizAppearancePicker icon={settings.icon as QuizIconKey} color={settings.color as QuizColorKey} locale={locale} t={t}
+            <div className="ai-wide"><QuizAppearancePicker icon={settings.icon} color={settings.color} locale={locale} t={t}
               onIcon={(icon) => update({ icon })} onColor={(color) => update({ color })} /></div>
           )}
           <div className="ai-form">
