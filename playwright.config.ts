@@ -6,6 +6,10 @@ const mockTransportSpecs = /(auto-end|buzzer|answer-lock|live-game|join-edge|hos
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // GitHub runners have 4 cores; Playwright would use only half of them by default.
+  workers: process.env.CI ? 4 : undefined,
+  // A flaky test is retried once in CI and reported as flaky instead of failing the run.
+  retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],
