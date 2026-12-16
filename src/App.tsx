@@ -1,3 +1,4 @@
+import { SCREEN_TITLE_KEY } from './app/screenTitle';
 import { usePracticeQuestionOpen } from './ui/notify/questionOpen';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
@@ -62,6 +63,10 @@ function App() {
     else delete document.documentElement.dataset.projector;
     return () => { delete document.documentElement.dataset.projector; };
   }, [projectorMode, isHostScreen]);
+
+  // The tab title names the screen (WCAG 2.4.2), so a screen reader and the tab strip say where the Room is.
+  const pageTitle = `${t(SCREEN_TITLE_KEY[screen])} · TapQuiz`;
+  useEffect(() => { if (document.title !== pageTitle) document.title = pageTitle; }, [pageTitle]);
 
   // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.

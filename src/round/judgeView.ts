@@ -3,6 +3,7 @@
  * is the only place the Host-only `parts[].value` leaves the Host. It is built for judge connections alone and never for Players.
  */
 import { z } from '../quiz/zod';
+import { questionKindOf } from '../quiz/questionTypes';
 import { deliveryOf, type RoomSnapshot } from '../domain';
 import { isBuzzerQuestion } from './buzzRound';
 
@@ -15,6 +16,8 @@ export const judgeViewSchema = z.object({
   holder: z.optional(z.string().check(z.maxLength(60))),
   /** When the Player who holds the floor should be done (Host clock); a signal only. */
   answerBy: z.optional(z.number()),
+  /** False when the app scores the answer itself (choice, text, ...): the judge then only watches, with no verdict buttons. */
+  manual: z.optional(z.boolean()),
   parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string(), visibility: z.enum(['hidden', 'hint', 'shown']) })).check(z.maxLength(6)),
   shutOut: z.array(z.string().check(z.maxLength(60))).check(z.maxLength(60)),
 });
@@ -31,6 +34,7 @@ export function toJudgeView(snapshot: RoomSnapshot): JudgeView {
   return {
     ...base,
     state: snapshot.buzz.step === 'HELD' ? 'HELD' : 'WAITING',
+    manual: questionKindOf(question) === 'ORAL',
     questionText: question.text.slice(0, 400),
     ...(holder ? { holder } : {}),
     ...(snapshot.buzz.answerBy !== undefined ? { answerBy: snapshot.buzz.answerBy } : {}),

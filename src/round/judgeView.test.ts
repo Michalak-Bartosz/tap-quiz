@@ -28,4 +28,10 @@ describe('toJudgeView', () => {
     expect(view).toMatchObject({ state: 'IDLE', parts: [] });
     expect(JSON.stringify(view)).not.toContain('Yesterday');
   });
+  it('marks spoken questions as manual and automatically scored ones as not', () => {
+    expect(toJudgeView(base()).manual).toBe(true);
+    const auto = base();
+    auto.quiz = { ...auto.quiz, questions: [{ ...auto.quiz.questions[0], kind: 'TEXT', acceptedAnswers: ['x'], parts: [] }] } as RoomSnapshot['quiz'];
+    expect(toJudgeView(auto).manual).toBe(false);
+  });
 });

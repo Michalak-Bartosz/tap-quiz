@@ -20,8 +20,8 @@
   touch-action: manipulation;
   cursor: pointer;
 }
-.buzzer-button:disabled { opacity: 0.45; cursor: default; }
-.buzzer-button:not(:disabled):active { transform: scale(0.98); }
+.buzzer-button[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.buzzer-button:not([aria-disabled='true']):active { transform: scale(0.98); }
 .buzzer-page[data-buzzer-state='mine'] .buzzer-button { background: var(--state-correct); opacity: 1; }
 .buzzer-page[data-buzzer-state='blocked'] .buzzer-button { filter: grayscale(1); }
 
@@ -31,6 +31,6 @@
 .buzzer-verdicts { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }
 .buzzer-waiting { display: flex; gap: var(--space-2); align-items: center; opacity: 0.8; }
 .buzzer-parts { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); }
-.buzzer-parts small { opacity: 0.7; margin-right: var(--space-2); }
+.buzzer-parts small { margin-right: var(--space-2); } /* full-strength colour: a faded label fell under AA contrast on the soft green */
 .active-player-list li.has-floor { outline: 0.125rem solid var(--state-correct); }
 .active-player-list li.shut-out { opacity: 0.5; }

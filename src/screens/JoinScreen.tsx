@@ -49,6 +49,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
               options={joinTeams.map((team) => { const count = joinTeamCounts[team.id] ?? 0; return { value: team.id, label: `${teamLabel(team, locale)} (${count})`, disabled: count > minimumTeamSize }; })} /></div>
             <small className="small-note">{t('chooseTeamPrompt')}</small>
           </>}
+          {joinTeams.length === 0 && joinInfo.teamMode === true && <small className="small-note">{t('teamPickNext')}</small>}
           {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}
           <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {joinPending ? t('joinAwaitingApproval') : t('joining')}</> : <>{t('joinRoom')} <Icon name="arrowForward" /></>}</button>
         </form>
