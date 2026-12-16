@@ -12,6 +12,7 @@ import { CheckRow } from '../ui/CheckRow';
 import { describePracticeRules } from './practiceFormat';
 import { matchingPracticePreset, PRACTICE_PRESET_IDS, PRACTICE_PRESETS, type PracticeOptions } from './practiceRules';
 import './practice-rules.css';
+import { LabelWithTip } from '../ui/InfoTip';
 
 type T = AppModel['t'];
 
@@ -50,36 +51,33 @@ export function PracticeOptionsView({ quiz, locale, options, setOptions, suggest
         {suggestedName && <p className="small-note suggested-rules-note">{t('suggestedRulesNote', { name: suggestedName })}</p>}
         {summary && <p className="rules-summary" role="status">{summary}</p>}
         {TOGGLES.map(({ key, label, hint }) => (
-          <CheckRow key={key} card checked={options[key]} onChange={(checked) => set(key, checked)} label={t(label)} hint={t(hint)} />
+          <CheckRow key={key} card checked={options[key]} onChange={(checked) => set(key, checked)} label={t(label)} tip={t(hint)} />
         ))}
         <details className="room-advanced" open={advancedUsed || undefined}>
           <summary>{t('practiceRulesMore')}</summary>
           <div className="room-advanced-body">
             {options.timed && (
-              <div className="field-label"><span id={`${id}-time`}>{t('timePerQuestion')}</span>
+              <div className="field-label"><LabelWithTip id={`${id}-time`} label={t('timePerQuestion')} tip={t('tipTimePerQuestion')} />
                 <Select labelledBy={`${id}-time`} value={options.timeLimitOverride ?? 0} onChange={(value) => set('timeLimitOverride', value === 0 ? null : value)}
                   options={[{ value: 0, label: t('timePerQuestionOriginal') }, ...TIME_LIMIT_CHOICES.map((seconds) => ({ value: seconds as number, label: t('timePerQuestionValue', { seconds }) }))]} />
               </div>
             )}
-            <div className="field-label"><span id={`${id}-lives`}>{t('practiceLives')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-lives`} label={t('practiceLives')} tip={t('practiceLivesHint')} />
               <Select labelledBy={`${id}-lives`} value={options.lives} onChange={(value) => set('lives', value)}
                 options={[0, 1, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('livesOff') : String(count) }))} />
-              {options.lives > 0 && <small>{t('practiceLivesHint')}</small>}
             </div>
-            <div className="field-label"><span id={`${id}-penalty`}>{t('optionPenalty')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-penalty`} label={t('optionPenalty')} tip={t('practicePenaltyHint')} />
               <Select labelledBy={`${id}-penalty`} value={options.wrongPenalty} onChange={(value) => set('wrongPenalty', value)}
                 options={PENALTY_CHOICES.map((share) => ({ value: share as number, label: share === 0 ? t('penaltyNone') : t('penaltyValue', { percent: Math.round(share * 100) }) }))} />
-              {options.wrongPenalty > 0 && <small>{t('practicePenaltyHint')}</small>}
             </div>
-            <div className="field-label"><span id={`${id}-target`}>{t('optionTarget')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-target`} label={t('optionTarget')} tip={t('practiceTargetHint')} />
               <Select labelledBy={`${id}-target`} value={options.targetScore} onChange={(value) => set('targetScore', value)}
                 options={TARGET_SCORE_CHOICES.map((points) => ({ value: points as number, label: points === 0 ? t('targetNone') : t('targetValue', { points }) }))} />
-              {options.targetScore > 0 && <small>{t('practiceTargetHint')}</small>}
             </div>
           </div>
         </details>
         {hasTranslations(quiz) && (
-          <div className="field-label"><span id={`${id}-language`}>{t('practiceQuizLanguage')}</span>
+          <div className="field-label"><LabelWithTip id={`${id}-language`} label={t('practiceQuizLanguage')} tip={t('tipQuizLanguage')} />
             <Select labelledBy={`${id}-language`} value={options.language ?? baseLanguageOf(quiz)} onChange={(language) => set('language', language)}
               options={playableLanguages(quiz).map((language) => ({ value: language, label: languageName(language, locale) }))} />
           </div>

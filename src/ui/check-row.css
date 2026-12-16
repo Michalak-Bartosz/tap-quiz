@@ -4,6 +4,7 @@
 .check-row.is-card:has(> input:checked) { border-color: var(--primary); }
 .check-row-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .check-row-text strong { font-size: var(--fs-md); font-weight: 600; }
+.check-row-text strong { display: inline-flex; align-items: center; gap: var(--space-1h); flex-wrap: wrap; }
 .check-row-text small { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; }
 .check-row > input.check-row-input[type=checkbox] {
   appearance: none; -webkit-appearance: none; flex: none; order: -1; display: grid; place-content: center; width: 22px; height: 22px; margin: 1px 0 0;

@@ -6,25 +6,26 @@ import { describeRules } from '../rulesSummary';
 import type { TranslationKey } from '../i18n';
 import { Select } from '../ui/Select';
 import { CheckRow } from '../ui/CheckRow';
+import { LabelWithTip } from '../ui/InfoTip';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 const TURN_LABELS: Record<RoomOptions['turn'], TranslationKey> = { quiz: 'turnQuiz', all: 'turnAll', single: 'turnSingle', buzzer: 'turnBuzzer' };
 
 type ToggleKey = { [K in keyof RoomOptions]: RoomOptions[K] extends boolean ? K : never }[keyof RoomOptions];
-type ToggleSpec = { key: ToggleKey; label: TranslationKey; hint?: TranslationKey };
+type ToggleSpec = { key: ToggleKey; label: TranslationKey; tip?: TranslationKey };
 const PLAYER_TOGGLES: ToggleSpec[] = [
-  { key: 'lockJoinAfterStart', label: 'optionLockJoin', hint: 'optionLockJoinHint' },
-  { key: 'uniqueNicknames', label: 'optionUniqueNicknames' },
-  { key: 'profanityFilter', label: 'optionProfanityFilter' },
-  { key: 'manualApproval', label: 'optionManualApproval', hint: 'optionManualApprovalHint' },
+  { key: 'lockJoinAfterStart', label: 'optionLockJoin', tip: 'optionLockJoinHint' },
+  { key: 'uniqueNicknames', label: 'optionUniqueNicknames', tip: 'tipUniqueNicknames' },
+  { key: 'profanityFilter', label: 'optionProfanityFilter', tip: 'tipProfanityFilter' },
+  { key: 'manualApproval', label: 'optionManualApproval', tip: 'optionManualApprovalHint' },
 ];
 const ROUND_TOGGLES: ToggleSpec[] = [
-  { key: 'autoEndWhenAllAnswered', label: 'optionAutoEnd', hint: 'optionAutoEndHint' },
-  { key: 'lockAnswerAfterFirstChoice', label: 'optionLockAnswer', hint: 'optionLockAnswerHint' },
-  { key: 'shuffleQuestions', label: 'optionShuffleQuestions' },
-  { key: 'shuffleAnswers', label: 'optionShuffleAnswers', hint: 'optionShuffleAnswersHint' },
-  { key: 'showRoundRanking', label: 'optionShowRanking' },
+  { key: 'autoEndWhenAllAnswered', label: 'optionAutoEnd', tip: 'optionAutoEndHint' },
+  { key: 'lockAnswerAfterFirstChoice', label: 'optionLockAnswer', tip: 'optionLockAnswerHint' },
+  { key: 'shuffleQuestions', label: 'optionShuffleQuestions', tip: 'tipShuffleQuestions' },
+  { key: 'shuffleAnswers', label: 'optionShuffleAnswers', tip: 'optionShuffleAnswersHint' },
+  { key: 'showRoundRanking', label: 'optionShowRanking', tip: 'tipShowRanking' },
 ];
 
 /** Presets and the collapsible "Advanced" Room rules on the setup screen. */
@@ -34,7 +35,7 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
   const [saved, setSaved] = useState<SavedPreset[]>(readSavedPresets);
   const [naming, setNaming] = useState<string | null>(null);
   const savedMatch = saved.find((entry) => sameRoomOptions(entry.options, options));
-  const toggles = (specs: ToggleSpec[]) => specs.map(({ key, label, hint }) => <CheckRow key={key} checked={options[key]} onChange={(checked) => set(key, checked)} label={t(label)} hint={hint && t(hint)} />);
+  const toggles = (specs: ToggleSpec[]) => specs.map(({ key, label, tip }) => <CheckRow key={key} checked={options[key]} onChange={(checked) => set(key, checked)} label={t(label)} tip={tip && t(tip)} />);
   const set = <K extends keyof RoomOptions>(key: K, value: RoomOptions[K]) => onChange({ ...options, [key]: value });
   return (
     <div className="room-options">
@@ -70,7 +71,7 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
         <div className="room-advanced-body">
           <fieldset className="rules-group">
             <legend>{t('rulesGroupPlayers')}</legend>
-            <div className="field-label"><span id={`${id}-max`}>{t('maxPlayers')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-max`} label={t('maxPlayers')} tip={t('tipMaxPlayers')} />
               <Select labelledBy={`${id}-max`} value={options.maxPlayers} onChange={(value) => set('maxPlayers', value)}
                 options={PLAYER_LIMIT_CHOICES.map((count) => ({ value: count as number, label: t('maxPlayersValue', { count }) }))} />
             </div>
@@ -78,39 +79,36 @@ export function RoomOptionsPanel({ options, onChange, t }: { options: RoomOption
           </fieldset>
           <fieldset className="rules-group">
             <legend>{t('rulesGroupRound')}</legend>
-            <div className="field-label"><span id={`${id}-time`}>{t('timePerQuestion')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-time`} label={t('timePerQuestion')} tip={t('tipTimePerQuestion')} />
               <Select labelledBy={`${id}-time`} value={options.timeLimitOverride ?? 0} onChange={(value) => set('timeLimitOverride', value === 0 ? null : value)}
                 options={[{ value: 0, label: t('timePerQuestionOriginal') }, ...TIME_LIMIT_CHOICES.map((seconds) => ({ value: seconds as number, label: t('timePerQuestionValue', { seconds }) }))]} />
             </div>
-            <div className="field-label"><span id={`${id}-turn`}>{t('optionTurn')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-turn`} label={t('optionTurn')} tip={t('turnHint')} />
               <Select labelledBy={`${id}-turn`} value={options.turn} onChange={(value) => set('turn', value)}
                 options={TURNS.map((turn) => ({ value: turn, label: t(TURN_LABELS[turn]) }))} />
-              {options.turn !== 'quiz' && <small>{t('turnHint')}</small>}
             </div>
             <div className="check-list">
-              {options.turn !== 'all' && options.turn !== 'buzzer' && <CheckRow checked={options.nominate} onChange={(checked) => set('nominate', checked)} label={t('optionNominate')} />}
+              {options.turn !== 'all' && options.turn !== 'buzzer' && <CheckRow checked={options.nominate} onChange={(checked) => set('nominate', checked)} label={t('optionNominate')} tip={t('tipNominate')} />}
               {toggles(ROUND_TOGGLES)}
             </div>
           </fieldset>
           <fieldset className="rules-group">
             <legend>{t('rulesGroupScoring')}</legend>
-            <div className="field-label"><span id={`${id}-lives`}>{t('optionLives')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-lives`} label={t('optionLives')} tip={t('livesHint')} />
               <Select labelledBy={`${id}-lives`} value={options.lives} onChange={(value) => set('lives', value)}
                 options={[0, 1, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('livesOff') : String(count) }))} />
-              {options.lives > 0 && <small>{t('livesHint')}</small>}
             </div>
             {options.turn === 'single' && options.lives > 0 && (
-              <div className="field-label"><span id={`${id}-buzzer-from`}>{t('optionBuzzerFrom')}</span>
+              <div className="field-label"><LabelWithTip id={`${id}-buzzer-from`} label={t('optionBuzzerFrom')} tip={t('buzzerFromHint')} />
                 <Select labelledBy={`${id}-buzzer-from`} value={options.buzzerFrom} onChange={(value) => set('buzzerFrom', value)}
                   options={[0, 2, 3, 4, 5].map((count) => ({ value: count, label: count === 0 ? t('buzzerFromNever') : t('buzzerFromValue', { count }) }))} />
-                <small>{t('buzzerFromHint')}</small>
               </div>
             )}
-            <div className="field-label"><span id={`${id}-penalty`}>{t('optionPenalty')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-penalty`} label={t('optionPenalty')} tip={t('tipPenalty')} />
               <Select labelledBy={`${id}-penalty`} value={options.wrongPenalty} onChange={(value) => set('wrongPenalty', value)}
                 options={PENALTY_CHOICES.map((share) => ({ value: share as number, label: share === 0 ? t('penaltyNone') : t('penaltyValue', { percent: Math.round(share * 100) }) }))} />
             </div>
-            <div className="field-label"><span id={`${id}-target`}>{t('optionTarget')}</span>
+            <div className="field-label"><LabelWithTip id={`${id}-target`} label={t('optionTarget')} tip={t('tipTarget')} />
               <Select labelledBy={`${id}-target`} value={options.targetScore} onChange={(value) => set('targetScore', value)}
                 options={TARGET_SCORE_CHOICES.map((points) => ({ value: points as number, label: points === 0 ? t('targetNone') : t('targetValue', { points }) }))} />
             </div>

@@ -8,7 +8,7 @@ The Room setup screen has the big choices (solo or teams, scoring mode, language
 
 | Preset | What it changes |
 | --- | --- |
-| **Lesson** | Filters offensive nicknames, shuffles answers, hides the ranking between questions, locks joining after the start. |
+| **Lesson** | Filters offensive names, shuffles answers, hides the ranking between questions, locks joining after the start. |
 | **Party** | Shuffles questions and answers, shows the ranking after every question, lets latecomers join between questions. |
 | **Name that tune** | The first to buzz in answers; a wrong answer costs 25% of the points; joining stays open. |
 | **Elimination** | One Player at a time, 3 lives, the correct answerer picks the next Player, buzzer showdown from 3 Players (inspired by "1 of 10"). |
@@ -29,8 +29,8 @@ If you tune the rules yourself, **Save these rules** keeps them under a name nex
 | Lock joining after the game starts | Off lets latecomers join between questions. |
 | Shuffle question order / answer order | Different order each game. Answer shuffling applies to Choice questions only. |
 | Show ranking after each question | Turn off to keep suspense until the podium. |
-| Require unique nicknames | Players cannot take a name that is already used. |
-| Filter offensive nicknames | Blocks rude names at the join screen. |
+| Require unique names | Players cannot take a name that is already used. |
+| Filter offensive names | Blocks rude names at the join screen. |
 | Approve each Player manually | New Players wait until you press **Accept** in the lobby (or **Decline**). |
 
 !!! tip "Teaching a class"

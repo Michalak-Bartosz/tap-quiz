@@ -1,0 +1,18 @@
+/* InfoTip (ui/InfoTip.tsx): the "i" next to an option and the bubble that explains it. */
+.label-with-tip { display: inline-flex; align-items: center; gap: var(--space-1h); min-width: 0; }
+.info-tip {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; position: relative;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: var(--fs-md); cursor: help;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+/* The touch target is 44 px even though the icon is small. */
+.info-tip::after { content: ''; position: absolute; inset: -11px; }
+.info-tip:hover, .info-tip.is-open { color: var(--primary); background: var(--primary-soft); }
+.info-tip:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--primary-soft), 0 0 0 5px var(--primary); }
+.info-tip-bubble {
+  position: fixed; z-index: var(--z-popup); box-sizing: border-box; padding: var(--space-2h) var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); color: var(--ink);
+  box-shadow: var(--elev-3); font-size: var(--fs-xs); font-weight: 500; line-height: 1.45; text-transform: none; letter-spacing: normal;
+  pointer-events: none;
+}
+@media (forced-colors: active) { .info-tip-bubble { border-color: CanvasText; } }

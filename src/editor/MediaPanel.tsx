@@ -282,7 +282,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             <label>{tx('clipEnd')}<NumberInput min={0} step="any" value={question.audioEndSec} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></label>
             <label>{tx('clipLength')}<NumberInput min={0.01} step="any" value={question.audioDurationSec} onCommit={(value) => onChange({ ...question, audioDurationSec: value, audioEndSec: undefined })} optional /></label>
             <small className="field-hint">{tx('clipHint')}</small>
-            {question.delivery !== 'buzzer' && <CheckRow checked={question.answerFromClipStart === true} onChange={(checked) => onChange({ ...question, answerFromClipStart: checked ? true : undefined })} label={tx('clipAnswerFromStart')} hint={tx('clipAnswerFromStartHint')} />}
+            {question.delivery !== 'buzzer' && <CheckRow checked={question.answerFromClipStart === true} onChange={(checked) => onChange({ ...question, answerFromClipStart: checked ? true : undefined })} label={tx('clipAnswerFromStart')} tip={tx('clipAnswerFromStartHint')} />}
           </fieldset>
         )}
         {mediaIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}

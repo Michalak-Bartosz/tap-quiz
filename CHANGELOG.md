@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Copy and tips: every setting that needs explaining (Room rules, Setup, Practice, AI, editor) has an "i" with a short explanation on hover, focus and tap instead of grey text under it; import and editor messages for delivery, buzzer, answer parts and translations are now translated (they were English); Polish and English use "name" for what a Player types.
+
 - Editor: "Who answers" is a three-way switch, time and points have their custom value next to the label, questions in the list show a buzzer or picked-player badge, and the quiz details page offers the suggested Room rules as chips with a summary of what they do plus an at-a-glance overview of the quiz. Fixed checkboxes in the buzzer settings that were stretched across the card. One shared "Back to library" link on the editor, AI, Setup, Practice and Join screens.
 
 - AI quiz generation covers the whole app: the prompt can ask for spoken (buzzer) questions, a suggested set of Room rules, buzzer or picked-player questions, name-that-tune clips from YouTube, and an icon and colour; import repairs common slips in rules, delivery, buzzer settings and answer parts. New docs example for a name-that-tune quiz.
