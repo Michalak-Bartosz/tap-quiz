@@ -110,3 +110,84 @@ test('the Host reloads and resumes the Room: the phone reconnects and the round 
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 30_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
 });
+
+/** Seeds a quiz and room rules into a context that has not been used yet. */
+async function seededDevice(browser: Browser, quiz: unknown, options: unknown): Promise<BrowserContext> {
+  const context = await browser.newContext();
+  await context.addInitScript(([q, o]) => {
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify(o));
+    if (q) localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'seed', quiz: q }]));
+  }, [quiz, options] as const);
+  return context;
+}
+
+async function openSeededRoom(browser: Browser, quiz: { title: string }, options: unknown) {
+  const context = await seededDevice(browser, quiz, options);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: quiz.title }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const judgeLink = await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue({ timeout: 2_000 }).catch(() => '');
+  return { host, link, judgeLink };
+}
+
+test('buzzer over real WebRTC: a phone judge gives the verdict and the Host reload keeps the floor', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const tune = {
+    id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 30,
+    delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }],
+  };
+  const { host, link, judgeLink } = await openSeededRoom(browser, { title: 'Tune', description: '', questions: [tune] }, { autoEndWhenAllAnswered: false });
+  expect(judgeLink).toContain('judge=');
+  const ola = await joinPlayer(browser, link, 'Ola');
+  const bartek = await joinPlayer(browser, link, 'Bartek');
+  const judge = await (await device(browser)).newPage();
+  await judge.setViewportSize({ width: 360, height: 640 });
+  await judge.goto(judgeLink);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 30_000 });
+
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(judge.locator('.judge-answers')).toContainText('Yesterday', { timeout: 15_000 });
+  await expect(ola.getByText('Yesterday')).toHaveCount(0);
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await expect(bartek.locator('.buzzer-button')).toBeDisabled();
+  await host.waitForTimeout(800);
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).first().click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor', { timeout: 30_000 });
+  await expect(judge.locator('.judge-holder')).toContainText('Ola has the floor', { timeout: 30_000 });
+  await judge.getByRole('button', { name: 'Correct' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round', { timeout: 15_000 });
+  await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
+  await expect(bartek.locator('.result-page h1')).toHaveText('Not this time', { timeout: 15_000 });
+});
+
+test('1 z 10 over real WebRTC: lives, nomination and a phone that reloads on its turn', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 30 });
+  const { host, link } = await openSeededRoom(browser, { title: 'Knock', description: '', questions: [q('one'), q('two'), q('three')] },
+    { turn: 'single', nominate: true, lives: 2, buzzerFrom: 0 });
+  const ola = await joinPlayer(browser, link, 'Ola');
+  const bartek = await joinPlayer(browser, link, 'Bartek');
+  const zosia = await joinPlayer(browser, link, 'Zosia');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.single-target')).toContainText('Ola answers', { timeout: 15_000 });
+  await ola.reload();
+  await expect(ola.locator('.answer-status')).toContainText('Your turn', { timeout: 30_000 });
+  await ola.locator('.answer-option').nth(1).click();
+  await expect(ola.locator('.result-page .lives')).toHaveAttribute('data-lives', '1', { timeout: 15_000 });
+  await expect(bartek.locator('.result-page')).toBeVisible();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(host.locator('.single-target')).toContainText('Bartek answers', { timeout: 15_000 });
+  await bartek.locator('.answer-option').first().click();
+  await expect(bartek.locator('.result-page')).toContainText('Pick who is asked next', { timeout: 15_000 });
+  await bartek.locator('.nominate .chip').filter({ hasText: 'Zosia' }).click();
+  await expect(host.locator('.single-target')).toContainText('Zosia was picked', { timeout: 15_000 });
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(zosia.locator('.answer-status')).toContainText('Your turn', { timeout: 15_000 });
+});

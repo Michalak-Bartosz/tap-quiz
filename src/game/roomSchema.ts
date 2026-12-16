@@ -422,6 +422,8 @@ const hostStateExtrasSchema = z.object({
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
   roomKey: z.string(),
+  /** The link the phone judge holds; kept so a Host reload does not turn that link invalid. */
+  judgeToken: z.string().min(1).max(100).optional(),
   hostState: hostStateSchema,
   ...hostStateExtrasSchema.shape,
 });

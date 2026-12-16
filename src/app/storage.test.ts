@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoQuiz } from '../domain';
-import { clearPlayerSession, persistHostSession, persistPlayerSnapshot, readLastNickname, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
+import { clearPlayerSession, persistHostSession, readSavedHostSession, persistPlayerSnapshot, readLastNickname, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -27,6 +27,12 @@ describe('persistence never aborts the game', () => {
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', { setItem, getItem: () => null, removeItem: () => undefined });
     expect(persistHostSession(session)).toBe(true);
+  });
+  it('keeps the judge link token across a saved Host session', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { setItem: (k: string, v: string) => store.set(k, v), getItem: (k: string) => store.get(k) ?? null, removeItem: (k: string) => store.delete(k) });
+    expect(persistHostSession({ ...session, judgeToken: 'judge-1' })).toBe(true);
+    expect(readSavedHostSession()?.judgeToken).toBe('judge-1');
   });
   it('swallows a refused Player snapshot write', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

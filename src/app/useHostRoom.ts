@@ -142,6 +142,7 @@ export function useHostRoom(state: AppState) {
     const persisted = {
       roomId: runtime.roomId,
       roomKey: runtime.keyText,
+      judgeToken: runtime.judgeToken,
       snapshot: runtime.snapshot,
       lastActiveTimestamp: Date.now(),
     };
@@ -386,7 +387,7 @@ export function useHostRoom(state: AppState) {
         connections: new Map(),
         lastPong: new Map(),
         rttSamples: new Map(),
-        judgeToken: crypto.randomUUID(),
+        judgeToken: restored?.judgeToken ?? crypto.randomUUID(),
         judges: new Set(),
         snapshot: initialSnapshot,
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
@@ -405,6 +406,7 @@ export function useHostRoom(state: AppState) {
       const persistedSession = {
         roomId: id,
         roomKey: keyText,
+        judgeToken: runtime.judgeToken,
         snapshot: runtime.snapshot,
         lastActiveTimestamp: Date.now(),
       };

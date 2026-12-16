@@ -59,7 +59,7 @@ export type SavedPlayerSession = {
   playerSnapshot?: PlayerRoomSnapshot;
   finalPodiumSnapshot?: PlayerRoomSnapshot;
 };
-export type SavedHostSession = { roomId: string; roomKey: string; snapshot: RoomSnapshot; lastActiveTimestamp: number };
+export type SavedHostSession = { roomId: string; roomKey: string; judgeToken?: string; snapshot: RoomSnapshot; lastActiveTimestamp: number };
 export type SavedSettings = { theme?: 'light' | 'dark'; locale?: Locale; hapticsEnabled?: boolean; soundEnabled?: boolean; projectorMode?: boolean };
 
 
