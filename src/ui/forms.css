@@ -1,10 +1,10 @@
 /* Shared form-field styling: text inputs, number inputs, textareas, checkboxes, radios, ranges and the custom Select. */
-.join-card label, .field-label, .field-group { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
+.join-card label, .field-label, .field-group { display: flex; flex-direction: column; gap: var(--space-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .field-label > .field-caption { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 
 .join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .text-field {
-  width: 100%; border: 1px solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) 13px;
+  width: 100%; border: 1px solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3);
   color: var(--ink); background: var(--surface); font-size: var(--fs-md); font-weight: 500;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
@@ -29,7 +29,7 @@
 .select-chevron .ui-icon { vertical-align: 0; }
 .select-trigger[aria-expanded='true'] .select-chevron { transform: rotate(180deg); }
 .select-menu {
-  position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 5px; border: 1px solid var(--line); border-radius: var(--radius-md);
+  position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: var(--space-1h); border: 1px solid var(--line); border-radius: var(--radius-md);
   background: var(--card); box-shadow: var(--elev-3); outline: 0;
 }
 .select-option {

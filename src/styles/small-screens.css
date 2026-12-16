@@ -6,12 +6,12 @@
 }
 /* 320px phones: keep the brand fully readable by compacting the top bar controls. */
 @media (max-width: 380px) {
-  .topbar { padding: 0 10px; gap: 6px; }
-  .brand { gap: 7px; flex: 0 0 auto; }
+  .topbar { padding: 0 var(--space-2h); gap: var(--space-1h); }
+  .brand { gap: var(--space-2); flex: 0 0 auto; }
   .brand-mark { width: 30px; height: 30px; border-radius: 10px; font-size: var(--fs-lg); }
   .brand strong { font-size: 1.0625rem; white-space: nowrap; }
-  .topbar-actions { gap: 4px; }
+  .topbar-actions { gap: var(--space-1); }
   .topbar-icon-button { width: 34px; height: 34px; border-radius: 9px; }
   .topbar-icon-button .ui-icon { width: 18px; height: 18px; }
-  .language-option { width: 26px; min-width: 26px; padding: 6px 0; }
+  .language-option { width: 26px; min-width: 26px; padding: var(--space-1h) 0; }
 }

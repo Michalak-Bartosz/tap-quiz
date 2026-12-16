@@ -5,7 +5,7 @@
   width: min(420px, calc(100vw - 32px)); pointer-events: none;
 }
 .toast-item {
-  pointer-events: auto; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) 14px;
+  pointer-events: auto; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3h);
   border: 1px solid var(--line); border-left: 5px solid var(--tone, var(--primary)); border-radius: var(--radius-md);
   color: var(--ink); background: var(--card); box-shadow: var(--elev-4); font-size: var(--fs-md); line-height: 1.35;
   flex-wrap: wrap;
@@ -14,15 +14,15 @@
 .toast-item[data-tone='warning'] { --tone: var(--secondary); }
 .toast-item[data-tone='error'] { --tone: var(--danger); }
 .toast-icon { flex: none; margin-top: 1px; color: var(--tone, var(--primary)); }
-.toast-body { flex: 1 1 11em; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.toast-body { flex: 1 1 11em; min-width: 0; display: flex; flex-direction: column; gap: var(--space-0h); overflow-wrap: anywhere; }
 .toast-message { font-weight: 600; }
-.toast-count { margin-left: var(--space-2); padding: 1px 7px; border-radius:var(--radius-full); color: var(--ink); background: var(--high); font-size: var(--fs-2xs); }
+.toast-count { margin-left: var(--space-2); padding: 1px var(--space-2); border-radius:var(--radius-full); color: var(--ink); background: var(--high); font-size: var(--fs-2xs); }
 .toast-body small { color: var(--muted); font-size: var(--fs-xs); }
 .toast-action { flex: none; order: 3; margin-left: auto; min-height: 36px; padding: var(--space-1h) var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-base); color: var(--primary); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
 .toast-action:hover { background: var(--primary-soft); }
 .toast-close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -2px 0 0; border: 0; border-radius: var(--radius-sm); color: var(--muted); background: transparent; cursor: pointer; }
 .toast-close:hover { color: var(--ink); background: var(--low); }
-.toast-queued { align-self: flex-end; padding: 2px var(--space-2h); border-radius:var(--radius-full); color: var(--muted); background: var(--card); border: 1px solid var(--line); font-size: var(--fs-2xs); font-weight: 700; }
+.toast-queued { align-self: flex-end; padding: var(--space-0h) var(--space-2h); border-radius:var(--radius-full); color: var(--muted); background: var(--card); border: 1px solid var(--line); font-size: var(--fs-2xs); font-weight: 700; }
 .toast-item .ui-icon { vertical-align: middle; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -38,10 +38,10 @@
 }
 /* Host display on a projector: readable from across the room. */
 @media (min-width: 1500px) {
-  .toast-viewport { top: 96px; right: 32px; width: min(620px, 36vw); gap: 14px; }
-  .toast-item { padding: 18px 18px 18px 20px; gap: var(--space-4); font-size: var(--fs-xl); border-radius: var(--radius-lg); }
+  .toast-viewport { top: 96px; right: 32px; width: min(620px, 36vw); gap: var(--space-3h); }
+  .toast-item { padding: var(--space-4) var(--space-4) var(--space-4) var(--space-4h); gap: var(--space-4); font-size: var(--fs-xl); border-radius: var(--radius-lg); }
   .toast-body small { font-size: var(--fs-base); }
-  .toast-action { min-height: 48px; padding: var(--space-2h) 18px; font-size: var(--fs-lg); }
+  .toast-action { min-height: 48px; padding: var(--space-2h) var(--space-4); font-size: var(--fs-lg); }
   .toast-close { width: 44px; height: 44px; }
 }
 
@@ -59,7 +59,7 @@
   .dialog-actions .button { width: 100%; }
 }
 @media (min-width: 1500px) {
-  .dialog-card { width: min(640px, 100%); padding: 36px; gap: 18px; }
+  .dialog-card { width: min(640px, 100%); padding: 36px; gap: var(--space-4); }
   .dialog-card h2 { font-size: 1.875rem; }
   .dialog-card p { font-size: var(--fs-xl); }
   .dialog-actions .button { min-height: 56px; font-size: var(--fs-lg); }

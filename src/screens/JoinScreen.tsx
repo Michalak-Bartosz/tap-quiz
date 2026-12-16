@@ -20,9 +20,11 @@ export function JoinScreen({ app }: { app: AppModel }) {
       }} />
       <div className="join-card panel">
         <span className="player-illustration" aria-hidden="true"><Icon name="sparkle" size="1em" /></span>
-        <p className="eyebrow">{t('invited')}</p>
-        <h1>{t('joinTitle')}</h1>
-        <p className="lede">{t('joinSubtitle')}</p>
+        <header className="join-head">
+          <p className="eyebrow">{t('invited')}</p>
+          <h1>{t('joinTitle')}</h1>
+          <p className="lede">{t('joinSubtitle')}</p>
+        </header>
         {(joinInfo.title || joinInfo.teamMode !== undefined) && <div className="join-room-info">
           {joinInfo.title && <strong>{joinInfo.title}</strong>}
           {joinInfo.teamMode !== undefined && <span>{t(joinInfo.teamMode ? 'teamMode' : 'soloMode')}</span>}

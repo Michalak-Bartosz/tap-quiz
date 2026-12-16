@@ -4,7 +4,7 @@
 .order-slot { display: flex; align-items: center; gap: var(--space-2h); min-height: 48px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 2px dashed var(--line); }
 .order-slot.filled { border-style: solid; border-color: var(--primary); background: var(--primary-soft); color: var(--ink); font-weight: 600; }
 .order-slot b { width: 26px; height: 26px; border-radius:var(--radius-round); background: var(--primary); color: var(--card); display: grid; place-items: center; flex: none; }
-.order-pool button { width: 100%; min-height: 52px; padding: var(--space-2h) 14px; border-radius: var(--radius-md); border: 2px solid var(--container); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.order-pool button { width: 100%; min-height: 52px; padding: var(--space-2h) var(--space-3h); border-radius: var(--radius-md); border: 2px solid var(--container); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .order-pool button:disabled { opacity: 0.35; }
 .order-actions { display: flex; gap: var(--space-2); }
 .order-actions .button { flex: 1; }

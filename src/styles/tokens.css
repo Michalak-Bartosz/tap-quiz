@@ -109,14 +109,18 @@
   --radius-full: 999px; /* badges, pills */
   --radius-round: 50%;
 
-  /* Spacing on a 4px rhythm (6px and 10px are the two half steps). */
+  /* Spacing on a 4px rhythm; the "h" steps are the half steps between two whole ones. */
+  --space-0h: 2px;
   --space-1: 4px;
   --space-1h: 6px;
   --space-2: 8px;
   --space-2h: 10px;
   --space-3: 12px;
+  --space-3h: 14px;
   --space-4: 16px;
+  --space-4h: 20px;
   --space-5: 24px;
+  --space-5h: 28px;
   --space-6: 32px;
   --space-7: 48px;
 
