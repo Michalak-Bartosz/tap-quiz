@@ -17,7 +17,6 @@
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
     backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
   }
-  .dialog-backdrop { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 }
 .studio-footer { box-shadow: var(--elev-up); }
 .toast-item, .dialog-card { box-shadow: var(--elev-4); }
@@ -29,7 +28,6 @@
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: color-mix(in srgb, var(--card) 96%, transparent);
   }
-  .dialog-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer, .dialog-backdrop {
