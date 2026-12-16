@@ -40,7 +40,7 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Opcjonalne media
 
-Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik podał dokładne linki; nigdy nie wymyślaj linków. Na ekranie AI włącz „Dodaj obrazy, dźwięk lub YouTube” i wklej linki w „Dodatkowych życzeniach”.
+Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik podał dokładne linki; nigdy nie wymyślaj linków. Na ekranie AI włącz „Dodaj obrazy, dźwięk lub YouTube” i wklej linki w „Dodatkowych uwagach”.
 
 | Pole | Uwagi |
 | --- | --- |

@@ -171,9 +171,9 @@ test('restoring a demo quiz asks first and then returns the factory version', as
   await page.getByLabel('Quiz title').fill('Koala quiz remix');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Koala quiz remix' })).toBeVisible();
-  await cardAction(koala(), 'Restore factory');
+  await cardAction(koala(), 'Restore original');
   await expect(page.getByRole('alertdialog')).toContainText('Your edits to this demo quiz will be lost');
-  await page.getByRole('button', { name: 'Restore factory', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Restore original', exact: true }).last().click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Koala quiz remix' })).toHaveCount(0);
   await expect(koala()).toHaveCount(1);
 });

@@ -78,7 +78,7 @@ export function buildPrompt(options: PromptOptions): string {
       `Question types to use: ${kinds}.${mixes ? ' Use every one of them at least once (if the number of questions allows) and spread them roughly evenly, in a mixed order.' : ''}`,
       ...kindLines,
       ...extras,
-      ...(notes ? [`Extra wishes: ${notes}`] : []),
+      ...(notes ? [`Extra notes: ${notes}`] : []),
       '',
       `Format specification: ${url} (plain text: ${url}quiz-format.txt). If you cannot open links, follow the specification below.`,
       'Reply with ONE JSON object in a single ```json code block that follows the specification exactly. Double-check that all answers are factually correct and unambiguous.',
