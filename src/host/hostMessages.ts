@@ -19,7 +19,7 @@ import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
 import { sendSecure } from '../net/transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
-import type { HostRuntime, WireMessage } from './types';
+import type { HostRuntime, WireMessage } from '../app/types';
 
 /** What the Host's message handler needs from the surrounding hook. */
 export type HostMessageContext = {

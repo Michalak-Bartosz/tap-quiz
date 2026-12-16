@@ -1,0 +1,56 @@
+import { localizeQuiz, removePlayerFromPodium, resolveQuizLanguage, type RoomSnapshot } from '../domain';
+import { countRoundAnswers } from '../game/roomSnapshots';
+import { applyRoomOptionsToQuiz } from '../game/roomOptions';
+import { makeTeams } from '../app/teams';
+import type { SavedHostSession } from '../app/types';
+
+type NewRoomSettings = Pick<RoomSnapshot, 'teamMode' | 'teamAssignment' | 'scoringMode' | 'options' | 'playerLanguage'> & {
+  quiz: RoomSnapshot['quiz'];
+  roomLanguage: Parameters<typeof resolveQuizLanguage>[1];
+  teamCount: number;
+};
+
+/** The Room as the Host opens it: a fresh lobby, or the saved one with every Player offline and an interrupted clip pending. */
+export function initialHostSnapshot(restored: SavedHostSession | undefined, settings: NewRoomSettings): RoomSnapshot {
+  if (restored) {
+    return {
+      ...restored.snapshot,
+      ...(restored.snapshot.phase === 'QUESTION_ACTIVE' && restored.snapshot.audioClipActive
+        ? { audioClipActive: false, clipPending: true }
+        : {}),
+      players: restored.snapshot.players.map((person) => ({ ...person, connected: false })),
+    };
+  }
+  const { quiz, roomLanguage, teamCount, ...rest } = settings;
+  return {
+    phase: 'LOBBY',
+    quiz: applyRoomOptionsToQuiz(localizeQuiz(quiz, resolveQuizLanguage(quiz, roomLanguage)), rest.options!),
+    questionIndex: 0,
+    players: [],
+    teams: rest.teamMode ? makeTeams(teamCount) : [],
+    ...rest,
+    roundAnswers: 0,
+  };
+}
+
+/** The Room without a kicked Player: their answer is gone and so is their place on a final podium. */
+export function snapshotWithoutPlayer(snapshot: RoomSnapshot, playerId: string): RoomSnapshot {
+  const removed = snapshot.players.find((person) => person.id === playerId);
+  const answers = { ...snapshot.answers };
+  if (removed) delete answers[removed.token];
+  const players = snapshot.players.filter((person) => person.id !== playerId);
+  return {
+    ...snapshot,
+    players,
+    answers,
+    roundAnswers: countRoundAnswers(players, answers),
+    ...(snapshot.finalPodium
+      ? { finalPodium: removePlayerFromPodium(snapshot.finalPodium, playerId, players, snapshot.teams) }
+      : {}),
+  };
+}
+
+/** The screen that shows a Room in this phase (used when the Host reopens a saved Room). */
+export function screenForPhase(phase: RoomSnapshot['phase']): 'lobby' | 'podium' | 'summary' | 'question' {
+  return phase === 'LOBBY' ? 'lobby' : phase === 'FINAL_PODIUM' ? 'podium' : phase === 'ROUND_SUMMARY' ? 'summary' : 'question';
+}

@@ -32,7 +32,7 @@ reloads at once). Results go to `loadtest-results/*.json`.
 1. **Host did O(N²) work per round** (fixed). Every answer, join or heartbeat re-encoded and sent a STATE to every
    Player, re-validated and persisted the whole Room and re-rendered. The Host main thread sat at 100% CPU with up to 3 s
    of event-loop lag during an answer burst. Now broadcasts, persistence and renders are coalesced
-   (`src/app/hostSync.ts`) and unchanged snapshots are not resent: answer latency at 40 Players fell 14x.
+   (`src/host/hostSync.ts`) and unchanged snapshots are not resent: answer latency at 40 Players fell 14x.
 2. **Peer ids differed per signalling path** (fixed). Trystero 0.27 gives a peer a different id on Nostr and MQTT, which
    broke sender binding ("sender does not match the connected peer") and the cross-path routing. The app now uses its own
    id, exchanged in the control messages.

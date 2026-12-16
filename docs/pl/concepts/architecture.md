@@ -44,7 +44,7 @@ flowchart LR
 - `RoomSnapshot` (`src/domain.ts`) to cały Pokój: faza (`LOBBY`, `QUESTION_ACTIVE`, `ROUND_SUMMARY`, `FINAL_PODIUM`), quiz, gracze, drużyny, odpowiedzi, opcje, czas.
 - `src/game/roomSnapshots.ts` zamienia go na inne postaci, wyłącznie czystymi funkcjami: `toPlayerSnapshot` (to, co może zobaczyć jeden Gracz; nie zawiera odpowiedzi innych ani poprawnej odpowiedzi przed końcem rundy), `toPersistedHostState` / `roomSnapshotFromHostState` (zapis i odtworzenie), liczniki i `removeRoomPlayer`.
 - `src/game/scoring.ts` i funkcje rankingu w `src/domain.ts` liczą punkty, bonus za szybkość, serie, MVP i podium.
-- Aktualizacje są **łączone** (`src/app/hostSync.ts`): seria odpowiedzi daje jedną rozsyłkę (ok. 120 ms), jedno odświeżenie UI (80 ms) i jeden zapis (500 ms) zamiast pracy na każdą wiadomość. Gracz dostaje nowy snapshot tylko wtedy, gdy jego zserializowana postać się zmieniła.
+- Aktualizacje są **łączone** (`src/host/hostSync.ts`): seria odpowiedzi daje jedną rozsyłkę (ok. 120 ms), jedno odświeżenie UI (80 ms) i jeden zapis (500 ms) zamiast pracy na każdą wiadomość. Gracz dostaje nowy snapshot tylko wtedy, gdy jego zserializowana postać się zmieniła.
 
 ## Przepływ wiadomości
 
@@ -63,7 +63,7 @@ sequenceDiagram
     H-->>P: TIME_UP, ROUND_SUMMARY (punkty, miejsce), potem PODIUM_READY
 ```
 
-Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/app/hostMessages.ts` (strona Hosta), `src/app/playerMessages.ts` (strona Gracza), `src/app/hostJoin.ts` (zasady przyjmowania). Hooki `useHostRoom` i `usePlayerRoom` zarządzają połączeniami, licznikami i efektami, a `useAppModel` łączy je z `useQuizLibrary` (biblioteka, import, szkice) w jeden obiekt dla `App.tsx`.
+Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/host/hostMessages.ts` (strona Hosta), `src/player/playerMessages.ts` (strona Gracza), `src/host/hostJoin.ts` (zasady przyjmowania). Hooki `useHostRoom` i `usePlayerRoom` zarządzają połączeniami, licznikami i efektami, a `useAppModel` łączy je z `useQuizLibrary` (biblioteka, import, szkice) w jeden obiekt dla `App.tsx`.
 
 ## Struktura katalogu src
 

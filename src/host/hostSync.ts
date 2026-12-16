@@ -1,4 +1,4 @@
-import type { HostRuntime } from './types';
+import type { HostRuntime } from '../app/types';
 import type { RoomSnapshot } from '../domain';
 
 // The Host used to rebuild and send every Player's snapshot, re-validate and persist the whole Room, and re-render

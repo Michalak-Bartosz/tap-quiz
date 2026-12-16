@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, type HostSync } from './hostSync';
-import type { HostRuntime } from './types';
+import type { HostRuntime } from '../app/types';
 
 beforeEach(() => {
   vi.useFakeTimers();

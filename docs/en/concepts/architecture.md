@@ -44,7 +44,7 @@ flowchart LR
 - `RoomSnapshot` (`src/domain.ts`) is the full Room: phase (`LOBBY`, `QUESTION_ACTIVE`, `ROUND_SUMMARY`, `FINAL_PODIUM`), quiz, players, teams, answers, options, timer.
 - `src/game/roomSnapshots.ts` turns it into the other shapes, all pure functions: `toPlayerSnapshot` (what one Player may see; it never contains other Players' answers or correct answers before the round ends), `toPersistedHostState` / `roomSnapshotFromHostState` (what is saved and restored), counters and `removeRoomPlayer`.
 - `src/game/scoring.ts` and the ranking helpers in `src/domain.ts` compute points, speed bonus, streaks, MVP and the podium.
-- Updates are **coalesced** (`src/app/hostSync.ts`): a burst of answers causes one broadcast (about 120 ms), one UI update (80 ms) and one persist (500 ms) instead of work per message. Each Player is sent a new snapshot only if its serialised form changed.
+- Updates are **coalesced** (`src/host/hostSync.ts`): a burst of answers causes one broadcast (about 120 ms), one UI update (80 ms) and one persist (500 ms) instead of work per message. Each Player is sent a new snapshot only if its serialised form changed.
 
 ## Message flow
 
@@ -63,7 +63,7 @@ sequenceDiagram
     H-->>P: TIME_UP, ROUND_SUMMARY (score, rank), then PODIUM_READY
 ```
 
-Message handlers are pure-ish functions that receive a context object: `src/app/hostMessages.ts` (Host side), `src/app/playerMessages.ts` (Player side), `src/app/hostJoin.ts` (admission rules). The hooks `useHostRoom` and `usePlayerRoom` own the connections, timers and effects, and `useAppModel` combines them with `useQuizLibrary` (library, import, drafts) into one object for `App.tsx`.
+Message handlers are pure-ish functions that receive a context object: `src/host/hostMessages.ts` (Host side), `src/player/playerMessages.ts` (Player side), `src/host/hostJoin.ts` (admission rules). The hooks `useHostRoom` and `usePlayerRoom` own the connections, timers and effects, and `useAppModel` combines them with `useQuizLibrary` (library, import, drafts) into one object for `App.tsx`.
 
 ## Source layout
 

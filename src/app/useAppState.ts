@@ -1,7 +1,7 @@
 import { setSoundEnabled as setSfxEnabled } from '../audio/sfx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNotify, type ToastTone } from '../ui/notify';
-import { preloadMediaQuestion } from '../media/HostMediaPlayer';
+import { preloadMediaQuestion } from '../media/mediaPreload';
 import { localizedDemoQuizzes } from '../demo/demoQuizzes';
 import { getBrowserLocale, localizeError, translate, type LocalizedError, type Locale, type TranslationKey } from '../i18n';
 import { takeInitialLibrary, subscribeLibraryChanges } from './libraryStore';

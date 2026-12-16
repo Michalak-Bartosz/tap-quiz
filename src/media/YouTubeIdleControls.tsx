@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent } from 'react';
-import type { YouTubePlayerInstance } from './HostMediaPlayer';
+import type { YouTubePlayerInstance } from './youtubeApi';
 import { formatClock } from './mediaClip';
 import { Icon } from '../ui/Icon';
 

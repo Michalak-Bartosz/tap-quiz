@@ -5,13 +5,13 @@ import { sanitizeNickname, type PlayerRoomSnapshot } from '../domain';
 import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, isValidRoomId, normalizeRoomId, payloadEncryptionEnabled, sendSecure } from '../net/transport';
 import { nextReconnectRetry, roomErrorForPeerError } from '../net/reconnect';
 import { WireMessage, PlayerRuntime, SavedPlayerSession, RoomInviteInfo } from '../app/types';
-import { PLAYER_SESSION_KEY } from './constants';
+import { PLAYER_SESSION_KEY } from '../app/constants';
 import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession } from '../app/storage';
-import { clearRoomAccessFromUrl, parseRoomAccessCode } from './roomUrl';
-import type { AppState } from './useAppState';
+import { clearRoomAccessFromUrl, parseRoomAccessCode } from '../app/roomUrl';
+import type { AppState } from '../app/useAppState';
 import { handlePlayerMessage } from './playerMessages';
 import { clearUnconfirmedAnswer, rememberUnconfirmedAnswer } from './unconfirmedAnswer';
-import { useWakeLock } from './useWakeLock';
+import { useWakeLock } from '../app/useWakeLock';
 
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
 
