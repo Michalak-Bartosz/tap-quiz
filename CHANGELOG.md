@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- One page grid: "Back to library" always starts on the top bar's left edge (Practice, Setup, Join, editor), the top bar follows the editor's width, library cards share one height per row with actions pinned to the bottom and an unchanged box when selected, the first-visit banner is slimmer, and the Room setup column explains what happens next.
+
 - Stylesheets are one explicit cascade with no visual change: `src/styles/index.css` declares the layers (tokens, base, components, screens, overrides) and is the single import order; the `*-polish.css` and `ux-final.css` patch files are merged into the stylesheets of the components they adjusted (rules that never applied were dropped), most `!important` is gone, and every type size, corner radius, animation time and quiz artwork colour now comes from `tokens.css` (`styleTokens.test.ts` enforces it).
 
 - CI is faster: the end-to-end suite runs in four parallel shards with 4 workers each (was one runner with 2 workers, about 11 minutes), the required `check` waits for the fast static gate plus all shards, the WebKit desktop and iPad cross-browser jobs are split in two, failing tests are retried once and reported as flaky, and the Pages deployment no longer repeats the tests that the pull request already passed. The set of tests is unchanged (344 end-to-end, 659 unit).

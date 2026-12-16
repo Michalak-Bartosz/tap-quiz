@@ -33,6 +33,10 @@ export function SetupScreen({ app }: { app: AppModel }) {
           <h1>{t('setupHeadline')}</h1>
           <p className="lede">{t('setupDescription')}</p>
           <div className="setup-quiz-card"><span className="quiz-art" data-color={quizColorFor(selectedQuiz)}><QuizArtworkIcon icon={quizIconFor(selectedQuiz)} /></span><div><small>{t('selectedQuiz')}</small><strong>{selectedQuiz.title}</strong><span>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('aboutMinutes')} {new Intl.NumberFormat(locale).format(Math.ceil(selectedQuiz.questions.reduce((sum, item) => sum + item.timeLimit, 0) / 60))} {t('minutesUnit')}</span></div><button className="text-button" onClick={() => setScreen('library')}>{t('change')}</button></div>
+          <div className="setup-steps">
+            <h2>{t('setupStepsTitle')}</h2>
+            <ol>{(['setupStep1', 'setupStep2', 'setupStep3'] as const).map((key) => <li key={key}>{t(key)}</li>)}</ol>
+          </div>
         </section>
         <section className="panel setup-options">
           <div><p className="eyebrow">{t('playMode')}</p><h2>{t('chooseGameMode')}</h2></div>

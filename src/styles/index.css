@@ -67,6 +67,7 @@
 @import url('./answer-option.css') layer(components);
 @import url('./surfaces.css') layer(screens);
 @import url('./layout.css') layer(screens);
+@import url('./page-grid.css') layer(screens);
 @import url('./host-stage.css') layer(screens);
 @import url('./podium-sections.css') layer(screens);
 @import url('./team-lobby.css') layer(components);

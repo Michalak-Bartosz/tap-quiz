@@ -1,0 +1,38 @@
+/* One page grid. Every page starts on the top bar's left edge: forms and the Practice setup sit in a centred column inside
+ * the wide page, and the "Back to library" link always opens that wide page, so it never jumps between screens. */
+.practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: var(--page-wide); }
+.practice-page > .practice-options { width: 100%; }
+.setup-page, .practice-page, .join-page { padding-top: var(--space-6); }
+
+/* The editor is the widest page: the top bar follows its width so brand, actions and "Back to library" line up with it. */
+:root { --studio-max: var(--page-studio); }
+.editor-studio { max-width: var(--studio-max); padding-top: var(--space-6); }
+body:has(.editor-studio) .topbar { padding-inline: max(var(--space-5), calc((100vw - var(--studio-max)) / 2 + var(--space-5))); }
+@media (min-width: 106.25rem) and (min-height: 62.5rem) { :root { --studio-max: 110rem; } }
+@media (min-width: 156.25rem) and (min-height: 87.5rem) { :root { --studio-max: 137.5rem; } }
+@media (max-width: 35rem) { body:has(.editor-studio) .topbar { padding-inline: var(--space-3); } }
+
+/* Library cards: one height per row, the actions pinned to the bottom, and the selected card keeps the same box. */
+.quiz-grid { align-items: stretch; }
+.quiz-card, .quiz-card.selected { display: flex; flex-direction: column; padding: var(--space-4h); border-width: var(--hairline); }
+.quiz-card.selected { border-color: var(--primary); box-shadow: var(--elev-2), 0 0 0 0.125rem var(--primary), 0 0 0 0.3125rem var(--jade-a055); }
+.quiz-card.selected:hover { box-shadow: var(--elev-3), 0 0 0 0.125rem var(--primary), 0 0 0 0.3125rem var(--jade-a055); }
+.quiz-card .quiz-select { flex: 1 1 auto; }
+.quiz-card .quiz-card-footer, .quiz-card.selected .quiz-card-footer { margin-top: var(--space-2); }
+@media (max-width: 35rem) { .quiz-card, .quiz-card.selected { padding: var(--space-4); } }
+
+/* First visit hero: a slimmer banner so the library starts higher on the page. */
+.welcome-row { min-height: 13.75rem; padding-block: var(--space-4) var(--space-5); }
+.welcome-row > div:first-child { padding-top: 0; }
+.welcome-sticker { width: 9.5rem; height: 9.5rem; flex-basis: 9.5rem; }
+.welcome-sticker strong { font-size: var(--fs-xl); }
+@media (max-width: 60rem) { .welcome-row { min-height: 12.5rem; } .welcome-sticker { width: 7.5rem; height: 7.5rem; flex-basis: 7.5rem; } }
+@media (max-width: 35rem) { .welcome-row { min-height: 12.5rem; padding-block: var(--space-4); } }
+
+/* Setup: the left column explains what happens next, so it is not an empty gap beside the rules. */
+.setup-steps { display: grid; gap: var(--space-3); max-width: 26.25rem; margin-top: var(--space-5); }
+.setup-steps h2 { margin: 0; color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-label); }
+.setup-steps ol { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; counter-reset: setup-step; }
+.setup-steps li { position: relative; padding-left: var(--space-7); color: var(--ink); font-size: var(--fs-md); line-height: 1.45; counter-increment: setup-step; }
+.setup-steps li::before { content: counter(setup-step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-round); background: var(--primary-soft); color: var(--primary); font: 700 var(--fs-xs) var(--font-mono); }
+@media (max-width: 60rem) { .setup-steps { max-width: none; } }
