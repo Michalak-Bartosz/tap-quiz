@@ -2,7 +2,7 @@
    motion come from tokens.css. Glass is used only on floating layers that sit over content: menus, toasts, dialogs and the
    editor save bar. It falls back to the plain card where backdrop-filter is missing, in projector mode and in forced colours. */
 
-/* Floating layers share the glass recipe (toasts stay opaque: they sit on screens that update every second). */
+/* Floating layers share the glass recipe. Toasts use a denser tint (--glass-tint-toast) so text stays readable over live screens. */
 .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
   border-color: var(--glass-edge);
 }
@@ -12,7 +12,11 @@
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
     backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
   }
-  .dialog-backdrop { -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  .toast-item {
+    background: color-mix(in srgb, var(--card) var(--glass-tint-toast), transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  }
 }
 .studio-footer { box-shadow: var(--elev-up); }
 .toast-item, .dialog-card { box-shadow: var(--elev-4); }
@@ -24,7 +28,6 @@
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: color-mix(in srgb, var(--card) 96%, transparent);
   }
-  .dialog-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer, .dialog-backdrop {

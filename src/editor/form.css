@@ -1,5 +1,5 @@
 /* Question form: header, cards, media, answers, settings. */
-.question-editor { display: grid; gap: 14px; }
+.question-editor { display: grid; gap: var(--space-4); }
 .editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .editor-head .eyebrow { margin-bottom: var(--space-1); }
 .editor-head h2 { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; font: 800 var(--fs-2xl)/1.15 var(--font-display); overflow-wrap: anywhere; }
@@ -8,7 +8,7 @@
 .question-actions .icon-button:disabled { opacity: .35; cursor: not-allowed; }
 .question-editor.has-issues .editor-head h2 { color: var(--danger); }
 
-.editor-card { display: grid; gap: var(--space-2h); align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-lg-plus); background: var(--card); }
+.editor-card { display: grid; gap: var(--space-2h); align-content: start; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg-plus); background: var(--card); }
 .editor-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 700 0.9375rem var(--font-display); }
 .question-editor label, .editor-card label { display: grid; gap: var(--space-1h); color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
 .question-editor input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=range]), .question-editor textarea, .editor-studio .details-editor textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--radius-base); padding: 11px var(--space-3); color: var(--ink); background: var(--surface); font-size: var(--fs-md); resize: vertical; }
@@ -21,9 +21,9 @@
 .kind-segmented button[aria-pressed='true'], .segmented button[aria-pressed='true'] { color: var(--primary); background: var(--card); box-shadow: var(--elev-1); }
 
 /* Media */
-.media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
 .media-card input[type=url], .media-card input:not([type=file]) { margin-top: 0; }
-.image-drop { display: grid; justify-items: center; gap: var(--space-2); padding: 22px 14px; border: 2px dashed var(--line); border-radius: var(--radius-md-plus); color: var(--muted); background: var(--surface); text-align: center; font-size: var(--fs-xs); font-weight: 600; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.image-drop { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 2px dashed var(--line); border-radius: var(--radius-md-plus); color: var(--muted); background: var(--surface); text-align: center; font-size: var(--fs-xs); font-weight: 600; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .image-drop.over, .image-drop:focus-visible { border-color: var(--primary); background: var(--primary-soft); outline: 0; }
 .image-preview-wrap { display: grid; gap: var(--space-2h); }
 .editor-image-preview { display: block; width: 100%; max-height: 220px; border: 1px solid var(--line); border-radius: var(--radius-md); object-fit: contain; background: var(--high); }
@@ -56,7 +56,7 @@
 .add-option:hover { background: var(--primary-soft); }
 
 .tf-editor { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2h); }
-.tf-choice { position: relative; display: grid; justify-items: center; gap: var(--space-1h); min-height: 96px; padding: 14px; border: 3px solid transparent; border-radius: var(--radius-lg); color: var(--white); font-family: inherit; cursor: pointer; opacity: .6; transition: opacity var(--dur-fast), transform var(--dur-fast); }
+.tf-choice { position: relative; display: grid; justify-items: center; gap: var(--space-1h); min-height: 96px; padding: var(--space-4); border: 3px solid transparent; border-radius: var(--radius-lg); color: var(--white); font-family: inherit; cursor: pointer; opacity: .6; transition: opacity var(--dur-fast), transform var(--dur-fast); }
 .tf-choice.option-editor-0 { background: var(--option-b); }
 .tf-choice.option-editor-1 { background: var(--option-a); }
 .tf-choice:hover { opacity: .85; }
@@ -89,7 +89,7 @@
   .editor-options, .tf-editor { grid-template-columns: 1fr; }
   .clip-settings { grid-template-columns: 1fr; }
   .editor-head h2 { font-size: var(--fs-xl); }
-  .editor-card { padding: 14px; }
+  .editor-card { padding: var(--space-3); }
 }
 @media (max-width: 759px) {
   .question-actions .icon-button { width: 36px; height: 36px; }

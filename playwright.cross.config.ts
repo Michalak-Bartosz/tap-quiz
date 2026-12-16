@@ -41,6 +41,8 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // Default expect timeout is 5 s; WebKit on a shared runner needs longer for P2P-style waits (host-flow, live-game resume).
+  expect: { timeout: 10_000 },
   use: { trace: 'retain-on-failure' },
   projects: [
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
