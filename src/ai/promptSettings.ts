@@ -1,0 +1,119 @@
+/** Everything the person chooses in the prompt builder, remembered between visits, and how it turns into prompt options. */
+import { QUIZ_LANGUAGES, QUESTION_KINDS, type QuizLanguage } from '../domain';
+import type { Locale } from '../i18n';
+import type { Difficulty, PromptOptions } from './buildPrompt';
+import { DIFFICULTIES } from './buildPrompt';
+import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptLink, type PromptRules, type PromptTone } from './promptHints';
+import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
+
+export const COUNT_MIN = 3;
+export const COUNT_MAX = 40;
+export const LINKS_MAX = 30;
+export const TIME_LIMITS = [10, 15, 20, 30, 45, 60] as const;
+const STORAGE_KEY = 'tapquiz_ai_prompt_v2';
+
+export type PromptSettings = {
+  topic: string;
+  audience: string;
+  tone: PromptTone;
+  language: QuizLanguage;
+  translateTo: QuizLanguage | '';
+  /** Raw text of the number field, so typing "25" does not snap to the minimum after the first digit. */
+  countText: string;
+  difficulty: Difficulty;
+  ramp: boolean;
+  kinds: PromptKind[];
+  /** `even`: the assistant spreads the types; `exact`: the person sets how many of each. */
+  mix: 'even' | 'exact';
+  kindCounts: Record<PromptKind, number>;
+  choiceOptions: 'auto' | 2 | 3 | 4;
+  timeLimit: number | 'auto';
+  rules: PromptRules;
+  deliveries: PromptDelivery[];
+  deliveryShare: number;
+  links: PromptLink[];
+  musicClips: boolean;
+  title: string;
+  icon: string;
+  color: string;
+  avoid: string;
+  notes: string;
+  includeFormat: boolean;
+  /** Language of the prompt itself: the app's, or a fixed one (assistants often follow English instructions most reliably). */
+  promptLanguage: 'app' | Locale;
+};
+
+export const emptyKindCounts = (): Record<PromptKind, number> => ({ CHOICE: 4, TRUE_FALSE: 2, ORDERING: 1, SLIDER: 1, TEXT: 2, ORAL: 0 });
+
+export function defaultSettings(locale: Locale): PromptSettings {
+  return {
+    topic: '', audience: '', tone: 'neutral', language: locale, translateTo: '', countText: '10', difficulty: 'mixed', ramp: false,
+    kinds: [...QUESTION_KINDS], mix: 'even', kindCounts: emptyKindCounts(), choiceOptions: 'auto', timeLimit: 'auto',
+    rules: 'auto', deliveries: [], deliveryShare: 25, links: [], musicClips: false, title: '', icon: '', color: '', avoid: '', notes: '',
+    includeFormat: true, promptLanguage: 'app',
+  };
+}
+
+export const clampCount = (text: string): number => Math.min(COUNT_MAX, Math.max(COUNT_MIN, Math.round(Number(text)) || 10));
+export const exactTotal = (settings: PromptSettings): number => PROMPT_KINDS.reduce((sum, kind) => sum + (settings.kindCounts[kind] || 0), 0);
+
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const text = (value: unknown, fallback: string, max = 600): string => typeof value === 'string' ? value.slice(0, max) : fallback;
+const oneOf = <T,>(value: unknown, allowed: readonly T[], fallback: T): T => allowed.includes(value as T) ? value as T : fallback;
+
+/** Reads what was stored, keeping only what is still valid (the stored shape is never trusted). */
+export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
+  const base = defaultSettings(locale);
+  if (!isRecord(raw)) return base;
+  const kinds = Array.isArray(raw.kinds) ? PROMPT_KINDS.filter((kind) => (raw.kinds as unknown[]).includes(kind)) : base.kinds;
+  const counts = isRecord(raw.kindCounts) ? raw.kindCounts : {};
+  const links = Array.isArray(raw.links)
+    ? raw.links.filter(isRecord).slice(0, LINKS_MAX).map((link) => ({ url: text(link.url, '', 500), note: text(link.note, '', 120) }))
+    : [];
+  return {
+    topic: text(raw.topic, '', 160), audience: text(raw.audience, '', 120), tone: oneOf(raw.tone, PROMPT_TONES, 'neutral'),
+    language: oneOf(raw.language, QUIZ_LANGUAGES, base.language), translateTo: oneOf(raw.translateTo, ['', ...QUIZ_LANGUAGES] as const, ''),
+    countText: String(clampCount(text(raw.countText, '10', 3))), difficulty: oneOf(raw.difficulty, DIFFICULTIES, 'mixed'), ramp: raw.ramp === true,
+    kinds: kinds.length ? kinds : base.kinds, mix: raw.mix === 'exact' ? 'exact' : 'even',
+    kindCounts: Object.fromEntries(PROMPT_KINDS.map((kind) => [kind, Math.min(COUNT_MAX, Math.max(0, Math.round(Number(counts[kind])) || 0))])) as Record<PromptKind, number>,
+    choiceOptions: oneOf(raw.choiceOptions, ['auto', 2, 3, 4] as const, 'auto'), timeLimit: oneOf(raw.timeLimit, ['auto', ...TIME_LIMITS] as const, 'auto'),
+    rules: oneOf(raw.rules, ['auto', 'none', ...ROOM_PRESET_IDS] as const, 'auto'), deliveries: PROMPT_DELIVERIES.filter((entry) => Array.isArray(raw.deliveries) && raw.deliveries.includes(entry)),
+    deliveryShare: oneOf(raw.deliveryShare, DELIVERY_SHARES, 25), links, musicClips: raw.musicClips === true,
+    title: text(raw.title, '', 70), icon: text(raw.icon, '', 30), color: text(raw.color, '', 30), avoid: text(raw.avoid, '', 300), notes: text(raw.notes, '', 1000),
+    includeFormat: raw.includeFormat !== false, promptLanguage: oneOf(raw.promptLanguage, ['app', 'en', 'pl'] as const, 'app'),
+  };
+}
+
+export function loadPromptSettings(locale: Locale): PromptSettings {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored ? sanitizeSettings(JSON.parse(stored), locale) : defaultSettings(locale);
+  } catch {
+    return defaultSettings(locale);
+  }
+}
+
+export function savePromptSettings(settings: PromptSettings): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // The builder still works without being remembered.
+  }
+}
+
+export function settingsToOptions(settings: PromptSettings, appLocale: Locale, source: { docsUrl: string; formatText: string; icons: readonly string[]; colors: readonly string[] }): PromptOptions {
+  const exact = settings.mix === 'exact' && exactTotal(settings) > 0;
+  return {
+    topic: settings.topic, language: settings.language, extraLanguages: settings.translateTo ? [settings.translateTo] : [],
+    count: clampCount(settings.countText), difficulty: settings.difficulty, kinds: settings.kinds,
+    ...(exact ? { kindCounts: settings.kindCounts } : {}),
+    audience: settings.audience, tone: settings.tone, ramp: settings.ramp,
+    ...(settings.choiceOptions !== 'auto' ? { choiceOptions: settings.choiceOptions } : {}),
+    ...(settings.timeLimit !== 'auto' ? { timeLimit: settings.timeLimit } : {}),
+    rules: settings.rules, deliveries: settings.deliveries, deliveryShare: settings.deliveryShare,
+    links: settings.links, musicClips: settings.musicClips, title: settings.title,
+    icon: source.icons.includes(settings.icon) ? settings.icon : '', color: source.colors.includes(settings.color) ? settings.color : '',
+    avoid: settings.avoid, notes: settings.notes, includeFormat: settings.includeFormat, docsUrl: source.docsUrl, formatText: source.formatText,
+    locale: settings.promptLanguage === 'app' ? appLocale : settings.promptLanguage,
+  };
+}

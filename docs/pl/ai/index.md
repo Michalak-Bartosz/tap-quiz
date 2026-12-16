@@ -20,7 +20,7 @@ flowchart LR
 
 1. W TapQuiz otwórz bibliotekę i kliknij **Generuj z AI**. Wybierz temat, język, liczbę pytań i trudność. TapQuiz zbuduje prompt.
 
-    W **Więcej opcji** wybierzesz też typy pytań (w tym odpowiedzi ustne pod buzzer), zasady pokoju, które quiz ma podpowiadać (Lekcja, Impreza, Jaka to melodia, Eliminacje, Pojedynek, Szybka runda), czy część pytań idzie na buzzer albo do jednego wskazanego gracza, tłumaczenie, obrazy lub linki YouTube oraz tryb „Jaka to melodia” z klipami piosenek.
+    Wszystko jest na jednej stronie, a prompt zmienia się na bieżąco. Zacznij od gotowego scenariusza (Lekcja, Impreza, Jaka to melodia, Eliminacje, Pojedynek, Szybka runda) albo ustaw wszystko sam: odbiorców, liczbę pytań lub dokładnie ile każdego typu (w tym odpowiedzi ustne pod buzzer), trudność, czas na pytanie, zasady pokoju, które quiz ma podpowiadać, ile pytań idzie na buzzer albo do jednego wskazanego gracza, linki do obrazów, dźwięku lub YouTube z notatką przy każdym, ton, tytuł, ikonę, kolor i rzeczy do unikania. Gotowy prompt możesz poprawić ręcznie, wybrać jego język, a TapQuiz zapamięta Twoje wybory.
 2. Wklej prompt do Gemini, ChatGPT, Claude lub innego asystenta.
 3. Skopiuj odpowiedź asystenta (może być cała) i wklej ją w pole **Wklej od AI**. TapQuiz znajdzie JSON, sprawdzi go i zaimportuje quiz.
 4. Jeśli quiz jest niepoprawny, TapQuiz pokaże dokładnie co jest nie tak. Kliknij **Kopiuj prośbę o poprawkę** i wklej ją z powrotem asystentowi.

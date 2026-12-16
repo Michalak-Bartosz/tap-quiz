@@ -4,6 +4,7 @@ import { copy } from '../i18n';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { buildPrompt } from './buildPrompt';
 import { inspectReply } from './inspectReply';
+import { sanitizeSettings } from './promptSettings';
 import { PROMPT_SCENARIOS, matchingScenario } from './scenarios';
 import { extractQuizJson, repairJson } from './extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';
@@ -356,5 +357,34 @@ describe('scenarios', () => {
         deliveries: scenario.deliveries, musicClips: scenario.musicClips, notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' });
       expect(prompt).toContain(`"suggestedRules":"${scenario.id}"`);
     }
+  });
+});
+
+describe('prompt controls', () => {
+  const base = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 10, difficulty: 'mixed' as const, kinds: ['CHOICE' as const],
+    notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
+  it('uses exact counts instead of the total, and every extra control', () => {
+    const prompt = buildPrompt({ ...base, kindCounts: { CHOICE: 3, TEXT: 2, ORAL: 0 }, audience: 'kids', tone: 'playful', ramp: true, choiceOptions: 3, timeLimit: 20,
+      title: 'My quiz', icon: 'bolt', color: 'teal', avoid: 'dates', deliveries: ['buzzer'], deliveryShare: 50, links: [{ url: 'https://a.b/c.mp3', note: 'song' }, { url: ' ', note: 'x' }] });
+    expect(prompt).toContain('Number of questions: 5');
+    expect(prompt).toContain('3 × CHOICE, 2 × TEXT');
+    expect(prompt).toContain('Audience: kids');
+    expect(prompt).toContain('Tone: playful');
+    expect(prompt).toContain('exactly 3 options');
+    expect(prompt).toContain('"timeLimit":20');
+    expect(prompt).toContain('exactly this quiz title: "My quiz"');
+    expect(prompt).toContain('"icon":"bolt". Set "color":"teal".');
+    expect(prompt).toContain('Avoid: dates');
+    expect(prompt).toContain('About 50% of the questions');
+    expect(prompt).toContain('1. https://a.b/c.mp3 (song)');
+    expect(prompt).not.toContain('2. ');
+    expect(prompt).toContain('ONLY links I supplied');
+  });
+  it('keeps the settings valid whatever was stored', () => {
+    const settings = sanitizeSettings({ countText: '999', tone: 'rude', kinds: ['XX'], links: [{ url: 5 }], promptLanguage: 'en', rules: 'MELODY' }, 'pl');
+    expect(settings).toMatchObject({ countText: '40', tone: 'neutral', promptLanguage: 'en', rules: 'MELODY', language: 'pl' });
+    expect(settings.kinds.length).toBeGreaterThan(0);
+    expect(settings.links).toEqual([{ url: '', note: '' }]);
+    expect(sanitizeSettings('junk', 'en').topic).toBe('');
   });
 });

@@ -50,6 +50,7 @@ import './styles/room-options.css';
 import './styles/quiz-stats.css';
 import './practice/practice.css';
 import './ai/ai-quiz.css';
+import './ai/ai-builder.css';
 import './ui/notify/notify.css';
 import './ui/notify/toast-phone.css';
 import './ui/notify/toast-host.css';

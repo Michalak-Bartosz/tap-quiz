@@ -12,13 +12,13 @@ test.beforeEach(async ({ page, context }) => {
 test('builds a prompt for an AI assistant with the topic, link and format', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate with AI' }).click();
   await page.getByLabel('Topic').fill('Volcanoes of Iceland');
-  await page.getByText('More options').click();
   await page.getByRole('button', { name: 'Hard' }).click();
   const prompt = page.getByRole('textbox', { name: 'Your prompt' });
   await expect(prompt).toHaveValue(/Volcanoes of Iceland/);
   await expect(prompt).toHaveValue(/Difficulty: hard/);
   await expect(prompt).toHaveValue(/docs\/ai\/quiz-format\.txt/);
   await expect(prompt).toHaveValue(/--- TapQuiz format ---/);
+  await page.getByText('The prompt itself').click();
   await page.getByLabel('Include the format in the prompt').uncheck();
   await expect(prompt).not.toHaveValue(/--- TapQuiz format ---/);
   await page.getByRole('button', { name: 'Copy prompt' }).click();
@@ -27,7 +27,7 @@ test('builds a prompt for an AI assistant with the topic, link and format', asyn
 
 test('the prompt follows the rules, who-answers and music options and the music example imports', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate with AI' }).click();
-  await page.getByText('More options').click();
+  await page.getByText('Images, audio and links').click();
   const prompt = page.getByRole('textbox', { name: 'Your prompt' });
   await expect(prompt).toHaveValue(/set "suggestedRules" to the preset that fits/);
   await page.getByRole('button', { name: 'Spoken answer' }).click();
@@ -94,7 +94,7 @@ test('the question count can be typed digit by digit and tabs follow the arrow k
   await expect(page.getByRole('textbox', { name: 'Your prompt' })).toHaveValue(/Number of questions: 25/);
   await count.fill('99');
   await count.blur();
-  await expect(count).toHaveValue('30');
+  await expect(count).toHaveValue('40');
   const build = page.getByRole('tab', { name: /Build the prompt/ });
   await build.focus();
   await page.keyboard.press('ArrowRight');
@@ -111,7 +111,7 @@ test('a scenario sets types, rules and count, and a manual change turns it back 
   await expect(prompt).toHaveValue(/- ORAL:/);
   await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
   await expect(page.getByRole('button', { name: 'Name that tune', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByText('More options').click();
+  await page.getByText('Images, audio and links').click();
   await page.getByLabel('Name that tune with YouTube clips').uncheck();
   await expect(page.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
   await expect(prompt).toHaveValue(/Before you reply, check your quiz/);
@@ -129,4 +129,38 @@ test('checks the reply while it is pasted and can import only the valid question
   await page.getByRole('button', { name: 'Import another' }).click();
   await box.fill(JSON.stringify({ title: 'All good', questions: [good('q1')] }));
   await expect(page.locator('.ai-ready')).toContainText('“All good”');
+});
+
+test('the builder gives full control: exact counts, links, tone, a hand-edited prompt, and remembers the choices', async ({ page }) => {
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  const prompt = page.getByRole('textbox', { name: 'Your prompt' });
+  await page.getByLabel('Topic').fill('Queen');
+  await page.getByLabel('Audience (optional)').fill('students');
+  await page.getByRole('button', { name: 'Set per type' }).click();
+  await page.getByRole('group', { name: 'Set per type' }).getByLabel('Multiple choice').fill('6');
+  await page.getByRole('group', { name: 'Set per type' }).getByLabel('Spoken answer').fill('2');
+  await expect(prompt).toHaveValue(/Number of questions: 14/);
+  await expect(prompt).toHaveValue(/6 × CHOICE, 2 × TRUE_FALSE, 1 × ORDERING, 1 × SLIDER, 2 × TEXT, 2 × ORAL/);
+  await expect(prompt).toHaveValue(/Audience: students/);
+  await page.getByLabel('Easy first, getting harder').check();
+  await expect(prompt).toHaveValue(/Order the questions from the easiest/);
+  await page.getByText('Images, audio and links').click();
+  await page.getByRole('button', { name: 'Add a link' }).click();
+  await page.getByLabel('Link 1', { exact: true }).fill('https://example.com/a.mp3');
+  await page.getByLabel('Note for link 1').fill('song 1');
+  await expect(prompt).toHaveValue(/1\. https:\/\/example\.com\/a\.mp3 \(song 1\)/);
+  await page.getByText('Style and details').click();
+  await page.getByRole('button', { name: 'Playful' }).click();
+  await expect(prompt).toHaveValue(/Tone: playful/);
+  await prompt.fill('My own prompt');
+  await expect(page.getByRole('status').filter({ hasText: 'Edited by hand' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to generated' }).click();
+  await expect(prompt).toHaveValue(/Tone: playful/);
+  await page.reload();
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await expect(page.getByLabel('Topic')).toHaveValue('Queen');
+  await expect(prompt).toHaveValue(/Tone: playful/);
+  await page.getByText('The prompt itself').click();
+  await page.getByRole('button', { name: 'Reset all options' }).click();
+  await expect(page.getByLabel('Topic')).toHaveValue('');
 });
