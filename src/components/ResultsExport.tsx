@@ -1,6 +1,6 @@
 import { buildResultsExport, resultsFileStem, resultsToCsv, resultsToJson } from '../game/gameResults';
 import type { RoomSnapshot } from '../domain';
-import { downloadBlob } from '../app/useQuizLibrary';
+import { downloadBlob } from '../app/library/quizExport';
 import { translate, type Locale } from '../i18n';
 import { Icon } from '../ui/Icon';
 

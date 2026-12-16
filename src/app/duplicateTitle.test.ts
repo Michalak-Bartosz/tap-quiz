@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateTitle } from './useQuizLibrary';
+import { duplicateTitle } from './library/quizDuplicate';
 
 describe('duplicateTitle', () => {
   it('appends the suffix to a short title', () => {

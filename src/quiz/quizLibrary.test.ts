@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportFileStem } from '../app/useQuizLibrary';
+import { exportFileStem } from '../app/library/quizExport';
 import { collectQuizIssues, demoQuiz, demoQuizTwo, resolvePendingUploads, validateQuiz } from '../domain';
 
 describe('exportFileStem', () => {
