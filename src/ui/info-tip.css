@@ -1,6 +1,7 @@
 /* InfoTip (ui/InfoTip.tsx): the "i" next to an option and the bubble that explains it. */
 .label-with-tip { display: inline-flex; align-items: center; gap: var(--space-1h); min-width: 0; }
 .info-tip {
+  margin-block: -3px; /* the tip never makes its line taller than the text */
   flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; position: relative;
   border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: var(--fs-md); cursor: help;
   transition: color var(--dur-fast), background var(--dur-fast);
