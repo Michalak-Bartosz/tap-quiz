@@ -7,8 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { BACK_EXIT_BUTTON, GUARDED } from '../app/useBackButton';
 import { editorDictionaries } from '../editor/editorText';
 import { translationDictionaries } from '../editor/translationText';
-import { en } from './en';
-import { pl } from './pl';
+import { en, pl } from './dictionaries';
 import type { Locale } from './index';
 
 const LOCALES: Locale[] = ['en', 'pl'];
