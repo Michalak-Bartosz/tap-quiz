@@ -3,6 +3,8 @@ import { ALL_QUESTION_KINDS, QUESTION_KINDS, QUIZ_COLOR_IDS, QUIZ_ICON_IDS, QUIZ
 import { copy } from '../i18n';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { buildPrompt } from './buildPrompt';
+import { inspectReply } from './inspectReply';
+import { PROMPT_SCENARIOS, matchingScenario } from './scenarios';
 import { extractQuizJson, repairJson } from './extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';
 import { QUIZ_FORMAT_TEXT } from './quizFormat';
@@ -293,5 +295,66 @@ describe('clampQuizText', () => {
     expect(quiz.description).toHaveLength(180);
     expect(quiz.translations.pl.title).toHaveLength(70);
     expect(quiz.translations.pl).not.toHaveProperty('description');
+  });
+});
+
+describe('prompt structure', () => {
+  const base = {
+    topic: 'Volcanoes', language: 'en' as const, extraLanguages: ['pl' as const], count: 8, difficulty: 'hard' as const, kinds: ['CHOICE' as const],
+    notes: '', includeFormat: true, docsUrl: 'https://example.com/docs/ai/', formatText: QUIZ_FORMAT_TEXT, locale: 'en' as const,
+  };
+  it('ends with the checklist and the output rule, after the embedded format', () => {
+    const prompt = buildPrompt(base);
+    expect(prompt.indexOf('--- end of format ---')).toBeLessThan(prompt.indexOf('Before you reply'));
+    expect(prompt.trimEnd().endsWith('instead of cutting the JSON off.')).toBe(true);
+    expect(prompt).toContain('Exactly 8 questions');
+    expect(prompt).toContain('same question ids and exactly');
+    expect(buildPrompt({ ...base, extraLanguages: [] })).not.toContain('same question ids and exactly');
+    expect(buildPrompt({ ...base, locale: 'pl' })).toContain('Dokładnie 8 pytań');
+  });
+});
+
+describe('inspectReply', () => {
+  const good = (id: string) => ({ id, text: 'Which one?', options: ['a', 'b'], correctOptionIndex: 0 });
+  const quiz = { title: 'T', questions: [good('q1'), { ...good('q2'), options: ['only'] }, good('q3')], translations: { pl: { title: 'T', questions: { q1: { text: 'x', options: ['a', 'b'] }, q2: { text: 'x', options: ['a'] } } } } };
+  it('describes a good reply without saving anything', () => {
+    const result = inspectReply(`Here you go:\n\`\`\`json\n${JSON.stringify({ title: 'T', questions: [good('q1')] })}\n\`\`\``, t, 'https://x/docs/ai/');
+    expect(result).toMatchObject({ state: 'ready', summary: [{ title: 'T', questions: 1, kinds: ['CHOICE'] }] });
+    expect(inspectReply('  ', t, 'x')).toEqual({ state: 'empty' });
+  });
+  it('reports broken text and quotes the offending value and question id in the fix request', () => {
+    expect(inspectReply('no quiz here', t, 'https://x/docs/ai/')).toMatchObject({ state: 'broken', kind: 'noJson' });
+    const result = inspectReply(JSON.stringify(quiz), t, 'https://x/docs/ai/');
+    expect(result.state).toBe('invalid');
+    if (result.state !== 'invalid') return;
+    expect(result.fixRequest).toContain('- questions[1].options:');
+    expect(result.fixRequest).toContain('question q2; currently ["only"]');
+    expect(result.fixRequest).toContain('check the other questions');
+  });
+  it('offers the valid questions when only some questions are broken, and drops their translations', () => {
+    const result = inspectReply(JSON.stringify(quiz), t, 'x');
+    if (result.state !== 'invalid') throw new Error('expected invalid');
+    expect(result.salvage?.dropped).toEqual([2]);
+    const saved = result.salvage?.quizzes[0];
+    expect(saved?.questions.map((question) => question.id)).toEqual(['q1', 'q3']);
+    expect(Object.keys(saved?.translations?.pl?.questions ?? {})).toEqual(['q1']);
+  });
+  it('does not salvage a quiz whose title is broken', () => {
+    const result = inspectReply(JSON.stringify({ ...quiz, title: '' }), t, 'x');
+    expect(result.state === 'invalid' && result.salvage).toBeFalsy();
+  });
+});
+
+describe('scenarios', () => {
+  it('match their own settings, and stop matching after a tweak', () => {
+    for (const scenario of PROMPT_SCENARIOS) expect(matchingScenario(scenario)?.id).toBe(scenario.id);
+    expect(matchingScenario({ ...PROMPT_SCENARIOS[0], kinds: ['CHOICE'] })).toBeUndefined();
+  });
+  it('every scenario builds a prompt that names its preset', () => {
+    for (const scenario of PROMPT_SCENARIOS) {
+      const prompt = buildPrompt({ topic: 'x', language: 'en', extraLanguages: [], count: scenario.count, difficulty: 'mixed', kinds: scenario.kinds, rules: scenario.rules,
+        deliveries: scenario.deliveries, musicClips: scenario.musicClips, notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' });
+      expect(prompt).toContain(`"suggestedRules":"${scenario.id}"`);
+    }
   });
 });

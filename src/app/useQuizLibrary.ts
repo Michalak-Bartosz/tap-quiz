@@ -10,9 +10,9 @@ import { saveLibrary, takeLibraryNotices } from './libraryStore';
 import { findArchiveEntry, findQuizPath, looksLikeZip, parseJsonText, uniqueQuizTitle, withoutForeignUploads } from './importedQuiz';
 import { localizedDemoQuizzes } from '../demo/demoQuizzes';
 import { docsUrl } from '../ai/quizFormat';
-import { extractQuizJson } from '../ai/extractQuizJson';
-import { clampQuizText, normalizeAiQuiz } from '../ai/normalizeAiQuiz';
-import { fixRequestText, quizProblems, type QuizProblem } from '../ai/quizIssues';
+import { clampQuizText } from '../ai/normalizeAiQuiz';
+import { inspectReply } from '../ai/inspectReply';
+import type { QuizProblem } from '../ai/quizIssues';
 
 export type PasteImportResult =
   | { ok: true; title: string; count: number }
@@ -387,36 +387,17 @@ export function useQuizLibrary(state: AppState) {
     }
   };
 
-  /** Imports quizzes from text copied out of an AI chat: finds the JSON, tidies it, validates it strictly. */
-  const importQuizText = async (text: string): Promise<PasteImportResult> => {
-    const base = docsUrl();
-    const extracted = extractQuizJson(text);
-    if (!extracted.ok) {
-      return {
-        ok: false, kind: extracted.reason, detail: extracted.detail, problems: [],
-        fixRequest: extracted.reason === 'syntax'
-          ? fixRequestText([], base, extracted.detail)
-          : extracted.reason === 'truncated'
-            ? 'Your reply was cut off before the JSON ended. Send the complete quiz again as one JSON object in a single ```json code block, with fewer questions if needed, as described at ' + base + 'format/'
-            : 'I could not find a JSON quiz in your reply. Reply with the quiz as one JSON object in a single ```json code block, as described at ' + base + 'format/',
-      };
+  /** Imports quizzes from text copied out of an AI chat (see `inspectReply`). With `skipBroken`, questions that fail validation are left out. */
+  const importQuizText = async (text: string, options: { skipBroken?: boolean } = {}): Promise<PasteImportResult> => {
+    const inspection = inspectReply(text, t, docsUrl());
+    if (inspection.state === 'empty') return { ok: false, kind: 'empty', problems: [], fixRequest: '' };
+    if (inspection.state === 'broken') return { ok: false, kind: inspection.kind, detail: inspection.detail, problems: [], fixRequest: inspection.fixRequest };
+    if (inspection.state === 'invalid' && !(options.skipBroken && inspection.salvage)) {
+      return { ok: false, kind: 'invalid', problems: inspection.problems, fixRequest: inspection.fixRequest };
     }
-    const normalized = normalizeAiQuiz(extracted.value);
-    const candidates = Array.isArray(normalized) ? normalized : [normalized];
-    const valid: Quiz[] = [];
-    const problems: QuizProblem[] = [];
-    candidates.forEach((candidate, index) => {
-      const result = validateQuiz(candidate);
-      if (result.quiz) { valid.push({ ...result.quiz, id: crypto.randomUUID() }); return; }
-      const found = quizProblems(candidate, t);
-      problems.push(...(candidates.length > 1 ? found.map((problem) => ({ ...problem, path: `[${index}].${problem.path}` })) : found));
-    });
-    if (problems.length || !valid.length) {
-      const list = problems.length ? problems : [{ path: 'quiz', message: t('importErrNoQuizzes'), raw: 'No quiz found.' }];
-      return { ok: false, kind: 'invalid', problems: list, fixRequest: fixRequestText(list, base) };
-    }
+    const quizzes = inspection.state === 'ready' ? inspection.quizzes : inspection.salvage?.quizzes ?? [];
     const named = await enqueue(async () => {
-      const renamed = withFreeTitles(valid);
+      const renamed = withFreeTitles(quizzes.map((quiz) => ({ ...quiz, id: crypto.randomUUID() })));
       return await persistQuizzes([...latestLibraryRef.current, ...renamed], renamed.map((quiz) => quiz.id)) ? renamed : null;
     });
     if (!named) return { ok: false, kind: 'storage', problems: [], fixRequest: '' };

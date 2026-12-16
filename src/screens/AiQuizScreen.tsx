@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { QUESTION_KINDS, QUIZ_LANGUAGES, type QuizLanguage } from '../domain';
 import type { TranslationKey } from '../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../ai/buildPrompt';
 import { PROMPT_DELIVERIES, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptRules } from '../ai/promptHints';
 import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../game/rulePresets';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../ai/quizFormat';
+import { inspectReply, type ReplySummary } from '../ai/inspectReply';
+import { PROMPT_SCENARIOS, matchingScenario, type PromptScenario } from '../ai/scenarios';
+import { formatQuestionCount } from '../i18n';
 import type { PasteImportResult } from '../app/useQuizLibrary';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
@@ -59,6 +62,14 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
       setNotice(t('aiCopyFailed'), 'error');
     }
   };
+  const scenario = matchingScenario({ kinds, rules, deliveries, musicClips });
+  const applyScenario = (next: PromptScenario | undefined) => {
+    setKinds(next?.kinds ?? [...QUESTION_KINDS]);
+    setRules(next?.rules ?? 'auto');
+    setDeliveries(next?.deliveries ?? []);
+    setMusicClips(next?.musicClips ?? false);
+    if (next) setCountText(String(next.count));
+  };
   const toggleKind = (kind: PromptKind) => setKinds((current) => current.includes(kind)
     ? current.length > 1 ? current.filter((entry) => entry !== kind) : current
     : PROMPT_KINDS.filter((entry) => entry === kind || current.includes(entry)));
@@ -66,17 +77,29 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
     ? current.filter((entry) => entry !== delivery)
     : PROMPT_DELIVERIES.filter((entry) => entry === delivery || current.includes(entry)));
   const changed = difficulty !== 'mixed' || kinds.length !== QUESTION_KINDS.length || kinds.includes('ORAL') || rules !== 'auto' || deliveries.length > 0 || musicClips;
-  const submit = async () => setResult(pasted.trim() ? await importQuizText(pasted) : { ok: false, kind: 'empty', problems: [], fixRequest: '' });
-  const failureText = (failure: Extract<PasteImportResult, { ok: false }>) => {
-    switch (failure.kind) {
-      case 'empty': return t('aiErrEmpty');
-      case 'noJson': return t('aiErrNoJson');
-      case 'truncated': return t('aiErrTruncated');
-      case 'syntax': return t('aiErrSyntax', { detail: failure.detail ?? '' });
-      case 'storage': return t('aiErrStorage');
-      default: return '';
+  // The reply is checked as it is pasted, so the person sees what is wrong (or that all is well) before pressing Import.
+  const deferredPasted = useDeferredValue(pasted);
+  const inspection = useMemo(() => inspectReply(deferredPasted, t, docsUrl()), [deferredPasted, t]);
+  const submit = async (skipBroken = false) => setResult(pasted.trim() ? await importQuizText(pasted, { skipBroken }) : { ok: false, kind: 'empty', problems: [], fixRequest: '' });
+  const pasteFromClipboard = async () => {
+    try {
+      setPasted(await navigator.clipboard.readText());
+      setResult(null);
+    } catch {
+      setNotice(t('aiClipboardFailed'), 'error');
     }
   };
+  const brokenText = (kind: 'noJson' | 'syntax' | 'truncated', detail?: string) => {
+    switch (kind) {
+      case 'noJson': return t('aiErrNoJson');
+      case 'truncated': return t('aiErrTruncated');
+      default: return t('aiErrSyntax', { detail: detail ?? '' });
+    }
+  };
+  const describe = (summary: ReplySummary[]) => summary.map((entry) =>
+    `“${entry.title}”: ${formatQuestionCount(entry.questions, locale)} (${entry.kinds.map((kind) => t(KIND_LABELS[kind])).join(', ')})`).join('; ');
+  const problemsFor = inspection.state === 'invalid' ? inspection : undefined;
+  const fixRequest = inspection.state === 'invalid' || inspection.state === 'broken' ? inspection.fixRequest : '';
 
   return (
     <main className="page ai-page">
@@ -115,6 +138,13 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
             <label>{t('aiQuestionCount')}
               <input type="number" min={3} max={30} value={countText} onChange={(event) => setCountText(event.target.value)} onBlur={() => setCountText(String(count))} />
             </label>
+            <div className="field-group ai-wide"><LabelWithTip id="ai-scenario-label" label={t('aiScenario')} tip={t('aiScenarioHint')} />
+              <div className="ai-chips" role="group" aria-labelledby="ai-scenario-label">
+                <button type="button" className={`ai-chip ${scenario ? '' : 'active'}`} aria-pressed={!scenario} onClick={() => applyScenario(undefined)}>{t('aiScenarioCustom')}</button>
+                {PROMPT_SCENARIOS.map((entry) => (
+                  <button key={entry.id} type="button" className={`ai-chip ${scenario?.id === entry.id ? 'active' : ''}`} aria-pressed={scenario?.id === entry.id} onClick={() => applyScenario(entry)}>{t(ROOM_PRESET_LABELS[entry.id])}</button>
+                ))}
+              </div></div>
             <details className="room-advanced ai-wide ai-more">
               <summary>{t('aiMoreOptions')}<small>{t(DIFFICULTY_LABELS[difficulty])}{changed ? ` · ${kinds.length}/${PROMPT_KINDS.length}` : ''}</small></summary>
               <div className="ai-form ai-more-body">
@@ -186,13 +216,17 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
                   onChange={(event) => { setPasted(event.target.value); setResult(null); }} placeholder={t('aiPastePlaceholder')} />
                 <small className="small-note">{t('aiPasteHint')}</small>
               </label>
-              {result && !result.ok && result.kind !== 'invalid' && <p className="form-error" role="alert">{failureText(result)}</p>}
-              {result && !result.ok && (result.kind === 'invalid' || result.kind === 'syntax' || result.kind === 'noJson' || result.kind === 'truncated') && (
+              {result && !result.ok && result.kind === 'empty' && <p className="form-error" role="alert">{t('aiErrEmpty')}</p>}
+              {result && !result.ok && result.kind === 'storage' && <p className="form-error" role="alert">{t('aiErrStorage')}</p>}
+              {inspection.state === 'ready' && (
+                <p className="ai-ready" role="status"><Icon name="check" /> <span>{t('aiPreviewReady', { summary: describe(inspection.summary) })}</span></p>
+              )}
+              {(inspection.state === 'broken' || inspection.state === 'invalid') && (
                 <div className="ai-problems" role="alert">
                   <h2>{t('aiProblemsTitle')}</h2>
-                  <p>{t('aiProblemsLede')}</p>
-                  {result.problems.length > 0 && <ul>
-                    {result.problems.map((problem) => (
+                  <p>{inspection.state === 'broken' ? brokenText(inspection.kind, inspection.detail) : t('aiProblemsLede')}</p>
+                  {problemsFor && <ul>
+                    {problemsFor.problems.map((problem) => (
                       <li key={`${problem.path}-${problem.raw}`}>
                         <strong>{problem.question !== undefined ? t('aiProblemQuestion', { number: problem.question }) : t('aiProblemQuiz')}</strong>
                         <code>{problem.path}</code>
@@ -200,11 +234,20 @@ export function AiQuizScreen({ app }: { app: AppModel }) {
                       </li>
                     ))}
                   </ul>}
-                  <button className="button button-quiet" onClick={() => void copy(result.fixRequest, 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
+                  <div className="button-row">
+                    <button className="button button-primary" onClick={() => void copy(fixRequest, 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
+                    {problemsFor?.salvage && (
+                      <button className="button button-quiet" onClick={() => void submit(true)}>
+                        {t('aiImportValid', { kept: problemsFor.salvage.summary[0].questions, skipped: problemsFor.salvage.dropped.length })}
+                      </button>
+                    )}
+                  </div>
+                  {problemsFor?.salvage && <small className="small-note">{t('aiImportValidHint')}</small>}
                 </div>
               )}
               <div className="button-row">
-                <button className="button button-primary" onClick={submit}><Icon name="upload" /> {t('aiImportAction')}</button>
+                <button className="button button-primary" onClick={() => void submit()} disabled={inspection.state === 'broken'}><Icon name="upload" /> {t('aiImportAction')}</button>
+                <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>
                 <button className="button button-quiet" onClick={() => setAiTab('build')}><Icon name="arrowBack" /> {t('aiTabBuild')}</button>
               </div>
             </>
