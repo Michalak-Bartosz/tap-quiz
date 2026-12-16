@@ -1,3 +1,4 @@
+import { foldText } from '../../quiz/foldText';
 import { toQuizPackage, type Quiz } from '../../domain';
 import { getUploadedMedia, MediaError } from '../../media/media';
 import type { TranslationKey } from '../../i18n';
@@ -12,10 +13,8 @@ export function mediaErrorMessage(error: unknown, t: Translate): string {
 
 /** ASCII file name stem for a quiz title; Polish letters are transliterated instead of dropped. */
 export function exportFileStem(title: string): string {
-  const stem = title
-    .replace(/ł/g, 'l').replace(/Ł/g, 'L')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const stem = foldText(title)
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return stem || 'tapquiz';
 }
 

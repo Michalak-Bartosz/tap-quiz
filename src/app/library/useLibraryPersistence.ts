@@ -4,7 +4,7 @@ import { localizedDemoQuizzes } from '../../demo/demoQuizzes';
 import { deleteUploadedMedia } from '../../media/media';
 import { clearEditorDraft } from '../../editor/draftStorage';
 import type { AppState } from '../useAppState';
-import { saveLibrary, takeLibraryNotices } from '../libraryStore';
+import { libraryIsVolatile, saveLibrary, takeLibraryNotices } from '../libraryStore';
 import { uniqueQuizTitle } from '../importedQuiz';
 import { buildQuizCopy } from './quizDuplicate';
 import { mediaErrorMessage } from './quizExport';
@@ -31,6 +31,7 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
    * (say, two duplicates) can never overwrite each other while the first is still being written.
    */
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const warnedVolatileRef = useRef(false);
   const enqueue = <T,>(job: () => Promise<T>): Promise<T> => {
     const result = queueRef.current.then(job, job);
     queueRef.current = result.catch(() => undefined);
@@ -50,6 +51,11 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
     if (!await saveLibrary(updatedQuizzes, touchedIds)) return false;
     latestLibraryRef.current = updatedQuizzes;
     setCustomQuizzes(updatedQuizzes);
+    // One calm warning per visit, shown when it matters (a save), never as a standing banner.
+    if (!warnedVolatileRef.current && libraryIsVolatile()) {
+      warnedVolatileRef.current = true;
+      setNotice(t('libraryNotPersisted'), 'warning');
+    }
     return true;
   };
 
