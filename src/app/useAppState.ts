@@ -54,7 +54,8 @@ export function useAppState() {
   useEffect(() => subscribeLibraryChanges(setCustomQuizzes), []);
   const [editingQuiz, setEditingQuiz] = useState<Quiz>(demoQuiz);
   const [practiceQuiz, setPracticeQuiz] = useState<Quiz | null>(null);
-  const [aiTab, setAiTab] = useState<'build' | 'paste'>('build');
+  /** Opens the editor with the AI helper already showing (on this tab); the editor takes it once. */
+  const [editorAi, setEditorAi] = useState<'build' | 'paste' | null>(null);
   const [editorError, setEditorError] = useState('');
   const [editorIssues, setEditorIssues] = useState<QuizIssue[]>([]);
   const [editorBaseline, setEditorBaseline] = useState('');
@@ -395,8 +396,8 @@ export function useAppState() {
     peerStatus,
     peerStatusKey,
     practiceQuiz,
-    aiTab,
-    setAiTab,
+    editorAi,
+    setEditorAi,
     setPracticeQuiz,
     allQuizzes,
     selectedQuiz,

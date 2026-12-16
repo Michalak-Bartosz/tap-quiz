@@ -4,10 +4,11 @@ import type { Locale, TranslationKey } from '../../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../../ai/buildPrompt';
 import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptRules, type PromptTone } from '../../ai/promptHints';
 import { PROMPT_SCENARIOS, matchingScenario, type PromptScenario } from '../../ai/scenarios';
-import { COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampCount, defaultSettings, exactTotal, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings } from '../../ai/promptSettings';
+import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../../ai/quizFormat';
 import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS, type QuizColorKey, type QuizIconKey } from '../../quiz/quizIconCatalog';
 import { QuizAppearancePicker } from '../../components/QuizAppearancePicker';
+import type { PromptScope } from './PasteStep';
 import { ROOM_PRESET_IDS, ROOM_PRESET_LABELS } from '../../game/rulePresets';
 import { Icon } from '../../ui/Icon';
 import { Select } from '../../ui/Select';
@@ -55,16 +56,17 @@ function Section({ title, summary, open, children }: { title: string; summary?: 
   );
 }
 
-export function PromptBuilder({ locale, t, onCopy, onNext }: { locale: Locale; t: Translate; onCopy: (text: string) => void; onNext: () => void }) {
+export function PromptBuilder({ locale, t, scope, target, onCopy, onNext }: { locale: Locale; t: Translate; scope: PromptScope; target: PromptTarget; onCopy: (text: string) => void; onNext: () => void }) {
+  const adding = scope === 'add';
   const [settings, setSettings] = useState<PromptSettings>(() => loadPromptSettings(locale));
   const [edited, setEdited] = useState<string | null>(null);
   const update = (patch: Partial<PromptSettings>) => setSettings((current) => ({ ...current, ...patch }));
   useEffect(() => savePromptSettings(settings), [settings]);
 
-  const generated = useMemo(() => buildPrompt(settingsToOptions(settings, locale, { docsUrl: docsUrl(), formatText: QUIZ_FORMAT_TEXT, icons: QUIZ_ICON_IDS, colors: QUIZ_COLOR_IDS })), [settings, locale]);
+  const generated = useMemo(() => buildPrompt(settingsToOptions(settings, locale, { docsUrl: docsUrl(), formatText: QUIZ_FORMAT_TEXT, icons: QUIZ_ICON_IDS, colors: QUIZ_COLOR_IDS, ...(adding ? { target } : {}) })), [settings, locale, adding, target]);
   const prompt = edited ?? generated;
   const exact = settings.mix === 'exact';
-  const count = exact ? exactTotal(settings) : clampCount(settings.countText);
+  const count = exact ? exactTotal(settings) : adding ? clampAddCount(settings.addCountText) : clampCount(settings.countText);
   const scenario = matchingScenario(settings);
   const hasChoice = exact ? settings.kindCounts.CHOICE > 0 : settings.kinds.includes('CHOICE');
 
@@ -98,7 +100,7 @@ export function PromptBuilder({ locale, t, onCopy, onNext }: { locale: Locale; t
   const linkProblem = (url: string) => url.trim() !== '' && !/^https:\/\/\S+$/i.test(url.trim());
 
   const kindName = (kind: PromptKind) => t(KIND_LABELS[kind]);
-  const styleSummary = [settings.tone !== 'neutral' ? t(TONE_LABELS[settings.tone]) : '', settings.title, settings.avoid ? t('aiAvoid') : '', settings.notes ? t('aiNotes') : ''].filter(Boolean).join(' · ');
+  const styleSummary = [settings.tone !== 'neutral' ? t(TONE_LABELS[settings.tone]) : '', adding ? '' : settings.title, settings.avoid ? t('aiAvoid') : '', settings.notes ? t('aiNotes') : ''].filter(Boolean).join(' · ');
 
   return (
     <div className="ai-builder">
@@ -110,32 +112,38 @@ export function PromptBuilder({ locale, t, onCopy, onNext }: { locale: Locale; t
         <Section open title={t('aiSectionQuiz')}>
           <div className="ai-form">
             <label className="ai-wide">{t('aiTopic')}
-              <input value={settings.topic} maxLength={160} onChange={(event) => update({ topic: event.target.value })} placeholder={t('aiTopicPlaceholder')} />
+              <input value={settings.topic} maxLength={160} onChange={(event) => update({ topic: event.target.value })} placeholder={adding && target.title ? target.title : t('aiTopicPlaceholder')} />
             </label>
             <label className="ai-wide">{t('aiAudience')}
               <input value={settings.audience} maxLength={120} onChange={(event) => update({ audience: event.target.value })} placeholder={t('aiAudiencePlaceholder')} />
             </label>
-            <div className="field-group"><span id="ai-lang-label">{t('aiQuizLanguage')}</span>
+            {!adding && <><div className="field-group"><span id="ai-lang-label">{t('aiQuizLanguage')}</span>
               <Select labelledBy="ai-lang-label" value={settings.language} onChange={(language) => update({ language, translateTo: settings.translateTo === language ? '' : settings.translateTo })}
                 options={QUIZ_LANGUAGES.map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))} /></div>
             <div className="field-group"><span id="ai-trans-label">{t('aiTranslateTo')}</span>
               <Select labelledBy="ai-trans-label" value={settings.translateTo} onChange={(translateTo) => update({ translateTo })}
                 options={[{ value: '', label: t('aiTranslateNone') } as { value: QuizLanguage | ''; label: string },
-                  ...QUIZ_LANGUAGES.filter((entry) => entry !== settings.language).map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))]} /></div>
+                  ...QUIZ_LANGUAGES.filter((entry) => entry !== settings.language).map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))]} /></div></>}
           </div>
         </Section>
 
         <Section open title={t('aiSectionQuestions')}>
-          <Chips label={t('aiScenario')} labelId="ai-scenario-label" tip={t('aiScenarioHint')} value={scenario?.id ?? 'custom'}
+          {!adding && <Chips label={t('aiScenario')} labelId="ai-scenario-label" tip={t('aiScenarioHint')} value={scenario?.id ?? 'custom'}
             options={[{ value: 'custom', label: t('aiScenarioCustom') }, ...PROMPT_SCENARIOS.map((entry) => ({ value: entry.id as string, label: t(ROOM_PRESET_LABELS[entry.id]) }))]}
-            onChange={(id) => applyScenario(PROMPT_SCENARIOS.find((entry) => entry.id === id))} />
+            onChange={(id) => applyScenario(PROMPT_SCENARIOS.find((entry) => entry.id === id))} />}
           <Chips label={t('aiMix')} labelId="ai-mix-label" tip={t('aiMixHint')} value={settings.mix}
             options={[{ value: 'even', label: t('aiMixEven') }, { value: 'exact', label: t('aiMixExact') }]} onChange={(mix) => update({ mix })} />
           {!exact && (
             <div className="ai-form">
-              <label>{t('aiQuestionCount')}
-                <input type="number" min={COUNT_MIN} max={COUNT_MAX} value={settings.countText} onChange={(event) => update({ countText: event.target.value })} onBlur={() => update({ countText: String(clampCount(settings.countText)) })} />
-              </label>
+              {adding ? (
+                <label>{t('aiAddCount')}
+                  <input type="number" min={1} max={ADD_COUNT_MAX} value={settings.addCountText} onChange={(event) => update({ addCountText: event.target.value })} onBlur={() => update({ addCountText: String(clampAddCount(settings.addCountText)) })} />
+                </label>
+              ) : (
+                <label>{t('aiQuestionCount')}
+                  <input type="number" min={COUNT_MIN} max={COUNT_MAX} value={settings.countText} onChange={(event) => update({ countText: event.target.value })} onBlur={() => update({ countText: String(clampCount(settings.countText)) })} />
+                </label>
+              )}
               <div className="field-group ai-wide"><LabelWithTip id="ai-kinds-label" label={t('aiKinds')} tip={t('aiKindsHint')} />
                 <div className="ai-chips" role="group" aria-labelledby="ai-kinds-label">
                   {PROMPT_KINDS.map((kind) => (
@@ -184,10 +192,10 @@ export function PromptBuilder({ locale, t, onCopy, onNext }: { locale: Locale; t
 
         <Section open title={t('aiSectionPlay')}>
           <div className="ai-form">
-            <div className="field-group ai-wide"><LabelWithTip id="ai-rules-label" label={t('aiRules')} tip={t('aiRulesHint')} />
+            {!adding && <div className="field-group ai-wide"><LabelWithTip id="ai-rules-label" label={t('aiRules')} tip={t('aiRulesHint')} />
               <Select labelledBy="ai-rules-label" value={settings.rules} onChange={(rules: PromptRules) => update({ rules })}
                 options={[{ value: 'auto', label: t('aiRulesAuto') }, ...ROOM_PRESET_IDS.map((id) => ({ value: id, label: t(ROOM_PRESET_LABELS[id]) })),
-                  { value: 'none', label: t('aiRulesNone') }] as { value: PromptRules; label: string }[]} /></div>
+                  { value: 'none', label: t('aiRulesNone') }] as { value: PromptRules; label: string }[]} /></div>}
             <div className="ai-wide"><Chips label={t('aiDeliveries')} labelId="ai-answering-label" tip={t('aiDeliveriesHint')} value={settings.answering}
               options={PROMPT_ANSWERING.map((entry) => ({ value: entry, label: t(ANSWERING_LABELS[entry]) }))} onChange={setAnswering} /></div>
             {settings.answering === 'mix' && (
@@ -225,17 +233,17 @@ export function PromptBuilder({ locale, t, onCopy, onNext }: { locale: Locale; t
 
         <Section title={t('aiSectionStyle')} summary={styleSummary || t('aiAuto')}>
           <Chips label={t('aiTone')} labelId="ai-tone-label" value={settings.tone} options={PROMPT_TONES.map((tone) => ({ value: tone, label: t(TONE_LABELS[tone]) }))} onChange={(tone) => update({ tone })} />
-          <div className="ai-wide">
+          {!adding && <div className="ai-wide">
             <CheckRow card checked={!settings.customLook} onChange={(auto) => update({ customLook: !auto })} label={t('aiLookAuto')} tip={t('aiLookAutoHint')} />
-          </div>
-          {settings.customLook && (
+          </div>}
+          {!adding && settings.customLook && (
             <div className="ai-wide"><QuizAppearancePicker icon={settings.icon as QuizIconKey} color={settings.color as QuizColorKey} locale={locale} t={t}
               onIcon={(icon) => update({ icon })} onColor={(color) => update({ color })} /></div>
           )}
           <div className="ai-form">
-            <label className="ai-wide">{t('aiQuizTitle')}
+            {!adding && <label className="ai-wide">{t('aiQuizTitle')}
               <input value={settings.title} maxLength={70} onChange={(event) => update({ title: event.target.value })} placeholder={t('aiQuizTitlePlaceholder')} />
-            </label>
+            </label>}
             <label className="ai-wide">{t('aiAvoid')}
               <input value={settings.avoid} maxLength={300} onChange={(event) => update({ avoid: event.target.value })} placeholder={t('aiAvoidPlaceholder')} />
             </label>

@@ -43,11 +43,12 @@ type Props = {
   onSelect: (id: string) => void;
   onReorder: (from: number, to: number) => void;
   onAdd: (preset: NewQuestionPreset) => void;
+  onAi: () => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
 };
 
-export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, tx, locale, kindLabel, onSelect, onReorder, onAdd, onDuplicate, onDelete }: Props) {
+export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, tx, locale, kindLabel, onSelect, onReorder, onAdd, onAi, onDuplicate, onDelete }: Props) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -156,6 +157,7 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
           <button type="button" className="button button-primary add-main" onClick={() => onAdd('CHOICE')}><Icon name="add" /> {tx('addQuestion')}</button>
           <button type="button" className="button button-primary add-more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={tx('moreTypes')} onClick={() => setMenuOpen((open) => !open)}><Icon name="expandMore" /></button>
         </div>
+        <button type="button" className="button button-quiet add-ai" onClick={onAi}><Icon name="sparkle" /> {tx('aiOpen')}</button>
         {menuOpen && (
           <ul className="add-menu" role="menu">
             {PRESETS.map(([preset, label, hint]) => (

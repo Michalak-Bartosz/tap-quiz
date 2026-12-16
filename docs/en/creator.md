@@ -75,7 +75,7 @@ Press **?** in the studio (or the keyboard button) to see them. Shortcuts pause 
 
 ## Faster: let an AI write it
 
-Use **Generate with AI** in the library to build a prompt, paste it into an AI assistant and import the answer. See [Quizzes with AI](ai/index.md).
+Use **Generate with AI** (in the library, or in the editor to rewrite the quiz or add questions) to build a prompt, paste it into an AI assistant and use the answer. See [Quizzes with AI](ai/index.md).
 
 ## Next steps
 

@@ -18,7 +18,6 @@ import { ScreenSkeleton } from './ui/Skeleton';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
 
-const AiQuizScreen = lazy(() => import('./screens/AiQuizScreen').then((m) => ({ default: m.AiQuizScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
 const HostRoomScreen = lazy(() => import('./screens/HostRoomScreen').then((m) => ({ default: m.HostRoomScreen })));
 const HostPodiumScreen = lazy(() => import('./screens/HostPodiumScreen').then((m) => ({ default: m.HostPodiumScreen })));
@@ -159,7 +158,6 @@ function App() {
       <Suspense fallback={<ScreenSkeleton label={t('loading')} />}>
       {screen === 'library' && <LibraryScreen app={app} />}
 
-      {screen === 'aiQuiz' && <AiQuizScreen app={app} />}
 
       {screen === 'editor' && <EditorScreen app={app} />}
 

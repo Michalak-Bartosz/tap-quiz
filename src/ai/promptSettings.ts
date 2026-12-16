@@ -8,6 +8,7 @@ import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 
 export const COUNT_MIN = 3;
 export const COUNT_MAX = 40;
+export const ADD_COUNT_MAX = 20;
 export const LINKS_MAX = 30;
 export const TIME_LIMITS = [5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
 export const DEFAULT_TIME_LIMITS: Record<PromptKind, number> = { CHOICE: 15, TRUE_FALSE: 10, ORDERING: 40, SLIDER: 25, TEXT: 30, ORAL: 30 };
@@ -31,6 +32,8 @@ export type PromptSettings = {
   translateTo: QuizLanguage | '';
   /** Raw text of the number field, so typing "25" does not snap to the minimum after the first digit. */
   countText: string;
+  /** The same for "add questions to this quiz", where even one question is fine. */
+  addCountText: string;
   difficulty: Difficulty;
   ramp: boolean;
   kinds: PromptKind[];
@@ -64,7 +67,7 @@ export const emptyKindCounts = (): Record<PromptKind, number> => ({ CHOICE: 4, T
 
 export function defaultSettings(locale: Locale): PromptSettings {
   return {
-    topic: '', audience: '', tone: 'neutral', language: locale, translateTo: '', countText: '10', difficulty: 'mixed', ramp: false,
+    topic: '', audience: '', tone: 'neutral', language: locale, translateTo: '', countText: '10', addCountText: '3', difficulty: 'mixed', ramp: false,
     kinds: [...QUESTION_KINDS], mix: 'even', kindCounts: emptyKindCounts(), choiceOptions: 'auto', timeMode: 'auto', timeLimit: 20, timeLimits: { ...DEFAULT_TIME_LIMITS }, answering: 'everyone',
     rules: 'auto', deliveries: [], deliveryShare: 25, links: [], musicClips: false, title: '', customLook: false, icon: 'sparkle', color: 'teal', avoid: '', notes: '',
     includeFormat: true, promptLanguage: 'app',
@@ -72,6 +75,7 @@ export function defaultSettings(locale: Locale): PromptSettings {
 }
 
 export const clampCount = (text: string): number => Math.min(COUNT_MAX, Math.max(COUNT_MIN, Math.round(Number(text)) || 10));
+export const clampAddCount = (text: string): number => Math.min(ADD_COUNT_MAX, Math.max(1, Math.round(Number(text)) || 3));
 export const exactTotal = (settings: PromptSettings): number => PROMPT_KINDS.reduce((sum, kind) => sum + (settings.kindCounts[kind] || 0), 0);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -90,7 +94,7 @@ export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
   return {
     topic: text(raw.topic, '', 160), audience: text(raw.audience, '', 120), tone: oneOf(raw.tone, PROMPT_TONES, 'neutral'),
     language: oneOf(raw.language, QUIZ_LANGUAGES, base.language), translateTo: oneOf(raw.translateTo, ['', ...QUIZ_LANGUAGES] as const, ''),
-    countText: String(clampCount(text(raw.countText, '10', 3))), difficulty: oneOf(raw.difficulty, DIFFICULTIES, 'mixed'), ramp: raw.ramp === true,
+    countText: String(clampCount(text(raw.countText, '10', 3))), addCountText: String(clampAddCount(text(raw.addCountText, '3', 3))), difficulty: oneOf(raw.difficulty, DIFFICULTIES, 'mixed'), ramp: raw.ramp === true,
     kinds: kinds.length ? kinds : base.kinds, mix: raw.mix === 'exact' ? 'exact' : 'even',
     kindCounts: Object.fromEntries(PROMPT_KINDS.map((kind) => [kind, Math.min(COUNT_MAX, Math.max(0, Math.round(Number(counts[kind])) || 0))])) as Record<PromptKind, number>,
     choiceOptions: oneOf(raw.choiceOptions, ['auto', 2, 3, 4] as const, 'auto'), timeMode: oneOf(raw.timeMode, ['auto', 'fixed', 'perType'] as const, 'auto'), timeLimit: oneOf(raw.timeLimit, TIME_LIMITS, 20),
@@ -120,19 +124,24 @@ export function savePromptSettings(settings: PromptSettings): void {
   }
 }
 
-export function settingsToOptions(settings: PromptSettings, appLocale: Locale, source: { docsUrl: string; formatText: string; icons: readonly string[]; colors: readonly string[] }): PromptOptions {
+/** The quiz open in the editor, when the prompt is for adding questions to it. */
+export type PromptTarget = { title: string; language: QuizLanguage; translations: QuizLanguage[]; questions: string[] };
+
+export function settingsToOptions(settings: PromptSettings, appLocale: Locale, source: { docsUrl: string; formatText: string; icons: readonly string[]; colors: readonly string[]; target?: PromptTarget }): PromptOptions {
   const exact = settings.mix === 'exact' && exactTotal(settings) > 0;
+  const { target } = source;
   return {
-    topic: settings.topic, language: settings.language, extraLanguages: settings.translateTo ? [settings.translateTo] : [],
-    count: clampCount(settings.countText), difficulty: settings.difficulty, kinds: settings.kinds,
+    topic: settings.topic, language: target?.language ?? settings.language, extraLanguages: target ? target.translations : settings.translateTo ? [settings.translateTo] : [],
+    count: target ? clampAddCount(settings.addCountText) : clampCount(settings.countText),
+    ...(target ? { addTo: { title: target.title, questions: target.questions } } : {}), difficulty: settings.difficulty, kinds: settings.kinds,
     ...(exact ? { kindCounts: settings.kindCounts } : {}),
     audience: settings.audience, tone: settings.tone, ramp: settings.ramp,
     ...(settings.choiceOptions !== 'auto' ? { choiceOptions: settings.choiceOptions } : {}),
     ...(settings.timeMode === 'fixed' ? { timeLimit: settings.timeLimit } : settings.timeMode === 'perType' ? { timeLimits: settings.timeLimits } : {}),
     rules: settings.rules, deliveries: settings.answering === 'mix' ? settings.deliveries : [], deliveryShare: settings.deliveryShare,
     deliveryOnly: settings.answering === 'everyone' ? 'everyone' : settings.answering === 'mix' ? undefined : settings.answering,
-    links: settings.links, musicClips: settings.musicClips, title: settings.title,
-    icon: settings.customLook && source.icons.includes(settings.icon) ? settings.icon : '', color: settings.customLook && source.colors.includes(settings.color) ? settings.color : '',
+    links: settings.links, musicClips: settings.musicClips, title: target ? '' : settings.title,
+    icon: !target && settings.customLook && source.icons.includes(settings.icon) ? settings.icon : '', color: !target && settings.customLook && source.colors.includes(settings.color) ? settings.color : '',
     avoid: settings.avoid, notes: settings.notes, includeFormat: settings.includeFormat, docsUrl: source.docsUrl, formatText: source.formatText,
     locale: settings.promptLanguage === 'app' ? appLocale : settings.promptLanguage,
   };

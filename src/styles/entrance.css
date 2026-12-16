@@ -4,14 +4,14 @@
  * sections mounted while they update. Never add this to live screens (Host room, answering) that re-render every second. */
 @keyframes section-in { from { opacity: 0; } }
 
-:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > * {
+:is(.library-page, .setup-page, .practice-page, .join-page) > * {
   animation: section-in var(--dur-enter) var(--ease-enter) backwards;
 }
-:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > :nth-child(2) { animation-delay: 40ms; }
-:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > :nth-child(3) { animation-delay: 80ms; }
-:is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > :nth-child(n+4) { animation-delay: 120ms; }
+:is(.library-page, .setup-page, .practice-page, .join-page) > :nth-child(2) { animation-delay: 40ms; }
+:is(.library-page, .setup-page, .practice-page, .join-page) > :nth-child(3) { animation-delay: 80ms; }
+:is(.library-page, .setup-page, .practice-page, .join-page) > :nth-child(n+4) { animation-delay: 120ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > * { animation: none; }
+  :is(.library-page, .setup-page, .practice-page, .join-page) > * { animation: none; }
 }
-:root[data-projector='on'] :is(.library-page, .setup-page, .ai-page, .practice-page, .join-page) > * { animation: none; }
+:root[data-projector='on'] :is(.library-page, .setup-page, .practice-page, .join-page) > * { animation: none; }

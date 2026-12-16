@@ -13,7 +13,7 @@ Otwórz **Inne sposoby dodania quizu**, kliknij **Importuj quiz** i wybierz plik
 
 ## Wklej od AI
 
-W **Generuj z AI** jest też krok wklejania (**2. Wklej odpowiedź**, dostępny też jako **Wklej od AI** w **Inne sposoby dodania quizu**) tekstu skopiowanego z czatu z AI: znajduje JSON, nawet gdy jest w bloku kodu Markdown albo otoczony komentarzem, a gdy quiz jest niepoprawny, wypisuje dokładne problemy. 
+W **Generuj z AI** (w edytorze) jest też krok wklejania (**2. Wklej odpowiedź**; **Wklej od AI** w **Inne sposoby dodania quizu** otwiera nowy quiz z tym krokiem) tekstu skopiowanego z czatu z AI: znajduje JSON, nawet gdy jest w bloku kodu Markdown albo otoczony komentarzem, a gdy quiz jest niepoprawny, wypisuje dokładne problemy. 
 {{shot:ai-paste|Krok wklejania odpowiedzi}}
 
 Zobacz [Quizy z AI](ai/index.md).

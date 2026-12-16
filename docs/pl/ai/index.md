@@ -6,23 +6,23 @@ Asystent AI może napisać dla Ciebie quiz TapQuiz. Nie ma kont, kluczy ani serw
 
 ```mermaid
 flowchart LR
-    A[Generuj z AI: temat, język, liczba] --> B[Kopiuj prompt]
+    A[Edytor: Generuj z AI, temat, liczba] --> B[Kopiuj prompt]
     B --> C[Asystent: Gemini, ChatGPT, Claude...]
     C --> D[Odpowiedź z quizem JSON]
-    D --> E[Wklej od AI]
+    D --> E[Wklej odpowiedź]
     E --> F{Poprawny?}
-    F -- tak --> G[Quiz w bibliotece]
+    F -- tak --> G[Quiz lub nowe pytania w edytorze]
     F -- nie --> H[Kopiuj prośbę o poprawkę]
     H --> C
 ```
 
 {{shot:ai-generate|Generuj z AI: temat, język, trudność i prompt}}
 
-1. W TapQuiz otwórz bibliotekę i kliknij **Generuj z AI**. Wybierz temat, język, liczbę pytań i trudność. TapQuiz zbuduje prompt.
+1. W TapQuiz kliknij **Generuj z AI** w bibliotece (otworzy nowy quiz w edytorze) albo w edytorze przycisk z iskrą na górze lub **Generuj z AI** pod listą pytań. Wybierz, co napisać: **Cały quiz** albo **Dodaj pytania do tego quizu** (od jednego pytania; asystent dostaje listę istniejących pytań, żeby się nie powtarzał). Potem wybierz temat, język, liczbę pytań i trudność. TapQuiz zbuduje prompt.
 
     Wszystko jest na jednej stronie, a prompt zmienia się na bieżąco. Zacznij od gotowego scenariusza (Lekcja, Impreza, Jaka to melodia, Eliminacje, Pojedynek, Szybka runda) albo ustaw wszystko sam: odbiorców, liczbę pytań lub dokładnie ile każdego typu (w tym odpowiedzi ustne pod buzzer), trudność, czas na pytanie, zasady pokoju, które quiz ma podpowiadać, ile pytań idzie na buzzer albo do jednego wskazanego gracza, linki do obrazów, dźwięku lub YouTube z notatką przy każdym, ton, tytuł, ikonę, kolor i rzeczy do unikania. Gotowy prompt możesz poprawić ręcznie, wybrać jego język, a TapQuiz zapamięta Twoje wybory.
 2. Wklej prompt do Gemini, ChatGPT, Claude lub innego asystenta.
-3. Skopiuj odpowiedź asystenta (może być cała) naciśnij **Mam odpowiedź** (albo otwórz kartę **2. Wklej odpowiedź**), wklej ją w pole i naciśnij **Importuj quiz**. TapQuiz najpierw znajdzie JSON i go sprawdzi. **Wklej od AI** w menu **Inne sposoby dodania quizu** w bibliotece otwiera ten sam krok.
+3. Skopiuj odpowiedź asystenta (może być cała) naciśnij **Mam odpowiedź** (albo otwórz kartę **2. Wklej odpowiedź**), wklej ją w pole i naciśnij **Użyj w edytorze** (lub **Dodaj do quizu**). TapQuiz najpierw znajdzie JSON i go sprawdzi. Wynik trafia do edytora i nic nie jest zapisane, dopóki nie zapiszesz quizu; **Cofnij** przywraca poprzednią treść. **Wklej od AI** w menu **Inne sposoby dodania quizu** w bibliotece otwiera nowy quiz z tym samym krokiem.
 4. Jeśli quiz jest niepoprawny, TapQuiz pokaże dokładnie co jest nie tak. Kliknij **Kopiuj prośbę o poprawkę** i wklej ją z powrotem asystentowi.
 
 {{shot:ai-paste|Krok wklejania odpowiedzi}}

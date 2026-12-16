@@ -17,8 +17,7 @@ export type Screen =
   | 'answering'
   | 'playerResult'
   | 'playerPodium'
-  | 'practice'
-  | 'aiQuiz';
+  | 'practice';
 export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 export type WireMessage = Record<string, unknown> & { type: string };
 export type HostRuntime = {

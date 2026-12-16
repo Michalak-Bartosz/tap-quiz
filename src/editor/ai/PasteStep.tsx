@@ -1,0 +1,86 @@
+import { useDeferredValue, useMemo, useState } from 'react';
+import type { Quiz } from '../../domain';
+import type { Locale, TranslationKey } from '../../i18n';
+import { formatQuestionCount } from '../../i18n';
+import { inspectReply, type ReplySummary } from '../../ai/inspectReply';
+import { docsUrl } from '../../ai/quizFormat';
+import { Icon } from '../../ui/Icon';
+
+type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+const KIND_LABELS = {
+  CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
+} as const satisfies Record<string, TranslationKey>;
+
+export type PromptScope = 'quiz' | 'add';
+
+export function PasteStep({ locale, scope, t, onApply, onCopy, onClipboardFailed, onBack }: {
+  locale: Locale;
+  scope: PromptScope;
+  t: Translate;
+  onApply: (quiz: Quiz) => void;
+  onCopy: (text: string, success: TranslationKey) => void;
+  onClipboardFailed: () => void;
+  onBack: () => void;
+}) {
+  const [pasted, setPasted] = useState('');
+  // The reply is checked as it is pasted, so the person sees what is wrong (or that all is well) before using it.
+  const deferredPasted = useDeferredValue(pasted);
+  const inspection = useMemo(() => inspectReply(deferredPasted, t, docsUrl()), [deferredPasted, t]);
+  const settled = deferredPasted === pasted;
+  const ready = settled && inspection.state === 'ready' ? inspection.quizzes[0] : undefined;
+
+  const pasteFromClipboard = async () => {
+    try {
+      setPasted(await navigator.clipboard.readText());
+    } catch {
+      onClipboardFailed();
+    }
+  };
+  const brokenText = (kind: 'noJson' | 'syntax' | 'truncated', detail?: string) => kind === 'noJson' ? t('aiErrNoJson') : kind === 'truncated' ? t('aiErrTruncated') : t('aiErrSyntax', { detail: detail ?? '' });
+  const describe = (summary: ReplySummary[]) => summary.map((entry) =>
+    `“${entry.title}”: ${formatQuestionCount(entry.questions, locale)} (${entry.kinds.map((kind) => t(KIND_LABELS[kind])).join(', ')})`).join('; ');
+  const problemsFor = inspection.state === 'invalid' ? inspection : undefined;
+  const fixRequest = inspection.state === 'invalid' || inspection.state === 'broken' ? inspection.fixRequest : '';
+
+  return (
+    <section className="ai-panel" role="tabpanel" id="ai-panel-paste" aria-labelledby="ai-tab-paste">
+      <label className="ai-paste-label">{t('aiPasteLabel')}
+        <textarea className="ai-paste" value={pasted} rows={12} spellCheck={false}
+          onChange={(event) => setPasted(event.target.value)} placeholder={t('aiPastePlaceholder')} />
+        <small className="small-note">{t('aiPasteHint')}</small>
+      </label>
+      {inspection.state === 'ready' && (
+        <p className="ai-ready" role="status"><Icon name="check" /> <span>{t('aiPreviewReady', { summary: describe(inspection.summary) })}</span></p>
+      )}
+      {(inspection.state === 'broken' || inspection.state === 'invalid') && (
+        <div className="ai-problems" role="alert">
+          <h2>{t('aiProblemsTitle')}</h2>
+          <p>{inspection.state === 'broken' ? brokenText(inspection.kind, inspection.detail) : t('aiProblemsLede')}</p>
+          {problemsFor && <ul>
+            {problemsFor.problems.map((problem) => (
+              <li key={`${problem.path}-${problem.raw}`}>
+                <strong>{problem.question !== undefined ? t('aiProblemQuestion', { number: problem.question }) : t('aiProblemQuiz')}</strong>
+                <code>{problem.path}</code>
+                <span>{problem.message}</span>
+              </li>
+            ))}
+          </ul>}
+          <div className="button-row">
+            <button className="button button-primary" onClick={() => onCopy(fixRequest, 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
+            {problemsFor?.salvage && settled && (
+              <button className="button button-quiet" onClick={() => onApply(problemsFor.salvage!.quizzes[0])}>
+                {t('aiImportValid', { kept: problemsFor.salvage.summary[0].questions, skipped: problemsFor.salvage.dropped.length })}
+              </button>
+            )}
+          </div>
+          {problemsFor?.salvage && <small className="small-note">{t('aiImportValidHint')}</small>}
+        </div>
+      )}
+      <div className="button-row">
+        <button className="button button-primary" onClick={() => ready && onApply(ready)} disabled={!ready}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
+        <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>
+        <button className="button button-quiet" onClick={onBack}><Icon name="arrowBack" /> {t('aiTabBuild')}</button>
+      </div>
+    </section>
+  );
+}

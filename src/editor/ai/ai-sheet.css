@@ -1,0 +1,19 @@
+/* The AI helper of the editor: a large sheet over the studio holding the prompt builder and the paste step. */
+.ai-sheet-backdrop { align-items: start; overflow-y: auto; }
+.ai-sheet { width: min(var(--page-wide), 100%); max-height: calc(100dvh - 2 * var(--space-4)); gap: var(--space-4); padding: var(--space-5); align-content: start; }
+.ai-sheet-head { display: flex; align-items: flex-start; gap: var(--space-4); }
+.ai-sheet-head > div { flex: 1; min-width: 0; }
+.ai-sheet-head h2 { margin: 0; font-size: var(--fs-xl); }
+.ai-sheet-head .lede { margin: var(--space-1) 0 0; max-width: none; }
+.ai-sheet-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); }
+.ai-sheet-controls .ai-tabs { margin: 0; }
+.ai-scope-note { margin: 0; text-align: left; }
+.ai-sheet .ai-panel { padding: 0; }
+.ai-sheet .ai-copybar { top: 0; }
+.ai-sheet .ai-builder > .ai-prompt { top: 0; }
+.sidebar-add .add-ai { width: 100%; margin-top: var(--space-2); justify-content: center; }
+@media (max-width: 40rem) {
+  .ai-sheet-backdrop { padding: 0; }
+  .ai-sheet { max-height: 100dvh; border-radius: 0; padding: var(--space-4); min-height: 100dvh; }
+  .ai-sheet-head .lede { display: none; }
+}
