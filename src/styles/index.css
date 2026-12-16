@@ -42,6 +42,7 @@
 @import url('./topbar.css') layer(base);
 @import url('../ui/action-menu.css') layer(components);
 @import url('./quiz-art.css') layer(components);
+@import url('./quiz-appearance.css') layer(components);
 @import url('../editor/studio.css') layer(screens);
 @import url('../editor/sidebar.css') layer(screens);
 @import url('../editor/form.css') layer(screens);

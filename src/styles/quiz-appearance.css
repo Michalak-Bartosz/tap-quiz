@@ -1,0 +1,16 @@
+/* Icon and colour picker refinements: a clear selected state, and a compact card when it sits inside the AI prompt builder. */
+.quiz-icon-option { padding: var(--space-1); }
+.quiz-icon-option[aria-pressed='true'] { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 0.125rem var(--primary); }
+.quiz-icon-option[aria-pressed='true'] .quiz-art { box-shadow: none; }
+.quiz-color-option { padding: var(--space-0h); }
+.quiz-color-option[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 0.125rem var(--surface); }
+.quiz-color-option[aria-pressed='true'] .quiz-color-swatch { width: 100%; height: 100%; }
+.icon-category-tabs button:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.125rem; }
+
+/* AI builder: no divider or double padding inside a section; a framed card with a scrolling icon grid keeps the section short. */
+.ai-section .quiz-appearance { gap: var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); padding: var(--space-4); background: var(--low); }
+.ai-section .quiz-appearance h3 { color: var(--muted); font: 700 var(--fs-xs) var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+.ai-section .quiz-appearance-preview .quiz-art { width: 3.25rem; height: 3.25rem; border-radius: var(--radius-15); }
+.ai-section .quiz-icon-options { grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); gap: var(--space-1h); max-height: 14rem; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1); }
+.ai-section .quiz-icon-option { background: transparent; }
+.ai-section .quiz-icon-option[aria-pressed='true'] { background: var(--primary-soft); }

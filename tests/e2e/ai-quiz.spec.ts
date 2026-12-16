@@ -211,3 +211,21 @@ test('who answers is an explicit choice, time can differ per type and the look u
   await page.getByRole('button', { name: 'Rocket' }).click();
   await expect(prompt).toHaveValue(/Set "icon":"rocket"/);
 });
+
+test('the icon and colour picker in the prompt builder is compact, selectable and fits a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await page.getByText('Style and details').click();
+  await page.getByLabel('Let the assistant choose the icon and colour').uncheck();
+  const picker = page.locator('.ai-section .quiz-appearance');
+  await picker.scrollIntoViewIfNeeded();
+  const box = await picker.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  const icons = page.locator('.ai-section .quiz-icon-options');
+  expect((await icons.boundingBox())!.height).toBeLessThanOrEqual(14 * 16 + 2);
+  await page.getByRole('button', { name: 'Trophy' }).click();
+  await expect(page.getByRole('button', { name: 'Trophy' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Coral' }).click();
+  await expect(page.getByRole('textbox', { name: 'Your prompt' })).toHaveValue(/"icon":"trophy"[\s\S]*"color":"coral"/);
+});
