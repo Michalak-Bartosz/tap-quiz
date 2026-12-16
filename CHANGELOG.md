@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Design: one elevation scale (four shadow levels), glass on menus, dialogs and the editor save bar, one page-width scale, shared page spacing and hover/press elevation on buttons; Setup lines up with the top bar; the library, Setup and AI pages scale up on 4K screens like the Host.
+
 - Design: one checkbox look, one chip style and radio cards for the game mode across the app; Room rules in Setup are grouped (Players, Questions, Points and lives).
 
 - Touch devices: the picture zoom reset button and the media source tabs in the editor now have 44 px touch targets.
