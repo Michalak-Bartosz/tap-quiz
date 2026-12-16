@@ -55,6 +55,11 @@ export class ResilientStorage implements Storage {
     }
   }
 
+  /** True while the value of `key` lives only in memory: it was written, but will be gone when the page closes. */
+  isVolatile(key: string): boolean {
+    return this.memory.has(key);
+  }
+
   removeItem(key: string): void {
     this.memory.delete(key);
     try { this.real?.removeItem(key); } catch { /* nothing stored that could be removed */ }
@@ -101,6 +106,12 @@ export function resilientStorageFor(real: Storage | null): Storage {
       return value === null ? undefined : { value, enumerable: true, configurable: true, writable: true };
     },
   });
+}
+
+/** Whether `key` was accepted by the page but not really stored (blocked or full storage). False for plain storage. */
+export function isKeyVolatile(storage: Storage, key: string): boolean {
+  const candidate = storage as Partial<Pick<ResilientStorage, 'isVolatile'>>;
+  return typeof candidate.isVolatile === 'function' && candidate.isVolatile(key);
 }
 
 /** Replaces `window.localStorage` and `window.sessionStorage` with forgiving versions. Safe to call more than once. */

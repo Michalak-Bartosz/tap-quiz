@@ -4,6 +4,7 @@ import { saveUploadedMedia } from '../../media/media';
 import { clearEditorDraft } from '../../editor/draftStorage';
 import { formatMediaFilesAdded } from '../../i18n';
 import { quizColorFor, quizIconFor } from '../quizVisuals';
+import { libraryIsVolatile } from '../libraryStore';
 import type { AppState } from '../useAppState';
 import type { LibraryPersistence } from './useLibraryPersistence';
 import { mediaErrorMessage } from './quizExport';
@@ -81,7 +82,8 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     setSelectedQuizId(quiz.id);
     setConfirmDiscard(false);
     setScreen(thenSetup ? 'setup' : 'library');
-    setNotice(t('quizSavedNotice'), 'success');
+    if (libraryIsVolatile()) setNotice(t('libraryNotPersisted'), 'warning');
+    else setNotice(t('quizSavedNotice'), 'success');
   });
 
   const editorLiveIssueCount = screen === 'editor'

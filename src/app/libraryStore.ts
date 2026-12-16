@@ -2,6 +2,7 @@ import { CUSTOM_QUIZZES_KEY, toQuizPackage, validateQuiz, type Quiz, type Stored
 import { CUSTOM_QUIZZES_BACKUP_KEY, readCustomQuizzes } from './storage';
 import { getImages, pendingRefs } from './imageStore';
 import type { TranslationKey } from '../i18n';
+import { isKeyVolatile } from './resilientStorage';
 import { requestPersistentStorage } from './persistentStorage';
 
 /**
@@ -28,6 +29,9 @@ type LibraryState = {
 const state: LibraryState = { backend: 'localStorage', knownIds: new Set(), notices: [] };
 let initial: Quiz[] | null = null;
 let writeQueue: Promise<unknown> = Promise.resolve();
+
+/** True when the last write only reached memory (blocked or full storage): the library will not survive a reload. */
+export const libraryIsVolatile = (): boolean => state.backend !== 'indexeddb' && isKeyVolatile(localStorage, CUSTOM_QUIZZES_KEY);
 
 export const libraryBackend = (): LibraryBackend => state.backend;
 
