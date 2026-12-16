@@ -57,7 +57,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
         </div>
       )}
       {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
-      {!auction && !(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={submitBuzz}>
+      {!auction && !(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" aria-disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (state === 'ready') submitBuzz(); }}>
         <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
         <span>{t('buzzerButton')}</span>
       </button>}

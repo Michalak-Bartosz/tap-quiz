@@ -11,3 +11,11 @@ export type CopyValues = Record<string, string | number>;
 export function interpolate(text: string, values?: CopyValues): string {
   return Object.entries(values ?? {}).reduce((result, [name, value]) => result.split(`{${name}}`).join(String(value)), text);
 }
+
+/** Round points with an explicit sign: "+500", "−500" (real minus), and a bare "0" when nothing was scored. */
+export function formatRoundPoints(points: number, locale: Locale): string {
+  const formatted = new Intl.NumberFormat(locale).format(Math.abs(points));
+  if (points > 0) return `+${formatted}`;
+  if (points < 0) return `\u2212${formatted}`;
+  return formatted;
+}
