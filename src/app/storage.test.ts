@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { demoQuiz } from '../domain';
+import { DEFAULT_DEMO_QUIZ } from '../domain';
 import { clearPlayerSession, persistHostSession, readSavedHostSession, persistPlayerSnapshot, readLastNickname, readSavedPlayer, rememberNickname, writePlayerSession } from './storage';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -9,7 +9,7 @@ const session = {
   roomKey: 'k',
   lastActiveTimestamp: Date.now(),
   snapshot: {
-    phase: 'LOBBY' as const, quiz: demoQuiz, questionIndex: 0, players: [], teams: [], teamMode: false,
+    phase: 'LOBBY' as const, quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players: [], teams: [], teamMode: false,
     teamAssignment: 'AUTO' as const, scoringMode: 'DYNAMIC' as const, roundAnswers: 0,
   },
 };

@@ -5,16 +5,23 @@
  * means the same thing in every language.
  */
 import { z } from './zod';
-import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, questionKindOf } from './questionTypes';
+import { PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, questionKindOf } from './questionTypes';
 
 export const QUIZ_LANGUAGES = ['en', 'pl'] as const;
 export type QuizLanguage = typeof QUIZ_LANGUAGES[number];
 const DEFAULT_QUIZ_LANGUAGE: QuizLanguage = 'en';
 
+/** What the Host reads for one part of a spoken answer, in this language. */
+const translatedPartSchema = z.object({
+  label: z._default(z.string().check(z.trim()).check(z.maxLength(PART_LABEL_MAX_LENGTH)), ''),
+  value: z._default(z.string().check(z.trim()).check(z.maxLength(PART_VALUE_MAX_LENGTH)), ''),
+});
 const translatedQuestionSchema = z.object({
   text: z._default(z.string().check(z.trim()).check(z.maxLength(300)), ''),
   options: z._default(z.array(z.string().check(z.trim()).check(z.maxLength(150))).check(z.maxLength(4)), []),
   acceptedAnswers: z.optional(z.array(z.string().check(z.trim()).check(z.maxLength(TEXT_MAX_LENGTH))).check(z.maxLength(TEXT_MAX_ACCEPTED))),
+  /** Spoken-answer questions: the Host's parts (label and correct value), keyed by part id. */
+  parts: z.optional(z.record(z.string(), translatedPartSchema)),
 });
 const quizTranslationSchema = z.object({
   title: z._default(z.string().check(z.trim()).check(z.maxLength(70)), ''),
@@ -30,6 +37,7 @@ export type QuizTranslations = z.infer<typeof quizTranslationsSchema>;
 type QuestionLike = {
   id: string; text: string; options: string[]; kind?: Parameters<typeof questionKindOf>[0]['kind'];
   acceptedAnswers?: string[];
+  parts?: { id: string; label: string; value: string }[];
 };
 export type TranslatableQuiz = {
   title: string;
@@ -130,6 +138,11 @@ export function localizeQuiz<T extends TranslatableQuiz>(quiz: T, language: Quiz
       text: pick(entry.text, question.text),
       options: question.options.map((option, index) => pick(entry.options[index], option)),
       ...(question.acceptedAnswers && accepted.length ? { acceptedAnswers: accepted } : {}),
+      ...(question.parts ? { parts: question.parts.map((part) => ({
+        ...part,
+        label: pick(entry.parts?.[part.id]?.label, part.label),
+        value: pick(entry.parts?.[part.id]?.value, part.value),
+      })) } : {}),
     };
   });
   const former: QuizTranslation = {
@@ -139,6 +152,7 @@ export function localizeQuiz<T extends TranslatableQuiz>(quiz: T, language: Quiz
       text: question.text,
       options: question.options,
       ...(question.acceptedAnswers ? { acceptedAnswers: question.acceptedAnswers } : {}),
+      ...(question.parts ? { parts: Object.fromEntries(question.parts.map((part) => [part.id, { label: part.label, value: part.value }])) } : {}),
     }])),
   };
   const { [language]: _used, ...others } = quiz.translations ?? {};
@@ -187,6 +201,9 @@ export function pruneTranslations<T extends TranslatableQuiz>(quiz: T): T {
           text: entry.text,
           options,
           ...(isText ? { acceptedAnswers: entry.acceptedAnswers ?? [] } : {}),
+          ...(question.parts && entry.parts
+            ? { parts: Object.fromEntries(question.parts.flatMap((part) => entry.parts?.[part.id] ? [[part.id, entry.parts[part.id]]] : [])) }
+            : {}),
         }]];
       })),
     };

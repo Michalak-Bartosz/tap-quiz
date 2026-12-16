@@ -358,7 +358,6 @@ export type Quiz = QuizPackage & {
   id: string;
   createdAt?: number;
   updatedAt?: number;
-  demoKey?: 'koala' | 'beaver';
   pendingMediaUploads?: PendingMediaUpload[];
 };
 export type PendingMediaUpload = {
@@ -370,7 +369,6 @@ export type StoredQuizEntry = {
   storageId: string;
   createdAt: number;
   updatedAt: number;
-  demoKey?: 'koala' | 'beaver';
   pendingMediaUploads?: PendingMediaUpload[];
   quiz: QuizPackage;
 };
@@ -398,8 +396,6 @@ export function validateQuiz(value: unknown): { quiz?: Quiz; error?: string } {
       ...parsed.data,
       questions,
       id: suppliedId.trim() || crypto.randomUUID(),
-      ...(value && typeof value === 'object' && 'demoKey' in value &&
-        (value.demoKey === 'koala' || value.demoKey === 'beaver') ? { demoKey: value.demoKey } : {}),
       ...(value && typeof value === 'object' && 'createdAt' in value &&
         typeof value.createdAt === 'number' ? { createdAt: value.createdAt } : {}),
       ...(value && typeof value === 'object' && 'updatedAt' in value &&

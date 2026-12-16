@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { demoQuiz, validateQuiz, collectQuizIssues, toQuizPackage, pruneTranslations, localizeQuiz } from '../domain';
+import { DEFAULT_DEMO_QUIZ, validateQuiz, collectQuizIssues, toQuizPackage, pruneTranslations, localizeQuiz } from '../domain';
 import { normalizeAiQuiz, clampQuizText } from '../ai/normalizeAiQuiz';
 import { quizProblems } from '../ai/quizIssues';
 import { extractQuizJson } from '../ai/extractQuizJson';
@@ -20,7 +20,7 @@ function mutate(value: any, depth = 0): any {
   return value;
 }
 it('never throws on mutated quizzes', () => {
-  const base = JSON.parse(JSON.stringify(toQuizPackage(demoQuiz)));
+  const base = JSON.parse(JSON.stringify(toQuizPackage(DEFAULT_DEMO_QUIZ)));
   const failures: string[] = [];
   for (let i = 0; i < 3000; i += 1) {
     const input = mutate(base);

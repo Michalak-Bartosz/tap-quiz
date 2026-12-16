@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz } from '../domain';
+import { DEFAULT_DEMO_QUIZ } from '../domain';
 import { hasCinemaMedia } from './mediaKind';
 
-const base = demoQuiz.questions[0];
+const base = DEFAULT_DEMO_QUIZ.questions[0];
 
 describe('hasCinemaMedia', () => {
   it('is on for YouTube and video files, off for audio and plain questions', () => {

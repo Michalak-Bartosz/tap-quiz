@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEFAULT_DEMO_QUIZ } from '../../src/domain';
+import { mockDemoMedia } from './fixtures';
+
+const QUESTIONS = DEFAULT_DEMO_QUIZ.questions.length;
 
 test.beforeEach(async ({ context }) => {
+  await mockDemoMedia(context);
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_settings_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
@@ -79,14 +84,14 @@ test('practice quit dialog freezes the clock and the 1-4 shortcuts', async ({ pa
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();
-  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await expect(page.getByText(`Question 1 of ${QUESTIONS}`)).toBeVisible();
   await page.getByRole('button', { name: /Quit practice/ }).click();
   await page.keyboard.press('1');
   await page.waitForTimeout(300);
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await expect(page.locator('.practice-feedback')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await expect(page.getByText(`Question 1 of ${QUESTIONS}`)).toBeVisible();
 });
 
 test('time spent in the quit dialog does not cost the speed bonus', async ({ page }) => {
@@ -94,11 +99,13 @@ test('time spent in the quit dialog does not cost the speed bonus', async ({ pag
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();
-  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await expect(page.getByText(`Question 1 of ${QUESTIONS}`)).toBeVisible();
   await page.getByRole('button', { name: /Quit practice/ }).click();
   await page.clock.runFor(19_900);
   await page.keyboard.press('Escape');
-  await page.locator('.answer-option').first().click();
+  // The Koala quiz shuffles its tiles, so pick the right one by its text.
+  const first = DEFAULT_DEMO_QUIZ.questions[0];
+  await page.locator('.answer-option').filter({ hasText: first.options[first.correctOptionIndex] }).click();
   await expect(page.locator('.practice-feedback')).toBeVisible();
   await expect(page.locator('.result-timing')).toContainText(/bonus/i);
 });
@@ -106,7 +113,7 @@ test('time spent in the quit dialog does not cost the speed bonus', async ({ pag
 test('Polish practice times use a decimal comma; untimed practice shows no average time', async ({ page, context }) => {
   await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
   const finish = async () => {
-    for (let i = 0; i < 11; i += 1) {
+    for (let i = 0; i < QUESTIONS; i += 1) {
       await answerCurrent(page);
       await page.locator('.practice-feedback .button-primary').click();
     }
@@ -143,14 +150,14 @@ test('a 300-character question is shown in full in practice on a small phone', a
   expect(await heading.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
 });
 
-test('practice shows the audio, video, YouTube and image of media questions', async ({ page }) => {
+test('practice shows the video, YouTube and image of media questions', async ({ page }) => {
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByLabel(/Shuffle question order/).uncheck();
   await page.getByLabel(/Countdown/).uncheck();
   await page.getByRole('button', { name: /Start practice/ }).click();
   const seen = new Set<string>();
-  for (let i = 0; i < 11; i += 1) {
+  for (let i = 0; i < QUESTIONS; i += 1) {
     await expect(page.getByText(new RegExp(`Question ${i + 1} of`))).toBeVisible();
     const media = page.locator('.practice-media');
     if (await media.count()) {
@@ -161,9 +168,9 @@ test('practice shows the audio, video, YouTube and image of media questions', as
       }
     }
     await answerCurrent(page);
-    await page.getByRole('button', { name: i + 1 === 11 ? /See results/ : /Next question/ }).click();
+    await page.getByRole('button', { name: i + 1 === QUESTIONS ? /See results/ : /Next question/ }).click();
   }
-  expect([...seen].sort()).toEqual(['audio', 'image', 'video', 'youtube']);
+  expect([...seen].sort()).toEqual(['image', 'video', 'youtube']);
 });
 
 test('practice with long unbroken words stays inside a 320px phone on every screen', async ({ page }) => {
@@ -225,24 +232,32 @@ test('practice rules: Elimination gives three lives and ends the run when they a
   await expect(page.getByRole('img', { name: /3/ }).first()).toBeVisible();
   // Running out of time costs a life, like a wrong answer does.
   for (let life = 0; life < 3; life += 1) {
-    await expect(page.getByText(`Question ${life + 1} of 11`)).toBeVisible();
+    await expect(page.getByText(`Question ${life + 1} of ${QUESTIONS}`)).toBeVisible();
     await page.clock.runFor(125_000);
     await expect(page.locator('.practice-feedback')).toBeVisible();
     await page.getByRole('button', { name: life === 2 ? /See results/ : /Next question/ }).click();
   }
   await expect(page.getByRole('heading', { name: 'Practice results' })).toBeVisible();
   await expect(page.locator('.practice-ending')).toContainText('Out of lives');
-  await expect(page.locator('.practice-ending')).toContainText('after 3 of 11 questions');
+  await expect(page.locator('.practice-ending')).toContainText(`after 3 of ${QUESTIONS} questions`);
 });
 
 test('practice remembers its rules', async ({ page }) => {
+  // A quiz without suggested rules (the demos suggest their own) starts with the rules of the last run.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+      storageId: 'plain-practice', createdAt: 1, updatedAt: 1,
+      quiz: { title: 'Plain practice', description: '', language: 'en', questions: Array.from({ length: 3 }, (_, i) => ({ id: `p${i}`, text: `Question ${i}?`, options: ['a', 'b'], correctOptionIndex: 0, timeLimit: 20 })) },
+    }]));
+  });
   await page.goto('/');
-  const open = async () => page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  const open = async () => page.locator('.quiz-card').filter({ hasText: 'Plain practice' }).getByRole('button', { name: /Practice solo/ }).click();
   await open();
   await page.getByRole('button', { name: 'Sprint' }).click();
   await expect(page.locator('.rules-summary')).toContainText('10 s per question');
   await page.getByRole('button', { name: /Start practice/ }).click();
-  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await expect(page.getByText('Question 1 of 3')).toBeVisible();
   await page.reload();
   await open();
   await expect(page.getByRole('button', { name: 'Sprint' })).toHaveAttribute('aria-pressed', 'true');

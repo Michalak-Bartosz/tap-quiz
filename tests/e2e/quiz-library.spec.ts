@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_QUIZZES } from '../../src/domain';
 import { cardAction, openMedia, silentMp3 } from './fixtures';
 import { readFile, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -756,7 +757,7 @@ test('searches a large library by title and description', async ({ page }) => {
   await search.fill('zzzz');
   await expect(page.getByText('No quiz matches this search.')).toBeVisible();
   await search.fill('');
-  await expect(page.locator('.quiz-card')).toHaveCount(32);
+  await expect(page.locator('.quiz-card')).toHaveCount(30 + DEMO_QUIZZES.length);
 });
 
 test('Host lobby has copy and share link buttons and no manual room code', async ({ page }) => {
@@ -822,20 +823,21 @@ test('very long unbroken titles and descriptions do not widen the library or the
 });
 
 test('a leftover search does not keep filtering after the search box is gone', async ({ page }) => {
-  await page.addInitScript(() => {
+  // The search box appears from seven quizzes on: the demos plus just enough of its own.
+  await page.addInitScript((demos) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(Array.from({ length: 5 }, (_, i) => ({
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(Array.from({ length: 7 - demos }, (_, i) => ({
       storageId: `few-${i}`, createdAt: 1000 + i, updatedAt: 1000 + i,
       quiz: { title: `Few quiz ${i}`, description: 'filler', language: 'en', questions: [{ id: `f${i}`, text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 }] },
     }))));
-  });
+  }, DEMO_QUIZZES.length);
   await page.goto('/');
-  await page.getByRole('searchbox', { name: 'Search quizzes' }).fill('Few quiz 3');
+  await page.getByRole('searchbox', { name: 'Search quizzes' }).fill('Few quiz 2');
   await expect(page.locator('.quiz-card')).toHaveCount(1);
   await cardAction(page.locator('.quiz-card'), 'Delete');
   await page.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click();
   await expect(page.getByRole('searchbox', { name: 'Search quizzes' })).toHaveCount(0);
-  await expect(page.locator('.quiz-card')).toHaveCount(6);
+  await expect(page.locator('.quiz-card')).toHaveCount(DEMO_QUIZZES.length + 2);
 });
 
 test('a partly valid file reports how many quizzes were skipped', async ({ page }) => {

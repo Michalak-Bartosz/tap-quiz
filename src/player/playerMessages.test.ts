@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { demoQuiz, type Player, type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
 import * as transport from '../net/transport';
 import * as storage from '../app/storage';
@@ -18,7 +18,7 @@ vi.mock('../net/transport', async (importOriginal) => ({ ...(await importOrigina
 
 const player: Player = { id: 'p1', token: 'tok', nickname: 'Ada', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 };
 const room = (phase: RoomSnapshot['phase']): RoomSnapshot => ({
-  phase, quiz: demoQuiz, questionIndex: 0, players: [player], teams: [], teamMode: false,
+  phase, quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, players: [player], teams: [], teamMode: false,
   teamAssignment: 'AUTO', scoringMode: 'DYNAMIC', roundAnswers: 0,
   ...(phase === 'QUESTION_ACTIVE' ? { startTime: 1000, endsAt: 21000, answerWindowStartTime: 1000 } : {}),
 });
@@ -206,7 +206,7 @@ describe('STATE', () => {
 
 describe('question timing', () => {
   const active = () => ({ ...snapshotFor('QUESTION_ACTIVE'), clipPending: false, audioClipActive: false });
-  const optionsCount = () => demoQuiz.questions[0].options.length;
+  const optionsCount = () => DEFAULT_DEMO_QUIZ.questions[0].options.length;
   const start = { type: 'QUESTION_START', questionIndex: 0, timeLimit: 15, startTime: 5000 };
 
   it('applies the announced timing to the saved snapshot', () => {

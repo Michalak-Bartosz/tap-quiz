@@ -16,7 +16,7 @@ flowchart LR
 
 ## 1. Wybierz quiz
 
-Otwórz TapQuiz na urządzeniu Hosta. **Biblioteka** pokazuje quizy demo i Twoje własne. Wybierz kartę, a potem kliknij **Skonfiguruj pokój**.
+Otwórz TapQuiz na urządzeniu Hosta. **Biblioteka** pokazuje [quizy demo](demo-quizzes.md) i Twoje własne. Wybierz kartę, a potem kliknij **Skonfiguruj pokój**.
 
 {{shot:library|Biblioteka quizów z kartą quizu o kosmosie}}
 

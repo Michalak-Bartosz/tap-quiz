@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS, TURNS, type RoomOptions } from '../game/roomOptions';
 import { currentDelivery, deliveryAt } from './rules';
 
-const question = (kind: string, delivery?: string) => ({ ...demoQuiz.questions[0], id: kind, kind, ...(delivery ? { delivery } : {}) });
+const question = (kind: string, delivery?: string) => ({ ...DEFAULT_DEMO_QUIZ.questions[0], id: kind, kind, ...(delivery ? { delivery } : {}) });
 const room = (kind: string, options: Partial<RoomOptions>, delivery?: string, lives = 3) => ({
-  quiz: { ...demoQuiz, questions: [question(kind, delivery)] }, questionIndex: 0, options: { ...DEFAULT_ROOM_OPTIONS, ...options },
+  quiz: { ...DEFAULT_DEMO_QUIZ, questions: [question(kind, delivery)] }, questionIndex: 0, options: { ...DEFAULT_ROOM_OPTIONS, ...options },
   players: ['a', 'b', 'c', 'd'].map((id) => ({ id, token: id, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...(options.lives ? { lives } : {}) })),
 }) as unknown as RoomSnapshot;
 

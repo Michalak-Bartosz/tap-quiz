@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
 
 function room(question: Partial<Question> = {}, overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
-  const first = { ...demoQuiz.questions[0], timeLimit: 20, ...question };
+  const first = { ...DEFAULT_DEMO_QUIZ.questions[0], timeLimit: 20, ...question };
   return {
-    phase: 'LOBBY', quiz: { ...demoQuiz, questions: [first, ...demoQuiz.questions.slice(1)] }, questionIndex: 0,
+    phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [first, ...DEFAULT_DEMO_QUIZ.questions.slice(1)] }, questionIndex: 0,
     players: [player('ann', { lastAnswer: 2, lastCorrect: true, roundScore: 900 })],
     teams: [], teamMode: false, roundAnswers: 1, ...overrides,
   };

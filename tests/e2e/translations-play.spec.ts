@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { mockDemoMedia } from './fixtures';
 
 test('a Polish Player sees the translated quiz while the Host stays in English', async ({ context }) => {
+  await mockDemoMedia(context);
   await context.addInitScript(() => {
     if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
     if (!localStorage.getItem('tapquiz_settings_v1')) {
@@ -25,11 +27,11 @@ test('a Polish Player sees the translated quiz while the Host stays in English',
   await host.getByRole('button', { name: /Start game/ }).click();
 
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await expect(phone.locator('.answering-page')).toContainText('Czym głównie żywią się koale?');
-  await expect(phone.locator('.answer-option').first()).toContainText('Liśćmi eukaliptusa');
-  await expect(host.locator('body')).toContainText('What do koalas mainly eat?');
-  // Answer codes are language independent: option A is correct in both languages.
-  await phone.locator('.answer-option').first().click();
+  await expect(phone.locator('.answering-page')).toContainText('Gdzie żyją dzikie koale?');
+  await expect(phone.locator('.answer-option').filter({ hasText: 'We wschodniej i południowo-wschodniej Australii' })).toHaveCount(1);
+  await expect(host.locator('body')).toContainText('Where do wild koalas live?');
+  // Answer codes are language independent: the same tile is correct in both languages (the Koala quiz shuffles the tiles).
+  await phone.locator('.answer-option').filter({ hasText: 'We wschodniej i południowo-wschodniej Australii' }).click();
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
   await expect(phone.locator('.result-page')).toContainText(/Brawo|Dobrze|Poprawn|Trafione|Udało/i);

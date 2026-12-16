@@ -1,7 +1,7 @@
 import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useRef, useState } from 'react';
 import { formatQuestionCount } from '../i18n';
-import { demoQuiz, demoQuizTwo, newQuestion, type Quiz } from '../domain';
+import { isDemoQuizId, newQuestion, type Quiz } from '../domain';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { SavedRoomBanner } from '../components/SavedRoomBanner';
@@ -51,7 +51,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     const card = gridRef.current?.querySelector<HTMLElement>('.quiz-card.selected');
     card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [selectedQuizId]);
-  const restoring = pendingRemoval?.id.startsWith('demo-') ?? false;
+  const restoring = pendingRemoval !== null && isDemoQuizId(pendingRemoval.id);
   return (
     <main className="page library-page">
       <SavedRoomBanner app={app} />
@@ -99,7 +99,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
       {needle && !visibleQuizzes.length && <EmptyState className="library-empty" icon="info" title={t('librarySearchEmpty')} hint={t('librarySearchEmptyHint')} />}
       <div className="quiz-grid" ref={gridRef}>
         {visibleQuizzes.map((quiz) => {
-          const overridden = quiz.id === demoQuiz.id || quiz.id === demoQuizTwo.id
+          const overridden = isDemoQuizId(quiz.id)
             ? customQuizzes.find((entry) => entry.id === quiz.id)
             : undefined;
           return (
@@ -108,7 +108,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
                 <span className="quiz-art" data-color={quizColorFor(quiz)}>
                   <QuizArtworkIcon icon={quizIconFor(quiz)} />
                 </span>
-                <span className="quiz-meta">{overridden ? t('editedDemo') : quiz.id.startsWith('demo-') ? t('tapquizOriginal') : t('yourQuiz')}<span>{formatQuestionCount(quiz.questions.length, locale)}</span></span>
+                <span className="quiz-meta">{overridden ? t('editedDemo') : isDemoQuizId(quiz.id) ? t('tapquizOriginal') : t('yourQuiz')}<span>{formatQuestionCount(quiz.questions.length, locale)}</span></span>
                 <strong>{quiz.title || t('untitledQuiz')}</strong>
                 <span className="quiz-description">{quiz.description || t('customQuizReady')}</span>
                 {quiz.pendingMediaUploads?.length ? <span className="quiz-badge-warning">{t('missingFilesBadge', { count: quiz.pendingMediaUploads.length })}</span> : null}
@@ -121,7 +121,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
                   { label: t('duplicateQuiz'), icon: 'copy', ariaLabel: t('duplicateQuizLabel', { name: quiz.title }), onSelect: () => duplicateQuiz(quiz) },
                   { label: t('exportJson'), icon: 'download', ariaLabel: t('exportQuiz', { name: quiz.title }), onSelect: () => exportQuiz(quiz) },
                   { label: t('exportZip'), icon: 'download', ariaLabel: t('exportZipLabel', { name: quiz.title }), onSelect: () => void exportQuizWithMedia(quiz) },
-                  ...(quiz.id.startsWith('demo-')
+                  ...(isDemoQuizId(quiz.id)
                     ? (overridden ? [{ label: t('restoreFactory'), icon: 'refresh' as const, ariaLabel: t('restoreFactoryLabel', { name: quiz.title }), onSelect: () => setPendingRemoval(quiz) }] : [])
                     : [{ label: t('deleteQuiz'), icon: 'delete' as const, danger: true, ariaLabel: t('deleteQuizLabel', { name: quiz.title }), onSelect: () => setPendingRemoval(quiz) }]),
                 ]} />

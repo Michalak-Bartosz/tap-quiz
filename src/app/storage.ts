@@ -48,7 +48,6 @@ export function readCustomQuizzes(): Quiz[] {
           id: entry.storageId,
           ...(typeof entry.createdAt === 'number' ? { createdAt: entry.createdAt } : {}),
           ...(typeof entry.updatedAt === 'number' ? { updatedAt: entry.updatedAt } : {}),
-          ...(entry.demoKey === 'koala' || entry.demoKey === 'beaver' ? { demoKey: entry.demoKey } : {}),
           ...(Array.isArray(entry.pendingMediaUploads) ? { pendingMediaUploads: entry.pendingMediaUploads } : {}),
         }).quiz;
       } else {

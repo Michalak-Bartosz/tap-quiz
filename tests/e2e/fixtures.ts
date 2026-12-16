@@ -1,4 +1,22 @@
-import type { Locator, Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+
+const GREEN_PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAUUlEQVR4nO3PMQ0AIADAMEA1StCLCI6GZFWwzX32+NnSAa8a0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQLg7mAeYd7uHQAAAAAElFTkSuQmCC', 'base64');
+const SHORT_CLIP = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
+
+/**
+ * The demo quizzes link to Wikimedia Commons for their pictures and video: serve a small stand-in picture and clip instead,
+ * so a run needs no network and does not depend on the live files. YouTube is blocked separately by the specs that play it.
+ */
+export async function mockDemoMedia(target: Page | BrowserContext): Promise<void> {
+  await target.route(/^https:\/\/upload\.wikimedia\.org\//, (route) => {
+    const clip = /\.webm(?:$|\?)/.test(route.request().url());
+    return route.fulfill(clip
+      ? { body: SHORT_CLIP, contentType: 'video/webm', headers: { 'access-control-allow-origin': '*' } }
+      : { body: GREEN_PICTURE, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } });
+  });
+}
+
 /** A persisted Host session in the canonical `HostState` shape, as saved in localStorage. */
 export function savedHostSession(lastActiveTimestamp = Date.now()) {
   return {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Quiz, type RoomSnapshot, type RoundRecord } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Quiz, type RoomSnapshot, type RoundRecord } from '../domain';
 import { buildResultsExport, resultsToCsv } from '../game/gameResults';
 import { buildQuizStats } from './quizStats';
 
-const quiz: Quiz = { ...demoQuiz, questions: demoQuiz.questions.slice(0, 4) };
+const quiz: Quiz = { ...DEFAULT_DEMO_QUIZ, questions: DEFAULT_DEMO_QUIZ.questions.slice(0, 4) };
 const right = (q: number) => quiz.questions[q].correctOptionIndex;
 const wrong = (q: number) => (right(q) + 1) % quiz.questions[q].options.length;
 
@@ -50,7 +50,7 @@ describe('quiz statistics', () => {
   });
 
   it('groups short text answers case- and diacritics-insensitively', () => {
-    const textQuiz: Quiz = { ...demoQuiz, questions: [{ ...demoQuiz.questions[0], kind: 'TEXT', options: [], correctOptionIndex: 0, acceptedAnswers: ['Łódź'] }] };
+    const textQuiz: Quiz = { ...DEFAULT_DEMO_QUIZ, questions: [{ ...DEFAULT_DEMO_QUIZ.questions[0], kind: 'TEXT', options: [], correctOptionIndex: 0, acceptedAnswers: ['Łódź'] }] };
     const results = ['lodz', 'Łódź', 'Kraków', 'krakow'].map((text, i) => ({
       playerId: `p${i}`, answered: true, selectedOption: 0, text, correct: i < 2, elapsedMs: 1000, points: 0, speedBonus: 0,
     }));

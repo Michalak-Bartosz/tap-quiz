@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { answerCount, correctAnswerCode, correctAnswerText, deliveryOf, isAnswerCorrect, questionSlotCount, validateQuiz } from '../domain';
 import { toPlayerSnapshot } from './roomSnapshots';
-import { demoQuiz } from '../domain';
+import { DEFAULT_DEMO_QUIZ } from '../domain';
 
 const oral = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   id: 'o1', kind: 'ORAL', text: 'Name that tune', options: [], correctOptionIndex: 0, timeLimit: 30, pointsWeight: 1,
@@ -41,7 +41,7 @@ describe('delivery and spoken-answer questions', () => {
   it('tells Players who answers but not what the parts are', () => {
     const question = validateQuiz(quiz(oral())).quiz!.questions[0];
     const room = {
-      phase: 'QUESTION_ACTIVE' as const, quiz: { ...demoQuiz, questions: [question] }, questionIndex: 0,
+      phase: 'QUESTION_ACTIVE' as const, quiz: { ...DEFAULT_DEMO_QUIZ, questions: [question] }, questionIndex: 0,
       players: [{ id: 'a', token: 'ta', nickname: 'a', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 }],
       teams: [], teamMode: false, roundAnswers: 0, startTime: 1, endsAt: 99_999,
     };

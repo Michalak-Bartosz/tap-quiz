@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type RoomSnapshot } from '../domain';
 import { armedBuzz } from './buzzRound';
 import { toJudgeView } from './judgeView';
 
 const base = (): RoomSnapshot => ({
   phase: 'QUESTION_ACTIVE',
-  quiz: { ...demoQuiz, questions: [{ ...demoQuiz.questions[0], id: 'o', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
+  quiz: { ...DEFAULT_DEMO_QUIZ, questions: [{ ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
     parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }] }] },
   questionIndex: 0, teams: [], teamMode: false, roundAnswers: 0, startTime: 0, answerWindowStartTime: 0,
   players: [{ id: 'a', token: 't', nickname: 'Ann', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 }],

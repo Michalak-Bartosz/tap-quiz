@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoQuiz, type Player, type Question, type RoomSnapshot } from '../domain';
+import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { toPlayerSnapshot } from './roomSnapshots';
 
 /**
@@ -13,15 +13,15 @@ const player = (id: string): Player =>
 
 function snapshot(phase: RoomSnapshot['phase']): RoomSnapshot {
   const text: Question = {
-    ...demoQuiz.questions[0], id: 'qtext', kind: 'TEXT', options: [], correctOptionIndex: 0,
+    ...DEFAULT_DEMO_QUIZ.questions[0], id: 'qtext', kind: 'TEXT', options: [], correctOptionIndex: 0,
     acceptedAnswers: ['shown on reveal', `${SECRET}-alt-1`, `${SECRET}-alt-2`],
   };
   const slider: Question = {
-    ...demoQuiz.questions[0], id: 'qslider', kind: 'SLIDER', options: [], correctOptionIndex: 0,
+    ...DEFAULT_DEMO_QUIZ.questions[0], id: 'qslider', kind: 'SLIDER', options: [], correctOptionIndex: 0,
     slider: { min: 0, max: 100, step: 1, correct: 73, tolerance: 4 },
   };
   const oral: Question = {
-    ...demoQuiz.questions[0], id: 'qoral', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
+    ...DEFAULT_DEMO_QUIZ.questions[0], id: 'qoral', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
     buzzer: { answerSec: 10, afterWrong: 'restart' },
     parts: [
       { id: 'artist', label: 'Artist', value: `${SECRET}-artist`, visibility: 'hidden' },
@@ -31,7 +31,7 @@ function snapshot(phase: RoomSnapshot['phase']): RoomSnapshot {
   return {
     phase,
     quiz: {
-      ...demoQuiz, questions: [text, slider, oral],
+      ...DEFAULT_DEMO_QUIZ, questions: [text, slider, oral],
       translations: { de: { title: 'T', description: 'D', questions: { qtext: { text: 'Frage', options: [], acceptedAnswers: [`${SECRET}-de`] } } } },
     } as RoomSnapshot['quiz'],
     questionIndex: 0, players: [player('ann'), player('bob')], teams: [], teamMode: false, roundAnswers: 0,

@@ -137,8 +137,8 @@ describe('drafts and the saved Host session keep pictures out of localStorage', 
 
   it('saves and reads back the Host session with its pictures', async () => {
     const { persistHostSession, readSavedHostSession } = await import('./storage');
-    const { demoQuiz } = await import('../domain');
-    const quiz = { ...demoQuiz, questions: demoQuiz.questions.map((question, index) => index === 0 ? { ...question, imageUrl: PNG } : question) };
+    const { DEFAULT_DEMO_QUIZ } = await import('../domain');
+    const quiz = { ...DEFAULT_DEMO_QUIZ, questions: DEFAULT_DEMO_QUIZ.questions.map((question, index) => index === 0 ? { ...question, imageUrl: PNG } : question) };
     const session = {
       roomId: '123e4567-e89b-42d3-a456-426614174000', roomKey: 'k', lastActiveTimestamp: Date.now(),
       snapshot: { phase: 'LOBBY' as const, quiz, questionIndex: 0, players: [], teams: [], teamMode: false, teamAssignment: 'AUTO' as const, scoringMode: 'DYNAMIC' as const, roundAnswers: 0 },
