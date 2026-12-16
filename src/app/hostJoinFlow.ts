@@ -1,0 +1,129 @@
+import type { RoomConnection } from '../net/p2p';
+import { sendSecure } from '../net/transport';
+import { toPlayerSnapshot } from '../game/roomSnapshots';
+import type { PendingJoin, Player, RoomSnapshot } from '../domain';
+import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
+import type { HostSync } from './hostSync';
+import type { HostRuntime, WireMessage } from './types';
+
+type JoinFlowDeps = {
+  runtime: HostRuntime;
+  saveSnapshot: (runtime: HostRuntime, next: RoomSnapshot, deferred?: boolean) => void;
+  updatePlayerConnections: (runtime: HostRuntime, players: Player[]) => void;
+  syncOf: (runtime: HostRuntime) => HostSync;
+};
+
+/**
+ * How a Player gets into the Room: the refusal, the approval queue and the admission itself. Installs
+ * `approveJoin` / `rejectJoin` on the runtime and returns the three steps the message handler needs.
+ */
+export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf }: JoinFlowDeps) {
+  const { key } = runtime;
+  const markDisconnected = (playerId: string) =>
+    updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
+      person.id === playerId ? { ...person, connected: false } : person));
+
+  const sendJoinFailure = (
+    connection: RoomConnection,
+    errorCode: string,
+    errorMessage: string,
+    closeAfterSend = true,
+    retryable = false,
+  ) => {
+    const response = sendSecure(connection, {
+      type: 'JOIN_ACK',
+      success: false,
+      errorCode,
+      errorMessage,
+      ...(retryable ? { retryable: true } : {}),
+      roomConfig: {
+        gameMode: runtime.snapshot.teamMode ? 'TEAMS' : 'SOLO',
+        teams: runtime.snapshot.teams,
+        teamAssignment: runtime.snapshot.teamAssignment,
+        teamCounts: teamCountsOf(runtime.snapshot),
+      },
+    }, key, runtime.peer.id);
+    if (closeAfterSend) void response.finally(() => connection.close());
+    else if (runtime.snapshot.teamMode && runtime.teamWatchers) {
+      // The Player stays connected while choosing a team: keep the counts they see up to date.
+      runtime.teamWatchers.set(connection, JSON.stringify(teamCountsOf(runtime.snapshot)));
+      connection.on('close', () => runtime.teamWatchers?.delete(connection));
+    }
+  };
+
+  const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
+    const players = reconnect
+      ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
+      : withJoinedPlayer(runtime.snapshot, joined);
+    const previousConnection = runtime.connections.get(joined.id);
+    runtime.teamWatchers?.delete(connection);
+    runtime.connections.set(joined.id, connection);
+    runtime.lastPong.set(joined.id, Date.now());
+    connection.on('close', () => {
+      if (runtime.connections.get(joined.id) !== connection) return;
+      runtime.connections.delete(joined.id);
+      runtime.lastPong.delete(joined.id);
+      markDisconnected(joined.id);
+    });
+    if (previousConnection && previousConnection !== connection) previousConnection.close();
+    const next = { ...runtime.snapshot, players };
+    const playerSnapshot = toPlayerSnapshot(next, joined.token);
+    // Everyone else learns about the new Player through one coalesced broadcast instead of one STATE each.
+    saveSnapshot(runtime, next, true);
+    if (!playerSnapshot) return;
+    syncOf(runtime).lastSent.set(joined.id, JSON.stringify(playerSnapshot));
+    void sendSecure(connection, {
+      type: 'JOIN_ACK',
+      success: true,
+      sessionToken: joined.token,
+      roomConfig: {
+        gameMode: next.teamMode ? 'TEAMS' : 'SOLO',
+        teams: next.teams,
+        teamAssignment: next.teamAssignment,
+      },
+      playerSnapshot,
+    }, key, runtime.peer.id);
+  };
+
+  const setPendingJoins = (pendingJoins: PendingJoin[]) => {
+    saveSnapshot(runtime, { ...runtime.snapshot, pendingJoins });
+  };
+
+  runtime.approveJoin = (id) => {
+    const entry = runtime.pendingJoins.get(id);
+    if (!entry) return;
+    runtime.pendingJoins.delete(id);
+    const rest = (runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id);
+    runtime.snapshot = { ...runtime.snapshot, pendingJoins: rest };
+    const decision = admitPlayer(runtime.snapshot, entry.message);
+    if (!decision.ok) {
+      setPendingJoins(rest);
+      // A team problem is recoverable: keep the connection and the Host's approval so the Player picks again.
+      if (!decision.closeAfterSend) runtime.approvedJoins?.add(entry.connection);
+      sendJoinFailure(entry.connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
+      return;
+    }
+    completeJoin(entry.connection, decision.player, false);
+  };
+
+  runtime.rejectJoin = (id) => {
+    const entry = runtime.pendingJoins.get(id);
+    if (!entry) return;
+    runtime.pendingJoins.delete(id);
+    setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id));
+    sendJoinFailure(entry.connection, 'JOIN_REJECTED', 'The Host declined your request to join.', true);
+  };
+
+  const queueJoin = (connection: RoomConnection, message: WireMessage, player: Player) => {
+    const entry = { id: player.id, nickname: player.nickname, ...(player.teamId ? { teamId: player.teamId } : {}) };
+    runtime.pendingJoins.set(entry.id, { connection, message });
+    connection.on('close', () => {
+      if (!runtime.pendingJoins.delete(entry.id)) return;
+      setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== entry.id));
+    });
+    setPendingJoins([...(runtime.snapshot.pendingJoins ?? []), entry]);
+    void sendSecure(connection, { type: 'JOIN_PENDING' }, key, runtime.peer.id);
+  };
+
+  return { sendJoinFailure, completeJoin, queueJoin };
+}

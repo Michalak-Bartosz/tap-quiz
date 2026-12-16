@@ -1,142 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { RoomConnection, RoomPeer } from '../net/p2p';
-import { translate } from '../i18n';
+import { useCallback } from 'react';
+import type { RoomPeer } from '../net/p2p';
 import { teamLabel } from '../i18n/teamNames';
-import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
-import { closeBidding, eligibleBuzzers, isBuzzerQuestion, judgeFloor, takeFloor } from '../round/buzzRound';
-import { BUZZER_PING_INTERVAL_MS, pickWinner, tappedAt } from '../game/buzzer';
+import { eligibleBuzzers, judgeFloor, takeFloor } from '../round/buzzRound';
+import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
-import { localizeQuiz, resolveQuizLanguage, questionSlotCount, rankTeams, rankPlayers, speedBonusFor, removePlayerFromPodium, type BuzzAnswer, type Phase, type PendingJoin, type Player, type RoomSnapshot } from '../domain';
-import { countRoundAnswers, toPlayerSnapshot } from '../game/roomSnapshots';
-import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled, sendSecure } from '../net/transport';
-import { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
-import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from './constants';
-import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
-import { assignTeams, balancedTeamAssignments, canEditTeams, makeTeams } from '../app/teams';
-import { createCoalescer, disposeHostSync, flushHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
-import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
+import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
+import { countRoundAnswers } from '../game/roomSnapshots';
+import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled } from '../net/transport';
+import type { WireMessage, HostRuntime, SavedHostSession } from './types';
+import { HOST_SESSION_KEY } from './constants';
+import { readSavedHostSession, persistHostSession, writeRoomOptions } from './storage';
+import { assignTeams, balancedTeamAssignments, canEditTeams } from './teams';
+import { createCoalescer, disposeHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { handleHostMessage } from './hostMessages';
-import { toJudgeView } from '../round/judgeView';
+import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick, sendQuestionStart, sendRoundResults } from './hostBroadcast';
+import { createJoinFlow } from './hostJoinFlow';
+import { initialHostSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
-import { pendingGraceMs } from '../game/answerGrace';
-import { applyRoomOptionsToQuiz } from '../game/roomOptions';
 import type { AppState } from './useAppState';
 import { useWakeLock } from './useWakeLock';
+import { useHostPresence } from './useHostPresence';
+import { useHostCountdown, useHostHeartbeat, useRoundClock } from './useHostTimers';
 
 export function useHostRoom(state: AppState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, clockOffsetRef, snapshot, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, savedHostSession, setSavedHostSession, setOtherTabActive, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
-  // The countdown shown on the Host; closing the question is the job of the round clock below.
-  useEffect(() => {
-    if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
-    const update = () => setCountdown(Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000)));
-    update();
-    const interval = window.setInterval(update, 200);
-    return () => window.clearInterval(interval);
-  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive]);
-
-  // Closing the open question: at its deadline plus the longest grace of a Player who has not answered yet (so a late-arriving
-  // answer can still be recorded; each Player's own grace still decides whether theirs counts), or early, after a short visible
-  // pause, once every connected Player has answered. Any change (a new answer, a Player joining) restarts the early-end pause,
-  // so a changed answer cancels it. One timer, set for whichever of the two comes first; the grace is read again when it fires.
-  const [autoEndMs, setAutoEndMs] = useState<number | null>(null);
-  useEffect(() => {
-    const runtime = hostRef.current;
-    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE') {
-      setAutoEndMs(null);
-      return;
-    }
-    const autoEndAt = autoEndCloseAt(runtime.snapshot, Date.now() + clockOffsetRef.current);
-    setAutoEndMs(autoEndAt === null ? null : Math.max(0, autoEndAt - (Date.now() + clockOffsetRef.current)));
-    let timer: number | undefined;
-    const tick = () => {
-      if (hostRef.current !== runtime) return;
-      const now = Date.now();
-      const deadlineAt = deadlineCloseAt(runtime.snapshot, pendingGraceMs(runtime));
-      const due = Math.min(deadlineAt ?? Infinity, autoEndAt === null ? Infinity : autoEndAt - clockOffsetRef.current);
-      if (due === Infinity) return;
-      if (now >= due) {
-        setAutoEndMs(null);
-        finishRound(runtime);
-        return;
-      }
-      timer = window.setTimeout(tick, due - now);
-    };
-    tick();
-    return () => window.clearTimeout(timer);
-  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
-
-  useEffect(() => {
-    const runtime = hostRef.current;
-    if (!runtime) return;
-    const interval = window.setInterval(() => {
-      if (runtime.snapshot.phase === 'QUESTION_ACTIVE' && runtime.snapshot.endsAt) {
-        setCountdown(Math.max(0, Math.ceil((runtime.snapshot.endsAt - Date.now()) / 1000)));
-      }
-    }, 250);
-    return () => window.clearInterval(interval);
-  }, [hostRuntime]);
-
-  useEffect(() => () => {
-    hostRef.current?.peer.destroy();
-    playerRef.current?.peer.destroy();
-  }, []);
-
-  useEffect(() => {
-    if (!('BroadcastChannel' in window)) return;
-    const channel = new BroadcastChannel('tapquiz_host_control_v1');
-    hostChannelRef.current = channel;
-    channel.onmessage = (event: MessageEvent<{ type?: string; roomId?: string }>) => {
-      const activeHost = hostRef.current;
-      if (event.data?.type === 'PRESENCE_ACTIVE') {
-        lastPresenceRef.current = Date.now();
-        setOtherTabActive(true);
-        return;
-      }
-      if (activeHost && event.data?.type === 'PRESENCE_QUERY') {
-        channel.postMessage({ type: 'PRESENCE_ACTIVE', roomId: activeHost.roomId });
-        return;
-      }
-      if (!activeHost || event.data?.type !== 'TAKEOVER' || activeHost.roomId !== event.data.roomId) return;
-      activeHost.peer.destroy();
-      disposeHostSync(activeHost);
-      hostRef.current = null;
-      setHostRuntime(null);
-      setSnapshot(null);
-      setRoomId('');
-      setRoomKeyText('');
-      setScreen('library');
-      setNotice(translate(locale, 'hostMovedTabs'), 'warning');
-    };
-    return () => {
-      channel.close();
-      hostChannelRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!savedHostSession || hostRuntime) {
-      setOtherTabActive(false);
-      return;
-    }
-    const poll = () => {
-      if (Date.now() - lastPresenceRef.current > PRESENCE_TIMEOUT_MS) setOtherTabActive(false);
-      hostChannelRef.current?.postMessage({ type: 'PRESENCE_QUERY' });
-    };
-    poll();
-    const interval = window.setInterval(poll, PRESENCE_POLL_MS);
-    return () => window.clearInterval(interval);
-  }, [savedHostSession, hostRuntime]);
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === HOST_SESSION_KEY || event.key === null) {
-        setSavedHostSession(readSavedHostSession());
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
+  useHostPresence(state);
+  useHostCountdown(state);
 
   const persistNow = useCallback((runtime: HostRuntime) => {
     const persisted = {
@@ -150,56 +40,9 @@ export function useHostRoom(state: AppState) {
     setSavedHostSession(persisted);
   }, []);
 
-  /** The judge's phone gets what it needs to hear the answer and decide; it is not a Player and receives no Player snapshot. */
-  const pushJudgeState = (runtime: HostRuntime) => {
-    if (runtime.judges.size === 0) return;
-    const view = toJudgeView(runtime.snapshot);
-    for (const connection of runtime.judges) {
-      if (connection.open) void sendSecure(connection, { type: 'JUDGE_STATE', view }, runtime.key, runtime.peer.id);
-    }
-  };
-
   /** Sends each connected Player their own snapshot, skipping Players whose view did not change. */
   const broadcastState = useCallback((runtime: HostRuntime) => {
-    if (hostRef.current !== runtime) return;
-    const sync = syncOf(runtime);
-    const previous = sync.base ?? runtime.snapshot;
-    sync.base = undefined;
-    const next = runtime.snapshot;
-    pushJudgeState(runtime);
-    for (const [playerId, connection] of runtime.connections) {
-      const connectedPlayer = next.players.find((person) => person.id === playerId);
-      const playerSnapshot = connectedPlayer ? toPlayerSnapshot(next, connectedPlayer.token) : null;
-      if (!connectedPlayer || !playerSnapshot) continue;
-      const serialized = JSON.stringify(playerSnapshot);
-      if (sync.lastSent.get(playerId) !== serialized) {
-        sync.lastSent.set(playerId, serialized);
-        void sendSecure(connection, { type: 'STATE', snapshot: playerSnapshot }, runtime.key, runtime.peer.id);
-      }
-      const oldPlayer = previous.players.find((person) => person.id === playerId);
-      const oldTeam = previous.teams.find((team) => team.id === oldPlayer?.teamId);
-      const newTeam = next.teams.find((team) => team.id === connectedPlayer.teamId);
-      if (next.teamMode && connectedPlayer.teamId && newTeam &&
-        (oldPlayer?.teamId !== connectedPlayer.teamId || oldTeam?.name !== newTeam.name || oldTeam?.color !== newTeam.color)) {
-        const standing = rankTeams(next.teams, next.players).find((item) => item.team.id === newTeam.id);
-        void sendSecure(connection, {
-          type: 'TEAM_ASSIGNMENT_UPDATE',
-          teamId: newTeam.id,
-          teamName: newTeam.name,
-          teamColor: newTeam.color,
-          ...(standing ? { teamScore: standing.averageScore, teamRank: standing.rank } : {}),
-        }, runtime.key, runtime.peer.id);
-      }
-    }
-    if (runtime.teamWatchers?.size) {
-      const counts = teamCountsOf(next);
-      const serialized = JSON.stringify(counts);
-      for (const [connection, last] of runtime.teamWatchers) {
-        if (last === serialized) continue;
-        runtime.teamWatchers.set(connection, serialized);
-        void sendSecure(connection, { type: 'TEAM_COUNTS', teams: next.teams, teamCounts: counts }, runtime.key, runtime.peer.id);
-      }
-    }
+    if (hostRef.current === runtime) broadcastPlayerStates(runtime, syncOf(runtime));
   }, []);
 
   function syncOf(runtime: HostRuntime) {
@@ -233,53 +76,14 @@ export function useHostRoom(state: AppState) {
     broadcastState(runtime);
   }, []);
 
-  useEffect(() => {
-    // Do not lose the coalesced state when the tab goes away.
-    const flush = () => flushHostSync(hostRef.current);
-    window.addEventListener('pagehide', flush);
-    document.addEventListener('visibilitychange', flush);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      document.removeEventListener('visibilitychange', flush);
-    };
-  }, []);
-
   const finishRound = useCallback((runtime: HostRuntime) => {
     if (runtime.snapshot.phase !== 'QUESTION_ACTIVE') return;
     if (runtime.buzzTimer !== undefined) window.clearTimeout(runtime.buzzTimer);
     runtime.buzzTimer = undefined;
     runtime.buzzRound = undefined;
-    const { question, correctOptionIndex, correctText, finalPodium, next } = scoreRound(runtime.snapshot, Date.now());
-    saveSnapshot(runtime, next);
-    const rankedUpdatedPlayers = rankPlayers(next.players);
-    for (const [playerId, connection] of runtime.connections) {
-      const person = rankedUpdatedPlayers.find((candidate) => candidate.id === playerId);
-      if (!person) continue;
-      void sendSecure(connection, {
-        type: 'TIME_UP',
-        correctOption: correctOptionIndex,
-        ...(correctText !== null ? { correctText } : {}),
-      }, runtime.key, runtime.peer.id);
-      const teamStanding = runtime.snapshot.teamMode
-        ? rankTeams(runtime.snapshot.teams, rankedUpdatedPlayers).find((standing) => standing.team.id === person.teamId)
-        : undefined;
-      void sendSecure(connection, {
-        type: 'SCORE_UPDATE',
-        phase: 'ROUND_SUMMARY',
-        currentScore: person.score,
-        rank: person.rank,
-        ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
-        isCorrect: person.lastCorrect === true,
-        scoreGained: person.roundScore ?? 0,
-        ...(person.lastCorrect === true && (person.roundReactionMs ?? 0) > 0 ? { answerTimeMs: person.roundReactionMs } : {}),
-        ...(person.lastCorrect === true ? { speedBonus: speedBonusFor(person.roundScore ?? 0, runtime.snapshot.scoringMode ?? 'DYNAMIC', question.pointsWeight) } : {}),
-        correctAnswersCount: person.correctAnswers,
-        totalQuestions: runtime.snapshot.quiz.questions.length,
-      }, runtime.key, runtime.peer.id);
-      if (finalPodium) {
-        void sendSecure(connection, { type: 'PODIUM_READY', ...finalPodium }, runtime.key, runtime.peer.id);
-      }
-    }
+    const scored = scoreRound(runtime.snapshot, Date.now());
+    saveSnapshot(runtime, scored.next);
+    sendRoundResults(runtime, scored);
   }, [saveSnapshot]);
 
   const updatePlayerConnections = useCallback((runtime: HostRuntime, nextPlayers: Player[]) => {
@@ -287,38 +91,8 @@ export function useHostRoom(state: AppState) {
     saveSnapshot(runtime, { ...runtime.snapshot, players: nextPlayers, roundAnswers }, true);
   }, [saveSnapshot]);
 
-  useEffect(() => {
-    const runtime = hostRef.current;
-    if (!runtime) return;
-    // Checked every second; a Player is pinged every 5 s, every second while a buzzer question is open, so the round-trip
-    // estimates that order the claims are fresh.
-    let lastPing = 0;
-    const interval = window.setInterval(() => {
-      const now = Date.now();
-      const buzzerOpen = runtime.snapshot.phase === 'QUESTION_ACTIVE' && isBuzzerQuestion(runtime.snapshot);
-      const pingEvery = buzzerOpen ? BUZZER_PING_INTERVAL_MS : 5_000;
-      if (now - lastPing < pingEvery - 100) return;
-      lastPing = now;
-      for (const [playerId, connection] of runtime.connections) {
-        if (!connection.open) continue;
-        const lastPong = runtime.lastPong.get(playerId) ?? 0;
-        const player = runtime.snapshot.players.find((person) => person.id === playerId);
-        if (player?.connected && now - lastPong >= 10_000) {
-          updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
-            person.id === playerId ? { ...person, connected: false } : person));
-        }
-        void sendSecure(connection, { type: 'PING', timestamp: now }, runtime.key, runtime.peer.id);
-      }
-      // Doubles as the judge's heartbeat: a phone that hears nothing for a while knows the link is dead.
-      pushJudgeState(runtime);
-    }, 1_000);
-    // The auction ends on time, not on the next once-a-second check.
-    const auction = window.setInterval(() => {
-      const bid = runtime.snapshot.phase === 'QUESTION_ACTIVE' ? runtime.snapshot.buzz?.bid : undefined;
-      if (bid && !bid.done && Date.now() >= bid.endsAt) saveSnapshot(runtime, closeBidding(runtime.snapshot));
-    }, 250);
-    return () => { window.clearInterval(interval); window.clearInterval(auction); };
-  }, [hostRuntime, updatePlayerConnections]);
+  const autoEndMs = useRoundClock(state, finishRound);
+  useHostHeartbeat(state, updatePlayerConnections, saveSnapshot);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {
     // The Host's clock is the reference: an offset left over from an earlier Player session would skew every timer.
@@ -358,27 +132,9 @@ export function useHostRoom(state: AppState) {
       peer = await (await import('../net/p2p')).createHostPeerReady(id, keyText);
       setPeerConnectionState('connected');
       setHostBusy(false);
-      const initialSnapshot: RoomSnapshot = restored
-        ? {
-          ...restored.snapshot,
-          ...(restored.snapshot.phase === 'QUESTION_ACTIVE' && restored.snapshot.audioClipActive
-            ? { audioClipActive: false, clipPending: true }
-            : {}),
-          players: restored.snapshot.players.map((person) => ({ ...person, connected: false })),
-        }
-        : {
-          phase: 'LOBBY',
-          quiz: applyRoomOptionsToQuiz(localizeQuiz(selectedQuiz, resolveQuizLanguage(selectedQuiz, roomLanguage)), roomOptions),
-          questionIndex: 0,
-          players: [],
-          teams: teamMode ? makeTeams(teamCount) : [],
-          teamMode,
-          teamAssignment,
-          scoringMode,
-          options: roomOptions,
-          playerLanguage,
-          roundAnswers: 0,
-        };
+      const initialSnapshot = initialHostSnapshot(restored, {
+        quiz: selectedQuiz, roomLanguage, teamCount, teamMode, teamAssignment, scoringMode, options: roomOptions, playerLanguage,
+      });
       const runtime: HostRuntime = {
         peer,
         roomId: id,
@@ -402,7 +158,7 @@ export function useHostRoom(state: AppState) {
       setRoomId(id);
       setRoomKeyText(keyText);
       setSnapshot(runtime.snapshot);
-      setScreen(runtime.snapshot.phase === 'LOBBY' ? 'lobby' : runtime.snapshot.phase === 'FINAL_PODIUM' ? 'podium' : runtime.snapshot.phase === 'ROUND_SUMMARY' ? 'summary' : 'question');
+      setScreen(screenForPhase(runtime.snapshot.phase));
       const persistedSession = {
         roomId: id,
         roomKey: keyText,
@@ -413,103 +169,7 @@ export function useHostRoom(state: AppState) {
       persistHostSession(persistedSession);
       setSavedHostSession(persistedSession);
 
-      const sendJoinFailure = (
-        connection: RoomConnection,
-        errorCode: string,
-        errorMessage: string,
-        closeAfterSend = true,
-        retryable = false,
-      ) => {
-        const response = sendSecure(connection, {
-          type: 'JOIN_ACK',
-          success: false,
-          errorCode,
-          errorMessage,
-          ...(retryable ? { retryable: true } : {}),
-          roomConfig: {
-            gameMode: runtime.snapshot.teamMode ? 'TEAMS' : 'SOLO',
-            teams: runtime.snapshot.teams,
-            teamAssignment: runtime.snapshot.teamAssignment,
-            teamCounts: teamCountsOf(runtime.snapshot),
-          },
-        }, key, runtime.peer.id);
-        if (closeAfterSend) void response.finally(() => connection.close());
-        else if (runtime.snapshot.teamMode && runtime.teamWatchers) {
-          // The Player stays connected while choosing a team: keep the counts they see up to date.
-          runtime.teamWatchers.set(connection, JSON.stringify(teamCountsOf(runtime.snapshot)));
-          connection.on('close', () => runtime.teamWatchers?.delete(connection));
-        }
-      };
-      const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
-        const players = reconnect
-          ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
-          : withJoinedPlayer(runtime.snapshot, joined);
-        const previousConnection = runtime.connections.get(joined.id);
-        runtime.teamWatchers?.delete(connection);
-        runtime.connections.set(joined.id, connection);
-        runtime.lastPong.set(joined.id, Date.now());
-        connection.on('close', () => {
-          if (runtime.connections.get(joined.id) !== connection) return;
-          runtime.connections.delete(joined.id);
-          runtime.lastPong.delete(joined.id);
-          updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
-            person.id === joined.id ? { ...person, connected: false } : person));
-        });
-        if (previousConnection && previousConnection !== connection) previousConnection.close();
-        const next = { ...runtime.snapshot, players };
-        const playerSnapshot = toPlayerSnapshot(next, joined.token);
-        // Everyone else learns about the new Player through one coalesced broadcast instead of one STATE each.
-        saveSnapshot(runtime, next, true);
-        if (!playerSnapshot) return;
-        syncOf(runtime).lastSent.set(joined.id, JSON.stringify(playerSnapshot));
-        sendSecure(connection, {
-          type: 'JOIN_ACK',
-          success: true,
-          sessionToken: joined.token,
-          roomConfig: {
-            gameMode: next.teamMode ? 'TEAMS' : 'SOLO',
-            teams: next.teams,
-            teamAssignment: next.teamAssignment,
-          },
-          playerSnapshot,
-        }, key, runtime.peer.id);
-      };
-      const setPendingJoins = (pendingJoins: PendingJoin[]) => {
-        saveSnapshot(runtime, { ...runtime.snapshot, pendingJoins });
-      };
-      runtime.approveJoin = (id) => {
-        const entry = runtime.pendingJoins.get(id);
-        if (!entry) return;
-        runtime.pendingJoins.delete(id);
-        const rest = (runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id);
-        runtime.snapshot = { ...runtime.snapshot, pendingJoins: rest };
-        const decision = admitPlayer(runtime.snapshot, entry.message);
-        if (!decision.ok) {
-          setPendingJoins(rest);
-          // A team problem is recoverable: keep the connection and the Host's approval so the Player picks again.
-          if (!decision.closeAfterSend) runtime.approvedJoins?.add(entry.connection);
-          sendJoinFailure(entry.connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
-          return;
-        }
-        completeJoin(entry.connection, decision.player, false);
-      };
-      runtime.rejectJoin = (id) => {
-        const entry = runtime.pendingJoins.get(id);
-        if (!entry) return;
-        runtime.pendingJoins.delete(id);
-        setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id));
-        sendJoinFailure(entry.connection, 'JOIN_REJECTED', 'The Host declined your request to join.', true);
-      };
-      const queueJoin = (connection: RoomConnection, message: WireMessage, player: Player) => {
-        const entry = { id: player.id, nickname: player.nickname, ...(player.teamId ? { teamId: player.teamId } : {}) };
-        runtime.pendingJoins.set(entry.id, { connection, message });
-        connection.on('close', () => {
-          if (!runtime.pendingJoins.delete(entry.id)) return;
-          setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== entry.id));
-        });
-        setPendingJoins([...(runtime.snapshot.pendingJoins ?? []), entry]);
-        void sendSecure(connection, { type: 'JOIN_PENDING' }, key, runtime.peer.id);
-      };
+      const { sendJoinFailure, completeJoin, queueJoin } = createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf });
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
@@ -546,16 +206,7 @@ export function useHostRoom(state: AppState) {
     const next = clipEnded(runtime.snapshot, Date.now());
     if (!next) return;
     saveSnapshot(runtime, next);
-    const question = next.quiz.questions[next.questionIndex];
-    for (const connection of runtime.connections.values()) {
-      void sendSecure(connection, {
-        type: 'AUDIO_CLIP_ENDED',
-        questionIndex: next.questionIndex,
-        answerWindowStartTime: next.answerWindowStartTime,
-        timeLimit: question.timeLimit,
-        endsAt: next.endsAt,
-      }, runtime.key, runtime.peer.id);
-    }
+    sendAudioClipEnded(runtime, next);
   }, [saveSnapshot]);
 
   // The collected claims of a buzzer attempt are settled a moment after the first one, so a tap that travelled slower but was
@@ -612,17 +263,7 @@ export function useHostRoom(state: AppState) {
     const next = openQuestion(runtime.snapshot, startTime, hasAudioClip);
     saveSnapshot(runtime, next);
     setCountdown(0);
-    for (const connection of runtime.connections.values()) {
-      void sendSecure(connection, {
-        type: 'QUESTION_START',
-        questionIndex,
-        timeLimit: question.timeLimit,
-        optionsCount: questionSlotCount(question),
-        startTime,
-        ...(hasAudioClip ? { audioClipDurationSec: question.audioDurationSec ??
-          (question.audioEndSec !== undefined ? question.audioEndSec - question.audioStartSec : undefined) } : {}),
-      }, runtime.key, runtime.peer.id);
-    }
+    sendQuestionStart(runtime, questionIndex, startTime, hasAudioClip);
     setScreen('question');
   };
 
@@ -655,14 +296,7 @@ export function useHostRoom(state: AppState) {
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
-      // Players still waiting for approval are told too, instead of being left to a silent disconnect.
-      const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
-      const notifications = [...runtime.connections.values(), ...waiting].map((connection) =>
-        sendSecure(connection, {
-          type: 'SESSION_ENDED',
-          reason: 'HOST_ENDED_EARLY',
-        }, runtime.key, runtime.peer.id));
-      void Promise.allSettled(notifications).finally(() => runtime.peer.destroy());
+      void announceRoomEnded(runtime).finally(() => runtime.peer.destroy());
     } else {
       runtime?.peer.destroy();
     }
@@ -702,21 +336,9 @@ export function useHostRoom(state: AppState) {
     runtime.connections.delete(id);
     runtime.lastPong.delete(id);
     runtime.rttSamples.delete(id);
-    const removedPlayer = runtime.snapshot.players.find((person) => person.id === id);
-    const answers = { ...runtime.snapshot.answers };
-    if (removedPlayer) delete answers[removedPlayer.token];
-    const players = runtime.snapshot.players.filter((person) => person.id !== id);
-    saveSnapshot(runtime, {
-      ...runtime.snapshot,
-      players,
-      answers,
-      roundAnswers: countRoundAnswers(players, answers),
-      ...(runtime.snapshot.finalPodium
-        ? { finalPodium: removePlayerFromPodium(runtime.snapshot.finalPodium, id, players, runtime.snapshot.teams) }
-        : {}),
-    });
+    saveSnapshot(runtime, snapshotWithoutPlayer(runtime.snapshot, id));
     if (connection) {
-      void sendSecure(connection, { type: 'KICK' }, runtime.key, runtime.peer.id).finally(() => connection.close());
+      void sendKick(runtime, connection).finally(() => connection.close());
     }
   };
 

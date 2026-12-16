@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { BUZZER_PING_INTERVAL_MS } from '../game/buzzer';
+import { pendingGraceMs } from '../game/answerGrace';
+import { closeBidding, isBuzzerQuestion } from '../round/buzzRound';
+import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
+import { sendSecure } from '../net/transport';
+import type { Player, RoomSnapshot } from '../domain';
+import type { HostRuntime } from './types';
+import type { AppState } from './useAppState';
+import { pushJudgeState } from './hostBroadcast';
+
+/** The countdown the Host shows while a question is open (closing the question is the job of `useRoundClock`). */
+export function useHostCountdown(state: AppState) {
+  const { snapshot, setCountdown, clockOffsetRef, hostRef, hostRuntime } = state;
+  useEffect(() => {
+    if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
+    const update = () => setCountdown(Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000)));
+    update();
+    const interval = window.setInterval(update, 200);
+    return () => window.clearInterval(interval);
+  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive]);
+
+  useEffect(() => {
+    const runtime = hostRef.current;
+    if (!runtime) return;
+    const interval = window.setInterval(() => {
+      if (runtime.snapshot.phase === 'QUESTION_ACTIVE' && runtime.snapshot.endsAt) {
+        setCountdown(Math.max(0, Math.ceil((runtime.snapshot.endsAt - Date.now()) / 1000)));
+      }
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [hostRuntime]);
+}
+
+/**
+ * Closing the open question: at its deadline plus the longest grace of a Player who has not answered yet (so a late-arriving
+ * answer can still be recorded; each Player's own grace still decides whether theirs counts), or early, after a short visible
+ * pause, once every connected Player has answered. Any change (a new answer, a Player joining) restarts the early-end pause,
+ * so a changed answer cancels it. One timer, set for whichever of the two comes first; the grace is read again when it fires.
+ * Returns the pause before an early end, for the Host's progress hint.
+ */
+export function useRoundClock(state: AppState, finishRound: (runtime: HostRuntime) => void): number | null {
+  const { snapshot, hostRef, clockOffsetRef } = state;
+  const [autoEndMs, setAutoEndMs] = useState<number | null>(null);
+  useEffect(() => {
+    const runtime = hostRef.current;
+    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE') {
+      setAutoEndMs(null);
+      return;
+    }
+    const autoEndAt = autoEndCloseAt(runtime.snapshot, Date.now() + clockOffsetRef.current);
+    setAutoEndMs(autoEndAt === null ? null : Math.max(0, autoEndAt - (Date.now() + clockOffsetRef.current)));
+    let timer: number | undefined;
+    const tick = () => {
+      if (hostRef.current !== runtime) return;
+      const now = Date.now();
+      const deadlineAt = deadlineCloseAt(runtime.snapshot, pendingGraceMs(runtime));
+      const due = Math.min(deadlineAt ?? Infinity, autoEndAt === null ? Infinity : autoEndAt - clockOffsetRef.current);
+      if (due === Infinity) return;
+      if (now >= due) {
+        setAutoEndMs(null);
+        finishRound(runtime);
+        return;
+      }
+      timer = window.setTimeout(tick, due - now);
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
+  return autoEndMs;
+}
+
+/**
+ * Pings every Player (every 5 s, every second while a buzzer question is open, so the round-trip estimates that order the
+ * claims are fresh), marks the silent ones offline, and ends a buzzer auction on time instead of on the next check.
+ */
+export function useHostHeartbeat(
+  state: AppState,
+  updatePlayerConnections: (runtime: HostRuntime, players: Player[]) => void,
+  saveSnapshot: (runtime: HostRuntime, next: RoomSnapshot) => void,
+) {
+  const { hostRef, hostRuntime } = state;
+  useEffect(() => {
+    const runtime = hostRef.current;
+    if (!runtime) return;
+    let lastPing = 0;
+    const interval = window.setInterval(() => {
+      const now = Date.now();
+      const buzzerOpen = runtime.snapshot.phase === 'QUESTION_ACTIVE' && isBuzzerQuestion(runtime.snapshot);
+      const pingEvery = buzzerOpen ? BUZZER_PING_INTERVAL_MS : 5_000;
+      if (now - lastPing < pingEvery - 100) return;
+      lastPing = now;
+      for (const [playerId, connection] of runtime.connections) {
+        if (!connection.open) continue;
+        const lastPong = runtime.lastPong.get(playerId) ?? 0;
+        const player = runtime.snapshot.players.find((person) => person.id === playerId);
+        if (player?.connected && now - lastPong >= 10_000) {
+          updatePlayerConnections(runtime, runtime.snapshot.players.map((person) =>
+            person.id === playerId ? { ...person, connected: false } : person));
+        }
+        void sendSecure(connection, { type: 'PING', timestamp: now }, runtime.key, runtime.peer.id);
+      }
+      // Doubles as the judge's heartbeat: a phone that hears nothing for a while knows the link is dead.
+      pushJudgeState(runtime);
+    }, 1_000);
+    const auction = window.setInterval(() => {
+      const bid = runtime.snapshot.phase === 'QUESTION_ACTIVE' ? runtime.snapshot.buzz?.bid : undefined;
+      if (bid && !bid.done && Date.now() >= bid.endsAt) saveSnapshot(runtime, closeBidding(runtime.snapshot));
+    }, 250);
+    return () => { window.clearInterval(interval); window.clearInterval(auction); };
+  }, [hostRuntime, updatePlayerConnections]);
+}
