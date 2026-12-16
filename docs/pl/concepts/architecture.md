@@ -63,7 +63,7 @@ sequenceDiagram
     H-->>P: TIME_UP, ROUND_SUMMARY (punkty, miejsce), potem PODIUM_READY
 ```
 
-Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/host/hostMessages.ts` (strona Hosta), `src/player/playerMessages.ts` (strona Gracza), `src/host/hostJoin.ts` (zasady przyjmowania). Hooki `useHostRoom` i `usePlayerRoom` zarządzają połączeniami, licznikami i efektami, a `useAppModel` łączy je z `useQuizLibrary` (biblioteka, import, szkice) w jeden obiekt dla `App.tsx`.
+Obsługa wiadomości to funkcje przyjmujące obiekt kontekstu: `src/host/hostMessages.ts` (strona Hosta), `src/player/playerMessages.ts` (strona Gracza), `src/host/hostJoin.ts` (zasady przyjmowania). Hooki `useHostRoom` i `usePlayerRoom` zarządzają połączeniami, licznikami i efektami, a `useAppModel` łączy je z `useQuizLibrary` (biblioteka, import, szkice) w jeden obiekt dla `App.tsx`. Wspólny stan jest podzielony domenowo w `src/app/state/` (ustawienia, biblioteka, edytor, nawigacja, ustawienia pokoju, Host, Gracz, preload mediów) i składany w `useAppState`; każdy kontroler deklaruje używany wycinek jako typ `Pick<AppState, …>`. `useQuizLibrary` łączy moduły z `src/app/library/` (`useLibraryPersistence`, `useEditorSession`, `quizImport`, `quizExport`), a czyste kroki dołączania do pokoju (`resolveJoinInput`, `peerFailureAction`) leżą w `src/player/connect/` z testami jednostkowymi.
 
 ## Struktura katalogu src
 
