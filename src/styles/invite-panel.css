@@ -1,0 +1,13 @@
+/* Lobby invite panel: one clear primary action on the page (Start game); link actions are secondary, the destructive one is tinted, not loud. */
+.invite-panel { display: flex; flex-direction: column; }
+.invite-panel > .qr-wrap { margin-block: var(--space-4); }
+.invite-panel .share-link { margin-bottom: var(--space-3); }
+.invite-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-2); }
+.invite-actions .button { width: 100%; min-height: 2.75rem; white-space: nowrap; }
+.invite-panel > .small-note { margin: var(--space-3) 0 0; line-height: 1.4; }
+.invite-panel .judge-invite { margin-top: var(--space-4); border-top: var(--hairline) solid var(--line); padding-top: var(--space-4); }
+
+.button-quiet.button-quiet-danger { color: var(--danger); }
+.button-quiet.button-quiet-danger:hover { border-color: var(--danger); background: var(--danger-soft); }
+.room-heading .button-quiet-danger:focus-visible { outline-color: var(--danger); }
+.room-heading .button { min-height: 2.75rem; }

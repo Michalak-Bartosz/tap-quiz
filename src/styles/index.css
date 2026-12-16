@@ -22,6 +22,7 @@
 @import url('./nominate.css') layer(components);
 @import url('./host-players.css') layer(components);
 @import url('./host-lobby.css') layer(screens);
+@import url('./invite-panel.css') layer(screens);
 @import url('./host-reveal.css') layer(screens);
 @import url('./host-media-layout.css') layer(screens);
 @import url('./host-fit.css') layer(screens);
