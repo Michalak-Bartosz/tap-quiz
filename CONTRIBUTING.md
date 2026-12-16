@@ -36,6 +36,15 @@ Guidelines:
 - Update the docs (`docs/en`, `docs/pl`) and the README when user-visible behavior or configuration changes.
 - Do not commit secrets. `VITE_*` values are compiled into the public bundle.
 
+## Code layout
+
+- `src/app/`: app-wide state (`state/` holds one hook per concern: navigation, settings, library, Host, Player, editor, room setup, media preloading), storage and the quiz library (`library/`: persistence, editor session, import, export, duplicate).
+- `src/host/` and `src/player/`: the two sides of a Room. `src/player/connect/` holds the pure join and failure decisions (`joinInput.ts`, `peerFailure.ts`), so they are unit-tested without a browser.
+- `src/game/`: rules, scoring and room options; `ruleScope.ts` says which rules apply to a Host and which to solo practice.
+- `src/components/rules/`: the one rules panel used by Room setup (`mode="host"`) and Practice (`mode="solo"`).
+- `src/i18n/`: UI copy (see below); `src/editor/`, `src/practice/`, `src/ai/`: the quiz editor, solo practice and the AI prompt builder.
+- Logic goes into plain modules with unit tests next to them; hooks only wire state to those modules.
+
 ## Commit messages and releases
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`). Release notes are generated from merged pull requests and grouped by their labels (see `.github/release.yml`). Pull requests are squash-merged.
