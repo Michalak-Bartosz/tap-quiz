@@ -1,17 +1,17 @@
 /* Touch devices: small controls get a 40px hit area without changing how they look on desktop. */
 @media (pointer: coarse) {
-  .language-option, .topbar-icon-button, .install-button { min-height: 40px; }
-  .language-option { min-width: 40px; }
-  .text-button { min-height: 40px; display: inline-flex; align-items: center; }
+  .language-option, .topbar-icon-button, .install-button { min-height: 2.5rem; }
+  .language-option { min-width: 2.5rem; }
+  .text-button { min-height: 2.5rem; display: inline-flex; align-items: center; }
 }
 /* 320px phones: keep the brand fully readable by compacting the top bar controls. */
-@media (max-width: 380px) {
+@media (max-width: 23.75rem) {
   .topbar { padding: 0 var(--space-2h); gap: var(--space-1h); }
   .brand { gap: var(--space-2); flex: 0 0 auto; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 10px; font-size: var(--fs-lg); }
+  .brand-mark { width: 1.875rem; height: 1.875rem; border-radius: 0.625rem; font-size: var(--fs-lg); }
   .brand strong { font-size: 1.0625rem; white-space: nowrap; }
   .topbar-actions { gap: var(--space-1); }
-  .topbar-icon-button { width: 34px; height: 34px; border-radius: 9px; }
-  .topbar-icon-button .ui-icon { width: 18px; height: 18px; }
-  .language-option { width: 26px; min-width: 26px; padding: var(--space-1h) 0; }
+  .topbar-icon-button { width: 2.125rem; height: 2.125rem; border-radius: 0.5625rem; }
+  .topbar-icon-button .ui-icon { width: 1.125rem; height: 1.125rem; }
+  .language-option { width: 1.625rem; min-width: 1.625rem; padding: var(--space-1h) 0; }
 }

@@ -1,23 +1,23 @@
 /* Single-player practice mode. */
-.practice-options { max-width: 640px; margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-3h); }
+.practice-options { max-width: 40rem; margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-3h); }
 .practice-options h1 { margin: 0; }
 .practice-meta { margin: 0; color: var(--muted, inherit); }
-.practice-play, .practice-feedback { max-width: 640px; margin: 0 auto; }
+.practice-play, .practice-feedback { max-width: 40rem; margin: 0 auto; }
 .practice-topline { gap: var(--space-3); }
 .practice-score { margin: 0 0 var(--space-2); text-align: center; font-size: 0.95rem; }
 .practice-question-recap { text-align: center; margin: 0 0 var(--space-3); opacity: 0.8; overflow-wrap: anywhere; }
 .practice-big-score { display: grid; justify-items: center; }
 .practice-big-score strong { font-size: 3rem; line-height: 1; }
 .practice-mistakes { display: grid; gap: var(--space-2h); margin: 0; padding: 0; list-style: none; }
-.practice-mistakes li { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.practice-mistakes li { display: grid; gap: var(--space-1); padding: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
 .practice-wrong, .practice-right { display: flex; gap: var(--space-1h); align-items: center; }
 .practice-wrong { color: var(--danger); }
 .practice-right { color: var(--primary); }
 .practice-flawless { text-align: center; font-weight: 700; }
 .practice-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.practice-actions .button { flex: 1 1 180px; }
+.practice-actions .button { flex: 1 1 11.25rem; }
 .launch-banner .launch-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-@media (max-width: 480px) { .practice-options { padding: var(--space-4); } }
+@media (max-width: 30rem) { .practice-options { padding: var(--space-4); } }
 
 /* There is no Host display in practice, so a long question must never be clipped like on the Player controller. */
 .practice-play .player-question-text { display: block; overflow: visible; max-height: none; -webkit-line-clamp: unset; line-clamp: unset; }

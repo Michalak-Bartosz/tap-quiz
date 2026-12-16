@@ -1,5 +1,5 @@
 /* Loading skeletons and empty states share one look. */
-.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1h); min-height: 140px; padding: var(--space-5) var(--space-4); border: 1px dashed var(--line); border-radius: var(--radius-md); background: var(--surface); text-align: center; color: var(--muted); }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1h); min-height: 8.75rem; padding: var(--space-5) var(--space-4); border: var(--hairline) dashed var(--line); border-radius: var(--radius-md); background: var(--surface); text-align: center; color: var(--muted); }
 .empty-state > .ui-icon { color: var(--primary); }
 .empty-state strong { color: var(--ink); font: 700 var(--fs-base) var(--font-display); }
 .empty-state p { margin: 0; font-size: var(--fs-sm); }
@@ -7,10 +7,10 @@
 
 .screen-skeleton { display: grid; gap: var(--space-4); align-content: start; opacity: 0; animation: skeleton-in .2s .35s ease-out forwards; }
 .skeleton-line, .skeleton-block { display: block; border-radius: var(--radius-base); background: var(--low); }
-.skeleton-title { height: 2rem; width: min(360px, 70%); }
-.skeleton-text { height: 1rem; width: min(520px, 90%); }
-.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); }
-.skeleton-block { height: 140px; border-radius: var(--radius-md); }
+.skeleton-title { height: 2rem; width: min(22.5rem, 70%); }
+.skeleton-text { height: 1rem; width: min(32.5rem, 90%); }
+.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--space-3); }
+.skeleton-block { height: 8.75rem; border-radius: var(--radius-md); }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton-line, .skeleton-block { animation: skeleton-pulse 1.4s ease-in-out infinite; }
 }

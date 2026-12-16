@@ -1,6 +1,6 @@
 /* Quiz authors can type very long unbroken words: room screens must wrap them instead of widening the page. */
-.quiz-stats-questions { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
-.quiz-stats-rankings { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.quiz-stats-questions { grid-template-columns: repeat(auto-fit, minmax(min(21.25rem, 100%), 1fr)); }
+.quiz-stats-rankings { grid-template-columns: repeat(auto-fit, minmax(min(18.75rem, 100%), 1fr)); }
 .quiz-stats-card,
 .quiz-stats-ranking,
 .quiz-stats-tile { min-width: 0; }

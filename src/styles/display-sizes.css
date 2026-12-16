@@ -4,24 +4,24 @@
  * share of the screen (about 75%, which also leaves room for overscan) on every resolution.
  * Both width and height are checked so the scaled page never overflows a wide but short window.
  */
-@media (min-width: 1700px) and (min-height: 1000px) {
+@media (min-width: 106.25rem) and (min-height: 62.5rem) {
   :root { --display-zoom: 1.2; }
 }
-@media (min-width: 2500px) and (min-height: 1400px) {
+@media (min-width: 156.25rem) and (min-height: 87.5rem) {
   :root { --display-zoom: 1.6; }
 }
-@media (min-width: 3400px) and (min-height: 1900px) {
+@media (min-width: 212.5rem) and (min-height: 118.75rem) {
   :root { --display-zoom: 2.4; }
 }
-@media (min-width: 1700px) and (min-height: 1000px) {
+@media (min-width: 106.25rem) and (min-height: 62.5rem) {
   .host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback { zoom: var(--display-zoom); --host-zoom: var(--display-zoom); }
-  body:has(.host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 1200px) / 2 + var(--page-gutter))); }
-  .host-room-page { max-width: 1200px; padding-top: 26px; }
+  body:has(.host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 75rem) / 2 + var(--page-gutter))); }
+  .host-room-page { max-width: 75rem; padding-top: 1.625rem; }
   /* With a picture or clip the Host page is wider, but still inside the 5% edge strip that TVs may crop (overscan). */
-  .host-room-page.host-room-media { max-width: 1440px; }
-  .practice-play.has-media:not(.is-cinema) { width: min(100%, 1440px); }
-  body:has(.host-room-media, .practice-play.has-media:not(.is-cinema)) .topbar { padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 1440px) / 2 + var(--page-gutter))); }
-  .podium-page { max-width: 1100px; padding-top: var(--space-4); }
+  .host-room-page.host-room-media { max-width: 90rem; }
+  .practice-play.has-media:not(.is-cinema) { width: min(100%, 90rem); }
+  body:has(.host-room-media, .practice-play.has-media:not(.is-cinema)) .topbar { padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 90rem) / 2 + var(--page-gutter))); }
+  .podium-page { max-width: 68.75rem; padding-top: var(--space-4); }
   .podium-page .podium-stage { margin: var(--space-4) auto var(--space-4); }
 
   /* Secondary labels are the first thing lost from across a room: nothing under 13px (before zoom) on the Host. */
@@ -29,10 +29,10 @@
   .podium-page :is(.eyebrow, small, .rank-number, .champion-ribbon) { font-size: var(--fs-sm); }
 
   /* Practice is played at arm's length from a desk or, on a TV, from the couch: wide column, 2x2 answers. */
-  .practice-play { width: min(100%, 960px); max-width: none; min-height: calc(100svh / var(--host-zoom) - 76px); }
-  .practice-play.has-media:not(.is-cinema) { --media-h: max(240px, calc(100vh / var(--host-zoom) - 260px)); }
-  .practice-feedback { width: min(100%, 720px); min-height: calc(100svh / var(--host-zoom) - 76px); }
+  .practice-play { width: min(100%, 60rem); max-width: none; min-height: calc(100svh / var(--host-zoom) - 4.75rem); }
+  .practice-play.has-media:not(.is-cinema) { --media-h: max(15rem, calc(100vh / var(--host-zoom) - 16.25rem)); }
+  .practice-feedback { width: min(100%, 45rem); min-height: calc(100svh / var(--host-zoom) - 4.75rem); }
   .practice-play .player-question-text { font-size: var(--fs-2xl); line-height: 1.25; }
   .practice-play .answer-option-text { font-size: var(--fs-2xl); }
-  main.practice-play.answering-page .answer-board { grid-auto-rows: minmax(96px, clamp(96px, 15svh, 150px)); }
+  main.practice-play.answering-page .answer-board { grid-auto-rows: minmax(6rem, clamp(6rem, 15svh, 9.375rem)); }
 }

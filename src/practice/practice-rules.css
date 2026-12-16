@@ -5,7 +5,7 @@
 
 /* Lives next to the score, and the way a run ended on the results page. */
 .practice-score .lives { margin-left: var(--space-3); vertical-align: middle; }
-.practice-ending { margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); text-align: center; display: grid; gap: var(--space-1); }
+.practice-ending { margin: 0; padding: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); text-align: center; display: grid; gap: var(--space-1); }
 .practice-ending strong { font-size: var(--fs-lg); }
 .practice-ending.is-out strong { color: var(--danger); }
 .practice-ending.is-goal strong { color: var(--primary); }

@@ -4,35 +4,35 @@
 /* A lonely last tile spans the full row instead of leaving a hole. */
 .answer-board > .answer-option:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
 
-.answer-option { position: relative; display: flex; align-items: center; gap: var(--space-2h); min-width: 0; min-height: 96px; border: 0; border-bottom: 4px solid var(--black-a30); border-radius: var(--radius-md-plus); padding: var(--space-4) var(--space-3h); color: var(--white); text-align: left; font: inherit; transition: transform var(--dur-press) ease-out, filter var(--dur-fast) ease, box-shadow var(--dur-fast) ease, opacity var(--dur-fast) ease; }
+.answer-option { position: relative; display: flex; align-items: center; gap: var(--space-2h); min-width: 0; min-height: 6rem; border: 0; border-bottom: 0.25rem solid var(--black-a30); border-radius: var(--radius-md-plus); padding: var(--space-4) var(--space-3h); color: var(--white); text-align: left; font: inherit; transition: transform var(--dur-press) ease-out, filter var(--dur-fast) ease, box-shadow var(--dur-fast) ease, opacity var(--dur-fast) ease; }
 button.answer-option { cursor: pointer; touch-action: manipulation; }
-button.answer-option:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 1px; }
-.answer-option-badge { flex: 0 0 auto; min-width: 56px; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1h); border-radius: var(--radius-sm); padding: 0 var(--space-2); color: var(--ink-light); background: var(--white); font: 700 var(--fs-base) var(--font-mono); }
+button.answer-option:active:not(:disabled) { transform: translateY(0.1875rem); border-bottom-width: var(--hairline); }
+.answer-option-badge { flex: 0 0 auto; min-width: 3.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1h); border-radius: var(--radius-sm); padding: 0 var(--space-2); color: var(--ink-light); background: var(--white); font: 700 var(--fs-base) var(--font-mono); }
 .answer-option-badge b { font: inherit; }
 .answer-option-badge .ui-icon { vertical-align: 0; }
 .answer-option-text { min-width: 0; flex: 1; font: 700 clamp(1rem, 2vw, 1.5rem)/1.2 var(--font-display); overflow-wrap: break-word; hyphens: auto; }
-.answer-option-mark { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius:var(--radius-round); color: var(--ink-light); background: var(--white); box-shadow: var(--elev-1); }
+.answer-option-mark { flex: 0 0 auto; width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius:var(--radius-round); color: var(--ink-light); background: var(--white); box-shadow: var(--elev-1); }
 
 /* States after answering / on reveal. Not colour alone: each carries a mark icon too. */
-.answer-option.is-selected { box-shadow: 0 0 0 4px var(--ink), 0 8px 18px var(--black-a15); filter: saturate(1.15); transform: scale(1.02); }
+.answer-option.is-selected { box-shadow: 0 0 0 0.25rem var(--ink), 0 0.5rem 1.125rem var(--black-a15); filter: saturate(1.15); transform: scale(1.02); }
 .answer-option.is-dim { filter: saturate(.5) brightness(.8); }
-.answer-option.is-correct { outline: 4px solid var(--ink); outline-offset: 2px; }
+.answer-option.is-correct { outline: 0.25rem solid var(--ink); outline-offset: 0.125rem; }
 .answer-option.is-wrong { filter: saturate(.5) brightness(.8); }
 
 /* Phone: one column of full-width tiles, each a large touch target. */
-.player-page .answer-board { flex: 1; grid-template-columns: 1fr; grid-auto-rows: minmax(72px, 1fr); gap: var(--space-2h); }
-.player-page .answer-option { min-height: 72px; padding: var(--space-2h) var(--space-3h); }
-.player-page .answer-option-badge { min-width: 56px; height: 44px; }
+.player-page .answer-board { flex: 1; grid-template-columns: 1fr; grid-auto-rows: minmax(4.5rem, 1fr); gap: var(--space-2h); }
+.player-page .answer-option { min-height: 4.5rem; padding: var(--space-2h) var(--space-3h); }
+.player-page .answer-option-badge { min-width: 3.5rem; height: 2.75rem; }
 .player-page .answer-option-text { font-size: var(--fs-base); }
-.player-page .answer-board.is-true-false { grid-auto-rows: minmax(110px, 1fr); }
-@media (max-height: 640px) { .player-page .answer-board { gap: var(--space-2); grid-auto-rows: minmax(60px, 1fr); } .player-page .answer-option { min-height: 60px; } }
-@media (max-width: 360px) { .player-page .answer-option-text { font-size: var(--fs-md); } }
+.player-page .answer-board.is-true-false { grid-auto-rows: minmax(6.875rem, 1fr); }
+@media (max-height: 40rem) { .player-page .answer-board { gap: var(--space-2); grid-auto-rows: minmax(3.75rem, 1fr); } .player-page .answer-option { min-height: 3.75rem; } }
+@media (max-width: 22.5rem) { .player-page .answer-option-text { font-size: var(--fs-md); } }
 
 /* Editor preview: Host and phone mocks are scaled down. */
-.preview-host .answer-option { min-height: 70px; padding: var(--space-3h); gap: var(--space-2); }
-.preview-host .answer-option-badge { min-width: 44px; height: 32px; }
+.preview-host .answer-option { min-height: 4.375rem; padding: var(--space-3h); gap: var(--space-2); }
+.preview-host .answer-option-badge { min-width: 2.75rem; height: 2rem; }
 .preview-host .answer-option-text { font-size: var(--fs-xl); }
 .preview-phone-screen .answer-board { min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: var(--space-1h); }
 .preview-phone-screen .answer-option { min-height: 0; padding: var(--space-1h) var(--space-2); gap: var(--space-2); }
-.preview-phone-screen .answer-option-badge { min-width: 40px; height: 28px; font-size: var(--fs-2xs); }
+.preview-phone-screen .answer-option-badge { min-width: 2.5rem; height: 1.75rem; font-size: var(--fs-2xs); }
 .preview-phone-screen .answer-option-text { font-size: var(--fs-2xs); }

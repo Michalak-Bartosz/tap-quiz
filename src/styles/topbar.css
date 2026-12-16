@@ -1,30 +1,30 @@
 /* Top bar controls have fixed geometry so switching language or theme never shifts them. */
 .topbar-actions { flex: none; gap: var(--space-2h); }
-.topbar-icon-button { flex: none; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-base); color: var(--muted); background: var(--card); cursor: pointer; }
-.topbar-icon-button .ui-icon { width: 20px; height: 20px; vertical-align: 0; }
+.topbar-icon-button { flex: none; width: 2.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); color: var(--muted); background: var(--card); cursor: pointer; }
+.topbar-icon-button .ui-icon { width: 1.25rem; height: 1.25rem; vertical-align: 0; }
 .topbar-icon-button:hover { color: var(--ink); background: var(--low); }
 .topbar-icon-button[aria-pressed='true'] { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
 .language-toggle { flex: none; }
-.language-option { width: 34px; padding: var(--space-1h) 0; text-align: center; }
+.language-option { width: 2.125rem; padding: var(--space-1h) 0; text-align: center; }
 .brand { flex: 0 1 auto; min-width: 0; }
 .brand small { white-space: nowrap; }
-@media (max-width: 560px) {
+@media (max-width: 35rem) {
   .topbar-actions { gap: var(--space-2); }
-  .topbar-icon-button { width: 38px; height: 38px; }
-  .language-option { width: 30px; }
+  .topbar-icon-button { width: 2.375rem; height: 2.375rem; }
+  .language-option { width: 1.875rem; }
 }
 
 /* Library hero and quiz cards: reserve space so the PL/EN copy does not resize them. */
-.welcome-row > div:first-child { align-self: flex-start; padding-top: 38px; }
+.welcome-row > div:first-child { align-self: flex-start; padding-top: 2.375rem; }
 .quiz-description { min-height: 3em; }
-@media (max-width: 560px) {
-  .welcome-row { min-height: 300px; }
+@media (max-width: 35rem) {
+  .welcome-row { min-height: 18.75rem; }
   .welcome-row > div:first-child { padding-top: 0; }
 }
 
 /* SVG icons replacing text glyphs: same box as the glyph they replace. */
 .live-icon .ui-icon, .waiting-spark .ui-icon, .podium-medal .ui-icon, .trophy .ui-icon, .player-illustration .ui-icon { vertical-align: 0; }
-.live-icon .ui-icon { width: 20px; height: 20px; }
+.live-icon .ui-icon { width: 1.25rem; height: 1.25rem; }
 .podium-medal .ui-icon { width: 60%; height: 60%; }
 .welcome-sticker .ui-icon { width: 1em; height: 1em; vertical-align: 0; }
 .team-select-chevron { display: inline-flex; }

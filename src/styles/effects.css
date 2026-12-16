@@ -17,11 +17,11 @@
 .stage-scores > div:nth-child(1) { animation-delay: .3s; } .stage-scores > div:nth-child(2) { animation-delay: .38s; }
 .stage-scores > div:nth-child(3) { animation-delay: .46s; } .stage-scores > div:nth-child(4) { animation-delay: .54s; }
 .stage-scores > div:nth-child(5) { animation-delay: .62s; } .stage-scores > div:nth-child(n+6) { animation-delay: .7s; }
-@keyframes reveal-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes reveal-in { from { opacity: 0; transform: translateY(0.875rem) scale(.97); } }
 .result-mark.correct { animation: mark-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
 .result-mark.incorrect { animation: mark-shake .5s ease-in-out both; }
 @keyframes mark-pop { 0% { transform: scale(.2) rotate(-25deg); } 100% { transform: none; } }
-@keyframes mark-shake { 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes mark-shake { 20% { transform: translateX(-0.5625rem); } 40% { transform: translateX(0.5rem); } 60% { transform: translateX(-0.3125rem); } 80% { transform: translateX(0.1875rem); } }
 .result-page .confetti { position: fixed; }
 
 /* Podium reveal sequence: 3rd, 2nd, then 1st with confetti. */
@@ -34,15 +34,15 @@
 .podium-card.place-1 .podium-medal { animation: medal-glow 1.6s ease-in-out calc(var(--reveal-delay) + .7s) infinite alternate; }
 .champion-ribbon { animation: reveal-in .5s ease-out calc(var(--reveal-delay) + .5s) both; }
 .final-standings { animation: reveal-in .6s ease-out 2.8s both; }
-@keyframes podium-rise { from { opacity: 0; transform: translateY(60px) scale(.85); } }
+@keyframes podium-rise { from { opacity: 0; transform: translateY(3.75rem) scale(.85); } }
 @keyframes podium-grow { from { transform: scaleY(0); } }
-@keyframes medal-glow { to { transform: scale(1.12); box-shadow: 0 0 22px 4px var(--gold-a6); } }
+@keyframes medal-glow { to { transform: scale(1.12); box-shadow: 0 0 1.375rem 0.25rem var(--gold-a6); } }
 
 /* Confetti */
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: var(--z-sticky); }
 .podium-stage { position: relative; }
 .podium-stage .confetti { position: fixed; }
-.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; will-change: transform; animation: confetti-fall linear both; }
+.confetti i { position: absolute; top: -0.75rem; width: 0.5rem; height: 0.875rem; border-radius: 0.125rem; opacity: 0; will-change: transform; animation: confetti-fall linear both; }
 @keyframes confetti-fall {
   0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
   100% { opacity: 0; transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); }

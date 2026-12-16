@@ -7,7 +7,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-@media (max-height: 640px) {
+@media (max-height: 40rem) {
   .player-question-text { -webkit-line-clamp: unset; line-clamp: unset; max-height: 6.25em; }
 }
 /* Player result screen: long answers (unbroken words, ordering chains) wrap inside the column instead of widening the page. */
@@ -23,7 +23,7 @@
 /* Phones: iOS Safari zooms the page on focus of any field under 16px and leaves it zoomed, so Player fields stay at 16px. */
 @media (pointer: coarse) {
   .join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
-  .text-answer-input { font-size: max(16px, 1em); }
+  .text-answer-input { font-size: max(1rem, 1em); }
 }
 
 /* The "answer sent" line echoes the typed text; a long unbroken word must wrap instead of running off the screen. */
@@ -36,6 +36,6 @@
 }
 
 /* Unsent text draft with a few seconds left: red field and a counter, no auto-send. */
-.text-answer-input.is-unsent-warning { border-color: var(--danger); box-shadow: 0 0 0 3px var(--secondary-soft); }
+.text-answer-input.is-unsent-warning { border-color: var(--danger); box-shadow: 0 0 0 0.1875rem var(--secondary-soft); }
 .text-answer-warning { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; color: var(--danger); font-weight: 700; text-align: center; }
 .text-answer-warning b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }

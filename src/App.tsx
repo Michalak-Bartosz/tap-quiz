@@ -32,7 +32,7 @@ function preloadHostScreens() {
 
 function App() {
   const app = useAppModel();
-  const compactBar = useMediaQuery('(max-width: 560px)');
+  const compactBar = useMediaQuery('(max-width: 35rem)');
   const pwa = usePwa();
   const {
     currentQuestion,
