@@ -1,6 +1,6 @@
 import type { QuizLanguage } from '../domain';
 import type { Locale } from '../i18n';
-import { PROMPT_HINTS, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptRules } from './promptHints';
+import { PROMPT_HINTS, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptLink, type PromptRules, type PromptTone } from './promptHints';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'mixed';
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'mixed'];
@@ -18,6 +18,27 @@ export type PromptOptions = {
   deliveries?: PromptDelivery[];
   /** The links in the notes are song clips for name-that-tune questions (implies media). */
   musicClips?: boolean;
+  /** Who the quiz is for (free text), and the voice of the questions. */
+  audience?: string;
+  tone?: PromptTone;
+  /** Order from easy to hard, with rising points. */
+  ramp?: boolean;
+  /** An exact number of questions per kind; the kinds with 0 are not used and `count` is ignored. */
+  kindCounts?: Partial<Record<PromptKind, number>>;
+  /** Options of every CHOICE question. */
+  choiceOptions?: 2 | 3 | 4;
+  /** Typical time limit in seconds. */
+  timeLimit?: number;
+  /** Percent of the questions that use the chosen deliveries. */
+  deliveryShare?: number;
+  /** Links the assistant may attach, each with a short note on what it is. */
+  links?: PromptLink[];
+  /** A fixed title, icon and colour (otherwise the assistant picks). */
+  title?: string;
+  icon?: string;
+  color?: string;
+  /** Things to leave out. */
+  avoid?: string;
   notes: string;
   /** The user will supply image/audio/YouTube links in the notes, and the assistant should attach them to questions. */
   useMedia?: boolean;
@@ -98,30 +119,48 @@ export function buildPrompt(options: PromptOptions): string {
   const { locale } = options;
   const copy = COPY[locale];
   const language = LANGUAGE_NAME[locale];
-  const topic = options.topic.trim() || (locale === 'pl' ? '[TEMAT]' : '[TOPIC]');
-  const kindList: PromptKind[] = options.kinds.length ? options.kinds : PROMPT_KINDS.filter((kind) => kind !== 'ORAL');
   const hints = PROMPT_HINTS[locale];
+  const topic = options.topic.trim() || (locale === 'pl' ? '[TEMAT]' : '[TOPIC]');
+  const exact = Object.entries(options.kindCounts ?? {}).filter(([, amount]) => (amount ?? 0) > 0) as [PromptKind, number][];
+  const kindList: PromptKind[] = exact.length
+    ? PROMPT_KINDS.filter((kind) => exact.some(([entry]) => entry === kind))
+    : options.kinds.length ? options.kinds : PROMPT_KINDS.filter((kind) => kind !== 'ORAL');
+  const count = exact.length ? exact.reduce((sum, [, amount]) => sum + amount, 0) : options.count;
+  const links = (options.links ?? []).filter((link) => link.url.trim());
   const music = options.musicClips === true;
-  const media = options.useMedia === true || music;
+  const media = options.useMedia === true || music || links.length > 0;
   const translations = options.extraLanguages.filter((extra) => extra !== options.language);
   const notes = options.notes.trim();
+  const audience = options.audience?.trim();
+  const avoid = options.avoid?.trim();
+  const title = options.title?.trim();
+  const share = options.deliveryShare ?? 25;
   const lines = [
     copy.intro(topic),
     copy.language(language[options.language], translations.map((extra) => language[extra])),
-    copy.size(options.count, DIFFICULTY_NAME[locale][options.difficulty]),
-    copy.kinds(kindList.join(', '), kindList.length > 1),
+    ...(title ? [hints.title(title)] : []),
+    copy.size(count, DIFFICULTY_NAME[locale][options.difficulty]),
+    ...(audience ? [hints.audience(audience)] : []),
+    ...(options.tone && options.tone !== 'neutral' ? [hints.tones[options.tone]] : []),
+    ...(options.ramp ? [hints.ramp] : []),
+    copy.kinds(kindList.join(', '), kindList.length > 1 && !exact.length),
+    ...(exact.length ? [hints.counts(exact.map(([kind, amount]) => `${amount} × ${kind}`).join(', '))] : []),
     ...kindList.map((kind) => `- ${hints.kinds[kind]}`),
+    ...(options.choiceOptions && kindList.includes('CHOICE') ? [hints.choiceOptions(options.choiceOptions)] : []),
+    ...(options.timeLimit ? [hints.timeLimit(options.timeLimit)] : []),
     hints.rules[options.rules ?? 'auto'],
-    ...(options.deliveries ?? []).map((delivery) => hints.deliveries[delivery]),
+    ...(options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share)),
     ...(media ? [hints.media] : []),
     ...(music ? [hints.music] : []),
-    hints.look,
+    ...(links.length ? [hints.links(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
+    hints.appearance(options.icon ?? '', options.color ?? ''),
+    ...(avoid ? [hints.avoid(avoid)] : []),
     ...(notes ? [copy.notes(notes)] : []),
     '',
     copy.spec(options.docsUrl),
   ];
   // The format goes before the checklist and the output rule, so the last thing the assistant reads is what to return.
   if (options.includeFormat) lines.push('', copy.formatStart, options.formatText.trim(), copy.formatEnd);
-  lines.push('', copy.checkTitle, ...copy.checks(options.count, translations.length > 0).map((check) => `- ${check}`), '', copy.output);
+  lines.push('', copy.checkTitle, ...copy.checks(count, translations.length > 0).map((check) => `- ${check}`), '', copy.output);
   return lines.join('\n');
 }
