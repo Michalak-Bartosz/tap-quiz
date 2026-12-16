@@ -56,7 +56,9 @@ export function downloadBlob(blob: Blob, fileName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function useQuizLibrary(state: AppState) {
+export type QuizLibraryState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'customQuizzes' | 'setCustomQuizzes' | 'selectedQuizId' | 'setSelectedQuizId' | 'editingQuiz' | 'setEditingQuiz' | 'setEditorError' | 'setEditorIssues' | 'editorBaseline' | 'setEditorBaseline' | 'setConfirmDiscard' | 'setNotice' | 'hostRef' | 'savedHostSession' | 't' | 'editingQuizIcon' | 'editingQuizColor'>;
+
+export function useQuizLibrary(state: QuizLibraryState) {
   const { screen, setScreen, locale, customQuizzes, setCustomQuizzes, selectedQuizId, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, hostRef, savedHostSession, t, editingQuizIcon, editingQuizColor } = state;
   /** Uploads stored during the current editor session, so a discarded session can drop them again. */
   const sessionUploadsRef = useRef<Set<string>>(new Set());

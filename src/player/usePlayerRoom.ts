@@ -18,7 +18,10 @@ const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', '
 /** The Host pings every 5 s; this long without any message from it means the connection is dead. */
 const HOST_SILENCE_LIMIT_MS = 15_000;
 
-export function usePlayerRoom(state: AppState) {
+export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialInviteInfo' | 'setSavedPlayerAtStart' | 'screen' | 'setScreen' | 'hapticsEnabled' | 'playerRef' | 'reconnectAttemptsRef' | 'reconnectTimerRef' | 'playerReconnectEnabledRef' | 'teamChangeTimerRef' | 'clockOffsetRef' | 'pendingRoundRef' | 'snapshot' | 'setSnapshot' | 'playerBusy' | 'setPlayerBusy' | 'setPlayerConnectionState' | 'nickname' | 'roomCodeInput' | 'setRoomCodeInput' | 'setShowRoomCodeInput' | 'setJoinError' | 'joinTeams' | 'setJoinTeams' | 'setJoinTeamCounts' | 'selectedTeamId' | 'setSelectedTeamId' | 'playerToken' | 'setPlayerToken' | 'setTeamChangeBusy' | 'setTeamChangeError' | 'selectedOption' | 'setSelectedOption' | 'setSelectedText' | 'setPlayerError' | 'clearRejectedPlayerSession' | 'setNotice' | 't'> &
+  Pick<AppState, 'setJoinPending'>;
+
+export function usePlayerRoom(state: PlayerRoomState) {
   const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
