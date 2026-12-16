@@ -1,7 +1,7 @@
 import { useMarkPracticeQuestionOpen } from '../ui/notify/questionOpen';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatQuestionCount, type Locale } from '../i18n';
-import { baseLanguageOf, hasTranslations, playerOptions, questionKindOf, playableLanguages, type Question, type Quiz, type QuizLanguage } from '../domain';
+import type { Locale } from '../i18n';
+import { baseLanguageOf, playerOptions, questionKindOf, type Question, type Quiz } from '../domain';
 import { AnswerOption } from '../components/AnswerOption';
 import type { AppModel } from '../app/useAppModel';
 import { OrderingAnswer } from '../components/OrderingAnswer';
@@ -16,16 +16,17 @@ import { CinemaToggle, useCinemaMode } from '../useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
 import { formatSeconds } from '../i18n/format';
-import { Select } from '../ui/Select';
-import { CheckRow } from '../ui/CheckRow';
+import { Lives } from '../components/Lives';
+import { PracticeOptionsView } from './PracticeOptionsView';
+import { readPracticeRules, type PracticeOptions, suggestedPracticeRules, writePracticeRules, matchingPracticePreset } from './practiceRules';
+import { ROOM_PRESET_LABELS } from '../rulePresets';
 import {
-  DEFAULT_PRACTICE_OPTIONS,
   buildPracticeQuestions,
   evaluatePracticeAnswer,
   isInstantAnswerKind,
+  practiceProgress,
   summarizePractice,
   type PracticeAnswer,
-  type PracticeOptions,
   type PracticeResult,
 } from './practiceEngine';
 import { formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
@@ -34,11 +35,11 @@ import { practiceLimitSeconds } from '../clipAnswerWindow';
 
 type Phase = 'options' | 'playing' | 'feedback' | 'summary';
 
-const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
-
 export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
   const { hapticsEnabled, locale, setScreen, t } = app;
-  const [options, setOptions] = useState<PracticeOptions>(() => ({ ...DEFAULT_PRACTICE_OPTIONS, language: baseLanguageOf(quiz) }));
+  // A quiz can suggest rules (as for a Room); otherwise the run starts with the rules of the last one.
+  const suggested = useMemo(() => suggestedPracticeRules(quiz), [quiz]);
+  const [options, setOptions] = useState<PracticeOptions>(() => ({ ...(suggested ?? readPracticeRules()), language: baseLanguageOf(quiz) }));
   const [phase, setPhase] = useState<Phase>('options');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
@@ -50,75 +51,56 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     setIndex(0);
     setPhase('playing');
   };
-  const start = () => begin(buildPracticeQuestions(quiz, options));
+  const start = () => {
+    writePracticeRules(options);
+    begin(buildPracticeQuestions(quiz, options));
+  };
   const [confirmingExit, setConfirmingExit] = useState(false);
   const exit = () => setScreen('library');
   const askExit = () => setConfirmingExit(true);
+  // The rules decide when a run is over: out of lives or a target score reached end it before the last question.
+  const progress = practiceProgress(results, options);
   const answer = (given: PracticeAnswer, elapsed: number) => {
     const question = questions[index];
-    setResults((previous) => [...previous, evaluatePracticeAnswer(question, given, options.timed ? elapsed : 0, options)]);
+    setResults((previous) => [...previous, evaluatePracticeAnswer(question, given, options.timed ? elapsed : 0, options, progress.score)]);
     setPhase('feedback');
   };
   const next = () => {
-    if (index + 1 >= questions.length) { setPhase('summary'); return; }
+    if (index + 1 >= questions.length || progress.ending) { setPhase('summary'); return; }
     setIndex(index + 1);
     setPhase('playing');
   };
 
   useEffect(() => { if (phase === 'playing' || phase === 'feedback') preloadImage(questions[index + 1]?.imageUrl); }, [phase, index, questions]);
-  if (phase === 'options') return <OptionsView quiz={quiz} locale={locale} options={options} setOptions={setOptions} onStart={start} onExit={exit} t={t} />;
+  if (phase === 'options') {
+    const matchesSuggestion = suggested !== null && quiz.suggestedRules !== undefined && matchingPracticePreset(options) === quiz.suggestedRules;
+    return <PracticeOptionsView quiz={quiz} locale={locale} options={options} setOptions={setOptions} onStart={start} onExit={exit} t={t}
+      suggestedName={matchesSuggestion && quiz.suggestedRules ? t(ROOM_PRESET_LABELS[quiz.suggestedRules]) : null} />;
+  }
   if (phase === 'summary') {
-    const summary = summarizePractice(results, options);
+    const summary = summarizePractice(results, options, questions.length);
     return <SummaryView summary={summary} timed={options.timed} locale={locale} t={t} onRetry={() => begin(summary.mistakes.map((result) => result.question))}
       onAgain={start} onExit={exit} />;
   }
   const question = questions[index];
-  const totalScore = results.reduce((sum, result) => sum + result.points, 0);
+  const hearts = progress.lives === undefined ? undefined : { left: progress.lives, total: options.lives };
+  const totalScore = progress.score;
   const dialog = confirmingExit && (
     <ConfirmDialog tone="danger" title={t('practiceExitTitle')} body={t('practiceExitBody')} cancelLabel={t('practiceKeepGoing')} confirmLabel={t('practiceExitConfirm')}
       onCancel={() => setConfirmingExit(false)} onConfirm={exit} />
   );
   if (phase === 'feedback') {
-    return <>{dialog}<FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} locale={locale} t={t} onNext={next} onExit={askExit} /></>;
+    return <>{dialog}<FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} hearts={hearts} last={index + 1 >= questions.length || progress.ending !== null} locale={locale} t={t} onNext={next} onExit={askExit} /></>;
   }
-  return <>{dialog}<QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore}
+  return <>{dialog}<QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore} hearts={hearts}
     timed={options.timed} haptics={hapticsEnabled} locale={locale} t={t} onAnswer={answer} onExit={askExit} paused={confirmingExit} /></>;
 }
 
 type T = AppModel['t'];
 
-function OptionsView({ quiz, locale, options, setOptions, onStart, onExit, t }: {
-  quiz: Quiz; locale: Locale; options: PracticeOptions; setOptions: (options: PracticeOptions) => void; onStart: () => void; onExit: () => void; t: T;
-}) {
-  const toggles: Array<{ key: 'shuffleQuestions' | 'shuffleOptions' | 'timed'; label: Parameters<T>[0]; hint: Parameters<T>[0] }> = [
-    { key: 'shuffleQuestions', label: 'practiceShuffleQuestions', hint: 'practiceShuffleQuestionsHint' },
-    { key: 'shuffleOptions', label: 'practiceShuffleOptions', hint: 'practiceShuffleOptionsHint' },
-    { key: 'timed', label: 'practiceTimed', hint: 'practiceTimedHint' },
-  ];
-  return (
-    <main className="page practice-page">
-      <button className="back-link" onClick={onExit}><Icon name="arrowBack" /> {t('backToLibrary')}</button>
-      <section className="panel practice-options">
-        <p className="eyebrow">{t('practiceEyebrow')}</p>
-        <h1>{quiz.title}</h1>
-        <p className="lede">{t('practiceDescription')}</p>
-        <p className="practice-meta">{formatQuestionCount(quiz.questions.length, locale)}</p>
-        {toggles.map(({ key, label, hint }) => (
-          <CheckRow key={key} card checked={options[key]} onChange={(checked) => setOptions({ ...options, [key]: checked })} label={t(label)} hint={t(hint)} />
-        ))}
-        {hasTranslations(quiz) && (
-          <div className="field-label"><span id="practice-language-label">{t('practiceQuizLanguage')}</span>
-            <Select labelledBy="practice-language-label" value={options.language ?? baseLanguageOf(quiz)} onChange={(language) => setOptions({ ...options, language })}
-              options={playableLanguages(quiz).map((language) => ({ value: language, label: LANGUAGE_NAMES[language] }))} />
-          </div>
-        )}
-        <button className="button button-primary button-wide" onClick={onStart} autoFocus>{t('practiceStart')} <Icon name="arrowForward" /></button>
-      </section>
-    </main>
-  );
-}
+type Hearts = { left: number; total: number } | undefined;
 
-function Header({ index, total, score, locale, t, onExit, children }: { index: number; total: number; score: number; locale: Locale; t: T; onExit: () => void; children?: React.ReactNode }) {
+function Header({ index, total, score, hearts, locale, t, onExit, children }: { index: number; total: number; score: number; hearts: Hearts; locale: Locale; t: T; onExit: () => void; children?: React.ReactNode }) {
   return (
     <>
       <div className="player-topline practice-topline">
@@ -126,13 +108,14 @@ function Header({ index, total, score, locale, t, onExit, children }: { index: n
         {children}
         <button type="button" className="button button-quiet practice-quit" onClick={onExit}>{t('practiceExit')}</button>
       </div>
-      <p className="practice-score">{t('practiceScore')}: <strong>{new Intl.NumberFormat(locale).format(score)}</strong> {t('pointsUnit')}</p>
+      <p className="practice-score">{t('practiceScore')}: <strong>{new Intl.NumberFormat(locale).format(score)}</strong> {t('pointsUnit')}
+        {hearts && <Lives lives={hearts.left} total={hearts.total} label={t('livesLeft', { count: hearts.left })} />}</p>
     </>
   );
 }
 
-function QuestionView({ question, index, total, score, timed, haptics, paused, locale, t, onAnswer, onExit }: {
-  question: Question; index: number; total: number; score: number; timed: boolean; haptics: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer, elapsedMs: number) => void; onExit: () => void;
+function QuestionView({ question, index, total, score, hearts, timed, haptics, paused, locale, t, onAnswer, onExit }: {
+  question: Question; index: number; total: number; score: number; hearts: Hearts; timed: boolean; haptics: boolean; paused: boolean; locale: Locale; t: T; onAnswer: (answer: PracticeAnswer, elapsedMs: number) => void; onExit: () => void;
 }) {
   const kind = questionKindOf(question);
   const limitSec = practiceLimitSeconds(question);
@@ -188,7 +171,7 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
   const { cinema, setCinema } = useCinemaMode({ enabled: hasStageMedia, questionKey: question.id, defaultValue: clipPlaying });
   return (
     <main className={`player-page answering-page practice-play ${question.imageUrl || question.audioSourceType ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
-      <Header index={index} total={total} score={score} locale={locale} t={t} onExit={onExit}>
+      <Header index={index} total={total} score={score} hearts={hearts} locale={locale} t={t} onExit={onExit}>
         {timed && <span role="timer" aria-label={`${remaining}s`} className={`player-clock ${remaining <= 5 ? 'urgent' : ''}`}>{remaining}s</span>}
       </Header>
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / limitSec * 100))}%` }} /></div>}
@@ -226,12 +209,11 @@ function QuestionView({ question, index, total, score, timed, haptics, paused, l
   );
 }
 
-function FeedbackView({ question, result, index, total, score, locale, t, onNext, onExit }: {
-  question: Question; result: PracticeResult; index: number; total: number; score: number; locale: Locale; t: T; onNext: () => void; onExit: () => void;
+function FeedbackView({ question, result, index, total, score, hearts, last, locale, t, onNext, onExit }: {
+  question: Question; result: PracticeResult; index: number; total: number; score: number; hearts: Hearts; last: boolean; locale: Locale; t: T; onNext: () => void; onExit: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headingRef.current?.focus(); playSound(result.correct ? 'correct' : 'wrong'); }, []);
-  const last = index + 1 >= total;
   const picture = hasRevealImage(question);
   const details = (
     <>
@@ -243,7 +225,7 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
         {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t('practiceNoAnswer'))}</strong></div>}
       </div>
       <div className="result-stats">
-        <div><span>{t('roundPoints')}</span><strong>{t('practicePoints', { points: new Intl.NumberFormat(locale).format(result.points) })}</strong></div>
+        <div><span>{t('roundPoints')}</span><strong>{t('practicePoints', { points: new Intl.NumberFormat(locale, { signDisplay: 'always' }).format(result.points) })}</strong></div>
         <div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(score)}</strong></div>
       </div>
       {result.correct && result.speedBonus > 0 && <p className="result-timing">{t('answeredIn', { time: formatSeconds(result.elapsedMs, locale) })} · {t('speedBonus', { points: result.speedBonus })}</p>}
@@ -252,7 +234,7 @@ function FeedbackView({ question, result, index, total, score, locale, t, onNext
   );
   return (
     <main className="player-page result-page practice-feedback">
-      <Header index={index} total={total} score={score} locale={locale} t={t} onExit={onExit} />
+      <Header index={index} total={total} score={score} hearts={hearts} locale={locale} t={t} onExit={onExit} />
       {picture
         ? <div className="practice-feedback-body"><RevealImage key={index} question={question} locale={locale} /><div className="practice-feedback-info">{details}</div></div>
         : details}
@@ -272,6 +254,12 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
       <section className="panel practice-options">
         <p className="eyebrow">{t('practiceEyebrow')}</p>
         <h1 ref={headingRef} tabIndex={-1}>{t('practiceResultsTitle')}</h1>
+        {summary.ending !== 'finished' && (
+          <p className={`practice-ending ${summary.ending === 'outOfLives' ? 'is-out' : 'is-goal'}`} role="status">
+            <strong>{t(summary.ending === 'outOfLives' ? 'practiceOutOfLives' : 'practiceTargetReached')}</strong>
+            {summary.total < summary.planned && <span>{t('practiceEndedEarly', { played: summary.total, planned: summary.planned })}</span>}
+          </p>
+        )}
         <div className="practice-big-score"><strong>{format(summary.score)}</strong><span>{t('pointsUnit')} · {t('practiceMaxScore', { max: format(summary.maxScore) })}</span></div>
         <div className="result-stats">
           <div><span>{t('practiceAccuracy')}</span><strong>{summary.accuracy}%</strong></div>

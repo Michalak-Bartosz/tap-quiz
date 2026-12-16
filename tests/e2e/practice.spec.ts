@@ -214,3 +214,39 @@ test('a spoken question in practice shows its answer on request and the Player s
   await page.getByRole('button', { name: /See results|Results/ }).click();
   await expect(page.getByRole('heading', { name: 'Practice results' })).toBeVisible();
 });
+
+test('practice rules: Elimination gives three lives and ends the run when they are gone', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: 'Elimination' }).click();
+  await expect(page.locator('.rules-summary')).toContainText('3 lives');
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByRole('img', { name: /3/ }).first()).toBeVisible();
+  // Running out of time costs a life, like a wrong answer does.
+  for (let life = 0; life < 3; life += 1) {
+    await expect(page.getByText(`Question ${life + 1} of 11`)).toBeVisible();
+    await page.clock.runFor(125_000);
+    await expect(page.locator('.practice-feedback')).toBeVisible();
+    await page.getByRole('button', { name: life === 2 ? /See results/ : /Next question/ }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Practice results' })).toBeVisible();
+  await expect(page.locator('.practice-ending')).toContainText('Out of lives');
+  await expect(page.locator('.practice-ending')).toContainText('after 3 of 11 questions');
+});
+
+test('practice remembers its rules', async ({ page }) => {
+  await page.goto('/');
+  const open = async () => page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await open();
+  await page.getByRole('button', { name: 'Sprint' }).click();
+  await expect(page.locator('.rules-summary')).toContainText('10 s per question');
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByText('Question 1 of 11')).toBeVisible();
+  await page.reload();
+  await open();
+  await expect(page.getByRole('button', { name: 'Sprint' })).toHaveAttribute('aria-pressed', 'true');
+  // The extra rules open by themselves when one of them is in use.
+  await expect(page.locator('.room-advanced')).toHaveJSProperty('open', true);
+  await expect(page.locator('.room-advanced')).toContainText('10 s for every question');
+});
