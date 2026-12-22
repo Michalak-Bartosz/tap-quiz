@@ -45,7 +45,13 @@ test('Players answer true/false and ordering questions', async ({ context }) => 
   await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
   await phone.locator('.order-slot-item').first().click();
   await expect(phone.locator('.order-slot-item')).toHaveCount(0);
-  for (const name of ['One', 'Two', 'Three']) await phone.locator('.order-pool button', { hasText: name }).click();
+  // By keyboard: focus never lands on a disabled button, it moves on to the next free item and finally to the send button.
+  await phone.locator('.order-pool button', { hasText: 'One' }).focus();
+  await phone.keyboard.press('Enter');
+  await expect(phone.locator('.order-pool button', { hasText: 'Two' })).toBeFocused();
+  await phone.keyboard.press('Enter');
+  await phone.keyboard.press('Enter');
+  await expect(phone.getByRole('button', { name: 'Update order' })).toBeFocused();
   await phone.getByRole('button', { name: 'Update order' }).click();
   await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });

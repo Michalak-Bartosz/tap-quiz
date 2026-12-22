@@ -110,3 +110,12 @@ describe('normalizeAnswerText keeps distinguishing symbols', () => {
     expect(forms.size).toBe(3);
   });
 });
+
+describe('normalizeAnswerText ignores punctuation inside words and numbers', () => {
+  it.each([['U.S.A.', 'USA'], ["Newton's", 'Newtons'], ['Newton’s', "Newton's"], ['1 000', '1000'], ['1,000', '1000'], ['1 000 000', '1000000']])('%s equals %s', (left, right) => {
+    expect(normalizeAnswerText(left)).toBe(normalizeAnswerText(right));
+  });
+  it.each([['3.5', '35'], ['2020-2021', '20202021'], ['10 20', '1020']])('%s stays different from %s', (left, right) => {
+    expect(normalizeAnswerText(left)).not.toBe(normalizeAnswerText(right));
+  });
+});

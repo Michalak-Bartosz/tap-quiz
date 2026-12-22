@@ -17,7 +17,7 @@ async function answerCurrent(page: Page) {
   if (await tile.count()) { await tile.click(); return; }
   if (await page.locator('.order-answer').count()) {
     const pool = page.locator('.order-pool button');
-    for (let i = 0; i < await pool.count(); i += 1) await page.locator('.order-pool button:enabled').first().click();
+    for (let i = 0; i < await pool.count(); i += 1) await page.locator('.order-pool button:not([aria-disabled="true"])').first().click();
     await page.getByRole('button', { name: /Send|Wyślij/ }).click();
     return;
   }

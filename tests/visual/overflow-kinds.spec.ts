@@ -71,7 +71,7 @@ for (const viewport of ['phone', 'desktop'] as const) {
     await next();
     await expect(phone.locator('.order-answer')).toBeVisible({ timeout: 10_000 });
     found.push(...await problems(host, 'host ordering'), ...await problems(phone, 'phone ordering'));
-    for (const index of [0, 1, 2]) await phone.locator('.order-pool button:enabled').first().click().catch(() => index);
+    for (const index of [0, 1, 2]) await phone.locator('.order-pool button:not([aria-disabled="true"])').first().click().catch(() => index);
     await phone.getByRole('button', { name: 'Send order' }).click(); await end();
     found.push(...await problems(host, 'host ordering results'), ...await problems(phone, 'phone ordering result'));
 
