@@ -27,7 +27,7 @@ test('team names follow each device language', async ({ context }) => {
   await phone.getByRole('listbox').getByRole('option').first().click();
   await phone.getByRole('button', { name: /Join/ }).click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  await expect(phone.locator('.team-select-value')).toHaveText('Jade');
+  await expect(phone.locator('.team-picker .select-value')).toHaveText('Jade');
 
   await expect(host.locator('.team-tile h3').first()).toHaveText('Jadeit');
   await expect(host.locator('.team-tile h3').first()).not.toHaveText('Jade');

@@ -206,9 +206,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               onImageActivate={() => setCinema(!cinema)}
               imageWheelZoom={cinema}
               locale={locale}
+              actions={!auctionOpen && clipRunning && <button type="button" className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
             />}
-          {question.audioSourceType && !auctionOpen && clipRunning &&
-            <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
               {hasStageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">

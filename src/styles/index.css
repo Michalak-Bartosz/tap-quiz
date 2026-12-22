@@ -85,7 +85,7 @@
 @import url('../ui/notify/toast-editor.css') layer(components);
 @import url('../ui/states.css') layer(components);
 @import url('./effects.css') layer(components);
-@import url('./team-select.css') layer(components);
+@import url('./team-picker.css') layer(components);
 @import url('./room-long-text.css') layer(screens);
 @import url('./answer-option.css') layer(components);
 @import url('./surfaces.css') layer(screens);
@@ -115,6 +115,7 @@
 @import url('./display-sizes.css') layer(screens);
 @import url('./practice-fit.css') layer(screens);
 @import url('./practice-ordering-fit.css') layer(screens);
+@import url('./media-slot.css') layer(screens);
 @import url('./cinema-toggle.css') layer(screens);
 @import url('./round-momentum.css') layer(screens);
 @import url('./podium-self.css') layer(screens);

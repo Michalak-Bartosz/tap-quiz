@@ -33,7 +33,7 @@ TapQuiz is a browser-based live quiz for two surfaces at once: a shared **Host d
 - Touch targets are at least 44px on phones.
 
 ## Shape and depth
-- Controls `radius-md` (12), answer tiles `radius-md-plus` (14), cards `radius-lg` (16), pills `radius-full`.
+- Controls `radius-md` (12; items nested inside a control, such as segmented and menu options, stay smaller), answer tiles `radius-md-plus` (14), cards `radius-lg` (16), pills `radius-full`.
 - Depth comes from surface tiers, borders and four elevation steps: `elev-1` chips, `elev-2` cards, `elev-3` hover and menus, `elev-4` dialogs and toasts. Glass (translucent blur) is only for bars, menus and dialogs.
 - Buttons and answer tiles have a solid bottom lip that reads as a physical arcade button.
 

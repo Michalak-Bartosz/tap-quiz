@@ -3,11 +3,11 @@
    editor save bar. It falls back to the plain card where backdrop-filter is missing, in projector mode and in forced colours. */
 
 /* Floating layers share the glass recipe. Toasts use a denser tint (--glass-tint-toast) so text stays readable over live screens. */
-.select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
+.select-menu, .toast-item, .dialog-card, .studio-footer {
   border-color: var(--glass-edge);
 }
 @supports (backdrop-filter: blur(var(--hairline))) {
-  .select-menu, .team-select-menu, .dialog-card, .studio-footer {
+  .select-menu, .dialog-card, .studio-footer {
     background: color-mix(in srgb, var(--card) var(--glass-tint), transparent);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
     backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
@@ -20,22 +20,22 @@
 }
 .studio-footer { box-shadow: var(--elev-up); }
 .toast-item, .dialog-card { box-shadow: var(--elev-4); }
-.select-menu, .team-select-menu { box-shadow: var(--elev-3); }
+.select-menu { box-shadow: var(--elev-3); }
 
 /* Weak phones: drop the blur but keep the translucent colour readable (nearly opaque). */
 @media (pointer: coarse) and (max-width: 35rem) {
-  .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer {
+  .select-menu, .toast-item, .dialog-card, .studio-footer {
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: color-mix(in srgb, var(--card) 96%, transparent);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .select-menu, .team-select-menu, .toast-item, .dialog-card, .studio-footer, .dialog-backdrop {
+  .select-menu, .toast-item, .dialog-card, .studio-footer, .dialog-backdrop {
     -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--card);
   }
   .dialog-backdrop { background-color: var(--scrim); }
 }
-:root[data-projector='on'] .select-menu, :root[data-projector='on'] .team-select-menu, :root[data-projector='on'] .toast-item,
+:root[data-projector='on'] .select-menu, :root[data-projector='on'] .toast-item,
 :root[data-projector='on'] .dialog-card, :root[data-projector='on'] .studio-footer, :root[data-projector='on'] .dialog-backdrop {
   -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--card);
 }
