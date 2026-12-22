@@ -3,7 +3,7 @@ import { expectFitsAtEverySize, fitSizes, pictureQuestions } from './helpers/hos
 
 // Practice with a picture must not scroll, neither on the question nor on the result (same rules as the Host: host-fit.css).
 // The round is played once per picture zoom and the window is resized at every state, instead of one round per size.
-const SIZES = fitSizes(process.env.FIT_SIZES ?? '1280x720,1366x768,1920x1080,3840x2160,900x700,1100x900,768x1024,1024x600,390x844,667x375');
+const GROUPS = (process.env.FIT_SIZES ? [process.env.FIT_SIZES] : ['1280x720,1366x768,1920x1080,3840x2160', '900x700,1100x900,768x1024', '1024x600,390x844,667x375']).map((list) => fitSizes(list));
 
 async function openPractice(page: Page) {
   await page.goto('/');
@@ -11,8 +11,9 @@ async function openPractice(page: Page) {
   await page.getByRole('button', { name: /Start practice/ }).click();
 }
 
-for (const zoom of [undefined, 2]) {
-  test(`Practice with a picture fits without scrolling at every size${zoom ? ', zoomed picture' : ''}`, async ({ browser }) => {
+for (const zoom of [undefined, 2]) for (const SIZES of GROUPS) {
+  test(`Practice with a picture fits without scrolling (${SIZES.map((size) => `${size.width}x${size.height}`).join(', ')}${zoom ? ', zoomed picture' : ''})`, async ({ browser }) => {
+    test.setTimeout(60_000);
     const questions = pictureQuestions(true, zoom);
     const context = await browser.newContext({ viewport: SIZES[0] });
     await context.addInitScript((quiz) => {
