@@ -21,7 +21,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-    env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
+    env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500', VITE_E2E_GET_READY: 'off' },
     url: 'http://127.0.0.1:4175/tap-quiz/',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

@@ -258,3 +258,16 @@ test('required fields complain the same way everywhere: after leaving them, and 
   await expect(summary).toBeVisible();
   await expect(summary.getByRole('button')).not.toHaveCount(0);
 });
+
+test('on a phone the failed-save toast sits above the save bar and the title star stays on its line', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const toast = page.locator('.toast-item').first();
+  await expect(toast).toBeVisible();
+  const [toastBox, barBox] = await Promise.all([toast.boundingBox(), page.locator('.studio-footer').boundingBox()]);
+  expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(barBox!.y);
+
+  const [inputBox, starBox] = await Promise.all([page.locator('.studio-title-field input').boundingBox(), page.locator('.studio-title-field .required-mark').boundingBox()]);
+  expect(starBox!.y).toBeLessThan(inputBox!.y + inputBox!.height);
+  expect(starBox!.x).toBeGreaterThanOrEqual(inputBox!.x + inputBox!.width - 1);
+});

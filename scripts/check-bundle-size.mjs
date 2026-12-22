@@ -4,10 +4,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const BUDGETS = {
-  // Entry bundle: React, the app shell, Host and Player hooks, schemas (zod/mini), both language tables.
-  main: { rawKb: 675, gzipKb: 225 },
-  // Loaded only when a Room is opened or joined (WebRTC signalling).
-  p2p: { rawKb: 520, gzipKb: 165 },
+  // Entry bundle: React, the app shell, Host and Player hooks, schemas (zod/mini). Language tables, the Player's
+  // in-room screens and Setup are chunks of their own; the MQTT client loads only when that fallback path opens.
+  main: { rawKb: 545, gzipKb: 175 },
+  // Loaded only when a Room is opened or joined (Nostr signalling and WebRTC).
+  p2p: { rawKb: 162, gzipKb: 57 },
+  // One language table (the visitor's own) loads next to the entry bundle.
+  'dictionaries.en': { rawKb: 41, gzipKb: 15 },
+  'dictionaries.pl': { rawKb: 44, gzipKb: 17 },
 };
 
 const dir = new URL('../dist/assets/', import.meta.url);
