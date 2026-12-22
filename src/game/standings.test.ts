@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapAround, nobodyScored, rankLabel, rankMovement } from './standings';
+import { earnsPlace, gapAround, nobodyScored, rankLabel, rankMovement, podiumOrder } from './standings';
 
 const p = (id: string, score: number, rank?: number, prevRank?: number) => ({ id, nickname: id.toUpperCase(), score, rank, prevRank });
 
@@ -28,5 +28,31 @@ describe('nobodyScored', () => {
   it('shows a dash instead of a shared rank when nobody scored', () => {
     expect(rankLabel(1, true)).toBe('–');
     expect(rankLabel(2, false)).toBe('2');
+  });
+});
+
+describe('standings with lives', () => {
+  it('compares points only between Players with the same number of lives', () => {
+    const lived = (id: string, score: number, lives: number) => ({ ...p(id, score), lives });
+    expect(gapAround([lived('a', 0, 1), lived('b', 900, 0)], 'a')).toBeNull();
+    expect(gapAround([lived('a', 100, 1), lived('b', 900, 1)], 'a')).toMatchObject({ kind: 'behind', points: 800 });
+    expect(nobodyScored([{ score: 0, lives: 1 }, { score: 0, lives: 0 }])).toBe(false);
+    expect(nobodyScored([{ score: 0, lives: 2 }, { score: 0, lives: 2 }])).toBe(true);
+  });
+  it('gives a podium place for points or for surviving', () => {
+    expect([{ score: 0 }, { score: 5 }, { score: 0, lives: 1 }, { score: 0, lives: 0 }].map(earnsPlace)).toEqual([false, true, true, false]);
+  });
+});
+
+describe('podiumOrder', () => {
+  it.each([
+    [[1, 2, 3], [2, 1, 3]],
+    [[1, 2, 2], [2, 1, 2]],
+    [[1, 1, 3], [3, 1, 1]],
+    [[1, 1, 1], [1, 1, 1]],
+    [[1, 2], [2, 1]],
+    [[1, 2, 3, 3], [2, 1, 3, 3]],
+  ])('puts the winners of %j in the middle', (ranks, expected) => {
+    expect(podiumOrder(ranks.map((rank) => ({ rank }))).map((entry) => entry.rank)).toEqual(expected);
   });
 });

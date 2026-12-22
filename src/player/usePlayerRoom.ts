@@ -31,7 +31,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     const scoreUpdate = pending.scoreUpdate;
     const updatedSelf = {
       ...pending.snapshot.self,
-      lastCorrect: scoreUpdate.isCorrect === true,
+      lastCorrect: scoreUpdate.tookPart === false ? undefined : scoreUpdate.isCorrect === true,
       roundScore: Number(scoreUpdate.scoreGained),
       score: Number(scoreUpdate.currentScore),
       correctAnswers: Number(scoreUpdate.correctAnswersCount),

@@ -28,11 +28,11 @@ Buzzer otwiera się dopiero, gdy pytanie zdąży zostać przeczytane (ok. sekund
 
 ## Nagrania i licytacja
 
-Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Wymaga nagrania z ustawionym końcem lub długością.
+Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Zła odpowiedź kosztuje więcej o ten sam mnożnik. Wymaga nagrania z ustawionym końcem lub długością.
 
 ## Punkty
 
-Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy **Mnożnik punktów** pytania, niezależnie od trybu punktacji. Zła odpowiedź może kosztować ułamek tej kwoty (**Kara za złą odpowiedź**, per pytanie lub dla całego pokoju). Przy włączonych życiach każdy zły głos kosztuje życie.
+Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy **Mnożnik punktów** pytania, niezależnie od trybu punktacji. Zła odpowiedź kosztuje ułamek tej kwoty: domyślnie połowę, z ustawieniem dla całego pokoju lub pytania (**Kara za złą odpowiedź**, można też wybrać brak). Przy włączonych życiach każdy zły głos kosztuje życie.
 
 ## Tryb ćwiczeniowy
 

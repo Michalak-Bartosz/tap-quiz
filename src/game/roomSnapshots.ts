@@ -79,7 +79,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       correctAnswersCount: self.correctAnswers,
       totalQuestions: snapshot.quiz.questions.length,
       ...(self.lastCorrect && (self.roundReactionMs ?? 0) > 0 ? { answerTimeMs: self.roundReactionMs } : {}),
-      ...(self.lastCorrect ? { speedBonus: speedBonusFor(self.roundScore ?? 0, snapshot.scoringMode ?? 'DYNAMIC', question?.pointsWeight ?? 1) } : {}),
+      ...(self.lastCorrect ? { speedBonus: roundSpeedBonus(snapshot, self) } : {}),
       ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
@@ -157,7 +157,8 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     ...(snapshot.pausedAt !== undefined ? { pausedAt: snapshot.pausedAt } : {}),
     roundAnswers: snapshot.roundAnswers,
     podiumReadyEmitted: snapshot.podiumReadyEmitted,
-    ...(snapshot.phase !== 'QUESTION_ACTIVE'
+    // Only once a round is over: in the lobby this would already hand out the answer to the first question.
+    ...(snapshot.phase === 'ROUND_SUMMARY' || snapshot.phase === 'FINAL_PODIUM'
       ? {
         lastCorrectOption: snapshot.correctOptionIndex ?? null,
         lastCorrectText: question ? correctAnswerText(question) : null,
@@ -238,6 +239,12 @@ export function removeRoomPlayer(snapshot: RoomSnapshot, playerId: string): Room
     answers,
     roundAnswers: countRoundAnswers(players, answers),
   };
+}
+
+/** Points of the scored round that came from answering fast; a buzzer question pays a flat share, so it has none. */
+export function roundSpeedBonus(snapshot: Pick<RoomSnapshot, 'buzz' | 'scoringMode' | 'quiz' | 'questionIndex'>, person: Pick<Player, 'roundScore'>): number {
+  if (snapshot.buzz) return 0;
+  return speedBonusFor(person.roundScore ?? 0, snapshot.scoringMode ?? 'DYNAMIC', snapshot.quiz.questions[snapshot.questionIndex]?.pointsWeight ?? 1);
 }
 
 export function countRoundAnswers(

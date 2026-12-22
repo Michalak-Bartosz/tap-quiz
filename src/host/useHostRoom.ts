@@ -3,7 +3,7 @@ import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
-import { eligibleBuzzers, judgeFloor, takeFloor, isAuctionOpen, renewAnswerTime } from '../round/buzzRound';
+import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen, renewAnswerTime } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { pauseRound, resumeRound } from '../round/pauseRound';
@@ -255,8 +255,7 @@ export function useHostRoom(state: HostRoomState) {
     if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || runtime.snapshot.buzz?.step !== 'HELD') return;
     const next = judgeFloor(runtime.snapshot, verdict, Date.now(), answer);
     saveSnapshot(runtime, next);
-    // Nobody left to buzz in after a wrong answer: the question is over.
-    if (verdict === 'correct' || eligibleBuzzers(next).length === 0) finishRound(runtime);
+    if (verdict === 'correct' || isBuzzRoundDecided(next)) finishRound(runtime);
   };
 
   useAnswerTimeout(state, () => judgeBuzz('wrong'));

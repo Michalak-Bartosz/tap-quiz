@@ -4,7 +4,7 @@
  * decides when these happen (a claim settled, a button pressed) and sends the results; the rules live here.
  */
 import { clipSecondsOf } from '../media/mediaClip';
-import { hasLives, isAlive } from './lives';
+import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 import { currentDelivery, isAutoJudgedKind } from './rules';
 import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
 import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
@@ -170,6 +170,19 @@ export function renewAnswerTime(snapshot: RoomSnapshot, now: number): RoomSnapsh
 export function eligibleBuzzers(snapshot: Pick<RoomSnapshot, 'players' | 'buzz'>): Player[] {
   const blocked = snapshot.buzz?.blocked ?? [];
   return snapshot.players.filter((person) => person.connected && isAlive(person) && !blocked.includes(person.id));
+}
+
+/**
+ * Whether an open buzzer question has nothing left to decide after a wrong answer: nobody can buzz in any more, or the lives it
+ * cost leave one Player (or team) standing. The last one standing has won and must not be made to answer for it.
+ */
+export function isBuzzRoundDecided(snapshot: Pick<RoomSnapshot, 'players' | 'buzz' | 'options' | 'teamMode'>): boolean {
+  if (eligibleBuzzers(snapshot).length === 0) return true;
+  if (!hasLives(snapshot)) return false;
+  const wrongs = (snapshot.buzz?.attempts ?? []).filter((attempt) => attempt.verdict === 'wrong');
+  const after = snapshot.players.map((person) =>
+    ({ ...person, lives: Math.max(0, (person.lives ?? 0) - wrongs.filter((attempt) => attempt.playerId === person.id).length) }));
+  return isGameOver(snapshot.teamMode ? shareTeamLives(snapshot.players, after) : after, snapshot.teamMode);
 }
 
 /**

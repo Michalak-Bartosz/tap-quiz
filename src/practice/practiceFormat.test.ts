@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { translate, type TranslationKey } from '../i18n';
 import { encodeSequence, type Question } from '../domain';
 import { describePracticeRules, formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
 import { DEFAULT_PRACTICE_RULES } from './practiceRules';
@@ -33,16 +34,18 @@ describe('formatPracticeAnswer', () => {
   });
 });
 
+const t = (key: TranslationKey, values?: Record<string, string | number>) => translate('en', key, values);
+
 describe('formatCorrectAnswer', () => {
   it('uses the first accepted text and the slider value', () => {
-    expect(formatCorrectAnswer(text, '—')).toBe('Warsaw');
-    expect(formatCorrectAnswer(slider, '—')).toBe('15');
+    expect(formatCorrectAnswer(text, t)).toBe('Warsaw');
+    expect(formatCorrectAnswer(slider, t)).toBe('15');
   });
   it('uses the correct option for choices', () => {
-    expect(formatCorrectAnswer(choice, '—')).toBe('C');
+    expect(formatCorrectAnswer(choice, t)).toBe('C');
   });
   it('lists an ordering in the authored order', () => {
-    expect(formatCorrectAnswer(ordering, '—')).toBe('first → second → third');
+    expect(formatCorrectAnswer(ordering, t)).toBe('first → second → third');
   });
 });
 

@@ -76,7 +76,8 @@ test('buzzer question: the first to buzz takes the floor, a wrong answer shuts t
   await expect(host.locator('.buzzer-summary')).toContainText('Yesterday');
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!');
   await expect(bartek.locator('.result-stats')).toContainText('+1,000');
-  await expect(ola.locator('.result-page h1')).toHaveText('Not this time');
+  await expect(ola.locator('.result-page h1')).toHaveText('Answer not accepted');
+  await expect(ola.locator('.result-answers')).toContainText('Yesterday');
 
   // The next question is an ordinary one: everybody answers.
   await host.getByRole('button', { name: /Next question|See final podium/ }).click();
@@ -104,7 +105,8 @@ test('a buzzer question nobody answers closes at its deadline with no winner', a
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.buzzer-summary')).toContainText('Nobody got it', { timeout: 15_000 });
-  await expect(ola.locator('.result-page h1')).toHaveText('Not this time');
+  await expect(ola.locator('.result-page h1')).toHaveText('Round over');
+  await expect(ola.locator('.result-mark')).toHaveClass(/neutral/);
 });
 
 test('the Host can reload while a Player holds the floor and the verdict still counts', async ({ context }) => {

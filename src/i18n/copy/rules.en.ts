@@ -18,6 +18,7 @@ export const rulesEn = {
   sumPenalty: 'a wrong answer costs {percent}% of the points',
   sumTarget: 'the first to {points} points wins',
   optionPenalty: 'Penalty for a wrong answer',
+  optionBuzzerPenalty: 'Penalty for a wrong answer on the buzzer',
   penaltyNone: 'None',
   penaltyValue: '{percent}% of the question\'s points',
   optionTarget: 'Game ends at',

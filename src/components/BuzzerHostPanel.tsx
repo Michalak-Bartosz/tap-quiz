@@ -1,6 +1,7 @@
 import { Icon } from '../ui/Icon';
 import { AnswerClock } from './AnswerClock';
-import type { RoomSnapshot } from '../domain';
+import { CorrectAnswer } from './CorrectAnswer';
+import { correctAnswerText, type RoomSnapshot } from '../domain';
 import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
 import type { TranslationKey } from '../i18n';
 
@@ -18,7 +19,7 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   const bidder = bid?.best ? snapshot.players.find((person) => person.id === bid.best?.playerId) : undefined;
   return (
     <div className="buzzer-host" data-holder={holder ? 'yes' : 'no'} data-step={buzz?.step ?? 'ARMED'}>
-      {bid && <p className={holder ? 'buzzer-bid' : 'buzzer-holder'} role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
+      {bid && !holder && <p className="buzzer-holder" role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
       {holder ? (
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
@@ -39,17 +40,18 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   );
 }
 
-/** The round summary of a buzzer question: who won it, and what the Host judged the answer to be. */
+/** The round summary of a buzzer question: who won it and what the correct answer was. */
 export function BuzzerSummary({ snapshot, t }: { snapshot: RoomSnapshot; t: Translate }) {
   const winner = winningAttempt(snapshot.buzz);
   const person = winner ? snapshot.players.find((candidate) => candidate.id === winner.playerId) : undefined;
-  const parts = snapshot.quiz.questions[snapshot.questionIndex]?.parts ?? [];
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  const hasAnswer = question.options.length > 0 || correctAnswerText(question) !== null;
   return (
-    <div className="correct-reveal buzzer-summary">
-      <Icon name={person ? 'checkCircle' : 'close'} size="1.6em" />
+    <div className="correct-reveal buzzer-summary" data-winner={person ? 'yes' : 'no'}>
+      <Icon name={person ? 'checkCircle' : 'info'} size="1.6em" />
       <div>
         <strong>{person ? t('buzzerWinner', { name: person.nickname }) : t('buzzerNoWinner')}</strong>
-        {parts.length > 0 && <ul className="buzzer-parts">{parts.map((part) => <li key={part.id}><small>{part.label}</small> {part.value}</li>)}</ul>}
+        {hasAnswer && <><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></>}
       </div>
     </div>
   );

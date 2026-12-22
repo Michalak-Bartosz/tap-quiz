@@ -40,4 +40,11 @@ describe('player statistics', () => {
     const grouped = podiumEntries({ players, teams, teamMode: true }, 'en');
     expect(grouped.map((entry) => entry.detail)).toEqual(['A', 'B']);
   });
+
+  it('leaves buzzer questions a Player never answered out of their accuracy and streak', () => {
+    const buzz: RoundRecord = { questionIndex: 3, attempts: [], results: [result('b', true), { ...result('a', false), answered: false }] };
+    const stats = buildPlayerStats({ players, teams, teamMode: false, history: [...history, buzz] });
+    expect(stats.players.find((entry) => entry.id === 'a')).toMatchObject({ played: 3, accuracy: 1, bestStreak: 3 });
+    expect(stats.players.find((entry) => entry.id === 'b')).toMatchObject({ played: 4, correct: 3 });
+  });
 });

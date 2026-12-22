@@ -47,20 +47,36 @@ const MAX_DISTRIBUTION_BARS = 5;
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
+type GivenAnswer = { option: number; text?: string; correct: boolean };
+
+/**
+ * The people a question is measured by. On the buzzer only those who took the floor could be right or wrong, so the others do not
+ * drag its rate down; when nobody did, it counts as a question nobody knew.
+ */
+function participantsOf(record: RoundRecord): RoundRecord['results'] {
+  const onTheFloor = record.attempts ? record.results.filter((result) => result.answered) : [];
+  return onTheFloor.length ? onTheFloor : record.results;
+}
+
+/** Every answer given: one per Player, or on the buzzer one per attempt (a spoken answer leaves only its verdict). */
+function givenAnswers(record: RoundRecord): GivenAnswer[] {
+  if (record.attempts) return record.attempts.flatMap(({ answer, verdict }) => answer ? [{ ...answer, correct: verdict === 'correct' }] : []);
+  return record.results.flatMap((result) => result.answered && result.selectedOption !== undefined ? [{ option: result.selectedOption, text: result.text, correct: result.correct }] : []);
+}
+
 type Group = { label: string; count: number; correct: boolean };
 
 function groupedAnswers(question: Question, record: RoundRecord, locale?: string): Group[] {
   const kind = questionKindOf(question);
   const groups = new Map<string, Group>();
-  for (const result of record.results) {
-    if (!result.answered || result.selectedOption === undefined) continue;
-    const key = kind === 'TEXT' ? normalizeAnswerText(result.text ?? '') : String(result.selectedOption);
+  for (const given of givenAnswers(record)) {
+    const key = kind === 'TEXT' ? normalizeAnswerText(given.text ?? '') : String(given.option);
     const existing = groups.get(key);
     if (existing) {
       existing.count += 1;
-      existing.correct ||= result.correct;
+      existing.correct ||= given.correct;
     } else {
-      groups.set(key, { label: describeAnswer(question, result.selectedOption, result.text, locale), count: 1, correct: result.correct });
+      groups.set(key, { label: describeAnswer(question, given.option, given.text, locale), count: 1, correct: given.correct });
     }
   }
   return [...groups.values()].sort((a, b) => b.count - a.count);
@@ -76,7 +92,7 @@ function sliderBuckets(question: Question, record: RoundRecord, locale?: string)
   return Array.from({ length: bins }, (_, bin) => {
     const first = start(bin);
     const last = start(bin + 1) - 1;
-    const count = record.results.filter((r) => r.answered && r.selectedOption !== undefined && r.selectedOption >= first && r.selectedOption <= last).length;
+    const count = givenAnswers(record).filter(({ option }) => option >= first && option <= last).length;
     const low = sliderValueAt(slider, first);
     const high = sliderValueAt(slider, last);
     return { label: low === high ? signed(low, locale) : `${signed(low, locale)} – ${signed(high, locale)}`, count, correct: correctCode >= first && correctCode <= last, kind: 'answer' as const };
@@ -89,9 +105,7 @@ function distributionFor(question: Question, record: RoundRecord, groups: Group[
   if (kind === 'CHOICE') {
     const correctCode = correctAnswerCode(question);
     const counts = new Map<number, number>();
-    for (const result of record.results) {
-      if (result.answered && result.selectedOption !== undefined) counts.set(result.selectedOption, (counts.get(result.selectedOption) ?? 0) + 1);
-    }
+    for (const { option } of givenAnswers(record)) counts.set(option, (counts.get(option) ?? 0) + 1);
     bars = question.options.map((label, index) => ({ label, count: counts.get(index) ?? 0, correct: index === correctCode, kind: 'answer' as const }));
   } else if (kind === 'SLIDER') {
     bars = sliderBuckets(question, record, locale);
@@ -104,9 +118,10 @@ function distributionFor(question: Question, record: RoundRecord, groups: Group[
 }
 
 function buildQuestionStats(question: Question, record: RoundRecord, locale?: string): QuestionStats {
-  const participants = record.results.length;
-  const answeredResults = record.results.filter((result) => result.answered);
-  const correct = record.results.filter((result) => result.correct).length;
+  const results = participantsOf(record);
+  const participants = results.length;
+  const answeredResults = results.filter((result) => result.answered);
+  const correct = results.filter((result) => result.correct).length;
   const times = answeredResults.flatMap((result) => (result.elapsedMs === undefined ? [] : [result.elapsedMs]));
   const groups = groupedAnswers(question, record, locale);
   const topWrong = groups.find((group) => !group.correct);

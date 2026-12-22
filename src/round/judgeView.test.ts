@@ -34,4 +34,7 @@ describe('toJudgeView', () => {
     auto.quiz = { ...auto.quiz, questions: [{ ...auto.quiz.questions[0], kind: 'TEXT', acceptedAnswers: ['x'], parts: [] }] } as RoomSnapshot['quiz'];
     expect(toJudgeView(auto).manual).toBe(false);
   });
+  it('tells the judge when the game is over', () => {
+    expect(toJudgeView({ ...base(), phase: 'FINAL_PODIUM' }).state).toBe('DONE');
+  });
 });

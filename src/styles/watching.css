@@ -1,0 +1,13 @@
+/* A phone that only watches: somebody else was asked, or its Player is out of lives. */
+.single-waiting { display: flex; flex-direction: column; }
+.watching-card { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--space-2); margin: var(--space-3) 0; padding: var(--space-5) var(--space-4); border-radius: var(--radius-lg); background: var(--low); text-align: center; }
+.watching-card strong { font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.watching-card > span:last-child { color: var(--muted); }
+.watching-avatar { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-bottom: var(--space-2); border-radius: 50%; color: var(--primary); background: var(--primary-soft); font-size: var(--fs-32); font-weight: 800; }
+/* The round result of somebody who watched is neither right nor wrong. */
+.result-mark.neutral { color: var(--primary); background: var(--primary-soft); }
+
+@media (orientation: landscape) and (max-height: 32.5rem) {
+  .watching-card { padding-block: var(--space-2); }
+  .watching-avatar { width: 3rem; height: 3rem; margin-bottom: 0; font-size: var(--fs-xl); }
+}
