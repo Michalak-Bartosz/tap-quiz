@@ -1,12 +1,39 @@
 /*
- * A buzzer question with media on a window of 860 px or less: who has the floor and the verdict buttons must be on
- * screen without scrolling, so the panel loses its avatar and air and the tiles sit two per row.
+ * A buzzer question on the Host: who has the floor and the verdict buttons must be on screen without scrolling.
+ * The panel loses its avatar and air (holder and verdict share a line when there is room), the tiles shrink with the
+ * window height and sit two per row next to media. In a one-column window the media also gives up the height needed.
  */
-@media (min-width: 37.5rem) and (max-height: 53.75rem) {
-  .host-question-body.has-media:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .host-question-body.has-media:not(.is-cinema) .buzzer-host { gap: var(--space-2); padding: var(--space-2); }
-  .host-question-body.has-media:not(.is-cinema) .buzzer-avatar { display: none; }
-  .host-question-body.has-media:not(.is-cinema) .buzzer-host p { margin: 0; }
-  .host-question-body.has-media:not(.is-cinema) .buzzer-hint { font-size: var(--fs-sm); }
-  .host-question-body.has-media:not(.is-cinema) .buzzer-host .button-large { min-height: 2.75rem; }
+@media (min-width: 37.5rem) {
+  .host-question-body:not(.is-cinema) .host-question-answers:has(.buzzer-host) { gap: var(--space-2); }
+  .host-question-body:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-board { gap: var(--space-2); grid-auto-rows: minmax(min-content, 1fr); }
+  .host-question-body:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-option { min-height: clamp(3rem, calc(100vh / var(--host-zoom, 1) * .065), 6rem); padding-block: var(--space-1h); }
+  .host-question-body:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-option-badge { height: 2rem; }
+  .host-question-body:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-option-text { font-size: clamp(1.0625rem, calc(100vh / var(--host-zoom, 1) * .025), 1.5rem); line-height: 1.15; }
+  .host-question-body:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-question-body:not(.is-cinema) .buzzer-host { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-4); padding: var(--space-1) var(--space-2); }
+  .host-question-body:not(.is-cinema) .buzzer-avatar { display: none; }
+  .host-question-body:not(.is-cinema) .buzzer-host p { margin: 0; }
+  .host-question-body:not(.is-cinema) .buzzer-hint { order: 1; flex-basis: 100%; font-size: var(--fs-sm); }
+  .host-question-body:not(.is-cinema) .buzzer-shut-out { order: 2; flex-basis: 100%; font-size: var(--fs-sm); }
+  .host-question-body:not(.is-cinema) .buzzer-host .button-large { min-height: 2.75rem; }
+}
+
+/*
+ * One column (narrow or portrait window): the panel comes before the tiles, so it stays on screen even where the tiles
+ * do not fit, and the media gets what is left after the heading, two rows of tiles, the panel and the footer.
+ */
+@media (min-width: 37.5rem) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))) {
+  .host-question-body:not(.is-cinema) .buzzer-host { order: -1; }
+  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host) { --media-h: clamp(4.5rem, calc(var(--fit-h) - 37.5rem), 32.5rem); }
+  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host):has(.media-clip-actions) { --media-h: clamp(4.5rem, calc(var(--fit-h) - 44rem), 32.5rem); } /* the clip has its own buttons under it */
+}
+
+/* A short window without media: the Room heading stays for assistive tech only, as it does next to media. */
+@media (min-width: 37.5rem) and (max-height: 50rem) {
+  .host-room-page:has(.buzzer-host) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+}
+
+/* 600 px high windows (1024x600): the hint under the holder gives up its line. */
+@media (min-width: 37.5rem) and (max-height: 40rem) {
+  .host-question-body.has-media:not(.is-cinema) .buzzer-hint { display: none; }
 }
