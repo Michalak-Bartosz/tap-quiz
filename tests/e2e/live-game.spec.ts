@@ -107,7 +107,6 @@ test('two Players finish a game, the ranking is right and the podium survives a 
   await host.getByRole('button', { name: /podium/i }).click();
   await expect(host.locator('.podium-card.place-1')).toContainText('Ola', { timeout: 10_000 });
   await expect(host.locator('.podium-card.place-2')).toContainText('Kuba');
-  await ola.getByRole('button', { name: /See the podium/ }).click({ timeout: 5000 }).catch(() => undefined);
   await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 10_000 });
   await ola.reload();
   await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 15_000 });

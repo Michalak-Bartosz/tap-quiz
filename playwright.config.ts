@@ -6,6 +6,8 @@ const mockTransportSpecs = /(auto-end|buzzer|answer-lock|live-game|join-edge|hos
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // As in the cross-browser config: whole-game specs take 20 s and more on a busy runner, too close to the default 30 s.
+  timeout: 60_000,
   // GitHub runners have 4 cores; Playwright would use only half of them by default.
   workers: process.env.CI ? 4 : undefined,
   // A flaky test is retried once in CI and reported as flaky instead of failing the run.

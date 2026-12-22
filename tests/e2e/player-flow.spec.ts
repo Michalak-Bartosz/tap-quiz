@@ -42,7 +42,6 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
   await phone.locator('.answer-option').nth(1).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
-  await phone.getByRole('button', { name: /See the podium/ }).click({ timeout: 3000 }).catch(() => undefined);
   await expect(phone.locator('.player-podium')).toBeVisible();
   await expect(phone.locator('.player-self-score')).toContainText('pts');
   await phone.getByRole('button', { name: /Back to join|Back/ }).last().click();
