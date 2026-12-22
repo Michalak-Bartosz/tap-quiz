@@ -56,6 +56,14 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     name: e2e (${{ matrix.shard }}/4)
+    # The Playwright image ships the browsers and their system packages, so no apt install runs (the runner's apt mirror
+    # stalled or held its dpkg lock often enough to fail whole jobs). Keep the tag in step with @playwright/test; with a
+    # different version the install step below downloads the matching browsers (no system packages needed).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    env:
+      HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,7 +73,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: scripts/install-browsers.sh chromium
+      - run: npx playwright install chromium
       - name: End-to-end tests
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Upload Playwright traces
@@ -106,6 +114,14 @@ jobs:
           - { project: android, browser: chromium, shard: 1/1 }
           - { project: tv, browser: chromium, shard: 1/1 }
     name: cross-browser (${{ matrix.project }} ${{ matrix.shard }})
+    # The Playwright image ships the browsers and their system packages, so no apt install runs (the runner's apt mirror
+    # stalled or held its dpkg lock often enough to fail whole jobs). Keep the tag in step with @playwright/test; with a
+    # different version the install step below downloads the matching browsers (no system packages needed).
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    env:
+      HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +131,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: scripts/install-browsers.sh ${{ matrix.browser }}
+      - run: npx playwright install ${{ matrix.browser }}
       - name: Cross-browser end-to-end tests
         run: npm run test:e2e:cross -- --project='${{ matrix.project }}*' --shard=${{ matrix.shard }}
       - name: Upload Playwright report
