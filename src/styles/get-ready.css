@@ -1,0 +1,26 @@
+/* "Get ready" 3-2-1 before a question: one big number, a short pop per second; reduced motion keeps the number still. */
+.get-ready {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 60%;
+  flex: 1;
+  text-align: center;
+}
+.get-ready-title { font-size: var(--fs-xl); margin: 0; }
+.get-ready-count {
+  font-size: clamp(6rem, 28vmin, 16rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  animation: get-ready-pop var(--dur-slow) ease-out;
+}
+.player-page > .get-ready { min-height: 70vh; }
+@keyframes get-ready-pop {
+  from { transform: scale(1.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .get-ready-count { animation: none; }
+}

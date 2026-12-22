@@ -52,6 +52,8 @@ sequenceDiagram
 
 ## Kiedy potrzebny jest TURN
 
+Komunikaty widoczne dla graczy i sposoby ich rozwiązania opisuje strona [Problemy z połączeniem](../troubleshooting.md).
+
 Większość sieci domowych i komórkowych działa samym STUN. Niektóre sieci firmowe, szkolne lub operatorów blokują połączenia bezpośrednie; Gracze widzą wtedy błąd braku połączenia z Hostem. **Przekaźnik TURN** przekazuje wtedy ruch.
 
 ## Konfiguracja TURN

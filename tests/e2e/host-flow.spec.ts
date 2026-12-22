@@ -245,3 +245,24 @@ test('an uploaded clip shows loading, never "no media", while it is read from st
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.some((text) => /No uploaded media is attached/.test(text))).toBe(false);
 });
+
+test('a polite live region announces joins, the question and the pause; the skip link moves focus to the content', async ({ context }) => {
+  const { host, link } = await setup(context);
+  const status = host.locator('.app-shell > [role="status"][aria-live="polite"]');
+  await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await expect(status).toHaveText('Ola joined');
+
+  const skip = host.getByRole('button', { name: 'Skip to content' });
+  await skip.focus();
+  await expect(skip).toBeInViewport();
+  await host.keyboard.press('Enter');
+  await expect(host.locator('main').first()).toBeFocused();
+
+  await host.getByRole('button', { name: /Start/ }).first().click();
+  await expect(status).toHaveText('Question 1 of 1');
+  await host.keyboard.press('p');
+  await expect(status).toHaveText('Question paused');
+  await host.keyboard.press('p');
+  await expect(status).toHaveText('Question resumed');
+});

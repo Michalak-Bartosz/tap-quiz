@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { RoomPeer } from '../net/p2p';
+import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
 import { eligibleBuzzers, judgeFloor, takeFloor } from '../round/buzzRound';
@@ -133,6 +134,7 @@ export function useHostRoom(state: HostRoomState) {
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
+      assertOnline();
       peer = await (await import('../net/p2p')).createHostPeerReady(id, keyText);
       setPeerConnectionState('connected');
       setHostBusy(false);
@@ -276,7 +278,7 @@ export function useHostRoom(state: HostRoomState) {
     const next = openQuestion(runtime.snapshot, startTime, hasAudioClip);
     saveSnapshot(runtime, next);
     setCountdown(0);
-    sendQuestionStart(runtime, questionIndex, startTime, hasAudioClip);
+    sendQuestionStart(runtime, questionIndex, next.startTime ?? startTime, hasAudioClip);
     setScreen('question');
   };
 

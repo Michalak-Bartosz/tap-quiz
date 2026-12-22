@@ -1,7 +1,7 @@
 import { roomErrorForPeerError } from '../../net/reconnect';
 
 /** Peer errors whose cause is already known (the discovery timeout waited long enough): shown, not retried. */
-const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays']);
+const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays', 'offline']);
 
 export type PeerFailureAction =
   /** The Room is gone: end the session. */
