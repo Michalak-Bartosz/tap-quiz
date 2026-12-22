@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Buzzer questions: the question clock now stops while a Player has the floor, so buzzing first and thinking later no longer pays. The Host screen, the Player's phone and the judge's phone show the time to answer (when it runs out, a tile or typed answer is wrong automatically, while a spoken one still waits for the Host or judge), and after a wrong answer the clock runs on from where it stopped. A clip that is already over no longer starts playing again after a wrong answer when the question is set to go on from the pause.
+
 - Room setup on a narrow window: the explanation no longer stays pinned over the settings when the screen has one column, both now sit in one centred column, and on a window too short to show the whole explanation it scrolls with the page.
 
 - Physical buzzer buttons in the Host lobby (Chrome, Edge or Firefox on a computer): connect the Master over USB, add players by pressing a button, or assign a button to a player with a phone. Rounds do not use the buttons yet.

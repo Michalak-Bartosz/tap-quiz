@@ -373,7 +373,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   useEffect(() => {
     if (!clipCommand || clipCommand.id === lastCommandRef.current) return;
     lastCommandRef.current = clipCommand.id;
-    if (!hasClip) return;
+    // A clip that is over (played out or skipped) has nothing to go on with: only the question's clock runs on.
+    if (!hasClip || (clipCommand.mode === 'resume' && stopPlayback)) return;
     setClipEnded(false);
     if (clipCommand.mode === 'restart') {
       // The Host hears the end of the restarted clip again.

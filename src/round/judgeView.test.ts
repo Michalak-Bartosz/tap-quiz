@@ -21,7 +21,7 @@ describe('toJudgeView', () => {
   it('names the Player who holds the floor', () => {
     const snapshot = base();
     snapshot.buzz = { ...snapshot.buzz!, step: 'HELD', holder: 'a', answerBy: 99 };
-    expect(toJudgeView(snapshot)).toMatchObject({ state: 'HELD', holder: 'Ann', answerBy: 99 });
+    expect(toJudgeView(snapshot, 40)).toMatchObject({ state: 'HELD', holder: 'Ann', answerLeftMs: 59 });
   });
   it('sends nothing to judge outside an open buzzer question', () => {
     const view = toJudgeView({ ...base(), phase: 'ROUND_SUMMARY' });

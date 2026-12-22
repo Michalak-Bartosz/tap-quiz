@@ -6,6 +6,8 @@ import { BidPanel } from './BidPanel';
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from './PlayerConnectionBanner';
 import { answerLockKey } from '../player/answerLock';
+import { AnswerClock, useSecondsUntil } from './AnswerClock';
+import { stoppedSeconds } from '../round/pauseRound';
 import type { PlayerRoomSnapshot, PublicQuestion } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 
@@ -27,8 +29,11 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const falseStart = buzz?.lockedUntil !== undefined && now < buzz.lockedUntil;
   const listening = snapshot.clipPending === true;
   const timeIsUp = snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive;
+  const stopped = stoppedSeconds(snapshot);
   const sent = buzz !== undefined && buzzedKey === buzzKeyOf(snapshot);
   const mine = buzz?.step === 'HELD' && buzz.holderId === snapshot.self.id;
+  const answerDeadline = mine && buzz?.answerBy !== undefined ? buzz.answerBy - app.clockOffsetRef.current : undefined;
+  const answerSecondsLeft = useSecondsUntil(answerDeadline);
   const theirs = buzz?.step === 'HELD' && !mine;
   const auction = buzz?.bid !== undefined && !buzz.bid.done;
   const bidPlay = buzz?.bid?.done === true && buzz.bid.bestSeconds !== undefined && buzz.attempt === 0 && buzz.step === 'ARMED';
@@ -62,11 +67,12 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   }[state];
   return (
     <main className="player-page answering-page buzzer-page" data-buzzer-state={state} data-offline={offline || undefined}>
-      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined && !mine ? 'urgent' : ''}`}>{snapshot.endsAt === undefined || mine || theirs ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
+      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${stopped ?? countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined && stopped === undefined ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined}>{stopped !== undefined ? <><Icon name="pause" /> {stopped}s</> : snapshot.endsAt === undefined || mine || theirs ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} lockShown />
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={lockKey ? 'refresh' : bannerIcon} size="1.25em" /><span>{lockKey ? t(lockKey) : message}</span></div>
+      {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} sound />}
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {hasTiles && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''} ${mine ? '' : 'is-preview'}`}>
@@ -76,7 +82,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
           ))}
         </div>
       )}
-      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={offline || mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
+      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={offline || mineAnswer !== null} secondsLeft={answerSecondsLeft} onSubmit={(text) => answer(0, text)} t={t} />}
       {mine && !hasTiles && !isText && (
         <section className="buzzer-floor" aria-label={yours}>
           <span className="buzzer-floor-ring"><Icon name="volumeUp" size="2.5em" /></span>

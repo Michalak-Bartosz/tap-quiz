@@ -51,6 +51,15 @@ test('buzzer question: the first to buzz takes the floor, a wrong answer shuts t
   await expect(bartek.locator('.buzzer-status')).toContainText('Ola has the floor');
   await expect(bartek.locator('.buzzer-button')).toBeDisabled();
 
+  // The question clock stands still while Ola has the floor, and Ola's own time to answer is running.
+  await expect(host.locator('.stage-question .eyebrow')).toHaveText('Question clock stopped');
+  await expect(host.locator('.answer-clock')).toContainText('Time to answer');
+  await expect(ola.locator('.answer-clock')).toContainText('Time to answer');
+  const stoppedAt = (await host.locator('.timer-orb span').textContent()) ?? '';
+  await expect(bartek.locator('.player-clock')).toContainText(`${stoppedAt}s`);
+  await host.waitForTimeout(1500);
+  await expect(host.locator('.timer-orb span')).toHaveText(stoppedAt);
+
   // Wrong: Ola is out for this question, the buzzer is armed again for Bartek.
   await host.getByRole('button', { name: 'Wrong' }).click();
   await expect(ola.locator('.buzzer-status')).toContainText('You are out');

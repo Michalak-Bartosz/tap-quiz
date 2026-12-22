@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BUZZER_PING_INTERVAL_MS } from '../game/buzzer';
-import { pendingGraceMs } from '../game/answerGrace';
-import { closeBidding, isBuzzerQuestion } from '../round/buzzRound';
+import { answerGraceMs, pendingGraceMs } from '../game/answerGrace';
+import { answerTimeoutAt, closeBidding, isBuzzerQuestion } from '../round/buzzRound';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
 import { secondsLeft } from '../round/pauseRound';
 import { sendSecure } from '../net/transport';
@@ -21,7 +21,7 @@ export function useHostCountdown(state: HostCountdownState) {
     update();
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
-  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.pausedAt]);
+  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.pausedAt, snapshot?.buzz?.step]);
 
   useEffect(() => {
     const runtime = hostRef.current;
@@ -73,6 +73,22 @@ export function useRoundClock(state: RoundClockState, finishRound: (runtime: Hos
     return () => window.clearTimeout(timer);
   }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, snapshot?.pausedAt, (snapshot as RoomSnapshot | null)?.clipPending]);
   return autoEndMs;
+}
+
+/** On a buzzer question the app judges itself, no answer within the time to answer is a wrong answer. */
+export function useAnswerTimeout(state: Pick<AppState, 'snapshot' | 'hostRef'>, onTimeout: () => void) {
+  const { snapshot, hostRef } = state;
+  const buzz = snapshot?.buzz;
+  useEffect(() => {
+    const runtime = hostRef.current;
+    const holder = runtime?.snapshot.buzz?.holder;
+    if (!runtime || !holder) return;
+    const due = () => answerTimeoutAt(runtime.snapshot, answerGraceMs(runtime.rttSamples.get(holder)));
+    const at = due();
+    if (at === null) return;
+    const timer = window.setTimeout(() => { if (hostRef.current === runtime && due() !== null) onTimeout(); }, Math.max(0, at - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [snapshot?.phase, snapshot?.questionIndex, buzz?.step, buzz?.attempt, buzz?.answerBy]);
 }
 
 /**

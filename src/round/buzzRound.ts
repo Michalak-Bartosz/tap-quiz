@@ -11,7 +11,7 @@ import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type
 /** Seconds a Player who took the floor is shown to have to answer, when the question sets none. */
 const DEFAULT_BUZZ_ANSWER_SEC = 15;
 /** After a wrong answer on a question without a restarting clip, at least this long is left to buzz in again. */
-const MIN_REARM_MS = 5000;
+export const MIN_REARM_MS = 5000;
 
 /** Whether the open question is answered on the buzzer (the author's choice, or the Room's rules). */
 export function isBuzzerQuestion(snapshot: Parameters<typeof currentDelivery>[0]): boolean {
@@ -144,9 +144,27 @@ export function takeFloor(snapshot: RoomSnapshot, playerId: string, claimedAt: n
       holder: playerId,
       claimedAt,
       answerBy: now + (answerSec ?? DEFAULT_BUZZ_ANSWER_SEC) * 1000,
-      ...(snapshot.endsAt !== undefined && !snapshot.audioClipActive ? { pausedMs: Math.max(0, snapshot.endsAt - now) } : {}),
+      // The question's clock stops while somebody has the floor; what is left of it comes back with a wrong answer.
+      ...(snapshot.endsAt !== undefined ? { pausedMs: Math.max(0, snapshot.endsAt - now) } : {}),
     },
   };
+}
+
+/**
+ * When the answer of the Player who has the floor becomes wrong by itself: their time to answer plus `graceMs` for the trip
+ * from their phone. Only on questions the app judges; a spoken answer waits for the Host. Null while nothing is running.
+ */
+export function answerTimeoutAt(snapshot: RoomSnapshot, graceMs = 0): number | null {
+  const { buzz } = snapshot;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || buzz?.step !== 'HELD' || buzz.answerBy === undefined || !isAutoJudgedIn(snapshot)) return null;
+  return buzz.answerBy + Math.max(0, graceMs);
+}
+
+/** After a Host reload the Player who has the floor starts their time to answer again: meanwhile their phone could not send. */
+export function renewAnswerTime(snapshot: RoomSnapshot, now: number): RoomSnapshot {
+  if (answerTimeoutAt(snapshot) === null || !snapshot.buzz) return snapshot;
+  const seconds = snapshot.quiz.questions[snapshot.questionIndex].buzzer?.answerSec ?? DEFAULT_BUZZ_ANSWER_SEC;
+  return { ...snapshot, buzz: { ...snapshot.buzz, answerBy: now + seconds * 1000 } };
 }
 
 /** Players who could still buzz in after the current attempt. */
@@ -168,14 +186,17 @@ export function judgeFloor(snapshot: RoomSnapshot, verdict: 'correct' | 'wrong',
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const hasClip = Boolean(question.audioSourceType);
   const restart = hasClip && (question.buzzer?.afterWrong ?? 'restart') === 'restart';
-  const { holder: _holder, claimedAt: _claimedAt, answerBy: _answerBy, pausedMs: _pausedMs, ...rest } = buzz;
+  const { holder: _holder, claimedAt: _claimedAt, answerBy: _answerBy, pausedMs, ...rest } = buzz;
   const armed: BuzzState = { ...rest, attempt: buzz.attempt + 1, step: 'ARMED', armedAt: now, blocked: [...buzz.blocked, buzz.holder], attempts };
   if (restart) {
-    // The clip starts over: the Host screen plays it again, and the question gets a fresh window when it ends.
-    return { ...snapshot, buzz: armed, clipPending: true, audioClipActive: false, answerWindowStartTime: undefined, endsAt: undefined };
+    // The clip starts over and the Host screen plays it again. A question clock that was already running keeps its time
+    // (handed back when the clip ends); one that had not started yet starts in full.
+    const kept: BuzzState = pausedMs !== undefined && !snapshot.audioClipActive ? { ...armed, pausedMs } : armed;
+    return { ...snapshot, buzz: kept, clipPending: true, audioClipActive: false, answerWindowStartTime: undefined, endsAt: undefined };
   }
-  // Without a clip, or when it goes on, the deadline keeps counting from what was left when the floor was taken.
-  const endsAt = snapshot.audioClipActive ? snapshot.endsAt : now + Math.max(buzz.pausedMs ?? 0, MIN_REARM_MS);
+  // Without a clip, or when it goes on, the clock runs on from where it stopped.
+  const endsAt = !snapshot.audioClipActive ? now + Math.max(pausedMs ?? 0, MIN_REARM_MS)
+    : pausedMs !== undefined ? now + pausedMs : snapshot.endsAt;
   return { ...snapshot, buzz: armed, ...(endsAt !== undefined ? { endsAt } : {}) };
 }
 
