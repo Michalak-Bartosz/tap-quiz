@@ -13,7 +13,7 @@ import { addRttSample, answerGraceMs } from '../game/answerGrace';
 import { isAlive, hasLives, nominationChoices } from '../round/lives';
 import { mayNominate } from '../round/rules';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../game/buzzer';
-import { bidRefusal, claimRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
+import { bidRefusal, claimRefusal, isAutoJudgedIn, markFalseStart, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
@@ -231,7 +231,9 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (playerId === undefined || !claim || claim.questionIndex !== snapshot.questionIndex || !snapshot.buzz) return;
     if (claim.attempt !== snapshot.buzz.attempt) return;
     const receivedAt = Date.now();
-    if (claimRefusal(snapshot, playerId, receivedAt, answerGraceMs(runtime.rttSamples?.get(playerId))) !== null) return;
+    const refusal = claimRefusal(snapshot, playerId, receivedAt, answerGraceMs(runtime.rttSamples?.get(playerId)));
+    if (refusal === 'reading') saveSnapshot(runtime, markFalseStart(snapshot, playerId, receivedAt), true);
+    if (refusal !== null) return;
     const person = snapshot.players.find((candidate) => candidate.id === playerId);
     if (!person) return;
     const round = runtime.buzzRound?.attempt === snapshot.buzz.attempt && runtime.buzzRound.questionIndex === snapshot.questionIndex

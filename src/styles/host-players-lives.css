@@ -1,0 +1,14 @@
+/* Lives on the Host roster: the hearts get their own row under the nickname (a tile is too narrow for both side by side,
+ * which squeezed the name to a few letters); a very crowded Room shows one heart and the count instead. */
+.active-player-list > li.has-lives { flex-wrap: wrap; row-gap: var(--space-0h); }
+.active-player-list > li.has-lives .active-player-name { flex: 1 1 0; }
+.active-player-list > li.has-lives > .lives { flex: 1 0 100%; order: 1; justify-content: flex-start; gap: var(--space-0h); font-size: 0.85em; line-height: 1; padding-left: calc(0.5em + var(--space-1h)); }
+.active-player-list > li.has-lives > :not(.lives) { order: 0; }
+.active-player-list[data-density='dense'] > li.has-lives { flex-wrap: nowrap; }
+.active-player-list[data-density='dense'] > li.has-lives > .lives { flex: 0 0 auto; order: 0; padding-left: 0; }
+.active-player-list > li.out-of-game { opacity: 0.5; }
+.active-player-list > li.out-of-game .active-player-name { text-decoration: line-through; }
+.lives-compact { gap: var(--space-0h); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The kick button floats over the tile's corner (as in a crowded Room) so the nickname keeps the whole first row. */
+.active-player-list > li.has-lives { position: relative; }
+.active-player-list > li.has-lives > .text-button { position: absolute; top: 50%; right: 0.1875rem; transform: translateY(-50%); background: var(--surface); }
