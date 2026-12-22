@@ -11,7 +11,7 @@
   .brand-mark { width: 1.875rem; height: 1.875rem; border-radius: var(--radius-base); font-size: var(--fs-lg); }
   .brand strong { font-size: var(--fs-17); white-space: nowrap; }
   .topbar-actions { gap: var(--space-1); }
-  .topbar-icon-button { width: 2.125rem; height: 2.125rem; border-radius: var(--radius-9); }
+  .topbar-icon-button { width: 2.125rem; height: 2.125rem; }
   .topbar-icon-button .ui-icon { width: 1.125rem; height: 1.125rem; }
   .language-option { width: 1.625rem; min-width: 1.625rem; padding: var(--space-1h) 0; }
 }

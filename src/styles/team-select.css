@@ -1,3 +1,0 @@
-/* Team colours are accents (border, swatch, tint), never text: a dark team colour is unreadable on the dark theme. */
-.team-select-value,
-.team-select-chevron { color: var(--ink); }

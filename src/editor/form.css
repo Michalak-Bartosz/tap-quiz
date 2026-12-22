@@ -11,7 +11,7 @@
 .editor-card { display: grid; gap: var(--space-2h); align-content: start; padding: var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg-plus); background: var(--card); }
 .editor-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 700 var(--fs-15) var(--font-display); }
 .question-editor label, .editor-card label { display: grid; gap: var(--space-1h); color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
-.question-editor input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=range]), .question-editor textarea, .editor-studio .details-editor textarea { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3); color: var(--ink); background: var(--surface); font-size: var(--fs-md); resize: vertical; }
+.question-editor input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=range]), .question-editor textarea, .editor-studio .details-editor textarea { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) var(--space-3); color: var(--ink); background: var(--surface); font-size: var(--fs-md); resize: vertical; }
 .question-editor input:focus-visible, .question-editor textarea:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0; border-color: transparent; }
 .question-editor textarea[aria-invalid='true'] { border-color: var(--danger); }
 .prompt-label textarea { min-height: 5.25rem; font: 600 var(--fs-17)/1.35 var(--font-body); }
@@ -51,9 +51,9 @@
 .correct-picker:has(input:checked) { border-color: var(--success); color: var(--white); background: var(--success); }
 :root[data-theme='dark'] .correct-picker:has(input:checked) { color: var(--jade-950); }
 .correct-picker:has(input:focus-visible) { outline: 0.125rem solid var(--primary); outline-offset: 0.125rem; }
-.remove-option { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border: 0; border-radius: var(--radius-sm); color: var(--muted); background: transparent; cursor: pointer; }
+.remove-option { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border: 0; border-radius: var(--radius-md); color: var(--muted); background: transparent; cursor: pointer; }
 .remove-option:hover { color: var(--danger); background: var(--high); }
-.add-option { justify-self: start; margin-top: var(--space-2h); padding: var(--space-2) var(--space-3); border: var(--hairline) dashed var(--line); border-radius: var(--radius-base); background: transparent; color: var(--primary); font-weight: 700; font-size: var(--fs-xs); font-family: inherit; cursor: pointer; }
+.add-option { justify-self: start; margin-top: var(--space-2h); padding: var(--space-2) var(--space-3); border: var(--hairline) dashed var(--line); border-radius: var(--radius-md); background: transparent; color: var(--primary); font-weight: 700; font-size: var(--fs-xs); font-family: inherit; cursor: pointer; }
 .add-option:hover { background: var(--primary-soft); }
 
 .tf-editor { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2h); }
@@ -75,7 +75,7 @@
 .order-row input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
 .order-grip { color: var(--muted); cursor: grab; line-height: 0; opacity: .6; }
 .order-move { display: inline-flex; gap: var(--space-1); }
-.order-move button { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--radius-sm); color: var(--ink); background: var(--high); cursor: pointer; }
+.order-move button { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--radius-md); color: var(--ink); background: var(--high); cursor: pointer; }
 .order-move button:disabled { opacity: .35; cursor: not-allowed; }
 
 /* Timer and points */

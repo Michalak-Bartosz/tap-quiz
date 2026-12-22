@@ -84,7 +84,7 @@
 @import url('../ui/notify/toast-editor.css') layer(components);
 @import url('../ui/states.css') layer(components);
 @import url('./effects.css') layer(components);
-@import url('./team-select.css') layer(components);
+@import url('./team-picker.css') layer(components);
 @import url('./room-long-text.css') layer(screens);
 @import url('./answer-option.css') layer(components);
 @import url('./surfaces.css') layer(screens);
