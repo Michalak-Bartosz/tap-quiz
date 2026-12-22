@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { hasCinemaMedia } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
@@ -20,8 +20,9 @@ import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
+import { canPause } from '../round/pauseRound';
 
-export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, locale }: {
+export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, locale }: {
   snapshot: RoomSnapshot;
   locale: Locale;
   countdown: number;
@@ -31,6 +32,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   showIndividualStandings: boolean;
   onToggleStandings: () => void;
   onEnd: () => void;
+  onPause: () => void;
   onAdvance: (skipMissingMedia?: boolean) => void;
   onKick: (id: string) => void;
   onMoveTeam: (playerId: string, teamId: string) => void;
@@ -74,6 +76,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
   const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
+  const paused = active && snapshot.pausedAt !== undefined;
   const timed = active && snapshot.endsAt !== undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
   const shownSeconds = timed ? countdown : question.timeLimit;
@@ -81,10 +84,24 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const ringTotal = timed && snapshot.answerWindowStartTime !== undefined
     ? Math.max(question.timeLimit, Math.round((snapshot.endsAt! - snapshot.answerWindowStartTime) / 1000))
     : question.timeLimit;
-  useCountdownSound(countdown, timed && !clipRunning, { timeUp: true });
+  useCountdownSound(countdown, timed && !clipRunning && !paused, { timeUp: true });
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
+  // P pauses and resumes, unless the Host is typing somewhere.
+  const pauseRef = useRef(onPause);
+  pauseRef.current = onPause;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'p' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return;
+      pauseRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>
@@ -193,7 +210,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           <div className="stage-footer"><span className="stage-progress" role="status">{isBuzzer ? '' : t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),
-          })}</span><button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></div>
+          })}</span><span className="stage-actions">
+            {(canPause(snapshot) || paused) && <button className="button button-quiet" onClick={onPause} aria-keyshortcuts="P" title="P"><Icon name={paused ? 'playArrow' : 'pause'} /> {t(paused ? 'resumeQuestion' : 'pauseQuestion')}</button>}
+            <button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></span></div>
         </>
       ) : (
         <>
