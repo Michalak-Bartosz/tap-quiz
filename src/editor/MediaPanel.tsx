@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useState, type DragEvent, type FocusEventHandler } from 'react';
 import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
 import { ImageFileError, imageFileToDataUrl } from '../media/imageFile';
@@ -64,6 +64,7 @@ function LinkPreview({ url }: { url: string }) {
 }
 
 type Props = {
+  onBlur: FocusEventHandler<HTMLElement>;
   question: Question;
   index: number;
   pendingMedia?: PendingMediaUpload;
@@ -75,7 +76,7 @@ type Props = {
   onUploadMedia: (file: File) => void;
 };
 
-export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia }: Props) {
+export function MediaPanel({ onBlur, question, index, pendingMedia, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia }: Props) {
   const [brokenImage, setBrokenImage] = useState('');
   const [imageError, setImageError] = useState('');
   const [over, setOver] = useState(false);
@@ -144,7 +145,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
 
   return (
     <div className="media-grid">
-      <section className="editor-card media-card" aria-labelledby={`img-h-${index}`}>
+      <section className="editor-card media-card" aria-labelledby={`img-h-${index}`} onBlur={onBlur}>
         <h3 id={`img-h-${index}`}><Icon name="image" /> <LabelWithTip label={tx('imageTitle')} tip={tx('imageTip')} /></h3>
         {!validImage || brokenImage === image ? (
           <div className={`image-drop${over ? ' over' : ''}`} tabIndex={0} onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop} onPaste={onPaste}>
@@ -228,7 +229,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
         {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined, imageZoom: undefined }); }} />}
       </section>
 
-      <section className="editor-card media-card" aria-labelledby={`av-h-${index}`}>
+      <section className="editor-card media-card" aria-labelledby={`av-h-${index}`} onBlur={onBlur}>
         <h3 id={`av-h-${index}`}><Icon name="volumeUp" /> <LabelWithTip label={tx('avTitle')} tip={tx('sourceTip')} /></h3>
         <p className="field-title"><span id={`src-l-${index}`}>{t('audioVideoSource')}</span></p>
         <div className="segmented" role="group" aria-labelledby={`src-l-${index}`}>

@@ -1,4 +1,5 @@
 import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, type Delivery, type Question, type QuestionKind } from '../domain';
+import { SECTION_FIELDS, issueCodesOf, type IssueSection } from '../quiz/issueSections';
 
 export type NewQuestionPreset = 'CHOICE' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
 
@@ -101,20 +102,10 @@ export function totalSeconds(questions: readonly Question[]): number {
   return questions.reduce((sum, question) => sum + (Number.isFinite(question.timeLimit) ? question.timeLimit : 0), 0);
 }
 
-const FIELD_GROUPS: ReadonlyArray<{ fields: ReadonlyArray<keyof Question>; codes: readonly string[] }> = [
-  { fields: ['text'], codes: ['questionText', 'other'] },
-  { fields: ['slider'], codes: ['slider', 'sliderCorrect', 'sliderTolerance'] },
-  { fields: ['acceptedAnswers'], codes: ['acceptedAnswers'] },
-  { fields: ['options', 'correctOptionIndex', 'kind'], codes: ['answerCount', 'answerText', 'correctAnswer', 'trueFalseCount', 'orderingCount', 'noOptions', 'correctIndexZero', 'strayField'] },
-  { fields: ['timeLimit', 'pointsWeight'], codes: ['timeLimit', 'pointsWeight'] },
-  { fields: ['imageUrl', 'imageAlt', 'imageFocus', 'imageZoom'], codes: ['imageUrl'] },
-  { fields: ['audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'answerFromClipStart', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'], codes: ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] },
-];
-
-/** Issue codes of the fields the author just edited; only those may show a validation hint right away. */
+/** Issue codes of the sections the author just edited; only those may show a validation hint right away. */
 export function touchedIssueCodes(before: Question, after: Question): string[] {
-  return FIELD_GROUPS.flatMap((group) =>
-    group.fields.some((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field])) ? group.codes : []);
+  return (Object.keys(SECTION_FIELDS) as IssueSection[]).flatMap((section) =>
+    SECTION_FIELDS[section].some((field) => JSON.stringify(before[field as keyof Question]) !== JSON.stringify(after[field as keyof Question])) ? issueCodesOf(section) : []);
 }
 
 export const BUZZER_PENALTIES = [0, 0.25, 0.5, 1] as const;

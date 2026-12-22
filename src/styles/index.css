@@ -39,6 +39,8 @@
 @import url('./library-search.css') layer(components);
 @import url('../ui/icons.css') layer(base);
 @import url('../ui/forms.css') layer(components);
+@import url('../ui/required.css') layer(components);
+@import url('../editor/issue-summary.css') layer(components);
 @import url('../ui/chips.css') layer(components);
 @import url('../ui/check-row.css') layer(components);
 @import url('../ui/info-tip.css') layer(components);

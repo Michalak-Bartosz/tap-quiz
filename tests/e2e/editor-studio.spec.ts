@@ -239,3 +239,22 @@ test('lists the auction before the clip and says what is missing until it can be
   await expect(bid).toBeChecked();
   await expect(panel).not.toContainText('Not available yet');
 });
+
+test('required fields complain the same way everywhere: after leaving them, and in one summary on save', async ({ page }) => {
+  // Nothing is flagged on a blank form.
+  await expect(page.locator('.field-error')).toHaveCount(0);
+  await expect(page.getByText('* required field')).toBeVisible();
+
+  // Leaving the question section with no text names what is missing there, and only there.
+  await prompt(page).focus();
+  await page.getByRole('textbox', { name: 'Answer A' }).focus();
+  await expect(page.locator('[id^="prompt-errors"]')).toContainText('Question text');
+  await expect(prompt(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(prompt(page)).toHaveAttribute('aria-describedby', /prompt-errors/);
+
+  // Saving shows every problem in one list.
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  const summary = page.getByRole('region', { name: 'Fix these before saving' });
+  await expect(summary).toBeVisible();
+  await expect(summary.getByRole('button')).not.toHaveCount(0);
+});

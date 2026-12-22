@@ -52,7 +52,7 @@ export function quizProblems(input: unknown, t: Translate, limit = 12): QuizProb
     const key = `${path}|${issue.message}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const code = issueCodeFor(issue.path, issue.message, issue.code);
+    const code = issueCodeFor(issue);
     const [root, index] = issue.path;
     const question = root === 'questions' && typeof index === 'number' ? valueAt(value, ['questions', index]) : undefined;
     const questionId = question && typeof question === 'object' && typeof (question as { id?: unknown }).id === 'string' ? (question as { id: string }).id : undefined;

@@ -1,5 +1,5 @@
 import { formatWeight } from './weightFormat';
-import { forwardRef, useRef } from 'react';
+import { forwardRef, useRef, type FocusEvent } from 'react';
 import { questionKindOf, ALL_QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
@@ -7,6 +7,8 @@ import type { EditorText } from './editorText';
 import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { NumberInput } from './NumberInput';
 import { InfoTip, LabelWithTip } from '../ui/InfoTip';
+import { RequiredMark } from '../ui/RequiredMark';
+import { issueCodesOf, type IssueSection } from '../quiz/issueSections';
 import { MediaPanel } from './MediaPanel';
 import { DeliveryPanel } from './DeliveryPanel';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
@@ -20,7 +22,6 @@ const KIND_TIP = { CHOICE: 'kindTipChoice', TRUE_FALSE: 'kindTipTrueFalse', ORDE
 
 const ANSWERS_TIP = { CHOICE: 'correctTip', TRUE_FALSE: 'tfHint', ORDERING: 'orderTip', SLIDER: 'sliderHint', TEXT: 'acceptedTip', ORAL: 'partsHint' } as const;
 
-const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
 
 type Props = {
   locale: string;
@@ -29,6 +30,8 @@ type Props = {
   total: number;
   /** Issue codes to show for this question (empty until the author touched it). */
   issueCodes: ReadonlySet<string>;
+  /** Focus left a section: show what is still missing there. */
+  onTouchSection: (section: IssueSection) => void;
   pendingMedia?: PendingMediaUpload;
   t: Translate;
   tx: EditorText;
@@ -40,7 +43,7 @@ type Props = {
   canDelete: boolean;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, locale, onChange, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
   const kind = questionKindOf(question);
   // Answers typed before switching to slider / short answer come back when the author switches back.
   const savedAnswers = useRef(new Map<string, SavedAnswers>());
@@ -51,10 +54,18 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
     onChange(kind === 'SLIDER' || kind === 'TEXT' ? withSavedAnswers(changed, savedAnswers.current.get(question.id)) : changed);
   };
   const issue = (code: string) => issueCodes.has(code) ? t(`issue_${code}` as TranslationKey) : undefined;
-  const answerIssues = ['answerCount', 'answerText', 'correctAnswer', 'slider', 'sliderCorrect', 'sliderTolerance', 'acceptedAnswers', 'trueFalseCount', 'orderingCount', 'noOptions', 'correctIndexZero', 'strayField'].map(issue).filter(Boolean) as string[];
-  const settingsIssues = ['timeLimit', 'pointsWeight'].map(issue).filter(Boolean) as string[];
-  const mediaIssues = MEDIA_ISSUES.map(issue).filter(Boolean) as string[];
-  const textIssue = issue('questionText') ?? issue('other');
+  const messages = (section: IssueSection) => issueCodesOf(section).map(issue).filter(Boolean) as string[];
+  const mediaIssues = messages('media').filter((message) => message !== issue('imageUrl'));
+  const textIssue = messages('prompt')[0];
+  // A section counts as visited once focus leaves it: that is when its empty required fields start to complain.
+  const leave = (section: IssueSection) => (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) onTouchSection(section);
+  };
+  const errorId = (section: IssueSection) => `${section}-errors-${question.id}`;
+  const errors = (section: IssueSection) => {
+    const list = messages(section);
+    return list.length ? <div id={errorId(section)}>{list.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}</div> : null;
+  };
 
   return (
     <div className={`question-editor${issueCodes.size ? ' has-issues' : ''}`}>
@@ -70,8 +81,9 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
           {canDelete && <button type="button" className="icon-button danger" aria-label={tx('deleteQuestion')} title={tx('deleteQuestion')} onClick={onDelete}><Icon name="delete" /></button>}
         </div>
       </header>
+      <p className="required-legend">{tx('requiredLegend')}</p>
 
-      <section className="editor-card" aria-label={tx('sectionQuestion')}>
+      <section className="editor-card" aria-label={tx('sectionQuestion')} onBlur={leave('prompt')}>
         <h3><Icon name="edit" /> <LabelWithTip label={tx('sectionQuestion')} tip={tx('sectionQuestionTip')} /></h3>
         <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
           {ALL_QUESTION_KINDS.map((value) => (
@@ -80,24 +92,24 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         </div>
         <p className="kind-hint">{tx(KIND_TIP[kind])}</p>
         <div className="prompt-label tip-field">
-          <span className="tip-field-head"><label htmlFor={`prompt-${question.id}`}>{t('yourQuestion')}</label><InfoTip text={tx('promptTip')} /></span>
-          <textarea id={`prompt-${question.id}`} ref={promptRef} rows={3} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required aria-invalid={Boolean(textIssue)} />
+          <span className="tip-field-head"><label htmlFor={`prompt-${question.id}`}>{t('yourQuestion')}<RequiredMark /></label><InfoTip text={tx('promptTip')} /></span>
+          <textarea id={`prompt-${question.id}`} ref={promptRef} rows={3} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required aria-required="true" aria-invalid={Boolean(textIssue)} aria-describedby={textIssue ? errorId('prompt') : undefined} />
           <small className="char-counter">{question.text.length} / 300</small>
         </div>
-        {textIssue && <small className="form-error field-error" role="alert">{textIssue}</small>}
+        {errors('prompt')}
       </section>
 
-      <MediaPanel question={question} index={index} pendingMedia={pendingMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
+      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
 
-      <section className="editor-card" aria-label={tx('sectionAnswers')}>
+      <section className="editor-card" aria-label={tx('sectionAnswers')} onBlur={leave('answers')}>
         <h3><Icon name="list" /> <LabelWithTip label={tx('sectionAnswers')} tip={tx(ANSWERS_TIP[kind])} /></h3>
         <AnswerEditor question={question} index={index} t={t} tx={tx} onChange={onChange} />
-        {answerIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
+        {errors('answers')}
       </section>
 
-      <DeliveryPanel question={question} tx={tx} onChange={onChange} />
+      <DeliveryPanel question={question} tx={tx} issues={errors('delivery')} onBlur={leave('delivery')} onChange={onChange} />
 
-      <section className="editor-card" aria-label={tx('sectionSettings')}>
+      <section className="editor-card" aria-label={tx('sectionSettings')} onBlur={leave('settings')}>
         <h3><Icon name="timer" /> <LabelWithTip label={tx('sectionSettings')} tip={tx('sectionSettingsTip')} /></h3>
         <div className="settings-grid">
           <div className="setting">
@@ -119,7 +131,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
             </div>
           </div>
         </div>
-        {settingsIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
+        {errors('settings')}
       </section>
     </div>
   );

@@ -207,108 +207,108 @@ export const questionSchema = z.object({
   const kind = questionKindOf(question);
   const answerless = kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL';
   if (kind === 'ORAL' && question.delivery !== 'buzzer') {
-    context.addIssue({ code: 'custom', path: ['delivery'], message: 'A spoken answer needs a Player who buzzes in.' });
+    context.addIssue({ code: 'custom', path: ['delivery'], params: { code: 'oralNeedsBuzzer' }, message: 'A spoken answer needs a Player who buzzes in.' });
   }
   if (question.buzzer && question.delivery !== 'buzzer') {
-    context.addIssue({ code: 'custom', path: ['buzzer'], message: 'Buzzer settings need the buzzer delivery.' });
+    context.addIssue({ code: 'custom', path: ['buzzer'], params: { code: 'buzzerSettings' }, message: 'Buzzer settings need the buzzer delivery.' });
   }
   if (question.single && question.delivery !== 'single') {
-    context.addIssue({ code: 'custom', path: ['single'], message: 'Pick settings need the single delivery.' });
+    context.addIssue({ code: 'custom', path: ['single'], params: { code: 'singleSettings' }, message: 'Pick settings need the single delivery.' });
   }
   if (question.delivery === 'buzzer' && (kind === 'ORDERING' || kind === 'SLIDER')) {
-    context.addIssue({ code: 'custom', path: ['delivery'], message: 'Ordering and slider questions cannot use the buzzer.' });
+    context.addIssue({ code: 'custom', path: ['delivery'], params: { code: 'buzzerKind' }, message: 'Ordering and slider questions cannot use the buzzer.' });
   }
   if (question.buzzer?.bid) {
-    if (question.delivery !== 'buzzer') context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], message: 'Bidding needs the buzzer delivery.' });
+    if (question.delivery !== 'buzzer') context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], params: { code: 'bidNeedsBuzzer' }, message: 'Bidding needs the buzzer delivery.' });
     if (!question.audioSourceType || (question.audioEndSec === undefined && question.audioDurationSec === undefined)) {
-      context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], message: 'Bidding needs a clip with a set end or length.' });
+      context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], params: { code: 'bidNeedsClip' }, message: 'Bidding needs a clip with a set end or length.' });
     }
     // Bidding on something nobody can see would be a blind guess: one part of a spoken answer must be shown.
     if (kind === 'ORAL' && !(question.parts ?? []).some((part) => part.visibility === 'shown')) {
-      context.addIssue({ code: 'custom', path: ['parts'], message: 'Bidding needs one part of the answer to be shown to the Players.' });
+      context.addIssue({ code: 'custom', path: ['parts'], params: { code: 'bidNeedsShownPart' }, message: 'Bidding needs one part of the answer to be shown to the Players.' });
     }
   }
   if (question.buzzer?.dropWrongTile && kind !== 'CHOICE') {
-    context.addIssue({ code: 'custom', path: ['buzzer'], message: 'Only multiple-choice questions can drop a wrong tile.' });
+    context.addIssue({ code: 'custom', path: ['buzzer'], params: { code: 'dropTileKind' }, message: 'Only multiple-choice questions can drop a wrong tile.' });
   }
   if (question.parts && kind !== 'ORAL') {
-    context.addIssue({ code: 'custom', path: ['parts'], message: 'Only spoken-answer questions have parts to judge.' });
+    context.addIssue({ code: 'custom', path: ['parts'], params: { code: 'partsKind' }, message: 'Only spoken-answer questions have parts to judge.' });
   }
   if (answerless && question.options.length !== 0) {
-    context.addIssue({ code: 'custom', path: ['options'], message: 'Slider, text and spoken-answer questions have no answer options.' });
+    context.addIssue({ code: 'custom', path: ['options'], params: { code: 'noOptions' }, message: 'Slider, text and spoken-answer questions have no answer options.' });
   }
   if (!answerless && question.options.length < 2) {
-    context.addIssue({ code: 'custom', path: ['options'], message: 'Use between 2 and 4 answers.' });
+    context.addIssue({ code: 'custom', path: ['options'], params: { code: 'answerCount' }, message: 'Use between 2 and 4 answers.' });
   }
   if (kind === 'TRUE_FALSE' && question.options.length !== 2) {
-    context.addIssue({ code: 'custom', path: ['options'], message: 'True/false questions need exactly two answers.' });
+    context.addIssue({ code: 'custom', path: ['options'], params: { code: 'trueFalseCount' }, message: 'True/false questions need exactly two answers.' });
   }
   if (kind === 'ORDERING' &&
     (question.options.length < ORDERING_MIN_ITEMS || question.options.length > ORDERING_MAX_ITEMS)) {
-    context.addIssue({ code: 'custom', path: ['options'], message: 'Ordering questions need 2 to 4 items.' });
+    context.addIssue({ code: 'custom', path: ['options'], params: { code: 'orderingCount' }, message: 'Ordering questions need 2 to 4 items.' });
   }
   if ((kind === 'ORDERING' || answerless) && question.correctOptionIndex !== 0) {
     context.addIssue({
       code: 'custom',
       path: ['correctOptionIndex'],
-      message: 'Ordering, slider, text and spoken-answer questions keep correctOptionIndex at 0.',
+      params: { code: 'correctIndexZero' }, message: 'Ordering, slider, text and spoken-answer questions keep correctOptionIndex at 0.',
     });
   }
   if (!answerless && question.correctOptionIndex >= question.options.length) {
     context.addIssue({
       code: 'custom',
       path: ['correctOptionIndex'],
-      message: 'Choose a correct answer from the available options.',
+      params: { code: 'correctAnswer' }, message: 'Choose a correct answer from the available options.',
     });
   }
   if (kind === 'SLIDER') {
     const { slider } = question;
     if (!slider || !sliderTrackIsValid(slider)) {
-      context.addIssue({ code: 'custom', path: ['slider'], message: 'Slider needs min < max and a step that divides the range into at most 1000 steps.' });
+      context.addIssue({ code: 'custom', path: ['slider'], params: { code: 'slider' }, message: 'Slider needs min < max and a step that divides the range into at most 1000 steps.' });
     } else if (slider.correct < slider.min || slider.correct > slider.max ||
       Math.abs((slider.correct - slider.min) / slider.step - Math.round((slider.correct - slider.min) / slider.step)) > 1e-9) {
-      context.addIssue({ code: 'custom', path: ['slider', 'correct'], message: 'The correct value must lie on the slider.' });
+      context.addIssue({ code: 'custom', path: ['slider', 'correct'], params: { code: 'sliderCorrect' }, message: 'The correct value must lie on the slider.' });
     } else if (slider.tolerance > slider.max - slider.min) {
-      context.addIssue({ code: 'custom', path: ['slider', 'tolerance'], message: 'Tolerance is wider than the slider.' });
+      context.addIssue({ code: 'custom', path: ['slider', 'tolerance'], params: { code: 'sliderTolerance' }, message: 'Tolerance is wider than the slider.' });
     }
   } else if (question.slider) {
-    context.addIssue({ code: 'custom', path: ['slider'], message: 'Only slider questions have a slider.' });
+    context.addIssue({ code: 'custom', path: ['slider'], params: { code: 'strayField' }, message: 'Only slider questions have a slider.' });
   }
   if (kind === 'TEXT') {
     const accepted = question.acceptedAnswers ?? [];
     if (accepted.length === 0 || accepted.some((answer) => normalizeAnswerText(answer) === '')) {
-      context.addIssue({ code: 'custom', path: ['acceptedAnswers'], message: 'Add at least one accepted answer.' });
+      context.addIssue({ code: 'custom', path: ['acceptedAnswers'], params: { code: 'acceptedAnswers' }, message: 'Add at least one accepted answer.' });
     }
   } else if (question.acceptedAnswers) {
-    context.addIssue({ code: 'custom', path: ['acceptedAnswers'], message: 'Only text questions have accepted answers.' });
+    context.addIssue({ code: 'custom', path: ['acceptedAnswers'], params: { code: 'strayField' }, message: 'Only text questions have accepted answers.' });
   }
   if (question.audioEndSec !== undefined && question.audioDurationSec !== undefined) {
     context.addIssue({
       code: 'custom',
       path: ['audioDurationSec'],
-      message: 'Set either audioEndSec or audioDurationSec, not both.',
+      params: { code: 'audioBoth' }, message: 'Set either audioEndSec or audioDurationSec, not both.',
     });
   }
   if (question.audioEndSec !== undefined && question.audioStartSec >= question.audioEndSec) {
     context.addIssue({
       code: 'custom',
       path: ['audioEndSec'],
-      message: 'Audio must end after its start time.',
+      params: { code: 'audioEnd' }, message: 'Audio must end after its start time.',
     });
   }
   if (question.audioSourceType === 'url' && (!question.audioUrl || !isHttpUrl(question.audioUrl))) {
-    context.addIssue({ code: 'custom', path: ['audioUrl'], message: 'Add an HTTP(S) audio/video URL.' });
+    context.addIssue({ code: 'custom', path: ['audioUrl'], params: { code: 'audioUrl' }, message: 'Add an HTTP(S) audio/video URL.' });
   }
   if (question.audioSourceType === 'base64' &&
     (!question.audioUrl || !dataUrlIsValid(question.audioUrl, audioMimeTypes))) {
-    context.addIssue({ code: 'custom', path: ['audioUrl'], message: 'Add a supported Base64 audio/video Data URL up to 2 MiB.' });
+    context.addIssue({ code: 'custom', path: ['audioUrl'], params: { code: 'audioBase64' }, message: 'Add a supported Base64 audio/video Data URL up to 2 MiB.' });
   }
   if (question.audioSourceType === 'youtube' &&
     (!question.youtubeVideoId || !YOUTUBE_VIDEO_ID_PATTERN.test(question.youtubeVideoId))) {
     context.addIssue({
       code: 'custom',
       path: ['youtubeVideoId'],
-      message: 'Add a valid 11-character YouTube video id or URL.',
+      params: { code: 'youtube' }, message: 'Add a valid 11-character YouTube video id or URL.',
     });
   }
 }));
@@ -327,18 +327,18 @@ export const quizPackageSchema = z.object({
   const byId = new Map(quiz.questions.map((question) => [question.id, question]));
   for (const [language, translation] of Object.entries(quiz.translations ?? {})) {
     if (language === baseLanguageOf(quiz)) {
-      context.addIssue({ code: 'custom', path: ['translations', language], message: 'A translation cannot use the quiz base language.' });
+      context.addIssue({ code: 'custom', path: ['translations', language], params: { code: 'translationBase' }, message: 'A translation cannot use the quiz base language.' });
       continue;
     }
     for (const [id, entry] of Object.entries(translation.questions)) {
       const question = byId.get(id);
       const path = ['translations', language, 'questions', id];
       if (!question) {
-        context.addIssue({ code: 'custom', path, message: 'Translation refers to a question that does not exist.' });
+        context.addIssue({ code: 'custom', path, params: { code: 'translationQuestion' }, message: 'Translation refers to a question that does not exist.' });
       } else if (entry.options.length !== 0 && entry.options.length !== question.options.length) {
-        context.addIssue({ code: 'custom', path: [...path, 'options'], message: 'A translation needs the same number of answers as the question.' });
+        context.addIssue({ code: 'custom', path: [...path, 'options'], params: { code: 'translationOptions' }, message: 'A translation needs the same number of answers as the question.' });
       } else if (entry.acceptedAnswers && questionKindOf(question) !== 'TEXT') {
-        context.addIssue({ code: 'custom', path: [...path, 'acceptedAnswers'], message: 'Only text questions have accepted answers.' });
+        context.addIssue({ code: 'custom', path: [...path, 'acceptedAnswers'], params: { code: 'translationAccepted' }, message: 'Only text questions have accepted answers.' });
       }
     }
   }
@@ -432,46 +432,33 @@ export type QuizIssueCode =
   | 'bidNeedsShownPart' | 'dropTileKind' | 'partsKind'
   | 'translationBase' | 'translationQuestion' | 'translationOptions' | 'translationAccepted' | 'other';
 
-function translationIssueCode(path: ReadonlyArray<PropertyKey>, message: string): QuizIssueCode {
-  if (message.startsWith('A translation cannot')) return 'translationBase';
-  if (message.startsWith('Translation refers')) return 'translationQuestion';
-  if (message.startsWith('A translation needs')) return 'translationOptions';
-  if (message.startsWith('Only text') && path.includes('acceptedAnswers')) return 'translationAccepted';
-  return 'other';
-}
+/** What zod reports for one problem; custom issues carry their `QuizIssueCode` in `params.code`. */
+export interface RawIssue { path: ReadonlyArray<PropertyKey>; code?: string; params?: unknown }
 
-export function issueCodeFor(path: ReadonlyArray<PropertyKey>, message: string, zodCode?: string): QuizIssueCode {
-  const [root, , field, sub] = path;
+/**
+ * The one place that turns a schema problem into a code the editor, the import report and the AI
+ * report all share. Rules written in the schema name their own code; the rest come from the
+ * field a plain zod check (length, range, type) failed on.
+ */
+export function issueCodeFor(issue: RawIssue): QuizIssueCode {
+  const named = (issue.params as { code?: unknown } | undefined)?.code;
+  if (typeof named === 'string') return named as QuizIssueCode;
+  const [root, , field, sub] = issue.path;
   if (root === 'title') return 'title';
-  if (root === 'translations') return translationIssueCode(path, message);
   if (root !== 'questions') return 'other';
-  if (path.length <= 2) return 'questionsMin';
+  if (issue.path.length <= 2) return 'questionsMin';
   switch (field) {
-    case 'delivery': return message.startsWith('A spoken') ? 'oralNeedsBuzzer' : 'buzzerKind';
-    case 'buzzer':
-      if (sub === 'bid') return message.startsWith('Bidding needs a clip') ? 'bidNeedsClip' : 'bidNeedsBuzzer';
-      return message.startsWith('Only multiple') ? 'dropTileKind' : 'buzzerSettings';
-    case 'single': return 'singleSettings';
-    case 'parts': return message.startsWith('Bidding') ? 'bidNeedsShownPart' : 'partsKind';
     case 'text': return 'questionText';
     case 'imageUrl': return 'imageUrl';
-    case 'options':
-      if (sub !== undefined) return 'answerText';
-      if (message.startsWith('True/false')) return 'trueFalseCount';
-      if (message.startsWith('Ordering')) return 'orderingCount';
-      if (message.startsWith('Slider, text')) return 'noOptions';
-      return 'answerCount';
-    case 'correctOptionIndex': return message.startsWith('Ordering, slider') ? 'correctIndexZero' : 'correctAnswer';
-    case 'slider':
-      if (message.startsWith('Only slider')) return 'strayField';
-      return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
-    case 'acceptedAnswers': return message.startsWith('Only text') ? 'strayField' : 'acceptedAnswers';
+    case 'options': return sub !== undefined ? 'answerText' : 'answerCount';
+    case 'correctOptionIndex': return 'correctAnswer';
+    case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
+    case 'acceptedAnswers': return 'acceptedAnswers';
     case 'timeLimit': return 'timeLimit';
-    case 'pointsWeight': return zodCode === 'invalid_type' ? 'pointsWeightType' : 'pointsWeight';
-    case 'audioUrl': return message.includes('Base64') || message.includes('Data URL') ? 'audioBase64' : 'audioUrl';
+    case 'pointsWeight': return issue.code === 'invalid_type' ? 'pointsWeightType' : 'pointsWeight';
+    case 'audioUrl': return 'audioUrl';
     case 'audioStartSec': return 'audioStart';
-    case 'audioEndSec': return 'audioEnd';
-    case 'audioDurationSec': return message.includes('not both') ? 'audioBoth' : 'audioEnd';
+    case 'audioEndSec': case 'audioDurationSec': return 'audioEnd';
     case 'youtubeVideoId': return 'youtube';
     default: return 'other';
   }
@@ -485,7 +472,7 @@ export function collectQuizIssues(input: unknown): QuizIssue[] {
   for (const issue of parsed.error.issues) {
     const [root, index] = issue.path;
     const questionIndex = root === 'questions' && typeof index === 'number' ? index : undefined;
-    const code = issueCodeFor(issue.path, issue.message, issue.code);
+    const code = issueCodeFor(issue);
     const key = `${questionIndex ?? '-'}:${code}`;
     if (seen.has(key)) continue;
     seen.add(key);

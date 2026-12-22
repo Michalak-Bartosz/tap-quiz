@@ -1,3 +1,4 @@
+import type { FocusEventHandler, ReactNode } from 'react';
 import { questionKindOf, type Delivery, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
@@ -7,7 +8,7 @@ import { TipField } from './TipField';
 import { LabelWithTip } from '../ui/InfoTip';
 import { BUZZER_PENALTIES, withDelivery } from './questionOps';
 
-type Props = { question: Question; tx: EditorText; onChange: (question: Question) => void };
+type Props = { question: Question; tx: EditorText; issues: ReactNode; onBlur: FocusEventHandler<HTMLElement>; onChange: (question: Question) => void };
 
 const OPTIONS: ReadonlyArray<{ value: Delivery; label: 'deliveryAll' | 'deliveryBuzzer' | 'deliverySingle'; icon: 'group' | 'bolt' | 'person' }> = [
   { value: 'all', label: 'deliveryAll', icon: 'group' },
@@ -16,7 +17,7 @@ const OPTIONS: ReadonlyArray<{ value: Delivery; label: 'deliveryAll' | 'delivery
 ];
 
 /** Who answers this question: everybody within the time, or the first Player to buzz in (the Host judges them). */
-export function DeliveryPanel({ question, tx, onChange }: Props) {
+export function DeliveryPanel({ question, tx, issues, onBlur, onChange }: Props) {
   const delivery = question.delivery ?? 'all';
   const oral = questionKindOf(question) === 'ORAL';
   const kind = questionKindOf(question);
@@ -35,7 +36,7 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
     : oral && !(question.parts ?? []).some((part) => part.visibility === 'shown') ? 'buzzBidNeedsShownPart'
     : null;
   return (
-    <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')}>
+    <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')} onBlur={onBlur}>
       <h3><Icon name="bolt" /> <LabelWithTip label={tx('deliveryTitle')} tip={tx('deliveryTip')} /></h3>
       <div className="segmented delivery-segmented" role="group" aria-label={tx('deliveryTitle')}>
         {OPTIONS.map((option) => (
@@ -94,6 +95,7 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
             hint={bidBlocker ? tx(bidBlocker) : undefined} />
         </div>
       )}
+      {issues}
     </section>
   );
 }
