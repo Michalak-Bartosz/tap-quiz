@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { seed, settle, VIEWPORTS, walkRoomScreens, walkStaticScreens, type Locale, type Theme } from './support';
+import { ROOM_FLOW_TIMEOUT_MS, seed, settle, VIEWPORTS, walkRoomScreens, walkStaticScreens, type Locale, type Theme } from './support';
 
 /**
  * Accessibility baseline: rule ids that are known and accepted per screen (see tests/visual/README.md).
@@ -40,6 +40,7 @@ for (const combo of COMBOS) {
     });
 
     test('host and player room flow', async ({ context, page }) => {
+      test.setTimeout(ROOM_FLOW_TIMEOUT_MS);
       await seed(context, combo);
       await page.close();
       await walkRoomScreens(context, VIEWPORTS[combo.viewport], check);

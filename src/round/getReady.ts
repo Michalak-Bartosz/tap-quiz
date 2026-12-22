@@ -15,10 +15,15 @@ export function readyLeadMs(options: Pick<NonNullable<RoomSnapshot['options']>, 
   return options?.getReady === false ? 0 : READY_LEAD_MS;
 }
 
-/** Whole seconds left of the "get ready" countdown at `now` (the Host's clock), or 0 once the question has started. */
+/**
+ * Whole seconds left of the "get ready" countdown at `now` (the Host's clock), or 0 once the question has started.
+ * The last READY_TOLERANCE_MS count as started, so a phone whose idea of the Host's clock is slightly off never shows
+ * a stray "1" for a question that opens without a countdown.
+ */
 export function readySecondsLeft(snapshot: { phase?: string; startTime?: number }, now: number): number {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.startTime === undefined) return 0;
-  return Math.max(0, Math.ceil((snapshot.startTime - now) / 1000));
+  const left = snapshot.startTime - now;
+  return left <= READY_TOLERANCE_MS ? 0 : Math.ceil(left / 1000);
 }
 
 /** Whether answers are not accepted yet because the "get ready" countdown still runs. */

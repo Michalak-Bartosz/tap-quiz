@@ -106,6 +106,9 @@ export async function joinPlayer(context: BrowserContext, link: string, name: st
   return phone;
 }
 
+/** A whole Room flow (Host + two Players, a dozen axe/overflow/screenshot visits) legitimately takes 25-35 s on CI-class CPUs. */
+export const ROOM_FLOW_TIMEOUT_MS = 60_000;
+
 export type Visit = (page: Page, name: string) => Promise<void>;
 
 /** Library, creator, join form and practice screens (no Room needed). */
@@ -167,7 +170,10 @@ export async function walkRoomScreens(context: BrowserContext, hostViewport: { w
   await host.locator('.stats-section > summary').evaluateAll((items) => items.forEach((item) => item.parentElement?.setAttribute('open', '')));
   await expect(host.locator('.quiz-stats-card')).toHaveCount(2);
   await visit(host, 'host-statistics');
-  await ola.getByRole('button', { name: /See the podium|Zobacz podium/ }).click({ timeout: 3000 }).catch(() => undefined);
+  // The Player may already be on the podium; do not wait for a button that will never appear.
+  const seePodium = ola.getByRole('button', { name: /See the podium|Zobacz podium/ });
+  await expect(ola.locator('.player-podium').or(seePodium)).toBeVisible();
+  if (await seePodium.isVisible()) await seePodium.click();
   await expect(ola.locator('.player-podium')).toBeVisible();
   await visit(ola, 'player-podium');
 }
