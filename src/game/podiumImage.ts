@@ -9,17 +9,18 @@ import { teamLabel } from '../i18n/teamNames';
 
 export type PodiumEntry = { rank: number; name: string; score: number; detail?: string };
 
-const MAX_ENTRIES = 5;
+/** Rows that fit the picture; a longer podium shows the first rows and a "+N more" line. */
+const MAX_ROWS = 5;
 const SIZE = 1080;
 
-/** Everyone ranked 1-3 (ties included), capped so the picture stays readable. */
+/** Everyone ranked 1-3, ties included. */
 export function podiumEntries(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode'>, locale: Locale): PodiumEntry[] {
   const entries: PodiumEntry[] = snapshot.teamMode
     ? rankTeams(snapshot.teams.filter((team) => snapshot.players.some((person) => person.teamId === team.id)), snapshot.players)
       .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore,
         detail: snapshot.players.filter((person) => person.teamId === standing.team.id).map((person) => person.nickname).join(' · ') }))
     : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score }));
-  return entries.filter((entry) => entry.rank <= 3).slice(0, MAX_ENTRIES);
+  return entries.filter((entry) => entry.rank <= 3);
 }
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -55,10 +56,15 @@ export function renderPodiumImage(snapshot: RoomSnapshot, locale: Locale): Promi
   ctx.font = `800 72px ${display}`;
   ctx.fillText(fit(ctx, snapshot.quiz.title, SIZE - 160), SIZE / 2, 225);
 
-  const rowHeight = 150;
+  const overflow = entries.length > MAX_ROWS ? entries.length - (MAX_ROWS - 1) : 0;
+  const shown = overflow ? entries.slice(0, MAX_ROWS - 1) : entries;
+  const rows = shown.length + (overflow ? 1 : 0);
   const top = 300;
-  entries.forEach((entry, index) => {
-    const y = top + index * (rowHeight + 20);
+  const gap = rows > 4 ? 14 : 20;
+  const rowHeight = Math.min(150, Math.floor((SIZE - 110 - top - (rows - 1) * gap) / rows));
+  const scale = rowHeight / 150;
+  shown.forEach((entry, index) => {
+    const y = top + index * (rowHeight + gap);
     ctx.fillStyle = token('--card') || 'white';
     ctx.strokeStyle = token('--line');
     ctx.lineWidth = 2;
@@ -76,17 +82,23 @@ export function renderPodiumImage(snapshot: RoomSnapshot, locale: Locale): Promi
     ctx.fillText(String(entry.rank), 170, y + rowHeight / 2 + 17);
     ctx.textAlign = 'left';
     ctx.font = `700 46px ${display}`;
-    ctx.fillText(fit(ctx, entry.name, 560), 250, y + (entry.detail ? 70 : 90));
+    ctx.fillText(fit(ctx, entry.name, 560), 250, y + (entry.detail ? 70 : 90) * scale);
     if (entry.detail) {
       ctx.fillStyle = token('--muted');
       ctx.font = `500 28px ${body}`;
-      ctx.fillText(fit(ctx, entry.detail, 560), 250, y + 112);
+      ctx.fillText(fit(ctx, entry.detail, 560), 250, y + 112 * scale);
     }
     ctx.fillStyle = token('--primary');
     ctx.textAlign = 'right';
     ctx.font = `800 54px ${display}`;
     ctx.fillText(String(entry.score), SIZE - 120, y + rowHeight / 2 + 19);
   });
+  if (overflow) {
+    ctx.fillStyle = token('--muted');
+    ctx.textAlign = 'center';
+    ctx.font = `700 40px ${display}`;
+    ctx.fillText(translate(locale, 'podiumImageMore', { count: overflow }), SIZE / 2, top + shown.length * (rowHeight + gap) + rowHeight / 2 + 14);
+  }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = token('--muted');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LONG_TEXT_QUIZ, seed, settle, VIEWPORTS, walkRoomScreens, walkStaticScreens, type Locale } from './support';
+import { LONG_TEXT_QUIZ, ROOM_FLOW_TIMEOUT_MS, seed, settle, VIEWPORTS, walkRoomScreens, walkStaticScreens, type Locale } from './support';
 
 /**
  * Layout robustness for the longer language (Polish) and the narrowest screens:
@@ -52,12 +52,14 @@ for (const locale of ['pl', 'en'] as Locale[]) {
       });
 
       test('room flow', async ({ context, page }) => {
+        test.setTimeout(ROOM_FLOW_TIMEOUT_MS);
         await seed(context, { locale, theme: 'light' });
         await page.close();
         await walkRoomScreens(context, VIEWPORTS[viewport], check);
       });
 
       test('room flow with very long unbroken texts', async ({ context, page }) => {
+        test.setTimeout(ROOM_FLOW_TIMEOUT_MS);
         await seed(context, { locale, theme: 'light' }, LONG_TEXT_QUIZ);
         await page.close();
         await walkRoomScreens(context, VIEWPORTS[viewport], check, LONG_TEXT_QUIZ);

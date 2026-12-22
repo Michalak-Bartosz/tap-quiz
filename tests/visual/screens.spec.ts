@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 import { existsSync } from 'node:fs';
-import { seed, shot, VARIANTS, variantId, VIEWPORTS, walkRoomScreens, walkStaticScreens } from './support';
+import { ROOM_FLOW_TIMEOUT_MS, seed, shot, VARIANTS, variantId, VIEWPORTS, walkRoomScreens, walkStaticScreens } from './support';
 
 // Baselines are recorded in a dedicated PR once the UI is stable (see tests/visual/README.md); until then there is nothing to compare with.
 const hasBaselines = existsSync(new URL('./__snapshots__', import.meta.url)) || !!process.env.VISUAL_UPDATE;
@@ -17,6 +17,7 @@ for (const variant of VARIANTS) {
     });
 
     test('host and player room flow', async ({ context, page }) => {
+      test.setTimeout(ROOM_FLOW_TIMEOUT_MS);
       await seed(context, variant);
       await page.close();
       await walkRoomScreens(context, VIEWPORTS[variant.viewport], (p, name) => shot(p, `${name}-${id}`));

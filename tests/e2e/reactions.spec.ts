@@ -35,6 +35,14 @@ test('a reaction from the lobby floats over the Host screen, and the phone rests
   await ola.getByRole('button', { name: 'Fire' }).click();
   await expect(host.locator('.reaction-float')).toContainText('Ola', { timeout: 10_000 });
   await expect(host.locator('.reaction-float')).toContainText('🔥');
+  // The emoji stay inside the roster panel: they never cover the QR code.
+  const layer = await host.locator('.reaction-layer').boundingBox();
+  const qr = await host.locator('.qr-wrap').boundingBox();
+  const roster = await host.locator('.roster-panel').boundingBox();
+  expect(layer && qr && roster).toBeTruthy();
+  expect(layer!.x).toBeGreaterThanOrEqual(roster!.x - 1);
+  expect(layer!.x + layer!.width).toBeLessThanOrEqual(roster!.x + roster!.width + 1);
+  expect(layer!.y + layer!.height <= qr!.y || layer!.y >= qr!.y + qr!.height || layer!.x >= qr!.x + qr!.width).toBe(true);
   await expect(ola.getByRole('button', { name: 'Applause' })).toHaveAttribute('aria-disabled', 'true');
   await expect(ola.getByRole('button', { name: 'Applause' })).not.toHaveAttribute('aria-disabled', 'true', { timeout: 5_000 });
   await expect(host.locator('.reaction-float')).toHaveCount(0, { timeout: 6_000 });
@@ -60,6 +68,11 @@ test('reactions are not offered while a question is open, and return on the podi
   await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 10_000 });
   await ola.getByRole('button', { name: 'Party' }).click();
   await expect(host.locator('.podium-page .reaction-float')).toContainText('🎉', { timeout: 10_000 });
+  // Sharing the podium picture sits with the main actions, in the first screenful.
+  await host.setViewportSize({ width: 1920, height: 1080 });
+  const share = host.getByRole('button', { name: 'Share podium image' });
+  await expect(share).toBeInViewport();
+  await expect(host.locator('.podium-actions')).toContainText('Share podium image');
 });
 
 test('keyboard focus stays on a reaction button after pressing it, and taps during the rest are ignored', async ({ context }) => {
