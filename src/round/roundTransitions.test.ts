@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
@@ -10,7 +11,7 @@ function room(question: Partial<Question> = {}, overrides: Partial<RoomSnapshot>
   return {
     phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [first, ...DEFAULT_DEMO_QUIZ.questions.slice(1)] }, questionIndex: 0,
     players: [player('ann', { lastAnswer: 2, lastCorrect: true, roundScore: 900 })],
-    teams: [], teamMode: false, roundAnswers: 1, ...overrides,
+    teams: [], teamMode: false, roundAnswers: 1, options: { ...DEFAULT_ROOM_OPTIONS, getReady: false }, ...overrides,
   };
 }
 
@@ -20,6 +21,11 @@ describe('openQuestion', () => {
     expect(next).toMatchObject({ phase: 'QUESTION_ACTIVE', startTime: 5000, answerWindowStartTime: 5000, endsAt: 25_000, audioClipActive: false, clipPending: false, answers: {}, roundAnswers: 0 });
     expect(next.correctOptionIndex).toBeUndefined();
     expect(next.players[0]).toMatchObject({ lastAnswer: undefined, lastCorrect: undefined, roundScore: undefined });
+  });
+
+  it('starts the clock after the "get ready" countdown when the rules ask for it', () => {
+    const next = openQuestion(room({}, { options: { ...DEFAULT_ROOM_OPTIONS, getReady: true } }), 5000, false);
+    expect(next).toMatchObject({ startTime: 8000, answerWindowStartTime: 8000, endsAt: 28_000 });
   });
 
   it('waits for the clip: no clock and no deadline yet', () => {

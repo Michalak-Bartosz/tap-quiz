@@ -4,15 +4,16 @@
  * the answers already given) forward by the time lost, so the seconds left and everyone's reaction time stay what they were.
  */
 import type { RoomSnapshot } from '../domain';
+import { isGettingReady } from './getReady';
 
 /** Whether the Host can pause now: a timed question that is open, with no clip in progress and no buzzer attempt going on. */
-export function canPause(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' | 'pausedAt' | 'audioClipActive' | 'clipPending' | 'buzz'>): boolean {
-  return snapshot.phase === 'QUESTION_ACTIVE' && snapshot.endsAt !== undefined && snapshot.pausedAt === undefined &&
+export function canPause(snapshot: Pick<RoomSnapshot, 'phase' | 'startTime' | 'endsAt' | 'pausedAt' | 'audioClipActive' | 'clipPending' | 'buzz'>, now = Date.now()): boolean {
+  return snapshot.phase === 'QUESTION_ACTIVE' && snapshot.endsAt !== undefined && snapshot.pausedAt === undefined && !isGettingReady(snapshot, now) &&
     !snapshot.audioClipActive && !snapshot.clipPending && !snapshot.buzz;
 }
 
 export function pauseRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
-  return canPause(snapshot) ? { ...snapshot, pausedAt: now } : snapshot;
+  return canPause(snapshot, now) ? { ...snapshot, pausedAt: now } : snapshot;
 }
 
 export function resumeRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {

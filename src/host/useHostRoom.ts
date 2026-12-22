@@ -278,7 +278,7 @@ export function useHostRoom(state: HostRoomState) {
     const next = openQuestion(runtime.snapshot, startTime, hasAudioClip);
     saveSnapshot(runtime, next);
     setCountdown(0);
-    sendQuestionStart(runtime, questionIndex, startTime, hasAudioClip);
+    sendQuestionStart(runtime, questionIndex, next.startTime ?? startTime, hasAudioClip);
     setScreen('question');
   };
 
