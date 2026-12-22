@@ -16,7 +16,8 @@ describe('get ready', () => {
   it('counts whole seconds down to the start and then stays at 0', () => {
     expect(readySecondsLeft(open, 7_000)).toBe(3);
     expect(readySecondsLeft(open, 8_001)).toBe(2);
-    expect(readySecondsLeft(open, 9_999)).toBe(1);
+    expect(readySecondsLeft(open, 9_500)).toBe(1);
+    expect(readySecondsLeft(open, 9_999)).toBe(0);
     expect(readySecondsLeft(open, 10_000)).toBe(0);
     expect(readySecondsLeft({ phase: 'ROUND_SUMMARY', startTime: 10_000 }, 7_000)).toBe(0);
     expect(isGettingReady(open, 9_000)).toBe(true);
@@ -29,5 +30,21 @@ describe('get ready', () => {
     expect(answer(9_700)).toBeNull();
     expect(canPause({ ...open, endsAt: 30_000, pausedAt: undefined, audioClipActive: false, clipPending: false, buzz: undefined }, 8_000)).toBe(false);
     expect(canPause({ ...open, endsAt: 30_000, pausedAt: undefined, audioClipActive: false, clipPending: false, buzz: undefined }, 10_500)).toBe(true);
+  });
+
+  it('shows no countdown for a question without lead, whatever the phone clock offset', () => {
+    const now = 50_000;
+    const noLead = { phase: 'QUESTION_ACTIVE', startTime: now };
+    for (const offset of [-300, -50, 0, 50, 300, 5_000]) {
+      expect(readySecondsLeft(noLead, now + offset)).toBe(0);
+    }
+    expect(readySecondsLeft(noLead, now - 5_000)).toBe(5);
+  });
+
+  it('keeps counting with a negative or positive clock offset', () => {
+    const open = { phase: 'QUESTION_ACTIVE', startTime: 10_000 };
+    expect(readySecondsLeft(open, 7_000 - 250)).toBe(4);
+    expect(readySecondsLeft(open, 7_000 + 250)).toBe(3);
+    expect(readySecondsLeft(open, 9_500)).toBe(1);
   });
 });

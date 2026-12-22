@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
-async function room(context: BrowserContext, options: object) {
+async function room(context: BrowserContext, options: object, phoneClockSkewMs = 0) {
   await context.addInitScript((rules) => {
     localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ getReady: true, ...rules }));
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
@@ -16,6 +16,14 @@ async function room(context: BrowserContext, options: object) {
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const phone: Page = await context.newPage();
   await phone.setViewportSize({ width: 360, height: 640 });
+  if (phoneClockSkewMs) {
+    await phone.addInitScript((skew) => {
+      const real = Date.now.bind(Date);
+      const clock = window as unknown as { __skew: number };
+      clock.__skew = skew;
+      Date.now = () => real() + clock.__skew;
+    }, phoneClockSkewMs);
+  }
   await phone.goto(link);
   await phone.getByLabel('Your name').fill('Ola');
   await phone.getByRole('button', { name: /Join/ }).click();
@@ -44,4 +52,14 @@ test('with the countdown switched off the question opens at once', async ({ cont
   await expect(host.locator('.stage-question h2')).toHaveText('2 + 2?');
   await expect(host.locator('.get-ready')).toHaveCount(0);
   await expect(phone.locator('.get-ready')).toHaveCount(0);
+});
+
+test('a phone whose clock runs ahead never gets stuck on "Get ready" when the countdown is off', async ({ context }) => {
+  const { host, phone } = await room(context, { autoEndWhenAllAnswered: false, getReady: false }, 250);
+  // The phone measured the Host's clock while it ran ahead; now its own clock drifts back, so its idea of the Host's time lags a little.
+  await phone.evaluate(() => { (window as unknown as { __skew: number }).__skew = 100; });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answer-option').first()).toBeVisible({ timeout: 10_000 });
+  await expect(phone.locator('.get-ready')).toHaveCount(0);
+  await expect(phone.locator('.answer-option').first()).toBeEnabled();
 });
