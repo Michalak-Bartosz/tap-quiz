@@ -163,10 +163,11 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             {hasMedia && <div className="host-question-media">
           {(question.imageUrl || question.audioSourceType) &&
             <HostMediaPlayer
-              key={`${snapshot.questionIndex}:${question.id}:${bidSeconds ?? 0}`}
+              key={`${snapshot.questionIndex}:${question.id}:${auctionOpen ? 'auction' : 'play'}:${bidSeconds ?? 0}`}
               question={bidSeconds !== undefined ? { ...question, audioEndSec: undefined, audioDurationSec: bidSeconds } : question}
               autoPlay={autoPlay && !auctionOpen}
-              stopPlayback={(!snapshot.clipPending && !snapshot.audioClipActive) || snapshot.buzz?.step === 'HELD'}
+              held={auctionOpen}
+              stopPlayback={auctionOpen || (!snapshot.clipPending && !snapshot.audioClipActive) || snapshot.buzz?.step === 'HELD'}
               clipCommand={snapshot.buzz && snapshot.buzz.attempt > 0 ? { id: snapshot.buzz.attempt, mode: question.buzzer?.afterWrong ?? 'restart' } : undefined}
               onClipStarted={onClipStarted}
               onClipEnded={onClipEnded}

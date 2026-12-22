@@ -331,6 +331,7 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
     };
     const w = window as unknown as { __clip: { start: () => void; end: () => void }; YT: unknown };
     w.__clip = { start: () => undefined, end: () => undefined };
+    (w as unknown as { __plays: number }).__plays = 0;
     w.YT = {
       PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
       Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
@@ -342,7 +343,7 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
         this.isMuted = () => false;
         this.getVolume = () => 100;
         this.pauseVideo = () => undefined;
-        this.playVideo = () => undefined;
+        this.playVideo = () => { (w as unknown as { __plays: number }).__plays += 1; };
         if (element.style.left === '-10000px') {
           this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
         } else {
@@ -372,6 +373,11 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await expect(bartek.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ })).toBeDisabled();
   await bartek.locator('.bid-panel .chip').filter({ hasText: /^3 s$/ }).click();
   await expect(host.locator('.buzzer-host')).toContainText('Bartek, 3 s');
+  // While bids are open the clip must not start: no play command, and no play button either.
+  await host.keyboard.press('Space');
+  await host.keyboard.press('KeyR');
+  expect(await host.evaluate(() => (window as unknown as { __plays: number }).__plays)).toBe(0);
+  await expect(host.getByRole('button', { name: 'Play clip' })).toHaveCount(0);
   // Bidding closes a few seconds after the last bid; then only the 3 s of the clip are played.
   await expect(host.locator('.buzzer-host')).toContainText('Bartek will hear 3 s', { timeout: 15_000 });
   // The player was rebuilt for the 3 s; the stub clip plays and ends.
