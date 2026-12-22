@@ -16,7 +16,7 @@ const mockTransportSpecs = new Set([
   'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'host-flow', 'demo-quizzes', 'free-answers',
   'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
   'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
-  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button',
+  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button', 'zz-diag',
 ]);
 const MOCK_URL = 'http://127.0.0.1:4175/tap-quiz/';
 const PLAIN_URL = 'http://127.0.0.1:4174/tap-quiz/';
@@ -50,7 +50,7 @@ export default defineConfig({
     // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
     ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'] }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
-    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'] }),
+    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge', 'zz-diag'], { ...devices['iPad (gen 11)'] }),
     ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'] }),
     ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
