@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { encodeSequence, type Question } from '../domain';
-import { formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
+import { describePracticeRules, formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
+import { DEFAULT_PRACTICE_RULES } from './practiceRules';
 
 const base = { id: 'q', text: 'Q', timeLimit: 20, pointsWeight: 1 };
 const choice = { ...base, options: ['A', 'B', 'C', 'D'], correctOptionIndex: 2 } as Question;
@@ -42,5 +43,20 @@ describe('formatCorrectAnswer', () => {
   });
   it('lists an ordering in the authored order', () => {
     expect(formatCorrectAnswer(ordering, '—')).toBe('first → second → third');
+  });
+});
+
+describe('describePracticeRules', () => {
+  const t = (key: string, values?: Record<string, string | number>) => `${key}${values ? JSON.stringify(values) : ''}`;
+  it('is empty when the run plays by the defaults', () => {
+    expect(describePracticeRules(DEFAULT_PRACTICE_RULES, t as never)).toBeNull();
+  });
+  it('lists every rule that differs, in one sentence', () => {
+    const rules = { ...DEFAULT_PRACTICE_RULES, timed: true, timeLimitOverride: 15, lives: 2, wrongPenalty: 0.5, targetScore: 5000 };
+    expect(describePracticeRules(rules, t as never)).toBe(
+      'practiceSumTime{"seconds":15}; practiceSumLives{"count":2}; practiceSumPenalty{"percent":50}; practiceSumTarget{"points":5000}.');
+  });
+  it('mentions the time limit only while the countdown is on', () => {
+    expect(describePracticeRules({ ...DEFAULT_PRACTICE_RULES, timed: false, timeLimitOverride: 15 }, t as never)).toBeNull();
   });
 });

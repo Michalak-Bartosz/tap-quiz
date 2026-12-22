@@ -60,5 +60,15 @@ export default defineConfig({
     // Every language table is loaded up front: tests read copy synchronously.
     setupFiles: ['./src/i18n/testSetup.ts'],
     include: ['src/**/*.test.ts', 'pwa/**/*.test.ts'],
+    coverage: {
+      // Istanbul instruments the source, so files that no test loads still count (as 0 %) instead of vanishing from the report.
+      provider: 'istanbul',
+      // Logic only: React components and hooks (.tsx and use*.ts) need a browser and are covered by the Playwright suites.
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/**/use[A-Z]*.ts', 'src/i18n/testSetup.ts'],
+      reporter: ['text-summary', 'json-summary', 'lcov'],
+      // A ratchet: raise these when coverage grows, never lower them.
+      thresholds: { statements: 79, branches: 74, functions: 78, lines: 82 },
+    },
   },
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion, questionSchema } from '../domain';
-import { savedAnswersOf, withSavedAnswers, changeQuestionKind, createQuestion, duplicateQuestion, moveInList, removeOption, totalSeconds } from './questionOps';
+import { savedAnswersOf, withSavedAnswers, changeQuestionKind, createQuestion, duplicateQuestion, moveInList, orderAfterRemoval, removeOption, totalSeconds, touchedIssueCodes, withDelivery } from './questionOps';
 
 const labels = { trueLabel: 'True', falseLabel: 'False' };
 
@@ -71,5 +71,51 @@ describe('saved answers across slider / short answer', () => {
     expect(back.correctOptionIndex).toBe(2);
     expect(withSavedAnswers(changeQuestionKind(slider, 'TRUE_FALSE', labels), saved).options).toEqual(['True', 'False']);
     expect(savedAnswersOf(newQuestion())).toBeUndefined();
+  });
+});
+
+describe('question operations: presets, delivery and edit tracking', () => {
+  const choice = { ...newQuestion(), text: 'Q?', options: ['a', 'b', 'c'], correctOptionIndex: 1 };
+  it('creates every preset', () => {
+    expect(createQuestion('TRUE_FALSE', labels).options).toEqual(['True', 'False']);
+    expect(createQuestion('ORDERING', labels).options).toEqual(['', '', '']);
+    expect(createQuestion('ORDERING', labels).kind).toBe('ORDERING');
+    expect(createQuestion('MEDIA', labels).audioSourceType).toBe('url');
+    expect(createQuestion('ORAL', labels).kind).toBe('ORAL');
+    expect(createQuestion('IMAGE', labels).kind ?? 'CHOICE').toBe('CHOICE');
+  });
+  it('moves the correct answer with a removed option and never past the end', () => {
+    expect(removeOption(choice, 0).correctOptionIndex).toBe(0);
+    expect(removeOption(choice, 1).correctOptionIndex).toBe(0);
+    expect(removeOption(choice, 2).correctOptionIndex).toBe(1);
+    expect(removeOption({ ...choice, options: ['a'], correctOptionIndex: 0 }, 0).options).toEqual([]);
+  });
+  it('lists the old position of the options that remain', () => {
+    expect(orderAfterRemoval(4, 1)).toEqual([0, 2, 3]);
+  });
+  it('adds up the question times and ignores a broken one', () => {
+    expect(totalSeconds([{ ...choice, timeLimit: 20 }, { ...choice, timeLimit: 30 }])).toBe(50);
+    expect(totalSeconds([{ ...choice, timeLimit: Number.NaN }, { ...choice, timeLimit: 10 }])).toBe(10);
+  });
+  it('reports the validation sections only of the part that was edited', () => {
+    expect(touchedIssueCodes(choice, choice)).toEqual([]);
+    expect(touchedIssueCodes(choice, { ...choice, text: 'Changed?' }).length).toBeGreaterThan(0);
+  });
+  it('changes who answers and drops the settings of the old delivery', () => {
+    const buzzer = withDelivery({ ...choice, buzzer: { penalty: 0.5 } } as never, 'buzzer');
+    expect(buzzer).toMatchObject({ delivery: 'buzzer', buzzer: { penalty: 0.5 } });
+    const single = withDelivery(buzzer, 'single');
+    expect(single).toMatchObject({ delivery: 'single' });
+    expect(single).not.toHaveProperty('buzzer');
+    const all = withDelivery({ ...single, answerFromClipStart: true } as never, 'all');
+    expect(all).not.toHaveProperty('delivery');
+    expect(all).toMatchObject({ answerFromClipStart: true });
+    expect(withDelivery({ ...choice, single: { x: 1 } } as never, 'single')).toMatchObject({ single: { x: 1 } });
+  });
+  it('keeps and restores the answers of a question while another kind is chosen', () => {
+    const saved = savedAnswersOf(choice);
+    expect(saved).toEqual({ options: ['a', 'b', 'c'], correctOptionIndex: 1 });
+    const slider = createQuestion('SLIDER', labels);
+    expect(withSavedAnswers(slider, undefined)).toBe(slider);
   });
 });

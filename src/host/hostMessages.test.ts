@@ -379,3 +379,63 @@ describe('handleHostMessage single delivery', () => {
     expect(context.saveSnapshot).not.toHaveBeenCalled();
   });
 });
+
+describe('handleHostMessage reactions', () => {
+  const lobby = () => {
+    const connection = {} as RoomConnection;
+    const { context, runtime } = setup({ connections: new Map([['p1', connection]]) });
+    const showReaction = vi.fn();
+    return { connection, runtime, context: { ...context, showReaction } as HostMessageContext, showReaction };
+  };
+  it('shows a reaction from a connected Player in the lobby', () => {
+    const { connection, context, showReaction } = lobby();
+    handleHostMessage(context, connection, { type: 'REACT', emoji: '🔥' } as never);
+    expect(showReaction).toHaveBeenCalledWith('p1', '🔥');
+  });
+  it('ignores an unknown emoji, a connection without a Player, and a Room that does not take reactions', () => {
+    const { connection, runtime, context, showReaction } = lobby();
+    handleHostMessage(context, connection, { type: 'REACT', emoji: '💥' } as never);
+    handleHostMessage(context, {} as RoomConnection, { type: 'REACT', emoji: '🔥' } as never);
+    runtime.snapshot = { ...snapshot, phase: 'QUESTION_ACTIVE' };
+    handleHostMessage(context, connection, { type: 'REACT', emoji: '🔥' } as never);
+    expect(showReaction).not.toHaveBeenCalled();
+  });
+  it('lets one Player react only once per cooldown', () => {
+    const { connection, context, showReaction } = lobby();
+    handleHostMessage(context, connection, { type: 'REACT', emoji: '🔥' } as never);
+    handleHostMessage(context, connection, { type: 'REACT', emoji: '🎉' } as never);
+    expect(showReaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('handleHostMessage nomination', () => {
+  const quiz = {
+    ...DEFAULT_DEMO_QUIZ,
+    questions: DEFAULT_DEMO_QUIZ.questions.slice(0, 2).map((question) => ({ ...question, delivery: 'single' as const })),
+  };
+  const winner: Player = { ...player, lastCorrect: true };
+  const other: Player = { ...player, id: 'p2', token: 't2', nickname: 'Bea' };
+  const summary = (extra: Partial<RoomSnapshot> = {}): RoomSnapshot => ({
+    ...snapshot, phase: 'ROUND_SUMMARY', quiz, questionIndex: 0, players: [winner, other], target: 'p1', options: { nominate: true } as never, ...extra,
+  });
+  const connect = (open: RoomSnapshot) => {
+    const connection = {} as RoomConnection;
+    const { context, runtime } = setup({ snapshot: open, connections: new Map([['p1', connection]]) });
+    return { connection, context, runtime };
+  };
+  it('lets the Player who answered correctly choose who is asked next', () => {
+    const { connection, context, runtime } = connect(summary());
+    handleHostMessage(context, connection, { type: 'NOMINATE', questionIndex: 0, targetId: 'p2' } as never);
+    expect(context.saveSnapshot).toHaveBeenCalledWith(runtime, expect.objectContaining({ nextTarget: 'p2' }), true);
+  });
+  it('ignores a choice for the wrong question, an unknown Player, a non-string target or somebody who may not choose', () => {
+    const { connection, context } = connect(summary());
+    handleHostMessage(context, connection, { type: 'NOMINATE', questionIndex: 3, targetId: 'p2' } as never);
+    handleHostMessage(context, connection, { type: 'NOMINATE', questionIndex: 0, targetId: 'ghost' } as never);
+    handleHostMessage(context, connection, { type: 'NOMINATE', questionIndex: 0, targetId: 7 } as never);
+    const refused = connect(summary({ target: 'p2' }));
+    handleHostMessage(refused.context, refused.connection, { type: 'NOMINATE', questionIndex: 0, targetId: 'p2' } as never);
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    expect(refused.context.saveSnapshot).not.toHaveBeenCalled();
+  });
+});

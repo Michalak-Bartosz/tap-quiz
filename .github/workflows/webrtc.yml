@@ -28,7 +28,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: scripts/install-browsers.sh chromium
       - name: Real WebRTC end-to-end tests
         run: npm run test:e2e:webrtc
       - name: Upload Playwright report
