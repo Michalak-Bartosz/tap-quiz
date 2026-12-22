@@ -500,11 +500,11 @@ export function uploadedMediaIdsOf(quiz: Pick<Quiz, 'questions'>): string[] {
 }
 
 export function toQuizPackage(quiz: Quiz): QuizPackage {
-  const { title, description, questions, icon, color, language, translations } = quiz;
+  const { title, description, questions, icon, color, language, translations, suggestedRules } = quiz;
   return {
     title, description, questions, language: language ?? 'en',
     ...(translations && Object.keys(translations).length ? { translations } : {}),
-    ...(icon ? { icon } : {}), ...(color ? { color } : {}),
+    ...(icon ? { icon } : {}), ...(color ? { color } : {}), ...(suggestedRules ? { suggestedRules } : {}),
   };
 }
 

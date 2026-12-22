@@ -11,7 +11,7 @@ import { useEditorText } from '../editor/editorText';
 import { useEditHistory } from '../editor/useEditHistory';
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/draftStorage';
 import { AiSheet, type AiTab } from '../editor/ai/AiSheet';
-import { appendGenerated, replaceWithGenerated } from '../editor/ai/applyGenerated';
+import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai/applyGenerated';
 import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
@@ -23,6 +23,8 @@ import { useTranslationText } from '../editor/translationText';
 import { issueCodesOf } from '../quiz/issueSections';
 import { RequiredMark } from '../ui/RequiredMark';
 import { IssueSummary } from '../editor/IssueSummary';
+import { TemplateStrip } from '../editor/TemplateStrip';
+import { instantiateTemplate, templateLabel, type QuizTemplate } from '../templates/quizTemplates';
 import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
@@ -157,6 +159,15 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setAiOpen(null);
     setPane('edit');
     notify.show({ message: tx(replacing ? 'aiApplied' : 'aiAdded', { count: generated.questions.length }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
+  };
+  const applyTemplate = (template: QuizTemplate) => {
+    history.breakGroup();
+    const next = instantiateTemplate(template, quiz.id, locale);
+    setEditingQuiz(next);
+    setLanguageChoice(null);
+    setSelected(next.questions[0]?.id ?? 'details');
+    setPane('edit');
+    notify.show({ message: tx('templateApplied', { name: templateLabel(template, locale).title }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
   };
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
   const goToIssue = (questionIndex: number | undefined) => {
@@ -333,6 +344,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
         <section className="studio-main" aria-live="off">
           {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={uploadPendingMediaFiles} /></label> : null}
+          {!translating && !draftOffer && isBlankQuiz(quiz) && <TemplateStrip locale={locale} tx={tx} onPick={applyTemplate} />}
           {translating ? (
             <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
           ) : selected === 'details' || !current ? (
