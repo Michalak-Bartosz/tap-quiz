@@ -7,6 +7,13 @@
 .judge-answers li { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); border: var(--hairline) solid var(--line); }
 .judge-answers li strong { font-size: var(--fs-xl); overflow-wrap: anywhere; }
 .judge-holder { font-size: var(--fs-lg); font-weight: 800; display: flex; gap: var(--space-2); align-items: center; }
-.judge-verdicts { display: grid; gap: var(--space-3); margin-top: auto; }
+/* The verdict stays in reach: long answers or a phone held sideways never push it below the fold. */
+.judge-verdicts { display: grid; gap: var(--space-3); margin-top: auto; position: sticky; bottom: 0; padding-block: var(--space-2); background: var(--surface); }
 .judge-verdicts .button { min-height: 4rem; }
+@media (orientation: landscape) and (max-height: 32.5rem) {
+  .judge-page { gap: var(--space-2); }
+  .judge-answers ul { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .judge-verdicts { grid-template-columns: 1fr 1fr; }
+  .judge-verdicts .button { min-height: 3rem; }
+}
 .judge-page[data-state='HELD'] { outline: 0.1875rem solid var(--state-correct); outline-offset: -0.1875rem; }

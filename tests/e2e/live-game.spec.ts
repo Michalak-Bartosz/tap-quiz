@@ -184,7 +184,7 @@ test('a phone keeps looking for a Host that stays unreachable longer than the qu
   type MockNet = { __tapquizMockNet?: Array<{ drop: () => void; restore: () => void }> };
   await phone.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.drop()));
   // Longer than the quick retries (1 s + 2 s + 4 s plus their handshakes): the phone used to give up here.
-  await expect(phone.getByText('CONNECTION LOST', { exact: true })).toBeVisible({ timeout: 40_000 });
+  await expect(phone.getByText('Connection lost', { exact: true })).toBeVisible({ timeout: 40_000 });
   await phone.evaluate(() => { (window as unknown as { __tapquizMockOffline?: boolean }).__tapquizMockOffline = false; });
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 40_000 });
