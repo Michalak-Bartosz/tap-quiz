@@ -1,0 +1,12 @@
+/*
+ * A buzzer question with media on a window of 860 px or less: who has the floor and the verdict buttons must be on
+ * screen without scrolling, so the panel loses its avatar and air and the tiles sit two per row.
+ */
+@media (min-width: 37.5rem) and (max-height: 53.75rem) {
+  .host-question-body.has-media:not(.is-cinema) .host-question-answers:has(.buzzer-host) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-question-body.has-media:not(.is-cinema) .buzzer-host { gap: var(--space-2); padding: var(--space-2); }
+  .host-question-body.has-media:not(.is-cinema) .buzzer-avatar { display: none; }
+  .host-question-body.has-media:not(.is-cinema) .buzzer-host p { margin: 0; }
+  .host-question-body.has-media:not(.is-cinema) .buzzer-hint { font-size: var(--fs-sm); }
+  .host-question-body.has-media:not(.is-cinema) .buzzer-host .button-large { min-height: 2.75rem; }
+}
