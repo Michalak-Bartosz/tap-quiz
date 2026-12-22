@@ -64,7 +64,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={bannerIcon} size="1.25em" /><span>{message}</span></div>
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {hasTiles && (
-        <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
+        <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''} ${mine ? '' : 'is-preview'}`}>
           {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
             <AnswerOption key={index} index={index} text={option} disabled={!mine || mineAnswer !== null}
               state={mineAnswer === null ? undefined : mineAnswer.option === index ? 'selected' : 'dim'} onClick={() => answer(index)} />

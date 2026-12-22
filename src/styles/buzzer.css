@@ -3,7 +3,7 @@
 .buzzer-status { text-align: center; font-weight: 700; }
 .buzzer-button {
   flex: 1 1 auto;
-  min-height: 44vh;
+  min-height: 8rem;
   margin: var(--space-3) 0;
   display: grid;
   place-content: center;

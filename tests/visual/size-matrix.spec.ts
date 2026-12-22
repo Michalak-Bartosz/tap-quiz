@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seed, settle, walkRoomScreens, walkStaticScreens } from './support';
+import { createRoom, joinPlayer, openRoom, seed, settle, walkRoomScreens, walkStaticScreens } from './support';
 
 /**
  * The app is used on very different screens: TVs and projectors read from a distance (1366x768 up to 4K), tablets in both
@@ -187,3 +187,34 @@ test.describe('picture question in the editor on a small phone', () => {
     expect(await problems(page, true)).toEqual([]);
   });
 });
+
+/** A buzzer question on small phones: the big BUZZ button must be fully on screen, large and tappable, with no scrolling. */
+const BUZZER_QUIZ = {
+  storageId: 'buzzer-matrix',
+  quiz: { title: 'Buzzer matrix quiz', description: '', questions: [{ id: 'q1', text: 'Which city is the capital of Italy?', options: ['Rome', 'Milan', 'Naples', 'Turin'], correctOptionIndex: 0, timeLimit: 60, delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 } }] },
+};
+for (const [name, size] of Object.entries({ 'phone-320x568': [320, 568], 'phone-360x640': [360, 640], 'phone-375x560': [375, 560], 'phone-390x664': [390, 664], 'phone-430x932': [430, 932] } as const)) {
+  test.describe(`buzzer question ${name}`, () => {
+    test.use({ hasTouch: true, isMobile: true });
+    test('BUZZ is fully visible without scrolling', async ({ context }) => {
+      test.setTimeout(90_000);
+      await seed(context, { locale: 'en', theme: 'light' }, BUZZER_QUIZ as never);
+      const host = await openRoom(context, BUZZER_QUIZ as never);
+      const link = await createRoom(host);
+      const phone = await joinPlayer(context, link, 'Ola');
+      await phone.setViewportSize({ width: size[0], height: size[1] });
+      await host.bringToFront();
+      await host.getByRole('button', { name: /Start game/ }).first().click();
+      const buzz = phone.locator('.buzzer-button');
+      await expect(buzz).toBeVisible({ timeout: 15_000 });
+      await settle(phone);
+      const box = await buzz.boundingBox();
+      expect(box!.y, 'BUZZ starts on screen').toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, 'BUZZ ends inside the screen').toBeLessThanOrEqual(size[1] + 0.5);
+      expect(box!.height, 'BUZZ stays large').toBeGreaterThanOrEqual(112);
+      const [scrollHeight, innerHeight] = await phone.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
+      expect(scrollHeight, 'the phone page does not scroll').toBeLessThanOrEqual(innerHeight + 1);
+      expect(await problems(phone, true)).toEqual([]);
+    });
+  });
+}

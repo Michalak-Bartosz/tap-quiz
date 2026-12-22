@@ -20,6 +20,7 @@
 @import url('./reactions.css') layer(components);
 @import url('./get-ready.css') layer(components);
 @import url('./buzzer.css') layer(components);
+@import url('./buzzer-fit.css') layer(components);
 @import url('./answerer.css') layer(components);
 @import url('./judge.css') layer(components);
 @import url('./lives.css') layer(components);
