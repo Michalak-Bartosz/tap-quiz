@@ -76,7 +76,7 @@ describe('translation completeness', () => {
 /** Keys read by building the name at run time (`issue_${code}`), so a plain text search cannot see them. */
 const DYNAMIC_PREFIXES = ['issue_', 'mediaErr_'];
 
-const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../i18n/copy/**', '!../i18n/dictionaries.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../i18n/copy/**', '!../i18n/dictionaries*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 describe('translation usage', () => {
   const source = Object.values(sources).join('\n');

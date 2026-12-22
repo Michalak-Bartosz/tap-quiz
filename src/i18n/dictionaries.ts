@@ -1,22 +1,22 @@
-/** All app-wide copy modules merged into one English and one Polish table. Add new modules to `modules`. */
-import { aiCopy } from './copy/ai';
-import { commonCopy } from './copy/common';
-import { hostCopy } from './copy/host';
-import { libraryCopy } from './copy/library';
-import { playerCopy } from './copy/player';
-import { practiceCopy } from './copy/practice';
-import { quizCopy } from './copy/quiz';
-import { rulesCopy } from './copy/rules';
+/** Both tables and the copy modules together, for tests and tooling. The app itself loads one table at a time through `loadLocale`. */
+import { commonEn } from './copy/common.en';
+import { libraryEn } from './copy/library.en';
+import { quizEn } from './copy/quiz.en';
+import { aiEn } from './copy/ai.en';
+import { hostEn } from './copy/host.en';
+import { playerEn } from './copy/player.en';
+import { practiceEn } from './copy/practice.en';
+import { rulesEn } from './copy/rules.en';
+import { commonPl } from './copy/common.pl';
+import { libraryPl } from './copy/library.pl';
+import { quizPl } from './copy/quiz.pl';
+import { aiPl } from './copy/ai.pl';
+import { hostPl } from './copy/host.pl';
+import { playerPl } from './copy/player.pl';
+import { practicePl } from './copy/practice.pl';
+import { rulesPl } from './copy/rules.pl';
+export { en } from './dictionaries.en';
+export { pl } from './dictionaries.pl';
 
 /** Exported for the completeness tests, which also check that no key is defined in two modules. */
-export const copyModules = { common: commonCopy, library: libraryCopy, quiz: quizCopy, ai: aiCopy, host: hostCopy, player: playerCopy, practice: practiceCopy, rules: rulesCopy };
-
-export const en = {
-  ...commonCopy.en, ...libraryCopy.en, ...quizCopy.en, ...aiCopy.en,
-  ...hostCopy.en, ...playerCopy.en, ...practiceCopy.en, ...rulesCopy.en,
-};
-
-export const pl: Record<keyof typeof en, string> = {
-  ...commonCopy.pl, ...libraryCopy.pl, ...quizCopy.pl, ...aiCopy.pl,
-  ...hostCopy.pl, ...playerCopy.pl, ...practiceCopy.pl, ...rulesCopy.pl,
-};
+export const copyModules = { common: { en: commonEn, pl: commonPl }, library: { en: libraryEn, pl: libraryPl }, quiz: { en: quizEn, pl: quizPl }, ai: { en: aiEn, pl: aiPl }, host: { en: hostEn, pl: hostPl }, player: { en: playerEn, pl: playerPl }, practice: { en: practiceEn, pl: practicePl }, rules: { en: rulesEn, pl: rulesPl } };

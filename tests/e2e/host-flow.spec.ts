@@ -86,6 +86,15 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   await expect(host.locator('.quiz-stats-bar.is-correct')).toContainText('4');
   await expect(host.locator('.quiz-stats-facts')).toContainText('2 of 2 correct');
 
+  // The players section lists everyone with their accuracy.
+  await host.locator('.stats-section > summary').filter({ hasText: 'Players and teams' }).click();
+  await expect(host.locator('.player-stats-table tbody tr').first()).toContainText('1/1');
+
+  // The podium can be saved as a picture (headless has no share sheet, so it downloads).
+  const imageDownload = host.waitForEvent('download');
+  await host.getByRole('button', { name: 'Share podium image' }).click();
+  expect((await imageDownload).suggestedFilename()).toMatch(/-podium-\d{4}-\d{2}-\d{2}\.png$/);
+
   // The Host can save the results as CSV and JSON.
   const csvDownload = host.waitForEvent('download');
   await host.bringToFront();

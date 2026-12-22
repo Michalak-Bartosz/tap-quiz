@@ -1,0 +1,96 @@
+/**
+ * The final podium as a shareable PNG. Entry selection is pure (and tested);
+ * drawing needs a canvas, and colours come from the live design tokens so the
+ * picture matches the current theme without hard-coded values.
+ */
+import { rankPlayers, rankTeams, type RoomSnapshot } from '../domain';
+import { translate, type Locale } from '../i18n';
+import { teamLabel } from '../i18n/teamNames';
+
+export type PodiumEntry = { rank: number; name: string; score: number; detail?: string };
+
+const MAX_ENTRIES = 5;
+const SIZE = 1080;
+
+/** Everyone ranked 1-3 (ties included), capped so the picture stays readable. */
+export function podiumEntries(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode'>, locale: Locale): PodiumEntry[] {
+  const entries: PodiumEntry[] = snapshot.teamMode
+    ? rankTeams(snapshot.teams.filter((team) => snapshot.players.some((person) => person.teamId === team.id)), snapshot.players)
+      .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore,
+        detail: snapshot.players.filter((person) => person.teamId === standing.team.id).map((person) => person.nickname).join(' · ') }))
+    : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score }));
+  return entries.filter((entry) => entry.rank <= 3).slice(0, MAX_ENTRIES);
+}
+
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+
+export function renderPodiumImage(snapshot: RoomSnapshot, locale: Locale): Promise<Blob> {
+  const entries = podiumEntries(snapshot, locale);
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return Promise.reject(new Error('canvas unavailable'));
+  const display = token('--font-display') || 'sans-serif';
+  const body = token('--font-body') || 'sans-serif';
+  const medals = ['--medal-gold', '--medal-silver', '--medal-bronze'].map(token);
+  ctx.fillStyle = token('--surface') || 'white';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = token('--primary');
+  ctx.fillRect(0, 0, SIZE, 24);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = token('--muted');
+  ctx.font = `600 36px ${body}`;
+  ctx.fillText(translate(locale, 'thatIsAWrap').toUpperCase(), SIZE / 2, 130);
+  ctx.fillStyle = token('--ink');
+  ctx.font = `800 72px ${display}`;
+  ctx.fillText(fit(ctx, snapshot.quiz.title, SIZE - 160), SIZE / 2, 225);
+
+  const rowHeight = 150;
+  const top = 300;
+  entries.forEach((entry, index) => {
+    const y = top + index * (rowHeight + 20);
+    ctx.fillStyle = token('--card') || 'white';
+    ctx.strokeStyle = token('--line');
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(80, y, SIZE - 160, rowHeight, 28);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = medals[Math.min(entry.rank, 3) - 1] || token('--primary');
+    ctx.beginPath();
+    ctx.arc(170, y + rowHeight / 2, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = token('--ink');
+    ctx.textAlign = 'center';
+    ctx.font = `800 48px ${display}`;
+    ctx.fillText(String(entry.rank), 170, y + rowHeight / 2 + 17);
+    ctx.textAlign = 'left';
+    ctx.font = `700 46px ${display}`;
+    ctx.fillText(fit(ctx, entry.name, 560), 250, y + (entry.detail ? 70 : 90));
+    if (entry.detail) {
+      ctx.fillStyle = token('--muted');
+      ctx.font = `500 28px ${body}`;
+      ctx.fillText(fit(ctx, entry.detail, 560), 250, y + 112);
+    }
+    ctx.fillStyle = token('--primary');
+    ctx.textAlign = 'right';
+    ctx.font = `800 54px ${display}`;
+    ctx.fillText(String(entry.score), SIZE - 120, y + rowHeight / 2 + 19);
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = token('--muted');
+  ctx.font = `600 30px ${body}`;
+  ctx.fillText('TapQuiz', SIZE / 2, SIZE - 50);
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('empty image'))), 'image/png'));
+}
