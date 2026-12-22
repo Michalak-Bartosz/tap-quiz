@@ -69,14 +69,14 @@ export class RoomConnection extends Emitter<{ open: []; close: []; data: [unknow
 
 /**
  * The public Nostr relays the game signals through. Named here rather than left to the library's pick, which included relays
- * that rate-limit (nostr.azzamo.net) or never answer (relay.nostr.com) and filled the console with failures.
+ * that rate-limit (nostr.azzamo.net; relay.nostr.net counts per IP, which a party's phones share) or never answer (relay.nostr.com) and filled the console with failures.
  */
 const NOSTR_RELAY_URLS = [
   'wss://relay.snort.social',
   'wss://no.str.cr',
   'wss://relay.primal.net',
   'wss://relay.ditto.pub',
-  'wss://relay.nostr.net',
+  'wss://nostr.data.haus',
 ];
 
 /** Comma-separated URL list from an env variable; empty means "use the library defaults". */
