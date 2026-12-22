@@ -17,7 +17,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'default', testIgnore: [mockTransportSpecs, pwaSpec] },
+    // Library, creator and Practice without motion: a click aimed while the library smoothly scrolls to an imported quiz can miss.
+    // The game specs below keep the animations on.
+    { name: 'default', testIgnore: [mockTransportSpecs, pwaSpec], use: { reducedMotion: 'reduce' } },
     {
       // Runs against the production build served by `vite preview`: the service worker is not registered in dev.
       name: 'pwa',
