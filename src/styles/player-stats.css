@@ -5,6 +5,7 @@
 .player-stats-highlights strong { font-size: var(--fs-xl); overflow-wrap: anywhere; }
 .player-stats-highlights em { font-style: normal; color: var(--primary); font-weight: 800; }
 .player-stats-scroll { overflow-x: auto; margin-bottom: var(--space-4); }
+.player-stats-scroll:focus-visible { outline: 0.1875rem solid var(--primary); outline-offset: 0.125rem; border-radius: var(--radius-lg); }
 .player-stats-table { width: 100%; border-collapse: collapse; font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
 .player-stats-table th, .player-stats-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--line); }
 .player-stats-table thead th { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; white-space: nowrap; }
