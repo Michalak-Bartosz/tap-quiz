@@ -89,6 +89,9 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
   // The players section lists everyone with their accuracy.
   await host.locator('.stats-section > summary').filter({ hasText: 'Players and teams' }).click();
   await expect(host.locator('.player-stats-table tbody tr').first()).toContainText('1/1');
+  // The scrollable table is a labelled, keyboard-focusable region (axe scrollable-region-focusable).
+  const playersRegion = host.getByRole('region', { name: 'Players' });
+  await expect(playersRegion).toHaveAttribute('tabindex', '0');
 
   // The podium can be saved as a picture (headless has no share sheet, so it downloads).
   const imageDownload = host.waitForEvent('download');

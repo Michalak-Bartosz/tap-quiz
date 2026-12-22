@@ -37,7 +37,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
       {stats.teams.length > 0 && (
         <>
           <h3 className="quiz-stats-subtitle">{t('statsTeamsTitle')}</h3>
-          <div className="player-stats-scroll">
+          <div className="player-stats-scroll" role="region" tabIndex={0} aria-label={t('statsTeamsTitle')}>
             <table className="player-stats-table">
               <thead><tr><th>#</th><th>{t('statsColTeam')}</th><th>{t('statsColMembers')}</th><th>{t('statsColAccuracy')}</th><th>{t('statsColAvgTime')}</th><th>{t('resultsColScore')}</th></tr></thead>
               <tbody>
@@ -50,7 +50,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
         </>
       )}
       <h3 className="quiz-stats-subtitle">{t('statsPlayersTitle')}</h3>
-      <div className="player-stats-scroll">
+      <div className="player-stats-scroll" role="region" tabIndex={0} aria-label={t('statsPlayersTitle')}>
         <table className="player-stats-table">
           <thead><tr><th>#</th><th>{t('statsColPlayer')}</th><th>{t('statsColAccuracy')}</th><th>{t('statsColAvgTime')}</th><th>{t('statsColStreak')}</th><th>{t('resultsColScore')}</th></tr></thead>
           <tbody>
