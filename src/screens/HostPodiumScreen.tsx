@@ -6,10 +6,11 @@ import type { AppModel } from '../app/useAppModel';
 // The report (statistics and export) is only used after the game, so it loads on demand.
 const ResultsExport = lazy(() => import('../components/ResultsExport').then((module) => ({ default: module.ResultsExport })));
 const QuizStats = lazy(() => import('../components/QuizStats').then((module) => ({ default: module.QuizStats })));
+import { ReactionLayer } from '../components/ReactionLayer';
 import { Icon } from '../ui/Icon';
 
 export function HostPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { endHostRoom, exportQuiz, playAgain, locale, orderedPlayers, t, setNotice } = app;
+  const { endHostRoom, exportQuiz, playAgain, locale, orderedPlayers, reactions, t, setNotice } = app;
   return (
     <main className="page podium-page">
       <div className="podium-heading"><p className="eyebrow">{t('thatIsAWrap')}</p><h1>{t('whatAFinish')}</h1><p>{snapshot.quiz.title} · {formatQuestionCount(snapshot.quiz.questions.length, locale)}</p></div>
@@ -20,6 +21,7 @@ export function HostPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: R
         <ResultsExport snapshot={snapshot} locale={locale} notify={setNotice} />
         <QuizStats snapshot={snapshot} locale={locale} />
       </Suspense>
+      <ReactionLayer reactions={reactions} />
     </main>
   );
 }

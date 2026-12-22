@@ -32,6 +32,8 @@ export const roomOptionsSchema = z.object({
   profanityFilter: z._default(z.boolean(), false),
   /** The Host must accept each Player before they enter the Room. */
   manualApproval: z._default(z.boolean(), false),
+  /** Players may send emoji reactions that float over the Host screen in the lobby and on the podium. */
+  reactions: z._default(z.boolean(), true),
   /** Who answers: as each question says (`quiz`), everybody (`all`), one Player at a time (`single`) or whoever buzzes in first (`buzzer`). */
   turn: z._default(z.enum(TURNS), 'quiz'),
   /** Share of a question's base points a wrong answer takes away, unless the question sets its own on the buzzer. */

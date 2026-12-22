@@ -55,6 +55,8 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   teamStandingValue: '#{rank} · {score} pkt średnio / gracz',
   seePodium: 'Zobacz podium',
   yourFinalScore: 'TWÓJ WYNIK KOŃCOWY',
+  reactionsLabel: 'Wyślij reakcję',
+  reactionClap: 'Brawa', reactionLaugh: 'Śmiech', reactionFire: 'Ogień', reactionHeart: 'Serce', reactionWow: 'Ojej', reactionParty: 'Impreza',
   noSignup: 'Bez rejestracji i instalacji. Liczy się refleks.',
   roomCodeOrLink: 'Link z zaproszeniem',
   roomCodePlaceholder: 'Wklej link z zaproszeniem',

@@ -1,3 +1,4 @@
+import { reactionsOpen } from './reactions';
 import {
   persistedHostSessionSchema,
   toQuizPackage,
@@ -145,6 +146,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     ...(snapshot.teamAssignment ? { teamAssignment: snapshot.teamAssignment } : {}),
     ...(snapshot.scoringMode ? { scoringMode: snapshot.scoringMode } : {}),
     ...(snapshot.options?.lockAnswerAfterFirstChoice ? { answerLocked: true } : {}),
+    ...(reactionsOpen(snapshot) ? { reactionsOpen: true } : {}),
     ...(snapshot.options?.showRoundRanking === false ? { showRoundRanking: false } : {}),
     ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
     ...(snapshot.startTime !== undefined ? { startTime: snapshot.startTime } : {}),

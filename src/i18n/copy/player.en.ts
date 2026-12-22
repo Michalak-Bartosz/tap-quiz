@@ -53,6 +53,8 @@ export const playerEn = {
   teamStandingValue: '#{rank} · {score} pts avg / player',
   seePodium: 'See the podium',
   yourFinalScore: 'YOUR FINAL SCORE',
+  reactionsLabel: 'Send a reaction',
+  reactionClap: 'Applause', reactionLaugh: 'Laughing', reactionFire: 'Fire', reactionHeart: 'Heart', reactionWow: 'Wow', reactionParty: 'Party',
   noSignup: 'No sign-up. No downloads. Just good timing.',
   roomCodeOrLink: 'Invitation link',
   roomCodePlaceholder: 'Paste the invitation link',

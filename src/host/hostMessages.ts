@@ -17,6 +17,7 @@ import { bidRefusal, claimRefusal, isAutoJudgedIn, markFalseStart, placeBid } fr
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
+import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
 import type { HostRuntime, WireMessage } from '../app/types';
@@ -34,6 +35,8 @@ export type HostMessageContext = {
   scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
   /** Applies the judge's verdict on the Player who holds the floor (ignored unless it is still current). */
   judgeBuzz: (verdict: 'correct' | 'wrong', answer?: BuzzAnswer) => void;
+  /** Shows an accepted reaction on the Host screen. */
+  showReaction?: (playerId: string, emoji: ReactionEmoji) => void;
 };
 
 /** The id of the Player this connection belongs to, if it has been linked to one. */
@@ -44,7 +47,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz } = context;
+  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, showReaction } = context;
   if (message.type === 'JUDGE_JOIN') {
     if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
       sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
@@ -214,6 +217,13 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (playerId === undefined || typeof seconds !== 'number' || message.questionIndex !== snapshot.questionIndex) return;
     if (bidRefusal(snapshot, playerId, seconds, Date.now()) !== null) return;
     saveSnapshot(runtime, placeBid(snapshot, playerId, seconds, Date.now()), true);
+    return;
+  }
+  if (message.type === 'REACT') {
+    const playerId = linkedPlayerId(runtime, connection);
+    if (playerId === undefined || !isReactionEmoji(message.emoji) || !reactionsOpen(runtime.snapshot)) return;
+    runtime.reactionLimiter ??= newReactionLimiter();
+    if (admitReaction(runtime.reactionLimiter, playerId, Date.now())) showReaction?.(playerId, message.emoji);
     return;
   }
   if (message.type === 'NOMINATE') {

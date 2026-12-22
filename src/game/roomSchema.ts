@@ -192,6 +192,8 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
   answerLocked?: boolean;
+  /** True while the Room takes emoji reactions from this Player (lobby and podium, unless the Host turned them off). */
+  reactionsOpen?: boolean;
   quiz: Pick<Quiz, 'id' | 'title' | 'description'> & { questions: PublicQuestion[] };
   players: PublicPlayer[];
   self: PublicPlayer;
@@ -544,6 +546,7 @@ export const playerRoomSnapshotSchema = z.object({
   scoringMode: z.optional(z.enum(['FIXED', 'DYNAMIC'])),
   showRoundRanking: z.optional(z.boolean()),
   answerLocked: z.optional(z.boolean()),
+  reactionsOpen: z.optional(z.boolean()),
   endsAt: z.optional(z.number()),
   roundAnswers: z.int().check(z.nonnegative()),
   podiumReadyEmitted: z.optional(z.boolean()),

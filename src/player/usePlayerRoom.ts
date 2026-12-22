@@ -1,3 +1,4 @@
+import type { ReactionEmoji } from '../game/reactions';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BUZZ_CLAIM, buzzKeyOf } from '../game/buzzer';
 import type { RoomPeer } from '../net/p2p';
@@ -474,6 +475,14 @@ export function usePlayerRoom(state: PlayerRoomState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
+  /** A quick emoji for the Host screen, only while the Room takes reactions. */
+  const sendReaction = (emoji: ReactionEmoji) => {
+    const runtime = playerRef.current;
+    if (!runtime || !snapshot || !('self' in snapshot) || !snapshot.reactionsOpen || !runtime.connection.open) return;
+    void sendSecure(runtime.connection, { type: 'REACT', emoji }, runtime.key, runtime.peer.id);
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(10);
+  };
+
   const leaveRoom = (to: 'join' | 'library' = 'library') => {
     const runtime = playerRef.current;
     if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
@@ -531,6 +540,6 @@ export function usePlayerRoom(state: PlayerRoomState) {
   };
 
 
-  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, placeBid, nominatePlayer, buzzedKey, leaveRoom, changePlayerTeam };
+  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, placeBid, nominatePlayer, sendReaction, buzzedKey, leaveRoom, changePlayerTeam };
 }
 
