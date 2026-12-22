@@ -24,7 +24,7 @@
 .buzzer-button:not([aria-disabled='true']):active { transform: scale(0.98); }
 .buzzer-page[data-buzzer-state='mine'] .buzzer-button { background: var(--state-correct); opacity: 1; }
 .buzzer-page[data-buzzer-state='blocked'] .buzzer-button { filter: grayscale(1); }
-.buzzer-page[data-buzzer-state='early'] .buzzer-status { color: var(--state-wrong); }
+.buzzer-page[data-buzzer-state='early'] .buzzer-status { color: var(--secondary); }
 
 .buzzer-host { display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding: var(--space-4); }
 .buzzer-holder { font-size: var(--fs-xl); font-weight: 800; display: flex; gap: var(--space-2); align-items: center; }
@@ -35,3 +35,5 @@
 .buzzer-parts small { margin-right: var(--space-2); } /* full-strength colour: a faded label fell under AA contrast on the soft green */
 .active-player-list li.has-floor { outline: 0.125rem solid var(--state-correct); }
 .active-player-list li.shut-out { opacity: 0.5; }
+
+:root[data-theme='dark'] .buzzer-button { color: var(--jade-950); }
