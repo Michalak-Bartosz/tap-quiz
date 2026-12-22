@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Physical buzzer buttons in the Host lobby (Chrome, Edge or Firefox on a computer): connect the Master over USB, add players by pressing a button, or assign a button to a player with a phone. Rounds do not use the buttons yet.
+
 - Design consistency: headings without their own style use the display face (quiz statistics, editor sidebar and preview), the Quit practice and Leave Room buttons no longer take the mono face of the status line above them, and on screens 360 px wide or narrower the Host's answer distribution is one column, so answer texts are not cut off. The design system previews now match the current top bar, quiz card, player row, statistics, editor and clip controls, and have a new card for radio cards, chips and check rows.
 
 - After a Host reload during a clip auction, the clip starts by itself once the bidding closes; a clip the reload cut off still waits for "Enable sound".

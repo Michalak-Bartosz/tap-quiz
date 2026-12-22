@@ -39,17 +39,17 @@ const reject = (errorCode: string, errorMessage: string, closeAfterSend = true):
  * In the lobby a Player whose phone dropped (closed tab, lost handshake) still sits in the roster, disconnected. Their
  * name must not block a fresh join under the same name, or the owner is locked out of their own nickname.
  */
-function isLobbyGhost(snapshot: Pick<RoomSnapshot, 'phase'>, person: Pick<Player, 'connected'>): boolean {
-  return snapshot.phase === 'LOBBY' && !person.connected;
+function isLobbyGhost(snapshot: Pick<RoomSnapshot, 'phase'>, person: Pick<Player, 'connected' | 'noPhone'>): boolean {
+  return snapshot.phase === 'LOBBY' && !person.connected && !person.noPhone;
 }
 
 /** The roster after `joined` enters: lobby ghosts that used the same name are replaced by the new Player. */
 export function withJoinedPlayer(snapshot: RoomSnapshot, joined: Player): Player[] {
   const name = nicknameKey(joined.nickname);
-  return [
-    ...snapshot.players.filter((person) => !(isLobbyGhost(snapshot, person) && nicknameKey(person.nickname) === name)),
-    joined,
-  ];
+  const replaced = (person: Player) => isLobbyGhost(snapshot, person) && nicknameKey(person.nickname) === name;
+  // The button stays with its owner, whose phone came back under the same name.
+  const button = snapshot.players.find((person) => replaced(person) && person.button)?.button;
+  return [...snapshot.players.filter((person) => !replaced(person)), button ? { ...joined, button } : joined];
 }
 
 /** Decides whether a JOIN or RECONNECT request is admitted to the Room, without side effects. */

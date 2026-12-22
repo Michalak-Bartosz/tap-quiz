@@ -7,8 +7,6 @@ import { z } from '../quiz/zod';
 
 export const HOST_PROTOCOL = 2;
 export const BAUD_RATE = 115_200;
-/** The Master stores names in 12 bytes. */
-const NAME_BYTES = 12;
 
 export type MasterCommand =
   | { cmd: 'status' | 'ping' | 'roster' | 'list' | 'reset' | 'clear_roster' }
@@ -34,20 +32,6 @@ export function encodeCommand(command: MasterCommand): string {
 /** Player numbers as the bit mask of `arm`: bit 0 is player 1. */
 export function skipMask(players: readonly number[]): number {
   return players.reduce((mask, player) => mask | (1 << (player - 1)), 0);
-}
-
-/** A name as the Master can keep it: no quotes, backslashes or control characters, cut at a whole letter to 12 bytes. */
-export function deviceName(name: string): string {
-  const encoder = new TextEncoder();
-  let result = '';
-  let bytes = 0;
-  // Composed first, so a letter is not cut from its accent.
-  for (const letter of name.normalize('NFC').replace(/["\\\p{Cc}]/gu, '').trim()) {
-    bytes += encoder.encode(letter).length;
-    if (bytes > NAME_BYTES) break;
-    result += letter;
-  }
-  return result.trim();
 }
 
 const player = z.number();
