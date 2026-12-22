@@ -5,22 +5,24 @@
  */
 import { rankPlayers, rankTeams, type RoomSnapshot } from '../domain';
 import { translate, type Locale } from '../i18n';
+import { teamLives } from '../round/lives';
+import { earnsPlace } from './standings';
 import { teamLabel } from '../i18n/teamNames';
 
-export type PodiumEntry = { rank: number; name: string; score: number; detail?: string };
+export type PodiumEntry = { rank: number; name: string; score: number; lives?: number; detail?: string };
 
 /** Rows that fit the picture; a longer podium shows the first rows and a "+N more" line. */
 const MAX_ROWS = 5;
 const SIZE = 1080;
 
-/** Everyone ranked 1-3 with points, ties included: 0 points never earns a place. */
+/** Everyone ranked 1-3 who earned it with points or by surviving, ties included. */
 export function podiumEntries(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode'>, locale: Locale): PodiumEntry[] {
   const entries: PodiumEntry[] = snapshot.teamMode
     ? rankTeams(snapshot.teams.filter((team) => snapshot.players.some((person) => person.teamId === team.id)), snapshot.players)
-      .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore,
+      .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore, lives: teamLives(snapshot.players, standing.team.id),
         detail: snapshot.players.filter((person) => person.teamId === standing.team.id).map((person) => person.nickname).join(' · ') }))
-    : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score }));
-  return entries.filter((entry) => entry.rank <= 3 && entry.score > 0);
+    : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score, lives: person.lives }));
+  return entries.filter((entry) => entry.rank <= 3 && earnsPlace(entry));
 }
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

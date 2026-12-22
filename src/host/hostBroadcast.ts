@@ -1,5 +1,5 @@
-import { questionSlotCount, rankPlayers, rankTeams, speedBonusFor, type RoomSnapshot } from '../domain';
-import { toPlayerSnapshot } from '../game/roomSnapshots';
+import { questionSlotCount, rankPlayers, rankTeams, type RoomSnapshot } from '../domain';
+import { roundSpeedBonus, toPlayerSnapshot } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
 import type { scoreRound } from '../round/scoreRound';
 import { sendSecure } from '../net/transport';
@@ -64,7 +64,7 @@ export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): voi
 
 /** After a round is scored: each Player hears the answer, their own result and, after the last question, the podium. */
 export function sendRoundResults(runtime: HostRuntime, scored: ReturnType<typeof scoreRound>): void {
-  const { question, correctOptionIndex, correctText, finalPodium, next } = scored;
+  const { correctOptionIndex, correctText, finalPodium, next } = scored;
   const rankedUpdatedPlayers = rankPlayers(next.players);
   for (const [playerId, connection] of runtime.connections) {
     const person = rankedUpdatedPlayers.find((candidate) => candidate.id === playerId);
@@ -84,9 +84,11 @@ export function sendRoundResults(runtime: HostRuntime, scored: ReturnType<typeof
       rank: person.rank,
       ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
       isCorrect: person.lastCorrect === true,
+      // Somebody else was asked, or this Player never buzzed in: neither right nor wrong.
+      ...(person.lastCorrect === undefined ? { tookPart: false } : {}),
       scoreGained: person.roundScore ?? 0,
       ...(person.lastCorrect === true && (person.roundReactionMs ?? 0) > 0 ? { answerTimeMs: person.roundReactionMs } : {}),
-      ...(person.lastCorrect === true ? { speedBonus: speedBonusFor(person.roundScore ?? 0, runtime.snapshot.scoringMode ?? 'DYNAMIC', question.pointsWeight) } : {}),
+      ...(person.lastCorrect === true ? { speedBonus: roundSpeedBonus(runtime.snapshot, person) } : {}),
       correctAnswersCount: person.correctAnswers,
       totalQuestions: runtime.snapshot.quiz.questions.length,
       ...(person.streak !== undefined ? { streak: person.streak } : {}),

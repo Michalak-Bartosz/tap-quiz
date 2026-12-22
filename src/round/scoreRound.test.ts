@@ -77,7 +77,7 @@ describe('scoreRound', () => {
     expect(next.podiumReadyEmitted).toBe(true);
     expect(next.finalPodium).toBe(finalPodium);
     expect(finalPodium?.finalStandings.map((standing) => standing.playerId)).toEqual(['ann', 'bob']);
-    expect(finalPodium?.finalStandings[0].totalQuestions).toBe(base.quiz.questions.length);
+    expect(finalPodium?.finalStandings[0].totalQuestions).toBe(1);
     expect(finalPodium?.teamStandings?.[0].team.id).toBe('a');
     expect(finalPodium?.mvp).toEqual({ playerId: 'ann', nickname: 'ann' });
   });

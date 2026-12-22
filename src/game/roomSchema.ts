@@ -150,7 +150,12 @@ type RoundPlayerResult = {
   speedBonus: number;
   answeredDuringAudioClip?: boolean;
 };
-export type RoundRecord = { questionIndex: number; results: RoundPlayerResult[]; attempts?: BuzzAttempt[] };
+export type RoundRecord = {
+  questionIndex: number;
+  /** One Player at a time: who was asked. */
+  target?: string;
+  results: RoundPlayerResult[]; attempts?: BuzzAttempt[];
+};
 export type RoundAnswerEntry = {
   selectedOption: number;
   text?: string;
@@ -424,6 +429,7 @@ const buzzStateSchema = z.object({
 });
 const roundRecordSchema = z.object({
   questionIndex: z.int().check(z.nonnegative()),
+  target: z.optional(z.string().check(z.minLength(1))),
   attempts: z.optional(z.array(buzzAttemptSchema)),
   results: z.array(z.object({
     buzzes: z.optional(z.int().check(z.nonnegative())),

@@ -1,0 +1,11 @@
+/* The result of one Practice question: air between the time line and the button, spoken answers in two aligned columns. */
+.practice-feedback .result-timing { margin-block: 0 var(--space-3); }
+.practice-oral { display: grid; gap: var(--space-3); }
+.practice-oral .buzzer-parts { margin: 0; gap: var(--space-2); }
+.practice-oral .buzzer-parts li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: baseline; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--low); overflow-wrap: anywhere; }
+.practice-oral .buzzer-parts small { margin: 0; color: var(--muted); }
+.practice-oral .buzzer-parts strong { font-size: var(--fs-lg); }
+@media (min-width: 30rem) {
+  .practice-summary .result-stats:has(> div:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .practice-summary .result-stats > div:nth-child(3) { grid-column: auto; }
+}

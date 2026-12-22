@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
-import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, isBuzzRoundDecided, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 import { secondsLeft, stoppedSeconds } from './pauseRound';
@@ -132,7 +132,7 @@ describe('buzzer round', () => {
 
   it('gives nobody points when nobody was right', () => {
     const { next } = scoreRound(open(), 25_000);
-    expect(next.players.every((person) => person.lastCorrect === false)).toBe(true);
+    expect(next.players.every((person) => person.lastCorrect === undefined)).toBe(true);
     expect(next.players.map((person) => person.score).sort()).toEqual([0, 500]);
   });
 });
@@ -220,5 +220,27 @@ describe('buzzer reading lock', () => {
     expect(claimRefusal(early, 'ann', opens + 10)).toBe('false-start');
     expect(claimRefusal(early, 'bob', opens + 10)).toBeNull();
     expect(claimRefusal(early, 'ann', opens - 500 + FALSE_START_MS + 1)).toBeNull();
+  });
+});
+
+describe('when a buzzer round is decided', () => {
+  const lives = (left: number[], options = { ...DEFAULT_ROOM_OPTIONS, getReady: false, lives: 3 }) =>
+    openQuestion(room({}, { options, players: left.map((count, index) => player(`p${index}`, { lives: count })) }), 1000, false);
+  const wrong = (snapshot: RoomSnapshot, id: string) => judgeFloor(takeFloor(snapshot, id, 1500, 1500), 'wrong', 2000);
+  it('goes on while somebody can still buzz in', () => {
+    expect(isBuzzRoundDecided(wrong(open(), 'ann'))).toBe(false);
+    expect(isBuzzRoundDecided(wrong(wrong(open(), 'ann'), 'bob'))).toBe(true);
+  });
+  it('ends when a wrong answer leaves one Player alive, who then wins without answering', () => {
+    expect(isBuzzRoundDecided(wrong(lives([2, 1]), 'p0'))).toBe(false);
+    const decided = wrong(lives([1, 1]), 'p0');
+    expect(isBuzzRoundDecided(decided)).toBe(true);
+    expect(scoreRound(decided, 3000).finalPodium?.finalStandings[0].playerId).toBe('p1');
+  });
+  it('keeps the streak of a Player who never took the floor', () => {
+    const snapshot = open();
+    const { next } = scoreRound({ ...wrong({ ...snapshot, players: snapshot.players.map((entry) => ({ ...entry, streak: 2 })) }, 'ann') }, 3000);
+    expect(next.players.find((entry) => entry.id === 'bob')?.streak).toBe(2);
+    expect(next.players.find((entry) => entry.id === 'ann')?.streak).toBe(0);
   });
 });

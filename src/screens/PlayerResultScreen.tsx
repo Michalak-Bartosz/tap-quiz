@@ -17,26 +17,31 @@ import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const formatAnswer = (code: number | null | undefined, text?: string | null) => {
     if (code === undefined || code === null) return t('noAnswerSubmitted');
-    if (currentQuestion.kind === 'TEXT') return text || t('noAnswerSubmitted');
+    if (currentQuestion.kind === 'TEXT' || currentQuestion.kind === 'ORAL') return text || t('noAnswerSubmitted');
     if (currentQuestion.kind === 'SLIDER' && currentQuestion.slider) return String(sliderValueAt(currentQuestion.slider, code));
     if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
     return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');
   };
   const { hapticsEnabled, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
   const lastCorrect = player?.lastCorrect === true;
-  // A buzzer question has no answer to show: the Host judged what was said aloud.
+  // What was said or picked on the buzzer stays on the Host; the phone shows only the correct answer.
   const isBuzzer = currentQuestion.delivery === 'buzzer';
   // Single delivery: somebody else was asked; this Player only watched.
   const watched = currentQuestion.delivery === 'single' && snapshot.single !== undefined && snapshot.single.targetId !== snapshot.self.id;
+  // On the buzzer, whoever never took the floor was neither right nor wrong.
+  const satOut = watched || player?.lastCorrect === undefined;
   const showRanking = snapshot.showRoundRanking !== false;
   const gap = showRanking && !snapshot.teamMode ? gapAround(snapshot.players, snapshot.self.id) : null;
   const streak = player?.streak ?? 0;
   const yourAnswerText = formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText);
+  const hasCorrectAnswer = snapshot.lastCorrectText !== undefined || (currentQuestion.options.length > 0 && snapshot.lastCorrectOption !== undefined);
   const correctAnswerText = formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText);
   // A correct answer that matches the key verbatim needs one card, not two identical ones.
   const sameAnswer = lastCorrect && yourAnswerText === correctAnswerText;
   // One short buzz for a correct answer, a longer one for a miss; skipped when haptics are off.
+  // Whoever only watched gets neither.
   useEffect(() => {
+    if (satOut) return;
     playSound(lastCorrect ? 'correct' : 'wrong');
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(lastCorrect ? [30, 40, 30] : 120);
   }, [snapshot.questionIndex]);
@@ -46,18 +51,18 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <PlayerConnectionBanner app={app} />
       {lastCorrect && <Confetti count={22} />}
       <div className="result-headline">
-        <div className={`result-mark ${watched ? '' : player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
-        <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
-        <h1>{watched ? t('roundOver') : isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+        <div className={`result-mark ${satOut ? 'neutral' : lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : satOut ? 'bolt' : lastCorrect ? 'check' : 'close'} size="1em" label={satOut ? undefined : lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
+        <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : satOut ? t(isBuzzer ? 'buzzerSatOut' : 'notInRound') : lastCorrect ? t('niceOne') : t('notThisTime')}</p>
+        <h1>{satOut ? t('roundOver') : isBuzzer ? (lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
         {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       </div>
       <div className="result-details">
-        {!isBuzzer && <div className="result-answers">
-          {!watched && <div className="correct-answer">
+        {(!isBuzzer || hasCorrectAnswer) && <div className="result-answers">
+          {!satOut && !isBuzzer && <div className="correct-answer">
             <span className="correct-label">{sameAnswer ? t('correctAnswer') : t('yourAnswer')}</span>
             <strong>{yourAnswerText}</strong>
           </div>}
-          {(watched || !sameAnswer) && <div className="correct-answer">
+          {(satOut || isBuzzer || !sameAnswer) && <div className="correct-answer">
             <span className="correct-label">{t('correctAnswer')}</span>
             <strong>{correctAnswerText}</strong>
           </div>}

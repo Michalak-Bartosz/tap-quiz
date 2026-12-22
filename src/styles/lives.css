@@ -2,3 +2,9 @@
 .lives .life { color: var(--state-wrong); }
 .lives .life.lost { opacity: 0.25; }
 .active-player-list li.out-of-game { opacity: 0.45; }
+/* Standings: the hearts explain why somebody with fewer points stands higher. */
+.lives-compact { gap: var(--space-0h); font-weight: 700; font-variant-numeric: tabular-nums; }
+.stage-scores > div > .lives-compact, .team-standings .lives-compact { flex: none; }
+.final-standing-row .lives-compact { margin-inline-start: var(--space-2); vertical-align: middle; }
+.podium-card .lives-compact { margin-top: var(--space-1); }
+.result-details > .lives { justify-content: center; margin-top: var(--space-4); font-size: var(--fs-xl); }

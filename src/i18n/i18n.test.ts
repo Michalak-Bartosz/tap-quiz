@@ -10,7 +10,7 @@ const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) 
  * Strings that are legitimately identical in English and Polish (names, units, symbols, loanwords).
  * Everything else identical in both languages is treated as an untranslated string.
  */
-const SAME_IN_BOTH_LANGUAGES = new Set<string>(['aiProblemQuiz', 'minutesUnit', 'statsTopWrongCount']);
+const SAME_IN_BOTH_LANGUAGES = new Set<string>(['aiProblemQuiz', 'minutesUnit', 'statsTopWrongCount', 'sliderCorrectRange']);
 
 describe('translation completeness', () => {
   const enKeys = Object.keys(en).sort();

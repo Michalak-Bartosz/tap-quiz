@@ -86,7 +86,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
         reactionMs: person.reactionMs + reactionMs,
         roundScore: gained,
         roundReactionMs: reactionMs,
-        lastCorrect: wins,
+        // Whoever never took the floor did not miss: the round simply went to somebody else.
+        lastCorrect: mine.length > 0 ? wins : undefined,
       };
     }
     const answer = answers[person.token];
@@ -134,6 +135,21 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     const before = questionIndex > 0 ? rankBefore.get(person.id) : undefined;
     return { ...person, ...(before !== undefined ? { prevRank: before } : { prevRank: undefined }) };
   });
+  const participants = rankedPlayers.filter((person) => (snapshot.target ? person.id === snapshot.target : true)
+    && (!withLives || isAlive(snapshot.players.find((before) => before.id === person.id) ?? person)));
+  const history: RoundRecord[] = [
+    ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
+    buzz
+      ? buzzerRoundRecord(questionIndex, participants, buzz.attempts)
+      : {
+        ...buildRoundRecord({
+          questionIndex, question, players: participants, answers,
+          answerWindowStart: windowStart,
+          scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+        }),
+        ...(snapshot.target ? { target: snapshot.target } : {}),
+      },
+  ];
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({
       playerId: person.id,
@@ -141,7 +157,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       score: person.score,
       rank: person.rank,
       correctAnswersCount: person.correctAnswers,
-      totalQuestions: snapshot.quiz.questions.length,
+      // Only the questions this Player could answer: a game can end early, and one Player at a time means a few each.
+      totalQuestions: history.filter((record) => record.results.some((result) => result.playerId === person.id)).length,
       ...(person.teamId ? { teamId: person.teamId } : {}),
     })),
     ...(snapshot.teamMode ? { teamStandings: rankTeams(snapshot.teams, scoredPlayers) } : {}),
@@ -161,16 +178,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     podiumReadyEmitted: isFinalQuestion,
     roundAnswers: countRoundAnswers(snapshot.players, answers),
     ...(finalPodium ? { finalPodium } : {}),
-    history: [
-      ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
-      buzz
-        ? buzzerRoundRecord(questionIndex, rankedPlayers, buzz.attempts)
-        : buildRoundRecord({
-          questionIndex, question, players: snapshot.target ? rankedPlayers.filter((person) => person.id === snapshot.target) : rankedPlayers, answers,
-          answerWindowStart: windowStart,
-          scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
-        }),
-    ],
+    history,
     players: rankedPlayers,
   };
   return { question, correctOptionIndex, correctText, ...(finalPodium ? { finalPodium } : {}), next };

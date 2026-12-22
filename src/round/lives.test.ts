@@ -12,13 +12,26 @@ const room = (players: Player[], extra: Partial<RoomSnapshot> = {}): RoomSnapsho
   options: { ...DEFAULT_ROOM_OPTIONS, turn: 'single', nominate: true, lives: 2, buzzerFrom: 0 }, ...extra,
 }) as unknown as RoomSnapshot;
 
+const asked = (...targets: string[]): RoomSnapshot['history'] => targets.map((target, questionIndex) => ({ questionIndex, target, results: [] }));
+
 describe('lives and one-at-a-time rules', () => {
   it('gives everybody the starting lives once and asks Players in turn, skipping the out ones', () => {
     const players = withStartingLives([person('a'), person('b', { lives: 0 }), person('c')], 3);
     expect(players.map((entry) => entry.lives)).toEqual([3, 0, 3]);
     expect(nextAskedPlayer({ players })).toBe('a');
-    expect(nextAskedPlayer({ players, target: 'a' })).toBe('c');
-    expect(nextAskedPlayer({ players, target: 'c' })).toBe('a');
+    expect(nextAskedPlayer({ players, history: asked('a') })).toBe('c');
+    expect(nextAskedPlayer({ players, history: asked('a', 'c') })).toBe('a');
+  });
+  it('asks everybody equally often, however the ranking reorders the list', () => {
+    let players = ['a', 'b', 'c'].map((id) => person(id));
+    const targets: string[] = [];
+    for (let round = 0; round < 9; round += 1) {
+      const target = nextAskedPlayer({ players, history: asked(...targets) })!;
+      targets.push(target);
+      // The Player who just answered jumps to the top, as rankPlayers does after a good answer.
+      players = [players.find((entry) => entry.id === target)!, ...players.filter((entry) => entry.id !== target)];
+    }
+    expect(['a', 'b', 'c'].map((id) => targets.filter((target) => target === id).length)).toEqual([3, 3, 3]);
   });
   it('is over when one of two or more Players is left', () => {
     expect(isGameOver([{ lives: 1 }, { lives: 0 }])).toBe(true);
@@ -48,7 +61,7 @@ describe('lives and one-at-a-time rules', () => {
 
 describe('1 z 10 nominating', () => {
   const players = [person('a', { lives: 2, lastCorrect: true }), person('b', { lives: 2 }), person('c', { lives: 0 }), person('d', { lives: 2, connected: false })];
-  const summary = room(players, { phase: 'ROUND_SUMMARY', target: 'a' });
+  const summary = room(players, { phase: 'ROUND_SUMMARY', target: 'a', history: asked('a') });
   it('lets only a correct answerer of the finished question pick, among others still in the game and here', () => {
     expect(mayNominate(summary, 'a')).toBe(true);
     expect(mayNominate(summary, 'b')).toBe(false);

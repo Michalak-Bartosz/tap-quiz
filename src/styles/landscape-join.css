@@ -1,0 +1,24 @@
+/* A phone held sideways: joining and the lobby in two columns, so the name field and the buttons need no scrolling. */
+@media (orientation: landscape) and (max-height: 32.5rem) and (min-width: 35rem) {
+  .join-page { padding-top: var(--space-2); }
+  .join-card { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-auto-rows: min-content; column-gap: var(--space-5); row-gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+  .join-card > * { grid-column: 1; }
+  .join-card > form { grid-column: 2; grid-row: 1 / span 8; align-content: start; gap: var(--space-2h); }
+  .join-card > :is(.player-resume, .inline-alert) { grid-column: 1 / -1; }
+  .join-card:has(> :is(.player-resume, .inline-alert)) > form { grid-row: auto / span 8; }
+  .join-card .player-illustration { display: none; }
+  .join-head { padding-right: 0; }
+  .join-head h1 { font-size: var(--fs-2xl); }
+
+  .player-waiting .waiting-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: var(--space-1) var(--space-5); }
+  .player-waiting .waiting-content > * { grid-column: 2; margin-block: 0; }
+  .player-waiting .waiting-content > :is(.waiting-spark, .eyebrow, h1, .waiting-dots, p) { grid-column: 1; }
+  .player-waiting .waiting-content > .waiting-spark { width: 3rem; height: 3rem; font-size: var(--fs-2xl); }
+  .player-waiting .waiting-content h1 { font-size: var(--fs-2xl); }
+
+  /* Ordering: the slots on the left, the items to tap on the right. */
+  .player-page .order-answer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
+  .player-page .order-actions { grid-column: 1 / -1; }
+  .player-page .order-slot { min-height: 2.5rem; padding-block: var(--space-1); }
+  .player-page .order-pool button { min-height: 2.75rem; padding-block: var(--space-1h); }
+}

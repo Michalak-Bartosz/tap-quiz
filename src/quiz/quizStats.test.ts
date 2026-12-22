@@ -89,4 +89,15 @@ describe('quiz statistics', () => {
     expect(pl.distribution.some((bar) => bar.label.includes('2.5'))).toBe(false);
     expect(buildQuizStats(input, 'en').questions[0].distribution.some((bar) => bar.label.includes('2.5'))).toBe(true);
   });
+
+  it('reads buzzer answers from the attempts and measures only the Players who took the floor', () => {
+    const buzzed = (playerId: string, attempt: number, option: number) =>
+      ({ attempt, playerId, claimedAt: 0, verdict: option === right(0) ? 'correct' as const : 'wrong' as const, answer: { option } });
+    const results = ['p0', 'p1', 'p2'].map((playerId, i) => ({ playerId, answered: i < 2, correct: i === 1, points: 0, speedBonus: 0 }));
+    const [q] = buildQuizStats(snapshot([{ questionIndex: 0, results, attempts: [buzzed('p0', 0, wrong(0)), buzzed('p1', 1, right(0))] }])).questions;
+    expect(q).toMatchObject({ participants: 2, answered: 2, correct: 1, correctRate: 0.5, topWrong: { label: quiz.questions[0].options[wrong(0)], count: 1 } });
+    expect(q.distribution.map((bar) => bar.count).reduce((sum, count) => sum + count, 0)).toBe(2);
+    const silent = buildQuizStats(snapshot([{ questionIndex: 0, results: results.map((entry) => ({ ...entry, answered: false, correct: false })), attempts: [] }])).questions[0];
+    expect(silent).toMatchObject({ participants: 3, answered: 0, correctRate: 0 });
+  });
 });

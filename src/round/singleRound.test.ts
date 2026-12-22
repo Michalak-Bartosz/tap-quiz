@@ -8,18 +8,20 @@ import { scoreRound } from './scoreRound';
 const person = (id: string, connected = true): Player => ({ id, token: `t-${id}`, nickname: id, score: 100, connected, correctAnswers: 0, reactionMs: 0 });
 const single = (id: string, pick?: 'host' | 'rotate' | 'random'): Question =>
   ({ ...DEFAULT_DEMO_QUIZ.questions[0], id, delivery: 'single', ...(pick ? { single: { pick } } : {}) }) as Question;
+const asked = (...targets: string[]): Partial<RoomSnapshot> => ({ history: targets.map((target, questionIndex) => ({ questionIndex, target, results: [] })) });
 const room = (questionIndex = 0, players = [person('ann'), person('bob'), person('cy')]): RoomSnapshot => ({
   phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [single('a'), single('b'), single('c'), single('d')] }, questionIndex, players, teams: [], teamMode: false, roundAnswers: 0,
 } as unknown as RoomSnapshot);
 
 describe('single delivery', () => {
   it('rotates through the connected Players question by question', () => {
-    expect([0, 1, 2, 3].map((index) => pickTarget(room(index)))).toEqual(['ann', 'bob', 'cy', 'ann']);
+    const order = ['ann', 'bob', 'cy', 'ann'];
+    expect(order.map((_, index) => pickTarget({ ...room(index), ...asked(...order.slice(0, index)) }))).toEqual(order);
   });
   it('continues after the previous target when someone left in between', () => {
-    const afterBob = { ...room(2, [person('ann'), person('bob', false), person('cy')]), target: 'bob' };
+    const afterBob = { ...room(2, [person('ann'), person('bob', false), person('cy')]), ...asked('ann', 'bob') };
     expect(pickTarget(afterBob)).toBe('cy');
-    const afterCy = { ...room(3, [person('ann'), person('bob', false), person('cy')]), target: 'cy' };
+    const afterCy = { ...room(3, [person('ann'), person('bob', false), person('cy')]), ...asked('ann', 'bob', 'cy') };
     expect(pickTarget(afterCy)).toBe('ann');
   });
   it('skips Players who are away and can pick at random', () => {
@@ -28,7 +30,7 @@ describe('single delivery', () => {
     expect(pickTarget(withRandom, () => 0.99)).toBe('cy');
   });
   it('opens the question with a target and ends it when only the target has answered', () => {
-    const opened = openQuestion(room(1), 1000, false);
+    const opened = openQuestion({ ...room(1), ...asked('ann') }, 1000, false);
     expect(opened.target).toBe('bob');
     const answered = { ...opened, answers: { 't-bob': { selectedOption: 0, timestamp: 1500, answeredDuringAudioClip: false } } };
     expect(everyActivePlayerAnswered(answered)).toBe(true);

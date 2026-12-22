@@ -10,12 +10,13 @@ import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatRoundPoints } from '../i18n/format';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
-import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
+import { playerOptions, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
+import { CorrectAnswer } from './CorrectAnswer';
 import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
-import { Lives, livesTotal } from './Lives';
-import { isAlive } from '../round/lives';
+import { Lives, LivesLeft, livesTotal } from './Lives';
+import { isAlive, teamLives } from '../round/lives';
 import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
@@ -60,19 +61,19 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const auctionOpen = isAuctionOpen(snapshot.buzz);
   const bidSeconds = bidSecondsToPlay(snapshot.buzz);
   // Everyone who can answer, online or not: right after a Host reload no phone is back yet, which is not "0 of 0".
-  const answeringPlayers = snapshot.players.filter((person) => person.lastAnswer !== undefined || isAlive(person));
+  // With one Player asked, the round waits for them alone.
+  const answeringPlayers = snapshot.players.filter((person) => snapshot.target !== undefined ? person.id === snapshot.target : person.lastAnswer !== undefined || isAlive(person));
   const answeredPlayers = answeringPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
   const isBuzzer = snapshot.buzz !== undefined;
   const readySeconds = useGetReadySeconds(snapshot);
   const showRanking = snapshot.options?.showRoundRanking !== false;
   const rankedTeams = rankTeams(snapshot.teams, snapshot.players);
-  const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.averageScore })));
+  const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.averageScore, lives: teamLives(snapshot.players, entry.team.id) })));
   const playersScoreless = nobodyScored(snapshot.players);
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
   const correctVersusOther = isOrdering || isFreeForm;
-  const revealedAnswer = correctAnswerText(question);
   const answerCounts = correctVersusOther
     ? [snapshot.players.filter((person) => person.lastCorrect === true).length,
       snapshot.players.filter((person) => person.lastAnswer !== undefined && person.lastCorrect !== true).length]
@@ -128,13 +129,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     <>
           <SummaryGroup name="summary-answer" on={snapshot.teamMode}>
           {isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
-          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small>{isOrdering
-            ? <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index}>{option}</li>)}</ol>
-            : isFreeForm
-            ? <strong>{kind === 'SLIDER' && question.slider
-              ? (question.slider.tolerance > 0 ? t('sliderCorrectRange', { value: revealedAnswer ?? '', tolerance: question.slider.tolerance }) : revealedAnswer)
-              : (question.acceptedAnswers ?? []).join(' / ')}</strong>
-            : <strong>{question.options[question.correctOptionIndex]}</strong>}</div></div>
+          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></div></div>
           <div className="answer-distribution" aria-label={t('answerDistribution')}>
             {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
               const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
@@ -151,7 +146,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankedTeams.map((standing) => (
-              <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
+              <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><LivesLeft lives={teamLives(snapshot.players, standing.team.id)} t={t} /><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
             ))}</div>}
             <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (
@@ -172,7 +167,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><span className="round-delta" data-sign={Math.sign(person.roundScore ?? 0)}>{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(person.roundScore ?? 0)}>{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
           </SummaryGroup>
     </>
   );
@@ -222,14 +217,20 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               <BuzzerHostPanel snapshot={snapshot} t={t} onJudge={onJudge} />
             </>
             : isFreeForm
-            ? <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
+            ? <div className="host-answer-frame">
+              {question.slider && <p className="host-slider-range" aria-label={t('sliderRange', { min: question.slider.min, max: question.slider.max })}><b>{question.slider.min}</b><span aria-hidden="true" /><b>{question.slider.max}</b></p>}
+              <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
+            </div>
             : isOrdering
-            ? <p className="order-hint">{t('tapInOrder')}</p>
+            ? <div className="host-answer-frame">
+              <ul className="host-order-pool">{playerOptions(question).map((option, index) => <li key={index}>{option}</li>)}</ul>
+              <p className="order-hint">{t('tapInOrder')}</p>
+            </div>
             : <div className="answer-board">{question.options.map((option, index) => <AnswerOption key={index} as="div" index={index} text={option} />)}</div>}
             </div>
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => (
-              <li key={person.id} className={`${person.lives === undefined ? '' : 'has-lives'} ${person.lives === 0 ? 'out-of-game' : ''} ${person.connected ? '' : 'away'} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
+              <li key={person.id} className={`${person.lives === undefined ? '' : 'has-lives'} ${person.lives === 0 ? 'out-of-game' : ''} ${person.connected ? '' : 'away'} ${snapshot.target === person.id ? 'is-asked' : ''} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
                 <span className={`player-dot ${person.connected ? '' : 'waiting'}`} title={person.connected ? t('here') : t('away')} />
                 <span className="active-player-name">{person.nickname}</span>
                 <Lives lives={person.lives} total={livesTotal(snapshot.players)} compact={snapshot.players.length > 40} label={t('livesLeft', { count: person.lives ?? 0 })} />

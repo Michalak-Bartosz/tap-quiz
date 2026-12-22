@@ -36,6 +36,12 @@ export function shareTeamLives<T extends Pick<Player, 'id' | 'teamId' | 'lives'>
   });
 }
 
+/** The lives a team has left (its members share them); undefined in a game without lives. */
+export function teamLives(players: Array<Pick<Player, 'teamId' | 'lives'>>, teamId: string): number | undefined {
+  const lives = players.flatMap((person) => person.teamId === teamId && person.lives !== undefined ? [person.lives] : []);
+  return lives.length ? Math.max(...lives) : undefined;
+}
+
 /** The game is decided when at most one of two or more Players (or, in a team game, teams) is left. */
 export function isGameOver(players: Array<Pick<Player, 'lives' | 'teamId'>>, byTeam = false): boolean {
   if (byTeam) {
@@ -45,18 +51,21 @@ export function isGameOver(players: Array<Pick<Player, 'lives' | 'teamId'>>, byT
   return players.length >= 2 && players.filter(isAlive).length <= 1;
 }
 
-/** The next Player to be asked: the one after the previous target who is alive and here; the first one for the first question. */
-export function nextAskedPlayer(snapshot: Pick<RoomSnapshot, 'players' | 'target'>): string | undefined {
-  const pool = snapshot.players.filter((person) => isAlive(person) && person.connected);
-  const eligible = pool.length > 0 ? pool : snapshot.players.filter(isAlive);
-  if (eligible.length === 0) return undefined;
-  const order = snapshot.players;
-  const previous = order.findIndex((person) => person.id === snapshot.target);
-  for (let step = 1; step <= order.length; step += 1) {
-    const candidate = order[(previous + step + order.length) % order.length];
-    if (eligible.some((person) => person.id === candidate.id)) return candidate.id;
+/**
+ * The next Player to be asked: among those in the game and here, the one who has waited longest (never asked comes first).
+ * It reads the round history and not the order of `players`, which is the ranking and changes after every question.
+ */
+export function nextAskedPlayer(snapshot: Pick<RoomSnapshot, 'players' | 'history'>): string | undefined {
+  const inGame = snapshot.players.filter(isAlive);
+  const here = inGame.filter((person) => person.connected);
+  const lastAsked = new Map<string, number>();
+  for (const { target, questionIndex } of snapshot.history ?? []) {
+    if (target !== undefined) lastAsked.set(target, Math.max(questionIndex, lastAsked.get(target) ?? -1));
   }
-  return eligible[0].id;
+  const waitingSince = (person: Player) => lastAsked.get(person.id) ?? -1;
+  // Nobody connected (the Room is still coming back after a reload): anybody in the game can be asked.
+  return (here.length > 0 ? here : inGame).reduce<Player | undefined>(
+    (longest, person) => longest === undefined || waitingSince(person) < waitingSince(longest) ? person : longest, undefined)?.id;
 }
 
 /** Who the chooser can pick: every other Player still in the game and here. */
