@@ -36,6 +36,9 @@ test('Host screens hand keyboard focus to their heading and results are reachabl
   await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
   await expect(host.locator('h1:focus')).toHaveText(/What a finish/);
 
+  // The result downloads are a lazy chunk: wait for it, or Tab can run past the last button before it exists.
+  await expect(host.getByRole('button', { name: /Full results \(JSON\)/ })).toBeVisible();
+
   // Reduced motion shows the podium at once.
   await expect(host.locator('.podium-card.place-1')).toHaveCSS('animation-delay', '0s');
   for (const name of [/Export this quiz/, /Share podium image/, /^End/, /Play again/, /Results \(CSV/, /Full results \(JSON\)/]) {
