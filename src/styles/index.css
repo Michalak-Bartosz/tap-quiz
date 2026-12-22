@@ -66,6 +66,8 @@
 @import url('../editor/studio.css') layer(screens);
 @import url('../editor/sidebar.css') layer(screens);
 @import url('../editor/form.css') layer(screens);
+@import url('../editor/correct-picker.css') layer(screens);
+@import url('../editor/true-false.css') layer(screens);
 @import url('../editor/translations.css') layer(screens);
 @import url('../editor/preview.css') layer(screens);
 @import url('../editor/free-answer-editor.css') layer(screens);
@@ -91,6 +93,7 @@
 @import url('./surfaces.css') layer(screens);
 @import url('./layout.css') layer(screens);
 @import url('./page-grid.css') layer(screens);
+@import url('./setup.css') layer(screens);
 @import url('./host-stage.css') layer(screens);
 @import url('./podium-sections.css') layer(screens);
 @import url('./team-lobby.css') layer(components);

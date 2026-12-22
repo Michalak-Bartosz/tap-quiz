@@ -1,7 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { ORDERING_MAX_ITEMS, questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
-import { OPTION_ICONS } from '../app/constants';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
@@ -22,15 +21,24 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
   const setOption = (i: number, value: string) => onChange({ ...question, options: question.options.map((item, k) => k === i ? value : item) });
 
   if (kind === 'TRUE_FALSE') {
+    // Same row as a choice answer; the two texts are fixed, so the whole row picks the correct one.
     return (
-      <div className="tf-editor" role="radiogroup" aria-label={t('answerOptions')}>
-        {question.options.map((option, i) => (
-          <button key={i} type="button" role="radio" aria-checked={question.correctOptionIndex === i} className={`tf-choice option-editor-${i}${question.correctOptionIndex === i ? ' correct' : ''}`} onClick={() => onChange({ ...question, correctOptionIndex: i })}>
-            <span className="tf-shape"><Icon name={OPTION_ICONS[i] ?? 'dot'} size="1.1em" /></span>
-            <strong>{option}</strong>
-            {question.correctOptionIndex === i && <span className="tf-badge"><Icon name="check" size="1em" /> {tx('correctBadge')}</span>}
-          </button>
-        ))}
+      <div className="answers-editor">
+        <div className="editor-options" role="radiogroup" aria-label={t('answerOptions')}>
+          {question.options.map((option, i) => {
+            const correct = question.correctOptionIndex === i;
+            return (
+              <label key={i} className={`editor-option tf-choice option-editor-${i}${correct ? ' correct' : ''}`}>
+                <span className="option-letter">{letter(i)}</span>
+                <span className="tf-text">{option}</span>
+                <span className="correct-picker" title={tx('answerCorrect')}>
+                  <input type="radio" name={`correct-${index}`} checked={correct} aria-label={`${tx('answerCorrect')}: ${option}`} onChange={() => onChange({ ...question, correctOptionIndex: i })} />
+                  <Icon name="check" />
+                </span>
+              </label>
+            );
+          })}
+        </div>
       </div>
     );
   }

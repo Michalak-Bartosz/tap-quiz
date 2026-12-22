@@ -1,8 +1,7 @@
 /* Page rhythm: the same vertical spacing on library, Setup and AI, and one hover/press language for controls.
    Widths and elevation come from tokens.css; see surfaces.css for the layers themselves. */
-.library-page, .setup-page { padding-top: var(--space-6); }
+.library-page { padding-top: var(--space-6); }
 .library-page .section-heading { margin-block: var(--space-5) var(--space-4); }
-.setup-layout { margin-top: var(--space-5); }
 .page-foot { margin-top: var(--space-6); }
 
 /* The bar sits above the page: a hairline plus the lowest elevation. */
@@ -15,11 +14,3 @@
   .chip:hover, .chip-row > button:hover { box-shadow: var(--elev-1); }
 }
 .button-primary:active { box-shadow: inset 0 -0.125rem var(--black-a13); }
-
-/* Tablets: stack the setup copy above the form so neither column is squeezed. */
-@media (max-width: 60rem) {
-  .setup-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5h); }
-  .setup-copy h1 { font-size: clamp(2.125rem, 7vw, 3rem); }
-  .setup-quiz-card { margin-top: var(--space-5); max-width: none; }
-  .setup-layout > :last-child { max-width: 35rem; width: 100%; justify-self: center; }
-}
