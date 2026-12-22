@@ -33,6 +33,29 @@ export function initialHostSnapshot(restored: SavedHostSession | undefined, sett
   };
 }
 
+/**
+ * The Room set up for another game with the same Players: back in the lobby, scores, lives and answers cleared, the
+ * questions reshuffled the way the Room's rules ask. Teams and who sits in them stay.
+ */
+export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = Math.random): RoomSnapshot {
+  const {
+    finalPodium: _podium, correctOptionIndex: _correct, endsAt: _endsAt, startTime: _start, answerWindowStartTime: _window,
+    audioClipActive: _clip, clipPending: _pending, buzz: _buzz, target: _target, nextTarget: _next, ...kept
+  } = snapshot;
+  return {
+    ...kept,
+    quiz: snapshot.options ? applyRoomOptionsToQuiz(snapshot.quiz, snapshot.options, random) : snapshot.quiz,
+    phase: 'LOBBY',
+    questionIndex: 0,
+    roundAnswers: 0,
+    answers: {},
+    history: [],
+    podiumReadyEmitted: false,
+    players: snapshot.players.map(({ lastAnswer: _a, lastAnswerText: _t, lastCorrect: _c, roundScore: _s, roundReactionMs: _r, rank: _k,
+      lives: _l, streak: _st, prevRank: _p, ...person }) => ({ ...person, score: 0, correctAnswers: 0, reactionMs: 0 })),
+  };
+}
+
 /** The Room without a kicked Player: their answer is gone and so is their place on a final podium. */
 export function snapshotWithoutPlayer(snapshot: RoomSnapshot, playerId: string): RoomSnapshot {
   const removed = snapshot.players.find((person) => person.id === playerId);

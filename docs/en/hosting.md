@@ -57,7 +57,7 @@ Pictures work the same way: click or tap the picture (or press **F**) to fill th
 
 ## 5. Podium, statistics and export
 
-After the last question the **podium** shows the winners with the full standings. Below it you find the [quiz statistics and the results export](results.md).
+After the last question the **podium** shows the winners with the full standings. Below it you find the [quiz statistics and the results export](results.md). **Play again** takes the same Players back to the lobby with fresh scores, so another game starts without anyone rejoining; **End** closes the Room.
 
 {{shot:podium|The final podium}}
 
