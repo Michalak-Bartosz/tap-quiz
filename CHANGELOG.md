@@ -6,6 +6,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - Buzzer questions: the question clock now stops while a Player has the floor, so buzzing first and thinking later no longer pays. The Host screen, the Player's phone and the judge's phone show the time to answer (a signal when it runs out; the Host or judge still decides), and after a wrong answer the clock runs on from where it stopped.
 
+- Design consistency, second pass: cinema mode on a 4K Host scales the question, timer and buttons like the rest of the screen; the judge's Correct and Wrong buttons stay on screen on a phone held sideways; the connection toast no longer shouts in capitals; in the round ranking a zero is muted and a penalty is red instead of green; after an auction the panel shows one headline instead of two.
+
 - Small controls share one corner radius (12 px), the team picker is the same dropdown with a team colour dot everywhere (join, Player lobby, Host), and a toast's action button sits before its close button on wide screens.
 
 - Answer tiles no longer move while question media loads, plays or fails (Practice and Host): the row under a clip keeps its height, a failed clip leaves a frame of the same size, and a picture holds a 16:9 place until it arrives.
