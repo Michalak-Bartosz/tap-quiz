@@ -72,7 +72,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           <h2>{t('scanToJoin')}</h2>
           <p>{t('cameraInstruction')}</p>
           <div className="qr-wrap">{roomUrl && <QRCodeSVG role="img" aria-label={t('qrAlt')} value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
-          <label className="share-link">{t('roomLink')}<input readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
+          <label className="share-link">{t('roomLink')}<input className="link-field" readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
           <div className="invite-actions">
             <button className="button button-quiet" onClick={() => void copyRoomLink()}><Icon name="copy" /> {t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')}</button>
             {canShareLink && <button className="button button-quiet" onClick={() => void shareRoomLink()}><Icon name="share" /> {t('shareLink')}</button>}
@@ -81,7 +81,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           {hasSpokenQuestions && hostRuntime && <div className="judge-invite">
             <h3>{t('judgeLinkTitle')}</h3>
             <p className="small-note">{t('judgeLinkHint')}</p>
-            <input readOnly aria-label={t('judgeLinkTitle')} value={getJudgeUrl(roomUrl, hostRuntime.judgeToken)} onFocus={(event) => event.target.select()} />
+            <input className="link-field" readOnly aria-label={t('judgeLinkTitle')} value={getJudgeUrl(roomUrl, hostRuntime.judgeToken)} onFocus={(event) => event.target.select()} />
             <button className="button button-quiet button-wide" onClick={() => void navigator.clipboard?.writeText(getJudgeUrl(roomUrl, hostRuntime.judgeToken)).catch(() => undefined)}><Icon name="copy" /> {t('judgeCopyLink')}</button>
           </div>}
         </section>}
