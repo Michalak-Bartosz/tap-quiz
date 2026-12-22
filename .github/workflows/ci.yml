@@ -149,6 +149,15 @@ jobs:
     # The documentation embeds screenshots of the real app: generate them and build the site in strict mode.
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The Playwright image ships the browsers and their system packages, so no apt install runs (the runner's apt mirror
+    # stalled or held its dpkg lock often enough to fail whole jobs). Keep the tag in step with @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    env:
+      HOME: /root
+      # The runner's tool cache is mounted at another path, which breaks the Python it already holds: install a fresh one.
+      AGENT_TOOLSDIRECTORY: /opt/container-tools
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,7 +172,7 @@ jobs:
           cache: pip
           cache-dependency-path: docs-requirements.txt
       - run: npm ci
-      - run: scripts/install-browsers.sh chromium
+      - run: npx playwright install chromium
       - run: npm run docs:screenshots
       - run: pip install -r docs-requirements.txt
       - run: scripts/build-docs.sh dist/docs

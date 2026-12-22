@@ -3,7 +3,7 @@ import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
-import { eligibleBuzzers, judgeFloor, takeFloor } from '../round/buzzRound';
+import { eligibleBuzzers, judgeFloor, takeFloor, isAuctionOpen } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { pauseRound, resumeRound } from '../round/pauseRound';
@@ -154,7 +154,9 @@ export function useHostRoom(state: HostRoomState) {
         judgeToken: restored?.judgeToken ?? crypto.randomUUID(),
         judges: new Set(),
         snapshot: initialSnapshot,
-        suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE'),
+        // A clip cut off by the reload waits for the Host to start it. One that still waits for the auction was never started, and
+        // the click on "Resume Room" already lets the browser play it once the bidding closes.
+        suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE' && !isAuctionOpen(initialSnapshot.buzz)),
         pendingJoins: new Map(),
         approvedJoins: new WeakSet(),
         teamWatchers: new Map(),

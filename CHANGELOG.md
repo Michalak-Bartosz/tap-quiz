@@ -6,6 +6,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - Design consistency: headings without their own style use the display face (quiz statistics, editor sidebar and preview), the Quit practice and Leave Room buttons no longer take the mono face of the status line above them, and on screens 360 px wide or narrower the Host's answer distribution is one column, so answer texts are not cut off. The design system previews now match the current top bar, quiz card, player row, statistics, editor and clip controls, and have a new card for radio cards, chips and check rows.
 
+- After a Host reload during a clip auction, the clip starts by itself once the bidding closes; a clip the reload cut off still waits for "Enable sound".
+
 - Round results come alive: Players see how many places they moved, how many points they are from the next place (or their lead) and a streak of correct answers; the Host list shows movement and streaks, and the Player's own row is marked on the final podium. After the podium the Host can press **Play again** to return to the lobby with the same Players and clean scores.
 
 - The Host lobby fits one 1080p or 4K TV screen again: the QR code on large screens is 18 rem instead of 20 rem, so the page no longer scrolls (the size-matrix test is green again; visual baselines refreshed for the demo quizzes and the new lobby).
