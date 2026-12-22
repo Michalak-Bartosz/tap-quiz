@@ -1,0 +1,20 @@
+/*
+ * Practice ordering with a picture: the slots, the pool and the two buttons are twelve rows instead of four answer tiles, so they
+ * follow the window height (--fit-h from practice-fit.css) and sit closer together, like the tiles do. Measured in
+ * tests/e2e/practice-fit.spec.ts (the "ordering" rounds).
+ */
+.practice-play.has-media:not(.is-cinema) .order-answer { gap: var(--fit-gap); }
+.practice-play.has-media:not(.is-cinema) .order-slots,
+.practice-play.has-media:not(.is-cinema) .order-pool { gap: calc(var(--fit-gap) * .75); }
+.practice-play.has-media:not(.is-cinema) .order-slot { min-height: clamp(2rem, calc(var(--fit-h) * .052), 3rem); padding-block: calc(var(--fit-pad) * .5); }
+.practice-play.has-media:not(.is-cinema) .order-slot-item { min-height: 0; font-size: var(--fit-fs); line-height: 1.15; }
+.practice-play.has-media:not(.is-cinema) .order-pool button { min-height: clamp(2.25rem, calc(var(--fit-h) * .056), 3.25rem); padding-block: calc(var(--fit-pad) * .5); font-size: var(--fit-fs); line-height: 1.15; }
+.practice-play.has-media:not(.is-cinema) .order-actions .button { min-height: clamp(2.25rem, calc(var(--fit-h) * .056), 3rem); }
+
+/* One column (600 px and wider, not the two-column layout of practice-fit.css): the picture gives way to the whole ordering block, not to two rows of tiles. */
+@media (min-width: 37.5rem) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))) and (min-height: 32.5625rem) {
+  .practice-play.has-media:not(.is-cinema):has(.order-answer) {
+    --ordering-h: calc(4 * clamp(2rem, calc(var(--fit-h) * .052), 3rem) + 4 * clamp(2.25rem, calc(var(--fit-h) * .056), 3.25rem) + clamp(2.25rem, calc(var(--fit-h) * .056), 3rem) + 8 * var(--fit-gap));
+    --media-h: clamp(5.625rem, min(calc(var(--fit-h) * .34), calc(var(--fit-h) - 20.625rem - var(--ordering-h))), 32.5rem);
+  }
+}
