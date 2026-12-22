@@ -54,10 +54,12 @@ async function toggleTheme(page: Page) {
   await settle(page);
 }
 
+// Every opener ends on the screen's own content: a lazy screen shows a skeleton first, and a snapshot of that is stale
+// as soon as the real screen arrives.
 const SCREENS: Record<string, (page: Page) => Promise<void>> = {
-  library: async () => {},
-  creator: async (page) => { await page.locator('.quiz-grid, .welcome-row').first().waitFor(); await page.getByRole('button', { name: /Create quiz|Utwórz quiz/ }).first().click(); },
-  join: async (page) => { await page.goto('/?join=ABCD1234#key=abc'); },
+  library: async (page) => { await page.locator('.quiz-card').first().waitFor(); },
+  creator: async (page) => { await page.locator('.quiz-grid, .welcome-row').first().waitFor(); await page.getByRole('button', { name: /Create quiz|Utwórz quiz/ }).first().click(); await page.locator('.editor-page').waitFor(); },
+  join: async (page) => { await page.goto('/?join=ABCD1234#key=abc'); await page.locator('.join-page').waitFor(); },
   practice: async (page) => { await page.locator('.quiz-card').first().getByRole('button', { name: /Practice|Ćwicz|Trening/ }).first().click(); await page.getByRole('button', { name: /Start practice|Zacznij|Rozpocznij/ }).waitFor(); },
 };
 

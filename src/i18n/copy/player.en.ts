@@ -30,7 +30,7 @@ export const playerEn = {
   answerSent: 'SENT · TAP AGAIN TO CHANGE',
   answerSentLocked: 'SENT',
   questionPaused: 'PAUSED · THE HOST WILL RESUME',
-  youtubeLoadingHint: 'Loading the clip… If YouTube shows an ad, skip it in the player.',
+  youtubeLoadingHint: 'Loading the clip… Skip any ad in the player.',
   youtubeRevealPlayer: 'Ad showing? Reveal the player',
   youtubeHidePlayer: 'Back to the clip',
   niceOne: 'NICE ONE',
