@@ -201,8 +201,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
                 <span className="active-player-name">{person.nickname}</span>
                 <Lives lives={person.lives} total={livesTotal(snapshot.players)} compact={snapshot.players.length > 40} label={t('livesLeft', { count: person.lives ?? 0 })} />
                 {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
-                {snapshot.buzz?.holder === person.id && <span className="floor-badge">{t('buzzerFloorBadge')}</span>}
-                {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge">{t('buzzerOutBadge')}</span>}
+                {snapshot.buzz?.holder === person.id && <span className="floor-badge" role="img" title={t('buzzerFloorBadge')} aria-label={t('buzzerFloorBadge')}><Icon name="volumeUp" size="1em" /></span>}
+                {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge" role="img" title={t('buzzerOutBadge')} aria-label={t('buzzerOutBadge')}><Icon name="lock" size="1em" /></span>}
                 <button className="text-button danger" onClick={() => onKick(person.id)} aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')}><Icon name="personRemove" /></button>
               </li>
             ))}

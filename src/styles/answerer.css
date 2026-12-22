@@ -1,0 +1,95 @@
+/* The answerer: the Player who holds the floor on a buzzer question, on their phone and on the Host. */
+
+/* Phone: the status line is a banner that carries the state, not a faint caption. */
+.buzzer-banner {
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  text-align: center;
+}
+.buzzer-page[data-buzzer-state='mine'] .buzzer-banner { background: var(--success-soft); color: var(--ink); }
+.buzzer-page[data-buzzer-state='ready'] .buzzer-banner { background: var(--primary-soft); }
+.buzzer-page[data-buzzer-state='blocked'] .buzzer-banner,
+.buzzer-page[data-buzzer-state='closed'] .buzzer-banner { color: var(--muted); }
+
+/* While someone else answers, the button is a compact, quiet control instead of a huge dead block. */
+.buzzer-page:is([data-buzzer-state='other'], [data-buzzer-state='blocked'], [data-buzzer-state='closed']) .buzzer-button { flex: 0 0 auto; min-height: 10rem; }
+.buzzer-page[data-buzzer-state='other'] .buzzer-banner { background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--line); }
+
+.buzzer-floor {
+  flex: 1 1 auto;
+  min-height: 40vh;
+  margin: var(--space-3) 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--state-correct);
+  color: var(--on-option);
+  text-align: center;
+  animation: floor-in var(--dur-slow) var(--ease-enter) backwards;
+}
+.buzzer-floor strong { font-size: var(--fs-xl); font-weight: 800; }
+.buzzer-floor > span:last-child { font-size: var(--fs-md); opacity: 0.92; max-width: 22rem; }
+.buzzer-floor-ring {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--on-option) 18%, transparent);
+  animation: floor-pulse var(--dur-1600) var(--ease-enter) infinite;
+}
+@keyframes floor-in { from { opacity: 0; scale: 0.96; } }
+@keyframes floor-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--on-option) 45%, transparent); }
+  100% { box-shadow: 0 0 0 1.5rem transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .buzzer-floor, .buzzer-floor-ring { animation: none; } }
+
+/* Host: the floor card, in the same card language as the rest of the stage. */
+.buzzer-host[data-holder='yes'] {
+  width: min(100%, 32rem);
+  margin-inline: auto;
+  border-radius: var(--radius-lg);
+  background: var(--success-soft);
+  box-shadow: inset 0 0 0 0.125rem var(--state-correct);
+}
+.buzzer-avatar {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--state-correct);
+  color: var(--on-option);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+.buzzer-host .buzzer-hint { opacity: 1; color: var(--muted); }
+.buzzer-host .button-large { min-height: 3.25rem; padding-inline: var(--space-5); font-size: var(--fs-md); }
+
+/* Player list: the badge was unstyled and squeezed the name. */
+.floor-badge {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--state-correct);
+  color: var(--on-option);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.active-player-list li.shut-out .floor-badge { background: var(--muted); }
+.active-player-list > li.has-floor { background: var(--success-soft); }

@@ -41,6 +41,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     setPicked({ key: attemptKey, option, ...(text !== undefined ? { text } : {}) });
     submitBuzzAnswer(option, text);
   };
+  const bannerIcon = ({ auction: 'bolt', bidPlay: 'bolt', mine: 'volumeUp', other: 'volumeUp', blocked: 'lock', listen: 'musicNote', early: 'lock', reading: 'bolt', closed: 'lock', sent: 'check', ready: 'bolt' } as const)[state];
   const message = {
     auction: t('bidAuction'),
     bidPlay: buzz?.bid?.mine ? t('bidYours', { seconds: buzz.bid.bestSeconds ?? 0 }) : t('bidPlaying', { name: buzz?.bid?.bestNickname ?? '', seconds: buzz?.bid?.bestSeconds ?? 0 }),
@@ -60,7 +61,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       <PlayerConnectionBanner app={app} />
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status buzzer-status" role="status">{message}</div>
+      <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={bannerIcon} size="1.25em" /><span>{message}</span></div>
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {hasTiles && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
@@ -71,7 +72,14 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
         </div>
       )}
       {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
-      {!auction && !(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" aria-disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (state === 'ready' || state === 'reading') submitBuzz(); }}>
+      {mine && !hasTiles && !isText && (
+        <section className="buzzer-floor" aria-label={t('buzzerYours')}>
+          <span className="buzzer-floor-ring"><Icon name="volumeUp" size="2.5em" /></span>
+          <strong>{t('buzzerFloorTitle')}</strong>
+          <span>{t('buzzerFloorSub')}</span>
+        </section>
+      )}
+      {!auction && !mine && <button type="button" className="buzzer-button" aria-disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (state === 'ready' || state === 'reading') submitBuzz(); }}>
         <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
         <span>{t('buzzerButton')}</span>
       </button>}
