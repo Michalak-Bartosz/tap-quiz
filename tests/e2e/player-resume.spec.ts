@@ -341,6 +341,14 @@ test('a reloaded Host counts every Player of the question, also those not back y
   const { host, link } = await startRoom(context);
   const join = async (name: string) => {
     const phone = await context.newPage();
+    // The tabs share this browser's storage, so a phone's saved game would make the reloaded Host tab take itself for that
+    // phone. These phones never save one: removing it afterwards races with WebKit delivering a closed tab's writes late.
+    await phone.addInitScript(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (!key.startsWith('tapquiz_player_session_v2:')) setItem.call(this, key, value);
+      };
+    });
     await phone.goto(link);
     await phone.getByLabel('Your name').fill(name);
     await phone.getByRole('button', { name: /Join/ }).click();
@@ -355,8 +363,6 @@ test('a reloaded Host counts every Player of the question, also those not back y
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2');
   await ola.close();
   await bob.close();
-  // The closed tabs' saved games share this browser's storage: without them the Host tab does not take itself for a phone.
-  await host.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:')).forEach((key) => localStorage.removeItem(key)));
   await host.reload();
   await host.getByRole('button', { name: /Resume Room/ }).first().click();
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2', { timeout: 15_000 });
