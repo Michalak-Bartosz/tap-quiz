@@ -21,7 +21,7 @@ export function useHostCountdown(state: HostCountdownState) {
     update();
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
-  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.pausedAt]);
+  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.pausedAt, snapshot?.buzz?.step]);
 
   useEffect(() => {
     const runtime = hostRef.current;

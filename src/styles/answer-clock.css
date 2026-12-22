@@ -1,0 +1,12 @@
+/* The answering time of the Player who has the floor: Host screen, their phone and the judge's phone. */
+.answer-clock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.answer-clock[data-over] { color: var(--secondary); }

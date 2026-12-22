@@ -3,6 +3,7 @@ import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from
 import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
+import { secondsLeft, stoppedSeconds } from './pauseRound';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { scoreRound } from './scoreRound';
 
@@ -58,6 +59,50 @@ describe('buzzer round', () => {
     expect(again.endsAt).toBe(5000 + 20_000 + 1000 - 1600);
     expect(eligibleBuzzers(again).map((person) => person.id)).toEqual(['bob']);
     expect(judgeFloor(again, 'wrong', 6000)).toBe(again);
+  });
+
+  it('stops the question clock while somebody has the floor', () => {
+    const held = takeFloor(open(), 'ann', 6000, 6000);
+    expect(secondsLeft(held, 6000)).toBe(15);
+    expect(secondsLeft(held, 60_000)).toBe(15);
+    const again = judgeFloor(held, 'wrong', 60_000);
+    expect(stoppedSeconds(again)).toBeUndefined();
+    expect(again.endsAt).toBe(75_000);
+  });
+
+  it('leaves the others a few seconds when almost nothing was left', () => {
+    expect(judgeFloor(takeFloor(open(), 'ann', 20_500, 20_500), 'wrong', 30_000).endsAt).toBe(35_000);
+  });
+
+  it('keeps the time left across a restarted clip when the question clock was already running', () => {
+    const clip = { audioSourceType: 'url' as const, audioUrl: 'https://example.com/a.mp3' };
+    const listening = clipEnded(clipStarted(open(clip, true), 2000, 8)!, 10_000)!;
+    const restarted = judgeFloor(takeFloor(listening, 'ann', 22_000, 22_000), 'wrong', 40_000);
+    expect(restarted.endsAt).toBeUndefined();
+    expect(stoppedSeconds(restarted)).toBe(8);
+    const ended = clipEnded(clipStarted(restarted, 41_000, 8)!, 49_000)!;
+    expect(ended.endsAt).toBe(57_000);
+    expect(ended.buzz?.pausedMs).toBeUndefined();
+  });
+
+  it('counts the clip in front of the time left when answers run from the clip start', () => {
+    const clip = { audioSourceType: 'url' as const, audioUrl: 'https://example.com/a.mp3', answerFromClipStart: true };
+    const listening = clipEnded(clipStarted(open(clip, true), 2000, 8)!, 10_000)!;
+    const restarted = judgeFloor(takeFloor(listening, 'ann', 22_000, 22_000), 'wrong', 40_000);
+    expect(clipStarted(restarted, 41_000, 8)!.endsAt).toBe(41_000 + 8000 + 8000);
+  });
+
+  it('gives the whole limit after a restart when the buzz came during the first play', () => {
+    const clip = { audioSourceType: 'url' as const, audioUrl: 'https://example.com/a.mp3', answerFromClipStart: true };
+    const restarted = judgeFloor(takeFloor(clipStarted(open(clip, true), 2000, 8)!, 'ann', 2500, 2500), 'wrong', 4000);
+    expect(restarted.buzz?.pausedMs).toBeUndefined();
+    expect(clipEnded(clipStarted(restarted, 5000, 8)!, 13_000)!.endsAt).toBe(33_000);
+  });
+
+  it('keeps the clock stopped when the Host skips the clip under the Player who has the floor', () => {
+    const clip = { audioSourceType: 'url' as const, audioUrl: 'https://example.com/a.mp3' };
+    const skipped = clipEnded(takeFloor(clipStarted(open(clip, true), 2000, 8)!, 'ann', 2500, 2500), 4000)!;
+    expect(secondsLeft(skipped, 90_000)).toBe(20);
   });
 
   it('starts a clip over after a wrong answer by default and goes on when the question says so', () => {

@@ -5,6 +5,7 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - No more scrolling on two screens: a phone held sideways shows the round result in two columns (headline beside the answers and points), and a long question with a picture and four answers fits a 1280x720 or 1366x768 Host.
+- Buzzer questions: the question clock now stops while a Player has the floor, so buzzing first and thinking later no longer pays. The Host screen, the Player's phone and the judge's phone show the time to answer (a signal when it runs out; the Host or judge still decides), and after a wrong answer the clock runs on from where it stopped. A clip that is already over no longer starts playing again after a wrong answer when the question is set to go on from the pause.
 
 - Physical buzzer buttons in the Host lobby (Chrome, Edge or Firefox on a computer): connect the Master over USB, add players by pressing a button, or assign a button to a player with a phone. Rounds do not use the buttons yet.
 
