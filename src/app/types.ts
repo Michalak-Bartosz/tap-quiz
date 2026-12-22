@@ -1,3 +1,4 @@
+import type { ReactionLimiter } from '../game/reactions';
 import type { RoomConnection, RoomPeer } from '../net/p2p';
 import { type Locale } from '../i18n';
 import { type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
@@ -44,6 +45,8 @@ export type HostRuntime = {
   approvedJoins?: WeakSet<RoomConnection>;
   /** Connections choosing a team before they are admitted, with the team counts last sent to each. */
   teamWatchers?: Map<RoomConnection, string>;
+  /** When each Player last reacted, and the Room's recent reactions (never saved). */
+  reactionLimiter?: ReactionLimiter;
   approveJoin: (id: string) => void;
   rejectJoin: (id: string) => void;
 };

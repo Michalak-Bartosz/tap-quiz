@@ -16,6 +16,7 @@ const PLAYER_TOGGLES: ToggleSpec[] = [
   { key: 'uniqueNicknames', label: 'optionUniqueNicknames', tip: 'tipUniqueNicknames' },
   { key: 'profanityFilter', label: 'optionProfanityFilter', tip: 'tipProfanityFilter' },
   { key: 'manualApproval', label: 'optionManualApproval', tip: 'optionManualApprovalHint' },
+  { key: 'reactions', label: 'optionReactions', tip: 'optionReactionsHint' },
 ];
 const HOST_ROUND_TOGGLES: ToggleSpec[] = [
   { key: 'autoEndWhenAllAnswered', label: 'optionAutoEnd', tip: 'optionAutoEndHint' },

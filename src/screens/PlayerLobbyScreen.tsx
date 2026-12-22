@@ -4,11 +4,12 @@ import { TeamSelector } from '../components/TeamSelector';
 import { type PlayerRoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
+import { ReactionBar } from '../components/ReactionBar';
 import { Icon } from '../ui/Icon';
 import { useErrorToast } from '../ui/notify';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
-  const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
+  const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, sendReaction, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
   useErrorToast('team-change-error', teamChangeError ? teamChangeErrorMessage : null);
   return (
     <main className="player-page player-waiting">
@@ -39,6 +40,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
               disabled={teamChangeBusy} onChange={changePlayerTeam} />
           </div>
         )}
+        {snapshot.reactionsOpen && playerConnectionState === 'connected' && <ReactionBar onReact={sendReaction} t={t} />}
         <div className="waiting-actions">
           <LeaveRoomButton app={app} className="button button-quiet" icon />
         </div>

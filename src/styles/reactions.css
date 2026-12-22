@@ -1,0 +1,38 @@
+/* Player reactions: a tap row on the phone (lobby, podium) and emoji floating over the Host screen. */
+.reaction-bar {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2);
+  transition: opacity var(--dur-base);
+}
+.reaction-bar[data-resting] { opacity: 0.55; }
+.reaction-button {
+  display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: var(--space-1);
+  border: 0; border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--elev-1);
+  font-size: var(--fs-xl); line-height: 1; cursor: pointer;
+  transition: scale var(--dur-press);
+}
+.reaction-button:active:not(:disabled) { scale: 0.88; }
+.reaction-button:disabled { cursor: default; }
+
+.reaction-layer {
+  position: fixed; inset: 0; z-index: var(--z-overlay); overflow: hidden; pointer-events: none;
+}
+.reaction-float {
+  position: absolute; bottom: 0; left: calc(var(--slot) * 0.84% + 4%);
+  display: grid; justify-items: center; gap: var(--space-1);
+  animation: reaction-rise var(--dur-2800) ease-out forwards;
+}
+.reaction-emoji { font-size: var(--fs-2xl); line-height: 1; }
+.reaction-name {
+  max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--surface);
+  color: var(--ink); font-size: var(--fs-xs); box-shadow: var(--elev-1);
+}
+@keyframes reaction-rise {
+  from { opacity: 0; translate: 0 2rem; }
+  12% { opacity: 1; }
+  to { opacity: 0; translate: 0 -55vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-float { animation-name: reaction-fade; bottom: 12%; }
+  @keyframes reaction-fade { from { opacity: 1; } to { opacity: 0; } }
+}

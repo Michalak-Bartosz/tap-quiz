@@ -1,5 +1,6 @@
 import { deflateSync, Inflate } from 'fflate';
 import { z } from '../quiz/zod';
+import { REACTION_EMOJI } from '../game/reactions';
 import { judgeViewSchema } from '../round/judgeView';
 import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from '../domain';
 
@@ -96,6 +97,7 @@ export const wireMessageSchema = z.union([
   }),
   z.looseObject({ type: z.literal('BID'), questionIndex: z.int().check(z.nonnegative()), seconds: z.int().check(z.gte(1)).check(z.lte(3600)) }),
   z.looseObject({ type: z.literal('NOMINATE'), questionIndex: z.int().check(z.nonnegative()), targetId: z.string().check(z.minLength(1)).check(z.maxLength(100)) }),
+  z.looseObject({ type: z.literal('REACT'), emoji: z.enum(REACTION_EMOJI) }),
   z.looseObject({ type: z.literal('JUDGE_JOIN'), judgeToken: z.string().check(z.minLength(1)).check(z.maxLength(100)) }),
   z.looseObject({ type: z.literal('JUDGE_STATE'), view: judgeViewSchema }),
   z.looseObject({

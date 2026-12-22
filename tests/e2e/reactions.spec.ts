@@ -1,0 +1,63 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+async function openRoom(context: BrowserContext, roomOptions: Record<string, unknown>): Promise<{ host: Page; link: string }> {
+  await context.addInitScript((options) => {
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify(options));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'react', quiz: { title: 'React quiz', description: '', questions: [
+      { id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 },
+    ] } }]));
+  }, roomOptions);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'React quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  return { host, link };
+}
+
+async function joinPlayer(context: BrowserContext, link: string, name: string): Promise<Page> {
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill(name);
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  return phone;
+}
+
+test('a reaction from the lobby floats over the Host screen, and the phone rests before the next one', async ({ context }) => {
+  const { host, link } = await openRoom(context, { autoEndWhenAllAnswered: false });
+  const ola = await joinPlayer(context, link, 'Ola');
+  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
+  await ola.getByRole('button', { name: 'Fire' }).click();
+  await expect(host.locator('.reaction-float')).toContainText('Ola', { timeout: 10_000 });
+  await expect(host.locator('.reaction-float')).toContainText('🔥');
+  await expect(ola.getByRole('button', { name: 'Applause' })).toBeDisabled();
+  await expect(ola.getByRole('button', { name: 'Applause' })).toBeEnabled({ timeout: 5_000 });
+  await expect(host.locator('.reaction-float')).toHaveCount(0, { timeout: 6_000 });
+});
+
+test('with reactions turned off the phone offers none', async ({ context }) => {
+  const { host, link } = await openRoom(context, { autoEndWhenAllAnswered: false, reactions: false });
+  const ola = await joinPlayer(context, link, 'Ola');
+  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
+  await expect(ola.locator('.reaction-bar')).toHaveCount(0);
+});
+
+test('reactions are not offered while a question is open, and return on the podium', async ({ context }) => {
+  const { host, link } = await openRoom(context, { autoEndWhenAllAnswered: false });
+  const ola = await joinPlayer(context, link, 'Ola');
+  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
+  await expect(ola.locator('.reaction-bar')).toBeVisible();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await expect(ola.locator('.reaction-bar')).toHaveCount(0);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 10_000 });
+  await ola.getByRole('button', { name: 'Party' }).click();
+  await expect(host.locator('.podium-page .reaction-float')).toContainText('🎉', { timeout: 10_000 });
+});

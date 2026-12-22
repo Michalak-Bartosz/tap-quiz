@@ -9,11 +9,12 @@ import { TeamLobby } from '../components/TeamLobby';
 import { questionKindOf, type RoomSnapshot } from '../domain';
 import { getJudgeUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
+import { ReactionLayer } from '../components/ReactionLayer';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, judgeBuzz, retargetSingle, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, judgeBuzz, retargetSingle, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   const hasSpokenQuestions = snapshot.quiz.questions.some((question) => questionKindOf(question) === 'ORAL');
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
@@ -147,6 +148,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           )}
         </section>
       </div>
+      {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} />}
     </main>
   );
 }
