@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Quiz, type RoomSnapshot, type RoundRecord } from '../domain';
-import { buildResultsExport, resultsToCsv } from '../game/gameResults';
+import { buildResultsExport, resultsToCsv } from '../game/resultsReport';
 import { buildQuizStats } from './quizStats';
 
 const quiz: Quiz = { ...DEFAULT_DEMO_QUIZ, questions: DEFAULT_DEMO_QUIZ.questions.slice(0, 4) };
@@ -64,6 +64,7 @@ describe('quiz statistics', () => {
       players: [], teams: [], teamMode: false, roundAnswers: 2 });
     expect(data.statistics.questions[0]).toMatchObject({ number: 1, correctRate: 0.5 });
     expect(resultsToCsv(data, 'en')).toContain('most chosen wrong answer');
+    expect(data.playerStatistics.players).toEqual([]);
   });
 
   it('labels slider ranges with true minus signs so negative ranges stay readable', () => {

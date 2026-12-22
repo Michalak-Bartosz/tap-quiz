@@ -1,0 +1,12 @@
+/* Post-game player and team summary (Host podium). */
+.player-stats-highlights { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3); }
+.player-stats-highlights li { display: grid; gap: var(--space-1); background: var(--card); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3h) var(--space-4); }
+.player-stats-highlights span { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; }
+.player-stats-highlights strong { font-size: var(--fs-xl); overflow-wrap: anywhere; }
+.player-stats-highlights em { font-style: normal; color: var(--primary); font-weight: 800; }
+.player-stats-scroll { overflow-x: auto; margin-bottom: var(--space-4); }
+.player-stats-table { width: 100%; border-collapse: collapse; font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
+.player-stats-table th, .player-stats-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--line); }
+.player-stats-table thead th { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; white-space: nowrap; }
+.player-stats-table tbody th { font-weight: 700; overflow-wrap: anywhere; }
+.player-stats-note { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--fs-15-2); }
