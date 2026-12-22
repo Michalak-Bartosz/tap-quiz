@@ -16,6 +16,10 @@
 .reaction-layer {
   position: fixed; inset: 0; z-index: var(--z-overlay); overflow: hidden; pointer-events: none;
 }
+/* Lobby: confined to the roster panel so the emoji never cross the QR code. */
+.roster-panel:has(> .reaction-layer-contained) { position: relative; }
+.reaction-layer-contained { position: absolute; z-index: auto; border-radius: inherit; }
+.reaction-layer-contained .reaction-float { left: calc(var(--slot) * 0.76% + 6%); }
 .reaction-float {
   position: absolute; bottom: 0; left: calc(var(--slot) * 0.84% + 4%);
   display: grid; justify-items: center; gap: var(--space-1);

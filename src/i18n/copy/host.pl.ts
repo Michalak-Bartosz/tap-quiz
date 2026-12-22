@@ -121,6 +121,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   statsTimeBasis: 'Czas liczony tylko z poprawnych odpowiedzi.',
   sharePodiumImage: 'Udostępnij podium jako obraz',
   sharePodiumImageSaved: 'Obraz podium zapisany',
+  podiumImageMore: '+{count} więcej',
   sharePodiumImageFailed: 'Nie udało się utworzyć obrazu',
   correctOrderLabel: 'Poprawna kolejność',
   judgeTitle: "Oceniający",

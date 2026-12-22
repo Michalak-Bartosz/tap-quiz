@@ -1,6 +1,5 @@
 import type { RoomSnapshot } from '../domain';
 import { downloadBlob } from '../app/library/quizExport';
-import { resultsFileStem } from '../game/resultsReport';
 import { translate, type Locale } from '../i18n';
 import { Icon } from '../ui/Icon';
 
@@ -10,7 +9,7 @@ export function SharePodiumButton({ snapshot, locale, notify }: { snapshot: Room
   const share = async () => {
     try {
       // Loaded on demand: it is only needed when the Host asks for the picture.
-      const { renderPodiumImage } = await import('../game/podiumImage');
+      const [{ renderPodiumImage }, { resultsFileStem }] = await Promise.all([import('../game/podiumImage'), import('../game/resultsReport')]);
       const blob = await renderPodiumImage(snapshot, locale);
       const name = `${resultsFileStem(snapshot.quiz.title).replace('-results-', '-podium-')}.png`;
       const file = new File([blob], name, { type: 'image/png' });

@@ -86,6 +86,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           </div>}
         </section>}
         <section className="panel roster-panel">
+          {/* Floats over the roster only, so it never covers the QR code or the room link. */}
+          {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} contained />}
           {(snapshot.pendingJoins?.length ?? 0) > 0 && <div className="pending-joins" role="region" aria-label={t('pendingJoinsTitle')}>
             <div className="pending-joins-head"><h3>{t('pendingJoinsTitle')} ({snapshot.pendingJoins?.length})</h3>
               {(snapshot.pendingJoins?.length ?? 0) > 1 && <button className="text-button" onClick={() => snapshot.pendingJoins?.forEach((person) => approveJoin(person.id))}>{t('approveAllJoins')}</button>}</div>
@@ -148,7 +150,6 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           )}
         </section>
       </div>
-      {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} />}
     </main>
   );
 }
