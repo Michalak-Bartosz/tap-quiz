@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mediaIsVideo } from './mediaKind';
 import type { Question } from '../domain';
 import { translate, type Locale, type TranslationKey } from '../i18n';
@@ -7,7 +7,7 @@ import { clipEndOf, clipSecondsOf } from './mediaClip';
 import { Icon } from '../ui/Icon';
 import { ImageStage } from './ImageStage';
 import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from './youtubeApi';
-import { MediaClipActions } from './MediaClipActions';
+import { MediaClipBar, MediaFrame } from './MediaClipBar';
 import { useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
 
@@ -16,7 +16,7 @@ const REPLAY_GUARD_MS = 800;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -41,6 +41,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onImageActivate?: () => void;
   /** In cinema mode a plain wheel zooms the picture; otherwise only Ctrl/⌘ + wheel does, so the page still scrolls. */
   imageWheelZoom?: boolean;
+  /** Extra buttons for the row under the clip (the Host's "skip"). */
+  actions?: ReactNode;
 }) {
   const t = (key: TranslationKey) => translate(locale, key);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -401,7 +403,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         wheelZoom={imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
       />}
-      {isYouTube && mediaError ? null : isYouTube ? (
+      {isYouTube && mediaError ? <MediaFrame video failed text={mediaError} /> : isYouTube ? (
         <>
           <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
@@ -432,16 +434,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               />
             )}
           </div>
-          {youtubeLoading && <div className="youtube-loading-hint" role="status">{t('youtubeLoadingHint')}</div>}
-          {youtubeStarted && !clipEnded && !stopPlayback && (
-            <button type="button" className="button button-quiet youtube-reveal-toggle" aria-pressed={revealPlayer} onClick={() => setRevealPlayer(!revealPlayer)}>
-              {t(revealPlayer ? 'youtubeHidePlayer' : 'youtubeRevealPlayer')}
-            </button>
-          )}
-          {youtubeReady && !stopPlayback && !youtubeStarted && youtubeMode !== 'video' && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
-          {youtubeReady && !held && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
         </>
-      ) : mediaUrl ? (
+      ) : mediaUrl && !mediaError ? (
         video ? (
           <video
             ref={videoRef}
@@ -481,14 +475,29 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           />
         )
       ) : question.audioSourceType === 'upload' ? (
+        // The file is read from the browser's storage; until it arrives this is loading, not an error.
         mediaError || !question.uploadedMediaId
-          ? <p className="media-error">{mediaError || t('noMediaForQuestion')}</p>
-          // The file is read from the browser's storage; until it arrives this is loading, not an error.
-          : <p className="media-loading" role="status">{t('mediaLoading')}</p>
-      ) : null}
-      {!isYouTube && mediaUrl && !mediaError && !held && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
-      {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
-      {mediaError && question.audioSourceType !== 'upload' && <p className="media-error" role="status">{mediaError}</p>}
+          ? <MediaFrame video={video} failed text={mediaError || t('noMediaForQuestion')} />
+          : <MediaFrame video={video} text={t('mediaLoading')} />
+      ) : mediaError ? <MediaFrame video={video} failed text={mediaError} /> : null}
+      {question.audioSourceType && <MediaClipBar
+        ended={clipEnded}
+        finishedLabel={t('mediaClipFinished')}
+        loadingLabel={youtubeLoading ? t('youtubeLoadingHint') : undefined}
+        replayLabel={t('mediaReplayClip')}
+        // YouTube has its own replay button inside the player.
+        onReplay={!isYouTube && hasClip && !held ? replayClip : undefined}
+        hint={hasClip && !held && !mediaError ? t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint') : ''}
+      >
+        {isYouTube && youtubeStarted && !clipEnded && !stopPlayback && !mediaError && (
+          <button type="button" className="button button-quiet youtube-reveal-toggle" aria-pressed={revealPlayer} onClick={() => setRevealPlayer(!revealPlayer)}>
+            {t(revealPlayer ? 'youtubeHidePlayer' : 'youtubeRevealPlayer')}
+          </button>
+        )}
+        {isYouTube && youtubeReady && !stopPlayback && !youtubeStarted && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+        {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button type="button" className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
+        {actions}
+      </MediaClipBar>}
     </div>
   );
 }

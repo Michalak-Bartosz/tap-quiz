@@ -176,7 +176,7 @@ test('a video file stays stopped and hidden while the auction is open', async ({
   await page.keyboard.press('r');
   await page.keyboard.press('ArrowRight');
   expect(await clip.evaluate((element: HTMLVideoElement) => ({ paused: element.paused, time: element.currentTime }))).toEqual({ paused: true, time: 0 });
-  await expect(page.locator('.media-clip-actions')).toHaveCount(0);
+  await expect(page.locator('.media-clip-actions button')).toHaveCount(0);
   // Nobody bids: the auction closes by itself and the clip is shown and played.
   await expect(clip).not.toHaveClass(/is-held/, { timeout: 15_000 });
   await context.close();

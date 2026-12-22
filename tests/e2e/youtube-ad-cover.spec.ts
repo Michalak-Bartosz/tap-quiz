@@ -20,7 +20,7 @@ test('sound-only YouTube clip stays uncovered and clickable until it plays, and 
   await page.getByRole('button', { name: /Start practice/ }).click();
   const cover = page.locator('.youtube-audio-cover');
   // No guessing at ads: while the clip has not played yet the embed is open and the Host is told it is loading.
-  await expect(page.getByText('If YouTube shows an ad')).toBeVisible();
+  await expect(page.getByText('Skip any ad in the player')).toBeVisible();
   await expect(cover).toHaveCount(0);
   await expect(page.locator('.youtube-player.is-open')).toHaveCount(1);
   // The clock stands still while the ad is in front of the clip.
@@ -30,7 +30,7 @@ test('sound-only YouTube clip stays uncovered and clickable until it plays, and 
   await expect(clock).toHaveText(frozen!);
   await youtube(page).start();
   await expect(cover).toHaveCount(1);
-  await expect(page.getByText('If YouTube shows an ad')).toHaveCount(0);
+  await expect(page.getByText('Skip any ad in the player')).toHaveCount(0);
   // ...and runs again once the clip plays.
   await expect(clock).not.toHaveText(frozen!, { timeout: 5000 });
   // A video ad that reports PLAYING can be uncovered by hand, and covered again.
