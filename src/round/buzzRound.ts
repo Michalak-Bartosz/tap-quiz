@@ -35,9 +35,24 @@ export function bidLengthOf(question: Parameters<typeof clipSecondsOf>[0]): numb
   return seconds !== undefined && seconds >= 1 ? Math.floor(seconds) : undefined;
 }
 
-/** A buzzer that is armed for its first attempt (with an auction first, for a question that takes bids). */
-export function armedBuzz(now: number, bidLength?: number): BuzzState {
-  return { attempt: 0, step: 'ARMED', armedAt: now, blocked: [], attempts: [], ...(bidLength ? { bid: { length: bidLength, endsAt: now + BID_OPENING_MS } } : {}) };
+/** Reading time before the buzzer opens: a beat plus the time it takes to read the question aloud, within sane bounds. */
+const READ_BASE_MS = 1200;
+const READ_PER_CHAR_MS = 45;
+const READ_MAX_MS = 9000;
+/** Somebody who buzzes in before the buzzer opens cannot buzz for this long (a false start). */
+export const FALSE_START_MS = 2000;
+/** Early claims within this long before the buzzer opens still count: a button hit as the question finishes is not a false start. */
+const EARLY_TOLERANCE_MS = 150;
+
+/** How long the question stays unbuzzable while it is read; 0 for a question read aloud by the Host or played as a clip. */
+export function readingMs(question: { text: string; kind?: string; audioSourceType?: string }): number {
+  if (question.kind === 'ORAL' || question.audioSourceType) return 0;
+  return Math.min(READ_MAX_MS, READ_BASE_MS + READ_PER_CHAR_MS * question.text.length);
+}
+
+/** A buzzer that is armed for its first attempt (with an auction first, for a question that takes bids). `readMs` keeps it shut while the question is read. */
+export function armedBuzz(now: number, bidLength?: number, readMs = 0): BuzzState {
+  return { attempt: 0, step: 'ARMED', armedAt: readMs > 0 ? now + readMs : now, blocked: [], attempts: [], ...(readMs > 0 ? { opensAt: now + readMs } : {}), ...(bidLength ? { bid: { length: bidLength, endsAt: now + BID_OPENING_MS } } : {}) };
 }
 
 type BidRefusal = 'no-auction' | 'closed' | 'not-lower' | 'out-of-range' | 'out';
@@ -84,7 +99,7 @@ export function rearmAt(buzz: BuzzState, now: number): BuzzState {
   return buzz.step === 'ARMED' ? { ...buzz, armedAt: now } : buzz;
 }
 
-export type ClaimRefusal = 'no-buzzer' | 'not-armed' | 'blocked' | 'not-playing' | 'closed';
+export type ClaimRefusal = 'no-buzzer' | 'not-armed' | 'blocked' | 'not-playing' | 'closed' | 'reading' | 'false-start';
 
 /** Whether this Player may buzz in right now, or why not. `graceMs` is the extra time their own latency earns after the deadline. */
 export function claimRefusal(snapshot: RoomSnapshot, playerId: string, now: number, graceMs = 0): ClaimRefusal | null {
@@ -95,12 +110,21 @@ export function claimRefusal(snapshot: RoomSnapshot, playerId: string, now: numb
   if (buzz.bid && !buzz.bid.done) return 'not-playing';
   if (bidSecondsToPlay(buzz) !== undefined) return 'not-armed';
   if (buzz.blocked.includes(playerId)) return 'blocked';
+  if ((buzz.falseStarts?.[playerId] ?? 0) > now) return 'false-start';
+  if (buzz.opensAt !== undefined && now + EARLY_TOLERANCE_MS + Math.max(0, graceMs) < buzz.opensAt) return 'reading';
   // With lives, a Player who is out of them watches.
   if (hasLives(snapshot) && !isAlive(snapshot.players.find((person) => person.id === playerId) ?? { lives: 0 })) return 'blocked';
   // Before the clip runs there is nothing to react to.
   if (snapshot.clipPending) return 'not-playing';
   const open = snapshot.audioClipActive === true || (snapshot.endsAt !== undefined && now <= snapshot.endsAt + Math.max(0, graceMs));
   return open ? null : 'closed';
+}
+
+/** Marks a Player who buzzed in while the question was still being read: they cannot buzz for a moment. */
+export function markFalseStart(snapshot: RoomSnapshot, playerId: string, now: number): RoomSnapshot {
+  const buzz = snapshot.buzz;
+  if (!buzz) return snapshot;
+  return { ...snapshot, buzz: { ...buzz, falseStarts: { ...buzz.falseStarts, [playerId]: now + FALSE_START_MS } } };
 }
 
 /** The settled winner takes the floor; the clip is paused by the Host screen while the step is HELD. */

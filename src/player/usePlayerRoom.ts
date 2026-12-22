@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BUZZ_CLAIM } from '../game/buzzer';
+import { BUZZ_CLAIM, buzzKeyOf } from '../game/buzzer';
 import type { RoomPeer } from '../net/p2p';
 import { type PlayerRoomSnapshot } from '../domain';
 import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, payloadEncryptionEnabled, sendSecure } from '../net/transport';
@@ -419,7 +419,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.buzz ||
       snapshot.buzz.step !== 'ARMED' || snapshot.buzz.blocked || snapshot.clipPending) return;
-    const key = `${snapshot.questionIndex}:${snapshot.buzz.attempt}`;
+    const key = buzzKeyOf(snapshot);
     if (buzzedKey === key) return;
     if (!runtime.connection.open) {
       setNotice(t('answerNotSent'), 'error');
