@@ -238,6 +238,9 @@ test('missing uploaded media stays targeted and can be restored by question file
   await expect(page.locator('.inline-alert')).toHaveCount(0);
   await expect(page.getByText('Saved: q1-restored.mp3')).toBeVisible();
   await page.getByRole('button', { name: 'Save quiz' }).click();
+  // Saving is asynchronous (IndexedDB) and the library appears only once it is written: reloading earlier loses it.
+  await expect(card).toBeVisible();
+  await expect(card.locator('.quiz-badge-warning')).toHaveCount(0);
 
   await page.reload();
   const restoredCard = page.locator('.quiz-card').filter({ hasText: title });
