@@ -19,6 +19,11 @@ export function shouldClearPlayerSessionForRejection(errorCode: string, retryabl
   return !retryable && (errorCode === 'SESSION_NOT_FOUND' || errorCode === 'ROOM_NOT_FOUND');
 }
 
+/** Thrown before the connection code is even loaded, so an offline phone gets a precise message (the lazy chunk may not be cached). */
+export function assertOnline(): void {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw Object.assign(new Error('The device is offline.'), { type: 'offline' });
+}
+
 export function roomErrorForPeerError(errorType: string): 'ROOM_NOT_FOUND' | null {
   return errorType === 'peer-unavailable' ? 'ROOM_NOT_FOUND' : null;
 }

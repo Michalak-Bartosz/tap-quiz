@@ -6,10 +6,12 @@ import type { AppModel } from '../app/useAppModel';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { ReactionBar } from '../components/ReactionBar';
 import { Icon } from '../ui/Icon';
+import { ConnectionHelp } from '../components/ConnectionHelp';
+import { hasConnectionHelp } from '../net/connectionHelp';
 import { useErrorToast } from '../ui/notify';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
-  const { changePlayerTeam, connectedPlayersCount, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, sendReaction, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
+  const { changePlayerTeam, connectedPlayersCount, joinError, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, sendReaction, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
   useErrorToast('team-change-error', teamChangeError ? teamChangeErrorMessage : null);
   return (
     <main className="player-page player-waiting">
@@ -29,6 +31,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         {playerConnectionState === 'disconnected' && (
           <div className="connection-recovery">
             {joinErrorMessage && <p role="alert">{joinErrorMessage}</p>}
+            {hasConnectionHelp(joinError) && <ConnectionHelp locale={locale} label={t('connectionHelpLink')} />}
             <button className="button button-primary" onClick={retryPlayerConnectionManually}><Icon name="refresh" /> {t('retryRoomConnection')}</button>
           </div>
         )}

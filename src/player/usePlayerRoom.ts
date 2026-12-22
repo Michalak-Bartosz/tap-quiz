@@ -4,7 +4,7 @@ import { BUZZ_CLAIM, buzzKeyOf } from '../game/buzzer';
 import type { RoomPeer } from '../net/p2p';
 import { type PlayerRoomSnapshot } from '../domain';
 import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, payloadEncryptionEnabled, sendSecure } from '../net/transport';
-import { nextReconnectRetry, SLOW_RETRY_MS } from '../net/reconnect';
+import { assertOnline, nextReconnectRetry, SLOW_RETRY_MS } from '../net/reconnect';
 import { WireMessage, PlayerRuntime, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from '../app/constants';
 import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession } from '../app/storage';
@@ -196,6 +196,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
       clearRoomAccessFromUrl();
+      assertOnline();
       const p2p = await import('../net/p2p');
       peer = await p2p.createPlayerPeerReady(id, keyText ?? '', existingSession ? p2p.RECONNECT_JITTER_MS : 0);
       const connection = peer.connect();
@@ -317,7 +318,12 @@ export function usePlayerRoom(state: PlayerRoomState) {
       setJoinError(!keyValidated && payloadEncryptionEnabled
         ? { kind: 'protocol', code: 'MISSING_OR_INVALID_KEY' }
         : code ? { kind: 'peer', code } : { kind: 'protocol', code: 'INVALID_ROOM' });
-      if (keyValidated) retryPlayerConnection();
+      if (code === 'offline') {
+        // No point retrying at once: say so, and keep looking slowly when there is a session to return to (the `online` event also wakes it).
+        setPlayerBusy(false);
+        setPlayerConnectionState('disconnected');
+        if (playerReconnectEnabledRef.current && readSavedPlayer()?.token) scheduleSlowRetry();
+      } else if (keyValidated) retryPlayerConnection();
       else {
         setPlayerBusy(false);
         setPlayerConnectionState('disconnected');

@@ -171,6 +171,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
       endsAt: runtime.snapshot.endsAt,
       audioClipActive: runtime.snapshot.audioClipActive,
       paused: runtime.snapshot.pausedAt !== undefined,
+      startTime: runtime.snapshot.startTime,
       graceMs: answerGraceMs(runtime.rttSamples?.get(playerId)),
     });
     const closedForThisQuestion = rejection === 'answer-window-closed' ||

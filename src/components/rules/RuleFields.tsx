@@ -19,6 +19,7 @@ const PLAYER_TOGGLES: ToggleSpec[] = [
   { key: 'reactions', label: 'optionReactions', tip: 'optionReactionsHint' },
 ];
 const HOST_ROUND_TOGGLES: ToggleSpec[] = [
+  { key: 'getReady', label: 'optionGetReady', tip: 'optionGetReadyHint' },
   { key: 'autoEndWhenAllAnswered', label: 'optionAutoEnd', tip: 'optionAutoEndHint' },
   { key: 'lockAnswerAfterFirstChoice', label: 'optionLockAnswer', tip: 'optionLockAnswerHint' },
 ];

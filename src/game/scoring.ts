@@ -1,5 +1,7 @@
 import type { FinalPodium, Phase, Player, ScoringMode, Team, TeamStanding } from '../domain';
 
+import { READY_TOLERANCE_MS } from '../round/getReady';
+
 const DEFAULT_BASE_POINTS = 1000;
 
 export function scoreAnswer(
@@ -39,6 +41,7 @@ export type AnswerSubmissionRejection =
   | 'stale-question'
   | 'answer-window-closed'
   | 'paused'
+  | 'not-started'
   | 'invalid-option';
 
 export function getAnswerSubmissionRejection(input: {
@@ -54,10 +57,13 @@ export function getAnswerSubmissionRejection(input: {
   paused?: boolean;
   /** Extra ms after `endsAt` in which this Player's answer still counts (measured latency). */
   graceMs?: number;
+  /** When the question opens for answers (after the "get ready" countdown); earlier answers are refused. */
+  startTime?: number;
 }): AnswerSubmissionRejection | null {
   if (input.phase !== 'QUESTION_ACTIVE') return 'inactive-round';
   if (input.submittedQuestionIndex !== input.questionIndex) return 'stale-question';
   if (input.paused) return 'paused';
+  if (input.startTime !== undefined && input.now < input.startTime - READY_TOLERANCE_MS && !input.audioClipActive) return 'not-started';
   // While the clip plays the window is open, whatever the forecast end of a question answered from the clip's start says.
   const answerWindowOpen = input.audioClipActive === true || (input.endsAt !== undefined &&
     input.now <= input.endsAt + Math.max(0, input.graceMs ?? 0));
