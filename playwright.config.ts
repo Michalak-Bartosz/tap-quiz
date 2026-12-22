@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const pwaSpec = /pwa(-update-toast)?\.spec\.ts/;
-const mockTransportSpecs = /(auto-end|buzzer|answer-lock|live-game|join-edge|host-takeover|player-flow|question-types|host-flow|invite-panel|demo-quizzes|free-answers|many-players|translations-play|room-options|host-keyboard|host-tv|host-podium-edge|host-reveal|host-tv-media|player-edge|player-resume|edge-flow|chaos-game|youtube-controls|youtube-practice|practice-media-slot|youtube-clip-modes|youtube-ad-cover|clip-answer-from-start|storage-blocked|toast-host-position|host-team-reveal-tv|practice-answer-size|media-preload-toast|host-media-layout|host-fit|host-fit-narrow|countdown-haptics|reveal-image|reveal-image-host|image-crop-parity|back-button|team-names-i18n|round-result|round-momentum|question-pause|get-ready|rematch|reactions|host-lives-roster)\.spec\.ts/;
+const mockTransportSpecs = /(auto-end|buzzer|answer-lock|live-game|join-edge|host-takeover|player-flow|question-types|host-flow|invite-panel|demo-quizzes|free-answers|many-players|translations-play|room-options|host-keyboard|host-tv|host-podium-edge|host-reveal|host-tv-media|player-edge|player-resume|edge-flow|chaos-game|youtube-controls|youtube-practice|youtube-clip-modes|youtube-ad-cover|clip-answer-from-start|storage-blocked|toast-host-position|host-team-reveal-tv|practice-answer-size|media-preload-toast|host-media-layout|host-cinema-actions|host-fit|host-fit-narrow|countdown-haptics|reveal-image|reveal-image-host|image-crop-parity|back-button|team-names-i18n|round-result|round-momentum|question-pause|get-ready|rematch|reactions|host-lives-roster|practice-media-slot)\.spec\.ts/;
 
 export default defineConfig({
   testDir: './tests/e2e',
