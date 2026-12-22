@@ -32,7 +32,7 @@ describe('practice rules', () => {
 
   it('follows the rules a quiz suggests, also those without a practice preset', () => {
     expect(suggestedPracticeRules({})).toBeNull();
-    expect(suggestedPracticeRules({ suggestedRules: 'MELODY' })).toMatchObject({ wrongPenalty: 0.25 });
+    expect(suggestedPracticeRules({ suggestedRules: 'MELODY' })).toMatchObject({ lives: 0, wrongPenalty: 0 });
     expect(suggestedPracticeRules({ suggestedRules: 'DUEL' })).toMatchObject({ lives: 1 });
   });
 

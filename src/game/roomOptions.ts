@@ -36,7 +36,9 @@ export const roomOptionsSchema = z.object({
   reactions: z._default(z.boolean(), true),
   /** Who answers: as each question says (`quiz`), everybody (`all`), one Player at a time (`single`) or whoever buzzes in first (`buzzer`). */
   turn: z._default(z.enum(TURNS), 'quiz'),
-  /** Share of a question's base points a wrong answer takes away, unless the question sets its own on the buzzer. */
+  /** Share of a question's base points a wrong answer on the buzzer takes away, unless the question sets its own. */
+  buzzerPenalty: z._default(z.number().check(z.gte(0)).check(z.lte(1)), 0.5),
+  /** The same for questions everybody answers. */
   wrongPenalty: z._default(z.number().check(z.gte(0)).check(z.lte(1)), 0),
   /** The game ends as soon as somebody reaches this many points; 0 plays to the last question. */
   targetScore: z._default(z.int().check(z.gte(0)).check(z.lte(100000)), 0),

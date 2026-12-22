@@ -22,15 +22,15 @@ export function withStartingLives(players: Player[], lives: number): Player[] {
 }
 
 /**
- * A team plays on shared lives: whatever its members lost this round comes off the team's lives, and every member has what is
- * left. `before` and `after` are the Players at the start and the end of the round.
+ * A team plays on shared lives: it loses at most one life per question, however many of its members were wrong (otherwise a
+ * big team would be out sooner than a small one), and every member has what is left. `before` and `after` are the Players at the start and the end of the round.
  */
 export function shareTeamLives<T extends Pick<Player, 'id' | 'teamId' | 'lives'>>(before: Array<Pick<Player, 'id' | 'lives'>>, after: T[]): T[] {
   const livesBefore = (person: Pick<Player, 'id' | 'lives'>) => before.find((candidate) => candidate.id === person.id)?.lives ?? person.lives ?? 0;
   return after.map((person) => {
     if (!person.teamId) return person;
     const members = after.filter((member) => member.teamId === person.teamId);
-    const lost = members.reduce((sum, member) => sum + Math.max(0, livesBefore(member) - (member.lives ?? 0)), 0);
+    const lost = members.some((member) => (member.lives ?? 0) < livesBefore(member)) ? 1 : 0;
     const start = Math.max(...members.map(livesBefore));
     return { ...person, lives: Math.max(0, start - lost) };
   });

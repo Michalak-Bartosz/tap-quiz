@@ -23,6 +23,7 @@ import {
 import { scoringLimitSeconds } from '../media/clipAnswerWindow';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { bidMultiplier, winningAttempt } from './buzzRound';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
@@ -57,8 +58,9 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   });
   const windowStart = snapshot.answerWindowStartTime ?? snapshot.startTime;
   const buzz = snapshot.buzz;
-  // A wrong answer takes a share of the question's base points: the question's own on the buzzer, else the Room's.
-  const penaltyShare = question.buzzer?.wrongPenalty ?? snapshot.options?.wrongPenalty ?? 0;
+  // A wrong answer takes a share of the question's base points: the question's own, else the Room's (on the buzzer it has its own rule).
+  const roomPenalty = buzz ? snapshot.options?.buzzerPenalty ?? DEFAULT_ROOM_OPTIONS.buzzerPenalty : snapshot.options?.wrongPenalty ?? 0;
+  const penaltyShare = question.buzzer?.wrongPenalty ?? roomPenalty;
   const winner = winningAttempt(buzz);
   const playedPlayers = snapshot.players.map((person) => {
     // Single delivery: the others did not play this question, so nothing changes for them (and nothing is counted as a miss).
@@ -71,11 +73,13 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
       const wins = winner?.playerId === person.id;
-      // A bid that won the auction pays more the fewer seconds of the clip were needed.
-      const bidWin = buzz.bid?.best && winner?.attempt === 0 && winner.playerId === buzz.bid.best.playerId ? buzz.bid : undefined;
-      const base = Math.round(BUZZER_BASE_POINTS * question.pointsWeight * (bidWin ? bidMultiplier(bidWin.length, bidWin.best!.seconds) : 1));
-      const penalty = wrongAnswerPenalty(question.pointsWeight, penaltyShare) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
-      const gained = Math.max(-person.score, (wins ? base : 0) - penalty);
+      // The answer that won the auction is worth more, right or wrong, the fewer seconds of the clip were bid.
+      const best = buzz.bid?.best;
+      const stake = (attempt: BuzzAttempt) => buzz.bid && best && attempt.attempt === 0 && attempt.playerId === best.playerId ? bidMultiplier(buzz.bid.length, best.seconds) : 1;
+      const base = wins ? Math.round(BUZZER_BASE_POINTS * question.pointsWeight * stake(winner)) : 0;
+      const penalty = mine.filter((attempt) => attempt.verdict === 'wrong')
+        .reduce((sum, attempt) => sum + Math.round(wrongAnswerPenalty(question.pointsWeight, penaltyShare) * stake(attempt)), 0);
+      const gained = Math.max(-person.score, base - penalty);
       const reactionMs = wins ? Math.max(0, winner.claimedAt - (buzz.armedAt)) : 0;
       return {
         ...person,

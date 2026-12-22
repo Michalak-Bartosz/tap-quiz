@@ -113,11 +113,11 @@ describe('lives with everybody answering at once', () => {
 
 describe('teams on shared lives', () => {
   const member = (id: string, teamId: string, lives: number) => person(id, { teamId, lives });
-  it('takes what the members lost off the team and gives every member what is left', () => {
+  it('takes at most one life off the team for a question and gives every member what is left', () => {
     const before = [member('a', 'x', 3), member('b', 'x', 3), member('c', 'y', 3)];
     const after = [member('a', 'x', 2), member('b', 'x', 2), member('c', 'y', 3)];
-    expect(shareTeamLives(before, after).map((entry) => entry.lives)).toEqual([1, 1, 3]);
-    expect(shareTeamLives(before, [member('a', 'x', 1), member('b', 'x', 3), member('c', 'y', 3)]).map((entry) => entry.lives)).toEqual([1, 1, 3]);
+    expect(shareTeamLives(before, after).map((entry) => entry.lives)).toEqual([2, 2, 3]);
+    expect(shareTeamLives(before, [member('a', 'x', 1), member('b', 'x', 3), member('c', 'y', 3)]).map((entry) => entry.lives)).toEqual([2, 2, 3]);
   });
   it('is over when one team is left, and a late Player joins with the lives of the team', () => {
     expect(isGameOver([member('a', 'x', 1), member('b', 'x', 0), member('c', 'y', 0)], true)).toBe(true);

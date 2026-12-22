@@ -16,7 +16,7 @@ Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje lin
 
 ## Czas pytania i czas na odpowiedź
 
-Gdy gracz dostaje głos, limit czasu pytania staje. Od tej chwili gracz ma własny czas na odpowiedź (ustawiany w pytaniu, puste pole to 15 s), widoczny na ekranie Hosta, na jego telefonie i na telefonie oceniającego. Po upływie słychać sygnał, ale nic się samo nie kończy: decyduje Host lub oceniający, a spóźnioną odpowiedź warto uznać za błędną.
+Gdy gracz dostaje głos, limit czasu pytania staje. Od tej chwili gracz ma własny czas na odpowiedź (ustawiany w pytaniu, puste pole to 15 s), widoczny na ekranie Hosta, na jego telefonie i na telefonie oceniającego. Po upływie słychać sygnał. Kafelek lub tekst niewysłany do tej chwili jest automatycznie błędny; odpowiedź ustna nadal czeka na Hosta lub oceniającego, a spóźnioną warto uznać za błędną.
 
 Po złej odpowiedzi czas pytania leci dalej od miejsca, w którym stanął (co najmniej 5 sekund, żeby inni zdążyli się zgłosić). Jeśli klip rusza od początku, pozostały czas liczy się znowu po jego końcu.
 
@@ -28,11 +28,11 @@ Buzzer otwiera się dopiero, gdy pytanie zdąży zostać przeczytane (ok. sekund
 
 ## Nagrania i licytacja
 
-Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Wymaga nagrania z ustawionym końcem lub długością.
+Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Zła odpowiedź kosztuje więcej o ten sam mnożnik. Wymaga nagrania z ustawionym końcem lub długością.
 
 ## Punkty
 
-Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy **Mnożnik punktów** pytania, niezależnie od trybu punktacji. Zła odpowiedź może kosztować ułamek tej kwoty (**Kara za złą odpowiedź**, per pytanie lub dla całego pokoju). Przy włączonych życiach każdy zły głos kosztuje życie.
+Na buzzerze poprawnie odpowiadający dostaje 1000 punktów razy **Mnożnik punktów** pytania, niezależnie od trybu punktacji. Zła odpowiedź kosztuje ułamek tej kwoty: domyślnie połowę, z ustawieniem dla całego pokoju lub pytania (**Kara za złą odpowiedź**, można też wybrać brak). Przy włączonych życiach każdy zły głos kosztuje życie.
 
 ## Tryb ćwiczeniowy
 

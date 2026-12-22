@@ -79,9 +79,10 @@ export function DeliveryPanel({ question, tx, issues, onBlur, onChange }: Props)
           <div className="setting">
             <LabelWithTip label={<span className="setting-label">{tx('buzzPenalty')}</span>} tip={tx('buzzPenaltyTip')} />
             <div className="chip-row" role="group" aria-label={tx('buzzPenalty')}>
+              <button type="button" aria-pressed={settings.wrongPenalty === undefined} onClick={() => setBuzzer({ wrongPenalty: undefined })}>{tx('buzzPenaltyRoom')}</button>
               {BUZZER_PENALTIES.map((share) => (
-                <button key={share} type="button" aria-pressed={(settings.wrongPenalty ?? 0) === share}
-                  onClick={() => setBuzzer({ wrongPenalty: share === 0 ? undefined : share })}>{share === 0 ? tx('buzzPenaltyNone') : `${share * 100}%`}</button>
+                <button key={share} type="button" aria-pressed={settings.wrongPenalty === share}
+                  onClick={() => setBuzzer({ wrongPenalty: share })}>{share === 0 ? tx('buzzPenaltyNone') : `${share * 100}%`}</button>
               ))}
             </div>
           </div>

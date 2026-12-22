@@ -16,7 +16,7 @@ async function play(context: BrowserContext, question: Record<string, unknown>, 
   await context.addInitScript((extra) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const base = { text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
+    const base = { text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', ...(extra.kind ? {} : { parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] }) };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'clock', quiz: { title: 'Clock quiz', description: '', questions: [{ id: 'q', ...base, ...extra }] } }]));
   }, question);
   const host = await context.newPage();
@@ -115,3 +115,35 @@ for (const afterWrong of ['restart', 'resume'] as const) {
     await expect(host.locator('.buzzer-summary')).toContainText('Bartek took the round');
   });
 }
+
+test('a tile not picked in time is a wrong answer by itself, also with a reload of the Host in between', async ({ context }) => {
+  test.setTimeout(60_000);
+  const { host, phones: [ola, bartek] } = await play(context,
+    { text: 'Fruit?', kind: 'CHOICE', options: ['Apple', 'Chair'], timeLimit: 15, buzzer: { answerSec: 4 } }, ['Ola', 'Bartek']);
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'ready');
+  await ola.locator('.buzzer-button').click();
+  await expect(ola.locator('.answer-clock')).toContainText('Time to answer');
+  const left = await seconds(host);
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).click();
+  // Ola has the floor again with a full time to answer, and loses it without anybody pressing anything.
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await expect(host.locator('.answer-clock')).toContainText(/Time to answer: [34] s/);
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'blocked', { timeout: 8000 });
+  expect(await seconds(host)).toBeGreaterThanOrEqual(left - 2);
+  await expect(bartek.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'ready');
+  await bartek.locator('.buzzer-button').click();
+  await bartek.locator('.answer-option').filter({ hasText: 'Apple' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Bartek took the round');
+});
+
+test('typed text that is not sent warns before the time to answer runs out, then counts as wrong', async ({ context }) => {
+  const { host, phones: [ola] } = await play(context,
+    { text: 'Fruit?', kind: 'TEXT', acceptedAnswers: ['Apple'], timeLimit: 15, buzzer: { answerSec: 5 } }, ['Ola', 'Bartek']);
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'ready');
+  await ola.locator('.buzzer-button').click();
+  await ola.locator('.text-answer-input').fill('App');
+  await expect(ola.locator('.text-answer-warning')).toBeVisible();
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'blocked', { timeout: 8000 });
+  await expect(host.locator('.buzzer-shut-out')).toContainText('Ola');
+});

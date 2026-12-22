@@ -47,6 +47,7 @@ export function RuleFields({ mode, options, timed, onChange, t }: {
   const toggles = (specs: ToggleSpec[]) => specs.map(({ key, label, tip }) => <CheckRow key={key} checked={options[key]} onChange={(checked) => set(key, checked)} label={t(label)} tip={tip && t(tip)} />);
   const hint = (host: TranslationKey, alone: TranslationKey) => t(solo ? alone : host);
   const timeLimitShown = !solo || timed;
+  const penaltyChoices = PENALTY_CHOICES.map((share) => ({ value: share as number, label: share === 0 ? t('penaltyNone') : t('penaltyValue', { percent: Math.round(share * 100) }) }));
   return (
     <>
       {!solo && (
@@ -93,9 +94,13 @@ export function RuleFields({ mode, options, timed, onChange, t }: {
               options={BUZZER_FROM_CHOICES.map((count) => ({ value: count, label: count === 0 ? t('buzzerFromNever') : t('buzzerFromValue', { count }) }))} />
           </div>
         )}
+        {!solo && options.turn !== 'all' && (
+          <div className="field-label"><LabelWithTip id={`${id}-buzzer-penalty`} label={t('optionBuzzerPenalty')} tip={t('tipBuzzerPenalty')} />
+            <Select labelledBy={`${id}-buzzer-penalty`} value={options.buzzerPenalty} onChange={(value) => set('buzzerPenalty', value)} options={penaltyChoices} />
+          </div>
+        )}
         <div className="field-label"><LabelWithTip id={`${id}-penalty`} label={t('optionPenalty')} tip={hint('tipPenalty', 'practicePenaltyHint')} />
-          <Select labelledBy={`${id}-penalty`} value={options.wrongPenalty} onChange={(value) => set('wrongPenalty', value)}
-            options={PENALTY_CHOICES.map((share) => ({ value: share as number, label: share === 0 ? t('penaltyNone') : t('penaltyValue', { percent: Math.round(share * 100) }) }))} />
+          <Select labelledBy={`${id}-penalty`} value={options.wrongPenalty} onChange={(value) => set('wrongPenalty', value)} options={penaltyChoices} />
         </div>
         <div className="field-label"><LabelWithTip id={`${id}-target`} label={t('optionTarget')} tip={hint('tipTarget', 'practiceTargetHint')} />
           <Select labelledBy={`${id}-target`} value={options.targetScore} onChange={(value) => set('targetScore', value)}

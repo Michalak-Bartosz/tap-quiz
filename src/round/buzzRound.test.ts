@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
-import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, isBuzzRoundDecided, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { answerTimeoutAt, renewAnswerTime, FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, isBuzzRoundDecided, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 import { secondsLeft, stoppedSeconds } from './pauseRound';
@@ -148,6 +148,20 @@ describe('auto-judged buzzer questions', () => {
   });
 });
 
+describe('time to answer', () => {
+  const choice = { kind: undefined, options: ['a', 'b'], buzzer: { answerSec: 4 } };
+  it('is a limit for an answer the app judges, plus the grace, and only a signal for a spoken one', () => {
+    expect(answerTimeoutAt(takeFloor(open(choice), 'ann', 5000, 5000, 4), 300)).toBe(9300);
+    expect(answerTimeoutAt(takeFloor(open(), 'ann', 5000, 5000, 4), 300)).toBeNull();
+    expect(answerTimeoutAt(open(choice))).toBeNull();
+  });
+  it('starts again after a Host reload', () => {
+    expect(renewAnswerTime(takeFloor(open(choice), 'ann', 5000, 5000, 4), 60_000).buzz?.answerBy).toBe(64_000);
+    const spoken = takeFloor(open(), 'ann', 5000, 5000, 4);
+    expect(renewAnswerTime(spoken, 60_000)).toBe(spoken);
+  });
+});
+
 describe('auction', () => {
   const clip = { audioSourceType: 'url' as const, audioUrl: 'https://example.com/a.mp3', audioStartSec: 10, audioEndSec: 20, buzzer: { bid: true } };
   const auction = () => open(clip, true);
@@ -242,5 +256,23 @@ describe('when a buzzer round is decided', () => {
     const { next } = scoreRound({ ...wrong({ ...snapshot, players: snapshot.players.map((entry) => ({ ...entry, streak: 2 })) }, 'ann') }, 3000);
     expect(next.players.find((entry) => entry.id === 'bob')?.streak).toBe(2);
     expect(next.players.find((entry) => entry.id === 'ann')?.streak).toBe(0);
+  });
+});
+
+describe('the cost of a wrong answer on the buzzer', () => {
+  const scoreAfterMiss = (question: Partial<Question> = {}, options = {}, bidSeconds?: number) => {
+    const opened = openQuestion(room(question, { players: [player('ann', { score: 5000 })], options: { ...DEFAULT_ROOM_OPTIONS, getReady: false, ...options } }), 1000, false);
+    const bidding = bidSeconds === undefined ? opened : { ...opened, buzz: { ...opened.buzz!, bid: { length: 10, done: true, endsAt: 0, best: { playerId: 'ann', seconds: bidSeconds } } } } as RoomSnapshot;
+    return scoreRound(judgeFloor(takeFloor(bidding, 'ann', 1500, 1500), 'wrong', 2000), 3000).next.players[0].score;
+  };
+  it('is half of the points by default, and the question overrides the Room', () => {
+    expect(scoreAfterMiss()).toBe(4500);
+    expect(scoreAfterMiss({}, { buzzerPenalty: 0 })).toBe(5000);
+    expect(scoreAfterMiss({ buzzer: { wrongPenalty: 0 } })).toBe(5000);
+    expect(scoreAfterMiss({ buzzer: { wrongPenalty: 1 } }, { buzzerPenalty: 0 })).toBe(4000);
+  });
+  it('grows with the multiplier of the bid that won the auction', () => {
+    expect(scoreAfterMiss({}, {}, 1)).toBe(5000 - 1250);
+    expect(scoreAfterMiss({}, {}, 10)).toBe(4500);
   });
 });
