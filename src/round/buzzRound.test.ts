@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
-import { bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
@@ -139,5 +139,36 @@ describe('auction', () => {
     expect(bidSecondsToPlay(closed.buzz)).toBeUndefined();
     const ended = clipEnded(clipStarted(closed, 3000, 10)!, 13000)!;
     expect(ended.buzz?.step).toBe('ARMED');
+  });
+});
+
+describe('buzzer reading lock', () => {
+  const tiles = (text: string) => openQuestion(room({ kind: 'CHOICE', text, options: ['a', 'b'], delivery: 'buzzer', timeLimit: 20 }), 1000, false);
+
+  it('keeps a text question shut while it is read, longer for longer questions', () => {
+    expect(readingMs({ text: 'x'.repeat(10) })).toBeLessThan(readingMs({ text: 'x'.repeat(100) }));
+    expect(readingMs({ text: 'x'.repeat(1000) })).toBe(9000);
+    expect(readingMs({ text: 'Name this tune', kind: 'ORAL' })).toBe(0);
+    expect(readingMs({ text: 'Name this tune', audioSourceType: 'url' })).toBe(0);
+  });
+
+  it('refuses early claims, accepts them once open and gives the reading time on top of the limit', () => {
+    const snapshot = tiles('A question that takes a while to read out loud');
+    const opens = snapshot.buzz!.opensAt!;
+    expect(opens).toBeGreaterThan(2000);
+    expect(snapshot.buzz!.armedAt).toBe(opens);
+    expect(snapshot.endsAt).toBe(1000 + 20_000 + (opens - 1000));
+    expect(claimRefusal(snapshot, 'ann', opens - 1000)).toBe('reading');
+    expect(claimRefusal(snapshot, 'ann', opens - 300, 400)).toBeNull();
+    expect(claimRefusal(snapshot, 'ann', opens)).toBeNull();
+  });
+
+  it('shuts a Player out for a moment after a false start, and nobody else', () => {
+    const snapshot = tiles('A question that takes a while to read out loud');
+    const opens = snapshot.buzz!.opensAt!;
+    const early = markFalseStart(snapshot, 'ann', opens - 500);
+    expect(claimRefusal(early, 'ann', opens + 10)).toBe('false-start');
+    expect(claimRefusal(early, 'bob', opens + 10)).toBeNull();
+    expect(claimRefusal(early, 'ann', opens - 500 + FALSE_START_MS + 1)).toBeNull();
   });
 });

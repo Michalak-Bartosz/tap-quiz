@@ -18,6 +18,8 @@ Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje lin
 
 Te pytania też mogą działać na buzzerze. Gracz z głosem wybiera kafelek lub wpisuje odpowiedź, a aplikacja ocenia ją sama. Przy wyborze **Błędny kafelek znika** usuwa zły kafelek pozostałym. Pytania o kolejność i suwak nie mogą używać buzzera.
 
+Buzzer otwiera się dopiero, gdy pytanie zdąży zostać przeczytane (ok. sekunda plus 45 ms na znak, najwyżej 9 sekund, doliczone do limitu czasu). Gracz, który wciśnie BUZZ za wcześnie, robi falstart i przez 2 sekundy nie może się zgłosić. Pytania z nagraniem i pytania ustne otwierają się od razu.
+
 ## Nagrania i licytacja
 
 Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Wymaga nagrania z ustawionym końcem lub długością.

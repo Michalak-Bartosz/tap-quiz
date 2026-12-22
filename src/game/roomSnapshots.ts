@@ -42,6 +42,8 @@ function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWron
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
     ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
     blocked: out || buzz.blocked.includes(selfId),
+    ...(buzz.opensAt !== undefined ? { opensAt: buzz.opensAt } : {}),
+    ...(buzz.falseStarts?.[selfId] !== undefined ? { lockedUntil: buzz.falseStarts[selfId] } : {}),
     // Which tiles were wrong is public once it has been judged: everyone sees the tile go.
     ...(dropWrongTile ? { dropped: buzz.attempts.filter((attempt) => attempt.verdict === 'wrong' && attempt.answer).map((attempt) => attempt.answer!.option) } : {}),
   };

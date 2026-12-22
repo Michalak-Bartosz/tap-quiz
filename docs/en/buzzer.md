@@ -18,6 +18,8 @@ A second person can judge from a phone: in the lobby the Host copies the link wi
 
 These can use the buzzer too. The Player who has the floor taps a tile or types the answer and the app judges it itself. For multiple choice, **Wrong tile disappears** removes a wrong tile for the others. Ordering and slider questions cannot use the buzzer.
 
+The buzzer opens only after the question has had time to be read (about a second plus 45 ms per character, at most 9 seconds, added on top of the time limit). A Player who taps BUZZ too early makes a false start and cannot buzz for 2 seconds. Questions with a clip and spoken questions open at once.
+
 ## Clips and the auction
 
 With a clip, **After a wrong answer** decides whether the clip starts over or goes on. **Auction before the clip** lets Players bid how few seconds of the clip they need: the lowest bid wins, hears only that much and answers for more points (up to ×2.5). It needs a clip with a set end or length.

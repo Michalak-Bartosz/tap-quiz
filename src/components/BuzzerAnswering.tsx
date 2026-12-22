@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { buzzKeyOf } from '../game/buzzer';
+import { useEffect, useState } from 'react';
 import { AnswerOption } from './AnswerOption';
 import { TextAnswer } from './FreeAnswerInputs';
 import { BidPanel } from './BidPanel';
@@ -12,14 +13,25 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const { countdown, player, submitBuzz, submitBuzzAnswer, buzzedKey, t } = app;
   const [picked, setPicked] = useState<{ key: string; option: number; text?: string } | null>(null);
   const buzz = snapshot.buzz;
+  // The buzzer opens (or a false start ends) at a set moment: re-render then, whatever else is going on.
+  const [now, setNow] = useState(() => Date.now());
+  const gates = [buzz?.opensAt, buzz?.lockedUntil].filter((at): at is number => at !== undefined && at > now);
+  const nextGate = gates.length > 0 ? Math.min(...gates) : undefined;
+  useEffect(() => {
+    if (nextGate === undefined) return;
+    const id = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextGate - Date.now()) + 20);
+    return () => window.clearTimeout(id);
+  }, [nextGate]);
+  const reading = buzz?.opensAt !== undefined && now < buzz.opensAt;
+  const falseStart = buzz?.lockedUntil !== undefined && now < buzz.lockedUntil;
   const listening = snapshot.clipPending === true;
   const timeIsUp = snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive;
-  const sent = buzz !== undefined && buzzedKey === `${snapshot.questionIndex}:${buzz.attempt}`;
+  const sent = buzz !== undefined && buzzedKey === buzzKeyOf(snapshot);
   const mine = buzz?.step === 'HELD' && buzz.holderId === snapshot.self.id;
   const theirs = buzz?.step === 'HELD' && !mine;
   const auction = buzz?.bid !== undefined && !buzz.bid.done;
   const bidPlay = buzz?.bid?.done === true && buzz.bid.bestSeconds !== undefined && buzz.attempt === 0 && buzz.step === 'ARMED';
-  const state = auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
+  const state = auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : falseStart ? 'early' : reading ? 'reading' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
   const attemptKey = `${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
   const mineAnswer = picked?.key === attemptKey ? picked : null;
   const isText = currentQuestion.kind === 'TEXT';
@@ -35,6 +47,8 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     mine: t('buzzerYours'),
     other: t('buzzerOther', { name: buzz?.holderNickname ?? '' }),
     blocked: t('buzzerBlocked'),
+    early: t('buzzerEarly'),
+    reading: t('buzzerReading'),
     listen: t('buzzerListen'),
     closed: t('buzzerClosed'),
     sent: t('buzzerSent'),
@@ -57,7 +71,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
         </div>
       )}
       {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
-      {!auction && !(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" aria-disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (state === 'ready') submitBuzz(); }}>
+      {!auction && !(mine && (hasTiles || isText)) && <button type="button" className="buzzer-button" aria-disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (state === 'ready' || state === 'reading') submitBuzz(); }}>
         <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
         <span>{t('buzzerButton')}</span>
       </button>}
