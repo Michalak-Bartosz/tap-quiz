@@ -371,6 +371,8 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
 async function startPeer(peer: RoomPeer): Promise<RoomPeer> {
   let timer: number | undefined;
   try {
+    // A phone with no network at all gets a precise message at once instead of waiting for the relay timeout.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw peerError('offline', 'The device is offline.');
     await Promise.race([
       peer.start(),
       new Promise<never>((_, reject) => {

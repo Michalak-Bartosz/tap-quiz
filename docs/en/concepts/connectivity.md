@@ -52,6 +52,8 @@ sequenceDiagram
 
 ## When TURN is needed
 
+For the messages Players see and what to do about each, see [Connection problems](../troubleshooting.md).
+
 Most home and mobile networks work with STUN alone. Some corporate, school or carrier networks block direct connections; Players then see a "could not reach the Host" error. A **TURN relay** forwards traffic for such cases.
 
 ## Configuring a TURN relay
