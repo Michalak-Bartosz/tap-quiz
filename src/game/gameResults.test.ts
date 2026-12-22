@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { roomSnapshotFromHostState, toPersistedHostState } from './roomSnapshots';
-import { buildResultsExport, buildRoundRecord, describeAnswer, resultsFileStem, resultsToCsv, resultsToJson } from './gameResults';
+import { buildRoundRecord, describeAnswer } from './gameResults';
+import { buildResultsExport, resultsFileStem, resultsToCsv, resultsToJson } from './resultsReport';
 
 const q0 = DEFAULT_DEMO_QUIZ.questions[0];
 function player(id: string, nickname: string, extra: Partial<Player> = {}): Player {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Quiz, type RoomSnapshot, type RoundRecord } from '../domain';
-import { buildResultsExport, resultsToCsv } from '../game/gameResults';
+import { buildResultsExport, resultsToCsv } from '../game/resultsReport';
 import { buildQuizStats } from './quizStats';
 
 const quiz: Quiz = { ...DEFAULT_DEMO_QUIZ, questions: DEFAULT_DEMO_QUIZ.questions.slice(0, 4) };

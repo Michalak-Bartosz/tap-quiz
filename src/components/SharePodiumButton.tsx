@@ -1,6 +1,6 @@
 import type { RoomSnapshot } from '../domain';
 import { downloadBlob } from '../app/library/quizExport';
-import { resultsFileStem } from '../game/gameResults';
+import { resultsFileStem } from '../game/resultsReport';
 import { translate, type Locale } from '../i18n';
 import { Icon } from '../ui/Icon';
 

@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 const BUDGETS = {
   // Entry bundle: React, the app shell, Host and Player hooks, schemas (zod/mini), both language tables.
-  main: { rawKb: 680, gzipKb: 225 },
+  main: { rawKb: 675, gzipKb: 225 },
   // Loaded only when a Room is opened or joined (WebRTC signalling).
   p2p: { rawKb: 520, gzipKb: 165 },
 };
