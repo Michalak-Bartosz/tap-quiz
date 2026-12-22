@@ -56,6 +56,8 @@ const shared: Pair[] = [
   ...text('white', 'avatar-default', 'avatar-1', 'avatar-2', 'avatar-3', 'avatar-4'),
   ...mark('white', 'medal-gold', 'medal-silver', 'medal-bronze', 'result-wrong', 'order-badge', 'podium-silver', 'podium-bronze', 'jade-900'),
   ...mark('primary', 'surface', 'card'), // focus ring
+  ...text('surface', 'ink'), // skip link
+  ...text('ink-light', 'white'), // answer badge
 ];
 // Pairs whose foreground the stylesheets swap per theme.
 const onLight: Pair[] = [...text('white', 'jade-900', 'jade-700', 'danger', 'primary'), ...mark('white', 'success')];
