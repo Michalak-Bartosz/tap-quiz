@@ -34,7 +34,7 @@ export function SliderAnswer({ slider, sentIndex, locked, onSubmit, t }: {
         onChange={(event) => setIndex(Number(event.target.value))}
       />
       <div className="slider-bounds"><span>{slider.min}</span><span>{slider.max}</span></div>
-      <button type="button" className="button button-primary" disabled={locked || sent} onClick={() => onSubmit(index)}>
+      <button type="button" className="button button-primary" aria-disabled={locked || sent || undefined} onClick={() => { if (!locked && !sent) onSubmit(index); }}>
         {sent ? t('sliderSent') : sentIndex !== null ? t('sliderUpdate') : t('sliderSend')}
       </button>
     </div>

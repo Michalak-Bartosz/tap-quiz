@@ -372,7 +372,7 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await ola.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ }).click();
   await expect(bartek.locator('.bid-best')).toContainText('Ola bid 6 s');
   // Bids only go down: 6 s is no longer on offer, 3 s is.
-  await expect(bartek.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ })).toBeDisabled();
+  await expect(bartek.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ })).toHaveAttribute('aria-disabled', 'true');
   await bartek.locator('.bid-panel .chip').filter({ hasText: /^3 s$/ }).click();
   await expect(host.locator('.buzzer-host')).toContainText('Bartek, 3 s');
   // While bids are open the clip must not start: no play command, and no play button either.

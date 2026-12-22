@@ -17,7 +17,7 @@ export function BidPanel({ app, snapshot }: { app: AppModel; snapshot: PlayerRoo
       </p>
       <div className="chip-row" role="group" aria-label={t('bidPrompt')}>
         {seconds.map((value) => (
-          <button key={value} type="button" className="chip" disabled={value > limit || bid.mine === true} onClick={() => placeBid(value)}>{value} s</button>
+          <button key={value} type="button" className="chip" aria-disabled={value > limit || bid.mine === true || undefined} onClick={() => { if (value <= limit && bid.mine !== true) placeBid(value); }}>{value} s</button>
         ))}
       </div>
       <p className="small-note"><Icon name="bolt" size="1em" /> {t('bidHint')}</p>
