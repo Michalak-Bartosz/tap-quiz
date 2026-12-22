@@ -78,6 +78,29 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 72
   });
 }
 
+// Skip audio and the player's own buttons must stay clear of the player bar, whatever the shape of the screen.
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }, { width: 2560, height: 1080 }, { width: 3840, height: 2160 }, { width: 800, height: 1100 }]) {
+  test(`cinema buttons never cover the player controls (${viewport.width}x${viewport.height})`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport });
+    const page = await startYoutubeQuestion(context);
+    const media = page.locator('.host-question-body.is-cinema > .host-question-media');
+    await expect(media.getByRole('button', { name: 'Skip audio' })).toBeVisible();
+    const controls = ['.youtube-controls-bar', '.cinema-toggle'];
+    const buttons = await media.locator('button.button:visible:not(.cinema-toggle)').all();
+    const taken = await Promise.all(controls.map((selector) => box(page, selector)));
+    for (const button of buttons) {
+      const area = (await button.boundingBox())!;
+      for (const other of taken) {
+        const apart = area.x + area.width <= other.x || other.x + other.width <= area.x || area.y + area.height <= other.y || other.y + other.height <= area.y;
+        expect(apart, `${await button.textContent()} at ${JSON.stringify(area)} overlaps ${JSON.stringify(other)}`).toBe(true);
+      }
+      taken.push(area);
+    }
+    await page.screenshot({ path: `test-results/cinema-${viewport.width}x${viewport.height}.png` });
+    await context.close();
+  });
+}
+
 // A plain video file (not YouTube) must follow the same flow: cinema while it plays, two columns once it ends.
 test('a video file clip starts in cinema mode and settles into two columns when it ends', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });

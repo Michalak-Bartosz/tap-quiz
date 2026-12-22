@@ -89,7 +89,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // Someone has the floor: the stage leaves cinema mode so the whole room sees who answers. The key changes too, so an
   // earlier manual choice does not keep the media full screen; the Host can still switch back with F.
   const floorHeld = snapshot.buzz?.step === 'HELD';
-  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen });
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const timed = active && snapshot.endsAt !== undefined;
@@ -199,7 +199,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               clipCommand={snapshot.buzz && snapshot.buzz.attempt > 0 ? { id: snapshot.buzz.attempt, mode: question.buzzer?.afterWrong ?? 'restart' } : undefined}
               onClipStarted={onClipStarted}
               onClipEnded={onClipEnded}
-              onReplay={replayCinema}
+              // Replaying for the Player who has the floor must not hide their name and the verdict buttons.
+              onReplay={() => { if (!floorHeld) replayCinema(); }}
               onPlaybackEnd={endReplay}
               cinemaKey={hasClip}
               onImageActivate={() => setCinema(!cinema)}
@@ -208,7 +209,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             />}
           {question.audioSourceType && !auctionOpen && clipRunning &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
-              {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
+              {hasStageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
           {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} t={t} onRetarget={onRetarget} />}
