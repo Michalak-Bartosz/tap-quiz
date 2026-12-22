@@ -63,7 +63,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   return (
     <main className="player-page answering-page buzzer-page" data-buzzer-state={state} data-offline={offline || undefined}>
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined && !mine ? 'urgent' : ''}`}>{snapshot.endsAt === undefined || mine || theirs ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
-      <PlayerConnectionBanner app={app} />
+      <PlayerConnectionBanner app={app} lockShown />
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={lockKey ? 'refresh' : bannerIcon} size="1.25em" /><span>{lockKey ? t(lockKey) : message}</span></div>
