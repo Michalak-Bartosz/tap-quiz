@@ -111,21 +111,27 @@ test('time spent in the quit dialog does not cost the speed bonus', async ({ pag
 });
 
 test('Polish practice times use a decimal comma; untimed practice shows no average time', async ({ page, context }) => {
-  await context.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
+  // A two-question quiz: it is played twice, and the whole demo quiz did not fit the timeout on software-rendered WebKit.
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false }));
+    const question = (id: string) => ({ id, text: `2 + 2 = ${id}`, options: ['3', '4'], correctOptionIndex: 1, timeLimit: 30 });
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'two-q', quiz: { title: 'Short quiz', description: '', questions: [question('a'), question('b')] } }]));
+  });
+  const start = () => page.locator('.quiz-card').filter({ hasText: 'Short quiz' }).getByRole('button', { name: /Ćwicz solo/ }).click();
   const finish = async () => {
-    for (let i = 0; i < QUESTIONS; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       await answerCurrent(page);
       await page.locator('.practice-feedback .button-primary').click();
     }
   };
   await page.goto('/');
-  await page.locator('.quiz-card.selected').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await start();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await finish();
   await expect(page.getByText('Średni czas odpowiedzi')).toBeVisible();
   await expect(page.locator('.practice-summary .result-stats')).toContainText(/\d,\d s/);
   await page.getByRole('button', { name: 'Wróć do biblioteki' }).click();
-  await page.locator('.quiz-card.selected').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await start();
   await page.getByLabel(/Odliczanie czasu/).uncheck();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await finish();
