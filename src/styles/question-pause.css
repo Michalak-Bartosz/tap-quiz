@@ -1,3 +1,13 @@
 /* The Host's pause button next to "End question", and the frozen clock while the question is paused. */
 .stage-actions { display: inline-flex; align-items: center; gap: var(--space-3); }
 .stage-actions .button { white-space: nowrap; }
+
+/* Narrow phones: the footer wraps and the buttons share the row instead of overflowing. */
+.stage-footer { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.stage-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
+.stage-actions .button { white-space: normal; min-width: 0; }
+@media (max-width: 30rem) {
+  .stage-footer { flex-direction: column; align-items: stretch; }
+  .stage-actions { display: flex; }
+  .stage-actions .button { flex: 1 1 auto; justify-content: center; }
+}
