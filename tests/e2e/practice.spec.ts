@@ -12,13 +12,15 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
+// The click is dispatched on the tile itself: media above it changes height while it loads (a pointer click aimed just before
+// that lands on the player) and a playing clip hides the tiles for a moment (a key press would go nowhere).
 async function answerCurrent(page: Page) {
   const tile = page.locator('.answer-option').first();
-  if (await tile.count()) { await tile.click(); return; }
+  if (await tile.count()) { await tile.dispatchEvent('click'); return; }
   if (await page.locator('.order-answer').count()) {
     const pool = page.locator('.order-pool button');
-    for (let i = 0; i < await pool.count(); i += 1) await page.locator('.order-pool button:not([aria-disabled="true"])').first().click();
-    await page.getByRole('button', { name: /Send|Wyślij/ }).click();
+    for (let i = 0; i < await pool.count(); i += 1) await page.locator('.order-pool button:not([aria-disabled="true"])').first().dispatchEvent('click');
+    await page.getByRole('button', { name: /Send|Wyślij/ }).dispatchEvent('click');
     return;
   }
   if (await page.locator('.text-answer-input').count()) {
@@ -33,6 +35,8 @@ test('practice solo plays a whole quiz offline-style, then retries the missed qu
   const errors: string[] = [];
   // Firefox reports a cross-origin access error thrown inside the YouTube widget script (not our code).
   page.on('pageerror', (error) => { if (!/Permission denied to access property/.test(error.message)) errors.push(error.message); });
+  // Offline-style: the run must not depend on the live YouTube player.
+  await page.route(/youtube\.com|ytimg\.com/, (route) => route.abort());
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { name: /Koala quiz/ })).toBeVisible();
