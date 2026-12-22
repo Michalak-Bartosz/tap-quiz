@@ -11,7 +11,7 @@ const EDGE = 8;
  * A "more actions" button that opens a small menu, so a card can show its one or two main actions and keep the rest tidy.
  * Keyboard: Enter / Space / ArrowDown opens, arrows move, Enter picks, Escape closes.
  */
-export function ActionMenu({ items, label, className = '', triggerIcon, triggerClass = 'icon-button action-menu-trigger', width = MENU_WIDTH }: {
+export function ActionMenu({ items, label, className = '', triggerIcon = 'moreHoriz', triggerClass = 'icon-button action-menu-trigger', width = MENU_WIDTH }: {
   items: ActionMenuItem[]; label: string; className?: string; triggerIcon?: IconName;
   /** Look of the button, when it is not the usual square icon. */
   triggerClass?: string;
@@ -76,7 +76,7 @@ export function ActionMenu({ items, label, className = '', triggerIcon, triggerC
         aria-controls={open ? menuId : undefined} aria-label={label} title={label}
         onClick={() => (open ? close(false) : openMenu())}
         onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); if (!open) openMenu(); } }}>
-        {triggerIcon ? <Icon name={triggerIcon} /> : <span aria-hidden="true">⋯</span>}
+        <Icon name={triggerIcon} />
       </button>
       {open && position && createPortal(
         <div ref={menuRef} id={menuId} className="select-menu action-menu" role="menu" tabIndex={-1} aria-label={label}

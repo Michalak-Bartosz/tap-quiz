@@ -68,7 +68,7 @@ Each component lists its code location, variants and the states it must handle. 
 | Info tip | `src/ui/InfoTip.tsx` (`InfoTip`, `LabelWithTip`), `src/ui/info-tip.css`; `CheckRow` takes `tip` | The "i" next to a setting | Explains an option on hover, keyboard focus and tap (tap again, Escape or a tap elsewhere closes it); the bubble is a portal clamped to the window, with a 44px touch target. Put a setting's longer explanation here, not in a line under it |
 | Radio cards | `src/ui/RadioCards.tsx`, `src/ui/radio-cards.css` | Big either-or choices with icon and hint | `role=radiogroup`, arrow keys move the selection; used for the game mode |
 | Select | `src/ui/Select.tsx`, `src/ui/forms.css` | Listbox with portal menu (never a native `<select>`) | Closed, open (`aria-expanded`), option hover/active, selected (check), disabled option, danger option; keyboard: arrows, Home/End, type-ahead, Escape |
-| Action menu | `src/ui/ActionMenu.tsx` ("⋯") | Trigger + menu of actions | Open/closed, danger item; used for secondary actions in cards and headers |
+| Action menu | `src/ui/ActionMenu.tsx` (icon `moreHoriz`) | Trigger + menu of actions | Open/closed, danger item; used for secondary actions in cards and headers |
 | Form field | `.field-label`, `.field-caption`, `.field-hint`; `src/ui/forms.css` | Text, textarea, number, slider (`--accent`) | Default, focus, filled, invalid (danger border and message), disabled, read-only. Label always visible above the control |
 | Language toggle | `src/components/LanguageToggle.tsx` | EN / PL segmented control | `aria-pressed` marks the active language |
 | Team selector | `src/components/TeamSelector.tsx` | Dropdown with colour swatch | Closed, open, selected (check), disabled when teams are auto-assigned |
