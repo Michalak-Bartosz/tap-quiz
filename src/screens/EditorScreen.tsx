@@ -94,6 +94,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return codes !== undefined && [...codes].some((code) => submitted || touched.has(`${question.id}:${code}`));
   }).map((question) => question.id)), [quiz.questions, issuesById, submitted, touched]);
   const [titleTouched, setTitleTouched] = useState(false);
+  /** The question added as a "picture question": its picture card starts open. */
+  const [pictureQuestion, setPictureQuestion] = useState('');
   const afterPress = useAfterPress();
   const titleIssue = liveIssues.some((issue) => issue.code === 'title') && (submitted || titleTouched);
 
@@ -133,6 +135,21 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return () => window.clearTimeout(timer);
   }, [dirty, draftQuiz, draftOffer, quiz.id]);
 
+  // "Undo" in a toast takes back the last change, so it goes away once there is a newer one or the editor is closed:
+  // the next quiz would otherwise get the content of this one.
+  const undoOffered = useRef(false);
+  const offerUndo = (message: string, tone?: 'success') => {
+    undoOffered.current = true;
+    notify.show({ id: 'editor-undo', message, tone, action: { label: tx('undo'), onClick: () => history.undo() } });
+  };
+  useEffect(() => {
+    if (undoOffered.current) undoOffered.current = false;
+    else notify.dismiss('editor-undo');
+  }, [quiz, notify]);
+  const allFixed = liveIssues.length === 0;
+  useEffect(() => { if (allFixed) notify.dismiss('editor-issues'); }, [allFixed, notify]);
+  useEffect(() => () => { notify.dismiss('editor-undo'); notify.dismiss('editor-issues'); }, [notify]);
+
   // Save failures and validation problems are shown as toasts so they are seen even when the form is scrolled.
   useErrorToast('editor-error', editorError);
   useEffect(() => {
@@ -156,7 +173,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       return Object.keys(rest).length ? { ...others, translations: rest } : others;
     });
     setLanguageChoice(null);
-    notify.show({ message: tl('translationRemoved'), action: { label: tx('undo'), onClick: () => history.undo() } });
+    offerUndo(tl('translationRemoved'));
   };
   const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
   useEffect(() => { if (editorAi) setEditorAi(null); }, [editorAi, setEditorAi]);
@@ -169,7 +186,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setSelected(replacing ? next.questions[0]?.id ?? 'details' : generated.questions.length ? next.questions[next.questions.length - generated.questions.length].id : selected);
     setAiOpen(null);
     setPane('edit');
-    notify.show({ message: tx(replacing ? 'aiApplied' : 'aiAdded', { count: generated.questions.length }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
+    offerUndo(tx(replacing ? 'aiApplied' : 'aiAdded', { count: generated.questions.length }), 'success');
   };
   const applyTemplate = (template: QuizTemplate) => {
     history.breakGroup();
@@ -178,7 +195,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setLanguageChoice(null);
     setSelected(next.questions[0]?.id ?? 'details');
     setPane('edit');
-    notify.show({ message: tx('templateApplied', { name: templateLabel(template, locale).title }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
+    offerUndo(tx('templateApplied', { name: templateLabel(template, locale).title }), 'success');
   };
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
   const goToIssue = (questionIndex: number | undefined) => {
@@ -209,9 +226,9 @@ export function EditorScreen({ app }: { app: AppModel }) {
       questions.splice(at >= 0 ? at + 1 : questions.length, 0, created);
       return { ...c, questions };
     });
+    if (preset === 'IMAGE') setPictureQuestion(created.id);
     focusPrompt.current = true;
     select(created.id);
-    notify.show({ message: tx('questionAdded'), tone: 'success' });
   };
   const duplicate = (id: string) => {
     const source = quiz.questions.find((question) => question.id === id);
@@ -230,7 +247,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     if (quiz.questions.length < 2) return;
     history.breakGroup();
     setEditingQuiz((c) => ({ ...c, questions: c.questions.filter((question) => question.id !== id) }));
-    notify.show({ message: tx('questionDeleted'), action: { label: tx('undo'), onClick: () => history.undo() } });
+    offerUndo(tx('questionDeleted'));
   };
   const reorder = (from: number, to: number) => {
     if (to < 0 || to >= quiz.questions.length || from === to) return;
@@ -372,7 +389,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
               index={questionNumber}
               total={quiz.questions.length}
               issueCodes={shownCodes(current.id)}
-              onTouchSection={(section) => afterPress(() => touch(current.id, issueCodesOf(section)))}
+              onTouchSection={(section) => afterPress(() => {
+                // The click that left the section may have picked another type: its answers are new, not forgotten.
+                const now = latest.current.quiz.questions.find((question) => question.id === current.id);
+                if (section === 'prompt' || !now || questionKindOf(now) === questionKindOf(current)) touch(current.id, issueCodesOf(section));
+              })}
+              startWithMedia={current.id === pictureQuestion}
               pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
               t={t}
               tx={tx}

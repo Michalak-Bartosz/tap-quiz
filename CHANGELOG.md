@@ -4,6 +4,10 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Quiz editor keeps what you typed: a decimal comma ("1,5") no longer turns into 15 in a browser that is not set to Polish, looking at another question type and coming back keeps the answers, the correct one and who answers, and text in an ordering row can be selected with the mouse. "Undo" in a message ends with the next edit, so it can no longer put one quiz into another. A picture question opens with the picture card, a new answer row takes the focus, and fields reached with the keyboard stop above the save bar.
+
+- Room setup with a Room still open shows only "Resume" and "Close" instead of settings that would not apply; after closing it, the rules the quiz suggests are selected. Library cards keep their links and menu in one row on tablets.
+
 - Quiz editor: the "More question types" menu is no longer cut off by the sidebar, the starting-zoom slider keeps a usable width, every question type has a coloured thumbnail, and question types and "Who answers" stay in even rows at any window width. Switching the type no longer flags its empty answers, an unfinished part of a spoken answer is reported next to the answers, the buzzer hint matches how that type is answered, and a YouTube address pasted as a media link moves to the YouTube source. Library cards and Room setup get even spacing, and long choices in Room setup wrap instead of being cut. The "more" menu button uses a drawn icon, so it looks the same on every system.
 
 - Buzzer questions: the question clock now stops while a Player has the floor, so buzzing first and thinking later no longer pays. The Host screen, the Player's phone and the judge's phone show the time to answer (when it runs out, a tile or typed answer is wrong automatically, while a spoken one still waits for the Host or judge), and after a wrong answer the clock runs on from where it stopped. A clip that is already over no longer starts playing again after a wrong answer when the question is set to go on from the pause.

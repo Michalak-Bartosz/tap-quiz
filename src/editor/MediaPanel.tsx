@@ -68,6 +68,8 @@ type Props = {
   question: Question;
   index: number;
   pendingMedia?: PendingMediaUpload;
+  /** Shows the empty picture and clip cards instead of the "Add media" row. */
+  startOpen: boolean;
   imageIssue?: string;
   mediaIssues: string[];
   t: Translate;
@@ -76,17 +78,16 @@ type Props = {
   onUploadMedia: (file: File) => void;
 };
 
-export function MediaPanel({ onBlur, question, index, pendingMedia, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia }: Props) {
+export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia }: Props) {
   const [brokenImage, setBrokenImage] = useState('');
   const [imageError, setImageError] = useState('');
   const [over, setOver] = useState(false);
   const [cropping, setCropping] = useState(false);
   const [showUrl, setShowUrl] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(startOpen);
   const [linkSource, setLinkSource] = useState<'youtube' | 'music' | null>(null);
   const embedState = useEmbedCheck(question.audioSourceType === 'youtube' ? question.youtubeVideoId : undefined);
   const mode = question.youtubeMode ?? 'both';
-  useEffect(() => setExpanded(false), [index]);
   const image = question.imageUrl;
   const isData = Boolean(image?.startsWith('data:'));
   const isGif = Boolean(image?.startsWith('data:image/gif'));

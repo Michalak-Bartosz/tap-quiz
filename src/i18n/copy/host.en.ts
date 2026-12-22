@@ -2,6 +2,8 @@
 export const hostEn = {
   roomSetup: 'Room setup',
   setupHeadline: 'Make it your kind of game.',
+  savedRoomHeadline: 'Finish the last game first.',
+  savedRoomDescription: 'This browser can run one Room at a time. Resume the game, or close the Room to set up a new one.',
   setupDescription: 'Your quiz is ready. Choose how everyone will play, then invite your Players.',
   setupStepsTitle: 'What happens next',
   setupStep1: 'You create the Room and get a link and a QR code.',

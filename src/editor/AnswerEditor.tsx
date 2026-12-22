@@ -1,9 +1,10 @@
-import { useState, type DragEvent } from 'react';
+import { useState, type DragEvent, type MouseEvent } from 'react';
 import { ORDERING_MAX_ITEMS, questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
+import { useFocusNewRow } from './useFocusNewRow';
 import { TipField } from './TipField';
 import { LabelWithTip } from '../ui/InfoTip';
 import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
@@ -18,6 +19,7 @@ const letter = (index: number) => String.fromCharCode(65 + index);
 
 export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
   const kind = questionKindOf(question);
+  const { rowsRef, rowAdded } = useFocusNewRow<HTMLDivElement>(question.options.length);
   const setOption = (i: number, value: string) => onChange({ ...question, options: question.options.map((item, k) => k === i ? value : item) });
 
   if (kind === 'TRUE_FALSE') {
@@ -50,12 +52,12 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
   if (kind === 'ORDERING') return <OrderingEditor question={question} index={index} t={t} tx={tx} onChange={onChange} setOption={setOption} />;
 
   return (
-    <div className="answers-editor">
+    <div className="answers-editor" ref={rowsRef}>
       <div className="editor-options">
         {question.options.map((option, i) => {
           const correct = question.correctOptionIndex === i;
           return (
-            <div key={i} className={`editor-option option-editor-${i}${correct ? ' correct' : ''}`}>
+            <div key={i} data-answer-row className={`editor-option option-editor-${i}${correct ? ' correct' : ''}`}>
               <span className="option-letter">{letter(i)}</span>
               <input value={option} maxLength={150} aria-label={`${t('answerLabel')} ${letter(i)}`} onChange={(event) => setOption(i, event.target.value)} placeholder={`${t('answerLabel')} ${letter(i)}`} required />
               <label className="correct-picker" title={tx('answerCorrect')}>
@@ -67,7 +69,7 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
           );
         })}
       </div>
-      {question.options.length < 4 && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addAnswerOption')}</button>}
+      {question.options.length < 4 && <button className="add-option" type="button" onClick={() => { rowAdded(); onChange({ ...question, options: [...question.options, ''] }); }}>{t('addAnswerOption')}</button>}
     </div>
   );
 }
@@ -75,13 +77,16 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
 function OrderingEditor({ question, t, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  // A draggable row would start moving when the author selects text in it with the mouse.
+  const dragUnlessText = (event: MouseEvent<HTMLLIElement>) => { event.currentTarget.draggable = !(event.target instanceof HTMLInputElement); };
+  const { rowsRef, rowAdded } = useFocusNewRow<HTMLOListElement>(question.options.length);
   const move = (a: number, b: number) => onChange({ ...question, options: moveInList(question.options, a, b) }, moveInList(question.options.map((_, k) => k), a, b));
   const onDrop = (event: DragEvent, to: number) => { event.preventDefault(); if (from !== null) move(from, to); setFrom(null); setOver(null); };
   return (
     <div className="answers-editor">
-      <ol className="order-editor">
+      <ol className="order-editor" ref={rowsRef}>
         {question.options.map((option, i) => (
-          <li key={i} className={`order-row${over === i && from !== null && from !== i ? ' over' : ''}`} draggable onDragStart={(event) => { setFrom(i); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(i)); }} onDragOver={(event) => { if (from !== null) { event.preventDefault(); setOver(i); } }} onDrop={(event) => onDrop(event, i)} onDragEnd={() => { setFrom(null); setOver(null); }}>
+          <li key={i} data-answer-row className={`order-row${over === i && from !== null && from !== i ? ' over' : ''}`} draggable onMouseDown={dragUnlessText} onDragStart={(event) => { setFrom(i); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(i)); }} onDragOver={(event) => { if (from !== null) { event.preventDefault(); setOver(i); } }} onDrop={(event) => onDrop(event, i)} onDragEnd={() => { setFrom(null); setOver(null); }}>
             <span className="order-grip" aria-hidden="true"><Icon name="dragIndicator" size="1.1em" /></span>
             <span className="option-letter">{i + 1}</span>
             <input value={option} maxLength={150} aria-label={`${t('orderItemLabel')} ${i + 1}`} onChange={(event) => setOption(i, event.target.value)} placeholder={`${t('orderItemLabel')} ${i + 1}`} required />
@@ -93,7 +98,7 @@ function OrderingEditor({ question, t, onChange, setOption }: Props & { setOptio
           </li>
         ))}
       </ol>
-      {question.options.length < ORDERING_MAX_ITEMS && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addOrderItem')}</button>}
+      {question.options.length < ORDERING_MAX_ITEMS && <button className="add-option" type="button" onClick={() => { rowAdded(); onChange({ ...question, options: [...question.options, ''] }); }}>{t('addOrderItem')}</button>}
     </div>
   );
 }
@@ -125,18 +130,19 @@ function SliderEditor({ question, tx, onChange }: FreeProps) {
 function TextEditor({ question, tx, onChange }: FreeProps) {
   const accepted = question.acceptedAnswers ?? [''];
   const set = (answers: string[]) => onChange({ ...question, acceptedAnswers: answers });
+  const { rowsRef, rowAdded } = useFocusNewRow<HTMLDivElement>(accepted.length);
   return (
-    <div className="answers-editor text-editor">
+    <div className="answers-editor text-editor" ref={rowsRef}>
       <div className="editor-options">
         {accepted.map((answer, i) => (
-          <div key={i} className={`editor-option option-editor-${i % 4}${i === 0 ? ' correct' : ''}`}>
+          <div key={i} data-answer-row className={`editor-option option-editor-${i % 4}${i === 0 ? ' correct' : ''}`}>
             <span className="option-letter">{i + 1}</span>
             <input value={answer} maxLength={TEXT_MAX_LENGTH} aria-label={`${tx('acceptedAnswer')} ${i + 1}`} placeholder={`${tx('acceptedAnswer')} ${i + 1}`} onChange={(event) => set(accepted.map((item, k) => k === i ? event.target.value : item))} required />
             {accepted.length > 1 && <button type="button" className="remove-option" aria-label={`${tx('removeAccepted')} ${i + 1}`} onClick={() => set(accepted.filter((_, k) => k !== i))}><Icon name="close" /></button>}
           </div>
         ))}
       </div>
-      {accepted.length < TEXT_MAX_ACCEPTED && <button className="add-option" type="button" onClick={() => set([...accepted, ''])}>{tx('addAccepted')}</button>}
+      {accepted.length < TEXT_MAX_ACCEPTED && <button className="add-option" type="button" onClick={() => { rowAdded(); set([...accepted, '']); }}>{tx('addAccepted')}</button>}
     </div>
   );
 }
@@ -147,9 +153,10 @@ const AddMark = () => <span aria-hidden="true">＋ </span>;
 function PartsEditor({ question, tx, onChange }: { question: Question; tx: EditorText; onChange: OnQuestionChange }) {
   const parts = question.parts ?? [];
   const set = (next: AnswerPart[]) => onChange({ ...question, parts: next });
-  const add = (id: string, label: string) => set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '' }]);
+  const { rowsRef, rowAdded } = useFocusNewRow<HTMLDivElement>(parts.length);
+  const add = (id: string, label: string) => { rowAdded(); set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '' }]); };
   return (
-    <div className="answers-editor parts-editor">
+    <div className="answers-editor parts-editor" ref={rowsRef}>
       {parts.length > 0 && (
         <div className="parts-head">
           <LabelWithTip label={tx('partLabel')} tip={tx('partLabelTip')} />
@@ -158,7 +165,7 @@ function PartsEditor({ question, tx, onChange }: { question: Question; tx: Edito
         </div>
       )}
       {parts.map((part, i) => (
-        <div key={part.id} className="part-row">
+        <div key={part.id} data-answer-row className="part-row">
           <input value={part.label} maxLength={PART_LABEL_MAX_LENGTH} aria-label={`${tx('partLabel')} ${i + 1}`} placeholder={tx('partLabel')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, label: event.target.value } : item))} required />
           <input value={part.value} maxLength={PART_VALUE_MAX_LENGTH} aria-label={`${tx('partValue')} ${i + 1}`} placeholder={tx('partValue')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, value: event.target.value } : item))} required />
           <button type="button" className="remove-option" aria-label={`${tx('removePart')} ${i + 1}`} onClick={() => set(parts.filter((_, k) => k !== i))}><Icon name="close" /></button>
