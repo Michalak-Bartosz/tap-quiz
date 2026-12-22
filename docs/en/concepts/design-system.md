@@ -1,6 +1,6 @@
 ---
 name: "TapQuiz"
-description: "Studio-grade P2P game-show design system pairing Warm Alabaster & Deep Jade with Persimmon accents and Bricolage Grotesque."
+description: "How TapQuiz looks and sounds: tokens, components and copy rules."
 ---
 
 ## Overview
@@ -13,213 +13,13 @@ TapQuiz is a zero-install, real-time P2P quiz platform built for two simultaneou
 
 ## Colors
 
-The palette anchors on **Warm Alabaster** (`#FAF9F7`) and **Deep Jade** (`#005445`) in light mode, shifting to **Obsidian Slate** (`#121413`) and **Mint Jade** (`#83D6C0`) in dark mode, accented by **Persimmon** (`#AC3400` / `#FFB59D`) for live timers and game moments. Answer tiles A–D use four unmistakable, contrast-checked jewel tones paired with distinct geometric shapes.
+Warm Alabaster surfaces with Deep Jade in light mode, Obsidian with Mint Jade in dark mode, and Persimmon for timers and warnings. Answer tiles A to D each have their own colour, shape and letter. Projector mode has its own high-contrast light and dark values.
 
-```yaml
-colors:
-  success: "#0B6E5C"
-  on-success: "#FFFFFF"
-  success-container: "#D1FAE5"
-  on-success-container: "#00382D"
-  warning: "#92400E"
-  on-warning: "#FFFFFF"
-  warning-container: "#FEF3C7"
-  on-warning-container: "#78350F"
-  option-a: "#BE123C"
-  on-option-a: "#FFFFFF"
-  option-b: "#1D4ED8"
-  on-option-b: "#FFFFFF"
-  option-c: "#B45309"
-  on-option-c: "#FFFFFF"
-  option-d: "#047857"
-  on-option-d: "#FFFFFF"
-  light:
-    primary: "#005445"
-    on-primary: "#FFFFFF"
-    primary-container: "#0B6E5C"
-    on-primary-container: "#FFFFFF"
-    primary-soft: "#DAE5E0"
-    on-primary-soft: "#002019"
-    secondary: "#AC3400"
-    on-secondary: "#FFFFFF"
-    secondary-container: "#FFDBD0"
-    on-secondary-container: "#5D1800"
-    error: "#BA1A1A"
-    on-error: "#FFFFFF"
-    error-container: "#FFDAD6"
-    on-error-container: "#93000A"
-    surface: "#FAF9F7"
-    surface-container-lowest: "#FFFFFF"
-    surface-container-low: "#F4F3F1"
-    surface-container: "#EFEEEC"
-    surface-container-high: "#E9E8E6"
-    on-surface: "#1A1C1B"
-    on-surface-variant: "#3E4945"
-    outline: "#6E7975"
-    outline-variant: "#BEC9C4"
-  dark:
-    primary: "#83D6C0"
-    on-primary: "#00382D"
-    primary-container: "#0B6E5C"
-    on-primary-container: "#FFFFFF"
-    primary-soft: "#00382D"
-    on-primary-soft: "#9FF2DB"
-    secondary: "#FFB59D"
-    on-secondary: "#5D1800"
-    secondary-container: "#832600"
-    on-secondary-container: "#FFDBD0"
-    error: "#FFB4AB"
-    on-error: "#690005"
-    error-container: "#93000A"
-    on-error-container: "#FFDAD6"
-    surface: "#121413"
-    surface-container-lowest: "#0D0E0E"
-    surface-container-low: "#1A1C1B"
-    surface-container: "#1E201F"
-    surface-container-high: "#292A29"
-    on-surface: "#E3E2E0"
-    on-surface-variant: "#BEC9C4"
-    outline: "#88938F"
-    outline-variant: "#3E4945"
-```
+Every value, with where it is used, is listed in [`design-system/tokens.json`](https://github.com/Michalak-Bartosz/tap-quiz/blob/main/design-system/tokens.json), exported by `node scripts/design-system/build.mjs`. Text holds 4.5:1 and icons 3:1; `src/styles/contrast.test.ts` checks the pairs.
 
 ## Typography
 
-**Bricolage Grotesque** brings expressive, punchy character to quiz questions, room codes, and podium headlines. **Work Sans** handles all UI labels, player rosters, and form controls with clean geometric clarity. **Space Mono** renders room IDs, timers, and tabular scores.
-
-```yaml
-typography:
-  display-lg:
-    fontFamily: "Bricolage Grotesque"
-    fontSize: 48px
-    fontWeight: 800
-    lineHeight: 54px
-    letterSpacing: -1px
-  display-lg-mobile:
-    fontFamily: "Bricolage Grotesque"
-    fontSize: 32px
-    fontWeight: 800
-    lineHeight: 38px
-    letterSpacing: -0.5px
-  headline-lg:
-    fontFamily: "Bricolage Grotesque"
-    fontSize: 36px
-    fontWeight: 700
-    lineHeight: 42px
-    letterSpacing: -0.5px
-  headline-lg-mobile:
-    fontFamily: "Bricolage Grotesque"
-    fontSize: 26px
-    fontWeight: 700
-    lineHeight: 32px
-    letterSpacing: -0.25px
-  headline-md:
-    fontFamily: "Bricolage Grotesque"
-    fontSize: 24px
-    fontWeight: 700
-    lineHeight: 30px
-    letterSpacing: -0.25px
-  headline-sm:
-    fontFamily: "Bricolage Grotesque"
-    fontSize: 20px
-    fontWeight: 700
-    lineHeight: 26px
-    letterSpacing: 0px
-  title-md:
-    fontFamily: "Work Sans"
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 22px
-    letterSpacing: 0px
-  body-lg:
-    fontFamily: "Work Sans"
-    fontSize: 16px
-    fontWeight: 400
-    lineHeight: 24px
-    letterSpacing: 0px
-  body-md:
-    fontFamily: "Work Sans"
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 20px
-    letterSpacing: 0px
-  label-lg:
-    fontFamily: "Work Sans"
-    fontSize: 14px
-    fontWeight: 600
-    lineHeight: 18px
-    letterSpacing: 0.2px
-  label-sm:
-    fontFamily: "Work Sans"
-    fontSize: 12px
-    fontWeight: 600
-    lineHeight: 16px
-    letterSpacing: 0.3px
-  mono-lg:
-    fontFamily: "Space Mono"
-    fontSize: 20px
-    fontWeight: 700
-    lineHeight: 26px
-    letterSpacing: 0.5px
-  mono-sm:
-    fontFamily: "Space Mono"
-    fontSize: 12px
-    fontWeight: 700
-    lineHeight: 16px
-    letterSpacing: 0.3px
-```
-
-## Layout & Spacing
-
-Host screens use a **1280px max-width fluid grid** with generous `24px`–`32px` outer margins so projector viewers can scan from across the room. Mobile controller screens use a **390px single-column layout** with `16px` horizontal padding and large `48px+` touch targets. All spacing follows a strict `4px` / `8px` modular rhythm.
-
-```yaml
-spacing:
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 32px
-  2xl: 48px
-```
-
-## Elevation & Depth
-
-Hierarchy relies on **tonal surface tiers** (`surface` -> `surface-container-low` -> `surface-container-lowest`) paired with crisp `1px` `outline-variant` borders (`border border-light-outline-variant dark:border-dark-outline-variant`) and soft elevation (`shadow-sm`). Inner list items, stat tiles, and roster rows use tonal background contrast (`surface-container-low`) without redundant borders to avoid box-in-box clutter. Primary action buttons and A–D answer tiles use a tactile `4px` solid bottom lip (`border-b-4`) for a physical arcade-button feel. On dark surfaces, positive status text uses `dark:text-dark-primary` (`#83D6C0`) for WCAG AA contrast.
-
-## Shapes
-
-Cards, team columns, and QR containers use `16px` (`lg`) corners; buttons, inputs, and player tiles use `12px` (`md`) corners; status badges and team pills use `9999px` (`full`). Inner nested elements step down by `4px` (`12px` inside `16px`). Every screen header includes the compact Language & Theme menu trigger (`menu` icon + `EN • Light`/`EN • Dark` on desktop, `EN` on mobile).
-
-```yaml
-rounded:
-  sm: 6px
-  DEFAULT: 10px
-  md: 12px
-  lg: 16px
-  xl: 24px
-  full: 9999px
-```
-
-## Motion & Micro-interaction
-
-Interactions feel immediate and tactile. Button presses translate down `2px` in `80ms`; countdown bars and leaderboard bars transition smoothly on `transform` and `opacity` only. Respect `prefers-reduced-motion` for all confetti and podium entrances.
-
-```yaml
-motion:
-  tap-press:
-    duration: 80ms
-    delay: 0ms
-    timingFunction: ease-out
-  surface-enter:
-    duration: 220ms
-    delay: 0ms
-    timingFunction: cubic-bezier(0.2, 0, 0, 1)
-  timer-tick:
-    duration: 150ms
-    delay: 0ms
-    timingFunction: linear
-```
+**Bricolage Grotesque** for questions, room codes and podium headlines, **Work Sans** for labels, lists and forms, **Space Mono** for room IDs, timers and scores. All three are bundled with the app.
 
 ## Voice & Content Strategy
 
@@ -230,7 +30,7 @@ motion:
 
 ## Design tokens in code
 
-The YAML above is the design intent; `src/styles/tokens.css` is the implementation and is loaded before every other stylesheet. Components must use the variables, never literal values (`src/styles/tokens.test.ts` fails the build on a hex colour or numeric `z-index` outside `tokens.css`, and on a `var(--x)` that nothing defines).
+`src/styles/tokens.css` is the single source of truth for colours, type, spacing, radius, elevation and motion. It is loaded before every other stylesheet. Components must use the variables, never literal values (`src/styles/tokens.test.ts` fails the build on a hex colour or numeric `z-index` outside `tokens.css`, and on a `var(--x)` that nothing defines).
 
 | Group | Variables | Notes |
 |---|---|---|
@@ -297,11 +97,11 @@ Each component lists its code location, variants and the states it must handle. 
 
 ### Screens
 
-Reference mock-ups for every Host and Player screen, light and dark, live in the sibling folders of this file (`host_lobby_qr_join_light`, `player_answering_dark`, …). Each Host and Player screen in `src/screens/` must work in both themes, at 390px phone width and at 1280px Host width, in EN and PL; `tests/visual` guards this with screenshots, axe and overflow checks.
+Each Host and Player screen in `src/screens/` must work in every theme (light, dark and both projector themes), at 390px phone width and at 1280px Host width, in EN and PL. `tests/visual` guards this with screenshots, axe and overflow checks.
 
 ### Adding a component
 
-1. Put its styles in a new CSS file next to the component, imported from `src/main.tsx`; do not append to `styles.css`.
+1. Put its styles in a new CSS file next to the component, imported from `src/styles/index.css`; do not append to `styles.css`.
 2. Use only tokens; add a token to `tokens.css` first if one is missing.
 3. Implement the states above and run `npm test` (token checks) and `npm run test:visual`.
-4. Add the component to the tables on this page.
+4. Add the component to the tables on this page and a preview to `scripts/design-system/build.mjs`, then run it.
