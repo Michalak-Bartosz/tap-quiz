@@ -1,6 +1,6 @@
 /* Host Room options: presets, collapsible advanced rules, and lobby approvals. */
 .room-options { display: flex; flex-direction: column; gap: var(--space-3); }
-.room-presets .field-caption { margin-right: var(--space-1); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
+.room-presets .field-caption { width: 100%; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .room-advanced { border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .room-advanced > summary {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 2.75rem; padding: var(--space-2h) var(--space-3h);
@@ -33,7 +33,7 @@
 /* Same chevron as the custom selects. */
 .room-advanced > summary::after {
   content: '';
-  width: 0.55em; height: 0.55em;
+  width: 0.5em; height: 0.5em; margin-right: var(--space-1);
   border: solid currentColor; border-width: 0 0.125rem 0.125rem 0;
   transform: rotate(45deg) translateY(-20%);
 }

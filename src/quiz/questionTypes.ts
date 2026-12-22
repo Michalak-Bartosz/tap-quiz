@@ -40,6 +40,8 @@ export const ORDERING_MIN_ITEMS = 2;
 export const ORDERING_MAX_ITEMS = 4;
 
 const SLIDER_MAX_STEPS = 1000;
+/** Seconds the Player with the floor has when the question does not say. */
+export const DEFAULT_BUZZ_ANSWER_SEC = 15;
 export const TEXT_MAX_LENGTH = 60;
 /** The longest reveal text sent to phones (a spoken answer can have several long parts). */
 export const CORRECT_TEXT_MAX_LENGTH = 200;

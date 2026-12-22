@@ -3,3 +3,7 @@
 .action-menu .select-option.danger { color: var(--danger); }
 .action-menu .select-option.is-active.danger { background: var(--danger-soft); }
 
+.action-menu { max-height: calc(100vh - 1rem); }
+.action-menu-text { display: grid; gap: var(--hairline); }
+.action-menu-text strong { font-size: var(--fs-xs); font-weight: 700; }
+.action-menu-text small { color: var(--muted); font-size: var(--fs-2xs); font-weight: 500; }

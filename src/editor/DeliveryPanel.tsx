@@ -6,6 +6,7 @@ import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { TipField } from './TipField';
 import { LabelWithTip } from '../ui/InfoTip';
+import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
 import { BUZZER_PENALTIES, withDelivery } from './questionOps';
 
 type Props = { question: Question; tx: EditorText; issues: ReactNode; onBlur: FocusEventHandler<HTMLElement>; onChange: (question: Question) => void };
@@ -28,6 +29,9 @@ export function DeliveryPanel({ question, tx, issues, onBlur, onChange }: Props)
     const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined));
     onChange({ ...question, buzzer: Object.keys(clean).length ? clean : undefined });
   };
+  // Only a spoken answer is judged by the Host; tiles and typed text are checked by the app.
+  const buzzerHint = tx(kind === 'ORAL' ? 'deliveryBuzzerHint' : kind === 'TEXT' ? 'deliveryBuzzerTypeHint' : 'deliveryBuzzerPickHint');
+  const hintOf = (value: Delivery) => value === 'buzzer' ? buzzerHint : tx(value === 'single' ? 'deliverySingleHint' : 'deliveryAllHint');
   // The auction is always listed for questions that can use the buzzer; what is still missing is said next to it.
   const bidBlocker =
     delivery !== 'buzzer' ? 'buzzBidNeedsBuzzer'
@@ -39,11 +43,11 @@ export function DeliveryPanel({ question, tx, issues, onBlur, onChange }: Props)
       <h3><Icon name="bolt" /> <LabelWithTip label={tx('deliveryTitle')} tip={tx('deliveryTip')} /></h3>
       <div className="segmented delivery-segmented" role="group" aria-label={tx('deliveryTitle')}>
         {OPTIONS.map((option) => (
-          <button key={option.value} type="button" aria-pressed={delivery === option.value} title={tx(option.value === 'buzzer' ? 'deliveryBuzzerHint' : option.value === 'single' ? 'deliverySingleHint' : 'deliveryAllHint')} disabled={(oral && option.value !== 'buzzer') || (!canBuzz && option.value === 'buzzer')}
+          <button key={option.value} type="button" aria-pressed={delivery === option.value} title={hintOf(option.value)} disabled={(oral && option.value !== 'buzzer') || (!canBuzz && option.value === 'buzzer')}
             onClick={() => onChange(withDelivery(question, option.value))}><Icon name={option.icon} size="1.1em" /> {tx(option.label)}</button>
         ))}
       </div>
-      <small className="field-hint">{!canBuzz ? tx('deliveryNoBuzzer') : oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : delivery === 'single' ? 'deliverySingleHint' : 'deliveryAllHint')}</small>
+      <small className="field-hint">{!canBuzz ? tx('deliveryNoBuzzer') : oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : hintOf(delivery)}</small>
       {delivery === 'single' && (
         <div className="setting delivery-settings">
           <LabelWithTip label={<span className="setting-label">{tx('singlePickTitle')}</span>} tip={tx('singlePickTip')} />
@@ -59,7 +63,7 @@ export function DeliveryPanel({ question, tx, issues, onBlur, onChange }: Props)
         <div className="settings-grid delivery-settings">
           <div className="setting">
             <TipField id={`buzz-sec-${question.id}`} label={<span className="setting-label">{tx('buzzAnswerSec')}</span>} tip={tx('buzzAnswerSecHint')}>
-              <div className="number-field"><NumberInput id={`buzz-sec-${question.id}`} min={1} max={120} step={1} value={settings.answerSec} optional onCommit={(value) => setBuzzer({ answerSec: value })} /><span>{tx('seconds')}</span></div>
+              <div className="number-field"><NumberInput id={`buzz-sec-${question.id}`} min={1} max={120} step={1} value={settings.answerSec} placeholder={String(DEFAULT_BUZZ_ANSWER_SEC)} optional onCommit={(value) => setBuzzer({ answerSec: value })} /><span>{tx('seconds')}</span></div>
             </TipField>
           </div>
           {question.audioSourceType && (
