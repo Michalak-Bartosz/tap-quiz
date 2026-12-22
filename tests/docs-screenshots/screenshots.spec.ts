@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { translate, type Locale, type TranslationKey } from '../../src/i18n';
+import { loadLocale, translate, type Locale, type TranslationKey } from '../../src/i18n';
 import { showcaseQuiz } from './showcase';
 
 const OUT = 'docs';
@@ -10,6 +10,7 @@ const PHONE_VIEWPORT = { width: 390, height: 780 };
 for (const locale of ['en', 'pl'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`documentation screenshots: ${locale} ${theme}`, async ({ browser }) => {
+      await loadLocale(locale);
       const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
       const quiz = showcaseQuiz(locale);
       const context = await browser.newContext({ viewport: HOST_VIEWPORT, colorScheme: theme, locale });
