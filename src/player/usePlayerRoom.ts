@@ -18,12 +18,13 @@ import { useWakeLock } from '../app/useWakeLock';
 
 /** The Host pings every 5 s; this long without any message from it means the connection is dead. */
 const HOST_SILENCE_LIMIT_MS = 15_000;
+const ANSWER_NOT_SENT_TOAST = 'answer-not-sent';
 
-export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialInviteInfo' | 'setSavedPlayerAtStart' | 'screen' | 'setScreen' | 'hapticsEnabled' | 'playerRef' | 'reconnectAttemptsRef' | 'reconnectTimerRef' | 'playerReconnectEnabledRef' | 'teamChangeTimerRef' | 'clockOffsetRef' | 'pendingRoundRef' | 'snapshot' | 'setSnapshot' | 'playerBusy' | 'setPlayerBusy' | 'setPlayerConnectionState' | 'nickname' | 'roomCodeInput' | 'setRoomCodeInput' | 'setShowRoomCodeInput' | 'setJoinError' | 'joinTeams' | 'setJoinTeams' | 'setJoinTeamCounts' | 'selectedTeamId' | 'setSelectedTeamId' | 'playerToken' | 'setPlayerToken' | 'setTeamChangeBusy' | 'setTeamChangeError' | 'selectedOption' | 'setSelectedOption' | 'setSelectedText' | 'setPlayerError' | 'clearRejectedPlayerSession' | 'setNotice' | 't'> &
+export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialInviteInfo' | 'setSavedPlayerAtStart' | 'screen' | 'setScreen' | 'hapticsEnabled' | 'playerRef' | 'reconnectAttemptsRef' | 'reconnectTimerRef' | 'playerReconnectEnabledRef' | 'teamChangeTimerRef' | 'clockOffsetRef' | 'pendingRoundRef' | 'snapshot' | 'setSnapshot' | 'playerBusy' | 'setPlayerBusy' | 'playerConnectionState' | 'setPlayerConnectionState' | 'notify' | 'nickname' | 'roomCodeInput' | 'setRoomCodeInput' | 'setShowRoomCodeInput' | 'setJoinError' | 'joinTeams' | 'setJoinTeams' | 'setJoinTeamCounts' | 'selectedTeamId' | 'setSelectedTeamId' | 'playerToken' | 'setPlayerToken' | 'setTeamChangeBusy' | 'setTeamChangeError' | 'selectedOption' | 'setSelectedOption' | 'setSelectedText' | 'setPlayerError' | 'clearRejectedPlayerSession' | 'setNotice' | 't'> &
   Pick<AppState, 'setJoinPending'>;
 
 export function usePlayerRoom(state: PlayerRoomState) {
-  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, setPlayerConnectionState, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
+  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, playerConnectionState, setPlayerConnectionState, notify, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -401,6 +402,10 @@ export function usePlayerRoom(state: PlayerRoomState) {
     void connectPlayer();
   };
 
+  const reportNotSent = () => notify.show({ id: ANSWER_NOT_SENT_TOAST, tone: 'error', message: t('answerNotSent') });
+  // The warning says "reconnecting": take it away as soon as the connection is back.
+  useEffect(() => { if (playerConnectionState === 'connected') notify.dismiss(ANSWER_NOT_SENT_TOAST); }, [playerConnectionState, notify]);
+
   const submitAnswer = (option: number, text?: string) => {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' ||
@@ -410,7 +415,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     if (snapshot.answerLocked === true && selectedOption !== null) return;
     if (!runtime.connection.open) {
       // Do not show an answer as sent when there is no live connection to send it over.
-      setNotice(t('answerNotSent'), 'error');
+      reportNotSent();
       return;
     }
     setSelectedOption(option);
@@ -430,7 +435,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     const key = buzzKeyOf(snapshot);
     if (buzzedKey === key) return;
     if (!runtime.connection.open) {
-      setNotice(t('answerNotSent'), 'error');
+      reportNotSent();
       return;
     }
     setBuzzedKey(key);
@@ -444,7 +449,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.buzz?.step !== 'HELD' ||
       snapshot.buzz.holderId !== snapshot.self.id) return;
     if (!runtime.connection.open) {
-      setNotice(t('answerNotSent'), 'error');
+      reportNotSent();
       return;
     }
     void sendSecure(runtime.connection, { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, ...(text !== undefined ? { text } : {}), clientTimestamp: Date.now() }, runtime.key, runtime.peer.id);
@@ -456,7 +461,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.buzz?.bid || snapshot.buzz.bid.done) return;
     if (!runtime.connection.open) {
-      setNotice(t('answerNotSent'), 'error');
+      reportNotSent();
       return;
     }
     void sendSecure(runtime.connection, { type: 'BID', questionIndex: snapshot.questionIndex, seconds }, runtime.key, runtime.peer.id);
@@ -468,7 +473,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || !snapshot.nominate) return;
     if (!runtime.connection.open) {
-      setNotice(t('answerNotSent'), 'error');
+      reportNotSent();
       return;
     }
     void sendSecure(runtime.connection, { type: 'NOMINATE', questionIndex: snapshot.questionIndex, targetId }, runtime.key, runtime.peer.id);

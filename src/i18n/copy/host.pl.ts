@@ -172,7 +172,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   timeLeft: 'POZOSTAŁY CZAS',
   roundComplete: 'KONIEC RUNDY',
   skipAudio: "Pomiń klip",
-  answeredProgress: 'Odpowiedziało: {answered} / {connected}',
+  answeredProgress: 'Odpowiedziało: {answered} / {total}',
   endQuestion: 'Zakończ pytanie',
   pauseQuestion: 'Pauza',
   resumeQuestion: 'Wznów',
