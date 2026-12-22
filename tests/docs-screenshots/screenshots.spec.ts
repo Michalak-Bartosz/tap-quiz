@@ -138,16 +138,16 @@ for (const locale of ['en', 'pl'] as const) {
       await host.getByRole('button', { name: t('nextQuestion') }).click();
       await expect(first.phone.locator('.order-answer')).toBeVisible({ timeout: 10_000 });
       const order = quiz.questions[2].options;
-      for (const name of order.slice(0, 2)) await first.phone.locator('.order-pool button:enabled', { hasText: name }).first().click();
+      for (const name of order.slice(0, 2)) await first.phone.locator('.order-pool button:not([aria-disabled="true"])', { hasText: name }).first().click();
       await settle(first.phone);
       await shot(first.phone, 'player-ordering');
       for (const name of order.slice(2)) {
         // Ola finishes in the right order; the others tap whatever is left first.
-        await first.phone.locator('.order-pool button:enabled', { hasText: name }).first().click();
+        await first.phone.locator('.order-pool button:not([aria-disabled="true"])', { hasText: name }).first().click();
       }
       await first.phone.getByRole('button', { name: t('orderSendAnswer') }).click();
       for (const p of [bob.phone, eve.phone]) {
-        for (let i = 0; i < 4; i += 1) await p.locator('.order-pool button:enabled').first().click();
+        for (let i = 0; i < 4; i += 1) await p.locator('.order-pool button:not([aria-disabled="true"])').first().click();
         await p.getByRole('button', { name: t('orderSendAnswer') }).click();
       }
       await settle(host);

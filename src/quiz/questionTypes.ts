@@ -182,7 +182,11 @@ export function normalizeAnswerText(value: string): string {
     // Keep what tells answers apart: "-5" is not "5", "C#" and "C++" are not "C".
     .replace(/(^|\s)[-\u2212](?=\p{N})/gu, '$1minus ')
     .replace(/\+/g, ' plus ')
-    .replace(/#/g, ' sharp ');
+    .replace(/#/g, ' sharp ')
+    // Apostrophes join ("Newton's" = "Newtons"); thousands separators vanish ("1 000" = "1,000" = "1000"); dots inside abbreviations too ("U.S.A." = "USA").
+    .replace(/['\u2019\u2018`]/g, '')
+    .replace(/(?<=\d)[ ,\u00a0\u202f](?=\d{3}(?!\d))/gu, '')
+    .replace(/(?<=\p{L})\.(?=\p{L})/gu, '');
   return folded.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
