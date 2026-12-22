@@ -11,6 +11,7 @@ import { useMediaQuery } from './app/useMediaQuery';
 import { ToastViewport, useNotify, useStickyToast } from './ui/notify';
 import { onImageStoreProblem } from './app/imageStore';
 import { ScreenSkeleton } from './ui/Skeleton';
+import { useLiveAnnouncements } from './a11y/useLiveAnnouncements';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
 
@@ -107,6 +108,7 @@ function App() {
     if (screen === 'join') preloadPlayerScreens();
   }, [screen]);
 
+  const announcement = useLiveAnnouncements(snapshot, !!snapshot && !('self' in snapshot), t);
   const notify = useNotify();
   useBackButton({
     screen, setScreen, leaveEditor,
@@ -135,7 +137,14 @@ function App() {
 
   return (
     <div className={`app-shell ${isPlayerScreen ? 'player-shell' : ''} ${screen === 'playerLobby' ? 'player-lobby-shell' : ''}`}>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
       <header className="topbar">
+        <button type="button" className="skip-link" onClick={() => {
+          const main = document.querySelector<HTMLElement>('main');
+          if (!main) return;
+          main.setAttribute('tabindex', '-1');
+          main.focus();
+        }}>{t('skipToContent')}</button>
         <button className="brand" onClick={() => {
           if (!hostRuntime && (!isPlayerScreen || screen === 'join')) setScreen(joinRoomId ? 'join' : 'library');
         }} title={t('tapquizHome')}>
