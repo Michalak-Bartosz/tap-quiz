@@ -1,5 +1,6 @@
 import type { en } from './dictionaries.en';
 import { interpolate, type CopyValues } from './format';
+import { importWithRetry } from '../chunks/importWithRetry';
 import { peerErrors, protocolErrors } from './copy/errors';
 
 export type Locale = 'en' | 'pl';
@@ -16,8 +17,9 @@ const loaders: Record<Locale, () => Promise<Table>> = {
 const tables: Partial<Record<Locale, Table>> = {};
 const loading: Partial<Record<Locale, Promise<void>>> = {};
 
-export function loadLocale(locale: Locale): Promise<void> {
-  loading[locale] ??= loaders[locale]().then((table) => { tables[locale] = table; }, (error) => { delete loading[locale]; throw error; });
+/** `atStartup`: a missing table may mean the page is an old version, so a reload is allowed (see importWithRetry). */
+export function loadLocale(locale: Locale, atStartup = false): Promise<void> {
+  loading[locale] ??= importWithRetry(loaders[locale], { reloadWhenMissing: atStartup }).then((table) => { tables[locale] = table; }, (error) => { delete loading[locale]; throw error; });
   return loading[locale];
 }
 

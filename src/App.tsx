@@ -1,6 +1,9 @@
 import { titleKeyFor } from './app/screenTitle';
 import { usePracticeQuestionOpen } from './ui/notify/questionOpen';
-import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import { lazyScreen } from './chunks/lazyScreen';
+import { builtinCopy } from './chunks/builtinCopy';
+import { ChunkErrorBoundary } from './chunks/ChunkErrorBoundary';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
 import { JoinScreen } from './screens/JoinScreen';
@@ -15,29 +18,29 @@ import { useLiveAnnouncements } from './a11y/useLiveAnnouncements';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
 
-const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
-const HostRoomScreen = lazy(() => import('./screens/HostRoomScreen').then((m) => ({ default: m.HostRoomScreen })));
-const HostPodiumScreen = lazy(() => import('./screens/HostPodiumScreen').then((m) => ({ default: m.HostPodiumScreen })));
-const SetupScreen = lazy(() => import('./screens/SetupScreen').then((m) => ({ default: m.SetupScreen })));
-const PlayerLobbyScreen = lazy(() => import('./screens/PlayerLobbyScreen').then((m) => ({ default: m.PlayerLobbyScreen })));
-const AnsweringScreen = lazy(() => import('./screens/AnsweringScreen').then((m) => ({ default: m.AnsweringScreen })));
-const PlayerResultScreen = lazy(() => import('./screens/PlayerResultScreen').then((m) => ({ default: m.PlayerResultScreen })));
-const PlayerPodiumScreen = lazy(() => import('./screens/PlayerPodiumScreen').then((m) => ({ default: m.PlayerPodiumScreen })));
-const PracticeScreen = lazy(() => import('./practice/PracticeScreen').then((m) => ({ default: m.PracticeScreen })));
+const EditorScreen = lazyScreen(() => import('./screens/EditorScreen'), 'EditorScreen');
+const HostRoomScreen = lazyScreen(() => import('./screens/HostRoomScreen'), 'HostRoomScreen');
+const HostPodiumScreen = lazyScreen(() => import('./screens/HostPodiumScreen'), 'HostPodiumScreen');
+const SetupScreen = lazyScreen(() => import('./screens/SetupScreen'), 'SetupScreen');
+const PlayerLobbyScreen = lazyScreen(() => import('./screens/PlayerLobbyScreen'), 'PlayerLobbyScreen');
+const AnsweringScreen = lazyScreen(() => import('./screens/AnsweringScreen'), 'AnsweringScreen');
+const PlayerResultScreen = lazyScreen(() => import('./screens/PlayerResultScreen'), 'PlayerResultScreen');
+const PlayerPodiumScreen = lazyScreen(() => import('./screens/PlayerPodiumScreen'), 'PlayerPodiumScreen');
+const PracticeScreen = lazyScreen(() => import('./practice/PracticeScreen'), 'PracticeScreen');
 
 /** Fetches the Host room chunks in the background so entering a room never waits on the network. */
 function preloadHostScreens() {
-  void import('./screens/SetupScreen');
-  void import('./screens/HostRoomScreen');
-  void import('./screens/HostPodiumScreen');
+  SetupScreen.preload();
+  HostRoomScreen.preload();
+  HostPodiumScreen.preload();
 }
 
 /** The Player's in-room screens: fetched while the join form is open, so the first question never waits on the network. */
 function preloadPlayerScreens() {
-  void import('./screens/PlayerLobbyScreen');
-  void import('./screens/AnsweringScreen');
-  void import('./screens/PlayerResultScreen');
-  void import('./screens/PlayerPodiumScreen');
+  PlayerLobbyScreen.preload();
+  AnsweringScreen.preload();
+  PlayerResultScreen.preload();
+  PlayerPodiumScreen.preload();
 }
 
 function App() {
@@ -59,6 +62,7 @@ function App() {
     setSoundEnabled,
     soundEnabled,
     setLocale,
+    localeFailure,
     setScreen,
     setTheme,
     snapshot,
@@ -110,6 +114,8 @@ function App() {
 
   const announcement = useLiveAnnouncements(snapshot, !!snapshot && !('self' in snapshot), t);
   const notify = useNotify();
+  // A language table that would not load: a built-in message (the table is the thing that failed).
+  useEffect(() => { if (localeFailure) notify.show({ message: builtinCopy('localeFailed', locale), tone: 'error' }); }, [localeFailure, locale, notify]);
   useBackButton({
     screen, setScreen, leaveEditor,
     onBlocked: () => {
@@ -179,6 +185,7 @@ function App() {
 
       <ToastViewport dismissLabel={t('dismiss')} />
 
+      <ChunkErrorBoundary resetKey={screen}>
       <Suspense fallback={<ScreenSkeleton label={t('loading')} />}>
       {screen === 'library' && <LibraryScreen app={app} />}
 
@@ -203,6 +210,7 @@ function App() {
 
       {screen === 'playerPodium' && snapshot && 'self' in snapshot && <PlayerPodiumScreen app={app} snapshot={snapshot}/>}
       </Suspense>
+      </ChunkErrorBoundary>
     </div>
   );
 }

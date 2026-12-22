@@ -34,6 +34,7 @@
 @import url('./host-fit.css') layer(screens);
 @import url('./practice-media.css') layer(screens);
 @import url('./connection-help.css') layer(screens);
+@import url('../chunks/chunk-error.css') layer(screens);
 @import url('./join.css') layer(screens);
 @import url('./question-types.css') layer(components);
 @import url('./order-answer-disabled.css') layer(components);
