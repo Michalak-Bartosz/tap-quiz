@@ -18,14 +18,14 @@ export function formatPracticeAnswer(question: Question, answer: PracticeAnswer,
   return question.options[answer.code] ?? empty;
 }
 
-export function formatCorrectAnswer(question: Question, empty: string): string {
-  if (questionKindOf(question) === 'ORAL') return (question.parts ?? []).map((part) => `${part.label}: ${part.value}`).join(' · ') || empty;
-  const text = correctAnswerText(question);
-  if (text !== null) return text;
-  return formatPracticeAnswer(question, { code: correctAnswerCode(question) }, empty);
-}
-
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
+
+export function formatCorrectAnswer(question: Question, t: Translate): string {
+  if (questionKindOf(question) === 'ORAL') return (question.parts ?? []).map((part) => `${part.label}: ${part.value}`).join(' · ') || t('practiceNoAnswer');
+  const text = correctAnswerText(question);
+  if (text !== null && question.slider && question.slider.tolerance > 0) return t('sliderCorrectRange', { value: text, tolerance: question.slider.tolerance });
+  return text ?? formatPracticeAnswer(question, { code: correctAnswerCode(question) }, t('practiceNoAnswer'));
+}
 
 /** The rules of a run as one short sentence, or null when it plays by the defaults. */
 export function describePracticeRules(rules: PracticeRules, t: Translate): string | null {

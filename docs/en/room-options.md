@@ -43,10 +43,11 @@ If you tune the rules yourself, **Save these rules** keeps them under a name nex
 In **Advanced** you decide how questions are answered and whether mistakes cost lives. These rules can be combined freely; a "1 of 10"-style knockout is just one combination.
 
 - **Who answers**: *As each question says* (the default; the author chooses in the editor), *Everyone at once*, *One Player at a time* or *First to buzz in*. Spoken-answer questions always use the buzzer; ordering and slider questions cannot buzz, so under *First to buzz in* they go to one Player at a time.
-- **Penalty for a wrong answer** (none by default): a share of the question's base points is taken away; a buzzer question's own setting wins over this one. Points never go below zero.
+- **Penalty for a wrong answer** (none by default): a share of the question's base points is taken away. Points never go below zero.
+- **Penalty for a wrong answer on the buzzer** (half by default): the same for questions where Players buzz in, so guessing blindly does not pay. A question's own setting wins over this one.
 - **Game ends at**: the last question (default) or as soon as somebody reaches 3000, 5000 or 10 000 points.
 - **Lives per Player** (none by default, up to 5): a wrong or missing answer costs a life, a Player with no lives left watches, and the game ends as soon as one Player is left; the ranking is by lives, then by points.
-- In a **team game** the lives belong to the team: whatever its members lose comes off the shared lives, and the game ends when one team is left. Team scores stay the average per Player.
+- In a **team game** the lives belong to the team: a question costs it at most one life, however many of its members were wrong, and the game ends when one team is left. Team scores stay the average per Player.
 - **The correct answerer picks the next Player** (with one Player at a time): whoever answers correctly chooses on their phone who is asked next; if they do not, the turn simply moves on.
 - **Buzzer showdown** (one Player at a time, with lives): when only a few Players are left (choose how many, or "Never"), the questions that can be judged automatically (choice, true/false, text) are fought out on the buzzer. A wrong answer costs a life, a correct one scores points, and not buzzing costs nothing.
 

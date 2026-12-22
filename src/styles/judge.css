@@ -17,3 +17,7 @@
   .judge-verdicts .button { min-height: 3rem; }
 }
 .judge-page[data-state='HELD'] { outline: 0.1875rem solid var(--state-correct); outline-offset: -0.1875rem; }
+.judge-message { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--space-2); padding-bottom: 12vh; text-align: center; }
+.judge-message-icon { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-bottom: var(--space-2); border-radius: var(--radius-xl); color: var(--primary); background: var(--primary-soft); font-size: var(--fs-32); }
+.judge-message .judge-note { font-size: var(--fs-lg); opacity: 1; }
+.judge-message > span:last-child { max-width: 24rem; color: var(--muted); }

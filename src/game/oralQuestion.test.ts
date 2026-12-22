@@ -33,7 +33,7 @@ describe('delivery and spoken-answer questions', () => {
     expect(answerCount(question)).toBe(1);
     expect(questionSlotCount(question)).toBe(1);
     expect(correctAnswerCode(question)).toBe(0);
-    expect(correctAnswerText(question)).toBeNull();
+    expect(correctAnswerText(question)).toBe('Yesterday');
     expect(isAnswerCorrect(question, 0)).toBe(false);
   });
 

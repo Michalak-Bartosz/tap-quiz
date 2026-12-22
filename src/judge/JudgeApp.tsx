@@ -1,10 +1,21 @@
 import { useEffect, useMemo } from 'react';
-import { Icon } from '../ui/Icon';
+import { Icon, type IconName } from '../ui/Icon';
 import { getBrowserLocale, translate, type TranslationKey } from '../i18n';
 import { readSettings } from '../app/storage';
 import { useWakeLock } from '../app/useWakeLock';
 import { AnswerClock } from '../components/AnswerClock';
 import { useJudgeRoom, type JudgeLink } from './useJudgeRoom';
+
+/** A state without anything to judge, centred on the page. */
+function JudgeMessage({ icon, title, hint, alert }: { icon: IconName; title: string; hint?: string; alert?: boolean }) {
+  return (
+    <section className="judge-message" role={alert ? 'alert' : 'status'}>
+      <span className="judge-message-icon"><Icon name={icon} size="1em" /></span>
+      <strong className="judge-note">{title}</strong>
+      {hint && <span>{hint}</span>}
+    </section>
+  );
+}
 
 /** The page a judge's phone shows: the correct answer of the spoken question and the verdict buttons. No Player, no scores. */
 export function JudgeApp({ link }: { link: JudgeLink }) {
@@ -17,11 +28,11 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
   return (
     <main className="judge-page player-page" data-status={status} data-state={view?.state ?? 'IDLE'}>
       <header className="judge-head"><span className="brand-mark small">T</span><h1>{t('judgeTitle')}</h1></header>
-      {status === 'invalid' && <p className="judge-note form-error" role="alert">{t('judgeInvalid')}</p>}
-      {status === 'connecting' && <p className="judge-note" role="status">{t('judgeConnecting')}</p>}
-      {status === 'reconnecting' && <p className="judge-note" role="status">{t('judgeReconnecting')}</p>}
-      {status === 'live' && view && (view.state === 'IDLE'
-        ? <p className="judge-note" role="status">{t('judgeIdle')}</p>
+      {status === 'invalid' && <JudgeMessage icon="info" alert title={t('judgeInvalid')} />}
+      {status === 'connecting' && <JudgeMessage icon="refresh" title={t('judgeConnecting')} />}
+      {status === 'reconnecting' && <JudgeMessage icon="refresh" title={t('judgeReconnecting')} />}
+      {status === 'live' && view && (view.state === 'IDLE' || view.state === 'DONE'
+        ? <JudgeMessage icon={view.state === 'DONE' ? 'trophy' : 'bolt'} title={t(view.state === 'DONE' ? 'judgeDone' : 'judgeIdle')} hint={t(view.state === 'DONE' ? 'judgeDoneHint' : 'judgeIdleHint')} />
         : <>
           <h2 className="judge-question">{view.questionText}</h2>
           {manual && <section className="judge-answers" aria-label={t('judgeAnswers')}>

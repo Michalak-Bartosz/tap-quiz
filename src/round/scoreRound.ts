@@ -23,6 +23,7 @@ import {
 import { scoringLimitSeconds } from '../media/clipAnswerWindow';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { bidMultiplier, winningAttempt } from './buzzRound';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 
 /** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
@@ -57,8 +58,9 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   });
   const windowStart = snapshot.answerWindowStartTime ?? snapshot.startTime;
   const buzz = snapshot.buzz;
-  // A wrong answer takes a share of the question's base points: the question's own on the buzzer, else the Room's.
-  const penaltyShare = question.buzzer?.wrongPenalty ?? snapshot.options?.wrongPenalty ?? 0;
+  // A wrong answer takes a share of the question's base points: the question's own, else the Room's (on the buzzer it has its own rule).
+  const roomPenalty = buzz ? snapshot.options?.buzzerPenalty ?? DEFAULT_ROOM_OPTIONS.buzzerPenalty : snapshot.options?.wrongPenalty ?? 0;
+  const penaltyShare = question.buzzer?.wrongPenalty ?? roomPenalty;
   const winner = winningAttempt(buzz);
   const playedPlayers = snapshot.players.map((person) => {
     // Single delivery: the others did not play this question, so nothing changes for them (and nothing is counted as a miss).
@@ -71,11 +73,13 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
       const wins = winner?.playerId === person.id;
-      // A bid that won the auction pays more the fewer seconds of the clip were needed.
-      const bidWin = buzz.bid?.best && winner?.attempt === 0 && winner.playerId === buzz.bid.best.playerId ? buzz.bid : undefined;
-      const base = Math.round(BUZZER_BASE_POINTS * question.pointsWeight * (bidWin ? bidMultiplier(bidWin.length, bidWin.best!.seconds) : 1));
-      const penalty = wrongAnswerPenalty(question.pointsWeight, penaltyShare) * mine.filter((attempt) => attempt.verdict === 'wrong').length;
-      const gained = Math.max(-person.score, (wins ? base : 0) - penalty);
+      // The answer that won the auction is worth more, right or wrong, the fewer seconds of the clip were bid.
+      const best = buzz.bid?.best;
+      const stake = (attempt: BuzzAttempt) => buzz.bid && best && attempt.attempt === 0 && attempt.playerId === best.playerId ? bidMultiplier(buzz.bid.length, best.seconds) : 1;
+      const base = wins ? Math.round(BUZZER_BASE_POINTS * question.pointsWeight * stake(winner)) : 0;
+      const penalty = mine.filter((attempt) => attempt.verdict === 'wrong')
+        .reduce((sum, attempt) => sum + Math.round(wrongAnswerPenalty(question.pointsWeight, penaltyShare) * stake(attempt)), 0);
+      const gained = Math.max(-person.score, base - penalty);
       const reactionMs = wins ? Math.max(0, winner.claimedAt - (buzz.armedAt)) : 0;
       return {
         ...person,
@@ -86,7 +90,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
         reactionMs: person.reactionMs + reactionMs,
         roundScore: gained,
         roundReactionMs: reactionMs,
-        lastCorrect: wins,
+        // Whoever never took the floor did not miss: the round simply went to somebody else.
+        lastCorrect: mine.length > 0 ? wins : undefined,
       };
     }
     const answer = answers[person.token];
@@ -134,6 +139,21 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     const before = questionIndex > 0 ? rankBefore.get(person.id) : undefined;
     return { ...person, ...(before !== undefined ? { prevRank: before } : { prevRank: undefined }) };
   });
+  const participants = rankedPlayers.filter((person) => (snapshot.target ? person.id === snapshot.target : true)
+    && (!withLives || isAlive(snapshot.players.find((before) => before.id === person.id) ?? person)));
+  const history: RoundRecord[] = [
+    ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
+    buzz
+      ? buzzerRoundRecord(questionIndex, participants, buzz.attempts)
+      : {
+        ...buildRoundRecord({
+          questionIndex, question, players: participants, answers,
+          answerWindowStart: windowStart,
+          scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+        }),
+        ...(snapshot.target ? { target: snapshot.target } : {}),
+      },
+  ];
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({
       playerId: person.id,
@@ -141,7 +161,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       score: person.score,
       rank: person.rank,
       correctAnswersCount: person.correctAnswers,
-      totalQuestions: snapshot.quiz.questions.length,
+      // Only the questions this Player could answer: a game can end early, and one Player at a time means a few each.
+      totalQuestions: history.filter((record) => record.results.some((result) => result.playerId === person.id)).length,
       ...(person.teamId ? { teamId: person.teamId } : {}),
     })),
     ...(snapshot.teamMode ? { teamStandings: rankTeams(snapshot.teams, scoredPlayers) } : {}),
@@ -161,16 +182,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     podiumReadyEmitted: isFinalQuestion,
     roundAnswers: countRoundAnswers(snapshot.players, answers),
     ...(finalPodium ? { finalPodium } : {}),
-    history: [
-      ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
-      buzz
-        ? buzzerRoundRecord(questionIndex, rankedPlayers, buzz.attempts)
-        : buildRoundRecord({
-          questionIndex, question, players: snapshot.target ? rankedPlayers.filter((person) => person.id === snapshot.target) : rankedPlayers, answers,
-          answerWindowStart: windowStart,
-          scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
-        }),
-    ],
+    history,
     players: rankedPlayers,
   };
   return { question, correctOptionIndex, correctText, ...(finalPodium ? { finalPodium } : {}), next };

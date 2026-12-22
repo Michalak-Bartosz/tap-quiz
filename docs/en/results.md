@@ -10,7 +10,7 @@ For every question you see the share of correct answers, the average answer time
 
 {{shot:stats|Quiz statistics per question}}
 
-For Slider questions the answers are grouped into ranges; for Ordering questions the most common orders are listed; for Text questions you see which spellings were typed.
+For Slider questions the answers are grouped into ranges; for Ordering questions the most common orders are listed; for Text questions you see which spellings were typed. On the buzzer only the Players who took the floor count, so nobody's accuracy or streak suffers from a question they left to others.
 
 ## Export the results
 

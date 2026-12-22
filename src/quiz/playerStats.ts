@@ -49,7 +49,9 @@ const round3 = (value: number) => Math.round(value * 1000) / 1000;
 const mean = (values: number[]) => (values.length ? round1(values.reduce((a, b) => a + b, 0) / values.length / 1000) : null);
 
 export function buildPlayerStats(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode' | 'history'>): PlayerStats {
-  const history = [...(snapshot.history ?? [])].sort((a, b) => a.questionIndex - b.questionIndex);
+  // On the buzzer only the Players who took the floor played the question: the others neither missed it nor broke their streak.
+  const history = [...(snapshot.history ?? [])].sort((a, b) => a.questionIndex - b.questionIndex)
+    .map((record) => record.attempts ? { ...record, results: record.results.filter((item) => item.answered) } : record);
   const players: PlayerSummary[] = rankPlayers(snapshot.players as Player[]).map((person) => {
     const results = history.flatMap((record) => record.results.filter((item) => item.playerId === person.id));
     const correctTimes = results.flatMap((item) => (item.correct && item.elapsedMs !== undefined ? [item.elapsedMs] : []));

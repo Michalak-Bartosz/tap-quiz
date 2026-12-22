@@ -16,7 +16,7 @@ export function HostPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: R
   const { endHostRoom, exportQuiz, playAgain, locale, orderedPlayers, reactions, t, setNotice } = app;
   return (
     <main className="page podium-page">
-      <div className="podium-heading"><p className="eyebrow">{t('thatIsAWrap')}</p><h1>{t('whatAFinish')}</h1><p>{snapshot.quiz.title} · {formatQuestionCount(snapshot.quiz.questions.length, locale)}</p></div>
+      <div className="podium-heading"><p className="eyebrow">{t('thatIsAWrap')}</p><h1>{t('whatAFinish')}</h1><p>{snapshot.quiz.title} · {formatQuestionCount(snapshot.history?.length || snapshot.quiz.questions.length, locale)}</p></div>
       <Podium players={orderedPlayers} teams={snapshot.teams} teamMode={snapshot.teamMode} locale={locale}
         totalQuestions={snapshot.quiz.questions.length} finalPodium={snapshot.finalPodium} />
       <div className="podium-actions"><button className="button button-quiet" onClick={() => exportQuiz(snapshot.quiz)}>{t('exportThisQuiz')}</button><SharePodiumButton snapshot={snapshot} locale={locale} notify={setNotice} /><button className="button button-quiet" onClick={() => endHostRoom(false)}>{t('exitToLibrary')}</button><button className="button button-primary" onClick={playAgain}><Icon name="replay" /> {t('playAgain')}</button></div>

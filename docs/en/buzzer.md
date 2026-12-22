@@ -28,11 +28,11 @@ The buzzer opens only after the question has had time to be read (about a second
 
 ## Clips and the auction
 
-With a clip, **After a wrong answer** decides whether the clip starts over or goes on. **Auction before the clip** lets Players bid how few seconds of the clip they need: the lowest bid wins, hears only that much and answers for more points (up to ×2.5). It needs a clip with a set end or length.
+With a clip, **After a wrong answer** decides whether the clip starts over or goes on. **Auction before the clip** lets Players bid how few seconds of the clip they need: the lowest bid wins, hears only that much and answers for more points (up to ×2.5). A wrong answer costs more by the same multiplier. It needs a clip with a set end or length.
 
 ## Points
 
-On the buzzer the Player who answers correctly gets 1000 points times the question's **Points multiplier**, regardless of the scoring mode. A wrong answer can cost a share of that (**Penalty for a wrong answer**, per question or for the whole Room). With lives on, every wrong buzz costs a life.
+On the buzzer the Player who answers correctly gets 1000 points times the question's **Points multiplier**, regardless of the scoring mode. A wrong answer costs a share of that: half by default, set for the whole Room or per question (**Penalty for a wrong answer**, also none). With lives on, every wrong buzz costs a life.
 
 ## Practice
 

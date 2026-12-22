@@ -43,6 +43,8 @@ const SLIDER_MAX_STEPS = 1000;
 /** Seconds the Player with the floor has when the question does not say. */
 export const DEFAULT_BUZZ_ANSWER_SEC = 15;
 export const TEXT_MAX_LENGTH = 60;
+/** The longest reveal text sent to phones (a spoken answer can have several long parts). */
+export const CORRECT_TEXT_MAX_LENGTH = 200;
 export const TEXT_MAX_ACCEPTED = 10;
 
 type SliderConfig = { min: number; max: number; step: number; correct: number; tolerance: number };
@@ -57,6 +59,7 @@ type QuestionLike = {
   correctOptionIndex: number;
   slider?: SliderConfig;
   acceptedAnswers?: string[];
+  parts?: Array<{ value: string }>;
 };
 
 export function questionKindOf(question: { kind?: QuestionKind }): QuestionKind {
@@ -225,10 +228,11 @@ export function isAnswerCorrect(question: QuestionLike, selectedOption: number, 
   return selectedOption === correctAnswerCode(question);
 }
 
-/** The correct answer as text for reveals (slider value or the first accepted text); null for choice kinds. */
+/** The correct answer as text for reveals (slider value, first accepted text, the parts of a spoken answer); null for choice kinds. */
 export function correctAnswerText(question: QuestionLike): string | null {
   const kind = questionKindOf(question);
   if (kind === 'SLIDER' && question.slider) return String(question.slider.correct);
   if (kind === 'TEXT') return question.acceptedAnswers?.[0] ?? null;
+  if (kind === 'ORAL') return (question.parts ?? []).map((part) => part.value).join(' · ').slice(0, CORRECT_TEXT_MAX_LENGTH) || null;
   return null;
 }
