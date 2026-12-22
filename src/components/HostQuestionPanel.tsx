@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { hasCinemaMedia } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
@@ -22,6 +22,11 @@ import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 import { canPause } from '../round/pauseRound';
 import { GetReady, useGetReadySeconds } from './GetReady';
+
+/** In team mode the round summary has two groups (answer, then teams) that the TV layout puts side by side; elsewhere they stay flat. */
+function SummaryGroup({ name, on, children }: { name: string; on: boolean; children: ReactNode }) {
+  return on ? <div className={name}>{children}</div> : <>{children}</>;
+}
 
 export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, locale }: {
   snapshot: RoomSnapshot;
@@ -109,6 +114,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   );
   const summaryInfo = (
     <>
+          <SummaryGroup name="summary-answer" on={snapshot.teamMode}>
           {isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small>{isOrdering
             ? <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index}>{option}</li>)}</ol>
@@ -124,6 +130,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? (index === 0 ? 'right' : 'other') : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
             })}
           </div></>}
+          </SummaryGroup>
+          <SummaryGroup name="summary-teams" on={snapshot.teamMode}>
           {snapshot.teamMode && <>
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
@@ -153,6 +161,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
               .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><span className="round-delta">{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+          </SummaryGroup>
     </>
   );
   if (gettingReady) {
