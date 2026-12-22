@@ -3,6 +3,8 @@ import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
+import { TipField } from './TipField';
+import { LabelWithTip } from '../ui/InfoTip';
 import { BUZZER_PENALTIES, withDelivery } from './questionOps';
 
 type Props = { question: Question; tx: EditorText; onChange: (question: Question) => void };
@@ -34,17 +36,17 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
     : null;
   return (
     <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')}>
-      <h3><Icon name="bolt" /> {tx('deliveryTitle')}</h3>
+      <h3><Icon name="bolt" /> <LabelWithTip label={tx('deliveryTitle')} tip={tx('deliveryTip')} /></h3>
       <div className="segmented delivery-segmented" role="group" aria-label={tx('deliveryTitle')}>
         {OPTIONS.map((option) => (
-          <button key={option.value} type="button" aria-pressed={delivery === option.value} disabled={(oral && option.value !== 'buzzer') || (!canBuzz && option.value === 'buzzer')}
+          <button key={option.value} type="button" aria-pressed={delivery === option.value} title={tx(option.value === 'buzzer' ? 'deliveryBuzzerHint' : option.value === 'single' ? 'deliverySingleHint' : 'deliveryAllHint')} disabled={(oral && option.value !== 'buzzer') || (!canBuzz && option.value === 'buzzer')}
             onClick={() => onChange(withDelivery(question, option.value))}><Icon name={option.icon} size="1.1em" /> {tx(option.label)}</button>
         ))}
       </div>
       <small className="field-hint">{!canBuzz ? tx('deliveryNoBuzzer') : oral && delivery === 'all' ? tx('deliveryOralNeedsBuzzer') : tx(delivery === 'buzzer' ? 'deliveryBuzzerHint' : delivery === 'single' ? 'deliverySingleHint' : 'deliveryAllHint')}</small>
       {delivery === 'single' && (
         <div className="setting delivery-settings">
-          <span className="setting-label">{tx('singlePickTitle')}</span>
+          <LabelWithTip label={<span className="setting-label">{tx('singlePickTitle')}</span>} tip={tx('singlePickTip')} />
           <div className="chip-row" role="group" aria-label={tx('singlePickTitle')}>
             {(['rotate', 'random', 'host'] as const).map((pick) => (
               <button key={pick} type="button" aria-pressed={(question.single?.pick ?? 'rotate') === pick}
@@ -56,13 +58,13 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
       {delivery === 'buzzer' && (
         <div className="settings-grid delivery-settings">
           <div className="setting">
-            <label className="setting-label" htmlFor={`buzz-sec-${question.id}`}>{tx('buzzAnswerSec')}</label>
-            <div className="number-field"><NumberInput id={`buzz-sec-${question.id}`} min={1} max={120} step={1} value={settings.answerSec} optional onCommit={(value) => setBuzzer({ answerSec: value })} /><span>{tx('seconds')}</span></div>
-            <small className="field-hint">{tx('buzzAnswerSecHint')}</small>
+            <TipField id={`buzz-sec-${question.id}`} label={<span className="setting-label">{tx('buzzAnswerSec')}</span>} tip={tx('buzzAnswerSecHint')}>
+              <div className="number-field"><NumberInput id={`buzz-sec-${question.id}`} min={1} max={120} step={1} value={settings.answerSec} optional onCommit={(value) => setBuzzer({ answerSec: value })} /><span>{tx('seconds')}</span></div>
+            </TipField>
           </div>
           {question.audioSourceType && (
             <div className="setting">
-              <span className="setting-label">{tx('buzzAfterWrong')}</span>
+              <LabelWithTip label={<span className="setting-label">{tx('buzzAfterWrong')}</span>} tip={tx('buzzAfterWrongTip')} />
               <div className="chip-row" role="group" aria-label={tx('buzzAfterWrong')}>
                 {(['restart', 'resume'] as const).map((mode) => (
                   <button key={mode} type="button" aria-pressed={(settings.afterWrong ?? 'restart') === mode}
@@ -75,7 +77,7 @@ export function DeliveryPanel({ question, tx, onChange }: Props) {
             <CheckRow checked={settings.dropWrongTile === true} onChange={(checked) => setBuzzer({ dropWrongTile: checked ? true : undefined })} label={tx('buzzDropTile')} tip={tx('buzzDropTileHint')} />
           )}
           <div className="setting">
-            <span className="setting-label">{tx('buzzPenalty')}</span>
+            <LabelWithTip label={<span className="setting-label">{tx('buzzPenalty')}</span>} tip={tx('buzzPenaltyTip')} />
             <div className="chip-row" role="group" aria-label={tx('buzzPenalty')}>
               {BUZZER_PENALTIES.map((share) => (
                 <button key={share} type="button" aria-pressed={(settings.wrongPenalty ?? 0) === share}
