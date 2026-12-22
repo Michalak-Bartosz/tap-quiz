@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { JudgeApp } from './judge/JudgeApp';
 import { readJudgeLink } from './judge/useJudgeRoom';
+import { ChunkErrorBoundary } from './chunks/ChunkErrorBoundary';
 import { NotifyProvider } from './ui/notify';
 import { installAudioUnlock } from './audio/sfx';
 import { preloadStoredImages } from './app/imageStore';
@@ -19,13 +20,16 @@ if (new URLSearchParams(window.location.search).has('join')) void import('./net/
 const judgeLink = readJudgeLink();
 
 // The visitor's language table loads next to the library, so the first screen renders in the right language.
-const startup = [loadLocale(readSettings().locale ?? getBrowserLocale()), preloadStoredImages().then(() => initLibrary())];
+// A language table that cannot load falls back to English (useSettingsState then starts in English and says so).
+const startup = [loadLocale(readSettings().locale ?? getBrowserLocale(), true).catch(() => loadLocale('en')).catch(() => undefined), preloadStoredImages().then(() => initLibrary())];
 void Promise.all(startup).then(() => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <NotifyProvider>
-        {judgeLink ? <JudgeApp link={judgeLink} /> : <App />}
-      </NotifyProvider>
+      <ChunkErrorBoundary>
+        <NotifyProvider>
+          {judgeLink ? <JudgeApp link={judgeLink} /> : <App />}
+        </NotifyProvider>
+      </ChunkErrorBoundary>
     </React.StrictMode>,
   );
 });

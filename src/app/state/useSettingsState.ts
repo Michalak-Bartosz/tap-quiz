@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 import { setSoundEnabled as setSfxEnabled } from '../../audio/sfx';
-import { getBrowserLocale, loadLocale, translate, type Locale, type TranslationKey } from '../../i18n';
+import { getBrowserLocale, isLocaleLoaded, loadLocale, translate, type Locale, type TranslationKey } from '../../i18n';
 import { SETTINGS_KEY } from '../constants';
 import { getInitialTheme, readSettings } from '../storage';
 
 /** User preferences (theme, language, projector mode, haptics, sound); persisted to localStorage and applied to the document. */
 export function useSettingsState() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
-  const [locale, setLocaleNow] = useState<Locale>(() => readSettings().locale ?? getBrowserLocale());
+  // A saved language whose table failed to load starts in English; `localeFailure` lets the app say so once.
+  const [locale, setLocaleNow] = useState<Locale>(() => { const wanted = readSettings().locale ?? getBrowserLocale(); return isLocaleLoaded(wanted) ? wanted : 'en'; });
+  const [localeFailure, setLocaleFailure] = useState<{ attempt: number } | null>(() => (isLocaleLoaded(readSettings().locale ?? getBrowserLocale()) ? null : { attempt: 0 }));
   const [projectorMode, setProjectorMode] = useState(() => readSettings().projectorMode === true);
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
   /** Switches language once its table has loaded, so the screen never shows the old language's keys half-translated. */
-  const setLocale = (next: Locale) => { void loadLocale(next).then(() => setLocaleNow(next)); };
+  const setLocale = (next: Locale) => {
+    loadLocale(next).then(() => setLocaleNow(next), () => setLocaleFailure((previous) => ({ attempt: (previous?.attempt ?? 0) + 1 })));
+  };
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
 
   useEffect(() => {
@@ -23,5 +27,5 @@ export function useSettingsState() {
     setSfxEnabled(soundEnabled);
   }, [theme, locale, hapticsEnabled, soundEnabled, projectorMode]);
 
-  return { theme, setTheme, locale, setLocale, projectorMode, setProjectorMode, hapticsEnabled, setHapticsEnabled, soundEnabled, setSoundEnabled, t };
+  return { theme, setTheme, locale, setLocale, localeFailure, projectorMode, setProjectorMode, hapticsEnabled, setHapticsEnabled, soundEnabled, setSoundEnabled, t };
 }

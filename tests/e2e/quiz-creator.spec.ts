@@ -139,6 +139,8 @@ test('missing media follows its question after the quiz is reordered or trimmed'
 
 test('describes an invalid import in the interface language', async ({ page }) => {
   await page.getByRole('button', { name: 'Polski' }).click();
+  // The language table loads asynchronously: import only once the page has switched.
+  await expect(page.getByRole('button', { name: 'Polski' })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
     name: 'bad.json',
     mimeType: 'application/json',
