@@ -17,6 +17,9 @@ test('team names follow each device language', async ({ context }) => {
   await phone.addInitScript((value) => localStorage.setItem('tapquiz_settings_v1', value), settings('en'));
   await phone.setViewportSize({ width: 360, height: 640 });
   await phone.goto(link);
+  // Both pages share one localStorage (the mock transport needs one context), and the Host rewrites its saved settings
+  // whenever it mounts: choose the language on the phone itself instead of trusting what was stored at load.
+  await phone.getByRole('button', { name: 'EN – English' }).click();
   await phone.getByLabel('Your name').fill('Ola');
   await phone.getByRole('button', { name: /Join/ }).click();
   await phone.getByRole('button', { name: /Choose your team/ }).click();
