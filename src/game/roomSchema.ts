@@ -15,6 +15,10 @@ export type Player = {
   teamId?: string;
   /** Language of the Player's interface, used to show questions in their own language. */
   language?: QuizLanguage;
+  /** MAC of the physical button the Player holds. */
+  button?: string;
+  /** A Player who is only a button: no phone, added by a press in the lobby. */
+  noPhone?: boolean;
   lastAnswer?: number;
   lastAnswerText?: string;
   correctAnswers: number;
@@ -281,6 +285,8 @@ const playerStateSchema = z.object({
   connected: z.boolean(),
   teamId: z.optional(z.string()),
   language: z.optional(z.enum(QUIZ_LANGUAGES)),
+  button: z.optional(z.string().check(z.maxLength(17))),
+  noPhone: z.optional(z.boolean()),
   lastAnswer: z.optional(z.int()),
   lastAnswerText: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))),
   correctAnswers: z.int().check(z.nonnegative()),

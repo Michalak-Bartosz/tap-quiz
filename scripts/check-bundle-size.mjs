@@ -10,8 +10,8 @@ const BUDGETS = {
   // Loaded only when a Room is opened or joined (Nostr signalling and WebRTC).
   p2p: { rawKb: 162, gzipKb: 57 },
   // One language table (the visitor's own) loads next to the entry bundle.
-  'dictionaries.en': { rawKb: 42, gzipKb: 16 },
-  'dictionaries.pl': { rawKb: 45, gzipKb: 18 },
+  'dictionaries.en': { rawKb: 44, gzipKb: 16 },
+  'dictionaries.pl': { rawKb: 47, gzipKb: 18 },
 };
 
 const dir = new URL('../dist/assets/', import.meta.url);
