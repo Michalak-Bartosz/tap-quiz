@@ -35,7 +35,9 @@ async function startCinema(context: BrowserContext) {
 const covered = (page: Page) => page.locator('.host-question-body.is-cinema > .host-question-media').evaluate((media) =>
   [...media.querySelectorAll<HTMLButtonElement>('button.button')].filter((button) => button.offsetParent !== null).flatMap((button) => {
     const { left, right, top, bottom, width, height } = button.getBoundingClientRect();
-    const points = [[left + width / 2, top + height / 2], [left + 6, top + 6], [right - 6, top + 6], [left + 6, bottom - 6], [right - 6, bottom - 6]];
+    // Inside the rounded corners, which grow with the TV zoom (a point outside the curve lands on what is behind).
+    const inset = 12;
+    const points = [[left + width / 2, top + height / 2], [left + inset, top + inset], [right - inset, top + inset], [left + inset, bottom - inset], [right - inset, bottom - inset]];
     return points.flatMap(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
       return hit && button.contains(hit) ? [] : [`${button.textContent?.trim()} at ${Math.round(x)},${Math.round(y)} is under ${hit?.className}`];
