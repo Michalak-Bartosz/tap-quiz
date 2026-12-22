@@ -82,7 +82,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
-    roundScore: _roundScore, roundReactionMs: _reaction, ...player }) => player);
+    roundScore: _roundScore, roundReactionMs: _reaction, button: _button, noPhone: _noPhone, ...player }) => player);
   const { id, title, description, questions } = snapshot.quiz;
   return {
     phase: snapshot.phase,
@@ -259,7 +259,8 @@ export function everyActivePlayerAnswered(snapshot: Pick<RoomSnapshot, 'phase' |
     const target = snapshot.players.find((player) => player.id === snapshot.target);
     return Boolean(target?.connected && snapshot.answers?.[target.token] !== undefined);
   }
-  const active = snapshot.players.filter((player) => player.connected && isAlive(player));
+  // A Player who is only a button cannot send an answer from a phone, so nobody waits for one.
+  const active = snapshot.players.filter((player) => player.connected && !player.noPhone && isAlive(player));
   return active.length > 0 && active.every((player) => snapshot.answers?.[player.token] !== undefined);
 }
 
