@@ -168,6 +168,8 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       teamId: self.teamId,
       lastAnswer: self.lastAnswer,
       ...(self.lives !== undefined ? { lives: self.lives } : {}),
+      ...(self.streak !== undefined ? { streak: self.streak } : {}),
+      ...(self.prevRank !== undefined ? { prevRank: self.prevRank } : {}),
       ...(self.lastAnswerText !== undefined ? { lastAnswerText: self.lastAnswerText } : {}),
       correctAnswers: self.correctAnswers,
       reactionMs: self.reactionMs,

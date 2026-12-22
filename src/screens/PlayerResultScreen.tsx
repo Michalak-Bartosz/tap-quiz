@@ -7,6 +7,8 @@ import { playSound } from '../audio/sfx';
 import { Confetti } from '../components/Confetti';
 import { Icon } from '../ui/Icon';
 import { Lives, livesTotal } from '../components/Lives';
+import { gapAround, rankMovement } from '../game/standings';
+import { RankMove } from '../components/RankMove';
 import { formatRoundPoints, formatSeconds } from '../i18n/format';
 import { teamLabel } from '../i18n/teamNames';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
@@ -26,6 +28,9 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   const isBuzzer = currentQuestion.delivery === 'buzzer';
   // Single delivery: somebody else was asked; this Player only watched.
   const watched = currentQuestion.delivery === 'single' && snapshot.single !== undefined && snapshot.single.targetId !== snapshot.self.id;
+  const showRanking = snapshot.showRoundRanking !== false;
+  const gap = showRanking && !snapshot.teamMode ? gapAround(snapshot.players, snapshot.self.id) : null;
+  const streak = player?.streak ?? 0;
   const yourAnswerText = formatAnswer(snapshot.self.lastAnswer, snapshot.self.lastAnswerText);
   const correctAnswerText = formatAnswer(snapshot.lastCorrectOption ?? 0, snapshot.lastCorrectText);
   // A correct answer that matches the key verbatim needs one card, not two identical ones.
@@ -68,9 +73,13 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(player?.roundScore ?? 0, locale)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
-        {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{t('rankOf', { rank: player.rank, total: snapshot.players.length })}</strong></div>}
+        {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
         {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{teamLabel(playerTeam, locale)}</small></div>}
       </div>
+      {(streak >= 2 || gap) && <p className="result-momentum">
+        {streak >= 2 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {t('streakCount', { count: streak })}</span>}
+        {gap && <span>{gap.kind === 'behind' ? t('gapBehind', { points: new Intl.NumberFormat(locale).format(gap.points), name: gap.name }) : t('gapAhead', { points: new Intl.NumberFormat(locale).format(gap.points) })}</span>}
+      </p>}
       {snapshot.finalPodium
         ? <button className="button button-primary button-wide" onClick={() => {
           const finalSnapshot: PlayerRoomSnapshot = {

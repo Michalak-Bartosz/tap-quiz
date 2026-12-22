@@ -34,6 +34,8 @@ export function usePlayerRoom(state: PlayerRoomState) {
       score: Number(scoreUpdate.currentScore),
       correctAnswers: Number(scoreUpdate.correctAnswersCount),
       ...(Number.isInteger(scoreUpdate.rank) ? { rank: Number(scoreUpdate.rank) } : {}),
+      ...(Number.isInteger(scoreUpdate.streak) ? { streak: Number(scoreUpdate.streak) } : {}),
+      ...(Number.isInteger(scoreUpdate.prevRank) ? { prevRank: Number(scoreUpdate.prevRank) } : {}),
     };
     const teamScore = Number.isFinite(scoreUpdate.teamScore) ? Number(scoreUpdate.teamScore) : undefined;
     const teamRank = Number.isInteger(scoreUpdate.teamRank) ? Number(scoreUpdate.teamRank) : undefined;

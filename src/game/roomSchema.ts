@@ -24,6 +24,10 @@ export type Player = {
   lastCorrect?: boolean;
   /** Lives left; 0 means out of the game. Absent in games without lives. */
   lives?: number;
+  /** Correct answers in a row, up to the last question this Player played. */
+  streak?: number;
+  /** Rank before the last scored question; absent until a question has been scored before it. */
+  prevRank?: number;
 };
 
 export type Team = { id: string; name: string; color: string };
@@ -269,6 +273,8 @@ const playerStateSchema = z.object({
   correctAnswers: z.int().check(z.nonnegative()),
   reactionMs: z.number().check(z.nonnegative()),
   lives: z.optional(z.int().check(z.nonnegative()).check(z.lte(5))),
+  streak: z.optional(z.int().check(z.nonnegative())),
+  prevRank: z.optional(z.int().check(z.positive())),
   roundScore: z.optional(z.number()),
   roundReactionMs: z.optional(z.number().check(z.nonnegative())),
   lastCorrect: z.optional(z.boolean()),
@@ -456,6 +462,8 @@ export const playerRoomSnapshotSchema = z.object({
     correctAnswers: z.int(),
     reactionMs: z.number(),
     lives: z.optional(z.int().check(z.nonnegative()).check(z.lte(5))),
+    streak: z.optional(z.int().check(z.nonnegative())),
+    prevRank: z.optional(z.int().check(z.positive())),
     lastCorrect: z.optional(z.boolean()),
     roundScore: z.optional(z.number()),
     lastAnswer: z.optional(z.int()),
@@ -470,6 +478,8 @@ export const playerRoomSnapshotSchema = z.object({
     correctAnswers: z.int(),
     reactionMs: z.number(),
     lives: z.optional(z.int().check(z.nonnegative()).check(z.lte(5))),
+    streak: z.optional(z.int().check(z.nonnegative())),
+    prevRank: z.optional(z.int().check(z.positive())),
     lastCorrect: z.optional(z.boolean()),
     roundScore: z.optional(z.number()),
     lastAnswer: z.optional(z.int()),

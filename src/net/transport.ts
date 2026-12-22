@@ -119,6 +119,8 @@ export const wireMessageSchema = z.union([
     speedBonus: z.optional(z.number().check(z.nonnegative())),
     correctAnswersCount: z.int().check(z.nonnegative()),
     totalQuestions: z.int().check(z.positive()),
+    streak: z.optional(z.int().check(z.nonnegative())),
+    prevRank: z.optional(z.int().check(z.positive())),
   }),
   z.looseObject({ type: z.literal('PODIUM_READY'), ...finalPodiumSchema.shape }),
   z.looseObject({ type: z.literal('LEAVE'), sessionToken: z.string().check(z.minLength(1)) }),

@@ -121,11 +121,19 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     };
   });
   // Teams play on shared lives.
-  const scoredPlayers = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers) : playedPlayers;
+  const livesShared = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers) : playedPlayers;
+  // A streak counts correct answers in a row; a question a Player did not play leaves it as it was.
+  const scoredPlayers = livesShared.map((person) => person.lastCorrect === undefined ? person
+    : { ...person, streak: person.lastCorrect ? (person.streak ?? 0) + 1 : 0 });
   // A game ends early when one Player is left (with lives) or somebody reaches the target score, however many questions remain.
   const target = snapshot.options?.targetScore ?? 0;
   const isFinalQuestion = lastQuestion || (withLives && isGameOver(scoredPlayers, snapshot.teamMode)) || (target > 0 && scoredPlayers.some((person) => person.score >= target));
-  const rankedPlayers = rankPlayers(scoredPlayers);
+  // Where each Player stood before this question, to show who moved; the first question has no earlier ranking.
+  const rankBefore = new Map(snapshot.players.map((person) => [person.id, person.rank]));
+  const rankedPlayers = rankPlayers(scoredPlayers).map((person) => {
+    const before = questionIndex > 0 ? rankBefore.get(person.id) : undefined;
+    return { ...person, ...(before !== undefined ? { prevRank: before } : { prevRank: undefined }) };
+  });
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({
       playerId: person.id,
