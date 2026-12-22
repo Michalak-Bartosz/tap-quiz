@@ -1,0 +1,3 @@
+/* Room setup: every hint sits under its field on the left, and a long choice wraps instead of being cut. */
+.setup-options .select-value { white-space: normal; }
+.setup-options :is(.suggested-rules-note, .room-options > .small-note) { text-align: left; }

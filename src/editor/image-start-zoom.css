@@ -1,8 +1,8 @@
 /* Starting zoom of a question picture and the preview of what the Host screen shows first. */
 .image-start-zoom { display: grid; gap: var(--space-2); }
-.image-start-zoom .zoom-row { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
-.image-start-zoom input[type=range] { flex: 1; min-width: 0; }
-.image-start-zoom output { min-width: 5.5em; text-align: right; color: var(--ink); }
+.image-start-zoom .zoom-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.image-start-zoom input[type=range] { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.image-start-zoom output { text-align: right; color: var(--ink); }
 .image-start-preview { display: grid; gap: var(--space-1h); margin: 0; }
 .image-start-preview figcaption { font-size: var(--fs-xs); color: var(--muted); }
 .image-start-frame { overflow: hidden; width: 100%; max-width: 22.5rem; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--high); }

@@ -1,7 +1,7 @@
 /* Language tabs and translation entry in the quiz editor. */
 .language-bar { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
 .language-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1h); padding: var(--space-1); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); background: var(--card); }
-.language-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.5rem; padding: var(--space-1h) var(--space-3); border: 0; border-radius: var(--radius-md); color: var(--muted); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
+.language-tab { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.5rem; padding: var(--space-1h) var(--space-3); border: 0; border-radius: var(--radius-md); color: var(--muted); background: transparent; font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }
 .language-tab[aria-pressed='true'] { color: var(--primary); background: var(--primary-soft); }
 .language-code { font: 700 var(--fs-2xs) var(--font-mono); }
 .language-badge { padding: var(--space-0h) var(--space-2); border-radius:var(--radius-full); color: var(--muted); background: var(--low); font: 700 var(--fs-2xs) var(--font-mono); }
@@ -15,6 +15,7 @@
 .translation-row { display: flex; align-items: center; gap: var(--space-2); }
 .translation-row input { flex: 1; }
 .base-language-field { display: grid; gap: var(--space-1h); }
+.studio-title-readonly.is-empty { color: var(--muted); }
 .studio-title-readonly { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 var(--fs-xl) var(--font-display); }
 
 /* Creator on a phone: less chrome above the first question. */

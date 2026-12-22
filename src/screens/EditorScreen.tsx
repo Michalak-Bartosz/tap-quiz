@@ -103,6 +103,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return next;
   });
 
+  const untouch = (id: string, codes: string[]) => setTouched((previous) => {
+    const next = new Set(previous);
+    for (const code of codes) next.delete(`${id}:${code}`);
+    return next;
+  });
+
   // After a failed save, jump to the first problem.
   useEffect(() => {
     if (!editorIssues.length) return;
@@ -189,7 +195,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
         ? { translations: reorderOptionTranslations(c.translations, id, optionOrder ?? (before ? optionOrderAfterKindChange(before, next) : [])) }
         : {}),
     }));
-    if (before) touch(id, touchedIssueCodes(before, next));
+    if (!before) return;
+    // Another kind starts with fresh, empty answers: they are not mistakes until the author has been there.
+    if (questionKindOf(before) !== questionKindOf(next)) untouch(id, [...issueCodesOf('answers'), ...issueCodesOf('delivery')]);
+    else touch(id, touchedIssueCodes(before, next));
   };
   const addQuestion = (preset: NewQuestionPreset) => {
     history.breakGroup();
@@ -305,7 +314,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <span className="quiz-art" data-color={color} aria-hidden="true"><QuizArtworkIcon icon={icon} /></span>
           <label className="studio-title-field">
             <span className="sr-only">{t('quizTitle')}</span>
-            {translating ? <span className="studio-title-readonly">{quiz.title}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} aria-required="true" aria-describedby={titleIssue ? 'title-error' : undefined} onBlur={() => afterPress(() => setTitleTouched(true))} required />}
+            {translating ? <span className={`studio-title-readonly${quiz.title.trim() ? '' : ' is-empty'}`}>{quiz.title.trim() || t('untitledQuiz')}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} aria-required="true" aria-describedby={titleIssue ? 'title-error' : undefined} onBlur={() => afterPress(() => setTitleTouched(true))} required />}
             {!translating && <RequiredMark />}
           </label>
           {!translating && <small className="char-counter">{quiz.title.length} / 70</small>}

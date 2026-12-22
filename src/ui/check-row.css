@@ -2,9 +2,12 @@
 .check-row { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 2.75rem; padding-block: var(--space-1h); color: var(--ink); cursor: pointer; }
 .check-row.is-card { align-items: center; padding: var(--space-3) var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .check-row.is-card:has(> input:checked) { border-color: var(--primary); }
+/* A single line sits in the middle of its row. */
+.check-row:not(:has(small)) { align-items: center; }
+.check-row:not(:has(small)) > input.check-row-input[type=checkbox] { margin-top: 0; }
 .check-row-text { min-width: 0; display: flex; flex-direction: column; gap: var(--space-0h); }
 .check-row-text strong { font-size: var(--fs-md); font-weight: 600; }
-.check-row-text strong { display: inline-flex; align-items: center; gap: var(--space-1h); flex-wrap: wrap; }
+.check-row-text strong { display: inline-flex; align-items: center; gap: var(--space-1h); }
 .check-row-text small { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; }
 .check-row > input.check-row-input[type=checkbox] {
   appearance: none; -webkit-appearance: none; flex: none; order: -1; display: grid; place-content: center; width: 1.375rem; height: 1.375rem; margin: var(--hairline) 0 0;

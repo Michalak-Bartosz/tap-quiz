@@ -18,7 +18,7 @@
 .toast-message { font-weight: 600; }
 .toast-count { margin-left: var(--space-2); padding: var(--hairline) var(--space-2); border-radius:var(--radius-full); color: var(--ink); background: var(--high); font-size: var(--fs-2xs); }
 .toast-body small { color: var(--muted); font-size: var(--fs-xs); }
-.toast-action { flex: none; margin-left: auto; min-height: 2.25rem; padding: var(--space-1h) var(--space-3); border: var(--hairline) solid var(--primary); border-radius: var(--radius-md); color: var(--primary); background: transparent; font: 700 var(--fs-sm) inherit; font-family: inherit; cursor: pointer; }
+.toast-action { flex: none; margin-left: auto; min-height: 2.25rem; padding: var(--space-1h) var(--space-3); border: var(--hairline) solid var(--primary); border-radius: var(--radius-md); color: var(--primary); background: transparent; font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }
 .toast-action:hover { background: var(--primary-soft); }
 .toast-close { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin: -0.25rem -0.125rem 0 0; border: 0; border-radius: var(--radius-md); color: var(--muted); background: transparent; cursor: pointer; }
 .toast-close:hover { color: var(--ink); background: var(--low); }

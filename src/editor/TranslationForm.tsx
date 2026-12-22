@@ -28,7 +28,7 @@ export function TranslationForm({ quiz, language, question, index, locale, tl, o
   if (!question) {
     return (
       <div className="question-editor translation-form">
-        <header className="editor-head"><div><p className="eyebrow">{tl('translating', { language: languageName(language, locale) })}</p><h2>{quiz.title || '—'}</h2></div></header>
+        <header className="editor-head"><div><p className="eyebrow">{tl('translating', { language: languageName(language, locale) })}</p><h2>{quiz.title.trim() || tl('titleField')}</h2></div></header>
         <section className="editor-card">
           <label>{tl('titleField')}{originalOf(quiz.title)}
             <input value={translation.title} maxLength={70} onChange={(event) => onChange({ ...translation, title: event.target.value })} />
@@ -53,7 +53,7 @@ export function TranslationForm({ quiz, language, question, index, locale, tl, o
   return (
     <div className="question-editor translation-form">
       <header className="editor-head">
-        <div><p className="eyebrow">{tl('translating', { language: languageName(language, locale) })} · {index + 1} / {quiz.questions.length}</p><h2>{question.text.trim() || '—'}</h2></div>
+        <div><p className="eyebrow">{tl('translating', { language: languageName(language, locale) })} · {index + 1} / {quiz.questions.length}</p><h2>{question.text.trim() || tl('questionField')}</h2></div>
       </header>
       <section className="editor-card">
         <label>{tl('questionField')}{originalOf(question.text)}
