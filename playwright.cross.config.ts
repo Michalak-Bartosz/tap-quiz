@@ -21,6 +21,13 @@ const mockTransportSpecs = new Set([
 const MOCK_URL = 'http://127.0.0.1:4175/tap-quiz/';
 const PLAIN_URL = 'http://127.0.0.1:4174/tap-quiz/';
 
+/**
+ * WebKit on a shared runner paints in software: with the Host's running animations a page gets one or two animation frames a
+ * second, and Playwright's "stable" check (two identical frames in a row) then waits for ever (seen as a 60 s click timeout on a
+ * button that has not moved). Motion is not what these specs check (Chromium's run keeps it), so WebKit runs with reduced motion.
+ */
+const calm = { reducedMotion: 'reduce' as const };
+
 const only = (names: string[]) => new RegExp(`(${names.join('|')})\\.spec\\.ts`);
 
 /** One entry per device; `--project=<name>*` runs both halves (mock transport and plain server). */
@@ -46,11 +53,11 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
-    ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
+    ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'], ...calm }),
     // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
-    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'] }),
+    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'], ...calm }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
-    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'] }),
+    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'], ...calm }),
     ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'] }),
     ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
@@ -59,7 +66,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-      env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500' },
+      env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500', VITE_E2E_GET_READY: 'off' },
       url: MOCK_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
