@@ -174,10 +174,13 @@ test('a network drop mid-question keeps the sent answer and the Player recovers 
   await phone.locator('.answer-option').nth(1).click();
   await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
   await cutNetwork(phone);
+  await expect(phone.getByText(/answers are locked/)).toBeVisible();
   await expect(phone.locator('.toast, .toast-viewport [role]').first()).toBeVisible({ timeout: 10_000 });
   await restoreNetwork(phone);
-  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 20_000 });
-  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 20_000 });
+  // The screen and the selection stay through the outage, so only the lifted lock says the phone is back. The mock sends no
+  // `online` event: the recovery waits for the slow retry (up to 12 s plus jitter).
+  await expect(phone.getByText(/answers are locked/)).toHaveCount(0, { timeout: 20_000 });
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
