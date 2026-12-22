@@ -270,7 +270,7 @@ h1, h2, h3, p { margin-top: 0; }
 .result-mark { width: 4.5rem; height: 4.5rem; display: grid; place-items: center; align-self: center; margin: var(--space-7) auto var(--space-4h); border-radius: var(--radius-xl); color: var(--white); font-size: var(--fs-43); }
 .result-mark.correct { background: var(--success); }.result-mark.incorrect { background: var(--result-wrong); }
 :root[data-theme='dark'] :is(.correct-reveal > span, .result-mark.correct) { color: var(--jade-950); }
-.result-page > .eyebrow { text-align: center; }
+.result-page > .eyebrow, .result-headline > .eyebrow { text-align: center; }
 .result-page h1 { margin: 0 0 var(--space-5); text-align: center; font: 800 var(--fs-34) var(--font-display); }
 .result-answers { display: grid; gap: var(--space-2h); }
 .correct-answer { display: flex; flex-direction: column; gap: var(--space-2); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); background: var(--card); }

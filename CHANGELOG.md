@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- No more scrolling on two screens: a phone held sideways shows the round result in two columns (headline beside the answers and points), and a long question with a picture and four answers fits a 1280x720 or 1366x768 Host.
+
 - Physical buzzer buttons in the Host lobby (Chrome, Edge or Firefox on a computer): connect the Master over USB, add players by pressing a button, or assign a button to a player with a phone. Rounds do not use the buttons yet.
 
 - Design consistency, second pass: cinema mode on a 4K Host scales the question, timer and buttons like the rest of the screen; the judge's Correct and Wrong buttons stay on screen on a phone held sideways; the connection toast no longer shouts in capitals; in the round ranking a zero is muted and a penalty is red instead of green; after an auction the panel shows one headline instead of two.
