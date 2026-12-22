@@ -1,0 +1,96 @@
+import type { BrowserContext, Page } from '@playwright/test';
+
+type Options = {
+  duration?: number;
+  currentTime?: number;
+  /** A play request reports nothing until the test calls `start()`: an ad, a slow or a blocked start. */
+  manual?: boolean;
+  /** The visible embed never reports ready (a slow connection), so it has no methods yet. */
+  neverReady?: boolean;
+  /** The video cannot be loaded. */
+  broken?: boolean;
+};
+
+/** What the fake records about the visible embed; the hidden preloader is left out. */
+export type YouTubeProbe = {
+  created: number;
+  /** Every time the embed was told to play, by `playVideo` or by a seek that starts it. */
+  playRequests: number;
+  /** Every time it really started playing. */
+  starts: number;
+  seeks: number[];
+  mutes: number;
+  vars?: Record<string, number | string>;
+  start: () => void;
+  end: () => void;
+};
+
+/**
+ * A fake of the YouTube IFrame API that behaves like the real one where it matters for sound: `seekTo` on a video that is
+ * not paused (not started yet, cued or ended) starts playing it, and `cueVideoById` does not.
+ */
+export async function stubYouTube(target: BrowserContext | Page, options: Options = {}): Promise<void> {
+  await target.addInitScript(({ duration = 30, currentTime = 1, manual, neverReady, broken }: Options) => {
+    const UNSTARTED = -1, ENDED = 0, PLAYING = 1, PAUSED = 2, CUED = 5;
+    const probe: YouTubeProbe = { created: 0, playRequests: 0, starts: 0, seeks: [], mutes: 0, start: () => undefined, end: () => undefined };
+    const w = window as unknown as { __yt: YouTubeProbe; YT: unknown };
+    w.__yt = probe;
+    w.YT = {
+      PlayerState: { CUED, ENDED, PLAYING },
+      Player: function FakePlayer(this: Record<string, unknown>, element: HTMLElement, config: { playerVars: Record<string, number | string>; events: { onReady: () => void; onStateChange: (event: { data: number }) => void; onError: () => void } }) {
+        const preloader = element.style.left === '-10000px';
+        let state = UNSTARTED;
+        let destroyed = false;
+        const enter = (next: number) => {
+          if (destroyed || state === next) return;
+          state = next;
+          if (!preloader && next === PLAYING) probe.starts += 1;
+          config.events.onStateChange({ data: next });
+        };
+        const play = () => {
+          probe.playRequests += 1;
+          if (!manual && !broken) enter(PLAYING);
+        };
+        if (!preloader && neverReady) return;
+        this.destroy = () => { destroyed = true; };
+        this.cueVideoById = () => setTimeout(() => enter(CUED), 0);
+        if (!preloader) {
+          probe.created += 1;
+          probe.vars = config.playerVars;
+          probe.start = () => enter(PLAYING);
+          probe.end = () => enter(ENDED);
+          this.playVideo = play;
+          this.pauseVideo = () => { if (state === PLAYING || state === ENDED) enter(PAUSED); };
+          this.seekTo = (seconds: number) => {
+            probe.seeks.push(seconds);
+            if (state !== PAUSED && state !== PLAYING) play();
+          };
+          this.getCurrentTime = () => currentTime;
+          this.getDuration = () => duration;
+          this.mute = () => { probe.mutes += 1; };
+          this.unMute = () => undefined;
+          this.isMuted = () => false;
+          this.getVolume = () => 100;
+          this.setVolume = () => undefined;
+        }
+        setTimeout(() => {
+          config.events.onReady();
+          if (broken) config.events.onError();
+        }, 0);
+      },
+    };
+  }, options);
+}
+
+type ProbeWindow = { __yt: YouTubeProbe };
+
+/** The test's handle on the fake embed. */
+export const youtube = (page: Page) => ({
+  /** The clip begins (for a `manual` fake, or after a pause). */
+  start: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.start()),
+  end: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.end()),
+  read: () => page.evaluate(() => {
+    const { created, playRequests, starts, seeks, mutes, vars } = (window as unknown as ProbeWindow).__yt;
+    return { created, playRequests, starts, seeks, mutes, vars };
+  }),
+});

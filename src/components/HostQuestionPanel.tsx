@@ -16,7 +16,7 @@ import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
 import { Lives, livesTotal } from './Lives';
 import { isAlive } from '../round/lives';
-import { bidSecondsToPlay } from '../round/buzzRound';
+import { bidSecondsToPlay, isAuctionOpen } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
@@ -56,7 +56,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const nextQuestionMissingMedia = nextQuestion?.audioSourceType === 'upload' && !nextQuestion.uploadedMediaId;
   const active = snapshot.phase === 'QUESTION_ACTIVE';
   // Auction: the clip waits for the bids, then plays only the seconds the best bidder asked for.
-  const auctionOpen = snapshot.buzz?.bid !== undefined && !snapshot.buzz.bid.done;
+  const auctionOpen = isAuctionOpen(snapshot.buzz);
   const bidSeconds = bidSecondsToPlay(snapshot.buzz);
   // Everyone who can answer, online or not: right after a Host reload no phone is back yet, which is not "0 of 0".
   const answeringPlayers = snapshot.players.filter((person) => person.lastAnswer !== undefined || isAlive(person));
@@ -89,7 +89,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // Someone has the floor: the stage leaves cinema mode so the whole room sees who answers. The key changes too, so an
   // earlier manual choice does not keep the media full screen; the Host can still switch back with F.
   const floorHeld = snapshot.buzz?.step === 'HELD';
-  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld });
+  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const timed = active && snapshot.endsAt !== undefined;
@@ -205,7 +205,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               imageWheelZoom={cinema}
               locale={locale}
             />}
-          {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
+          {question.audioSourceType && !auctionOpen && clipRunning &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
               {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}

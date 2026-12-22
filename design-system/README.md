@@ -50,4 +50,4 @@ Load `tokens.css`, then `components/bundle.css` (the app's own stylesheets, in i
 
 ## Not synced
 - React components are not built into a live bundle; previews are static renditions.
-- Screen-specific pieces (editor studio, team lobby, media players, statistics, AI import) have no cards, though their CSS is in `bundle.css`.
+- Previews cover the main pieces of each screen, not every state.

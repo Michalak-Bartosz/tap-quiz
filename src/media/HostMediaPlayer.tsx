@@ -55,6 +55,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const onClipStartedRef = useRef(onClipStarted);
   const onClipEndedRef = useRef(onClipEnded);
   const autoStartRef = useRef(false);
+  const heldRef = useRef(held);
+  heldRef.current = held;
   onClipStartedRef.current = onClipStarted;
   onClipEndedRef.current = onClipEnded;
   autoStartRef.current = autoPlay && !stopPlayback;
@@ -146,7 +148,6 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         },
         events: {
           onReady: () => {
-            playerRef.current?.seekTo(question.audioStartSec, true);
             try {
               setMuted(playerRef.current?.isMuted() === true);
               setVolume(playerRef.current?.getVolume() ?? 100);
@@ -159,10 +160,21 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               setMuted(true);
             }
             setYoutubeReady(true);
-            // The Host or player just pressed a button to get here, so the browser allows sound; a blocked start leaves the play button.
-            if (autoStartRef.current) callYouTubePlayer(playerRef.current, 'playVideo');
+            // A real embed starts playing on seekTo unless it is paused, so a clip that has to wait is only cued (and only when
+            // `start`, which takes whole seconds, is not exact enough).
+            if (autoStartRef.current) {
+              // The Host or player just pressed a button to get here, so the browser allows sound; a blocked start leaves the play button.
+              callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
+              callYouTubePlayer(playerRef.current, 'playVideo');
+            } else if (!Number.isInteger(question.audioStartSec)) {
+              callYouTubePlayer(playerRef.current, 'cueVideoById', question.youtubeVideoId!, question.audioStartSec);
+            }
           },
           onStateChange: ({ data }) => {
+            if (heldRef.current && data === api.PlayerState.PLAYING) {
+              callYouTubePlayer(playerRef.current, 'pauseVideo');
+              return;
+            }
             setYoutubePlaying(data === api.PlayerState.PLAYING);
             if (data !== api.PlayerState.PLAYING) {
               window.clearInterval(interval);
@@ -283,7 +295,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     else element.pause();
   };
   const seekToClipSecond = (secondsIntoClip: number) => {
-    if (held) return;
+    // Seeking a clip that never started would start it.
+    if (held || (isYouTube && stopPlayback && !youtubeStarted)) return;
     const target = question.audioStartSec + Math.max(0, secondsIntoClip);
     const limit = clipEnd !== undefined ? clipEnd - 0.1 : undefined;
     const position = limit !== undefined ? Math.min(target, limit) : target;
@@ -392,8 +405,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         <>
           <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
-            {youtubeMode === 'audio' && !playerOpen && (
-              // Sound-only clips keep the embed running behind an opaque cover, so the picture never gives the answer away.
+            {(youtubeMode === 'audio' || held) && !playerOpen && (
+              // Sound-only clips, and any clip that waits for the auction, sit behind an opaque cover: neither the picture nor
+              // YouTube's thumbnail and title may give the answer away.
               <div className="youtube-audio-cover" aria-hidden="true">
                 <Icon name="musicNote" size="2.4em" />
                 <span className="youtube-audio-bars"><i /><i /><i /><i /><i /></span>
@@ -425,12 +439,13 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             </button>
           )}
           {youtubeReady && !stopPlayback && !youtubeStarted && youtubeMode !== 'video' && <button className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
-          {youtubeReady && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
+          {youtubeReady && !held && <MediaClipActions ended={clipEnded} finishedLabel={t('mediaClipFinished')} replayLabel={t('mediaReplayClip')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
         </>
       ) : mediaUrl ? (
         video ? (
           <video
             ref={videoRef}
+            className={held ? 'is-held' : undefined}
             src={mediaUrl}
             controls={!held}
             preload="auto"
@@ -471,7 +486,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           // The file is read from the browser's storage; until it arrives this is loading, not an error.
           : <p className="media-loading" role="status">{t('mediaLoading')}</p>
       ) : null}
-      {!isYouTube && mediaUrl && !mediaError && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
+      {!isYouTube && mediaUrl && !mediaError && !held && <MediaClipActions ended={clipEnded} onReplay={replayClip} replayLabel={t('mediaReplayClip')} finishedLabel={t('mediaClipFinished')} hint={t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint')} />}
       {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
       {mediaError && question.audioSourceType !== 'upload' && <p className="media-error" role="status">{mediaError}</p>}
     </div>
