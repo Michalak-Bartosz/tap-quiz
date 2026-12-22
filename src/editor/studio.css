@@ -66,8 +66,6 @@
   .editor-studio[data-pane='list'] .studio-sidebar, .editor-studio[data-pane='edit'] .studio-main, .editor-studio[data-pane='preview'] .studio-preview { display: grid; }
   .studio-tabs .tab-list { display: inline-flex; }
   .studio-footer { padding: var(--space-2h) var(--space-3); flex-wrap: wrap; }
-  .studio-footer .schema-status { flex: 1 0 100%; margin-right: 0; text-align: center; }
-  .studio-footer .button { flex: 1 1 auto; }
 }
 .studio-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1h); min-height: 2.5rem; border: 0; border-radius: var(--radius-base); color: var(--muted); background: transparent; font-weight: 700; font-size: var(--fs-xs); font-family: inherit; cursor: pointer; }
 .studio-tabs button[aria-pressed='true'] { color: var(--primary); background: var(--primary-soft); }
@@ -78,7 +76,8 @@
 
 /* Creator on a phone: the footer status is plain text, not a badge. */
 @media (max-width: 35rem) {
-  .studio-footer .schema-status { padding: 0; border-radius: 0; background: none !important; color: var(--muted) !important; text-align: left; font-weight: 400; }
+  .studio-footer .button { flex: 1 1 auto; }
+  .studio-footer .schema-status { flex: 1 0 100%; margin-right: 0; padding: 0; border-radius: 0; background: none !important; color: var(--muted) !important; text-align: left; font-weight: 400; }
   .studio-footer { padding-top: var(--space-2); padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0rem)); gap: var(--space-1h) var(--space-2); }
 }
 .studio-title-field .required-mark { flex: none; }

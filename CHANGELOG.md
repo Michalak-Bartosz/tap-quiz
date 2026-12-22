@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Quiz editor: the "More question types" menu is no longer cut off by the sidebar, the starting-zoom slider keeps a usable width, every question type has a coloured thumbnail, and question types and "Who answers" stay in even rows at any window width. Switching the type no longer flags its empty answers, an unfinished part of a spoken answer is reported next to the answers, the buzzer hint matches how that type is answered, and a YouTube address pasted as a media link moves to the YouTube source. Library cards and Room setup get even spacing, and long choices in Room setup wrap instead of being cut.
+
 - Design consistency, second pass: cinema mode on a 4K Host scales the question, timer and buttons like the rest of the screen; the judge's Correct and Wrong buttons stay on screen on a phone held sideways; the connection toast no longer shouts in capitals; in the round ranking a zero is muted and a penalty is red instead of green; after an auction the panel shows one headline instead of two.
 
 - Small controls share one corner radius (12 px), the team picker is the same dropdown with a team colour dot everywhere (join, Player lobby, Host), and a toast's action button sits before its close button on wide screens.

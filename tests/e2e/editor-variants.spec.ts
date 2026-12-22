@@ -82,3 +82,14 @@ test('the starting zoom stays usable and type and delivery rows stay even while 
     expect(new Set(await rows(page.getByRole('group', { name: 'Who answers' }))).size, `delivery at ${width}`).toBe(1);
   }
 });
+
+test('the save bar keeps its status beside the buttons until a phone width', async ({ page }) => {
+  const tops = async () => page.locator('.studio-footer').evaluate((bar) => {
+    const middle = (selector: string) => { const box = bar.querySelector(selector)!.getBoundingClientRect(); return box.top + box.height / 2; };
+    return Math.abs(middle('.schema-status') - middle('.button-primary'));
+  });
+  for (const width of [1366, 900, 720, 600]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await tops(), `at ${width}`).toBeLessThan(3);
+  }
+});
