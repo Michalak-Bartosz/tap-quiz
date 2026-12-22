@@ -41,6 +41,8 @@ export async function startFitGame(browser: Browser, viewport: { width: number; 
   await context.addInitScript((quiz) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    // Many questions in a row: skip the 3-2-1 before each.
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ getReady: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'hf', quiz }]));
   }, { title: 'Fit quiz', description: '', questions });
   const host = await context.newPage();

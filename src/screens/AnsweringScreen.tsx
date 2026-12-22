@@ -10,10 +10,23 @@ import { sliderValueAt } from '../quiz/questionTypes';
 import type { AppModel } from '../app/useAppModel';
 import { Lives, livesTotal } from '../components/Lives';
 import { BuzzerAnswering } from '../components/BuzzerAnswering';
+import { GetReady, useGetReadySeconds } from '../components/GetReady';
+import { playSound } from '../audio/sfx';
+import { useEffect } from 'react';
 
 /** How the question is answered decides the screen; each is its own component so their hooks never mix. */
 export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const { snapshot, app, currentQuestion } = props;
+  const readySeconds = useGetReadySeconds(snapshot, () => app.clockOffsetRef.current);
+  useEffect(() => { if (readySeconds > 0) playSound('tick'); }, [readySeconds]);
+  if (readySeconds > 0) {
+    return (
+      <main className="player-page answering-page" data-get-ready-page>
+        <PlayerConnectionBanner app={app} />
+        <GetReady seconds={readySeconds} title={app.t('getReadyTitle')} caption={app.t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
+      </main>
+    );
+  }
   if (currentQuestion.delivery === 'buzzer') return <BuzzerAnswering {...props} />;
   // Single delivery: one picked Player answers, the others watch; so does a Player who is out of lives.
   const outOfLives = snapshot.self.lives === 0;
