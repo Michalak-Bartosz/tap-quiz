@@ -1,0 +1,25 @@
+/*
+ * The room for question media keeps its size: while a clip loads or fails, and as buttons and hints come and go under it,
+ * the answers below must not move (a Player could tap another tile than the one they aimed at).
+ */
+.media-clip-actions { min-height: 3rem; flex-wrap: nowrap; }
+.media-clip-actions > * { min-width: 0; }
+.media-clip-actions .button { margin: 0; min-height: 2.75rem; padding-block: var(--space-1); font-size: var(--fs-xs); }
+.media-clip-status.is-loading { flex: 1 1 8rem; }
+.media-clip-status:empty { position: absolute; min-width: 0; } /* takes no room, stays a live region */
+/* On a phone the buttons need the whole row. */
+@media (max-width: 37.4375rem) { .media-clip-actions:has(button) .media-clip-hint { display: none; } }
+
+/* The same box as the clip it stands for (styles.css, host-media-layout.css). */
+.media-frame {
+  width: min(100%, 45rem); max-height: min(34vh, 22.5rem); aspect-ratio: 16 / 9; display: grid; place-items: center;
+  padding: var(--space-4); border: var(--hairline) dashed var(--line); border-radius: var(--radius-sm); text-align: center;
+}
+:is(.host-room-page, .practice-play) .media-frame:not(.is-audio) { width: min(100%, calc(var(--media-h) * 16 / 9)); max-height: var(--media-h); }
+.media-frame.is-audio { aspect-ratio: auto; min-height: 3.375rem; padding-block: var(--space-2); }
+
+/* A picture's proportions are unknown until it arrives (or never do): hold a 16:9 place for it meanwhile. */
+:is(.host-room-page, .practice-play) .host-media-player { container-type: inline-size; }
+:is(.host-room-page, .practice-play) .host-media-player :is(.image-stage:not(.is-fitted), .image-stage-error) {
+  box-sizing: border-box; min-height: min(var(--media-h), 56.25cqw); align-content: center;
+}
