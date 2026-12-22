@@ -134,8 +134,6 @@ plugins:
                 - Model bezpieczeństwa: concepts/security.md
                 - Architektura: concepts/architecture.md
                 - Offline i PWA: concepts/offline-pwa.md
-                - System designu: concepts/design-system.md
-                - Testy obciążeniowe: concepts/load-testing.md
                 - Wdrożenie: deployment.md
             - Quizy z AI:
                 - Przegląd i prompt: ai/index.md

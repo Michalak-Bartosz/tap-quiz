@@ -29,6 +29,7 @@
 @import url('./practice-media.css') layer(screens);
 @import url('./join.css') layer(screens);
 @import url('./question-types.css') layer(components);
+@import url('./order-answer-disabled.css') layer(components);
 @import url('./free-answer.css') layer(components);
 @import url('./long-text.css') layer(components);
 @import url('./library.css') layer(screens);

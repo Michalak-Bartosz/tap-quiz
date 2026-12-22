@@ -16,6 +16,12 @@ describe('single delivery', () => {
   it('rotates through the connected Players question by question', () => {
     expect([0, 1, 2, 3].map((index) => pickTarget(room(index)))).toEqual(['ann', 'bob', 'cy', 'ann']);
   });
+  it('continues after the previous target when someone left in between', () => {
+    const afterBob = { ...room(2, [person('ann'), person('bob', false), person('cy')]), target: 'bob' };
+    expect(pickTarget(afterBob)).toBe('cy');
+    const afterCy = { ...room(3, [person('ann'), person('bob', false), person('cy')]), target: 'cy' };
+    expect(pickTarget(afterCy)).toBe('ann');
+  });
   it('skips Players who are away and can pick at random', () => {
     expect(pickTarget(room(0, [person('ann', false), person('bob')]))).toBe('bob');
     const withRandom = { ...room(), quiz: { ...DEFAULT_DEMO_QUIZ, questions: [single('a', 'random')] } };
