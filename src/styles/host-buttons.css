@@ -1,0 +1,16 @@
+/* Physical buttons in the Host's lobby: one quiet row, and a mark and menu on the Players who hold one. */
+.lobby-buttons { display: grid; gap: var(--space-1h); text-align: start; }
+.lobby-buttons:empty { display: none; }
+.lobby-buttons-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1h) var(--space-3); }
+.lobby-buttons p { margin: 0; text-align: start; }
+.lobby-buttons-row p { color: var(--muted); font-size: var(--fs-sm); }
+.roster-player > .roster-button-menu { flex: 0 0 2rem; margin-left: 0; border-color: transparent; background: transparent; color: var(--muted); opacity: .6; }
+.roster-player > .roster-button-menu.is-held { color: var(--primary); opacity: 1; }
+.roster-player > .roster-button-menu:hover, .roster-player > .roster-button-menu:focus-visible, .roster-player > .roster-button-menu[aria-expanded='true'] { border-color: var(--line); opacity: 1; }
+.roster-player > .roster-rename { min-width: 0; flex: 1 1 0; font-size: var(--fs-sm); }
+
+/* A tile with a button menu has one control more: give the name its room. */
+@media (min-width: 53.8125rem) {
+  .roster-panel .player-list:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .roster-panel .player-list:has(.roster-button-menu) .connection-state { flex-basis: auto; }
+}
