@@ -12,15 +12,15 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-// Tiles are activated by keyboard: media above them changes height while it loads, and a pointer click aimed just
-// before that lands on the player instead.
+// The click is dispatched on the tile itself: media above it changes height while it loads (a pointer click aimed just before
+// that lands on the player) and a playing clip hides the tiles for a moment (a key press would go nowhere).
 async function answerCurrent(page: Page) {
   const tile = page.locator('.answer-option').first();
-  if (await tile.count()) { await tile.press('Enter'); return; }
+  if (await tile.count()) { await tile.dispatchEvent('click'); return; }
   if (await page.locator('.order-answer').count()) {
     const pool = page.locator('.order-pool button');
-    for (let i = 0; i < await pool.count(); i += 1) await page.locator('.order-pool button:not([aria-disabled="true"])').first().press('Enter');
-    await page.getByRole('button', { name: /Send|Wyślij/ }).press('Enter');
+    for (let i = 0; i < await pool.count(); i += 1) await page.locator('.order-pool button:not([aria-disabled="true"])').first().dispatchEvent('click');
+    await page.getByRole('button', { name: /Send|Wyślij/ }).dispatchEvent('click');
     return;
   }
   if (await page.locator('.text-answer-input').count()) {
