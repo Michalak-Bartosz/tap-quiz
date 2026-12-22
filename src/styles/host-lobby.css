@@ -8,7 +8,7 @@
 
 /* Projector: the code is scanned from across a room, so give it the room it has. */
 @media (min-width: 93.75rem) and (min-height: 59.375rem) {
-  .qr-wrap svg { width: 18.75rem; height: 18.75rem; }
+  .qr-wrap svg { width: 18rem; height: 18rem; }
 }
 
 .room-heading .button { white-space: nowrap; flex: none; }
@@ -20,5 +20,5 @@
   .roster-panel .roster-player { font-size: var(--fs-lg); }
 }
 @media (min-width: 93.75rem) and (min-height: 59.375rem) {
-  .qr-wrap svg { width: 20rem; height: 20rem; }
+  .qr-wrap svg { width: 18rem; height: 18rem; }
 }
