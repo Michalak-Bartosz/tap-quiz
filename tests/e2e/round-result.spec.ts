@@ -69,3 +69,22 @@ for (const teams of [false, true]) {
     }
   });
 }
+
+test('a phone held sideways shows the whole round result without scrolling', async ({ context }) => {
+  const { host, link } = await startRoom(context, true);
+  const ola = await joinPlayer(context, link, 'Ola', 0);
+  const bob = await joinPlayer(context, link, 'Bob', 1);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.answer-option').nth(1).click();
+  await bob.locator('.answer-option').nth(0).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  for (const phone of [ola, bob]) {
+    await expect(phone.locator('.result-page')).toBeVisible();
+    for (const size of [{ width: 667, height: 375 }, { width: 740, height: 360 }, { width: 844, height: 390 }]) {
+      await phone.setViewportSize(size);
+      await expect.poll(() => phone.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { message: `${size.width}x${size.height}` }).toBeLessThanOrEqual(1);
+      await expect(phone.locator('.result-stats')).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
