@@ -15,8 +15,8 @@ const preset = (overrides: Partial<RoomOptions>): RoomOptions => ({ ...DEFAULT_R
 export const ROOM_PRESETS: Record<RoomPresetId, RoomOptions> = {
   LESSON: preset({ profanityFilter: true, shuffleAnswers: true, showRoundRanking: false }),
   PARTY: preset({ lockJoinAfterStart: false, lockAnswerAfterFirstChoice: true, shuffleQuestions: true, shuffleAnswers: true }),
-  // Whoever buzzes in first answers; a wrong answer shuts them out of that question and costs a quarter of the points.
-  MELODY: preset({ turn: 'buzzer', wrongPenalty: 0.25, lockJoinAfterStart: false }),
+  // Whoever buzzes in first answers; a wrong answer shuts them out of that question and costs half of the points (the default on the buzzer).
+  MELODY: preset({ turn: 'buzzer', lockJoinAfterStart: false }),
   // Inspired by "1 z 10": one Player at a time, lives, the last few fight it out on the buzzer.
   ELIMINATION: preset({ turn: 'single', lives: 3, nominate: true, buzzerFrom: 3, shuffleAnswers: true }),
   DUEL: preset({ turn: 'buzzer', lives: 1 }),

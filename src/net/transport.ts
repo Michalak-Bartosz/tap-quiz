@@ -2,6 +2,7 @@ import { deflateSync, Inflate } from 'fflate';
 import { z } from '../quiz/zod';
 import { REACTION_EMOJI } from '../game/reactions';
 import { judgeViewSchema } from '../round/judgeView';
+import { CORRECT_TEXT_MAX_LENGTH } from '../quiz/questionTypes';
 import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from '../domain';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
@@ -107,7 +108,7 @@ export const wireMessageSchema = z.union([
     verdict: z.enum(['correct', 'wrong']),
   }),
   z.looseObject({ type: z.literal('ANSWER_REJECTED'), questionIndex: z.int().check(z.nonnegative()), reason: z.literal('TOO_LATE') }),
-  z.looseObject({ type: z.literal('TIME_UP'), correctOption: z.int().check(z.nonnegative()), correctText: z.optional(z.string().check(z.maxLength(200))) }),
+  z.looseObject({ type: z.literal('TIME_UP'), correctOption: z.int().check(z.nonnegative()), correctText: z.optional(z.string().check(z.maxLength(CORRECT_TEXT_MAX_LENGTH))) }),
   z.looseObject({
     type: z.literal('SCORE_UPDATE'),
     phase: z.literal('ROUND_SUMMARY'),
@@ -116,6 +117,7 @@ export const wireMessageSchema = z.union([
     teamScore: z.optional(z.number()),
     teamRank: z.optional(z.int().check(z.positive())),
     isCorrect: z.boolean(),
+    tookPart: z.optional(z.boolean()),
     scoreGained: z.number(),
     answerTimeMs: z.optional(z.number().check(z.nonnegative())),
     speedBonus: z.optional(z.number().check(z.nonnegative())),

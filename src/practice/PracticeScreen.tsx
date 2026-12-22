@@ -15,7 +15,7 @@ import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
-import { formatSeconds } from '../i18n/format';
+import { formatRoundPoints, formatSeconds } from '../i18n/format';
 import { Lives } from '../components/Lives';
 import { PracticeOptionsView } from './PracticeOptionsView';
 import { readPracticeRules, type PracticeOptions, suggestedPracticeRules, writePracticeRules, matchingPracticePreset } from './practiceRules';
@@ -222,10 +222,10 @@ function FeedbackView({ question, result, index, total, score, hearts, last, loc
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
         <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>
-        {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t('practiceNoAnswer'))}</strong></div>}
+        {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t)}</strong></div>}
       </div>
       <div className="result-stats">
-        <div><span>{t('roundPoints')}</span><strong>{t('practicePoints', { points: new Intl.NumberFormat(locale, { signDisplay: 'always' }).format(result.points) })}</strong></div>
+        <div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(result.points, locale)}</strong></div>
         <div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(score)}</strong></div>
       </div>
       {result.correct && result.speedBonus > 0 && <p className="result-timing">{t('answeredIn', { time: formatSeconds(result.elapsedMs, locale) })} · {t('speedBonus', { points: result.speedBonus })}</p>}
@@ -263,7 +263,7 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
         <div className="practice-big-score"><strong>{format(summary.score)}</strong><span>{t('pointsUnit')} · {t('practiceMaxScore', { max: format(summary.maxScore) })}</span></div>
         <div className="result-stats">
           <div><span>{t('practiceAccuracy')}</span><strong>{summary.accuracy}%</strong></div>
-          <div><span>{t('practiceCorrectCount', { correct: summary.correctCount, total: summary.total })}</span><strong>{summary.correctCount}/{summary.total}</strong></div>
+          <div><span>{t('practiceCorrectAnswers')}</span><strong>{summary.correctCount}/{summary.total}</strong></div>
           {timed && <div><span>{t('practiceAvgTime')}</span><strong>{summary.answeredCount > 0 ? `${formatSeconds(summary.averageMs, locale)} s` : '—'}</strong></div>}
         </div>
         {mistakes.length === 0
@@ -276,7 +276,7 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
                   <li key={result.question.id}>
                     <strong>{result.question.text}</strong>
                     <span className="practice-wrong"><Icon name="close" size="1em" /> {formatPracticeAnswer(result.question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</span>
-                    <span className="practice-right"><Icon name="check" size="1em" /> {formatCorrectAnswer(result.question, t('practiceNoAnswer'))}</span>
+                    <span className="practice-right"><Icon name="check" size="1em" /> {formatCorrectAnswer(result.question, t)}</span>
                   </li>
                 ))}
               </ol>

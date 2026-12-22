@@ -20,6 +20,7 @@ export const rulesPl: Record<keyof typeof rulesEn, string> = {
   sumPenalty: 'zła odpowiedź kosztuje {percent}% punktów',
   sumTarget: 'wygrywa pierwszy, kto zdobędzie {points} pkt',
   optionPenalty: 'Kara za złą odpowiedź',
+  optionBuzzerPenalty: 'Kara za pudło na buzzerze',
   penaltyNone: 'Brak',
   penaltyValue: '{percent}% punktów za pytanie',
   optionTarget: 'Koniec gry',

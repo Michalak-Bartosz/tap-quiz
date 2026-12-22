@@ -164,7 +164,7 @@ test('buzzer over real WebRTC: a phone judge gives the verdict and the Host relo
   await judge.getByRole('button', { name: 'Correct' }).click();
   await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round', { timeout: 15_000 });
   await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
-  await expect(bartek.locator('.result-page h1')).toHaveText('Not this time', { timeout: 15_000 });
+  await expect(bartek.locator('.result-page h1')).toHaveText('Round over', { timeout: 15_000 });
 });
 
 test('1 z 10 over real WebRTC: lives, nomination and a phone that reloads on its turn', async ({ browser }) => {

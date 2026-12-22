@@ -6,7 +6,7 @@
 import type { BuzzState, RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
-import { hasLives, isAlive, nextAskedPlayer, withStartingLives } from './lives';
+import { hasLives, isAlive, withStartingLives } from './lives';
 import { readyLeadMs } from './getReady';
 import { armedBuzz, bidLengthOf, bidSecondsToPlay, isAuctionOpen, isBuzzerQuestion, MIN_REARM_MS, readingMs, rearmAt, takeFloor } from './buzzRound';
 
@@ -20,8 +20,7 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
   const room = { ...snapshot, players };
   // One Player is asked: the one the last answerer picked, else the next in turn (or as the question's own pick rule says).
   const picked = players.find((person) => person.id === nextTarget && isAlive(person) && person.connected);
-  const target = !isSingleQuestion(room) ? undefined
-    : picked?.id ?? (snapshot.options?.turn === 'single' ? nextAskedPlayer({ players, target: snapshot.target }) : pickTarget(room));
+  const target = isSingleQuestion(room) ? picked?.id ?? pickTarget(room) : undefined;
   return {
     ...withoutBuzz,
     ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(opensAt, hasAudioClip ? bidLengthOf(question) : undefined, readingMs(question)) } : {}),

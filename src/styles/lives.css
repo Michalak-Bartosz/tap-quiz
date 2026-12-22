@@ -2,3 +2,15 @@
 .lives .life { color: var(--state-wrong); }
 .lives .life.lost { opacity: 0.25; }
 .active-player-list li.out-of-game { opacity: 0.45; }
+/* Standings: the hearts explain why somebody with fewer points stands higher. */
+.lives-compact { gap: var(--space-0h); font-weight: 700; font-variant-numeric: tabular-nums; }
+.stage-scores > div > .lives-compact, .team-standings .lives-compact { flex: none; }
+.final-standing-row .lives-compact { margin-inline-start: var(--space-2); vertical-align: middle; }
+.podium-card .lives-compact { margin-top: var(--space-1); }
+.result-details > .lives { justify-content: center; }
+@media not ((orientation: landscape) and (max-height: 32.5rem)) {
+  /* With hearts (and the choice of who is next) the result has more to show: the mark gives way so that it still fits. */
+  .result-page:has(> .result-details > .lives) .result-mark { width: 3.5rem; height: 3.5rem; margin: 0 auto var(--space-2h); font-size: var(--fs-32); }
+  .result-details > .lives { margin-top: var(--space-3); font-size: var(--fs-xl); }
+  .result-page:has(> .result-details > .lives) h1 { margin-bottom: var(--space-3); }
+}

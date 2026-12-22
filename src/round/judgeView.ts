@@ -8,8 +8,8 @@ import { deliveryOf, type RoomSnapshot } from '../domain';
 import { isBuzzerQuestion } from './buzzRound';
 
 export const judgeViewSchema = z.object({
-  /** Where the game is: nothing to judge outside an open buzzer question. */
-  state: z.enum(['IDLE', 'WAITING', 'HELD']),
+  /** Where the game is: nothing to judge outside an open buzzer question, and DONE once the podium is up. */
+  state: z.enum(['IDLE', 'WAITING', 'HELD', 'DONE']),
   questionIndex: z.int().check(z.nonnegative()),
   attempt: z.int().check(z.nonnegative()),
   questionText: z.optional(z.string().check(z.maxLength(400))),
@@ -26,6 +26,7 @@ export type JudgeView = z.infer<typeof judgeViewSchema>;
 export function toJudgeView(snapshot: RoomSnapshot, now = Date.now()): JudgeView {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const base = { questionIndex: snapshot.questionIndex, attempt: snapshot.buzz?.attempt ?? 0, parts: [], shutOut: [] };
+  if (snapshot.phase === 'FINAL_PODIUM') return { ...base, state: 'DONE' };
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !question || !snapshot.buzz || !isBuzzerQuestion(snapshot) || deliveryOf(question) !== 'buzzer') {
     return { ...base, state: 'IDLE' };
   }

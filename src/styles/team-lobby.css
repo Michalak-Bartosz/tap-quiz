@@ -1,5 +1,5 @@
 /* Team-mode lobby on the Host: a tile per team, players listed inside. */
-.team-lobby { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--space-3); align-content: start; flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.team-lobby { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--space-3); align-content: start; flex: 1 0 auto; max-height: max(26rem, 60vh); overflow-y: auto; }
 .team-tile { --team-color: var(--primary); min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: var(--hairline) solid var(--line); border-top: 0.3125rem solid var(--team-color); border-radius: var(--radius-md); background: var(--card); }
 .team-tile > header { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .team-tile h3 { margin: 0; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-lg) var(--font-display); }

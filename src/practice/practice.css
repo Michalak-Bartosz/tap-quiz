@@ -30,7 +30,7 @@
 
 /* Practice on a wide screen: answers in a 2x2 grid like on the Host; "Quit" is a proper secondary button. */
 @media (min-width: 56.25rem) {
-  .practice-play:not(.has-media) { max-width: 60rem; }
+  .practice-play:not(.has-media) { width: min(100%, 60rem); max-width: none; }
   .practice-play:not(.has-media) .answer-board { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(6.875rem, 1fr); }
 }
 .practice-topline .practice-quit { min-height: 2.25rem; padding: 0 var(--space-3); }

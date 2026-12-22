@@ -1,5 +1,4 @@
 import { teamLabel } from '../i18n/teamNames';
-import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { AnswerOption } from '../components/AnswerOption';
 import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
@@ -10,6 +9,8 @@ import { sliderValueAt } from '../quiz/questionTypes';
 import type { AppModel } from '../app/useAppModel';
 import { Lives, livesTotal } from '../components/Lives';
 import { BuzzerAnswering } from '../components/BuzzerAnswering';
+import { PlayerTopline } from '../components/PlayerTopline';
+import { WatchingScreen } from './WatchingScreen';
 import { GetReady, useGetReadySeconds } from '../components/GetReady';
 import { playSound } from '../audio/sfx';
 import { answerLockKey } from '../player/answerLock';
@@ -28,21 +29,10 @@ export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnap
       </main>
     );
   }
+  // Somebody else was asked, or this Player is out of lives: they watch, whatever the way of answering.
+  const someoneElseAsked = currentQuestion.delivery === 'single' && snapshot.single !== undefined && snapshot.single.targetId !== snapshot.self.id;
+  if (snapshot.self.lives === 0 || someoneElseAsked) return <WatchingScreen {...props} />;
   if (currentQuestion.delivery === 'buzzer') return <BuzzerAnswering {...props} />;
-  // Single delivery: one picked Player answers, the others watch; so does a Player who is out of lives.
-  const outOfLives = snapshot.self.lives === 0;
-  if (outOfLives || (currentQuestion.delivery === 'single' && snapshot.single && snapshot.single.targetId !== snapshot.self.id)) {
-    return (
-      <main className="player-page answering-page single-waiting" data-single="waiting">
-        <PlayerConnectionBanner app={app} />
-        <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
-        <h1 className="player-question-text">{currentQuestion.text}</h1>
-        <div className="answer-status" role="status"><Icon name="person" size="1.2em" /> {snapshot.single ? app.t('singleWaiting', { name: snapshot.single.targetNickname }) : app.t('outOfGame')}</div>
-        {outOfLives && snapshot.single && <p className="judge-note">{app.t('outOfGame')}</p>}
-        <div className="player-score-line"><span>{snapshot.self.nickname}</span><Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={app.t('livesLeft', { count: snapshot.self.lives ?? 0 })} /></div>
-      </main>
-    );
-  }
   return <ClassicAnswering {...props} />;
 }
 
@@ -61,7 +51,7 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
   useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending && !paused, { haptics: hapticsEnabled && !answered });
   return (
     <main className="player-page answering-page" data-offline={lockKey !== null || undefined}>
-      <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.endsAt === undefined ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
+      <PlayerTopline snapshot={snapshot} countdown={countdown} />
       <PlayerConnectionBanner app={app} lockShown />
       <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
