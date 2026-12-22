@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectFitsAtEverySize, fitSizes, pictureQuestions } from './helpers/host-fit';
+import { expectFitsAtEverySize, fitSizes, orderingPictureQuestions, pictureQuestions } from './helpers/host-fit';
 
 // Practice with a picture must not scroll, neither on the question nor on the result (same rules as the Host: host-fit.css).
+// Ordering has twelve rows (slots, pool, buttons): it fits the TV and desktop windows and tall tablets; phones and windows under 1000 px wide and shorter than 1000 px
+// (except a tablet with short items) still scroll, which is accepted.
+const orderingFits = (size: { width: number }, question: { id: string }, state: string) => size.width >= 1000 || (size.height >= 1000 && !question.id.endsWith('long-4') && state === 'question');
 // The round is played once per picture zoom and the window is resized at every state, instead of one round per size.
 const GROUPS = (process.env.FIT_SIZES ? [process.env.FIT_SIZES] : ['1280x720,1366x768,1920x1080,3840x2160', '900x700,1100x900,768x1024', '1024x600,390x844,667x375']).map((list) => fitSizes(list));
 
@@ -12,9 +15,9 @@ async function openPractice(page: Page) {
 }
 
 for (const zoom of [undefined, 2]) for (const SIZES of GROUPS) {
-  test(`Practice with a picture fits without scrolling (${SIZES.map((size) => `${size.width}x${size.height}`).join(', ')}${zoom ? ', zoomed picture' : ''})`, async ({ browser }) => {
+  for (const ordering of [false, true]) test(`Practice with a picture fits without scrolling (${ordering ? 'ordering, ' : ''}${SIZES.map((size) => `${size.width}x${size.height}`).join(', ')}${zoom ? ', zoomed picture' : ''})`, async ({ browser }) => {
     test.setTimeout(60_000);
-    const questions = pictureQuestions(true, zoom);
+    const questions = ordering ? orderingPictureQuestions(zoom) : pictureQuestions(true, zoom);
     const context = await browser.newContext({ viewport: SIZES[0] });
     await context.addInitScript((quiz) => {
       if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
@@ -26,10 +29,13 @@ for (const zoom of [undefined, 2]) for (const SIZES of GROUPS) {
     for (let i = 0; i < questions.length; i++) {
       await expect(page.locator('.practice-play .host-question-image, .practice-play img').first()).toBeVisible();
       await expect(page.locator('.practice-play .player-question-text')).toHaveText(questions[i].text);
-      await expectFitsAtEverySize(page, SIZES, questions[i], 'question');
-      await page.locator('.answer-board .answer-option').nth(1).click();
+      await expectFitsAtEverySize(page, SIZES, questions[i], 'question', (size) => !ordering || orderingFits(size, questions[i], 'question'));
+      if (ordering) {
+        for (let item = 0; item < questions[i].options.length; item++) await page.locator('.order-pool button:not([aria-disabled=true])').first().click();
+        await page.locator('.order-actions .button-primary').click();
+      } else await page.locator('.answer-board .answer-option').nth(1).click();
       await expect(page.locator('.practice-feedback')).toBeVisible();
-      await expectFitsAtEverySize(page, SIZES, questions[i], 'result');
+      await expectFitsAtEverySize(page, SIZES, questions[i], 'result', (size) => !ordering || orderingFits(size, questions[i], 'result'));
       await page.locator('.practice-feedback .button-primary').click();
     }
     await context.close();
