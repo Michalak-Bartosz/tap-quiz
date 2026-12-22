@@ -16,7 +16,7 @@ Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje lin
 
 ## Czas pytania i czas na odpowiedź
 
-Gdy gracz dostaje głos, limit czasu pytania staje. Od tej chwili gracz ma własny czas na odpowiedź (ustawiany w pytaniu, puste pole to 15 s), widoczny na ekranie Hosta, na jego telefonie i na telefonie oceniającego. Po upływie słychać sygnał, ale nic się samo nie kończy: decyduje Host lub oceniający, a spóźnioną odpowiedź warto uznać za błędną.
+Gdy gracz dostaje głos, limit czasu pytania staje. Od tej chwili gracz ma własny czas na odpowiedź (ustawiany w pytaniu, puste pole to 15 s), widoczny na ekranie Hosta, na jego telefonie i na telefonie oceniającego. Po upływie słychać sygnał. Kafelek lub tekst niewysłany do tej chwili jest automatycznie błędny; odpowiedź ustna nadal czeka na Hosta lub oceniającego, a spóźnioną warto uznać za błędną.
 
 Po złej odpowiedzi czas pytania leci dalej od miejsca, w którym stanął (co najmniej 5 sekund, żeby inni zdążyli się zgłosić). Jeśli klip rusza od początku, pozostały czas liczy się znowu po jego końcu.
 

@@ -71,7 +71,7 @@ export type BuzzState = {
   falseStarts?: Record<string, number>;
   holder?: string;
   claimedAt?: number;
-  /** When the Player who holds the floor should be done; a signal only, nothing is cut off. */
+  /** When the Player who holds the floor should be done: a signal for a spoken answer, the limit for one the app judges. */
   answerBy?: number;
   /** Players who may not buzz in again after a wrong answer. */
   blocked: string[];

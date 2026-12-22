@@ -150,6 +150,23 @@ export function takeFloor(snapshot: RoomSnapshot, playerId: string, claimedAt: n
   };
 }
 
+/**
+ * When the answer of the Player who has the floor becomes wrong by itself: their time to answer plus `graceMs` for the trip
+ * from their phone. Only on questions the app judges; a spoken answer waits for the Host. Null while nothing is running.
+ */
+export function answerTimeoutAt(snapshot: RoomSnapshot, graceMs = 0): number | null {
+  const { buzz } = snapshot;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || buzz?.step !== 'HELD' || buzz.answerBy === undefined || !isAutoJudgedIn(snapshot)) return null;
+  return buzz.answerBy + Math.max(0, graceMs);
+}
+
+/** After a Host reload the Player who has the floor starts their time to answer again: meanwhile their phone could not send. */
+export function renewAnswerTime(snapshot: RoomSnapshot, now: number): RoomSnapshot {
+  if (answerTimeoutAt(snapshot) === null || !snapshot.buzz) return snapshot;
+  const seconds = snapshot.quiz.questions[snapshot.questionIndex].buzzer?.answerSec ?? DEFAULT_BUZZ_ANSWER_SEC;
+  return { ...snapshot, buzz: { ...snapshot.buzz, answerBy: now + seconds * 1000 } };
+}
+
 /** Players who could still buzz in after the current attempt. */
 export function eligibleBuzzers(snapshot: Pick<RoomSnapshot, 'players' | 'buzz'>): Player[] {
   const blocked = snapshot.buzz?.blocked ?? [];

@@ -16,7 +16,7 @@ A second person can judge from a phone: in the lobby the Host copies the link wi
 
 ## Question clock and time to answer
 
-The moment a Player takes the floor, the question's time limit stops. From then on the Player has their own time to answer (set per question, 15 s if empty), shown on the Host screen, on their phone and on the judge's phone. When it runs out a signal sounds, but nothing is cut off: the Host or the judge decides, and a late answer should be judged wrong.
+The moment a Player takes the floor, the question's time limit stops. From then on the Player has their own time to answer (set per question, 15 s if empty), shown on the Host screen, on their phone and on the judge's phone. When it runs out a signal sounds. A tile or typed answer that has not been sent by then is wrong automatically; a spoken answer still waits for the Host or the judge, who should judge a late one wrong.
 
 After a wrong answer the question clock runs on from where it stopped (at least 5 seconds, so the others can still buzz in). If the clip starts over, the remaining time is counted again once the clip has ended.
 

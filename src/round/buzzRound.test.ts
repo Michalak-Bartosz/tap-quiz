@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
-import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
+import { answerTimeoutAt, renewAnswerTime, FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
 import { secondsLeft, stoppedSeconds } from './pauseRound';
@@ -145,6 +145,20 @@ describe('auto-judged buzzer questions', () => {
     expect(isAutoJudgedIn(room('TEXT'))).toBe(true);
     expect(isAutoJudgedIn(room('ORAL'))).toBe(false);
     expect(isAutoJudgedIn(room('CHOICE', 'all'))).toBe(false);
+  });
+});
+
+describe('time to answer', () => {
+  const choice = { kind: undefined, options: ['a', 'b'], buzzer: { answerSec: 4 } };
+  it('is a limit for an answer the app judges, plus the grace, and only a signal for a spoken one', () => {
+    expect(answerTimeoutAt(takeFloor(open(choice), 'ann', 5000, 5000, 4), 300)).toBe(9300);
+    expect(answerTimeoutAt(takeFloor(open(), 'ann', 5000, 5000, 4), 300)).toBeNull();
+    expect(answerTimeoutAt(open(choice))).toBeNull();
+  });
+  it('starts again after a Host reload', () => {
+    expect(renewAnswerTime(takeFloor(open(choice), 'ann', 5000, 5000, 4), 60_000).buzz?.answerBy).toBe(64_000);
+    const spoken = takeFloor(open(), 'ann', 5000, 5000, 4);
+    expect(renewAnswerTime(spoken, 60_000)).toBe(spoken);
   });
 });
 
