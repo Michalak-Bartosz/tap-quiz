@@ -18,7 +18,7 @@ export const roomOptionsSchema = z.object({
   /** When true, nobody can join once the first question starts. */
   lockJoinAfterStart: z._default(z.boolean(), true),
   /** A "get ready" countdown (3-2-1) before each question opens. */
-  getReady: z._default(z.boolean(), true),
+  getReady: z._default(z.boolean(), import.meta.env?.VITE_E2E_GET_READY !== 'off'),
   /** End a question as soon as every connected Player has answered. */
   autoEndWhenAllAnswered: z._default(z.boolean(), true),
   /** The first answer a Player sends stands; changing it is not allowed. */

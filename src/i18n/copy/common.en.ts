@@ -80,6 +80,8 @@ export const commonEn = {
   resultsColPoints: 'points', resultsColTime: 'time (s)', resultsYes: 'yes', resultsNo: 'no',
   statsCsvQuestion: 'Question', statsCsvCorrectPct: 'correct (%)', statsCsvAvgTime: 'avg. time (s)',
   statsCsvTopWrong: 'most chosen wrong answer', statsCsvTopWrongCount: 'times chosen',
+  statsCsvQuestionText: 'Question text', statsCsvAnswered: 'answered', statsCsvPlayerSummary: 'Player summary', statsCsvTeamSummary: 'Team summary',
+  statsCsvAccuracyPct: 'correct (%)', statsCsvFastest: 'fastest correct (s)', statsCsvStreak: 'best streak', statsCsvAvgScore: 'avg. score', statsCsvTotalScore: 'total score',
   exitToLibrary: 'End',
   playAgain: 'Play again',
   reconnecting: 'Reconnecting…',

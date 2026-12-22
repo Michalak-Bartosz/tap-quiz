@@ -82,6 +82,8 @@ export const commonPl: Record<keyof typeof commonEn, string> = {
   resultsColPoints: 'punkty', resultsColTime: 'czas (s)', resultsYes: 'tak', resultsNo: 'nie',
   statsCsvQuestion: 'Pytanie', statsCsvCorrectPct: 'poprawne (%)', statsCsvAvgTime: 'śr. czas (s)',
   statsCsvTopWrong: 'najczęstsza zła odpowiedź', statsCsvTopWrongCount: 'liczba wyborów',
+  statsCsvQuestionText: 'Treść pytania', statsCsvAnswered: 'odpowiedzi', statsCsvPlayerSummary: 'Podsumowanie graczy', statsCsvTeamSummary: 'Podsumowanie drużyn',
+  statsCsvAccuracyPct: 'poprawne (%)', statsCsvFastest: 'najszybsza poprawna (s)', statsCsvStreak: 'najlepsza seria', statsCsvAvgScore: 'śr. wynik', statsCsvTotalScore: 'suma punktów',
   exitToLibrary: 'Zakończ',
   playAgain: 'Zagraj jeszcze raz',
   reconnecting: 'Ponowne łączenie…',
