@@ -8,7 +8,7 @@ import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
 import { hasLives, isAlive, nextAskedPlayer, withStartingLives } from './lives';
 import { readyLeadMs } from './getReady';
-import { armedBuzz, bidLengthOf, bidSecondsToPlay, isBuzzerQuestion, readingMs, rearmAt, takeFloor } from './buzzRound';
+import { armedBuzz, bidLengthOf, bidSecondsToPlay, isAuctionOpen, isBuzzerQuestion, readingMs, rearmAt, takeFloor } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
@@ -52,7 +52,7 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
  * really ends (the question never closes while the clip still plays). Null when no clip was pending.
  */
 export function clipStarted(snapshot: RoomSnapshot, now: number, clipSeconds?: number): RoomSnapshot | null {
-  if (snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.clipPending) return null;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.clipPending || isAuctionOpen(snapshot.buzz)) return null;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   return {
     ...snapshot,
@@ -71,7 +71,7 @@ export function clipStarted(snapshot: RoomSnapshot, now: number, clipSeconds?: n
  * keeps the clock that already runs and only gets its real end. Null when no clip was pending or playing.
  */
 export function clipEnded(snapshot: RoomSnapshot, now: number): RoomSnapshot | null {
-  if (snapshot.phase !== 'QUESTION_ACTIVE' || (!snapshot.clipPending && !snapshot.audioClipActive)) return null;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || (!snapshot.clipPending && !snapshot.audioClipActive) || isAuctionOpen(snapshot.buzz)) return null;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const answerWindowStartTime = answersFromClipStart(question) && snapshot.audioClipActive &&
     snapshot.answerWindowStartTime !== undefined

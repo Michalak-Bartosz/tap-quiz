@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { stubYouTube, youtube } from './helpers/youtube';
 
 async function startYoutubeQuestion(context: import('@playwright/test').BrowserContext) {
   await context.addInitScript(() => {
@@ -7,27 +8,8 @@ async function startYoutubeQuestion(context: import('@playwright/test').BrowserC
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     const question = { id: 'a', text: 'Which song is this, and who sings it in the video?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30 };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Cinema quiz', description: '', questions: [question] } }]));
-    (window as unknown as { __ytVars?: unknown }).__ytVars = undefined;
-    (window as unknown as { __ytSeeks: number[] }).__ytSeeks = [];
-    (window as unknown as { YT: unknown }).YT = {
-      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
-      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { playerVars: unknown; events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
-        this.destroy = () => undefined;
-        this.getCurrentTime = () => 1;
-        this.getDuration = () => 30;
-        this.seekTo = (seconds: number) => { (window as unknown as { __ytSeeks: number[] }).__ytSeeks.push(seconds); };
-        if (element.style.left === '-10000px') {
-          this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
-        } else {
-          (window as unknown as { __ytVars: unknown }).__ytVars = options.playerVars;
-          (window as unknown as { __ytEnd: () => void }).__ytEnd = () => options.events.onStateChange({ data: 0 });
-          this.playVideo = () => options.events.onStateChange({ data: 1 });
-          this.pauseVideo = () => options.events.onStateChange({ data: 2 });
-        }
-        setTimeout(() => options.events.onReady(), 0);
-      },
-    };
   });
+  await stubYouTube(context);
   const page = await context.newPage();
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Cinema quiz' }).locator('.quiz-select').click();
@@ -59,7 +41,7 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 72
     expect(cinema.height).toBeGreaterThanOrEqual(viewport.height * 0.4);
     expect(cinema.width).toBeGreaterThanOrEqual(viewport.width * 0.4);
     // The clip ends: answers appear, the media moves to the left column and stays big.
-    await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+    await youtube(page).end();
     await expect(page.locator('.answer-board')).toBeVisible();
     await expect(page.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
     const media = await box(page, '.youtube-player');
@@ -161,5 +143,41 @@ test('Practice has the same cinema mode for a video clip', async ({ browser }) =
   await expect(play).toHaveClass(/is-cinema/);
   await page.getByRole('button', { name: /Show answers/ }).click();
   await expect(page.locator('.answer-board')).toBeVisible();
+  await context.close();
+});
+
+// An auction must give nothing away: a video file waits silent and blacked out until the bids are in.
+test('a video file stays stopped and hidden while the auction is open', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const video = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
+  await context.route('**/tapquiz-test-clip.webm', (route) => route.fulfill({ body: video, contentType: 'video/webm' }));
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const question = { id: 'v', text: 'What colour is the screen?', options: ['Red', 'Blue'], correctOptionIndex: 0, timeLimit: 20, audioSourceType: 'url', audioUrl: `${location.origin}/tapquiz-test-clip.webm`, audioStartSec: 0, audioEndSec: 2, delivery: 'buzzer', buzzer: { bid: true } };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'v', quiz: { title: 'Video auction', description: '', questions: [question] } }]));
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ has: page.locator('strong', { hasText: /^Video auction$/ }) }).locator('.quiz-select').click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.getByRole('button', { name: /Create Room/ }).click();
+  const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await page.bringToFront();
+  await page.getByRole('button', { name: /Start game/ }).click();
+  const clip = page.locator('.host-media-player video');
+  await expect(clip).toHaveClass(/is-held/);
+  await page.keyboard.press('Space');
+  await page.keyboard.press('r');
+  await page.keyboard.press('ArrowRight');
+  expect(await clip.evaluate((element: HTMLVideoElement) => ({ paused: element.paused, time: element.currentTime }))).toEqual({ paused: true, time: 0 });
+  await expect(page.locator('.media-clip-actions')).toHaveCount(0);
+  // Nobody bids: the auction closes by itself and the clip is shown and played.
+  await expect(clip).not.toHaveClass(/is-held/, { timeout: 15_000 });
   await context.close();
 });

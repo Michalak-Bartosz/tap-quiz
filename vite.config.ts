@@ -59,7 +59,7 @@ export default defineConfig({
     css: { include: /\.css\?raw/ },
     // Every language table is loaded up front: tests read copy synchronously.
     setupFiles: ['./src/i18n/testSetup.ts'],
-    include: ['src/**/*.test.ts', 'pwa/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'pwa/**/*.test.ts', 'scripts/**/*.test.mjs'],
     coverage: {
       // Istanbul instruments the source, so files that no test loads still count (as 0 %) instead of vanishing from the report.
       provider: 'istanbul',

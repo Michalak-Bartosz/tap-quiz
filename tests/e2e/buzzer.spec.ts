@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { stubYouTube, youtube } from './helpers/youtube';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
@@ -337,31 +338,9 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
       audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioEndSec: 10,
       delivery: 'buzzer', buzzer: { bid: true },
     };
-    const w = window as unknown as { __clip: { start: () => void; end: () => void }; YT: unknown };
-    w.__clip = { start: () => undefined, end: () => undefined };
-    (w as unknown as { __plays: number }).__plays = 0;
-    w.YT = {
-      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
-      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
-        this.destroy = () => undefined;
-        this.getCurrentTime = () => 1;
-        this.getDuration = () => 10;
-        this.seekTo = () => undefined;
-        this.mute = () => undefined;
-        this.isMuted = () => false;
-        this.getVolume = () => 100;
-        this.pauseVideo = () => undefined;
-        this.playVideo = () => { (w as unknown as { __plays: number }).__plays += 1; };
-        if (element.style.left === '-10000px') {
-          this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
-        } else {
-          w.__clip = { start: () => options.events.onStateChange({ data: 1 }), end: () => options.events.onStateChange({ data: 0 }) };
-        }
-        setTimeout(() => options.events.onReady(), 0);
-      },
-    };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'auction', quiz: { title: 'Auction', description: '', questions: [q] } }]));
   });
+  await stubYouTube(context, { duration: 10, manual: true });
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ has: host.locator('strong', { hasText: /^Auction$/ }) }).locator('.quiz-select').click();
@@ -384,13 +363,22 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   // While bids are open the clip must not start: no play command, and no play button either.
   await host.keyboard.press('Space');
   await host.keyboard.press('KeyR');
-  expect(await host.evaluate(() => (window as unknown as { __plays: number }).__plays)).toBe(0);
+  expect((await youtube(host).read()).playRequests).toBe(0);
   await expect(host.getByRole('button', { name: 'Play clip' })).toHaveCount(0);
+  // The TV shows the offers, not the clip: no cinema layout, no "Skip audio", and a cover over YouTube's thumbnail and title.
+  await expect(host.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+  await expect(host.locator('.buzzer-host')).toBeVisible();
+  await expect(host.locator('.buzzer-waiting')).toHaveCount(0);
+  await expect(host.locator('.youtube-audio-cover')).toBeVisible();
+  await expect(host.getByRole('button', { name: /Skip audio/ })).toHaveCount(0);
   // Bidding closes a few seconds after the last bid; then only the 3 s of the clip are played.
   await expect(host.locator('.buzzer-host')).toContainText('Bartek will hear 3 s', { timeout: 15_000 });
   // The player was rebuilt for the 3 s; the stub clip plays and ends.
   await host.waitForTimeout(500);
-  await host.evaluate(() => { const clip = (window as unknown as { __clip: { start: () => void; end: () => void } }).__clip; clip.start(); clip.end(); });
+  expect((await youtube(host).read()).playRequests).toBeGreaterThan(0);
+  await expect(host.locator('.youtube-audio-cover')).toHaveCount(0);
+  await youtube(host).start();
+  await youtube(host).end();
   await expect(bartek.locator('.answer-option').first()).toBeEnabled({ timeout: 10_000 });
   await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
