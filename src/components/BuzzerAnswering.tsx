@@ -5,6 +5,7 @@ import { TextAnswer } from './FreeAnswerInputs';
 import { BidPanel } from './BidPanel';
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from './PlayerConnectionBanner';
+import { answerLockKey } from '../player/answerLock';
 import type { PlayerRoomSnapshot, PublicQuestion } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 
@@ -32,6 +33,8 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const auction = buzz?.bid !== undefined && !buzz.bid.done;
   const bidPlay = buzz?.bid?.done === true && buzz.bid.bestSeconds !== undefined && buzz.attempt === 0 && buzz.step === 'ARMED';
   const state = auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : falseStart ? 'early' : reading ? 'reading' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
+  const lockKey = answerLockKey(app.playerConnectionState);
+  const offline = lockKey !== null;
   const attemptKey = `${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
   const mineAnswer = picked?.key === attemptKey ? picked : null;
   const isText = currentQuestion.kind === 'TEXT';
@@ -42,10 +45,12 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     submitBuzzAnswer(option, text);
   };
   const bannerIcon = ({ auction: 'bolt', bidPlay: 'bolt', mine: 'volumeUp', other: 'volumeUp', blocked: 'lock', listen: 'musicNote', early: 'lock', reading: 'bolt', closed: 'lock', sent: 'check', ready: 'bolt' } as const)[state];
+  // Holding the floor, the message names what this question asks for: a tile, typed text or a spoken answer.
+  const yours = t(hasTiles ? 'buzzerYoursPick' : isText ? 'buzzerYoursType' : 'buzzerYours');
   const message = {
     auction: t('bidAuction'),
     bidPlay: buzz?.bid?.mine ? t('bidYours', { seconds: buzz.bid.bestSeconds ?? 0 }) : t('bidPlaying', { name: buzz?.bid?.bestNickname ?? '', seconds: buzz?.bid?.bestSeconds ?? 0 }),
-    mine: t('buzzerYours'),
+    mine: yours,
     other: t('buzzerOther', { name: buzz?.holderNickname ?? '' }),
     blocked: t('buzzerBlocked'),
     early: t('buzzerEarly'),
@@ -56,30 +61,30 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     ready: t('buzzerReady'),
   }[state];
   return (
-    <main className="player-page answering-page buzzer-page" data-buzzer-state={state}>
+    <main className="player-page answering-page buzzer-page" data-buzzer-state={state} data-offline={offline || undefined}>
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined && !mine ? 'urgent' : ''}`}>{snapshot.endsAt === undefined || mine || theirs ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} />
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={bannerIcon} size="1.25em" /><span>{message}</span></div>
+      <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={lockKey ? 'refresh' : bannerIcon} size="1.25em" /><span>{lockKey ? t(lockKey) : message}</span></div>
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {hasTiles && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''} ${mine ? '' : 'is-preview'}`}>
           {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
-            <AnswerOption key={index} index={index} text={option} disabled={!mine || mineAnswer !== null}
+            <AnswerOption key={index} index={index} text={option} disabled={offline || !mine || mineAnswer !== null}
               state={mineAnswer === null ? undefined : mineAnswer.option === index ? 'selected' : 'dim'} onClick={() => answer(index)} />
           ))}
         </div>
       )}
-      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
+      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={offline || mineAnswer !== null} onSubmit={(text) => answer(0, text)} t={t} />}
       {mine && !hasTiles && !isText && (
-        <section className="buzzer-floor" aria-label={t('buzzerYours')}>
+        <section className="buzzer-floor" aria-label={yours}>
           <span className="buzzer-floor-ring"><Icon name="volumeUp" size="2.5em" /></span>
           <strong>{t('buzzerFloorTitle')}</strong>
           <span>{t('buzzerFloorSub')}</span>
         </section>
       )}
-      {!auction && !mine && <button type="button" className="buzzer-button" aria-disabled={state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (state === 'ready' || state === 'reading') submitBuzz(); }}>
+      {!auction && !mine && <button type="button" className="buzzer-button" aria-disabled={offline || state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (!offline && (state === 'ready' || state === 'reading')) submitBuzz(); }}>
         <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
         <span>{t('buzzerButton')}</span>
       </button>}

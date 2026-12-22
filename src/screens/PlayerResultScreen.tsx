@@ -59,12 +59,12 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
         </div>}
       </div>}
       {snapshot.nominate && (
-        <section className="nominate" aria-labelledby="nominate-title">
+        <section className="nominate" aria-labelledby="nominate-title" data-offline={app.playerConnectionState !== 'connected' || undefined}>
           <h2 id="nominate-title">{t('nominatePrompt')}</h2>
           <div className="chip-row">
             {snapshot.nominate.choices.map((choice) => (
               <button key={choice.id} type="button" className={`chip ${snapshot.nominate?.chosenId === choice.id ? 'is-selected' : ''}`} aria-pressed={snapshot.nominate?.chosenId === choice.id}
-                onClick={() => app.nominatePlayer(choice.id)}>{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
+                aria-disabled={app.playerConnectionState !== 'connected' || undefined} onClick={() => { if (app.playerConnectionState === 'connected') app.nominatePlayer(choice.id); }}>{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
             ))}
           </div>
           <p className="small-note">{t('nominateHint')}</p>

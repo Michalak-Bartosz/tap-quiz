@@ -420,3 +420,44 @@ test('a text buzzer question stays shut while it is read: an early buzz is a fal
   await ola.locator('.buzzer-button').click();
   await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
 });
+
+// A valid 1×1 picture, so the question has a stage that can go full screen.
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+test('a buzz-in leaves cinema mode, the phone asks for a tile, and a phone without a link has its answers locked', async ({ context }) => {
+  await context.addInitScript((imageUrl) => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const fruit = { id: 'fruit', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 60, delivery: 'buzzer', imageUrl };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Picture buzzer', description: '', questions: [fruit] } }]));
+  }, PIXEL);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Picture buzzer' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await expect(host.locator('.roster-player')).toHaveCount(1);
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  // The Host puts the picture full screen, then somebody buzzes in: the stage returns so the room sees who answers.
+  await expect(ola.locator('.buzzer-button')).toBeEnabled();
+  await host.keyboard.press('f');
+  await expect(host.locator('.host-question-body.is-cinema')).toBeVisible();
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.host-question-body.is-cinema')).toHaveCount(0);
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await expect(host.locator('.buzzer-hint')).toContainText('Picking an answer on their phone');
+  await expect(ola.locator('.buzzer-status')).toContainText('Your turn: pick your answer!');
+
+  const tile = ola.locator('.answer-option').first();
+  await expect(tile).toBeEnabled();
+  type Net = { __tapquizMockNet: Array<{ drop: () => void; restore: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.drop()));
+  await expect(tile).toBeDisabled();
+  await expect(ola.locator('.buzzer-status')).toContainText('answers are locked');
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(ola.locator('.buzzer-status')).not.toContainText('answers are locked', { timeout: 20_000 });
+});
