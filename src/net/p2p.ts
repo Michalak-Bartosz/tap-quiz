@@ -67,6 +67,18 @@ export class RoomConnection extends Emitter<{ open: []; close: []; data: [unknow
   }
 }
 
+/**
+ * The public Nostr relays the game signals through. Named here rather than left to the library's pick, which included relays
+ * that rate-limit (nostr.azzamo.net) or never answer (relay.nostr.com) and filled the console with failures.
+ */
+const NOSTR_RELAY_URLS = [
+  'wss://relay.snort.social',
+  'wss://no.str.cr',
+  'wss://relay.primal.net',
+  'wss://relay.ditto.pub',
+  'wss://relay.nostr.net',
+];
+
 /** Comma-separated URL list from an env variable; empty means "use the library defaults". */
 function signalingUrls(value: string | undefined): string[] | undefined {
   const urls = (value ?? '').split(',').map((url) => url.trim()).filter(Boolean);
@@ -157,7 +169,9 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     // The MQTT client is large and only a fallback, so its chunk loads when that path opens (always for the Host, rarely for a Player).
     const join = kind === 'mqtt' ? (await import('@trystero-p2p/mqtt')).joinRoom : joinNostrRoom;
     // Self-hosted relays/brokers (and the load-test relay) replace the public defaults.
-    const urls = signalingUrls(kind === 'mqtt' ? import.meta.env.VITE_MQTT_BROKER_URLS : import.meta.env.VITE_NOSTR_RELAY_URLS);
+    const urls = kind === 'mqtt'
+      ? signalingUrls(import.meta.env.VITE_MQTT_BROKER_URLS)
+      : signalingUrls(import.meta.env.VITE_NOSTR_RELAY_URLS) ?? NOSTR_RELAY_URLS;
     const room = join({
       appId: TRYSTERO_APP_ID,
       maxReceiveBytes: 1_048_576,

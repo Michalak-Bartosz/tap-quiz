@@ -15,6 +15,7 @@ import { AnswerOption } from './AnswerOption';
 import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
 import { Lives, livesTotal } from './Lives';
+import { isAlive } from '../round/lives';
 import { bidSecondsToPlay } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
@@ -57,8 +58,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // Auction: the clip waits for the bids, then plays only the seconds the best bidder asked for.
   const auctionOpen = snapshot.buzz?.bid !== undefined && !snapshot.buzz.bid.done;
   const bidSeconds = bidSecondsToPlay(snapshot.buzz);
-  const connectedPlayers = snapshot.players.filter((person) => person.connected);
-  const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
+  // Everyone who can answer, online or not: right after a Host reload no phone is back yet, which is not "0 of 0".
+  const answeringPlayers = snapshot.players.filter((person) => person.lastAnswer !== undefined || isAlive(person));
+  const answeredPlayers = answeringPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
   const isBuzzer = snapshot.buzz !== undefined;
   const readySeconds = useGetReadySeconds(snapshot);
@@ -236,7 +238,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           </div>
           <div className="stage-footer"><span className="stage-progress" role="status">{isBuzzer ? '' : t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
-            connected: new Intl.NumberFormat(locale).format(connectedPlayers.length),
+            total: new Intl.NumberFormat(locale).format(answeringPlayers.length),
           })}</span><span className="stage-actions">
             {(canPause(snapshot) || paused) && <button className="button button-quiet" onClick={onPause} aria-keyshortcuts="P" title="P"><Icon name={paused ? 'playArrow' : 'pause'} /> {t(paused ? 'resumeQuestion' : 'pauseQuestion')}</button>}
             <button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></span></div>

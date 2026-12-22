@@ -194,6 +194,8 @@ test('answers are locked while offline and work again after recovery', async ({ 
   await expect(tile).toBeEnabled({ timeout: 20_000 });
   await tile.click();
   await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
+  // No "not sent… reconnecting" warning is left over after the recovery.
+  await expect(phone.getByText(/Answer not sent/)).toHaveCount(0);
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
@@ -333,4 +335,29 @@ test('backing out of a half-made join does not bring the Join screen back after 
   await expect(page.locator('.library-page')).toBeVisible();
   await expect(page.locator('.player-resume-card')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
+});
+
+test('a reloaded Host counts every Player of the question, also those not back yet', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const join = async (name: string) => {
+    const phone = await context.newPage();
+    await phone.goto(link);
+    await phone.getByLabel('Your name').fill(name);
+    await phone.getByRole('button', { name: /Join/ }).click();
+    await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+    return phone;
+  };
+  const ola = await join('Ola');
+  const bob = await join('Bob');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await ola.locator('.answer-option').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2');
+  await ola.close();
+  await bob.close();
+  // The closed tabs' saved games share this browser's storage: without them the Host tab does not take itself for a phone.
+  await host.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:')).forEach((key) => localStorage.removeItem(key)));
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).first().click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 2', { timeout: 15_000 });
 });
