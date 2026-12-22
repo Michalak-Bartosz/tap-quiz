@@ -170,7 +170,7 @@ export const hostEn = {
   timeLeft: 'TIME LEFT',
   roundComplete: 'ROUND COMPLETE',
   skipAudio: 'Skip audio',
-  answeredProgress: 'Answered: {answered} / {connected}',
+  answeredProgress: 'Answered: {answered} / {total}',
   endQuestion: 'End question',
   pauseQuestion: 'Pause',
   resumeQuestion: 'Resume',
