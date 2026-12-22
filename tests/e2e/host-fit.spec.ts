@@ -3,7 +3,7 @@ import { expectFitsAtEverySize, fitSizes, pictureQuestions, startFitGame } from 
 
 // Regression: a question with a picture made the Host page scroll even though the answers had room: the picture's height reserve was ~20px short of the real page chrome, and four stacked tiles did not shrink with the window height.
 // The game is played once and the window is resized at every question (the rules are CSS), instead of one game per size.
-for (const sizes of [fitSizes('1280x720,1366x768'), fitSizes('1920x1080,3840x2160')]) test(`a question with a picture and answers fits the Host screen without scrolling (${sizes.map((size) => `${size.width}x${size.height}`).join(', ')})`, async ({ browser }) => {
+for (const sizes of [fitSizes('1280x720,1366x768', true), fitSizes('1920x1080,3840x2160')]) test(`a question with a picture and answers fits the Host screen without scrolling (${sizes.map((size) => `${size.width}x${size.height}`).join(', ')})`, async ({ browser }) => {
   test.setTimeout(60_000);
   const questions = pictureQuestions(true);
   const { host, close } = await startFitGame(browser, sizes[0], questions);
