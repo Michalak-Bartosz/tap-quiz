@@ -17,7 +17,7 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   const bidder = bid?.best ? snapshot.players.find((person) => person.id === bid.best?.playerId) : undefined;
   return (
     <div className="buzzer-host" data-holder={holder ? 'yes' : 'no'} data-step={buzz?.step ?? 'ARMED'}>
-      {bid && <p className="buzzer-holder" role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
+      {bid && <p className={holder ? 'buzzer-bid' : 'buzzer-holder'} role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
       {holder ? (
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
