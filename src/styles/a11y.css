@@ -1,0 +1,22 @@
+/* Skip link: first stop for keyboard and screen-reader users, visible only while focused. */
+.skip-link {
+  border: 0; cursor: pointer;
+  position: fixed; top: var(--space-2); left: var(--space-2); z-index: var(--z-popup);
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);
+  background: var(--ink); color: var(--white); font-weight: 700; text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus, .skip-link:focus-visible { transform: none; outline: 0.1875rem solid var(--primary); outline-offset: 0.125rem; }
+main:focus { outline: none; }
+
+/* Reduced motion, as a floor for every animation and transition in the app: movement is skipped, state is not lost. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
