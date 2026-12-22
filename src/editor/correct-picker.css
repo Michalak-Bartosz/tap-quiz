@@ -1,0 +1,6 @@
+/* The tick that marks the correct answer looks the same as a label (choice) and inside a label (True / False). */
+.editor-option .correct-picker { color: var(--muted); font-size: var(--fs-2xs); }
+@media (pointer: coarse) {
+  /* A full touch target that stays round. */
+  .editor-option .correct-picker { width: 2.75rem; height: 2.75rem; }
+}

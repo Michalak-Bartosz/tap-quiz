@@ -44,13 +44,25 @@ test('adds typed questions from the menu and switches kinds', async ({ page }) =
   await page.getByRole('menuitem', { name: /True \/ False/ }).click();
   await expect(page.locator('.tf-choice')).toHaveCount(2);
   await page.locator('.tf-choice').nth(1).click();
-  await expect(page.locator('.tf-choice').nth(1)).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.tf-choice').nth(1).getByRole('radio')).toBeChecked();
   await page.getByRole('button', { name: 'More question types' }).click();
   await page.getByRole('menuitem', { name: /Put in order/ }).click();
   await expect(page.locator('.order-row')).toHaveCount(3);
   await page.getByRole('button', { name: 'More question types' }).click();
   await page.getByRole('menuitem', { name: /Audio \/ video question/ }).click();
   await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a click lands even when leaving an empty field shows its error', async ({ page }) => {
+  const kinds = page.getByRole('group', { name: 'Question type' });
+  await kinds.getByRole('button', { name: 'True / False' }).click();
+  for (const [field, row, message] of [[prompt(page), 1, '3–300'], [page.getByRole('textbox', { name: 'Quiz title' }), 0, '']] as const) {
+    await field.focus();
+    await page.locator('.tf-choice').nth(row).click();
+    await expect(page.locator('.tf-choice').nth(row).getByRole('radio')).toBeChecked();
+    if (message) await expect(page.locator('.question-editor .field-error')).toContainText(message);
+    else await expect(page.locator('#title-error')).toBeVisible();
+  }
 });
 
 test('reorders with the keyboard and keeps the list in sync with the editor', async ({ page }) => {
