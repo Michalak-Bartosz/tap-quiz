@@ -17,40 +17,58 @@ async function joinPlayer(context: BrowserContext, link: string, name: string, t
   return phone;
 }
 
-test('team round summary fits a 1080p TV screen without scrolling', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'team-quiz', quiz: { title: 'Team quiz', description: '', questions: [q('2 + 2?')] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.setViewportSize({ width: 1920, height: 1080 });
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.locator('.radio-card').nth(1).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const ola = await joinPlayer(context, link, 'Ola', 0);
-  const kuba = await joinPlayer(context, link, 'Kuba', 1);
-  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
-  await host.getByRole('button', { name: /Start game/ }).click();
-  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await ola.locator('.answer-option').nth(1).click();
-  await kuba.locator('.answer-option').nth(0).click();
-  await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
-  await host.getByRole('button', { name: /End question/ }).click();
-  await expect(host.locator('.team-standings > div')).toHaveCount(3);
-  await expect(host.locator('.team-standings > div').first().locator('.rank-number')).toHaveText('1');
-  await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
-  await expect(ola.locator('.result-page')).toContainText(/team/i);
-    await expect(host.locator('.answer-distribution > div').first()).toBeVisible();
-  await host.waitForTimeout(1500); // the reveal animation settles
-  const { height, viewport } = await host.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: window.innerHeight }));
-  expect(height).toBeLessThanOrEqual(viewport);
-});
+/** TV and projector sizes the team results screen has to fit without scrolling, for 2 to 6 teams. */
+const SIZES = [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [3840, 2160]] as const;
+
+for (const [width, height] of SIZES) {
+  for (const teams of [2, 3, 6]) {
+    test(`team round summary with ${teams} teams fits ${width}x${height} without scrolling`, async ({ context }) => {
+      await context.addInitScript(() => {
+        if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
+        if (localStorage.getItem('tapquiz_settings_v1')) return;
+        localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+        const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
+        localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
+          storageId: 'team-quiz', quiz: { title: 'Team quiz', description: '', questions: [q('2 + 2?')] },
+        }]));
+      });
+      const host = await context.newPage();
+      await host.setViewportSize({ width, height });
+      await host.goto('/');
+      await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
+      await host.getByRole('button', { name: /Set up a Room/ }).click();
+      await host.locator('.radio-card').nth(1).click();
+      if (teams !== 3) {
+        await host.getByRole('button', { name: /teams/i }).first().click();
+        await host.getByRole('listbox').getByRole('option', { name: new RegExp(`^${teams}\\b`) }).click();
+      }
+      await host.getByRole('button', { name: /Create Room/ }).click();
+      const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+      const ola = await joinPlayer(context, link, 'Ola', 0);
+      const kuba = await joinPlayer(context, link, 'Kuba', 1);
+      await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
+      await host.getByRole('button', { name: /Start game/ }).click();
+      await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+      await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+      await ola.locator('.answer-option').nth(1).click();
+      await kuba.locator('.answer-option').nth(0).click();
+      await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
+      await host.getByRole('button', { name: /End question/ }).click();
+      await expect(host.locator('.team-standings > div')).toHaveCount(teams);
+      await expect(host.locator('.team-standings > div').first().locator('.rank-number')).toHaveText('1');
+      await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+      await expect(ola.locator('.result-page')).toContainText(/team/i);
+      await expect(host.locator('.answer-distribution > div').first()).toBeVisible();
+      await host.waitForTimeout(1500); // the reveal animation settles
+      const { height: scrollHeight, viewport } = await host.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: window.innerHeight }));
+      expect(scrollHeight, 'the page does not scroll').toBeLessThanOrEqual(viewport);
+      // The pinned next button must not cover the last team row.
+      const [lastRow, next] = await host.evaluate(() => {
+        const rows = document.querySelectorAll('.team-standings > div');
+        const button = Array.from(document.querySelectorAll('button')).find((b) => /Next question|final podium/i.test(b.textContent ?? ''));
+        return [rows[rows.length - 1].getBoundingClientRect().bottom, button!.getBoundingClientRect().top];
+      });
+      expect(lastRow, 'the next button does not cover the last team').toBeLessThanOrEqual(next + 1);
+    });
+  }
+}

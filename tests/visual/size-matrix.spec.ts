@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createRoom, joinPlayer, openRoom, seed, settle, walkRoomScreens, walkStaticScreens } from './support';
+import { createRoom, joinPlayer, openRoom, ROOM_FLOW_TIMEOUT_MS, seed, settle, VIEWPORTS, walkRoomScreens, walkStaticScreens } from './support';
 
 /**
  * The app is used on very different screens: TVs and projectors read from a distance (1366x768 up to 4K), tablets in both
@@ -217,4 +217,57 @@ for (const [name, size] of Object.entries({ 'phone-320x568': [320, 568], 'phone-
       expect(await problems(phone, true)).toEqual([]);
     });
   });
+}
+
+/** The team results screen (answer, distribution, 2 to 6 team rows, next button) fits every TV size without scrolling or overlap. */
+const TEAM_QUIZ = {
+  storageId: 'team-matrix',
+  quiz: { title: 'Team matrix quiz', description: '', questions: [{ id: 'q1', text: 'What is two plus two?', options: ['Three', 'Four', 'Five', 'Six'], correctOptionIndex: 1, timeLimit: 120 }] },
+};
+for (const name of ['tv-720p', 'tv-768p', 'tv-1080p', 'tv-4k'] as const) {
+  const size = SIZES[name];
+  for (const teams of [2, 3, 6]) {
+    test(`team results with ${teams} teams ${name}`, async ({ context }) => {
+      test.setTimeout(ROOM_FLOW_TIMEOUT_MS);
+      await seed(context, { locale: 'en', theme: 'light' }, TEAM_QUIZ as never);
+      const host = await openRoom(context, TEAM_QUIZ as never);
+      await host.setViewportSize({ width: size.width, height: size.height });
+      await host.locator('.radio-card').nth(1).click();
+      if (teams !== 3) {
+        await host.getByRole('button', { name: /teams/i }).first().click();
+        await host.getByRole('listbox').getByRole('option', { name: new RegExp(`^${teams}\\b`) }).click();
+      }
+      const link = await createRoom(host);
+      const join = async (nick: string, team: number) => {
+        const phone = await context.newPage();
+        await phone.setViewportSize(VIEWPORTS.phone);
+        await phone.goto(link);
+        await phone.getByLabel(/Your name/).fill(nick);
+        await phone.getByRole('button', { name: /Join/ }).click();
+        await phone.getByRole('button', { name: /Choose your team/ }).click();
+        await phone.getByRole('listbox').getByRole('option').nth(team).click();
+        await phone.getByRole('button', { name: /Join/ }).click();
+        await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+        return phone;
+      };
+      const ola = await join('Ola', 0);
+      const kuba = await join('Kuba', 1);
+      await expect(host.locator('.roster-player')).toHaveCount(2);
+      await host.getByRole('button', { name: /Start game/ }).first().click();
+      await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+      await ola.locator('.answer-option').nth(1).click();
+      await kuba.locator('.answer-option').nth(0).click();
+      await expect(host.locator('.team-standings > div')).toHaveCount(teams, { timeout: 15_000 });
+      await settle(host);
+      expect(await problems(host, false), 'no overflow or overlap in the top bar').toEqual([]);
+      const [scrollHeight, innerHeight] = await host.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
+      expect(scrollHeight, 'the Host does not scroll').toBeLessThanOrEqual(innerHeight + 2);
+      const [lastRow, next] = await host.evaluate(() => {
+        const rows = document.querySelectorAll('.team-standings > div');
+        const button = document.querySelector('.host-stage > .button-wide')!;
+        return [rows[rows.length - 1].getBoundingClientRect().bottom, button.getBoundingClientRect().top];
+      });
+      expect(lastRow, 'the pinned next button does not cover the last team').toBeLessThanOrEqual(next + 1);
+    });
+  }
 }

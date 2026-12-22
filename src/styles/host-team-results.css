@@ -1,0 +1,22 @@
+/*
+ * Team round summary on a TV or projector (landscape): the answer and its distribution sit on the left, the team ranking on the
+ * right, and the button that moves on spans the bottom. Stacked, the screen grows with every team (2 to 6) and scrolls at 720p.
+ * Below this width or in portrait the groups stay in one column, exactly as before (`display: contents`).
+ */
+.summary-answer, .summary-teams { display: contents; }
+
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
+  .host-stage:has(> .summary-teams) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: var(--space-5);
+    row-gap: 0;
+    align-content: start;
+  }
+  .host-stage:has(> .summary-teams) > .single-host { grid-column: 1 / -1; grid-row: 1; margin-bottom: var(--space-2); }
+  .host-stage:has(> .summary-teams) > .stage-question { grid-column: 1; grid-row: 2; margin-bottom: var(--space-3); }
+  .host-stage:has(> .summary-teams) > .summary-answer { grid-column: 1; grid-row: 3 / span 2; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .host-stage:has(> .summary-teams) > .summary-teams { grid-column: 2; grid-row: 2 / span 3; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .host-stage:has(> .summary-teams) > .button.button-primary.button-wide:last-child { grid-column: 1 / -1; grid-row: 5; margin-top: var(--space-3); }
+}
