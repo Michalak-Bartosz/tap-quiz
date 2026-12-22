@@ -179,6 +179,8 @@ test('a multiple-choice buzzer question is judged from the tile: a wrong tile di
 
   await expect(ola.locator('.answer-option')).toHaveCount(4);
   await expect(ola.locator('.answer-option').first()).toBeDisabled();
+  // The question is read first: the buzzer opens a moment after it appears.
+  await expect(ola.locator('.buzzer-button')).toBeEnabled();
   await ola.locator('.buzzer-button').click();
   await expect(ola.locator('.buzzer-button')).toHaveCount(0);
   await ola.locator('.answer-option').filter({ hasText: 'Rome' }).click();
@@ -381,4 +383,34 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
   await expect(bartek.locator('.result-stats')).toContainText(/\+2[,\s.]?\d{3}/);
+});
+
+test('a text buzzer question stays shut while it is read: an early buzz is a false start, then the Player can buzz again', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = { id: 'r', text: `Which of these cities is the capital of France, a country in Western Europe? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'rd', quiz: { title: 'Read first', description: '', questions: [q] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Read first' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await ola.bringToFront();
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'reading');
+  // The button is aria-disabled while the question is read, but a real finger can still tap it.
+  await ola.locator('.buzzer-button').click({ force: true });
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'early');
+  await expect(ola.locator('.buzzer-status')).toContainText('Too early');
+  // Nobody took the floor, and once the false start is over the buzzer works.
+  await expect(host.locator('.buzzer-holder')).toHaveCount(0);
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'ready', { timeout: 10_000 });
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
 });
