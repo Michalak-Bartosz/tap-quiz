@@ -18,7 +18,7 @@ export const judgeViewSchema = z.object({
   answerBy: z.optional(z.number()),
   /** False when the app scores the answer itself (choice, text, ...): the judge then only watches, with no verdict buttons. */
   manual: z.optional(z.boolean()),
-  parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string(), visibility: z.enum(['hidden', 'hint', 'shown']) })).check(z.maxLength(6)),
+  parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string() })).check(z.maxLength(6)),
   shutOut: z.array(z.string().check(z.maxLength(60))).check(z.maxLength(60)),
 });
 export type JudgeView = z.infer<typeof judgeViewSchema>;
@@ -38,7 +38,7 @@ export function toJudgeView(snapshot: RoomSnapshot): JudgeView {
     questionText: question.text.slice(0, 400),
     ...(holder ? { holder } : {}),
     ...(snapshot.buzz.answerBy !== undefined ? { answerBy: snapshot.buzz.answerBy } : {}),
-    parts: (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value, visibility: part.visibility })),
+    parts: (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value })),
     shutOut: snapshot.buzz.blocked.map(nameOf).filter((name): name is string => Boolean(name)),
   };
 }

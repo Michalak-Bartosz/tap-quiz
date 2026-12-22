@@ -27,7 +27,7 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
             <p className="eyebrow">{t('judgeAnswers')}</p>
             <ul>{view.parts.map((part) => (
               <li key={part.id}>
-                <small>{part.label}{part.visibility === 'hint' ? ` · ${t('judgeHint')}` : part.visibility === 'shown' ? ` · ${t('judgeShown')}` : ''}</small>
+                <small>{part.label}</small>
                 <strong>{part.value}</strong>
               </li>
             ))}</ul>

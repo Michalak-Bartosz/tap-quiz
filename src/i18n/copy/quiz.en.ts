@@ -61,7 +61,6 @@ export const quizEn = {
   issue_singleSettings: "Pick settings only work when “Who answers” is “One picked Player”.",
   issue_bidNeedsBuzzer: "Bidding needs “Who answers” set to “First to buzz in”.",
   issue_bidNeedsClip: "Bidding needs a clip with an end time or a length.",
-  issue_bidNeedsShownPart: "Bidding needs at least one part of the answer set to “Shown to Players”.",
   issue_dropTileKind: "Only multiple-choice questions can drop a wrong tile.",
   issue_partsKind: "Only spoken-answer questions have parts to judge.",
   issue_translationBase: "A translation cannot use the quiz's own language.",

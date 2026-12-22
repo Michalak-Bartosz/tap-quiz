@@ -43,7 +43,6 @@ function normalizePart(raw: unknown, index: number): unknown {
   const part = numbers(raw);
   if (typeof part.id === 'number') part.id = String(part.id);
   if (typeof part.id !== 'string' || !part.id.trim()) part.id = `p${index + 1}`;
-  if (typeof part.visibility === 'string') part.visibility = part.visibility.trim().toLowerCase();
   return part;
 }
 

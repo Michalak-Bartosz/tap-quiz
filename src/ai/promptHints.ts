@@ -46,7 +46,7 @@ const EN: Hints = {
     ORDERING: 'ORDERING: 2-4 items listed in the correct order (the app shuffles them)',
     SLIDER: 'SLIDER: a numeric answer with "slider" {min,max,step,correct,tolerance}, options []',
     TEXT: 'TEXT: a short free answer with "acceptedAnswers" (synonyms), options []',
-    ORAL: 'ORAL: answered aloud by the first player to buzz in, so "delivery":"buzzer", options [] and "parts" with what the host judges (label + value, e.g. Artist / Title; visibility "hidden", "hint" or "shown")',
+    ORAL: 'ORAL: answered aloud by the first player to buzz in, so "delivery":"buzzer", options [] and "parts" with what the host judges (label + value, e.g. Artist / Title)',
   },
   rules: {
     auto: 'Room rules: set "suggestedRules" to the preset that fits this quiz best (LESSON, PARTY, MELODY, ELIMINATION, DUEL or SPRINT), or leave it out when none clearly fits.',
@@ -93,7 +93,7 @@ const PL: Hints = {
     ORDERING: 'ORDERING: 2-4 elementy w poprawnej kolejności (aplikacja je pomiesza)',
     SLIDER: 'SLIDER: odpowiedź liczbowa z obiektem "slider" {min,max,step,correct,tolerance}, options []',
     TEXT: 'TEXT: krótka odpowiedź tekstowa z "acceptedAnswers" (synonimy), options []',
-    ORAL: 'ORAL: odpowiedź ustna pierwszego gracza, który wciśnie buzzer, więc "delivery":"buzzer", options [] i "parts" z tym, co ocenia prowadzący (label + value, np. Wykonawca / Tytuł; visibility "hidden", "hint" albo "shown")',
+    ORAL: 'ORAL: odpowiedź ustna pierwszego gracza, który wciśnie buzzer, więc "delivery":"buzzer", options [] i "parts" z tym, co ocenia prowadzący (label + value, np. Wykonawca / Tytuł)',
   },
   rules: {
     auto: 'Zasady pokoju: ustaw "suggestedRules" na zestaw, który najlepiej pasuje do quizu (LESSON, PARTY, MELODY, ELIMINATION, DUEL albo SPRINT), albo pomiń pole, gdy żaden wyraźnie nie pasuje.',

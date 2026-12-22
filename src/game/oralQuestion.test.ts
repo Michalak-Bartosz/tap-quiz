@@ -5,7 +5,7 @@ import { DEFAULT_DEMO_QUIZ } from '../domain';
 
 const oral = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   id: 'o1', kind: 'ORAL', text: 'Name that tune', options: [], correctOptionIndex: 0, timeLimit: 30, pointsWeight: 1,
-  delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' as const }], ...overrides,
+  delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }], ...overrides,
 });
 const quiz = (...questions: Record<string, unknown>[]) => ({ title: 'T', language: 'en', questions });
 const error = (value: unknown) => validateQuiz(value).error;
@@ -14,7 +14,6 @@ describe('delivery and spoken-answer questions', () => {
   it('accepts a buzzer question with a spoken answer and defaults to everybody answering', () => {
     const result = validateQuiz(quiz(oral({ buzzer: { answerSec: 10, wrongPenalty: 0.5, afterWrong: 'resume' } }), { id: 'c', text: 'Plain?', options: ['a', 'b'], correctOptionIndex: 0 }));
     expect(result.error).toBeUndefined();
-    expect(result.quiz?.questions[0].parts?.[0].visibility).toBe('hidden');
     expect(deliveryOf(result.quiz!.questions[1])).toBe('all');
   });
 

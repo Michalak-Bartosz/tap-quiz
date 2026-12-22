@@ -203,7 +203,7 @@ test('a spoken question in practice shows its answer on request and the Player s
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     const tune = { id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 30, delivery: 'buzzer',
-      parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }] };
+      parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
     const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20, delivery: 'buzzer' };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Mixed quiz', description: '', questions: [tune, plain] } }]));
   });

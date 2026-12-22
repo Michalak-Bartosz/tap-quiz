@@ -6,7 +6,7 @@ import { toJudgeView } from './judgeView';
 const base = (): RoomSnapshot => ({
   phase: 'QUESTION_ACTIVE',
   quiz: { ...DEFAULT_DEMO_QUIZ, questions: [{ ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
-    parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }] }] },
+    parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] }] },
   questionIndex: 0, teams: [], teamMode: false, roundAnswers: 0, startTime: 0, answerWindowStartTime: 0,
   players: [{ id: 'a', token: 't', nickname: 'Ann', score: 0, connected: true, correctAnswers: 0, reactionMs: 0 }],
   buzz: armedBuzz(0),
@@ -16,7 +16,7 @@ describe('toJudgeView', () => {
   it('shows the answer parts while a buzzer question is open', () => {
     const view = toJudgeView(base());
     expect(view.state).toBe('WAITING');
-    expect(view.parts).toEqual([{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }]);
+    expect(view.parts).toEqual([{ id: 'title', label: 'Title', value: 'Yesterday' }]);
   });
   it('names the Player who holds the floor', () => {
     const snapshot = base();

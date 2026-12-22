@@ -63,7 +63,6 @@ export const quizPl: Record<keyof typeof quizEn, string> = {
   issue_singleSettings: "Ustawienia wyboru gracza działają tylko wtedy, gdy „Kto odpowiada” to „Jeden wskazany gracz”.",
   issue_bidNeedsBuzzer: "Licytacja wymaga ustawienia „Kto odpowiada” na „Pierwszy, kto się zgłosi”.",
   issue_bidNeedsClip: "Licytacja wymaga fragmentu z czasem końca lub długością.",
-  issue_bidNeedsShownPart: "Licytacja wymaga co najmniej jednej części odpowiedzi ustawionej na „Widoczna dla graczy”.",
   issue_dropTileKind: "Tylko pytania wielokrotnego wyboru mogą usuwać błędną odpowiedź.",
   issue_partsKind: "Tylko pytania z odpowiedzią ustną mają części do oceny.",
   issue_translationBase: "Tłumaczenie nie może być w języku samego quizu.",

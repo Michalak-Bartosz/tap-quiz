@@ -108,8 +108,8 @@ describe('quiz problems for delivery, buzzer and parts', () => {
     const msg = (key: Parameters<typeof copy>[1]) => copy('en', key);
     expect(codes({ buzzer: { bid: true } })).toContain(msg('issue_buzzerSettings'));
     expect(codes({ single: { pick: 'random' } })).toContain(msg('issue_singleSettings'));
-    expect(codes({ options: [], kind: 'ORAL', parts: [{ id: 'p1', label: 'x', value: 'y', visibility: 'hidden' }] })).toContain(msg('issue_oralNeedsBuzzer'));
-    expect(codes({ delivery: 'buzzer', parts: [{ id: 'p1', label: 'x', value: 'y', visibility: 'hidden' }] })).toContain(msg('issue_partsKind'));
+    expect(codes({ options: [], kind: 'ORAL', parts: [{ id: 'p1', label: 'x', value: 'y' }] })).toContain(msg('issue_oralNeedsBuzzer'));
+    expect(codes({ delivery: 'buzzer', parts: [{ id: 'p1', label: 'x', value: 'y' }] })).toContain(msg('issue_partsKind'));
     expect(codes({ delivery: 'buzzer', buzzer: { dropWrongTile: true }, kind: 'TRUE_FALSE', options: ['t', 'f'] })).toContain(msg('issue_dropTileKind'));
     expect(codes({ delivery: 'buzzer', buzzer: { bid: true } })).toContain(msg('issue_bidNeedsClip'));
   });
@@ -119,7 +119,7 @@ describe('quiz problems for delivery, buzzer and parts', () => {
   });
   it('never leaves an English schema message in the Polish list', () => {
     const pl = (key: Parameters<typeof copy>[1]) => copy('pl', key);
-    for (const key of ['issue_oralNeedsBuzzer', 'issue_buzzerKind', 'issue_bidNeedsShownPart', 'issue_translationOptions'] as const) expect(pl(key)).not.toBe(copy('en', key));
+    for (const key of ['issue_oralNeedsBuzzer', 'issue_buzzerKind', 'issue_translationOptions'] as const) expect(pl(key)).not.toBe(copy('en', key));
   });
 });
 
@@ -254,7 +254,7 @@ describe('AI slips in rules, delivery and spoken answers are repaired', () => {
     expect(result.error).toBeUndefined();
     const [oral, choice, text, all] = result.quiz?.questions ?? [];
     expect(oral).toMatchObject({ delivery: 'buzzer', buzzer: { answerSec: 15, wrongPenalty: 0.25, bid: false, afterWrong: 'restart' } });
-    expect(oral.parts?.map((part) => [part.id, part.visibility])).toEqual([['p1', 'shown'], ['2', 'hidden']]);
+    expect(oral.parts?.map((part) => [part.id, Object.keys(part).includes('visibility')])).toEqual([['p1', false], ['2', false]]);
     expect(choice).toMatchObject({ delivery: 'buzzer', buzzer: { dropWrongTile: true } });
     expect(text).toMatchObject({ delivery: 'single', single: { pick: 'random' } });
     expect(all.delivery).toBeUndefined();

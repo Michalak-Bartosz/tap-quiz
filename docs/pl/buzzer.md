@@ -10,7 +10,7 @@ Każde pytanie ma ustawienie **Kto odpowiada**. Ustawiasz to przy pytaniu w edyt
 
 ## Odpowiedzi ustne
 
-Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Dodajesz części do oceny (wykonawca, tytuł, …) i dla każdej ustawiasz **Kto to widzi**: **Tylko Ty**, **Pokazana jako podpowiedź** albo **Widoczna dla graczy**.
+Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Dodajesz części do oceny (wykonawca, tytuł, …). Widzisz je tylko Ty i oceniający, gracze nigdy; poprawne odpowiedzi pojawiają się na ekranie Hosta po zakończeniu rundy.
 
 Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje link przyciskiem **Kopiuj link oceniającego** (jest, gdy quiz ma pytanie ustne). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
 
