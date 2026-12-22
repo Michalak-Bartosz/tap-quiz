@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 const sheets = import.meta.glob<string>(['/src/**/*.css'], { eager: true, query: '?raw', import: 'default' });
-const scripts = import.meta.glob<string>(['/src/**/*.tsx'], { eager: true, query: '?raw', import: 'default' });
+const scripts = import.meta.glob<string>(['/src/**/*.tsx', '/src/editor/*.ts'], { eager: true, query: '?raw', import: 'default' });
 const entries = Object.entries(sheets).map(([path, css]) => ({ path: path.replace(/^\//, ''), css }));
 const tokens = entries.find((entry) => entry.path.endsWith('tokens.css'))!.css;
 // Stylesheets that define their own data palette (quiz artwork, bundled fonts) are allowed literal values.
