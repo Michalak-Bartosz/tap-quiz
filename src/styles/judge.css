@@ -10,5 +10,3 @@
 .judge-verdicts { display: grid; gap: var(--space-3); margin-top: auto; }
 .judge-verdicts .button { min-height: 4rem; }
 .judge-page[data-state='HELD'] { outline: 0.1875rem solid var(--state-correct); outline-offset: -0.1875rem; }
-.judge-invite { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.judge-invite h3 { margin: 0; font-size: var(--fs-md, 1rem); }

@@ -1,0 +1,17 @@
+/*
+ * Buttons of the Host's cinema stage stack under the cinema switch in the top corner. The bottom of the picture belongs to the
+ * player's own bar, which sits higher or lower depending on the screen's shape, so no fixed offset from the bottom clears it.
+ */
+.host-question-body.is-cinema .host-media-player > .button,
+.host-question-body.is-cinema > .host-question-media > .button:not(.cinema-toggle) {
+  position: absolute; right: var(--space-4); z-index: calc(var(--z-raised) + 2);
+}
+.host-question-body.is-cinema .host-media-player > .button { top: 4.5rem; }
+.host-question-body.is-cinema > .host-question-media > .button:not(.cinema-toggle) { top: 8rem; }
+/* Same quiet glass as the cinema switch above them, so they do not shine over a dark picture. */
+.host-question-body.is-cinema .host-media-player > .button,
+.host-question-body.is-cinema > .host-question-media > .button:not(.cinema-toggle) {
+  border-color: transparent; color: var(--white); background: var(--black-a62);
+}
+.host-question-body.is-cinema .host-media-player > .button:hover,
+.host-question-body.is-cinema > .host-question-media > .button:not(.cinema-toggle):hover { background: var(--black-a70); }
