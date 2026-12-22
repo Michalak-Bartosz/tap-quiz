@@ -1,0 +1,18 @@
+/*
+ * The cinema switch on small and touch screens. On a phone the media is a thumbnail, so the floating switch of
+ * host-media-layout.css would cover it: here it takes its own row under the media. In cinema mode it floats again.
+ */
+@media (max-width: 37.4375rem), (orientation: landscape) and (max-height: 32.5rem) {
+  .host-question-body:not(.is-cinema) > .host-question-media > .cinema-toggle,
+  .practice-play:not(.is-cinema) > .practice-media > .cinema-toggle {
+    position: static; display: flex; align-self: flex-end; width: fit-content; margin: var(--space-1h) 0 0 auto;
+    border-color: var(--line); color: var(--ink); background: var(--card); opacity: 1;
+  }
+}
+/* A touch screen has no F key to press, and needs a target a finger can hit. */
+@media (hover: none) {
+  .cinema-toggle kbd { display: none; }
+}
+@media (pointer: coarse) {
+  :is(.host-question-media, .practice-media) > .cinema-toggle { min-height: 2.75rem; }
+}
