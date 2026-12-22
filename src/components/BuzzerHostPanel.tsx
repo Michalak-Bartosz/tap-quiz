@@ -1,4 +1,5 @@
 import { Icon } from '../ui/Icon';
+import { AnswerClock } from './AnswerClock';
 import type { RoomSnapshot } from '../domain';
 import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
 import type { TranslationKey } from '../i18n';
@@ -22,6 +23,7 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
+          {buzz?.answerBy !== undefined && <AnswerClock deadline={buzz.answerBy} t={t} sound />}
           <p className="buzzer-hint">{t(!auto ? 'buzzerJudgeHint' : typed ? 'buzzerTypeHint' : 'buzzerPickHint')}</p>
           <div className="buzzer-verdicts">
             {!auto && <button type="button" className="button button-primary button-large" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}

@@ -16,12 +16,13 @@ import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
 import { Lives, livesTotal } from './Lives';
 import { isAlive } from '../round/lives';
-import { bidSecondsToPlay, isAuctionOpen } from '../round/buzzRound';
+import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
-import { canPause } from '../round/pauseRound';
+import { canPause, stoppedSeconds } from '../round/pauseRound';
+import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { GetReady, useGetReadySeconds } from './GetReady';
 
 /** In team mode the round summary has two groups (answer, then teams) that the TV layout puts side by side; elsewhere they stay flat. */
@@ -93,13 +94,16 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const timed = active && snapshot.endsAt !== undefined;
+  // Somebody has the floor, or their wrong answer restarted the clip: the question's clock stands still.
+  const stopped = active ? stoppedSeconds(snapshot) : undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
-  const shownSeconds = timed ? countdown : question.timeLimit;
+  const shownSeconds = stopped ?? (timed ? countdown : question.timeLimit);
   // A question answered from the start of the clip counts down through the clip too, so its ring covers clip + time limit.
-  const ringTotal = timed && snapshot.answerWindowStartTime !== undefined
+  // On the buzzer the time it takes to read the question is added to its clock.
+  const ringTotal = answersFromClipStart(question) && timed && snapshot.answerWindowStartTime !== undefined
     ? Math.max(question.timeLimit, Math.round((snapshot.endsAt! - snapshot.answerWindowStartTime) / 1000))
-    : question.timeLimit;
-  useCountdownSound(countdown, timed && !clipRunning && !paused, { timeUp: true });
+    : question.timeLimit + (isBuzzer ? Math.round(readingMs(question) / 1000) : 0);
+  useCountdownSound(countdown, timed && !clipRunning && !paused && stopped === undefined, { timeUp: true });
   const gettingReady = active && readySeconds > 0;
   useEffect(() => { if (gettingReady) playSound('tick'); }, [gettingReady, readySeconds]);
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active && !gettingReady, snapshot.questionIndex]);
@@ -118,7 +122,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     return () => window.removeEventListener('keydown', onKey);
   }, [active]);
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && countdown <= 5 ? 'urgent' : ''}`} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : active ? t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 80 || undefined}>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>

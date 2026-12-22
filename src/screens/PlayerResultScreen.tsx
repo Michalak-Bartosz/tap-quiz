@@ -45,54 +45,58 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <div className="player-topline"><span><span className="brand-mark small">T</span> {t('roundLabel')} {snapshot.questionIndex + 1}</span><LeaveRoomButton app={app} className="text-button danger" /></div>
       <PlayerConnectionBanner app={app} />
       {lastCorrect && <Confetti count={22} />}
-      <div className={`result-mark ${watched ? '' : player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
-      <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
-      <h1>{watched ? t('roundOver') : isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
-      {!isBuzzer && <div className="result-answers">
-        {!watched && <div className="correct-answer">
-          <span className="correct-label">{sameAnswer ? t('correctAnswer') : t('yourAnswer')}</span>
-          <strong>{yourAnswerText}</strong>
-        </div>}
-        {(watched || !sameAnswer) && <div className="correct-answer">
-          <span className="correct-label">{t('correctAnswer')}</span>
-          <strong>{correctAnswerText}</strong>
-        </div>}
-      </div>}
-      {snapshot.nominate && (
-        <section className="nominate" aria-labelledby="nominate-title" data-offline={app.playerConnectionState !== 'connected' || undefined}>
-          <h2 id="nominate-title">{t('nominatePrompt')}</h2>
-          <div className="chip-row">
-            {snapshot.nominate.choices.map((choice) => (
-              <button key={choice.id} type="button" className={`chip ${snapshot.nominate?.chosenId === choice.id ? 'is-selected' : ''}`} aria-pressed={snapshot.nominate?.chosenId === choice.id}
-                aria-disabled={app.playerConnectionState !== 'connected' || undefined} onClick={() => { if (app.playerConnectionState === 'connected') app.nominatePlayer(choice.id); }}>{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
-            ))}
-          </div>
-          <p className="small-note">{t('nominateHint')}</p>
-        </section>
-      )}
-      <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
-      {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
-      <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(player?.roundScore ?? 0, locale)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
-        {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{nobodyScored(snapshot.players) ? t('rankTiedAll') : t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
-        {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{teamLabel(playerTeam, locale)}</small></div>}
+      <div className="result-headline">
+        <div className={`result-mark ${watched ? '' : player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
+        <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
+        <h1>{watched ? t('roundOver') : isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+        {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       </div>
-      {(streak >= 2 || gap) && <p className="result-momentum">
-        {streak >= 2 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {t('streakCount', { count: streak })}</span>}
-        {gap && <span>{gap.kind === 'behind' ? t('gapBehind', { points: new Intl.NumberFormat(locale).format(gap.points), name: gap.name }) : t('gapAhead', { points: new Intl.NumberFormat(locale).format(gap.points) })}</span>}
-      </p>}
-      {snapshot.finalPodium
-        ? <button className="button button-primary button-wide" onClick={() => {
-          const finalSnapshot: PlayerRoomSnapshot = {
-            ...snapshot,
-            phase: 'FINAL_PODIUM',
-            uiPhase: 'FINAL_PODIUM',
-          };
-          persistPlayerSnapshot(finalSnapshot, true);
-          sessionStorage.removeItem('tapquiz_final_podium_snapshot');
-          setSnapshot(finalSnapshot);
-          setScreen('playerPodium');
-        }}>{t('seePodium')} <Icon name="arrowForward" /></button>
-        : <div className="result-waiting"><span className="waiting-dots"><i /><i /><i /></span><span>{t('waitingForHost')}</span></div>}
+      <div className="result-details">
+        {!isBuzzer && <div className="result-answers">
+          {!watched && <div className="correct-answer">
+            <span className="correct-label">{sameAnswer ? t('correctAnswer') : t('yourAnswer')}</span>
+            <strong>{yourAnswerText}</strong>
+          </div>}
+          {(watched || !sameAnswer) && <div className="correct-answer">
+            <span className="correct-label">{t('correctAnswer')}</span>
+            <strong>{correctAnswerText}</strong>
+          </div>}
+        </div>}
+        {snapshot.nominate && (
+          <section className="nominate" aria-labelledby="nominate-title" data-offline={app.playerConnectionState !== 'connected' || undefined}>
+            <h2 id="nominate-title">{t('nominatePrompt')}</h2>
+            <div className="chip-row">
+              {snapshot.nominate.choices.map((choice) => (
+                <button key={choice.id} type="button" className={`chip ${snapshot.nominate?.chosenId === choice.id ? 'is-selected' : ''}`} aria-pressed={snapshot.nominate?.chosenId === choice.id}
+                  aria-disabled={app.playerConnectionState !== 'connected' || undefined} onClick={() => { if (app.playerConnectionState === 'connected') app.nominatePlayer(choice.id); }}>{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
+              ))}
+            </div>
+            <p className="small-note">{t('nominateHint')}</p>
+          </section>
+        )}
+        <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
+        <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(player?.roundScore ?? 0, locale)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
+          {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{nobodyScored(snapshot.players) ? t('rankTiedAll') : t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
+          {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{teamLabel(playerTeam, locale)}</small></div>}
+      </div>
+        {(streak >= 2 || gap) && <p className="result-momentum">
+          {streak >= 2 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {t('streakCount', { count: streak })}</span>}
+          {gap && <span>{gap.kind === 'behind' ? t('gapBehind', { points: new Intl.NumberFormat(locale).format(gap.points), name: gap.name }) : t('gapAhead', { points: new Intl.NumberFormat(locale).format(gap.points) })}</span>}
+        </p>}
+        {snapshot.finalPodium
+          ? <button className="button button-primary button-wide" onClick={() => {
+            const finalSnapshot: PlayerRoomSnapshot = {
+              ...snapshot,
+              phase: 'FINAL_PODIUM',
+              uiPhase: 'FINAL_PODIUM',
+            };
+            persistPlayerSnapshot(finalSnapshot, true);
+            sessionStorage.removeItem('tapquiz_final_podium_snapshot');
+            setSnapshot(finalSnapshot);
+            setScreen('playerPodium');
+          }}>{t('seePodium')} <Icon name="arrowForward" /></button>
+          : <div className="result-waiting"><span className="waiting-dots"><i /><i /><i /></span><span>{t('waitingForHost')}</span></div>}
+      </div>
     </main>
   );
 }

@@ -14,6 +14,12 @@ Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos,
 
 Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje link przyciskiem **Kopiuj link oceniającego** (jest, gdy quiz ma pytanie ustne). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
 
+## Czas pytania i czas na odpowiedź
+
+Gdy gracz dostaje głos, limit czasu pytania staje. Od tej chwili gracz ma własny czas na odpowiedź (ustawiany w pytaniu, puste pole to 15 s), widoczny na ekranie Hosta, na jego telefonie i na telefonie oceniającego. Po upływie słychać sygnał. Kafelek lub tekst niewysłany do tej chwili jest automatycznie błędny; odpowiedź ustna nadal czeka na Hosta lub oceniającego, a spóźnioną warto uznać za błędną.
+
+Po złej odpowiedzi czas pytania leci dalej od miejsca, w którym stanął (co najmniej 5 sekund, żeby inni zdążyli się zgłosić). Jeśli klip rusza od początku, pozostały czas liczy się znowu po jego końcu.
+
 ## Wybór, prawda/fałsz i tekst na buzzerze
 
 Te pytania też mogą działać na buzzerze. Gracz z głosem wybiera kafelek lub wpisuje odpowiedź, a aplikacja ocenia ją sama. Przy wyborze **Błędny kafelek znika** usuwa zły kafelek pozostałym. Pytania o kolejność i suwak nie mogą używać buzzera.

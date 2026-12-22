@@ -25,6 +25,8 @@ export function readJudgeLink(location: Pick<Location, 'search' | 'hash'> = wind
 export function useJudgeRoom(link: JudgeLink) {
   const [status, setStatus] = useState<JudgeStatus>('connecting');
   const [view, setView] = useState<JudgeView | null>(null);
+  // The Host sends how long is left, not a time: the two devices' clocks need not agree.
+  const [answerDeadline, setAnswerDeadline] = useState<number>();
   const live = useRef<{ send: (message: Record<string, unknown>) => void } | null>(null);
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export function useJudgeRoom(link: JudgeLink) {
           } else if (message.type === 'JUDGE_STATE' && message.view) {
             setStatus('live');
             setView(message.view);
+            setAnswerDeadline(message.view.answerLeftMs === undefined ? undefined : Date.now() + message.view.answerLeftMs);
           }
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('open', () => {
@@ -93,5 +96,5 @@ export function useJudgeRoom(link: JudgeLink) {
     live.current?.send({ type: 'JUDGE_VERDICT', questionIndex: view.questionIndex, attempt: view.attempt, verdict });
   }, [view]);
 
-  return { status, view, judge };
+  return { status, view, answerDeadline, judge };
 }

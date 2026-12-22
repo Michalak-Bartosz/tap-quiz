@@ -1,0 +1,8 @@
+/*
+ * A long question with a picture or clip and three or four answers on a laptop or 720p projector: the question gives up some
+ * type size and the tiles some height, so the last answer is not pushed under the footer. Measured in host-fit.spec.ts.
+ */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-question-body.has-media:not(.is-cinema):has(.answer-option:nth-child(3)) .stage-question h2[data-long] { font-size: clamp(1.0625rem, calc(var(--fit-h) * .03), 1.5rem); line-height: 1.15; }
+  .host-question-body.has-media:not(.is-cinema):has(h2[data-long]):has(.answer-option:nth-child(3)) .answer-board { gap: var(--space-1h); }
+}

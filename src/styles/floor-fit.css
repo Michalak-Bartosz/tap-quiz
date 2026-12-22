@@ -32,7 +32,9 @@
   .host-room-page:has(.buzzer-host) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 }
 
-/* 600 px high windows (1024x600): the hint under the holder gives up its line. */
+/* 600 px high windows (1024x600): the hint under the holder gives up its line, the panel its air. */
 @media (min-width: 37.5rem) and (max-height: 40rem) {
-  .host-question-body.has-media:not(.is-cinema) .buzzer-hint { display: none; }
+  .host-question-body:not(.is-cinema) .buzzer-hint { display: none; }
+  .host-question-body:not(.is-cinema) .buzzer-host { padding-block: 0; }
+  .host-question-body:not(.is-cinema) .buzzer-host .answer-clock { font-size: var(--fs-md); }
 }
