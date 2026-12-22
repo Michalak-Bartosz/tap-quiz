@@ -16,6 +16,10 @@ updates:
         patterns: ["vitest", "@playwright/test"]
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Mermaid 13 removed `themeCSS`, which Material for MkDocs uses to colour diagrams (unreadable in dark mode).
+      - dependency-name: mermaid
+        versions: [">=13"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -7,6 +7,7 @@ export function BidPanel({ app, snapshot }: { app: AppModel; snapshot: PlayerRoo
   const { t, placeBid } = app;
   const bid = snapshot.buzz?.bid;
   if (!bid) return null;
+  const offline = app.playerConnectionState !== 'connected';
   const limit = bid.bestSeconds !== undefined ? bid.bestSeconds - 1 : bid.length;
   const seconds = Array.from({ length: Math.min(bid.length, 30) }, (_, index) => index + 1);
   return (
@@ -17,7 +18,7 @@ export function BidPanel({ app, snapshot }: { app: AppModel; snapshot: PlayerRoo
       </p>
       <div className="chip-row" role="group" aria-label={t('bidPrompt')}>
         {seconds.map((value) => (
-          <button key={value} type="button" className="chip" aria-disabled={value > limit || bid.mine === true || undefined} onClick={() => { if (value <= limit && bid.mine !== true) placeBid(value); }}>{value} s</button>
+          <button key={value} type="button" className="chip" aria-disabled={offline || value > limit || bid.mine === true || undefined} onClick={() => { if (!offline && value <= limit && bid.mine !== true) placeBid(value); }}>{value} s</button>
         ))}
       </div>
       <p className="small-note"><Icon name="bolt" size="1em" /> {t('bidHint')}</p>

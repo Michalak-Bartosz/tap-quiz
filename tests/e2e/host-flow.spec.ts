@@ -31,6 +31,7 @@ async function joinPhone(context: BrowserContext, link: string, name: string, jo
 }
 
 test('the Host shows answered progress, confirms removals, and the podium shows tied winners', async ({ context }) => {
+  test.setTimeout(90_000); // a whole game with three phones and both exports: about 50 s on software-rendered WebKit
   const { host, link } = await setup(context);
   const ola = await joinPhone(context, link, 'Ola');
   const bob = await joinPhone(context, link, 'Bob');
