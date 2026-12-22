@@ -49,6 +49,7 @@
 .correct-picker { position: relative; display: grid !important; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border: 0.125rem solid var(--line); border-radius:var(--radius-round); color: transparent; background: var(--card); cursor: pointer; }
 .correct-picker input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
 .correct-picker:has(input:checked) { border-color: var(--success); color: var(--white); background: var(--success); }
+:root[data-theme='dark'] .correct-picker:has(input:checked) { color: var(--jade-950); }
 .correct-picker:has(input:focus-visible) { outline: 0.125rem solid var(--primary); outline-offset: 0.125rem; }
 .remove-option { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border: 0; border-radius: var(--radius-sm); color: var(--muted); background: transparent; cursor: pointer; }
 .remove-option:hover { color: var(--danger); background: var(--high); }
