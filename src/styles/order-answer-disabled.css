@@ -2,3 +2,6 @@
 .order-pool button[aria-disabled='true'] { opacity: 0.35; cursor: default; }
 .order-slot-item[aria-disabled='true'] { cursor: default; }
 .order-actions .button[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+
+/* Same rule for other buttons that stay focusable while unavailable: slider send, bid chips. */
+.slider-answer .button[aria-disabled='true'], .bid-panel .chip[aria-disabled='true'] { opacity: 0.48; cursor: default; }
