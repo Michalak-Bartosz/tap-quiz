@@ -23,10 +23,3 @@
 :is(.host-room-page, .practice-play) .host-media-player :is(.image-stage:not(.is-fitted), .image-stage-error) {
   box-sizing: border-box; min-height: min(var(--media-h), 56.25cqw); align-content: center;
 }
-
-/* Cinema mode: only the buttons of the row stay, floating over the bottom of the picture. */
-:is(.host-question-body, .practice-play).is-cinema .media-clip-actions {
-  position: absolute; bottom: 4.5rem; left: 50%; transform: translateX(-50%); z-index: calc(var(--z-raised) + 2); width: max-content; max-width: 90%;
-}
-:is(.host-question-body, .practice-play).is-cinema .media-clip-actions > :is(.media-clip-replay, .media-clip-hint, .media-clip-status:not(.is-loading)) { display: none; }
-:is(.host-question-body, .practice-play).is-cinema .media-clip-status.is-loading { color: var(--white); }

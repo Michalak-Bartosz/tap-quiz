@@ -139,7 +139,6 @@ h1, h2, h3, p { margin-top: 0; }
 .invite-panel > p { margin: 0; color: var(--muted); font-size: var(--fs-2xs); }
 .qr-wrap { width: fit-content; margin: var(--space-4) auto; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2h); color: var(--ink); background: var(--card); }
 .share-link { display: block; margin-bottom: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.05rem; }
-.share-link input { width: 100%; margin-top: var(--space-1h); border: var(--hairline) solid var(--line); border-radius: var(--radius-sm); padding: var(--space-2h); color: var(--muted); background: var(--surface); font: var(--fs-2xs) var(--font-mono); }
 .roster-panel { display: flex; flex-direction: column; }
 .roster-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
 .roster-head h2 { margin: 0; }.roster-head .eyebrow { margin: 0 0 var(--space-1h); }

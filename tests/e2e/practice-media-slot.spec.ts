@@ -16,8 +16,20 @@ async function openPractice(page: Page, media: Record<string, unknown>) {
   await page.getByRole('button', { name: /Start practice/ }).click();
 }
 
-/** Where the first answer is on the page (not the window, so a scroll does not count as a move). */
-const answerTop = (page: Page) => page.locator('.answer-option').first().evaluate((node) => Math.round(node.getBoundingClientRect().top + window.scrollY));
+/**
+ * Where the first answer rests on the page (not the window, so a scroll does not count as a move): read until it stops
+ * changing, so an entrance still under way (slower when the machine is busy) is not taken for the layout.
+ */
+async function answerTop(page: Page): Promise<number> {
+  const read = () => page.locator('.answer-option').first().evaluate(async (node) => {
+    await document.fonts.ready;
+    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => null)));
+    return Math.round(node.getBoundingClientRect().top + window.scrollY);
+  });
+  let last = await read();
+  await expect.poll(async () => { const previous = last; last = await read(); return last - previous; }, { intervals: [250] }).toBe(0);
+  return last;
+}
 
 const CLIP = { audioSourceType: 'youtube', youtubeVideoId: 'aqz-KE-bpKQ', audioStartSec: 0, audioDurationSec: 10 };
 
@@ -71,6 +83,6 @@ for (const size of SIZES) {
     release();
     await expect(page.locator('.image-stage.is-fitted')).toBeVisible();
     await expect(page.locator('.image-stage.is-fitted')).toBeVisible();
-    expect(Math.abs(await answerTop(page) - before)).toBeLessThanOrEqual(2);
+    await expect.poll(async () => Math.abs(await answerTop(page) - before)).toBeLessThanOrEqual(2);
   });
 }
