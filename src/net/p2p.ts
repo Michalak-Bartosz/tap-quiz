@@ -1,5 +1,4 @@
 import { joinRoom as joinNostrRoom, type Room, type TurnServerConfig } from 'trystero';
-import { joinRoom as joinMqttRoom } from '@trystero-p2p/mqtt';
 
 // Thin peer layer over Trystero. Signalling goes through public Nostr relays (the Room
 // password is the Room key, so relays only see opaque encrypted blobs) and data flows over
@@ -155,7 +154,8 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
    * which keeps every connection Host<->Player (a star) instead of Player<->Player (a mesh of N^2 connections).
    */
   private async openLink(kind: SignalingKind, roomId: string, purpose: Link['purpose']): Promise<Link> {
-    const join = kind === 'mqtt' ? joinMqttRoom : joinNostrRoom;
+    // The MQTT client is large and only a fallback, so its chunk loads when that path opens (always for the Host, rarely for a Player).
+    const join = kind === 'mqtt' ? (await import('@trystero-p2p/mqtt')).joinRoom : joinNostrRoom;
     // Self-hosted relays/brokers (and the load-test relay) replace the public defaults.
     const urls = signalingUrls(kind === 'mqtt' ? import.meta.env.VITE_MQTT_BROKER_URLS : import.meta.env.VITE_NOSTR_RELAY_URLS);
     const room = join({

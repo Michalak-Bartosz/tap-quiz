@@ -3,13 +3,8 @@ import { usePracticeQuestionOpen } from './ui/notify/questionOpen';
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { LanguageToggle } from './components/LanguageToggle';
 import { useAppModel } from './app/useAppModel';
-import { AnsweringScreen } from './screens/AnsweringScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
-import { PlayerLobbyScreen } from './screens/PlayerLobbyScreen';
-import { PlayerPodiumScreen } from './screens/PlayerPodiumScreen';
-import { PlayerResultScreen } from './screens/PlayerResultScreen';
-import { SetupScreen } from './screens/SetupScreen';
 import { Icon } from './ui/Icon';
 import { ActionMenu } from './ui/ActionMenu';
 import { useMediaQuery } from './app/useMediaQuery';
@@ -22,12 +17,26 @@ import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
 const HostRoomScreen = lazy(() => import('./screens/HostRoomScreen').then((m) => ({ default: m.HostRoomScreen })));
 const HostPodiumScreen = lazy(() => import('./screens/HostPodiumScreen').then((m) => ({ default: m.HostPodiumScreen })));
+const SetupScreen = lazy(() => import('./screens/SetupScreen').then((m) => ({ default: m.SetupScreen })));
+const PlayerLobbyScreen = lazy(() => import('./screens/PlayerLobbyScreen').then((m) => ({ default: m.PlayerLobbyScreen })));
+const AnsweringScreen = lazy(() => import('./screens/AnsweringScreen').then((m) => ({ default: m.AnsweringScreen })));
+const PlayerResultScreen = lazy(() => import('./screens/PlayerResultScreen').then((m) => ({ default: m.PlayerResultScreen })));
+const PlayerPodiumScreen = lazy(() => import('./screens/PlayerPodiumScreen').then((m) => ({ default: m.PlayerPodiumScreen })));
 const PracticeScreen = lazy(() => import('./practice/PracticeScreen').then((m) => ({ default: m.PracticeScreen })));
 
 /** Fetches the Host room chunks in the background so entering a room never waits on the network. */
 function preloadHostScreens() {
+  void import('./screens/SetupScreen');
   void import('./screens/HostRoomScreen');
   void import('./screens/HostPodiumScreen');
+}
+
+/** The Player's in-room screens: fetched while the join form is open, so the first question never waits on the network. */
+function preloadPlayerScreens() {
+  void import('./screens/PlayerLobbyScreen');
+  void import('./screens/AnsweringScreen');
+  void import('./screens/PlayerResultScreen');
+  void import('./screens/PlayerPodiumScreen');
 }
 
 function App() {
@@ -95,6 +104,7 @@ function App() {
 
   useEffect(() => {
     if (screen === 'library' || screen === 'setup') preloadHostScreens();
+    if (screen === 'join') preloadPlayerScreens();
   }, [screen]);
 
   const notify = useNotify();

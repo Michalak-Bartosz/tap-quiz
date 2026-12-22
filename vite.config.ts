@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { tapquizPwa } from './pwa/vitePwaPlugin.ts';
+import { tapquizLocalePreload } from './build/localePreloadPlugin.ts';
 
 // Content-Security-Policy for the production build only (Vite's dev server needs inline scripts).
 // Signalling uses arbitrary public Nostr relays (and MQTT brokers as a fallback), hence `wss:` in connect-src.
@@ -29,6 +30,7 @@ export default defineConfig({
   cacheDir: process.env.TAPQUIZ_E2E_MOCK_TRANSPORT === 'true' ? 'node_modules/.vite-mock' : 'node_modules/.vite',
   plugins: [
     react(),
+    tapquizLocalePreload(),
     tapquizPwa(fileURLToPath(new URL('./pwa/sw.template.js', import.meta.url))),
     {
       name: 'tapquiz-csp',
@@ -55,6 +57,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     css: { include: /\.css\?raw/ },
+    // Every language table is loaded up front: tests read copy synchronously.
+    setupFiles: ['./src/i18n/testSetup.ts'],
     include: ['src/**/*.test.ts', 'pwa/**/*.test.ts'],
   },
 });
