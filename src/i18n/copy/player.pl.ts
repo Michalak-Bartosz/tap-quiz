@@ -4,6 +4,7 @@ import type { playerEn } from './player.en';
 export const playerPl: Record<keyof typeof playerEn, string> = {
   roomLobbyTitle: 'Poczekalnia',
   retryRoomConnection: 'Ponów połączenie',
+  connectionHelpLink: 'Pomoc z połączeniem',
   leaveRoomConfirm: 'Dotknij ponownie, aby wyjść',
   youreIn: 'Jesteś w grze',
   roundLabel: 'Runda',

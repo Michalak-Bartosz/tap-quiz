@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  assertOnline,
   nextReconnectRetry,
   QUICK_RETRY_COUNT,
   SLOW_RETRY_MS,
@@ -41,5 +42,15 @@ describe('player reconnect retry policy', () => {
   it('treats a peer-unavailable error as a missing Room', () => {
     expect(roomErrorForPeerError('peer-unavailable')).toBe('ROOM_NOT_FOUND');
     expect(roomErrorForPeerError('network')).toBeNull();
+  });
+});
+
+describe('assertOnline', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('throws an offline peer error only when the browser reports no network', () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    expect(() => assertOnline()).not.toThrow();
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(() => assertOnline()).toThrow(expect.objectContaining({ type: 'offline' }));
   });
 });

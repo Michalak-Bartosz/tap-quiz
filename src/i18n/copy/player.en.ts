@@ -2,6 +2,7 @@
 export const playerEn = {
   roomLobbyTitle: 'Room lobby',
   retryRoomConnection: 'Retry connection',
+  connectionHelpLink: 'Connection troubleshooting',
   leaveRoomConfirm: 'Tap again to leave',
   youreIn: 'You’re in',
   roundLabel: 'Round',
