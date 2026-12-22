@@ -19,3 +19,13 @@ export function gapAround(players: Ranked[], selfId: string): Gap | null {
   const below = players.filter((person) => person.id !== selfId && person.score < self.score).sort((a, b) => b.score - a.score)[0];
   return below ? { kind: 'ahead', points: self.score - below.score } : null;
 }
+
+/** True when there are entries and none has scored: a shared rank then means nothing, so no medals or rank numbers. */
+export function nobodyScored(entries: Array<{ score: number }>): boolean {
+  return entries.length > 0 && entries.every((entry) => entry.score <= 0);
+}
+
+/** Rank to show in a list: a neutral dash when nobody has scored yet. */
+export function rankLabel(rank: number, scoreless: boolean): string {
+  return scoreless ? '–' : String(rank);
+}

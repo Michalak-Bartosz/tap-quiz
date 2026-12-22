@@ -45,6 +45,8 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   yourRank: 'TWOJE MIEJSCE',
   rankOf: '#{rank} z {total}',
   youTag: 'ty',
+  rankTiedAll: 'Remis ze wszystkimi',
+  youFinishedTiedAll: 'Nikt nie zdobył punktów, wszyscy mają remis',
   youFinished: 'Zajmujesz miejsce #{rank} z {total}',
   rankUp: 'W górę o {count}',
   rankDown: 'W dół o {count}',

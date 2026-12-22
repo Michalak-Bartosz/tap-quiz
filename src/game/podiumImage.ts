@@ -13,14 +13,14 @@ export type PodiumEntry = { rank: number; name: string; score: number; detail?: 
 const MAX_ROWS = 5;
 const SIZE = 1080;
 
-/** Everyone ranked 1-3, ties included. */
+/** Everyone ranked 1-3 with points, ties included: 0 points never earns a place. */
 export function podiumEntries(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode'>, locale: Locale): PodiumEntry[] {
   const entries: PodiumEntry[] = snapshot.teamMode
     ? rankTeams(snapshot.teams.filter((team) => snapshot.players.some((person) => person.teamId === team.id)), snapshot.players)
       .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore,
         detail: snapshot.players.filter((person) => person.teamId === standing.team.id).map((person) => person.nickname).join(' · ') }))
     : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score }));
-  return entries.filter((entry) => entry.rank <= 3);
+  return entries.filter((entry) => entry.rank <= 3 && entry.score > 0);
 }
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -56,6 +56,11 @@ export function renderPodiumImage(snapshot: RoomSnapshot, locale: Locale): Promi
   ctx.font = `800 72px ${display}`;
   ctx.fillText(fit(ctx, snapshot.quiz.title, SIZE - 160), SIZE / 2, 225);
 
+  if (!entries.length) {
+    ctx.fillStyle = token('--ink');
+    ctx.font = `800 64px ${display}`;
+    ctx.fillText(fit(ctx, translate(locale, 'nobodyScored'), SIZE - 160), SIZE / 2, SIZE / 2 + 20);
+  }
   const overflow = entries.length > MAX_ROWS ? entries.length - (MAX_ROWS - 1) : 0;
   const shown = overflow ? entries.slice(0, MAX_ROWS - 1) : entries;
   const rows = shown.length + (overflow ? 1 : 0);

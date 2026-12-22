@@ -27,7 +27,10 @@ test('the podium does not crown champions when nobody scored', async ({ browser 
   await host.getByRole('button', { name: /End question/ }).click();
   await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
   await expect(host.locator('h1:focus')).toHaveText(/What a finish/);
-  await expect(host.locator('.podium-card')).toHaveCount(1);
+  await expect(host.locator('.podium-card')).toHaveCount(0);
+  await expect(host.locator('.podium-nobody')).toContainText('Nobody scored');
+  await expect(host.locator('.final-standing-row .rank-number')).toHaveText('–');
+  await expect(phone.getByText('Nobody scored, everyone is tied')).toBeVisible();
   await expect(host.locator('.champion-ribbon')).toHaveCount(0);
   await expect(host.locator('.podium-stage .confetti')).toHaveCount(0);
   await context.close();

@@ -7,7 +7,7 @@ import { playSound } from '../audio/sfx';
 import { Confetti } from '../components/Confetti';
 import { Icon } from '../ui/Icon';
 import { Lives, livesTotal } from '../components/Lives';
-import { gapAround, rankMovement } from '../game/standings';
+import { gapAround, nobodyScored, rankMovement } from '../game/standings';
 import { RankMove } from '../components/RankMove';
 import { formatRoundPoints, formatSeconds } from '../i18n/format';
 import { teamLabel } from '../i18n/teamNames';
@@ -73,7 +73,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
       {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(player?.roundScore ?? 0, locale)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
-        {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
+        {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{nobodyScored(snapshot.players) ? t('rankTiedAll') : t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
         {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{teamLabel(playerTeam, locale)}</small></div>}
       </div>
       {(streak >= 2 || gap) && <p className="result-momentum">

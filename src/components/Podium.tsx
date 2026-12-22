@@ -5,6 +5,7 @@ import { Confetti } from './Confetti';
 import { Icon } from '../ui/Icon';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
+import { nobodyScored, rankLabel } from '../game/standings';
 import { rankTeams, rankPlayers, type Player, type PublicPlayer, type RoomSnapshot, type Team } from '../domain';
 
 
@@ -50,10 +51,11 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
     }));
   // Tied entries share a step, so every entry ranked 1-3 is shown, with rank 1 in the middle.
   const byRank = (rank: number) => standings.filter((item) => item.rank === rank);
-  const places = [...byRank(2), ...byRank(1), ...byRank(3)].slice(0, 6);
+  // A podium place is earned with points: 0 points never gets a medal, even when everyone ties for it.
+  const scoreless = nobodyScored(standings);
+  const places = [...byRank(2), ...byRank(1), ...byRank(3)].filter((entry) => entry.score > 0).slice(0, 6);
   // Mirrors the CSS reveal delays in effects.css: 3rd place, 2nd place, drumroll, then the winner.
-  // When nobody scored, everyone ties for first at 0 points: show the podium without crowning champions.
-  const hasWinner = places.some((entry) => entry.rank === 1 && entry.score > 0);
+  const hasWinner = places.some((entry) => entry.rank === 1);
   useEffect(() => {
     if (!hasWinner) return;
     const ranks = new Set(places.map((entry) => entry.rank));
@@ -69,14 +71,15 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
     <div className="podium-stage">
       {hasWinner && <Confetti count={48} delayMs={2200} />}
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
-      <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && entry.score > 0 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
-      })}</div>
-      <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>
+      {scoreless && <div className="podium-nobody" role="status"><Icon name="info" /><strong>{t('nobodyScored')}</strong><span>{t('nobodyScoredHint')}</span></div>}
+      {!scoreless && <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => {
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</small></strong>{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t('champions')}</span>}</article>;
+      })}</div>}
+      {!scoreless && <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>}
       <section className="final-standings">
         <h2>{t('finalStandings')}</h2>
         {standings.map((standing) => <div className={`final-standing-row ${standing.id === (teamMode ? selfTeamId : selfId) ? 'is-you' : ''}`} key={standing.id}>
-          <span className="rank-number">{standing.rank}</span>
+          <span className="rank-number">{rankLabel(standing.rank, scoreless)}</span>
           <strong>{standing.name}{standing.id === (teamMode ? selfTeamId : selfId) && <span className="you-tag">{t('youTag')}</span>}</strong>
           <span>{new Intl.NumberFormat(locale).format(standing.score)} {t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</span>
           <small>{teamMode ? formatPlayerCount(standing.membersCount, locale) : `${standing.correctAnswers ?? 0}/${totalQuestions} ${t('correctCount')}`}</small>

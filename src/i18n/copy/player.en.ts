@@ -43,6 +43,8 @@ export const playerEn = {
   yourRank: 'YOUR RANK',
   rankOf: '#{rank} of {total}',
   youTag: 'you',
+  rankTiedAll: 'Tied with everyone',
+  youFinishedTiedAll: 'Nobody scored, everyone is tied',
   youFinished: 'You finished #{rank} of {total}',
   rankUp: 'Up {count}',
   rankDown: 'Down {count}',
