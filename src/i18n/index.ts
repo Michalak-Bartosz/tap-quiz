@@ -1,12 +1,29 @@
-import { en, pl } from './dictionaries';
+import type { en } from './dictionaries.en';
 import { interpolate, type CopyValues } from './format';
 import { peerErrors, protocolErrors } from './copy/errors';
 
 export type Locale = 'en' | 'pl';
 
-const translations: Record<Locale, Record<keyof typeof en, string>> = { en, pl };
+export type TranslationKey = keyof typeof en;
+type Table = Record<TranslationKey, string>;
 
-export type TranslationKey = keyof typeof translations.en;
+// Each language is its own chunk: a visitor downloads only the table they read. `loadLocale` must finish before
+// the first screen of that language renders (main.tsx and the language switch wait for it).
+const loaders: Record<Locale, () => Promise<Table>> = {
+  en: () => import('./dictionaries.en').then((module) => module.en),
+  pl: () => import('./dictionaries.pl').then((module) => module.pl),
+};
+const tables: Partial<Record<Locale, Table>> = {};
+const loading: Partial<Record<Locale, Promise<void>>> = {};
+
+export function loadLocale(locale: Locale): Promise<void> {
+  loading[locale] ??= loaders[locale]().then((table) => { tables[locale] = table; }, (error) => { delete loading[locale]; throw error; });
+  return loading[locale];
+}
+
+export function isLocaleLoaded(locale: Locale): boolean {
+  return locale in tables;
+}
 export type LocalizedError =
   | { kind: 'copy'; key: TranslationKey; values?: Record<string, string | number> }
   | { kind: 'protocol'; code: string }
@@ -14,7 +31,9 @@ export type LocalizedError =
   | { kind: 'retry'; delayMs: number };
 
 export function copy(locale: Locale, key: TranslationKey): string {
-  return translations[locale][key];
+  // A language that has not loaded yet reads in the one that has, so a late table never leaves a blank label.
+  const table = tables[locale] ?? tables.en ?? tables.pl;
+  return table ? table[key] : key;
 }
 
 export function translate(locale: Locale, key: TranslationKey, values?: CopyValues): string {
