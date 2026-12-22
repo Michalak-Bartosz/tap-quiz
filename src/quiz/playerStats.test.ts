@@ -35,6 +35,8 @@ describe('player statistics', () => {
     expect(solo.map((entry) => [entry.rank, entry.name])).toEqual([[1, 'A'], [1, 'B'], [3, 'C']]);
     const tie = podiumEntries({ players: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => person(id, 5)), teams: [], teamMode: false }, 'en');
     expect(tie).toHaveLength(7);
+    const none = podiumEntries({ players: ['a', 'b', 'c'].map((id) => person(id, 0)), teams: [], teamMode: false }, 'en');
+    expect(none).toEqual([]);
     const grouped = podiumEntries({ players, teams, teamMode: true }, 'en');
     expect(grouped.map((entry) => entry.detail)).toEqual(['A', 'B']);
   });

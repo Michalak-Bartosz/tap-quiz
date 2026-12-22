@@ -13,7 +13,7 @@ import { formatPlayerCount, translate, type Locale, type TranslationKey } from '
 import { correctAnswerText, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { RankMove } from './RankMove';
-import { rankMovement } from '../game/standings';
+import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
 import { Lives, livesTotal } from './Lives';
 import { bidSecondsToPlay } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
@@ -63,6 +63,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const isBuzzer = snapshot.buzz !== undefined;
   const readySeconds = useGetReadySeconds(snapshot);
   const showRanking = snapshot.options?.showRoundRanking !== false;
+  const rankedTeams = rankTeams(snapshot.teams, snapshot.players);
+  const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.averageScore })));
+  const playersScoreless = nobodyScored(snapshot.players);
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
   const correctVersusOther = isOrdering || isFreeForm;
@@ -138,8 +141,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
-            {showRanking && !showIndividualStandings && <div className="team-standings">{rankTeams(snapshot.teams, snapshot.players).map((standing) => (
-              <div key={standing.team.id}><span className="rank-number">{standing.rank}</span><strong>{teamLabel(standing.team, locale)}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
+            {showRanking && !showIndividualStandings && <div className="team-standings">{rankedTeams.map((standing) => (
+              <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
             ))}</div>}
             <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (
@@ -160,7 +163,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><span className="round-delta">{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><span className="round-delta">{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
           </SummaryGroup>
     </>
   );

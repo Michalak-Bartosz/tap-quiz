@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapAround, rankMovement } from './standings';
+import { gapAround, nobodyScored, rankLabel, rankMovement } from './standings';
 
 const p = (id: string, score: number, rank?: number, prevRank?: number) => ({ id, nickname: id.toUpperCase(), score, rank, prevRank });
 
@@ -16,5 +16,17 @@ describe('standings readings', () => {
     expect(gapAround([p('a', 900), p('b', 500)], 'a')).toEqual({ kind: 'ahead', points: 400 });
     expect(gapAround([p('a', 500), p('b', 500)], 'a')).toBeNull();
     expect(gapAround([p('a', 500)], 'a')).toBeNull();
+  });
+});
+
+describe('nobodyScored', () => {
+  it('is true only when there are entries and none scored', () => {
+    expect(nobodyScored([])).toBe(false);
+    expect(nobodyScored([{ score: 0 }, { score: 0 }])).toBe(true);
+    expect(nobodyScored([{ score: 0 }, { score: 1 }])).toBe(false);
+  });
+  it('shows a dash instead of a shared rank when nobody scored', () => {
+    expect(rankLabel(1, true)).toBe('–');
+    expect(rankLabel(2, false)).toBe('2');
   });
 });
