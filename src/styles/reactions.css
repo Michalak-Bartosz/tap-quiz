@@ -10,8 +10,8 @@
   font-size: var(--fs-xl); line-height: 1; cursor: pointer;
   transition: scale var(--dur-press);
 }
-.reaction-button:active:not(:disabled) { scale: 0.88; }
-.reaction-button:disabled { cursor: default; }
+.reaction-button:active:not([aria-disabled='true']) { scale: 0.88; }
+.reaction-button[aria-disabled='true'] { cursor: default; }
 
 .reaction-layer {
   position: fixed; inset: 0; z-index: var(--z-overlay); overflow: hidden; pointer-events: none;
