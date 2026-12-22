@@ -59,3 +59,26 @@ export async function startFitGame(browser: Browser, viewport: { width: number; 
 }
 
 export const pageOverflow = (host: Page) => host.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+
+export type FitSize = { width: number; height: number; /** Include the long four-answer questions (they only fit tall windows). */ longFour: boolean };
+
+/** Sizes written as `WxH`; the long four-answer questions only apply to tall windows unless `longFour` says otherwise. */
+export const fitSizes = (list: string, longFour?: boolean): FitSize[] => list.split(',').map((entry) => {
+  const [width, height] = entry.split('x').map(Number);
+  return { width, height, longFour: longFour ?? height >= 1000 };
+});
+
+/** One game or practice round is played once; at every state the window is resized through all sizes, which is what a layout rule (CSS) is about. */
+export async function expectFitsAtEverySize(page: Page, sizes: FitSize[], question: { id: string }, state: string, apply: (size: FitSize) => boolean = () => true) {
+  for (const size of sizes) {
+    if (!question.id.endsWith('long-4') || size.longFour) {
+      if (!apply(size)) continue;
+      await page.setViewportSize({ width: size.width, height: size.height });
+      // Two frames let the resize observers run; then poll, because entrance animations may still be settling.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      let over = await pageOverflow(page);
+      try { await expect.poll(async () => (over = await pageOverflow(page)), { timeout: 2000 }).toBeLessThanOrEqual(1); } catch { /* reported below */ }
+      expect.soft(over, `${size.width}x${size.height} ${question.id} ${state} scrolls by ${over}px`).toBeLessThanOrEqual(1);
+    }
+  }
+}
