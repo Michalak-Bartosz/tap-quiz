@@ -3,7 +3,7 @@
 .setting-head .number-field.chip-number { width: 6rem; gap: var(--space-1); }
 .setting-head .number-field.chip-number input { min-height: 2.125rem; padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: var(--fs-sm); }
 /* Three in a row while they fit, otherwise one under another: never two and one. */
-.delivery-segmented button { flex: 1 1 calc((33rem - 100%) * 999); max-width: 100%; }
+.delivery-segmented button { flex: 1 1 calc((29rem - 100%) * 999); min-width: max-content; }
 
 /* The editor's generic "label is a grid" rule must not turn a CheckRow into a stack with a stretched checkbox. */
 .question-editor .check-row { display: flex; font-weight: inherit; }

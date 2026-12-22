@@ -81,6 +81,9 @@ test('the starting zoom stays usable and type and delivery rows stay even while 
     expect(new Set(await rows(page.getByRole('group', { name: 'Question type' }))).size, `types at ${width}`).toBe(1);
     expect(new Set(await rows(page.getByRole('group', { name: 'Who answers' }))).size, `delivery at ${width}`).toBe(1);
   }
+  // The common laptop width has room for all three side by side.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await rows(page.getByRole('group', { name: 'Who answers' }))).toEqual([3]);
 });
 
 test('the save bar keeps its status beside the buttons until a phone width', async ({ page }) => {
