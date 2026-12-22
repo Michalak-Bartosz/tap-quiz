@@ -24,6 +24,7 @@ TapQuiz is a browser-based live quiz for two surfaces at once: a shared **Host d
 - Bricolage Grotesque (`display`, 700–800, tight tracking) for headlines, questions, answers and names.
 - Work Sans (`body`) for UI, forms and prose.
 - Space Mono 700 (`mono`) for timers, scores, room codes and eyebrows; use tabular digits.
+- Headings use the display face by default. Buttons stay in the body face, also inside a mono status line.
 - Never below 11px (`fs-2xs`). Fonts are bundled for offline use.
 
 ## Layout

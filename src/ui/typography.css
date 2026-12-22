@@ -2,6 +2,10 @@
 .eyebrow, .setting-label, .share-link, .setup-quiz-card small {
   font-family: var(--font-mono); font-weight: 700; text-transform: uppercase; letter-spacing: var(--tracking-label);
 }
+/* Headings are set in the display face; zero specificity, so a component can still choose otherwise. */
+:where(h1, h2, h3, h4) { font-family: var(--font-display); }
+/* The Player and Practice top line is a mono status line; the buttons in it stay ordinary buttons. */
+.player-topline :is(.button, .text-button) { font-family: var(--font-body); letter-spacing: normal; }
 /* Field labels (above inputs and selects) are one size everywhere. */
 .field-label, .field-label > .field-caption { font-size: var(--fs-xs); }
 /* A form screen keeps its back link on the same edge as its card. */
