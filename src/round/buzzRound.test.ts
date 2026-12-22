@@ -135,6 +135,10 @@ describe('auction', () => {
     // x2.5 for 2 of 10 s: 1 + 1.5 * 8 / 9
     expect(scored.roundScore).toBe(Math.round(1000 * bidMultiplier(10, 2)));
   });
+  it('keeps the clip waiting while bids are open: it neither starts nor ends', () => {
+    expect(clipStarted(auction(), 3000, 10)).toBeNull();
+    expect(clipEnded(auction(), 3000)).toBeNull();
+  });
   it('plays the whole clip and lets anybody buzz when nobody bid', () => {
     const closed = closeBidding(auction());
     expect(bidSecondsToPlay(closed.buzz)).toBeUndefined();

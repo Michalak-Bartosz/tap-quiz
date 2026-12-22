@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import type { RoomSnapshot } from '../domain';
-import { isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
+import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
 import type { TranslationKey } from '../i18n';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -28,7 +28,8 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
             <button type="button" className="button button-quiet button-danger button-large" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
           </div>
         </>
-      ) : (
+      ) : !isAuctionOpen(buzz) && bidSecondsToPlay(buzz) === undefined && (
+        // During an auction, and while its winner listens, nobody can buzz in.
         <p className="buzzer-waiting" role="status"><Icon name="bolt" size="1.2em" /> {t('buzzerWaiting')}</p>
       )}
       {shutOut.length > 0 && <p className="buzzer-shut-out">{t('buzzerShutOut', { names: shutOut.join(', ') })}</p>}

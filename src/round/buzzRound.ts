@@ -83,6 +83,11 @@ export function closeBidding(snapshot: RoomSnapshot): RoomSnapshot {
   return { ...snapshot, buzz: { ...buzz, bid: { ...buzz.bid, done: true } } };
 }
 
+/** Bids are still coming in: the clip waits, silent and covered. */
+export function isAuctionOpen(buzz: BuzzState | undefined): boolean {
+  return buzz?.bid !== undefined && !buzz.bid.done;
+}
+
 /** Seconds of the clip to play for the bid that won, while that bid is the one being answered. */
 export function bidSecondsToPlay(buzz: BuzzState | undefined): number | undefined {
   return buzz?.bid?.done && buzz.attempt === 0 ? buzz.bid.best?.seconds : undefined;
@@ -107,7 +112,7 @@ export function claimRefusal(snapshot: RoomSnapshot, playerId: string, now: numb
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !buzz || !isBuzzerQuestion(snapshot)) return 'no-buzzer';
   if (buzz.step !== 'ARMED') return 'not-armed';
   // While the auction runs nobody buzzes in; afterwards only the winner of it answers, once the clip has played its seconds.
-  if (buzz.bid && !buzz.bid.done) return 'not-playing';
+  if (isAuctionOpen(buzz)) return 'not-playing';
   if (bidSecondsToPlay(buzz) !== undefined) return 'not-armed';
   if (buzz.blocked.includes(playerId)) return 'blocked';
   if ((buzz.falseStarts?.[playerId] ?? 0) > now) return 'false-start';
