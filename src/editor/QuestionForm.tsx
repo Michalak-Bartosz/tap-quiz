@@ -6,6 +6,7 @@ import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { AnswerEditor, type OnQuestionChange } from './AnswerEditor';
 import { NumberInput } from './NumberInput';
+import { InfoTip, LabelWithTip } from '../ui/InfoTip';
 import { MediaPanel } from './MediaPanel';
 import { DeliveryPanel } from './DeliveryPanel';
 import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
@@ -14,6 +15,10 @@ type Translate = (key: TranslationKey, values?: Record<string, string | number>)
 
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit', ORAL: 'volumeUp' };
+
+const KIND_TIP = { CHOICE: 'kindTipChoice', TRUE_FALSE: 'kindTipTrueFalse', ORDERING: 'kindTipOrdering', SLIDER: 'kindTipSlider', TEXT: 'kindTipText', ORAL: 'kindTipOral' } as const;
+
+const ANSWERS_TIP = { CHOICE: 'correctTip', TRUE_FALSE: 'tfHint', ORDERING: 'orderTip', SLIDER: 'sliderHint', TEXT: 'acceptedTip', ORAL: 'partsHint' } as const;
 
 const MEDIA_ISSUES = ['audioUrl', 'audioBase64', 'audioStart', 'audioEnd', 'audioBoth', 'youtube'] as const;
 
@@ -67,22 +72,25 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
       </header>
 
       <section className="editor-card" aria-label={tx('sectionQuestion')}>
+        <h3><Icon name="edit" /> <LabelWithTip label={tx('sectionQuestion')} tip={tx('sectionQuestionTip')} /></h3>
         <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
           {ALL_QUESTION_KINDS.map((value) => (
-            <button key={value} type="button" aria-pressed={kind === value} onClick={() => switchKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
+            <button key={value} type="button" aria-pressed={kind === value} title={tx(KIND_TIP[value])} onClick={() => switchKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
           ))}
         </div>
-        <label className="prompt-label">{t('yourQuestion')}
-          <textarea ref={promptRef} rows={3} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required aria-invalid={Boolean(textIssue)} />
+        <p className="kind-hint">{tx(KIND_TIP[kind])}</p>
+        <div className="prompt-label tip-field">
+          <span className="tip-field-head"><label htmlFor={`prompt-${question.id}`}>{t('yourQuestion')}</label><InfoTip text={tx('promptTip')} /></span>
+          <textarea id={`prompt-${question.id}`} ref={promptRef} rows={3} maxLength={300} value={question.text} onChange={(event) => onChange({ ...question, text: event.target.value })} placeholder={t('askSomething')} required aria-invalid={Boolean(textIssue)} />
           <small className="char-counter">{question.text.length} / 300</small>
-        </label>
-        {textIssue ? <small className="form-error field-error" role="alert">{textIssue}</small> : !question.text && <small className="field-hint">{tx('promptHint')}</small>}
+        </div>
+        {textIssue && <small className="form-error field-error" role="alert">{textIssue}</small>}
       </section>
 
       <MediaPanel question={question} index={index} pendingMedia={pendingMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
 
       <section className="editor-card" aria-label={tx('sectionAnswers')}>
-        <h3><Icon name="list" /> {tx('sectionAnswers')}</h3>
+        <h3><Icon name="list" /> <LabelWithTip label={tx('sectionAnswers')} tip={tx(ANSWERS_TIP[kind])} /></h3>
         <AnswerEditor question={question} index={index} t={t} tx={tx} onChange={onChange} />
         {answerIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
       </section>
@@ -90,11 +98,11 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
       <DeliveryPanel question={question} tx={tx} onChange={onChange} />
 
       <section className="editor-card" aria-label={tx('sectionSettings')}>
-        <h3><Icon name="timer" /> {tx('sectionSettings')}</h3>
+        <h3><Icon name="timer" /> <LabelWithTip label={tx('sectionSettings')} tip={tx('sectionSettingsTip')} /></h3>
         <div className="settings-grid">
           <div className="setting">
             <div className="setting-head">
-              <label className="setting-label" htmlFor={`time-${question.id}`}>{tx('timeLabel')}</label>
+              <span className="label-with-tip"><label className="setting-label" htmlFor={`time-${question.id}`}>{tx('timeLabel')}</label><InfoTip text={tx('timeTip')} /></span>
               <div className="number-field chip-number"><NumberInput id={`time-${question.id}`} min={5} max={120} step={1} value={question.timeLimit} onCommit={(value) => value !== undefined && onChange({ ...question, timeLimit: value })} /><span>{tx('seconds')}</span></div>
             </div>
             <div className="chip-row" role="group" aria-label={tx('timeLabel')}>
@@ -103,7 +111,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
           </div>
           <div className="setting">
             <div className="setting-head">
-              <label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label>
+              <span className="label-with-tip"><label className="setting-label" htmlFor={`points-${question.id}`}>{tx('pointsLabel')}</label><InfoTip text={tx('pointsTip')} /></span>
               <div className="number-field chip-number"><NumberInput id={`points-${question.id}`} min={0.01} max={100} step="any" value={question.pointsWeight} onCommit={(value) => value !== undefined && onChange({ ...question, pointsWeight: value })} /><span>×</span></div>
             </div>
             <div className="chip-row" role="group" aria-label={tx('pointsLabel')}>
@@ -111,7 +119,6 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
             </div>
           </div>
         </div>
-        <small className="field-hint">{tx('pointsHint')}</small>
         {settingsIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
       </section>
     </div>

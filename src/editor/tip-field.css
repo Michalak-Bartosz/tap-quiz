@@ -1,0 +1,10 @@
+/* Editor: fields and headings that carry an "i" tip (TipField, LabelWithTip in card headings). */
+.tip-field { display: grid; gap: var(--space-1h); min-width: 0; align-content: start; }
+.tip-field-head { display: inline-flex; align-items: center; gap: var(--space-1h); min-width: 0; }
+.question-editor .tip-field-head > label { display: inline; }
+.editor-card h3 .label-with-tip { font: inherit; }
+.kind-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
+.field-title { display: flex; align-items: center; gap: var(--space-1h); color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
+.parts-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(9rem, auto) 1.75rem; gap: var(--space-2); }
+.parts-head > .label-with-tip { color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
+@media (max-width: 40rem) { .parts-head { display: none; } }
