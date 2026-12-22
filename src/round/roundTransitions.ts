@@ -7,7 +7,7 @@ import type { RoomSnapshot } from '../domain';
 import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
 import { hasLives, isAlive, nextAskedPlayer, withStartingLives } from './lives';
-import { armedBuzz, bidLengthOf, bidSecondsToPlay, isBuzzerQuestion, rearmAt, takeFloor } from './buzzRound';
+import { armedBuzz, bidLengthOf, bidSecondsToPlay, isBuzzerQuestion, readingMs, rearmAt, takeFloor } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
 export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: boolean): RoomSnapshot {
@@ -21,12 +21,12 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
     : picked?.id ?? (snapshot.options?.turn === 'single' ? nextAskedPlayer({ players, target: snapshot.target }) : pickTarget(room));
   return {
     ...withoutBuzz,
-    ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now, hasAudioClip ? bidLengthOf(question) : undefined) } : {}),
+    ...(isBuzzerQuestion(snapshot) ? { buzz: armedBuzz(now, hasAudioClip ? bidLengthOf(question) : undefined, readingMs(question)) } : {}),
     ...(target ? { target } : {}),
     phase: 'QUESTION_ACTIVE',
     startTime: now,
     answerWindowStartTime: hasAudioClip ? undefined : now,
-    endsAt: hasAudioClip ? undefined : now + question.timeLimit * 1000,
+    endsAt: hasAudioClip ? undefined : now + question.timeLimit * 1000 + (isBuzzerQuestion(snapshot) ? readingMs(question) : 0),
     audioClipActive: false,
     clipPending: hasAudioClip,
     answers: {},
