@@ -20,7 +20,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
   const image = safeImage(question.imageUrl);
   const text = question.text.trim() || tx('previewNoText');
   const slider = question.slider;
-  const options = question.options.map((option, i) => option.trim() || `${tx('previewAnswer')} ${letter(i)}`);
+  const options = question.options.map((option, i) => option.trim() || (kind === 'ORDERING' ? `${t('orderItemLabel')} ${i + 1}` : `${tx('previewAnswer')} ${letter(i)}`));
 
   return (
     <aside className="studio-preview" aria-label={tx('tabPreview')}>
@@ -34,15 +34,14 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
       {mode === 'host' ? (
         <div className="preview-frame preview-host" aria-hidden="true">
           <div className="host-stage">
-            <div className="stage-question"><div className="timer-orb">{question.timeLimit}</div><div><p className="eyebrow">{quizTitle || tx('details')} · {index + 1}/{total}</p><h3>{text}</h3></div></div>
+            <div className="stage-question"><div className="timer-orb">{question.timeLimit}</div><div><p className="eyebrow">{quizTitle.trim() || t('untitledQuiz')} · {index + 1}/{total}</p><h3>{text}</h3></div></div>
             {image && <div className="host-media-player">
               {/* The starting zoom is applied exactly as the Host screen does it. */}
               <div className="preview-image-frame"><ImageStage src={image} alt={question.imageAlt ?? ''} focus={question.imageFocus} startZoom={question.imageZoom} interactive={false} labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }} /></div>
             </div>}
             {question.audioSourceType && <p className="preview-media-note"><Icon name="volumeUp" size="1em" /> {tx('previewMediaClip')}</p>}
-            {kind === 'ORAL' || question.delivery === 'buzzer'
-              ? <p className="host-free-answer-hint">{tx('previewBuzz')}</p>
-              : kind === 'SLIDER' || kind === 'TEXT'
+            {(kind === 'ORAL' || question.delivery === 'buzzer') && <p className="host-free-answer-hint">{tx('previewBuzz')}</p>}
+            {kind === 'ORAL' ? null : kind === 'SLIDER' || kind === 'TEXT'
               ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${slider.min} – ${slider.max}` : tx('previewTextHint')}</p>
               : kind === 'ORDERING'
               ? <ol className="host-order-list preview-order">{options.map((option, i) => <li key={i}>{option}</li>)}</ol>
@@ -54,7 +53,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
           <div className="preview-phone-screen player-page">
             <div className="player-topline"><span><b>{index + 1} / {total}</b></span><span className="player-clock">{question.timeLimit}</span></div>
             <div className="player-progress"><span style={{ width: '100%' }} /></div>
-            <p className="eyebrow player-round-label">{quizTitle || tx('details')}</p>
+            <p className="eyebrow player-round-label">{quizTitle.trim() || t('untitledQuiz')}</p>
             <h1 className="player-question-text">{text}</h1>
             {kind === 'ORAL' || question.delivery === 'buzzer' ? (
               <button type="button" className="buzzer-button" tabIndex={-1}><Icon name="bolt" size="1.4em" /><span>{t('buzzerButton')}</span></button>

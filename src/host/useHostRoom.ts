@@ -3,7 +3,7 @@ import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
-import { eligibleBuzzers, judgeFloor, takeFloor, isAuctionOpen } from '../round/buzzRound';
+import { eligibleBuzzers, judgeFloor, takeFloor, isAuctionOpen, renewAnswerTime } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { pauseRound, resumeRound } from '../round/pauseRound';
@@ -25,7 +25,7 @@ import { useWakeLock } from '../app/useWakeLock';
 import { useReactionFeed } from './useReactionFeed';
 import { useHostButtons } from './useHostButtons';
 import { useHostPresence, type HostPresenceState } from './useHostPresence';
-import { useHostCountdown, useHostHeartbeat, useRoundClock, type HostCountdownState, type HostHeartbeatState, type RoundClockState } from './useHostTimers';
+import { useAnswerTimeout, useHostCountdown, useHostHeartbeat, useRoundClock, type HostCountdownState, type HostHeartbeatState, type RoundClockState } from './useHostTimers';
 
 export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setNotice' | 'hostRuntime' | 'setHostRuntime' | 'hostRef' | 'hostChannelRef' | 'clockOffsetRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setPeerError' | 'setPeerConnectionState' | 'setHostBusy' | 'setSavedHostSession' | 'setCountdown' | 'setCopyState' | 'teamMode' | 'teamCount' | 'teamAssignment' | 'scoringMode' | 'roomOptions' | 'roomLanguage' | 'playerLanguage' | 't' | 'selectedQuiz' | 'roomUrl'> &
   HostPresenceState & HostCountdownState & RoundClockState & HostHeartbeatState;
@@ -142,9 +142,9 @@ export function useHostRoom(state: HostRoomState) {
       peer = await (await import('../net/p2p')).createHostPeerReady(id, keyText);
       setPeerConnectionState('connected');
       setHostBusy(false);
-      const initialSnapshot = initialHostSnapshot(restored, {
+      const initialSnapshot = renewAnswerTime(initialHostSnapshot(restored, {
         quiz: selectedQuiz, roomLanguage, teamCount, teamMode, teamAssignment, scoringMode, options: roomOptions, playerLanguage,
-      });
+      }), Date.now());
       const runtime: HostRuntime = {
         peer,
         roomId: id,
@@ -258,6 +258,8 @@ export function useHostRoom(state: HostRoomState) {
     // Nobody left to buzz in after a wrong answer: the question is over.
     if (verdict === 'correct' || eligibleBuzzers(next).length === 0) finishRound(runtime);
   };
+
+  useAnswerTimeout(state, () => judgeBuzz('wrong'));
 
   /** "Host picks": hands the open single-delivery question to another Player, until somebody has answered. */
   const retargetSingle = (playerId: string) => {

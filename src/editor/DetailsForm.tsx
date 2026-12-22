@@ -67,7 +67,7 @@ export function DetailsForm({ quiz, icon, color, locale, t, tx, tl, onChange, on
           <button type="button" aria-pressed={!suggested} onClick={() => setRules(undefined)}>{t('suggestedRulesNone')}</button>
           {ROOM_PRESET_IDS.map((id) => <button key={id} type="button" aria-pressed={suggested === id} onClick={() => setRules(id)}>{t(ROOM_PRESET_LABELS[id])}</button>)}
         </div>
-        <small className="field-hint rules-summary" aria-live="polite">{suggested ? describeRules(ROOM_PRESETS[suggested], t) : t('suggestedRulesNone')}</small>
+        <small className="field-hint rules-summary" aria-live="polite">{suggested && describeRules(ROOM_PRESETS[suggested], t)}</small>
       </section>
 
       <section className="editor-card"><QuizAppearancePicker icon={icon} color={color} locale={locale} t={t} onIcon={(next) => onChange((current) => ({ ...current, icon: next }))} onColor={(next) => onChange((current) => ({ ...current, color: next }))} /></section>

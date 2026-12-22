@@ -5,3 +5,4 @@
 .quiz-overview dt { color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
 .quiz-overview dd { margin: 0; font: 700 var(--fs-md) var(--font-display); }
 .details-editor .quiz-appearance { border-top: 0; padding-top: 0; }
+.details-editor .rules-summary:empty { display: none; }

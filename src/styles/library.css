@@ -22,7 +22,7 @@
 }
 
 /* Library: the selected card carries the main action, so no separate "up next" bar is needed. */
-.quiz-launch { width: 100%; margin: 0 0 var(--space-2); }
+.quiz-launch { width: 100%; margin: var(--space-3) 0; }
 .quiz-card.selected .quiz-card-footer { margin-top: 0; }
 
 /* Quiz cover: the quiz colour as a band on top of the card. */

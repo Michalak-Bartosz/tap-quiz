@@ -126,6 +126,8 @@ export async function walkStaticScreens(page: Page, visit: Visit) {
 
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: VISUAL_QUIZ.quiz.title }).getByRole('button', { name: /Practice|Ćwicz|Trening/ }).first().click();
+  // The pointer stays where the card's button was; without this it can rest on an "i" and open its tip.
+  await page.mouse.move(0, 0);
   await visit(page, 'practice-setup');
   await page.getByRole('button', { name: /Start practice|Zacznij|Rozpocznij/ }).click();
   await page.locator('.answer-option, .practice-question, main').first().waitFor();

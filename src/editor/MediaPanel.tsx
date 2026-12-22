@@ -131,6 +131,12 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, imageIssue, 
       uploadedMediaMimeType: undefined,
     });
   };
+  const setYouTube = (value: string) => {
+    const link = youtubeLinkSource(value);
+    setLinkSource(link);
+    // A music link is most likely a track, so it starts as sound only unless the author already chose a mode.
+    onChange({ ...question, audioSourceType: 'youtube', audioUrl: undefined, youtubeVideoId: normalizeYouTubeVideoId(value) ?? value, ...(link === 'music' && !question.youtubeMode ? { youtubeMode: 'audio' as const } : {}) });
+  };
   const source = question.audioSourceType ?? '';
 
   const nothingYet = !image && !source && !pendingMedia && !imageIssue && mediaIssues.length === 0;
@@ -236,18 +242,16 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, imageIssue, 
           {SOURCES.map((item) => <button key={item.id || 'none'} type="button" aria-pressed={source === item.id} onClick={() => source !== item.id && setSource(item.id)}>{tx(item.label)}</button>)}
         </div>
         {source === 'url' && <>
-          <label>{t('audioVideoUrl')}<input type="url" value={question.audioUrl ?? ''} onChange={(event) => onChange({ ...question, audioUrl: event.target.value })} placeholder="https://…" /></label>
+          <label>{t('audioVideoUrl')}<input type="url" value={question.audioUrl ?? ''} onChange={(event) => {
+            // A YouTube page is not a media file: such a link moves to the YouTube source instead of failing in the game.
+            if (/^https?:/i.test(event.target.value) && normalizeYouTubeVideoId(event.target.value)) setYouTube(event.target.value);
+            else onChange({ ...question, audioUrl: event.target.value });
+          }} placeholder="https://…" /></label>
           <small className="field-hint">{tx('avLinkHint')}</small>
           {question.audioUrl && <LinkPreview url={question.audioUrl} />}
         </>}
         {source === 'youtube' && <>
-          <label>{t('youtubeVideoId')}<input required value={question.youtubeVideoId ?? ''} onChange={(event) => {
-            const value = event.target.value;
-            const source = youtubeLinkSource(value);
-            setLinkSource(source);
-            // A music link is most likely a track, so it starts as sound only unless the author already chose a mode.
-            onChange({ ...question, youtubeVideoId: normalizeYouTubeVideoId(value) ?? value, ...(source === 'music' && !question.youtubeMode ? { youtubeMode: 'audio' as const } : {}) });
-          }} placeholder={t('videoIdPlaceholder')} /></label>
+          <label>{t('youtubeVideoId')}<input required value={question.youtubeVideoId ?? ''} onChange={(event) => setYouTube(event.target.value)} placeholder={t('videoIdPlaceholder')} /></label>
           {question.youtubeVideoId && !normalizeYouTubeVideoId(question.youtubeVideoId)
             ? <small className="form-error">{t('invalidYoutubeVideoId')}</small>
             : <small className="field-hint">{tx('avYoutubeHint')}</small>}

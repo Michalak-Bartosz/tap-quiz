@@ -13,7 +13,7 @@ import { addRttSample, answerGraceMs } from '../game/answerGrace';
 import { isAlive, hasLives, nominationChoices } from '../round/lives';
 import { mayNominate } from '../round/rules';
 import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../game/buzzer';
-import { bidRefusal, claimRefusal, isAutoJudgedIn, markFalseStart, placeBid } from '../round/buzzRound';
+import { answerTimeoutAt, bidRefusal, claimRefusal, isAutoJudgedIn, markFalseStart, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
@@ -150,7 +150,10 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const text = isText ? cleanSubmittedText(message.text) : null;
     if (isText ? text === null : !Number.isInteger(message.selectedOption) || message.selectedOption < 0 || message.selectedOption >= answerCount(question)) return;
     const correct = isAnswerCorrect(withAllAcceptedAnswers(current.quiz, question), message.selectedOption, text ?? undefined);
-    judgeBuzz(correct ? 'correct' : 'wrong', { option: message.selectedOption, ...(text !== null ? { text } : {}) });
+    // The Host's timer closes a late answer; this catches one that arrives while a throttled tab has not run it yet.
+    const timeout = answerTimeoutAt(current, answerGraceMs(runtime.rttSamples?.get(playerId)));
+    const late = timeout !== null && Date.now() > timeout;
+    judgeBuzz(correct && !late ? 'correct' : 'wrong', { option: message.selectedOption, ...(text !== null ? { text } : {}) });
     return;
   }
   if (message.type === 'SUBMIT_ANSWER') {

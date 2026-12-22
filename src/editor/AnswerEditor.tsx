@@ -93,7 +93,7 @@ function OrderingEditor({ question, t, onChange, setOption }: Props & { setOptio
           </li>
         ))}
       </ol>
-      {question.options.length < ORDERING_MAX_ITEMS && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addAnswerOption')}</button>}
+      {question.options.length < ORDERING_MAX_ITEMS && <button className="add-option" type="button" onClick={() => onChange({ ...question, options: [...question.options, ''] })}>{t('addOrderItem')}</button>}
     </div>
   );
 }
@@ -141,8 +141,9 @@ function TextEditor({ question, tx, onChange }: FreeProps) {
   );
 }
 
-/** The things the Host judges in a spoken answer (an artist, a title). Only the Host and the judge ever see them. */
+const AddMark = () => <span aria-hidden="true">＋ </span>;
 
+/** The things the Host judges in a spoken answer (an artist, a title). Only the Host and the judge ever see them. */
 function PartsEditor({ question, tx, onChange }: { question: Question; tx: EditorText; onChange: OnQuestionChange }) {
   const parts = question.parts ?? [];
   const set = (next: AnswerPart[]) => onChange({ ...question, parts: next });
@@ -165,9 +166,9 @@ function PartsEditor({ question, tx, onChange }: { question: Question; tx: Edito
       ))}
       {parts.length < ORAL_MAX_PARTS && (
         <div className="parts-add">
-          {!parts.some((part) => part.id === 'artist') && <button className="add-option" type="button" onClick={() => add('artist', tx('addArtist'))}>{tx('addArtist')}</button>}
-          {!parts.some((part) => part.id === 'title') && <button className="add-option" type="button" onClick={() => add('title', tx('addTitle'))}>{tx('addTitle')}</button>}
-          <button className="add-option" type="button" onClick={() => add(`part${parts.length + 1}`, '')}>{tx('addPart')}</button>
+          {!parts.some((part) => part.id === 'artist') && <button className="add-option" type="button" onClick={() => add('artist', tx('addArtist'))}><AddMark />{tx('addArtist')}</button>}
+          {!parts.some((part) => part.id === 'title') && <button className="add-option" type="button" onClick={() => add('title', tx('addTitle'))}><AddMark />{tx('addTitle')}</button>}
+          <button className="add-option" type="button" onClick={() => add(`part${parts.length + 1}`, '')}><AddMark />{tx('addPart')}</button>
         </div>
       )}
     </div>
