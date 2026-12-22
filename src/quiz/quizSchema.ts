@@ -423,7 +423,7 @@ export type QuizIssueCode =
   | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers'
   | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField'
   | 'oralNeedsBuzzer' | 'buzzerKind' | 'buzzerSettings' | 'singleSettings' | 'bidNeedsBuzzer' | 'bidNeedsClip'
-  | 'dropTileKind' | 'partsKind'
+  | 'dropTileKind' | 'partsKind' | 'answerParts'
   | 'translationBase' | 'translationQuestion' | 'translationOptions' | 'translationAccepted' | 'other';
 
 /** What zod reports for one problem; custom issues carry their `QuizIssueCode` in `params.code`. */
@@ -448,6 +448,7 @@ export function issueCodeFor(issue: RawIssue): QuizIssueCode {
     case 'correctOptionIndex': return 'correctAnswer';
     case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
     case 'acceptedAnswers': return 'acceptedAnswers';
+    case 'parts': return 'answerParts';
     case 'timeLimit': return 'timeLimit';
     case 'pointsWeight': return issue.code === 'invalid_type' ? 'pointsWeightType' : 'pointsWeight';
     case 'audioUrl': return 'audioUrl';

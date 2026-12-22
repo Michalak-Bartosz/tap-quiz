@@ -1,7 +1,8 @@
 import { formatWeight } from './weightFormat';
 import { focusPosition } from '../media/imageZoom';
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
+import { ActionMenu } from '../ui/ActionMenu';
 import { Icon } from '../ui/Icon';
 import type { EditorText, EditorTextKey } from './editorText';
 import type { NewQuestionPreset } from './questionOps';
@@ -29,6 +30,9 @@ const PRESETS: readonly PresetRow[] = [
   ['MEDIA', 'presetMedia', 'presetMediaHint'],
 ];
 
+/** As wide as the sidebar's own buttons. */
+const MENU_WIDTH = 280;
+
 type Props = {
   locale: string;
   questions: Question[];
@@ -51,24 +55,7 @@ type Props = {
 export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, tx, locale, kindLabel, onSelect, onReorder, onAdd, onAi, onDuplicate, onDelete }: Props) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<HTMLOListElement>(null);
-  const addRef = useRef<HTMLDivElement>(null);
-
-  // The "more question types" menu closes on Escape (focus returns to its button) and on a click outside it.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      setMenuOpen(false);
-      addRef.current?.querySelector<HTMLElement>('.add-more')?.focus();
-    };
-    const onPointer = (event: MouseEvent) => { if (!addRef.current?.contains(event.target as Node)) setMenuOpen(false); };
-    document.addEventListener('keydown', onKey, true);
-    document.addEventListener('mousedown', onPointer);
-    return () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onPointer); };
-  }, [menuOpen]);
 
   const onDragStart = (event: DragEvent, index: number) => {
     setDragFrom(index);
@@ -152,19 +139,13 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
           );
         })}
       </ol>
-      <div className="sidebar-add" ref={addRef}>
+      <div className="sidebar-add">
         <div className="add-split">
           <button type="button" className="button button-primary add-main" onClick={() => onAdd('CHOICE')}><Icon name="add" /> {tx('addQuestion')}</button>
-          <button type="button" className="button button-primary add-more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={tx('moreTypes')} onClick={() => setMenuOpen((open) => !open)}><Icon name="expandMore" /></button>
+          <ActionMenu label={tx('moreTypes')} triggerIcon="expandMore" triggerClass="button button-primary add-more" width={MENU_WIDTH}
+            items={PRESETS.map(([preset, label, hint]) => ({ label: tx(label), hint: tx(hint), onSelect: () => onAdd(preset) }))} />
         </div>
         <button type="button" className="button button-quiet add-ai" onClick={onAi}><Icon name="sparkle" /> {tx('aiOpen')}</button>
-        {menuOpen && (
-          <ul className="add-menu" role="menu">
-            {PRESETS.map(([preset, label, hint]) => (
-              <li key={preset} role="none"><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onAdd(preset); }}><strong>{tx(label)}</strong><small>{tx(hint)}</small></button></li>
-            ))}
-          </ul>
-        )}
       </div>
     </nav>
   );

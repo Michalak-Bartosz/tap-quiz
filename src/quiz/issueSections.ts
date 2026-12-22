@@ -11,7 +11,7 @@ export const ISSUE_SECTION: Partial<Record<QuizIssueCode, IssueSection>> = {
   noOptions: 'answers', correctIndexZero: 'answers', strayField: 'answers',
   oralNeedsBuzzer: 'delivery', buzzerKind: 'delivery', buzzerSettings: 'delivery', singleSettings: 'delivery',
   bidNeedsBuzzer: 'delivery', bidNeedsClip: 'delivery', dropTileKind: 'delivery',
-  partsKind: 'delivery',
+  partsKind: 'answers', answerParts: 'answers',
   timeLimit: 'settings', pointsWeight: 'settings', pointsWeightType: 'settings',
 };
 
@@ -23,7 +23,7 @@ export function issueCodesOf(section: IssueSection): QuizIssueCode[] {
 export const SECTION_FIELDS: Readonly<Record<IssueSection, readonly string[]>> = {
   prompt: ['text'],
   media: ['imageUrl', 'imageAlt', 'imageFocus', 'imageZoom', 'audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'answerFromClipStart', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'],
-  answers: ['options', 'correctOptionIndex', 'kind', 'slider', 'acceptedAnswers'],
-  delivery: ['delivery', 'buzzer', 'single', 'parts'],
+  answers: ['options', 'correctOptionIndex', 'kind', 'slider', 'acceptedAnswers', 'parts'],
+  delivery: ['delivery', 'buzzer', 'single'],
   settings: ['timeLimit', 'pointsWeight'],
 };

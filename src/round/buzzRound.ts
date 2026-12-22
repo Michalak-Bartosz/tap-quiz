@@ -6,10 +6,9 @@
 import { clipSecondsOf } from '../media/mediaClip';
 import { hasLives, isAlive } from './lives';
 import { currentDelivery, isAutoJudgedKind } from './rules';
+import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
 import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
 
-/** Seconds a Player who took the floor is shown to have to answer, when the question sets none. */
-const DEFAULT_BUZZ_ANSWER_SEC = 15;
 /** After a wrong answer on a question without a restarting clip, at least this long is left to buzz in again. */
 export const MIN_REARM_MS = 5000;
 

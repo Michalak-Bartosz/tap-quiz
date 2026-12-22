@@ -40,6 +40,8 @@ export const ORDERING_MIN_ITEMS = 2;
 export const ORDERING_MAX_ITEMS = 4;
 
 const SLIDER_MAX_STEPS = 1000;
+/** Seconds the Player with the floor has when the question does not say. */
+export const DEFAULT_BUZZ_ANSWER_SEC = 15;
 export const TEXT_MAX_LENGTH = 60;
 export const TEXT_MAX_ACCEPTED = 10;
 
