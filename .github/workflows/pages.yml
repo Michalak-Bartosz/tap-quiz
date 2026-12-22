@@ -30,7 +30,7 @@ jobs:
       # The tests already passed in the pull request (required `check`), so the deployment does not repeat them:
       # it only type-checks, builds and regenerates the documentation screenshots.
       - run: npm run typecheck
-      - run: npx playwright install --with-deps chromium
+      - run: scripts/install-browsers.sh chromium
       - run: npm run build
         env:
           # Optional TURN relay (Metered Open Relay). Set these as repository *Variables*

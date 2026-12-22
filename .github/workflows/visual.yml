@@ -35,7 +35,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: scripts/install-browsers.sh chromium
       - if: ${{ inputs.update_snapshots }}
         run: npm run test:visual:update
       - if: ${{ !inputs.update_snapshots }}

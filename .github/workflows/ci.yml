@@ -27,8 +27,13 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests with coverage
+        # Fails below the thresholds in vite.config.ts (logic only; components and hooks are covered by the Playwright suites).
+        run: npm run test:coverage
+      - name: Coverage summary
+        if: always()
+        run: |
+          [ -f coverage/coverage-summary.json ] && node -e "const t=require('./coverage/coverage-summary.json').total;console.log('### Unit coverage (logic)\n'+['statements','branches','functions','lines'].map((k)=>'- '+k+': '+t[k].pct+'% ('+t[k].covered+'/'+t[k].total+')').join('\n'))" >> "$GITHUB_STEP_SUMMARY" || true
       - name: Build
         run: npm run build
       - name: Bundle size budget
@@ -60,7 +65,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: scripts/install-browsers.sh chromium
       - name: End-to-end tests
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Upload Playwright traces
@@ -110,7 +115,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: scripts/install-browsers.sh ${{ matrix.browser }}
       - name: Cross-browser end-to-end tests
         run: npm run test:e2e:cross -- --project='${{ matrix.project }}*' --shard=${{ matrix.shard }}
       - name: Upload Playwright report
@@ -142,7 +147,7 @@ jobs:
           cache: pip
           cache-dependency-path: docs-requirements.txt
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: scripts/install-browsers.sh chromium
       - run: npm run docs:screenshots
       - run: pip install -r docs-requirements.txt
       - run: scripts/build-docs.sh dist/docs
