@@ -122,7 +122,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     return () => window.removeEventListener('keydown', onKey);
   }, [active]);
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined ? t('questionClockStopped') : active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
+    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : active ? t('timeLeft') : t('roundComplete')}</p><h2>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>

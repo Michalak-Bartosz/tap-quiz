@@ -19,7 +19,7 @@ export function AnswerClock({ deadline, t, sound = false }: { deadline: number; 
   useEffect(() => { if (over && sound) playSound('timeUp'); }, [over]);
   return (
     <p className="answer-clock" data-over={over || undefined} role="timer">
-      <Icon name={over ? 'close' : 'bolt'} size="1.1em" /> <span>{over ? t('answerTimeUp') : t('answerTimeLeft', { seconds })}</span>
+      <Icon name="timer" size="1.1em" /> <span>{over ? t('answerTimeUp') : t('answerTimeLeft', { seconds })}</span>
     </p>
   );
 }
