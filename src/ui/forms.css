@@ -4,7 +4,7 @@
 
 .join-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 .text-field {
-  width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3);
+  width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) var(--space-3);
   color: var(--ink); background: var(--surface); font-size: var(--fs-md); font-weight: 500;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
@@ -17,7 +17,7 @@
 .select-wrap { position: relative; display: block; width: 100%; }
 .select-trigger {
   width: 100%; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2h);
-  border: var(--hairline) solid var(--line); border-radius: var(--radius-base); padding: var(--space-2h) var(--space-3); color: var(--ink); background: var(--surface);
+  border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2h) var(--space-3); color: var(--ink); background: var(--surface);
   font: 600 var(--fs-md) var(--font-body); text-align: left; cursor: pointer; transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
 .select-trigger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
@@ -36,7 +36,8 @@
   min-height: 2.5rem; display: flex; align-items: center; gap: var(--space-2h); padding: var(--space-2) var(--space-2h); border-radius: var(--radius-sm);
   color: var(--ink); font: 600 var(--fs-sm) var(--font-body); cursor: pointer;
 }
-.select-option > span:first-child { min-width: 0; flex: 1; }
+.select-option > span { min-width: 0; flex: 1; }
+.select-swatch { width: 0.5625rem; height: 0.5625rem; flex: none; border: var(--hairline) solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: var(--radius-round); }
 .select-option.is-active { background: var(--low); }
 .select-option[aria-selected='true'] { color: var(--primary); background: var(--primary-soft); }
 .select-option[aria-disabled='true'] { opacity: .45; cursor: not-allowed; }

@@ -1,4 +1,3 @@
-import { teamLabel } from '../i18n/teamNames';
 import { clearPlayerSession, readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
@@ -6,7 +5,7 @@ import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { ConnectionHelp } from '../components/ConnectionHelp';
 import { hasConnectionHelp } from '../net/connectionHelp';
-import { Select } from '../ui/Select';
+import { TeamSelector } from '../components/TeamSelector';
 
 export function JoinScreen({ app }: { app: AppModel }) {
   const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
@@ -47,8 +46,8 @@ export function JoinScreen({ app }: { app: AppModel }) {
           <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} />
             <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
           {joinTeams.length > 0 && <>
-            <div className="field-group"><span id="join-team-label">{t('chooseTeam')}</span><Select labelledBy="join-team-label" required placeholder={t('chooseTeam')} value={selectedTeamId} onChange={setSelectedTeamId}
-              options={joinTeams.map((team) => { const count = joinTeamCounts[team.id] ?? 0; return { value: team.id, label: `${teamLabel(team, locale)} (${count})`, disabled: count > minimumTeamSize }; })} /></div>
+            <div className="field-group"><span id="join-team-label">{t('chooseTeam')}</span><TeamSelector labelledBy="join-team-label" required locale={locale} teams={joinTeams} value={selectedTeamId} label={t('chooseTeam')}
+              counts={joinTeamCounts} maxMembers={minimumTeamSize} onChange={setSelectedTeamId} /></div>
             <small className="small-note">{t('chooseTeamPrompt')}</small>
           </>}
           {joinTeams.length === 0 && joinInfo.teamMode === true && <small className="small-note">{t('teamPickNext')}</small>}

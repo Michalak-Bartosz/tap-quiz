@@ -7,7 +7,7 @@
 .ai-tab:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.125rem; }
 .ai-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .ai-form label { display: flex; flex-direction: column; gap: var(--space-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
-.ai-form input:not([type=checkbox]) { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-base); padding: var(--space-3) var(--space-3); color: var(--ink); background: var(--surface); font-size: var(--fs-md); }
+.ai-form input:not([type=checkbox]) { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) var(--space-3); color: var(--ink); background: var(--surface); font-size: var(--fs-md); }
 .ai-form input:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 0.1875rem var(--primary-soft); }
 .ai-wide { grid-column: 1 / -1; }
 .ai-prompt { display: grid; gap: var(--space-3); }
