@@ -64,6 +64,7 @@ describe('quiz statistics', () => {
       players: [], teams: [], teamMode: false, roundAnswers: 2 });
     expect(data.statistics.questions[0]).toMatchObject({ number: 1, correctRate: 0.5 });
     expect(resultsToCsv(data, 'en')).toContain('most chosen wrong answer');
+    expect(data.playerStatistics.players).toEqual([]);
   });
 
   it('labels slider ranges with true minus signs so negative ranges stay readable', () => {

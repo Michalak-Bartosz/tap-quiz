@@ -1,0 +1,29 @@
+import type { RoomSnapshot } from '../domain';
+import { downloadBlob } from '../app/library/quizExport';
+import { resultsFileStem } from '../game/gameResults';
+import { renderPodiumImage } from '../game/podiumImage';
+import { translate, type Locale } from '../i18n';
+import { Icon } from '../ui/Icon';
+
+/** Host-only: shares the final podium as a picture (system share sheet where files are supported, else a download). */
+export function SharePodiumButton({ snapshot, locale, notify }: { snapshot: RoomSnapshot; locale: Locale; notify: (message: string, tone?: 'success' | 'error') => void }) {
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const share = async () => {
+    try {
+      const blob = await renderPodiumImage(snapshot, locale);
+      const name = `${resultsFileStem(snapshot.quiz.title).replace('-results-', '-podium-')}.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: snapshot.quiz.title });
+        return;
+      }
+      downloadBlob(blob, name);
+      notify(t('sharePodiumImageSaved'), 'success');
+    } catch (error) {
+      // Closing the share sheet is not a failure.
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      notify(t('sharePodiumImageFailed'), 'error');
+    }
+  };
+  return <button className="button button-quiet" onClick={() => void share()}><Icon name="share" /> {t('sharePodiumImage')}</button>;
+}

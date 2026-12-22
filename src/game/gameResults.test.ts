@@ -50,7 +50,8 @@ describe('game results export', () => {
     expect(pl).toContain("'=HYPERLINK(\"\"x\"\")".replace(/^/, '"').replace(/$/, '"'));
     expect(pl).toContain('"Zażółć; ""gęślą"""');
     expect(resultsToCsv(data, 'en').split('\r\n')[0]).toBe('﻿Rank,Player,Language,Score,Correct answers,Q1 answer,Q1 correct,Q1 points,Q1 time (s)');
-    expect(pl.split('\r\n')).toHaveLength(8); // header + 3 players + blank + stats header + 1 question + trailing newline
+    expect(pl.split('\r\n')).toHaveLength(14); // header + 3 players + question stats block + player summary block + trailing newline
+    expect(pl).toContain('Podsumowanie graczy');
   });
 
   it('describes ordering answers in the order the Player built', () => {

@@ -8,6 +8,7 @@ import { quizForPlayer } from './roomSnapshots';
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
 import { buildQuizStats } from '../quiz/quizStats';
+import { buildPlayerStats } from '../quiz/playerStats';
 
 const RESULTS_FORMAT_VERSION = 1;
 
@@ -116,6 +117,13 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
         })),
       };
     })(),
+    playerStatistics: (() => {
+      const summary = buildPlayerStats(snapshot);
+      return {
+        players: summary.players.map(({ id, teamId, ...rest }) => ({ ...rest, ...(teamId ? { team: teamDisplay(teamId) ?? null } : {}) })),
+        teams: summary.teams.map(({ id, ...rest }) => ({ ...rest, name: teamDisplay(id) ?? id })),
+      };
+    })(),
     teams: snapshot.teamMode
       ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
         rank: standing.rank, name: teamLabel(standing.team, locale), score: standing.averageScore, totalScore: standing.totalScore, members: standing.membersCount,
@@ -190,11 +198,24 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
     }
     return row;
   });
-  const statRows: Array<Array<string | number | null>> = data.statistics.questions.length
-    ? [[], [t('statsCsvQuestion'), t('statsCsvCorrectPct'), t('statsCsvAvgTime'), t('statsCsvTopWrong'), t('statsCsvTopWrongCount')],
-      ...data.statistics.questions.map((item) => [`Q${item.number}`, Math.round(item.correctRate * 100), item.avgTimeSec,
-        item.mostChosenWrongAnswer?.label ?? '', item.mostChosenWrongAnswer?.count ?? ''])]
-    : [];
+  const statRows: Array<Array<string | number | null>> = [];
+  if (data.statistics.questions.length) {
+    const text = (number: number) => data.questions.find((question) => question.number === number)?.text ?? '';
+    statRows.push([], [t('statsCsvQuestion'), t('statsCsvQuestionText'), t('statsCsvCorrectPct'), t('statsCsvAnswered'), t('statsCsvAvgTime'), t('statsCsvTopWrong'), t('statsCsvTopWrongCount')],
+      ...data.statistics.questions.map((item) => [`Q${item.number}`, text(item.number), Math.round(item.correctRate * 100), item.answered, item.avgTimeSec,
+        item.mostChosenWrongAnswer?.label ?? '', item.mostChosenWrongAnswer?.count ?? '']));
+  }
+  const summary = data.playerStatistics;
+  if (summary.players.some((person) => person.played > 0)) {
+    statRows.push([], [t('statsCsvPlayerSummary')],
+      [t('resultsColPlayer'), t('statsCsvAccuracyPct'), t('statsCsvAvgTime'), t('statsCsvFastest'), t('statsCsvStreak')],
+      ...summary.players.map((person) => [person.nickname, Math.round(person.accuracy * 100), person.avgCorrectTimeSec, person.fastestSec, person.bestStreak]));
+  }
+  if (summary.teams.length) {
+    statRows.push([], [t('statsCsvTeamSummary')],
+      [t('resultsColTeam'), t('statsCsvAvgScore'), t('statsCsvTotalScore'), t('statsCsvAccuracyPct'), t('statsCsvAvgTime')],
+      ...summary.teams.map((team) => [team.name, team.averageScore, team.totalScore, Math.round(team.accuracy * 100), team.avgCorrectTimeSec]));
+  }
   const body = [header, ...rows, ...statRows].map((row) => row.map((value) => cell(value, sep)).join(sep)).join('\r\n');
   return `﻿${body}\r\n`;
 }
