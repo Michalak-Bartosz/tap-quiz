@@ -10,7 +10,7 @@ export const ISSUE_SECTION: Partial<Record<QuizIssueCode, IssueSection>> = {
   sliderTolerance: 'answers', acceptedAnswers: 'answers', trueFalseCount: 'answers', orderingCount: 'answers',
   noOptions: 'answers', correctIndexZero: 'answers', strayField: 'answers',
   oralNeedsBuzzer: 'delivery', buzzerKind: 'delivery', buzzerSettings: 'delivery', singleSettings: 'delivery',
-  bidNeedsBuzzer: 'delivery', bidNeedsClip: 'delivery', bidNeedsShownPart: 'delivery', dropTileKind: 'delivery',
+  bidNeedsBuzzer: 'delivery', bidNeedsClip: 'delivery', dropTileKind: 'delivery',
   partsKind: 'delivery',
   timeLimit: 'settings', pointsWeight: 'settings', pointsWeightType: 'settings',
 };

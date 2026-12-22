@@ -130,8 +130,6 @@ export const hostEn = {
   judgeWaiting: 'Waiting for someone to buzz in…',
   judgeAuto: 'The app checks this answer itself. Nothing to judge here.',
   judgeAnswers: 'Correct answer',
-  judgeHint: 'Shown as a hint',
-  judgeShown: 'Shown to players',
   judgeLinkTitle: 'Judge on a phone',
   judgeLinkHint: 'A second person opens this link to see the correct answer to spoken questions and judge them. The TV shows nothing.',
   judgeCopyLink: 'Copy judge link',

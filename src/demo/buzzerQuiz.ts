@@ -18,27 +18,27 @@ export const buzzerQuiz: Quiz = {
   questions: [
     q('buzzer-q1', 'Which Australian marsupial is wrongly called a bear?', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 10, wrongPenalty: 0.25 },
-      parts: [{ id: 'animal', label: 'Animal', value: 'Koala', visibility: 'hidden' }], timeLimit: 20, pointsWeight: 1,
+      parts: [{ id: 'animal', label: 'Animal', value: 'Koala' }], timeLimit: 20, pointsWeight: 1,
     }),
     q('buzzer-q2', 'Give the Latin name of the koala, genus first.', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 20, afterWrong: 'restart', wrongPenalty: 0.25 },
       parts: [
-        { id: 'genus', label: 'Genus', value: 'Phascolarctos', visibility: 'hint' },
-        { id: 'species', label: 'Species', value: 'cinereus', visibility: 'hidden' },
+        { id: 'genus', label: 'Genus', value: 'Phascolarctos' },
+        { id: 'species', label: 'Species', value: 'cinereus' },
       ], timeLimit: 30, pointsWeight: 2,
     }),
     q('buzzer-q3', 'Name the two living species of beaver.', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 20, wrongPenalty: 0.25 },
       parts: [
-        { id: 'north-america', label: 'Species of North America', value: 'North American (Canadian) beaver', visibility: 'hidden' },
-        { id: 'eurasia', label: 'Species of Europe and Asia', value: 'Eurasian (European) beaver', visibility: 'hidden' },
+        { id: 'north-america', label: 'Species of North America', value: 'North American (Canadian) beaver' },
+        { id: 'eurasia', label: 'Species of Europe and Asia', value: 'Eurasian (European) beaver' },
       ], timeLimit: 30, pointsWeight: 2,
     }),
     q('buzzer-q4', 'Listen to this thunderous bellow: which sex makes it most often?', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { bid: true, answerSec: 10, afterWrong: 'resume', wrongPenalty: 0.25 },
       parts: [
-        { id: 'animal', label: 'Animal', value: 'Koala', visibility: 'shown' },
-        { id: 'sex', label: 'Who bellows', value: 'Males', visibility: 'hidden' },
+        { id: 'animal', label: 'Animal', value: 'Koala' },
+        { id: 'sex', label: 'Who bellows', value: 'Males' },
       ], ...youtubeClip(YOUTUBE_KOALA_BELLOW, 'audio', 0, 12), timeLimit: 30, pointsWeight: 3,
     }),
     q('buzzer-q5', 'Quick guess: which animal makes this sound?', ['A wild boar', 'A koala', 'A tiger', 'A donkey'], {
@@ -48,8 +48,8 @@ export const buzzerQuiz: Quiz = {
     q('buzzer-q6', 'The beaver is a national emblem: of which country, and on which coin does it appear?', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 15, wrongPenalty: 0.25 },
       parts: [
-        { id: 'country', label: 'Country', value: 'Canada', visibility: 'hidden', weight: 2 },
-        { id: 'coin', label: 'Coin', value: 'The five-cent coin (nickel)', visibility: 'hidden', weight: 1 },
+        { id: 'country', label: 'Country', value: 'Canada', weight: 2 },
+        { id: 'coin', label: 'Coin', value: 'The five-cent coin (nickel)', weight: 1 },
       ], timeLimit: 30, pointsWeight: 2,
     }),
     q('buzzer-q7', 'What is a beaver’s home called?', [], {
@@ -60,7 +60,7 @@ export const buzzerQuiz: Quiz = {
     }),
     q('buzzer-q9', 'What is a baby beaver called?', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 10, wrongPenalty: 0.25 },
-      parts: [{ id: 'name', label: 'Name', value: 'A kit', visibility: 'hint' }], timeLimit: 20, pointsWeight: 1,
+      parts: [{ id: 'name', label: 'Name', value: 'A kit' }], timeLimit: 20, pointsWeight: 1,
     }),
   ],
   translations: {

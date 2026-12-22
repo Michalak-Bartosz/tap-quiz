@@ -393,7 +393,7 @@
             },
             "bid": {
               "type": "boolean",
-              "description": "Auction before the clip: players bid how few seconds they need; the lowest bid wins. Needs a clip with audioEndSec or audioDurationSec; for ORAL one part must have visibility shown."
+              "description": "Auction before the clip: players bid how few seconds they need; the lowest bid wins. Needs a clip with audioEndSec or audioDurationSec."
             },
             "dropWrongTile": {
               "type": "boolean",
@@ -429,15 +429,6 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 100
-              },
-              "visibility": {
-                "type": "string",
-                "enum": [
-                  "hidden",
-                  "hint",
-                  "shown"
-                ],
-                "default": "hidden"
               },
               "weight": {
                 "type": "number",

@@ -28,7 +28,6 @@ export type QuestionKind = typeof ALL_QUESTION_KINDS[number];
 export const DELIVERIES = ['all', 'buzzer', 'single'] as const;
 export type Delivery = typeof DELIVERIES[number];
 export const SINGLE_PICKS = ['host', 'rotate', 'random', 'nominated'] as const;
-export const ANSWER_PART_VISIBILITIES = ['hidden', 'hint', 'shown'] as const;
 export const ORAL_MAX_PARTS = 6;
 export const PART_LABEL_MAX_LENGTH = 40;
 export const PART_VALUE_MAX_LENGTH = 100;

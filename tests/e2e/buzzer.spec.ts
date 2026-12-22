@@ -7,7 +7,7 @@ async function seed(context: BrowserContext) {
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     const tune = {
       id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 20,
-      delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 }, parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }],
+      delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 }, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }],
     };
     const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Mixed quiz', description: '', questions: [tune, plain] } }]));

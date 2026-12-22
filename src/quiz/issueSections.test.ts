@@ -9,7 +9,7 @@ describe('issue sections', () => {
   const base = { ...newQuestion(), text: 'A question', options: ['a', 'b'], correctOptionIndex: 0 };
 
   it('names the code of every rule written in the schema, not by its wording', () => {
-    expect(codes({ ...base, kind: 'ORAL', options: [], parts: [{ id: 'p', label: 'x', value: 'y', visibility: 'hidden' }] } as Question)).toContain('oralNeedsBuzzer');
+    expect(codes({ ...base, kind: 'ORAL', options: [], parts: [{ id: 'p', label: 'x', value: 'y' }] } as Question)).toContain('oralNeedsBuzzer');
     expect(codes({ ...base, buzzer: { penalty: 0 } } as Question)).toContain('buzzerSettings');
     expect(codes({ ...base, single: { pick: 'host' } })).toContain('singleSettings');
     expect(codes({ ...base, options: ['a'] })).toContain('answerCount');

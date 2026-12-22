@@ -81,7 +81,7 @@ describe('practice text answers across languages', () => {
 
 describe('spoken questions in practice', () => {
   const oral = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', pointsWeight: 1,
-    parts: [{ id: 't', label: 'Title', value: 'Yesterday', visibility: 'hidden' }] } as unknown as Question;
+    parts: [{ id: 't', label: 'Title', value: 'Yesterday' }] } as unknown as Question;
   it('counts what the Player says about their own answer', () => {
     expect(evaluatePracticeAnswer(oral, { code: 1 }, 2000, DEFAULT_PRACTICE_OPTIONS).correct).toBe(true);
     expect(evaluatePracticeAnswer(oral, { code: 0 }, 2000, DEFAULT_PRACTICE_OPTIONS).correct).toBe(false);

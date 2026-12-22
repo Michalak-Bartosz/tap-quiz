@@ -79,7 +79,6 @@ describe('demo quizzes', () => {
     expect(has((question) => (question.buzzer?.wrongPenalty ?? 0) > 0)).toBe(true);
     expect(has((question) => question.answerFromClipStart === true)).toBe(true);
     expect(has((question) => (question.parts?.length ?? 0) > 1)).toBe(true);
-    expect(new Set(questions.flatMap((question) => (question.parts ?? []).map((part) => part.visibility)))).toEqual(new Set(['hidden', 'hint', 'shown']));
     expect(has((question) => question.parts?.some((part) => part.weight !== undefined) ?? false)).toBe(true);
     expect(new Set(questions.flatMap((question) => question.youtubeMode ? [question.youtubeMode] : []))).toEqual(new Set(['both', 'audio', 'video']));
     expect(has((question) => question.audioSourceType === 'url' && /\.webm$/.test(question.audioUrl ?? ''))).toBe(true);

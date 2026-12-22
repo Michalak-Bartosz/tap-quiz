@@ -16,13 +16,13 @@ export const musicTemplate: Omit<Quiz, 'id'> = {
     q('t-music-1', 'Name the artist and the song.', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 15, wrongPenalty: 0.25 },
       parts: [
-        { id: 'artist', label: 'Artist', value: 'Queen', visibility: 'hidden' },
-        { id: 'title', label: 'Title', value: 'Bohemian Rhapsody', visibility: 'hidden' },
+        { id: 'artist', label: 'Artist', value: 'Queen' },
+        { id: 'title', label: 'Title', value: 'Bohemian Rhapsody' },
       ], timeLimit: 30, pointsWeight: 2,
     }),
     q('t-music-2', 'Which band is this? (Add a clip to play it.)', [], {
       kind: 'ORAL', delivery: 'buzzer', buzzer: { answerSec: 10, wrongPenalty: 0.25 },
-      parts: [{ id: 'band', label: 'Band', value: 'The Beatles', visibility: 'hidden' }], timeLimit: 25, pointsWeight: 1,
+      parts: [{ id: 'band', label: 'Band', value: 'The Beatles' }], timeLimit: 25, pointsWeight: 1,
     }),
     q('t-music-3', 'Which instrument has 88 keys?', ['Guitar', 'Piano', 'Violin', 'Harp'], {
       correctOptionIndex: 1, delivery: 'buzzer', buzzer: { answerSec: 8, dropWrongTile: true, wrongPenalty: 0.5 }, timeLimit: 15,

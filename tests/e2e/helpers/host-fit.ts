@@ -24,7 +24,7 @@ const LONG = {
   options: ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'],
 };
 
-export type FitQuestion = { id: string; text: string; options: string[]; correctOptionIndex: number; timeLimit: number; imageUrl: string; imageZoom?: number };
+export type FitQuestion = { id: string; text: string; options: string[]; correctOptionIndex: number; timeLimit: number; imageUrl: string; imageZoom?: number; kind?: 'ORDERING' };
 
 /** Picture questions in every shape (wide, tall, square) with 2 or 4 short or long answers. */
 export function pictureQuestions(longFour: boolean, imageZoom?: number): FitQuestion[] {
@@ -33,6 +33,15 @@ export function pictureQuestions(longFour: boolean, imageZoom?: number): FitQues
     { id: `${name}-long-2`, ...LONG, options: LONG.options.slice(0, 2) },
     ...(longFour ? [{ id: `${name}-long-4`, ...LONG }] : []),
   ].map((q) => ({ ...q, correctOptionIndex: 0, timeLimit: 30, imageUrl: png(w, h), ...(imageZoom ? { imageZoom } : {}) })));
+}
+
+/** Ordering questions with a picture (four items: the slots, the pool and the buttons take far more height than four answer tiles). */
+export function orderingPictureQuestions(imageZoom?: number): FitQuestion[] {
+  const items = { short: ['Egg', 'Larva', 'Pupa', 'Adult'], long: LONG.options };
+  return Object.entries(PICTURES).flatMap(([name, [w, h]]) => (['short', 'long'] as const).map((length) => ({
+    id: `${name}-ordering-${length === 'long' ? 'long-4' : 'short'}`, kind: 'ORDERING' as const, text: length === 'long' ? LONG.text : 'Put these in order.', options: items[length],
+    correctOptionIndex: 0, timeLimit: 30, imageUrl: png(w, h), ...(imageZoom ? { imageZoom } : {}),
+  })));
 }
 
 /** Opens a Host with one joined player and the game started on a custom quiz. Caller closes `context`. */
