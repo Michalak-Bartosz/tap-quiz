@@ -1,0 +1,7 @@
+/* The team picker (components/TeamSelector.tsx) is the shared Select; only its size in each place is set here. */
+.team-picker { min-width: 0; }
+.roster-player .team-picker { flex: 0 0 7.25rem; }
+.team-assignment-controls .team-picker { flex: 0 0 9rem; }
+.roster-player .team-picker .select-trigger, .team-assignment-controls .team-picker .select-trigger { gap: var(--space-1h); padding-inline: var(--space-2); font-size: var(--fs-2xs); }
+.player-team-change .team-picker { width: min(100%, 14rem); }
+@media (max-width: 40rem) { .roster-player .team-picker { flex-basis: 6.375rem; } }

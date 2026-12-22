@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
-export type SelectOption<V extends string | number> = { value: V; label: string; disabled?: boolean };
+/** `swatch` is a colour dot before the label (teams). */
+export type SelectOption<V extends string | number> = { value: V; label: string; disabled?: boolean; swatch?: string };
 
 type MenuPosition = { top: number; left: number; width: number; maxHeight: number };
 
@@ -136,6 +137,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
         aria-labelledby={labelledBy ? `${labelledBy} ${triggerId}` : undefined}
         aria-label={labelledBy ? undefined : ariaLabel}
         onClick={() => (open ? close(false) : openMenu())} onKeyDown={onTriggerKeyDown}>
+        {selected?.swatch && <span className="select-swatch" style={{ backgroundColor: selected.swatch }} aria-hidden="true" />}
         <span className="select-value">{selected ? selected.label : <span className="select-placeholder">{placeholder ?? ''}</span>}</span>
         <span className="select-chevron" aria-hidden="true"><Icon name="expandMore" size="1.4em" /></span>
       </button>
@@ -152,6 +154,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
               className={`select-option${index === activeIndex ? ' is-active' : ''}`}
               onPointerEnter={() => enabled(index) && setActiveIndex(index)}
               onClick={() => pick(index)}>
+              {option.swatch && <i className="select-swatch" style={{ backgroundColor: option.swatch }} aria-hidden="true" />}
               <span>{option.label}</span>
               {index === selectedIndex && <Icon name="check" />}
             </div>

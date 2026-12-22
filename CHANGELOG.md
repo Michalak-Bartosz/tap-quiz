@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Small controls share one corner radius (12 px), the team picker is the same dropdown with a team colour dot everywhere (join, Player lobby, Host), and a toast's action button sits before its close button on wide screens.
+
 - Answer tiles no longer move while question media loads, plays or fails (Practice and Host): the row under a clip keeps its height, a failed clip leaves a frame of the same size, and a picture holds a 16:9 place until it arrives.
 
 - Design consistency: headings without their own style use the display face (quiz statistics, editor sidebar and preview), the Quit practice and Leave Room buttons no longer take the mono face of the status line above them, and on screens 360 px wide or narrower the Host's answer distribution is one column, so answer texts are not cut off. The design system previews now match the current top bar, quiz card, player row, statistics, editor and clip controls, and have a new card for radio cards, chips and check rows.
