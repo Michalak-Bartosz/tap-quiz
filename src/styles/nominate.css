@@ -1,5 +1,6 @@
 /* "1 z 10": the correct answerer picks who is asked next */
-.nominate { display: grid; gap: var(--space-2); justify-items: center; width: 100%; margin-top: var(--space-4); }
+.nominate { display: grid; gap: var(--space-2); justify-items: center; width: 100%; }
+@media not ((orientation: landscape) and (max-height: 32.5rem)) { .nominate { margin-top: var(--space-4); } }
 .nominate h2 { font-size: var(--fs-lg); margin: 0; }
 .nominate .chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; }
 

@@ -10,7 +10,7 @@ Dla każdego pytania zobaczysz odsetek poprawnych odpowiedzi, średni czas odpow
 
 {{shot:stats|Statystyki quizu pytanie po pytaniu}}
 
-W pytaniach z suwakiem odpowiedzi są grupowane w przedziały; w pytaniach o kolejność pokazywane są najczęstsze układy; w pytaniach tekstowych zobaczysz, jakie wpisy padły.
+W pytaniach z suwakiem odpowiedzi są grupowane w przedziały; w pytaniach o kolejność pokazywane są najczęstsze układy; w pytaniach tekstowych zobaczysz, jakie wpisy padły. Przy buzzerze liczą się tylko Gracze, którzy zabrali głos, więc pytanie zostawione innym nie psuje nikomu skuteczności ani serii.
 
 ## Eksport wyników
 
