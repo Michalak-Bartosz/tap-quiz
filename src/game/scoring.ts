@@ -38,6 +38,7 @@ export type AnswerSubmissionRejection =
   | 'inactive-round'
   | 'stale-question'
   | 'answer-window-closed'
+  | 'paused'
   | 'invalid-option';
 
 export function getAnswerSubmissionRejection(input: {
@@ -49,11 +50,14 @@ export function getAnswerSubmissionRejection(input: {
   now: number;
   endsAt?: number;
   audioClipActive?: boolean;
+  /** The Host has paused the question: nothing is accepted until it resumes. */
+  paused?: boolean;
   /** Extra ms after `endsAt` in which this Player's answer still counts (measured latency). */
   graceMs?: number;
 }): AnswerSubmissionRejection | null {
   if (input.phase !== 'QUESTION_ACTIVE') return 'inactive-round';
   if (input.submittedQuestionIndex !== input.questionIndex) return 'stale-question';
+  if (input.paused) return 'paused';
   // While the clip plays the window is open, whatever the forecast end of a question answered from the clip's start says.
   const answerWindowOpen = input.audioClipActive === true || (input.endsAt !== undefined &&
     input.now <= input.endsAt + Math.max(0, input.graceMs ?? 0));

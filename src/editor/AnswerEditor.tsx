@@ -6,6 +6,8 @@ import { OPTION_ICONS } from '../app/constants';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
+import { TipField } from './TipField';
+import { LabelWithTip } from '../ui/InfoTip';
 import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
 import { ANSWER_PART_VISIBILITIES, ORAL_MAX_PARTS, PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, type AnswerPart } from '../domain';
 
@@ -30,7 +32,6 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
             {question.correctOptionIndex === i && <span className="tf-badge"><Icon name="check" size="1em" /> {tx('correctBadge')}</span>}
           </button>
         ))}
-        <small className="field-hint">{tx('tfHint')}</small>
       </div>
     );
   }
@@ -64,14 +65,13 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
   );
 }
 
-function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
+function OrderingEditor({ question, t, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const move = (a: number, b: number) => onChange({ ...question, options: moveInList(question.options, a, b) }, moveInList(question.options.map((_, k) => k), a, b));
   const onDrop = (event: DragEvent, to: number) => { event.preventDefault(); if (from !== null) move(from, to); setFrom(null); setOver(null); };
   return (
     <div className="answers-editor">
-      <p className="field-hint">{tx('orderHint')}</p>
       <ol className="order-editor">
         {question.options.map((option, i) => (
           <li key={i} className={`order-row${over === i && from !== null && from !== i ? ' over' : ''}`} draggable onDragStart={(event) => { setFrom(i); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(i)); }} onDragOver={(event) => { if (from !== null) { event.preventDefault(); setOver(i); } }} onDrop={(event) => onDrop(event, i)} onDragEnd={() => { setFrom(null); setOver(null); }}>
@@ -93,25 +93,24 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
 
 type FreeProps = { question: Question; tx: EditorText; onChange: OnQuestionChange };
 
-function NumberField({ label, value, min, onCommit }: { label: string; value: number; min?: number; onCommit: (value: number) => void }) {
-  return <label className="slider-field">{label}<NumberInput step="any" min={min} value={value} onCommit={(next) => next !== undefined && onCommit(next)} /></label>;
+function NumberField({ id, label, tip, value, min, onCommit }: { id: string; label: string; tip: string; value: number; min?: number; onCommit: (value: number) => void }) {
+  return <TipField id={id} label={label} tip={tip} className="slider-field"><NumberInput id={id} step="any" min={min} value={value} onCommit={(next) => next !== undefined && onCommit(next)} /></TipField>;
 }
 
 function SliderEditor({ question, tx, onChange }: FreeProps) {
   const slider = question.slider ?? { ...DEFAULT_SLIDER };
-  const field = (name: keyof typeof slider, label: string, min?: number) => (
-    <NumberField label={label} value={slider[name]} min={min} onCommit={(value) => onChange({ ...question, slider: { ...slider, [name]: value } })} />
+  const field = (name: keyof typeof slider, label: string, tip: string, min?: number) => (
+    <NumberField id={`slider-${name}-${question.id}`} label={label} tip={tip} value={slider[name]} min={min} onCommit={(value) => onChange({ ...question, slider: { ...slider, [name]: value } })} />
   );
   return (
     <div className="answers-editor slider-editor">
       <div className="slider-fields">
-        {field('min', tx('sliderMin'))}
-        {field('max', tx('sliderMax'))}
-        {field('step', tx('sliderStep'), 0)}
-        {field('correct', tx('sliderCorrect'))}
-        {field('tolerance', tx('sliderTolerance'), 0)}
+        {field('min', tx('sliderMin'), tx('sliderMinTip'))}
+        {field('max', tx('sliderMax'), tx('sliderMaxTip'))}
+        {field('step', tx('sliderStep'), tx('sliderStepTip'), 0)}
+        {field('correct', tx('sliderCorrect'), tx('sliderCorrectTip'))}
+        {field('tolerance', tx('sliderTolerance'), tx('sliderToleranceTip'), 0)}
       </div>
-      <small className="field-hint">{tx('sliderHint')}</small>
     </div>
   );
 }
@@ -121,7 +120,6 @@ function TextEditor({ question, tx, onChange }: FreeProps) {
   const set = (answers: string[]) => onChange({ ...question, acceptedAnswers: answers });
   return (
     <div className="answers-editor text-editor">
-      <p className="field-hint">{tx('textHint')}</p>
       <div className="editor-options">
         {accepted.map((answer, i) => (
           <div key={i} className={`editor-option option-editor-${i % 4}${i === 0 ? ' correct' : ''}`}>
@@ -145,7 +143,14 @@ function PartsEditor({ question, tx, onChange }: { question: Question; tx: Edito
   const add = (id: string, label: string) => set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '', visibility: 'hidden' }]);
   return (
     <div className="answers-editor parts-editor">
-      <p className="field-hint">{tx('partsHint')}</p>
+      {parts.length > 0 && (
+        <div className="parts-head">
+          <LabelWithTip label={tx('partLabel')} tip={tx('partLabelTip')} />
+          <LabelWithTip label={tx('partValue')} tip={tx('partValueTip')} />
+          <LabelWithTip label={tx('partVisibility')} tip={tx('partVisibilityTip')} />
+          <span />
+        </div>
+      )}
       {parts.map((part, i) => (
         <div key={part.id} className="part-row">
           <input value={part.label} maxLength={PART_LABEL_MAX_LENGTH} aria-label={`${tx('partLabel')} ${i + 1}`} placeholder={tx('partLabel')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, label: event.target.value } : item))} required />

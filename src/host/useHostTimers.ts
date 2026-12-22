@@ -3,6 +3,7 @@ import { BUZZER_PING_INTERVAL_MS } from '../game/buzzer';
 import { pendingGraceMs } from '../game/answerGrace';
 import { closeBidding, isBuzzerQuestion } from '../round/buzzRound';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
+import { secondsLeft } from '../round/pauseRound';
 import { sendSecure } from '../net/transport';
 import type { Player, RoomSnapshot } from '../domain';
 import type { HostRuntime } from '../app/types';
@@ -16,18 +17,18 @@ export function useHostCountdown(state: HostCountdownState) {
   const { snapshot, setCountdown, clockOffsetRef, hostRef, hostRuntime } = state;
   useEffect(() => {
     if (!snapshot?.endsAt || snapshot.phase !== 'QUESTION_ACTIVE') return;
-    const update = () => setCountdown(Math.max(0, Math.ceil((snapshot.endsAt! - (Date.now() + clockOffsetRef.current)) / 1000)));
+    const update = () => setCountdown(secondsLeft(snapshot, Date.now() + clockOffsetRef.current));
     update();
     const interval = window.setInterval(update, 200);
     return () => window.clearInterval(interval);
-  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive]);
+  }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.pausedAt]);
 
   useEffect(() => {
     const runtime = hostRef.current;
     if (!runtime) return;
     const interval = window.setInterval(() => {
       if (runtime.snapshot.phase === 'QUESTION_ACTIVE' && runtime.snapshot.endsAt) {
-        setCountdown(Math.max(0, Math.ceil((runtime.snapshot.endsAt - Date.now()) / 1000)));
+        setCountdown(secondsLeft(runtime.snapshot, Date.now()));
       }
     }, 250);
     return () => window.clearInterval(interval);
@@ -70,7 +71,7 @@ export function useRoundClock(state: RoundClockState, finishRound: (runtime: Hos
     };
     tick();
     return () => window.clearTimeout(timer);
-  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, (snapshot as RoomSnapshot | null)?.clipPending]);
+  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, snapshot?.pausedAt, (snapshot as RoomSnapshot | null)?.clipPending]);
   return autoEndMs;
 }
 

@@ -179,6 +179,8 @@ test('a multiple-choice buzzer question is judged from the tile: a wrong tile di
 
   await expect(ola.locator('.answer-option')).toHaveCount(4);
   await expect(ola.locator('.answer-option').first()).toBeDisabled();
+  // The question is read first: the buzzer opens a moment after it appears.
+  await expect(ola.locator('.buzzer-button')).toBeEnabled();
   await ola.locator('.buzzer-button').click();
   await expect(ola.locator('.buzzer-button')).toHaveCount(0);
   await ola.locator('.answer-option').filter({ hasText: 'Rome' }).click();
@@ -331,6 +333,7 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
     };
     const w = window as unknown as { __clip: { start: () => void; end: () => void }; YT: unknown };
     w.__clip = { start: () => undefined, end: () => undefined };
+    (w as unknown as { __plays: number }).__plays = 0;
     w.YT = {
       PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
       Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
@@ -342,7 +345,7 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
         this.isMuted = () => false;
         this.getVolume = () => 100;
         this.pauseVideo = () => undefined;
-        this.playVideo = () => undefined;
+        this.playVideo = () => { (w as unknown as { __plays: number }).__plays += 1; };
         if (element.style.left === '-10000px') {
           this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
         } else {
@@ -372,6 +375,11 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await expect(bartek.locator('.bid-panel .chip').filter({ hasText: /^6 s$/ })).toBeDisabled();
   await bartek.locator('.bid-panel .chip').filter({ hasText: /^3 s$/ }).click();
   await expect(host.locator('.buzzer-host')).toContainText('Bartek, 3 s');
+  // While bids are open the clip must not start: no play command, and no play button either.
+  await host.keyboard.press('Space');
+  await host.keyboard.press('KeyR');
+  expect(await host.evaluate(() => (window as unknown as { __plays: number }).__plays)).toBe(0);
+  await expect(host.getByRole('button', { name: 'Play clip' })).toHaveCount(0);
   // Bidding closes a few seconds after the last bid; then only the 3 s of the clip are played.
   await expect(host.locator('.buzzer-host')).toContainText('Bartek will hear 3 s', { timeout: 15_000 });
   // The player was rebuilt for the 3 s; the stub clip plays and ends.
@@ -381,4 +389,34 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
   await expect(bartek.locator('.result-stats')).toContainText(/\+2[,\s.]?\d{3}/);
+});
+
+test('a text buzzer question stays shut while it is read: an early buzz is a false start, then the Player can buzz again', async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const q = { id: 'r', text: `Which of these cities is the capital of France, a country in Western Europe? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'rd', quiz: { title: 'Read first', description: '', questions: [q] } }]));
+  });
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Read first' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await ola.bringToFront();
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'reading');
+  // The button is aria-disabled while the question is read, but a real finger can still tap it.
+  await ola.locator('.buzzer-button').click({ force: true });
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'early');
+  await expect(ola.locator('.buzzer-status')).toContainText('Too early');
+  // Nobody took the floor, and once the false start is over the buzzer works.
+  await expect(host.locator('.buzzer-holder')).toHaveCount(0);
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'ready', { timeout: 10_000 });
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
 });

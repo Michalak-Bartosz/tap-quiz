@@ -16,11 +16,13 @@ const REPLAY_GUARD_MS = 800;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, onClipStarted, onClipEnded, onReplay, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
   stopPlayback?: boolean;
+  /** The clip must not start by any route (button, key, native controls): the buzzer's auction is still open. */
+  held?: boolean;
   /** `clipSeconds` is the length of the clip when it is known at the start (else undefined). */
   onClipStarted: (clipSeconds?: number) => void;
   onClipEnded: () => void;
@@ -237,6 +239,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
   const mediaElement = () => audioRef.current ?? videoRef.current;
   const replayClip = () => {
+    if (held) return;
     if (Date.now() - clipEndedAtRef.current < REPLAY_GUARD_MS) return;
     onReplay?.();
     setClipEnded(false);
@@ -267,6 +270,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     return () => onAdChangeRef.current?.(false);
   }, [adActive]);
   const toggleClip = () => {
+    if (held) return;
     if (isYouTube) {
       if (!youtubeReady) return;
       if (clipEnded) replayClip();
@@ -279,6 +283,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     else element.pause();
   };
   const seekToClipSecond = (secondsIntoClip: number) => {
+    if (held) return;
     const target = question.audioStartSec + Math.max(0, secondsIntoClip);
     const limit = clipEnd !== undefined ? clipEnd - 0.1 : undefined;
     const position = limit !== undefined ? Math.min(target, limit) : target;
@@ -394,7 +399,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 <span className="youtube-audio-bars"><i /><i /><i /><i /><i /></span>
               </div>
             )}
-            {youtubeReady && (
+            {youtubeReady && !held && (
               <YouTubeIdleControls
                 playerRef={playerRef}
                 playing={youtubePlaying}
@@ -427,11 +432,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           <video
             ref={videoRef}
             src={mediaUrl}
-            controls
+            controls={!held}
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
             onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
-            onPlay={(event) => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
+            onPlay={(event) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
                 event.currentTarget.pause();
@@ -445,11 +450,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           <audio
             ref={audioRef}
             src={mediaUrl}
-            controls
+            controls={!held}
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
             onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
-            onPlay={(event) => { setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
+            onPlay={(event) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
                 event.currentTarget.pause();
