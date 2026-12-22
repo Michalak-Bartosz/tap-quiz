@@ -63,6 +63,7 @@
 @import url('./results-export.css') layer(components);
 @import url('./room-options.css') layer(components);
 @import url('./quiz-stats.css') layer(components);
+@import url('./player-stats.css') layer(components);
 @import url('../practice/practice.css') layer(screens);
 @import url('../practice/practice-rules.css') layer(components);
 @import url('../editor/ai/ai-quiz.css') layer(screens);

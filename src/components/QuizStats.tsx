@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import type { RoomSnapshot } from '../domain';
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { buildQuizStats, type AnswerBucket, type QuestionStats } from '../quiz/quizStats';
 import { Icon } from '../ui/Icon';
+// Only opened after the game, so it stays out of the entry bundle.
+const PlayerStatsSection = lazy(() => import('./PlayerStatsSection').then((module) => ({ default: module.PlayerStatsSection })));
 
 /** Host-only post-game statistics: class summary, hardest/easiest questions and a per-question answer distribution. */
 export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale: Locale }) {
@@ -53,6 +55,7 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
         </div>
       )}
       </details>
+      <Suspense fallback={null}><PlayerStatsSection snapshot={snapshot} locale={locale} /></Suspense>
       <details className="stats-section">
         <summary><span>{t('statsByQuestion')}</span><span className="stats-section-hint">{t('statsByQuestionHint', { count: stats.questions.length })}</span></summary>
       <div className="quiz-stats-questions">
