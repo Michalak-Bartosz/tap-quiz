@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Quiz editor: the "More question types" menu is no longer cut off by the sidebar, the starting-zoom slider keeps a usable width, every question type has a coloured thumbnail, and question types and "Who answers" stay in even rows at any window width. Switching the type no longer flags its empty answers, an unfinished part of a spoken answer is reported next to the answers, the buzzer hint matches how that type is answered, and a YouTube address pasted as a media link moves to the YouTube source. Library cards and Room setup get even spacing, and long choices in Room setup wrap instead of being cut.
+- Quiz editor: the "More question types" menu is no longer cut off by the sidebar, the starting-zoom slider keeps a usable width, every question type has a coloured thumbnail, and question types and "Who answers" stay in even rows at any window width. Switching the type no longer flags its empty answers, an unfinished part of a spoken answer is reported next to the answers, the buzzer hint matches how that type is answered, and a YouTube address pasted as a media link moves to the YouTube source. Library cards and Room setup get even spacing, and long choices in Room setup wrap instead of being cut. The "more" menu button uses a drawn icon, so it looks the same on every system.
 
 - Room setup on a narrow window: the explanation no longer stays pinned over the settings when the screen has one column, both now sit in one centred column, and on a window too short to show the whole explanation it scrolls with the page.
 
