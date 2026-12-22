@@ -4,6 +4,8 @@ import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
+import { ConnectionHelp } from '../components/ConnectionHelp';
+import { hasConnectionHelp } from '../net/connectionHelp';
 import { Select } from '../ui/Select';
 
 export function JoinScreen({ app }: { app: AppModel }) {
@@ -51,6 +53,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
           </>}
           {joinTeams.length === 0 && joinInfo.teamMode === true && <small className="small-note">{t('teamPickNext')}</small>}
           {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}
+          {hasConnectionHelp(joinError) && <ConnectionHelp locale={locale} label={t('connectionHelpLink')} />}
           <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {joinPending ? t('joinAwaitingApproval') : t('joining')}</> : <>{t('joinRoom')} <Icon name="arrowForward" /></>}</button>
         </form>
         <p className="small-note">{t('noSignup')}</p>

@@ -90,6 +90,7 @@ plugins:
                 - Import and export: import-export.md
                 - Demo quizzes: demo-quizzes.md
                 - Install the app: install.md
+                - Connection problems: troubleshooting.md
             - Features:
                 - Feature overview: features.md
             - How it works:
@@ -125,6 +126,7 @@ plugins:
                 - Import i eksport: import-export.md
                 - Quizy demo: demo-quizzes.md
                 - Instalacja aplikacji: install.md
+                - Problemy z połączeniem: troubleshooting.md
             - Funkcje:
                 - Przegląd funkcji: features.md
             - Jak to działa:

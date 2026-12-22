@@ -1,0 +1,4 @@
+/* "Connection problems" guide link beside a connection error. */
+.connection-help { display: inline-flex; align-items: center; gap: var(--space-1h); min-height: 2.75rem; color: var(--primary); font-size: var(--fs-xs); font-weight: 700; text-decoration: none; }
+@media (hover: hover) { .connection-help:hover { text-decoration: underline; text-underline-offset: 0.1875rem; } }
+.form-error + .connection-help, .connection-recovery > .connection-help { margin-bottom: var(--space-2); }
