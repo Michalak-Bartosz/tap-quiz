@@ -9,6 +9,7 @@ import { ConfirmDialog, useErrorToast, useNotify } from '../ui/notify';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { useEditorText } from '../editor/editorText';
 import { useEditHistory } from '../editor/useEditHistory';
+import { useFooterOffset } from '../editor/useFooterOffset';
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/draftStorage';
 import { AiSheet, type AiTab } from '../editor/ai/AiSheet';
 import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai/applyGenerated';
@@ -46,6 +47,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const [draftAt, setDraftAt] = useState<number | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  useFooterOffset(footerRef);
   const focusPrompt = useRef(false);
   const lastIndex = useRef(0);
 
@@ -377,7 +380,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       </div>
 
 
-      <footer className="studio-footer">
+      <footer ref={footerRef} className="studio-footer">
         <span className={`schema-status ${statusClass}`} role="status">{statusText}</span>
         <button type="button" className="button button-quiet" onClick={() => saveEditedQuiz(false)}>{t('saveQuiz')}</button>
         <button type="button" className="button button-primary" onClick={() => saveEditedQuiz(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>

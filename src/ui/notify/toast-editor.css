@@ -1,0 +1,7 @@
+/* In the quiz editor a fixed save bar sits at the bottom (and Undo/Redo at the top right), so toasts rise above the bar
+ * instead of covering its buttons. The editor publishes the bar's height as --studio-footer-h. */
+body:has(.studio-footer) .toast-viewport {
+  top: auto; flex-direction: column-reverse;
+  bottom: calc(var(--studio-footer-h, 0rem) + var(--space-3) + env(safe-area-inset-bottom));
+}
+body:has(.studio-footer) .toast-item { animation-name: toast-in-bottom; }
