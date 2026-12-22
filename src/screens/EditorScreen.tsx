@@ -26,6 +26,7 @@ import { RequiredMark } from '../ui/RequiredMark';
 import { IssueSummary } from '../editor/IssueSummary';
 import { TemplateStrip } from '../editor/TemplateStrip';
 import { instantiateTemplate, templateLabel, type QuizTemplate } from '../templates/quizTemplates';
+import { useAfterPress } from '../editor/useAfterPress';
 import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
@@ -93,6 +94,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return codes !== undefined && [...codes].some((code) => submitted || touched.has(`${question.id}:${code}`));
   }).map((question) => question.id)), [quiz.questions, issuesById, submitted, touched]);
   const [titleTouched, setTitleTouched] = useState(false);
+  const afterPress = useAfterPress();
   const titleIssue = liveIssues.some((issue) => issue.code === 'title') && (submitted || titleTouched);
 
   const touch = (id: string, codes: string[]) => setTouched((previous) => {
@@ -303,7 +305,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <span className="quiz-art" data-color={color} aria-hidden="true"><QuizArtworkIcon icon={icon} /></span>
           <label className="studio-title-field">
             <span className="sr-only">{t('quizTitle')}</span>
-            {translating ? <span className="studio-title-readonly">{quiz.title}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} aria-required="true" aria-describedby={titleIssue ? 'title-error' : undefined} onBlur={() => setTitleTouched(true)} required />}
+            {translating ? <span className="studio-title-readonly">{quiz.title}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} aria-required="true" aria-describedby={titleIssue ? 'title-error' : undefined} onBlur={() => afterPress(() => setTitleTouched(true))} required />}
             {!translating && <RequiredMark />}
           </label>
           {!translating && <small className="char-counter">{quiz.title.length} / 70</small>}
@@ -361,7 +363,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
               index={questionNumber}
               total={quiz.questions.length}
               issueCodes={shownCodes(current.id)}
-              onTouchSection={(section) => touch(current.id, issueCodesOf(section))}
+              onTouchSection={(section) => afterPress(() => touch(current.id, issueCodesOf(section)))}
               pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
               t={t}
               tx={tx}

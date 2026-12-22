@@ -46,7 +46,7 @@
 .editor-option:focus-within { border-color: var(--primary); }
 .option-letter { width: 1.875rem; height: 1.875rem; flex: 0 0 1.875rem; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--jade-900); font: 700 var(--fs-xs) var(--font-mono); }
 .option-editor-0 .option-letter { background: var(--option-a); }.option-editor-1 .option-letter { background: var(--option-b); }.option-editor-2 .option-letter { background: var(--option-c); }.option-editor-3 .option-letter { background: var(--option-d); }
-.correct-picker { position: relative; display: grid !important; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border: 0.125rem solid var(--line); border-radius:var(--radius-round); color: transparent; background: var(--card); cursor: pointer; }
+.correct-picker { position: relative; display: grid !important; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border: 0.125rem solid var(--line); border-radius:var(--radius-round); background: var(--card); cursor: pointer; }
 .correct-picker input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
 .correct-picker:has(input:checked) { border-color: var(--success); color: var(--white); background: var(--success); }
 :root[data-theme='dark'] .correct-picker:has(input:checked) { color: var(--jade-950); }
@@ -56,16 +56,6 @@
 .add-option { justify-self: start; margin-top: var(--space-2h); padding: var(--space-2) var(--space-3); border: var(--hairline) dashed var(--line); border-radius: var(--radius-md); background: transparent; color: var(--primary); font-weight: 700; font-size: var(--fs-xs); font-family: inherit; cursor: pointer; }
 .add-option:hover { background: var(--primary-soft); }
 
-.tf-editor { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2h); }
-.tf-choice { position: relative; display: grid; justify-items: center; gap: var(--space-1h); min-height: 6rem; padding: var(--space-4); border: 0.1875rem solid transparent; border-radius: var(--radius-lg); color: var(--white); font-family: inherit; cursor: pointer; opacity: .6; transition: opacity var(--dur-fast), transform var(--dur-fast); }
-.tf-choice.option-editor-0 { background: var(--option-b); }
-.tf-choice.option-editor-1 { background: var(--option-a); }
-.tf-choice:hover { opacity: .85; }
-.tf-choice.correct { opacity: 1; border-color: var(--ink); transform: translateY(-0.0625rem); }
-.tf-choice strong { font: 800 var(--fs-xl) var(--font-display); }
-.tf-shape { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: var(--radius-sm); background: var(--white-a22); }
-.tf-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-0h) var(--space-2h); border-radius:var(--radius-full); color: var(--black-soft); background: var(--white); font: 700 var(--fs-2xs) var(--font-mono); }
-.tf-editor .field-hint { grid-column: 1 / -1; }
 
 .order-editor { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .order-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border: 0.125rem solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
@@ -87,7 +77,7 @@
 .number-field span { color: var(--muted); font-weight: 700; }
 
 @media (max-width: 47.4375rem) {
-  .editor-options, .tf-editor { grid-template-columns: 1fr; }
+  .editor-options { grid-template-columns: 1fr; }
   .clip-settings { grid-template-columns: 1fr; }
   .editor-head h2 { font-size: var(--fs-xl); }
   .editor-card { padding: var(--space-3); }
