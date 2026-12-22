@@ -4,15 +4,18 @@ import { formatPlayerCount, type Locale, type TranslationKey } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
 import { ActionMenu } from '../ui/ActionMenu';
 import { Icon } from '../ui/Icon';
+import type { HostButtons } from '../host/useHostButtons';
+import { RosterButton } from './RosterButton';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 /** Team-mode lobby on the Host: one tile per team with its players inside, so a team's size is visible at a glance. */
-export function TeamLobby({ players, teams, locale, t, onMove, onKick }: {
+export function TeamLobby({ players, teams, locale, t, buttons, onMove, onKick }: {
   players: Player[];
   teams: Team[];
   locale: Locale;
   t: Translate;
+  buttons: HostButtons;
   onMove: (playerId: string, teamId: string) => void;
   onKick: (playerId: string) => void;
 }) {
@@ -34,7 +37,7 @@ export function TeamLobby({ players, teams, locale, t, onMove, onKick }: {
               {members.map((person) => (
                 <li key={person.id} className="roster-player">
                   <span className="avatar team-tile-avatar" aria-hidden="true">{nicknameInitial(person.nickname)}</span>
-                  <strong>{person.nickname}</strong>
+                  <RosterButton person={person} buttons={buttons} t={t} />
                   <span className="connection-state" title={person.connected ? t('here') : t('away')}>
                     {person.connected ? <><Icon name="dot" size="1em" /><span className="sr-only"> {t('here')}</span></> : <><Icon name="dotOutline" size="1em" /><span className="sr-only"> {t('away')}</span></>}
                   </span>
