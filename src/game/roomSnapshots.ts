@@ -42,6 +42,7 @@ function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWron
     step: buzz.step,
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
     ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
+    ...(buzz.pausedMs !== undefined ? { pausedMs: buzz.pausedMs } : {}),
     blocked: out || buzz.blocked.includes(selfId),
     ...(buzz.opensAt !== undefined ? { opensAt: buzz.opensAt } : {}),
     ...(buzz.falseStarts?.[selfId] !== undefined ? { lockedUntil: buzz.falseStarts[selfId] } : {}),

@@ -71,7 +71,7 @@ export type BuzzState = {
   answerBy?: number;
   /** Players who may not buzz in again after a wrong answer. */
   blocked: string[];
-  /** Time left on the question when the floor was taken, given back when it is released. */
+  /** The question's clock, stopped: what was left when the floor was taken, given back after a wrong answer. */
   pausedMs?: number;
   attempts: BuzzAttempt[];
 };
@@ -84,6 +84,8 @@ export type PublicBuzz = {
   holderId?: string;
   holderNickname?: string;
   answerBy?: number;
+  /** What is left of the question's clock while the buzzer has stopped it. */
+  pausedMs?: number;
   /** True when this Player may not buzz in during this attempt. */
   blocked: boolean;
   /** The buzzer is locked until the question has been read (Host clock). */
@@ -518,6 +520,7 @@ export const playerRoomSnapshotSchema = z.object({
     holderNickname: z.optional(z.string()),
     dropped: z.optional(z.array(z.int().check(z.nonnegative())).check(z.maxLength(10))),
     answerBy: z.optional(z.number()),
+    pausedMs: z.optional(z.number().check(z.nonnegative())),
     blocked: z.boolean(),
     opensAt: z.optional(z.number()),
     lockedUntil: z.optional(z.number()),

@@ -14,8 +14,8 @@ export const judgeViewSchema = z.object({
   attempt: z.int().check(z.nonnegative()),
   questionText: z.optional(z.string().check(z.maxLength(400))),
   holder: z.optional(z.string().check(z.maxLength(60))),
-  /** When the Player who holds the floor should be done (Host clock); a signal only. */
-  answerBy: z.optional(z.number()),
+  /** How long the Player who holds the floor still has to answer, as of sending; a signal only. */
+  answerLeftMs: z.optional(z.number().check(z.nonnegative())),
   /** False when the app scores the answer itself (choice, text, ...): the judge then only watches, with no verdict buttons. */
   manual: z.optional(z.boolean()),
   parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string() })).check(z.maxLength(6)),
@@ -23,7 +23,7 @@ export const judgeViewSchema = z.object({
 });
 export type JudgeView = z.infer<typeof judgeViewSchema>;
 
-export function toJudgeView(snapshot: RoomSnapshot): JudgeView {
+export function toJudgeView(snapshot: RoomSnapshot, now = Date.now()): JudgeView {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const base = { questionIndex: snapshot.questionIndex, attempt: snapshot.buzz?.attempt ?? 0, parts: [], shutOut: [] };
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !question || !snapshot.buzz || !isBuzzerQuestion(snapshot) || deliveryOf(question) !== 'buzzer') {
@@ -37,7 +37,7 @@ export function toJudgeView(snapshot: RoomSnapshot): JudgeView {
     manual: questionKindOf(question) === 'ORAL',
     questionText: question.text.slice(0, 400),
     ...(holder ? { holder } : {}),
-    ...(snapshot.buzz.answerBy !== undefined ? { answerBy: snapshot.buzz.answerBy } : {}),
+    ...(snapshot.buzz.answerBy !== undefined ? { answerLeftMs: Math.max(0, snapshot.buzz.answerBy - now) } : {}),
     parts: (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value })),
     shutOut: snapshot.buzz.blocked.map(nameOf).filter((name): name is string => Boolean(name)),
   };

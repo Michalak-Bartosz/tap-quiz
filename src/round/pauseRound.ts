@@ -31,8 +31,21 @@ export function resumeRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
   };
 }
 
-/** Whole seconds left on the clock, frozen at the moment of the pause while paused. */
-export function secondsLeft(snapshot: Pick<RoomSnapshot, 'endsAt' | 'pausedAt'>, now: number): number {
+type Clock = Pick<RoomSnapshot, 'endsAt' | 'pausedAt'> & { buzz?: { step: 'ARMED' | 'HELD'; pausedMs?: number } };
+
+/**
+ * Whole seconds of a question clock that the buzzer has stopped: somebody has the floor, or a restarted clip is playing
+ * before the clock runs on. Undefined while the clock is not stopped by the buzzer.
+ */
+export function stoppedSeconds({ buzz, endsAt }: Clock): number | undefined {
+  if (buzz?.pausedMs === undefined || (buzz.step !== 'HELD' && endsAt !== undefined)) return undefined;
+  return Math.ceil(buzz.pausedMs / 1000);
+}
+
+/** Whole seconds left on the clock, frozen while the Host pauses or the buzzer holds it. */
+export function secondsLeft(snapshot: Clock, now: number): number {
+  const stopped = stoppedSeconds(snapshot);
+  if (stopped !== undefined) return stopped;
   if (snapshot.endsAt === undefined) return 0;
   return Math.max(0, Math.ceil((snapshot.endsAt - (snapshot.pausedAt ?? now)) / 1000));
 }
