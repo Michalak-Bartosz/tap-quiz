@@ -1,12 +1,17 @@
 // Builds the design system files (tokens, fonts, bundle.css, component previews, icons, logos, README)
 // from the app's own sources into dist/design-system/project. Run: node scripts/design-system/build.mjs
+// With --check it writes nothing into the repo and fails when the committed design-system/ is out of date.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { screenCards } from './screen-cards.mjs';
 
 const repo = fileURLToPath(new URL('../..', import.meta.url));
-const out = path.join(repo, 'dist/design-system/project');
+const check = process.argv.includes('--check');
+const out = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'design-system-')) : path.join(repo, 'dist/design-system/project');
+fs.rmSync(out, { recursive: true, force: true });
 const git = (args) => execSync(`git ${args}`, { cwd: repo }).toString().trim();
 const commit = git('rev-parse --short HEAD');
 const branch = git('rev-parse --abbrev-ref HEAD');
@@ -27,9 +32,9 @@ danger:'Errors and destructive actions.','danger-soft':'Faint danger tint.','opt
 'jade-900':'Brand jade: logo tile gradient end, light primary button, text selection.','jade-700':'Logo tile gradient start, button hover.','mint-300':'Dark-theme primary button fill, with jade-950 text.','jade-950':'Text on mint-300.','status-live':'Live connection dot.',scrim:'Dialog backdrop.'};
 const groupUse=n=>/^avatar/.test(n)?'Player avatar tile.':/^medal|^podium|trophy/.test(n)?'Podium and medals.':/shadow|black-a|white-a|clay|gold|jade-a|live-a|mint-a|secondary-a|danger-a/.test(n)?'Translucent tint for shadows, glows and hairlines.':'Fixed palette value, same in light and dark.';
 // Where each variable is painted, so a usage note never guesses.
-const sheets=fs.readdirSync(path.join(repo,'src'),{recursive:true}).map(String).filter(f=>f.endsWith('.css')&&!/tokens\.css$/.test(f));
+const sheets=fs.readdirSync(path.join(repo,'src'),{recursive:true}).map(f=>String(f).replace(/\\/g,'/')).filter(f=>f.endsWith('.css')&&!/tokens\.css$/.test(f)).sort();
 const used={};
-for(const f of sheets)for(const rule of r('src/'+f.replace(/\\/g,'/')).replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g))
+for(const f of sheets)for(const rule of r('src/'+f).replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g))
  for(const v of rule[2].matchAll(/var\(--([\w-]+)/g)){const sel=rule[1].trim().split(/,(?![^(]*\))/)[0].replace(/:root\[[^\]]+\]\s*/g,'').replace(/\s+/g,' ').trim();if(sel)(used[v[1]]??=new Set()).add(sel);}
 const where=n=>{const s=[...(used[n]??[])];return s.length?`Used by ${s.slice(0,3).join(', ')}${s.length>3?` and ${s.length-3} more`:''}.`:'Not used by any stylesheet.';};
 const semantic=/^(surface|card|low|container|high|ink|muted|line|primary|secondary|success|danger|option-|on-option|state-)/;
@@ -109,8 +114,8 @@ card('Toast','Feedback',330,`<div style="display:grid;gap:10px;max-width:420px">
 'Transient notice in four tones: info, success, warning, error.\n\nToasts stack top right (full width on phones) on `z-toast` and never shift layout. You supply message, optional detail and one action. Source: `src/ui/notify`.','.toast-item{animation:none}');
 card('ConfirmDialog','Feedback',270,`<div style="background:var(--scrim);padding:24px;display:grid;place-items:center;border-radius:var(--radius-lg)"><div class="dialog-card" data-tone="danger"><h2>Close this Room?</h2><p>The game ends for everyone and the Room cannot be resumed.</p><div class="dialog-actions">${btn('button-quiet','Cancel')}${btn('button-primary button-danger','Close Room')}</div></div></div>`,
 'Modal confirmation, neutral or destructive.\n\nTitle is a question, body states the consequence. Focus is trapped and starts on the safe button; Escape and backdrop cancel. Source: `src/ui/notify/ConfirmDialog.tsx`.','.dialog-card{animation:none;max-height:none}');
-card('FormField','Controls',320,`<div style="max-width:360px;display:grid;gap:16px"><label class="field-label">Nickname<input class="text-field" value="Ada"></label><label class="field-label">Room name<input class="text-field" placeholder="Friday quiz"></label><div class="field-group">Time per question<div class="select-wrap"><button class="select-trigger" type="button"><span class="select-value">20 seconds</span><span class="select-chevron">${ic('expandMore','1.4em')}</span></button></div></div><label class="row" style="font-size:var(--fs-sm)"><input type="checkbox" checked> Approve players before they join</label></div>`,
-'Labelled inputs, the custom Select and checkboxes.\n\nThe label is always visible above the control. Never use a native `<select>`. Focus shows a `primary` border with a `primary-soft` ring. Source: `src/ui/forms.css`, `src/ui/Select.tsx`.');
+card('FormField','Controls',320,`<div style="max-width:360px;display:grid;gap:16px"><label class="field-label">Nickname<input class="text-field" value="Ada"></label><label class="field-label">Room name<input class="text-field" placeholder="Friday quiz"></label><div class="field-group">Time per question<div class="select-wrap"><button class="select-trigger" type="button"><span class="select-value">20 seconds</span><span class="select-chevron">${ic('expandMore','1.4em')}</span></button></div></div><label class="check-row is-card"><span class="check-row-text"><strong>Approve players before they join</strong><small>You let each Player in from the lobby.</small></span><input type="checkbox" class="check-row-input" checked></label></div>`,
+'Labelled inputs, the custom Select and CheckRow.\n\nThe label is always visible above the control. Never use a native `<select>`; yes/no settings use `CheckRow` (`.check-row`), never a bare checkbox. Focus shows a `primary` border with a `primary-soft` ring. Source: `src/ui/forms.css`, `src/ui/Select.tsx`, `CheckRow.tsx`.');
 card('LanguageToggle','Controls',90,`<div class="language-toggle"><button class="language-option" aria-pressed="true">EN</button><button class="language-option" aria-pressed="false">PL</button></div>`,'EN / PL segmented control.\n\n`aria-pressed` marks the active language. You supply locale and change handler.');
 card('QuizCard','Display',310,`<div class="quiz-grid" style="grid-template-columns:repeat(2,minmax(0,280px))">${[['selected','ASTRONOMY'],['','HISTORY']].map(([s,t],i)=>`<article class="quiz-card ${s}"><button class="quiz-select"><span class="quiz-art" style="background:var(--${i?'option-c':'jade-700'})">${ic(i?'star':'sparkle','30px')}</span><div class="quiz-meta">${t}<span>10 questions</span></div><strong>${i?'Then and now':'Out of this world'}</strong><span class="quiz-description">A sample card description, clamped to two lines when it runs long.</span></button><div class="quiz-card-footer"><button class="text-button">Edit</button><button class="text-button muted">Duplicate</button></div></article>`).join('')}</div>`,
 'A quiz in the library: artwork, category, title and actions.\n\nThe whole upper area is the select button. `.selected` draws a 2px `primary` border. Artwork colour and icon are chosen by the quiz author.');
@@ -121,6 +126,8 @@ card('Podium','Game',380,`<div class="podium-stage" style="margin:12px auto 0;ma
 card('EmptyState','Feedback',220,`<div class="empty-state">${ic('trophy','32px')}<strong>No players made it to the podium this time.</strong><p>Play another round to fill it.</p>${btn('button-quiet','Back to quizzes')}</div>`,'Centred placeholder for empty lists.\n\nIcon in `primary`, a display-face title, an optional sentence and one action. Source: `src/ui/states.css`.');
 card('Topbar','Layout',120,`<header class="topbar"><button class="brand"><span class="brand-mark">T</span><span><strong>TapQuiz</strong></span></button><div class="topbar-actions">${pill('connected','CONNECTED')}<div class="language-toggle"><button class="language-option" aria-pressed="true">EN</button><button class="language-option" aria-pressed="false">PL</button></div><button class="icon-button" aria-label="Theme">${ic('moon')}</button></div></header>`,'App header: brand mark and wordmark left, status and preferences right.\n\n76px tall (62px on phones) on `card` with a `line` bottom border.','body{padding:0}');
 card('Icons','Foundations',520,`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px">${Object.keys(paths).map(n=>`<div style="display:grid;justify-items:center;gap:6px;padding:10px 4px;border:1px solid var(--line);border-radius:var(--radius-sm);font:700 11px var(--font-mono);color:var(--muted);overflow:hidden"><span style="color:var(--primary)">${ic(n,'24px')}</span>${n}</div>`).join('')}</div>`,'The full icon set from `src/ui/Icon.tsx`.\n\nFilled 24×24 single paths that inherit `currentColor`, default size 1.25em. Without a label an icon is decorative.');
+
+screenCards({card,btn,ic});
 
 card('Cover','Cover',288,'',' ');
 fs.rmSync(out+'/components/Cover/README.md');
@@ -187,19 +194,34 @@ Load \`tokens.css\`, then \`components/bundle.css\` (the app's own stylesheets, 
 
 ## Not synced
 - React components are not built into a live bundle; previews are static renditions.
-- Screen-specific pieces (editor studio, team lobby, media players, statistics, AI import) have no cards, though their CSS is in \`bundle.css\`.
+- Previews cover the main pieces of each screen, not every state.
 `);
-console.log(`Wrote ${out}: ${colors.length} colours, ${Object.keys(paths).length} icons, ${b.length} bytes of CSS (${branch}@${commit}).`);
 
 // The readable part of the export is committed in design-system/. Fonts, icons and the stylesheet bundle
 // are copies of files already in the repo, so they stay in dist/ only.
-const kept = path.join(repo, 'design-system');
-fs.rmSync(kept, { recursive: true, force: true });
-for (const item of ['README.md', 'tokens.json', 'components']) {
-  fs.cpSync(path.join(out, item), path.join(kept, item), { recursive: true, filter: (src) => !src.endsWith('bundle.css') });
-}
+const readTree = (root) => new Map(!fs.existsSync(root) ? [] : fs.readdirSync(root, { recursive: true })
+  .map((file) => String(file).replace(/\\/g, '/'))
+  .filter((file) => fs.statSync(path.join(root, file)).isFile())
+  .map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8').replace(/\r/g, '')]));
+const expected = new Map([...readTree(out)].filter(([file]) => (file === 'README.md' || file === 'tokens.json' || file.startsWith('components/')) && !file.endsWith('bundle.css')));
 // No commit or date in the committed copy, so it only changes when the design does.
-const keptTokens = JSON.parse(fs.readFileSync(path.join(kept, 'tokens.json'), 'utf8'));
+const keptTokens = JSON.parse(expected.get('tokens.json'));
 delete keptTokens.meta.ref;
 delete keptTokens.meta.synced;
-fs.writeFileSync(path.join(kept, 'tokens.json'), `${JSON.stringify(keptTokens, null, 1)}\n`);
+expected.set('tokens.json', `${JSON.stringify(keptTokens, null, 1)}\n`);
+
+const kept = path.join(repo, 'design-system');
+if (check) {
+  fs.rmSync(out, { recursive: true, force: true });
+  const actual = readTree(kept);
+  const stale = [...new Set([...expected.keys(), ...actual.keys()])].filter((file) => expected.get(file) !== actual.get(file)).sort();
+  if (stale.length) {
+    console.error(`design-system/ is out of date (${stale.join(', ')}). Run: node scripts/design-system/build.mjs and commit the result.`);
+    process.exit(1);
+  }
+  console.log('design-system/ is up to date.');
+} else {
+  fs.rmSync(kept, { recursive: true, force: true });
+  for (const [file, text] of expected) w(path.relative(out, path.join(kept, file)), text);
+  console.log(`Wrote ${out}: ${colors.length} colours, ${Object.keys(paths).length} icons, ${b.length} bytes of CSS (${branch}@${commit}).`);
+}
