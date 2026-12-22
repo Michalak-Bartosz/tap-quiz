@@ -47,13 +47,13 @@
 
 /*
  * Host cinema mode is a real full-screen stage, clearly different from the two-column view: the media sits on black
- * over the whole viewport, the question floats on top. `zoom` cancels the TV zoom of the page, so the sizes below
- * are plain viewport sizes.
+ * over the whole viewport, the question floats on top. The TV zoom of the page stays on, so the question and the
+ * controls are as readable from the sofa as in the two-column view (as in Practice cinema mode).
  */
 .host-question-body.is-cinema > .host-question-media {
-  position: fixed; inset: 0; z-index: var(--z-overlay); zoom: calc(1 / var(--host-zoom, 1));
+  position: fixed; inset: 0; z-index: var(--z-overlay);
   align-items: center; justify-content: center; gap: 0; background: var(--black);
-  --media-h: 100vh;
+  --media-h: calc(100vh / var(--host-zoom, 1));
 }
 .host-question-body.is-cinema > .host-question-media .host-media-player {
   width: 100%; height: 100%; justify-content: center; border: 0; border-radius: 0; padding: 0; background: transparent;
@@ -61,7 +61,7 @@
 .host-question-body.is-cinema > .host-question-media :is(video, .youtube-player, .host-question-image) { border-radius: 0; }
 .host-question-body.is-cinema .media-clip-actions { display: none; }
 .host-question-body.is-cinema > .stage-question {
-  position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 1); zoom: calc(1 / var(--host-zoom, 1));
+  position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 1);
   padding: var(--space-4) 13.75rem var(--space-6) var(--space-5); color: var(--white); pointer-events: none;
   background: linear-gradient(var(--black-a70), transparent);
 }

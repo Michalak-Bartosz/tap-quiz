@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Design consistency, second pass: cinema mode on a 4K Host scales the question, timer and buttons like the rest of the screen; the judge's Correct and Wrong buttons stay on screen on a phone held sideways; the connection toast no longer shouts in capitals; in the round ranking a zero is muted and a penalty is red instead of green; after an auction the panel shows one headline instead of two.
+
 - Design consistency: headings without their own style use the display face (quiz statistics, editor sidebar and preview), the Quit practice and Leave Room buttons no longer take the mono face of the status line above them, and on screens 360 px wide or narrower the Host's answer distribution is one column, so answer texts are not cut off. The design system previews now match the current top bar, quiz card, player row, statistics, editor and clip controls, and have a new card for radio cards, chips and check rows.
 
 - After a Host reload during a clip auction, the clip starts by itself once the bidding closes; a clip the reload cut off still waits for "Enable sound".
