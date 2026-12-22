@@ -8,6 +8,4 @@
 .player-topline :is(.button, .text-button) { font-family: var(--font-body); letter-spacing: normal; }
 /* Field labels (above inputs and selects) are one size everywhere. */
 .field-label, .field-label > .field-caption { font-size: var(--fs-xs); }
-/* A form screen keeps its back link on the same edge as its card. */
-@media (min-width: 56.25rem) { .setup-copy { position: sticky; top: var(--space-5); } }
 
