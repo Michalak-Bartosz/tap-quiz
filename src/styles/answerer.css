@@ -93,3 +93,6 @@
 }
 .active-player-list li.shut-out .floor-badge { background: var(--muted); }
 .active-player-list > li.has-floor { background: var(--success-soft); }
+
+/* The success fill is light mint in dark themes, so its text turns dark. */
+:root[data-theme='dark'] :is(.buzzer-floor, .buzzer-avatar, .floor-badge) { color: var(--jade-950); }
