@@ -131,6 +131,12 @@ test('a judge on a phone sees the answer, gives the verdict, and a wrong link ge
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const judgeLink = await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue();
   expect(judgeLink).toContain('&judge=');
+  // The rater's link looks like the Room link (WebKit and others would otherwise paint their native field).
+  const look = (name: string) => host.getByRole('textbox', { name }).evaluate((field) => {
+    const style = getComputedStyle(field);
+    return [style.fontSize, style.fontFamily, style.borderTopWidth, style.borderTopColor, style.borderTopLeftRadius];
+  });
+  expect(await look('Judge on a phone')).toEqual(await look('Your room link'));
   const ola = await joinPhone(context, link, 'Ola');
 
   const judge = await context.newPage();
@@ -446,6 +452,8 @@ test('a buzz-in leaves cinema mode, the phone asks for a tile, and a phone witho
   await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.drop()));
   await expect(tile).toBeDisabled();
   await expect(ola.locator('.buzzer-status')).toContainText('answers are locked');
+  // The line above the tiles says it, so no toast repeats it over them.
+  await expect(ola.getByText('RECONNECTING', { exact: true })).toHaveCount(0);
   await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
   await expect(ola.locator('.buzzer-status')).not.toContainText('answers are locked', { timeout: 20_000 });
 });
