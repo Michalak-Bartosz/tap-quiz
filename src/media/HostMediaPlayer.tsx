@@ -417,8 +417,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               // Sound-only clips, and any clip that waits for the auction, sit behind an opaque cover: neither the picture nor
               // YouTube's thumbnail and title may give the answer away.
               <div className="youtube-audio-cover" aria-hidden="true">
-                <Icon name="musicNote" size="2.4em" />
-                <span className="youtube-audio-bars"><i /><i /><i /><i /><i /></span>
+                {/* Once the clip is over, the replay button takes this place. */}
+                {!clipEnded && <>
+                  <Icon name="musicNote" size="2.4em" />
+                  <span className="youtube-audio-bars"><i /><i /><i /><i /><i /></span>
+                </>}
               </div>
             )}
             {youtubeReady && !held && (

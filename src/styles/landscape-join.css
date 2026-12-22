@@ -10,15 +10,17 @@
   .join-head { padding-right: 0; }
   .join-head h1 { font-size: var(--fs-2xl); }
 
-  .player-waiting .waiting-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: var(--space-1) var(--space-5); }
+  .player-waiting .waiting-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; justify-items: center; align-content: center; gap: var(--space-1) var(--space-5); }
   .player-waiting .waiting-content > * { grid-column: 2; margin-block: 0; }
   .player-waiting .waiting-content > :is(.waiting-spark, .eyebrow, h1, .waiting-dots, p) { grid-column: 1; }
   .player-waiting .waiting-content > .waiting-spark { width: 3rem; height: 3rem; font-size: var(--fs-2xl); }
   .player-waiting .waiting-content h1 { font-size: var(--fs-2xl); }
 
-  /* Ordering: the slots on the left, the items to tap on the right. */
-  .player-page .order-answer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
-  .player-page .order-actions { grid-column: 1 / -1; }
+  /* Ordering: the slots, the items to tap and the buttons side by side. */
+  .player-page .order-answer { grid-template-columns: repeat(2, minmax(0, 1fr)) 9rem; gap: var(--space-2) var(--space-3); }
+  .player-page .order-actions { flex-direction: column; }
+  .player-page .order-actions .button { flex: 0 0 auto; padding-inline: var(--space-2); }
   .player-page .order-slot { min-height: 2.5rem; padding-block: var(--space-1); }
-  .player-page .order-pool button { min-height: 2.75rem; padding-block: var(--space-1h); }
+  .player-page .order-pool button { min-height: 2.5rem; padding-block: var(--space-1); }
+  .player-page:has(.order-answer) > .player-round-label { display: none; }
 }

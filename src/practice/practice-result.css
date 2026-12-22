@@ -9,3 +9,10 @@
   .practice-summary .result-stats:has(> div:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .practice-summary .result-stats > div:nth-child(3) { grid-column: auto; }
 }
+/* A wide window without media: the question and the answers grow with the page, and ordering takes two columns. */
+@media (min-width: 56.25rem) {
+  .practice-play:not(.has-media) .player-question-text { font-size: var(--fs-28); }
+  .practice-play:not(.has-media) .answer-option-text { font-size: var(--fs-xl); }
+  .practice-play:not(.has-media) .order-answer { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
+  .practice-play:not(.has-media) .order-actions { grid-column: 1 / -1; }
+}
