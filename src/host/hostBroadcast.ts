@@ -89,6 +89,8 @@ export function sendRoundResults(runtime: HostRuntime, scored: ReturnType<typeof
       ...(person.lastCorrect === true ? { speedBonus: speedBonusFor(person.roundScore ?? 0, runtime.snapshot.scoringMode ?? 'DYNAMIC', question.pointsWeight) } : {}),
       correctAnswersCount: person.correctAnswers,
       totalQuestions: runtime.snapshot.quiz.questions.length,
+      ...(person.streak !== undefined ? { streak: person.streak } : {}),
+      ...(person.prevRank !== undefined ? { prevRank: person.prevRank } : {}),
     });
     if (finalPodium) void send(runtime, connection, { type: 'PODIUM_READY', ...finalPodium });
   }

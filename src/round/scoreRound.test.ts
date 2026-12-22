@@ -88,4 +88,22 @@ describe('scoreRound', () => {
     scoreRound(snapshot, 21_000);
     expect(JSON.stringify(snapshot)).toBe(copy);
   });
+
+  it('counts streaks of correct answers and remembers the rank from before the question', () => {
+    const right = room().quiz.questions[1].correctOptionIndex;
+    const snapshot = room({
+      questionIndex: 1,
+      players: [player('ann', { score: 1000, rank: 1, streak: 2 }), player('bob', { score: 500, rank: 2, streak: 1 }), player('cy', { score: 0, rank: 3 })],
+      answers: { 't-bob': { selectedOption: right, timestamp: 2000, answeredDuringAudioClip: false }, 't-cy': { selectedOption: right, timestamp: 2000, answeredDuringAudioClip: false } },
+    });
+    const byId = Object.fromEntries(scoreRound(snapshot, 21_000).next.players.map((person) => [person.id, person]));
+    expect(byId.ann).toMatchObject({ streak: 0, prevRank: 1 });
+    expect(byId.bob).toMatchObject({ streak: 2, prevRank: 2, rank: 1 });
+    expect(byId.cy).toMatchObject({ streak: 1, prevRank: 3 });
+  });
+
+  it('has no previous rank after the first question', () => {
+    const { next } = scoreRound(room(), 21_000);
+    expect(next.players.every((person) => person.prevRank === undefined)).toBe(true);
+  });
 });

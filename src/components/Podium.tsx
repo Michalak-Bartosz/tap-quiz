@@ -15,6 +15,9 @@ type PodiumProps = {
   totalQuestions: number;
   locale: Locale;
   finalPodium?: RoomSnapshot['finalPodium'];
+  /** The viewing Player (phone): their row, or their team's in team mode, is marked in the standings. */
+  selfId?: string;
+  selfTeamId?: string;
 };
 
 export function Podium(props: PodiumProps) {
@@ -22,7 +25,7 @@ export function Podium(props: PodiumProps) {
   return <PodiumStage {...props} />;
 }
 
-function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, locale }: PodiumProps) {
+function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, locale, selfId, selfTeamId }: PodiumProps) {
   const t = (key: TranslationKey) => translate(locale, key);
   // A team nobody joined has nothing to celebrate (or a 0-point 'winner'): leave it off the podium and the standings.
   const playedTeams = teams.filter((team) => players.some((person) => person.teamId === team.id));
@@ -72,9 +75,9 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
       <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>
       <section className="final-standings">
         <h2>{t('finalStandings')}</h2>
-        {standings.map((standing) => <div className="final-standing-row" key={standing.id}>
+        {standings.map((standing) => <div className={`final-standing-row ${standing.id === (teamMode ? selfTeamId : selfId) ? 'is-you' : ''}`} key={standing.id}>
           <span className="rank-number">{standing.rank}</span>
-          <strong>{standing.name}</strong>
+          <strong>{standing.name}{standing.id === (teamMode ? selfTeamId : selfId) && <span className="you-tag">{t('youTag')}</span>}</strong>
           <span>{new Intl.NumberFormat(locale).format(standing.score)} {t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</span>
           <small>{teamMode ? formatPlayerCount(standing.membersCount, locale) : `${standing.correctAnswers ?? 0}/${totalQuestions} ${t('correctCount')}`}</small>
         </div>)}
