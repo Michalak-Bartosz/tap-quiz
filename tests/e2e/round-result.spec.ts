@@ -70,21 +70,34 @@ for (const teams of [false, true]) {
   });
 }
 
-test('a phone held sideways shows the whole round result without scrolling', async ({ context }) => {
+// The tallest result there is: a team game, a correct answer with a speed bonus and a streak, in the longer of the languages.
+// 331 and 340 px are what a mobile browser leaves of a 375 or 390 px high screen.
+for (const locale of ['en', 'pl']) test(`a phone held sideways shows the whole round result without scrolling (${locale})`, async ({ context }) => {
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    const questions = ['q1', 'q2'].map((id) => ({ id, text: 'Pick four?', options: ['The number three', 'The number four', '5', '6'], correctOptionIndex: 1, timeLimit: 30 }));
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'result-quiz', quiz: { title: 'Result quiz', description: '', questions } }]));
+  });
   const { host, link } = await startRoom(context, true);
   const ola = await joinPlayer(context, link, 'Ola', 0);
   const bob = await joinPlayer(context, link, 'Bob', 1);
+  if (locale === 'pl') for (const phone of [ola, bob]) await phone.getByRole('button', { name: /Polski/ }).click();
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
-  await ola.locator('.answer-option').nth(1).click();
-  await bob.locator('.answer-option').nth(0).click();
-  await host.getByRole('button', { name: /End question/ }).click();
+  for (const round of [1, 2]) {
+    await ola.locator('.answer-option').nth(1).click();
+    await bob.locator('.answer-option').nth(0).click();
+    if (round === 1) await host.getByRole('button', { name: /Next question/ }).click();
+  }
+  await expect(ola.locator('.result-momentum .streak-chip')).toBeVisible();
   for (const phone of [ola, bob]) {
     await expect(phone.locator('.result-page')).toBeVisible();
-    for (const size of [{ width: 667, height: 375 }, { width: 740, height: 360 }, { width: 844, height: 390 }]) {
+    for (const size of [{ width: 640, height: 331 }, { width: 667, height: 331 }, { width: 740, height: 360 }, { width: 844, height: 340 }]) {
       await phone.setViewportSize(size);
       await expect.poll(() => phone.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { message: `${size.width}x${size.height}` }).toBeLessThanOrEqual(1);
-      await expect(phone.locator('.result-stats')).toBeInViewport({ ratio: 1 });
+      await expect(phone.locator('.result-details')).toBeInViewport({ ratio: 1 });
+      await expect(phone.locator('.result-details > :last-child')).toBeInViewport({ ratio: 1 });
     }
   }
 });

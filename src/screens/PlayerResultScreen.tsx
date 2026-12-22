@@ -49,6 +49,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
         <div className={`result-mark ${watched ? '' : player?.lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : player?.lastCorrect ? 'check' : 'close'} size="1em" label={player?.lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
         <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : player?.lastCorrect ? t('niceOne') : t('notThisTime')}</p>
         <h1>{watched ? t('roundOver') : isBuzzer ? (player?.lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : player?.lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+        {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       </div>
       <div className="result-details">
         {!isBuzzer && <div className="result-answers">
@@ -74,7 +75,6 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           </section>
         )}
         <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
-        {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
         <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(player?.roundScore ?? 0, locale)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
           {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{nobodyScored(snapshot.players) ? t('rankTiedAll') : t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
           {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{teamLabel(playerTeam, locale)}</small></div>}

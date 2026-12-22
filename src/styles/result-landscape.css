@@ -1,12 +1,16 @@
 /* The round result of a Player: one column, except on a phone held sideways, where the headline moves beside the numbers. */
 .result-headline, .result-details { display: contents; }
+.result-headline .result-timing { margin: calc(var(--space-3) * -1) 0 var(--space-4); }
 
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .result-page:has(> .result-details) {
     display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto 1fr;
     column-gap: var(--space-5); row-gap: var(--space-1h); padding-top: var(--space-1h); padding-bottom: max(var(--space-1h), env(safe-area-inset-bottom));
   }
-  .result-page > .player-topline { grid-column: 1 / -1; margin: 0; }
+  /* The top line shares the left column, so the numbers get the full height (a mobile browser leaves only about 330px). */
+  .result-page > .player-topline { grid-area: 1 / 1; margin: 0; }
+  .result-headline { grid-area: 2 / 1; }
+  .result-details { grid-area: 1 / 2 / span 2; }
   .result-headline, .result-details { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
   .result-details { gap: var(--space-1h); }
   .result-headline .result-mark { width: 3rem; height: 3rem; margin: 0 auto var(--space-2); font-size: var(--fs-2xl); }
@@ -14,10 +18,13 @@
   .result-details .result-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); }
   .result-details .correct-answer { gap: var(--space-0h); margin: 0; padding: var(--space-2) var(--space-3); }
   .result-details .correct-answer strong { font-size: var(--fs-base); line-height: 1.2; }
-  .result-details .result-timing { margin: 0; }
+  .result-headline .result-timing { margin: var(--space-2) 0 0; }
   .result-details .result-stats { gap: var(--space-1h); margin: 0; }
   .result-details .result-stats > div { gap: var(--space-0h); padding: var(--space-1h) var(--space-3); }
   .result-details .result-stats strong { font-size: var(--fs-base); line-height: 1.2; }
+  /* With a team there are four values: three side by side, the team's in one line under them. */
+  .result-details .result-stats:has(> div:nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .result-details .result-stats > div:nth-child(4) { grid-column: 1 / -1; flex-flow: row wrap; align-items: baseline; column-gap: var(--space-2); }
   .result-details .result-stats > div:nth-child(n+3) strong { font-size: var(--fs-sm); }
   .result-details .result-waiting { flex-direction: row; justify-content: center; gap: var(--space-2); margin: 0; padding: 0; }
   .result-details .result-waiting .waiting-dots { margin: 0; }
