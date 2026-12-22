@@ -191,3 +191,21 @@ test('1 z 10 over real WebRTC: lives, nomination and a phone that reloads on its
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(zosia.locator('.answer-status')).toContainText('Your turn', { timeout: 15_000 });
 });
+
+test('a phone that tries to join while offline is told so, with a guide link, and joins once the network is back', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { host, link } = await openRoom(browser);
+  const context = await device(browser);
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await context.setOffline(true);
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.getByRole('alert').filter({ hasText: 'offline' })).toBeVisible({ timeout: 15_000 });
+  await expect(phone.getByRole('link', { name: /Connection troubleshooting/ })).toHaveAttribute('href', /docs\/troubleshooting\/$/);
+  // The phone notices the network is back and finishes the join on its own, without another tap.
+  await context.setOffline(false);
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 45_000 });
+  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
+});

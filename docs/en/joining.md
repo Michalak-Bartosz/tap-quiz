@@ -53,7 +53,7 @@ If the quiz has translations, you can switch the interface language on the join 
 
 ## Lost connection?
 
-Reload the page. If your phone dropped out, TapQuiz reconnects you to the same Room and keeps your score; use **Resume game** if offered.
+Reload the page. If joining fails or keeps dropping, see [Connection problems](troubleshooting.md). If your phone dropped out, TapQuiz reconnects you to the same Room and keeps your score; use **Resume game** if offered.
 
 ## Install it like an app
 

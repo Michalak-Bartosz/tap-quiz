@@ -5,6 +5,7 @@ export const playerCopy = defineCopy(
   {
     roomLobbyTitle: 'Room lobby',
     retryRoomConnection: 'Retry connection',
+    connectionHelpLink: 'Connection troubleshooting',
     leaveRoomConfirm: 'Tap again to leave',
     youreIn: 'You’re in',
     roundLabel: 'Round',
@@ -133,6 +134,7 @@ export const playerCopy = defineCopy(
   {
     roomLobbyTitle: 'Poczekalnia',
     retryRoomConnection: 'Ponów połączenie',
+    connectionHelpLink: 'Pomoc z połączeniem',
     leaveRoomConfirm: 'Dotknij ponownie, aby wyjść',
     youreIn: 'Jesteś w grze',
     roundLabel: 'Runda',

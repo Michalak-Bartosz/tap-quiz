@@ -53,7 +53,7 @@ Jeśli quiz ma tłumaczenia, język interfejsu możesz zmienić na ekranie doł�
 
 ## Utrata połączenia?
 
-Odśwież stronę. Jeśli telefon się rozłączył, TapQuiz połączy Cię z tym samym pokojem i zachowa wynik; użyj **Wznów grę**, jeśli jest dostępne.
+Odśwież stronę. Jeśli dołączanie się nie udaje lub połączenie wciąż spada, zajrzyj do [Problemów z połączeniem](troubleshooting.md). Jeśli telefon się rozłączył, TapQuiz połączy Cię z tym samym pokojem i zachowa wynik; użyj **Wznów grę**, jeśli jest dostępne.
 
 ## Zainstaluj jak aplikację
 
