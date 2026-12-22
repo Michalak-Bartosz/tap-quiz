@@ -16,10 +16,17 @@ const mockTransportSpecs = new Set([
   'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'host-flow', 'demo-quizzes', 'free-answers',
   'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
   'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
-  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button', 'zz-diag',
+  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button',
 ]);
 const MOCK_URL = 'http://127.0.0.1:4175/tap-quiz/';
 const PLAIN_URL = 'http://127.0.0.1:4174/tap-quiz/';
+
+/**
+ * WebKit on a shared runner paints in software: with the Host's running animations a page gets one or two animation frames a
+ * second, and Playwright's "stable" check (two identical frames in a row) then waits for ever (seen as a 60 s click timeout on a
+ * button that has not moved). Motion is not what these specs check (Chromium's run keeps it), so WebKit runs with reduced motion.
+ */
+const calm = { reducedMotion: 'reduce' as const };
 
 const only = (names: string[]) => new RegExp(`(${names.join('|')})\\.spec\\.ts`);
 
@@ -46,11 +53,11 @@ export default defineConfig({
   use: { trace: 'retain-on-failure' },
   projects: [
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
-    ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'] }),
+    ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'], ...calm }),
     // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
-    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'] }),
+    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'], ...calm }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
-    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge', 'zz-diag'], { ...devices['iPad (gen 11)'] }),
+    ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'], ...calm }),
     ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'] }),
     ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
