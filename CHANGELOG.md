@@ -6,6 +6,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - Quiz editor: the "More question types" menu is no longer cut off by the sidebar, the starting-zoom slider keeps a usable width, every question type has a coloured thumbnail, and question types and "Who answers" stay in even rows at any window width. Switching the type no longer flags its empty answers, an unfinished part of a spoken answer is reported next to the answers, the buzzer hint matches how that type is answered, and a YouTube address pasted as a media link moves to the YouTube source. Library cards and Room setup get even spacing, and long choices in Room setup wrap instead of being cut.
 
+- Room setup on a narrow window: the explanation no longer stays pinned over the settings when the screen has one column, both now sit in one centred column, and on a window too short to show the whole explanation it scrolls with the page.
+
 - Physical buzzer buttons in the Host lobby (Chrome, Edge or Firefox on a computer): connect the Master over USB, add players by pressing a button, or assign a button to a player with a phone. Rounds do not use the buttons yet.
 
 - Design consistency, second pass: cinema mode on a 4K Host scales the question, timer and buttons like the rest of the screen; the judge's Correct and Wrong buttons stay on screen on a phone held sideways; the connection toast no longer shouts in capitals; in the round ranking a zero is muted and a penalty is red instead of green; after an auction the panel shows one headline instead of two.

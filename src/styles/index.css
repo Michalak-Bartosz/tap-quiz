@@ -93,6 +93,7 @@
 @import url('./surfaces.css') layer(screens);
 @import url('./layout.css') layer(screens);
 @import url('./page-grid.css') layer(screens);
+@import url('./setup.css') layer(screens);
 @import url('./host-stage.css') layer(screens);
 @import url('./podium-sections.css') layer(screens);
 @import url('./team-lobby.css') layer(components);
@@ -113,7 +114,6 @@
 @import url('../editor/delivery.css') layer(screens);
 @import url('../editor/tip-field.css') layer(screens);
 @import url('../editor/details.css') layer(screens);
-@import url('./setup-options.css') layer(screens);
 @import url('./landscape-short.css') layer(screens);
 @import url('./display-sizes.css') layer(screens);
 @import url('./practice-fit.css') layer(screens);

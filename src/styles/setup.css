@@ -1,0 +1,41 @@
+/* Setup: the explanation on the left, the room's rules on the right. Below 60rem the two share one centred column.
+ * The explanation stays in view while the rules scroll only when it has a column of its own and the window can hold it whole. */
+.setup-layout { display: grid; grid-template-columns: 1fr minmax(22.5rem, 29.375rem); gap: 4.375rem; align-items: start; margin-top: var(--space-5); }
+.setup-copy h1 { font-size: var(--fs-54); }
+
+.setup-quiz-card { display: flex; align-items: center; gap: var(--space-3); max-width: 26.25rem; margin-top: var(--space-7); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); padding: var(--space-3h); background: var(--card); }
+.setup-quiz-card .quiz-art { width: 2.8125rem; height: 2.8125rem; flex: 0 0 2.8125rem; font-size: var(--fs-2xl); }
+.setup-quiz-card > div { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: var(--space-0h); }
+.setup-quiz-card small { color: var(--primary); font: 700 var(--fs-2xs) var(--font-mono); }
+.setup-quiz-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-15) var(--font-display); }
+.setup-quiz-card > div span { color: var(--muted); font-size: var(--fs-2xs); }
+
+/* What happens next, so the left column is not an empty gap beside the rules. */
+.setup-steps { display: grid; gap: var(--space-3); max-width: 26.25rem; margin-top: var(--space-5); }
+.setup-steps h2 { margin: 0; color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-label); }
+.setup-steps ol { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; counter-reset: setup-step; }
+.setup-steps li { position: relative; min-height: 1.75rem; padding: var(--space-0h) 0 0 var(--space-7); color: var(--ink); font-size: var(--fs-md); line-height: 1.45; counter-increment: setup-step; }
+.setup-steps li::before { content: counter(setup-step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-round); background: var(--primary-soft); color: var(--primary); font: 700 var(--fs-xs) var(--font-mono); }
+
+.setup-options { display: flex; flex-direction: column; gap: var(--space-3h); padding: var(--space-5); }
+.setup-options h2 { margin-bottom: var(--space-0h); }
+.setup-room-actions { display: flex; gap: var(--space-2); }
+.setup-room-actions .button { width: auto; white-space: nowrap; }
+.setup-room-actions .button-primary { flex: 1; }
+
+/* The same width splits the columns and pins the explanation, so a stacked layout can never pin it over the form. */
+@media (min-width: 60.0625rem) and (min-height: 37.5rem) {
+  .setup-copy { position: sticky; top: var(--space-5); }
+}
+@media (max-width: 60rem) {
+  .setup-layout { grid-template-columns: minmax(0, 35rem); justify-content: center; gap: var(--space-5h); }
+  .setup-copy h1 { font-size: clamp(2.125rem, 7vw, 3rem); }
+  .setup-quiz-card { max-width: none; margin-top: var(--space-5); }
+  .setup-steps { max-width: none; }
+}
+@media (max-width: 35rem) {
+  .setup-options { padding: var(--space-4h); }
+}
+/* Room setup: every hint sits under its field on the left, and a long choice wraps instead of being cut. */
+.setup-options .select-value { white-space: normal; }
+.setup-options :is(.suggested-rules-note, .room-options > .small-note) { text-align: left; }
