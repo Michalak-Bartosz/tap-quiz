@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- The Host lobby fits one 1080p or 4K TV screen again: the QR code on large screens is 18 rem instead of 20 rem, so the page no longer scrolls (the size-matrix test is green again).
+- The Host lobby fits one 1080p or 4K TV screen again: the QR code on large screens is 18 rem instead of 20 rem, so the page no longer scrolls (the size-matrix test is green again; visual baselines refreshed for the demo quizzes and the new lobby).
 
 - A phone whose Host stays away longer than the quick retries (for example a slow Host reload) keeps looking for it every 12 seconds while the tab is visible, instead of stopping at "Connection lost" until the Player taps Retry. The quiz title in the editor's translation mode no longer widens the page on a phone.
 
