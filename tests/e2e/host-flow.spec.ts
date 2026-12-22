@@ -261,8 +261,8 @@ test('a polite live region announces joins, the question and the pause; the skip
 
   await host.getByRole('button', { name: /Start/ }).first().click();
   await expect(status).toHaveText('Question 1 of 1');
-  // The 3-2-1 countdown cannot be paused; wait until the question is open.
-  await expect(host.getByRole('button', { name: /End question/ })).toBeVisible();
+  // The question cannot be paused during the 3-2-1 countdown.
+  await expect(host.locator('[data-get-ready]')).toHaveCount(0, { timeout: 10_000 });
   await host.keyboard.press('p');
   await expect(status).toHaveText('Question paused');
   await host.keyboard.press('p');
