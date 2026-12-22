@@ -16,7 +16,7 @@ const REPLAY_GUARD_MS = 800;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -25,9 +25,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   held?: boolean;
   /** `clipSeconds` is the length of the clip when it is known at the start (else undefined). */
   onClipStarted: (clipSeconds?: number) => void;
-  onClipEnded: () => void;
+  onClipEnded?: () => void;
   /** Called when the Host restarts the clip, so the layout can go back to the big picture. */
   onReplay?: () => void;
+  /** Every time the clip runs out, replays included; `onClipEnded` reports only the first. */
+  onPlaybackEnd?: () => void;
   /** True while a YouTube ad (or any start that takes suspiciously long) is in front of the clip; Practice stops its clock then. */
   onAdChange?: (active: boolean) => void;
   /**
@@ -54,11 +56,13 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   // second while the clock runs); listing them as effect dependencies would tear the YouTube player down and rebuild it every time.
   const onClipStartedRef = useRef(onClipStarted);
   const onClipEndedRef = useRef(onClipEnded);
+  const onPlaybackEndRef = useRef(onPlaybackEnd);
   const autoStartRef = useRef(false);
   const heldRef = useRef(held);
   heldRef.current = held;
   onClipStartedRef.current = onClipStarted;
   onClipEndedRef.current = onClipEnded;
+  onPlaybackEndRef.current = onPlaybackEnd;
   autoStartRef.current = autoPlay && !stopPlayback;
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
@@ -78,9 +82,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const finishClip = useCallback(() => {
     setClipEnded(true);
     clipEndedAtRef.current = Date.now();
+    onPlaybackEndRef.current?.();
     if (clipEndedRef.current) return;
     clipEndedRef.current = true;
-    onClipEndedRef.current();
+    onClipEndedRef.current?.();
   }, []);
 
   useEffect(() => {

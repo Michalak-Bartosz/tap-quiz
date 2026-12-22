@@ -69,6 +69,11 @@ for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 72
     await page.waitForTimeout(900);
     await page.keyboard.press('r');
     await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
+    // The replay runs out: the answers come back by themselves.
+    await youtube(page).start();
+    await youtube(page).end();
+    await expect(page.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+    await expect(page.locator('.answer-board')).toBeVisible();
     await context.close();
   });
 }
@@ -112,6 +117,13 @@ test('a video file clip starts in cinema mode and settles into two columns when 
   expect(media.x + media.width).toBeLessThanOrEqual(tiles.x + 1);
   await page.keyboard.press('f');
   await expect(body).toHaveClass(/is-cinema/);
+  await page.keyboard.press('f');
+  await expect(body).not.toHaveClass(/is-cinema/);
+  // A replay goes big again and gives the answers back when it runs out.
+  await page.waitForTimeout(900);
+  await page.keyboard.press('r');
+  await expect(body).toHaveClass(/is-cinema/);
+  await expect(body).not.toHaveClass(/is-cinema/, { timeout: 15_000 });
   await context.close();
 });
 
@@ -143,6 +155,11 @@ test('Practice has the same cinema mode for a video clip', async ({ browser }) =
   await expect(play).toHaveClass(/is-cinema/);
   await page.getByRole('button', { name: /Show answers/ }).click();
   await expect(page.locator('.answer-board')).toBeVisible();
+  // A replay goes big again and gives the answers back when it runs out.
+  await page.waitForTimeout(900);
+  await page.keyboard.press('r');
+  await expect(play).toHaveClass(/is-cinema/);
+  await expect(play).not.toHaveClass(/is-cinema/, { timeout: 15_000 });
   await context.close();
 });
 
