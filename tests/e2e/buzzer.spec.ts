@@ -360,7 +360,9 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   expect((await youtube(host).read()).playRequests).toBe(0);
   await expect(host.getByRole('button', { name: 'Play clip' })).toHaveCount(0);
   // The TV shows the offers, not the clip: no cinema layout, no "Skip audio", and a cover over YouTube's thumbnail and title.
+  await host.keyboard.press('KeyF');
   await expect(host.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+  await expect(host.locator('.cinema-toggle')).toHaveCount(0);
   await expect(host.locator('.buzzer-host')).toBeVisible();
   await expect(host.locator('.buzzer-waiting')).toHaveCount(0);
   await expect(host.locator('.youtube-audio-cover')).toBeVisible();
@@ -373,6 +375,11 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await expect(host.locator('.youtube-audio-cover')).toHaveCount(0);
   await youtube(host).start();
   await youtube(host).end();
+  // The winner has the floor: replaying the clip for them keeps their name and the verdict in view.
+  await expect(host.locator('.buzzer-host')).toHaveAttribute('data-holder', 'yes');
+  await host.waitForTimeout(900);
+  await host.keyboard.press('KeyR');
+  await expect(host.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
   await expect(bartek.locator('.answer-option').first()).toBeEnabled({ timeout: 10_000 });
   await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
