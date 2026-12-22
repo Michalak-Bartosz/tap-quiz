@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 async function room(context: BrowserContext, options: object) {
   await context.addInitScript((rules) => {
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify(rules));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ getReady: true, ...rules }));
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
