@@ -15,15 +15,16 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   const bid = buzz?.bid;
   const bidder = bid?.best ? snapshot.players.find((person) => person.id === bid.best?.playerId) : undefined;
   return (
-    <div className="buzzer-host" data-step={buzz?.step ?? 'ARMED'}>
+    <div className="buzzer-host" data-holder={holder ? 'yes' : 'no'} data-step={buzz?.step ?? 'ARMED'}>
       {bid && <p className="buzzer-holder" role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
       {holder ? (
         <>
+          <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
           <p className="buzzer-hint">{t(auto ? 'buzzerAutoHint' : 'buzzerJudgeHint')}</p>
           <div className="buzzer-verdicts">
-            {!auto && <button type="button" className="button button-primary" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}
-            <button type="button" className="button button-quiet button-danger" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
+            {!auto && <button type="button" className="button button-primary button-large" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}
+            <button type="button" className="button button-quiet button-danger button-large" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
           </div>
         </>
       ) : (
