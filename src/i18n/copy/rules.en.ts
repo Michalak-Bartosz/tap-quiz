@@ -44,6 +44,8 @@ export const rulesEn = {
   timePerQuestionValue: '{seconds} s for every question',
   optionLockJoin: 'Lock joining after the game starts',
   optionLockJoinHint: 'Turn off to let latecomers join between questions.',
+  optionGetReady: 'Count down before each question',
+  optionGetReadyHint: 'A 3-2-1 "get ready" on the Host screen and on the phones, so nobody misses the start. Answers open when it ends.',
   optionAutoEnd: 'End the question when everyone has answered',
   autoEndNote: 'Everyone has answered. Ending…',
   optionAutoEndHint: 'Counts connected Players only; the timer still ends it otherwise.',

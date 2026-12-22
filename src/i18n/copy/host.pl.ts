@@ -159,6 +159,8 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   endQuestion: 'Zakończ pytanie',
   pauseQuestion: 'Pauza',
   resumeQuestion: 'Wznów',
+  getReadyTitle: 'Przygotuj się',
+  getReadyQuestion: 'Pytanie {number} z {total}',
   questionPausedHost: 'Pauza: czas stoi, a odpowiedzi czekają. Wznów, aby grać dalej z pozostałym czasem.',
   correctAnswerLabel: 'Poprawna odpowiedź',
   otherAnswersLabel: 'Zła kolejność',

@@ -3,6 +3,7 @@ import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from
 import { FALSE_START_MS, markFalseStart, readingMs, bidMultiplier, bidRefusal, bidSecondsToPlay, closeBidding, placeBid, claimRefusal, eligibleBuzzers, isAutoJudgedIn, judgeFloor, takeFloor, winningAttempt } from './buzzRound';
 import { deadlineCloseAt, autoEndCloseAt } from './roundClock';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { scoreRound } from './scoreRound';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
@@ -12,7 +13,7 @@ function room(question: Partial<Question> = {}, extra: Partial<RoomSnapshot> = {
   const oral = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'o', kind: 'ORAL' as const, options: [], correctOptionIndex: 0, delivery: 'buzzer' as const, timeLimit: 20, ...question };
   return {
     phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [oral] }, questionIndex: 0,
-    players: [player('ann'), player('bob', { score: 500 })], teams: [], teamMode: false, roundAnswers: 0, scoringMode: 'DYNAMIC', ...extra,
+    players: [player('ann'), player('bob', { score: 500 })], teams: [], teamMode: false, roundAnswers: 0, scoringMode: 'DYNAMIC', options: { ...DEFAULT_ROOM_OPTIONS, getReady: false }, ...extra,
   };
 }
 const open = (question: Partial<Question> = {}, hasClip = false) => openQuestion(room(question), 1000, hasClip);
