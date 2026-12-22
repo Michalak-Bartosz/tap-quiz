@@ -1,0 +1,4 @@
+/* Podium when nobody scored: a neutral note instead of medals for a shared 0. */
+.podium-nobody { display: grid; justify-items: center; gap: var(--space-2); max-width: 31.25rem; margin: var(--space-5) auto; padding: var(--space-5); text-align: center; border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--muted); }
+.podium-nobody .ui-icon { width: 2rem; height: 2rem; }
+.podium-nobody strong { color: var(--ink); font-family: var(--font-display); font-size: var(--fs-xl); }

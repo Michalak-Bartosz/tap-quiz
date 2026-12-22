@@ -191,6 +191,8 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   nextQuestion: 'Następne pytanie',
   nextQuestionSkipMedia: 'Następne pytanie i pomiń brakujące multimedia',
   noPlayersPodium: 'Tym razem nikt nie stanął na podium.',
+  nobodyScored: 'Nikt nie zdobył punktów',
+  nobodyScoredHint: 'Wszyscy mają 0 punktów i remis, więc nie ma miejsc na podium.',
   noPlayersYet: 'Brak graczy',
   teamMvp: 'MVP DRUŻYNY',
   noMvp: 'Tym razem bez MVP',

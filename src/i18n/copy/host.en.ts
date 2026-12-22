@@ -189,6 +189,8 @@ export const hostEn = {
   nextQuestion: 'Next question',
   nextQuestionSkipMedia: 'Next question and skip missing media',
   noPlayersPodium: 'No players made it to the podium this time.',
+  nobodyScored: 'Nobody scored this time',
+  nobodyScoredHint: 'Everyone is tied on 0 points, so there are no places to give.',
   noPlayersYet: 'No players yet',
   teamMvp: 'TEAM MVP',
   noMvp: 'No MVP this time',
