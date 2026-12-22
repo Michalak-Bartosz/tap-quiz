@@ -46,7 +46,7 @@
   height: 6rem;
   border-radius: 50%;
   background: color-mix(in srgb, var(--on-option) 18%, transparent);
-  animation: floor-pulse 1.6s var(--ease-enter) infinite;
+  animation: floor-pulse var(--dur-1600) var(--ease-enter) infinite;
 }
 @keyframes floor-in { from { opacity: 0; scale: 0.96; } }
 @keyframes floor-pulse {
