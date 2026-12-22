@@ -278,6 +278,7 @@ h1, h2, h3, p { margin-top: 0; }
 .answering-page { display: flex; flex-direction: column; min-height: 100svh; padding-top: var(--space-4); }
 .player-clock { border-radius: var(--radius-base); padding: var(--space-2) var(--space-2h); color: var(--secondary); background: var(--secondary-soft); font-size: var(--fs-md); }
 .player-clock.urgent { color: var(--white); background: var(--danger); animation: pulse var(--dur-600) infinite; }
+:root[data-theme='dark'] .player-clock.urgent { color: var(--ink-light); }
 .player-progress { height: 0.3125rem; overflow: hidden; margin: var(--space-3) 0 var(--space-4); border-radius:var(--radius-full); background: var(--high); }
 .player-progress span { height: 100%; display: block; border-radius: inherit; background: var(--primary); transition: width var(--dur-base) linear; }
 .player-round-label { margin-bottom: var(--space-2h); }

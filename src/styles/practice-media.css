@@ -15,7 +15,7 @@
 .practice-play.is-cinema > .practice-media :is(video, .youtube-player, .host-question-image) { border-radius: 0; }
 .practice-play.is-cinema .media-clip-actions { display: none; }
 .practice-play.is-cinema > .practice-topline { position: fixed; top: 0; left: 0; right: 0; z-index: calc(var(--z-overlay) + 1); padding: var(--space-3) var(--space-4); color: var(--white); background: linear-gradient(var(--black-a70), transparent); }
-.practice-play.is-cinema > .practice-topline .player-clock { color: var(--white); }
+.practice-play.is-cinema > .practice-topline .player-clock:not(.urgent) { color: var(--white); background: var(--black-a62); }
 .practice-play.is-cinema > .practice-media .cinema-toggle { top: 4.5rem; }
 .practice-play.is-cinema > .practice-score,
 .practice-play.is-cinema > .player-question-text { display: none; }
