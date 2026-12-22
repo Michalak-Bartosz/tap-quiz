@@ -168,7 +168,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
   const hasClip = hasCinemaMedia(question);
   const hasStageMedia = hasClip || Boolean(question.imageUrl);
   const [clipPlaying, setClipPlaying] = useState(false);
-  const { cinema, setCinema } = useCinemaMode({ enabled: hasStageMedia, questionKey: question.id, defaultValue: clipPlaying });
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: hasStageMedia, questionKey: question.id, defaultValue: clipPlaying });
   return (
     <main className={`player-page answering-page practice-play ${question.imageUrl || question.audioSourceType ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
       <Header index={index} total={total} score={score} hearts={hearts} locale={locale} t={t} onExit={onExit}>
@@ -176,7 +176,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
       </Header>
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / limitSec * 100))}%` }} /></div>}
       {(question.imageUrl || question.audioSourceType) && <div className="practice-media">
-        <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onClipEnded={() => setClipPlaying(false)} onAdChange={setAdPlaying} onReplay={() => setCinema(true)} cinemaKey={hasClip} onImageActivate={() => setCinema(!cinema)} imageWheelZoom={cinema} />
+        <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onAdChange={setAdPlaying} onReplay={replayCinema} onPlaybackEnd={() => { setClipPlaying(false); endReplay(); }} cinemaKey={hasClip} onImageActivate={() => setCinema(!cinema)} imageWheelZoom={cinema} />
         {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
       </div>}
       <h1 ref={questionRef} tabIndex={-1} className="player-question-text">{question.text}</h1>
