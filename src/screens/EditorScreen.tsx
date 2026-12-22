@@ -11,7 +11,7 @@ import { useEditorText } from '../editor/editorText';
 import { useEditHistory } from '../editor/useEditHistory';
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/draftStorage';
 import { AiSheet, type AiTab } from '../editor/ai/AiSheet';
-import { appendGenerated, replaceWithGenerated } from '../editor/ai/applyGenerated';
+import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai/applyGenerated';
 import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
@@ -20,6 +20,11 @@ import { DetailsForm } from '../editor/DetailsForm';
 import { LanguageBar } from '../editor/LanguageBar';
 import { TranslationForm } from '../editor/TranslationForm';
 import { useTranslationText } from '../editor/translationText';
+import { issueCodesOf } from '../quiz/issueSections';
+import { RequiredMark } from '../ui/RequiredMark';
+import { IssueSummary } from '../editor/IssueSummary';
+import { TemplateStrip } from '../editor/TemplateStrip';
+import { instantiateTemplate, templateLabel, type QuizTemplate } from '../templates/quizTemplates';
 import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
@@ -84,7 +89,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
     const codes = issuesById.get(question.id);
     return codes !== undefined && [...codes].some((code) => submitted || touched.has(`${question.id}:${code}`));
   }).map((question) => question.id)), [quiz.questions, issuesById, submitted, touched]);
-  const titleIssue = liveIssues.some((issue) => issue.code === 'title') && (submitted || quiz.title.length > 0);
+  const [titleTouched, setTitleTouched] = useState(false);
+  const titleIssue = liveIssues.some((issue) => issue.code === 'title') && (submitted || titleTouched);
 
   const touch = (id: string, codes: string[]) => setTouched((previous) => {
     const next = new Set(previous);
@@ -154,7 +160,20 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setPane('edit');
     notify.show({ message: tx(replacing ? 'aiApplied' : 'aiAdded', { count: generated.questions.length }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
   };
+  const applyTemplate = (template: QuizTemplate) => {
+    history.breakGroup();
+    const next = instantiateTemplate(template, quiz.id, locale);
+    setEditingQuiz(next);
+    setLanguageChoice(null);
+    setSelected(next.questions[0]?.id ?? 'details');
+    setPane('edit');
+    notify.show({ message: tx('templateApplied', { name: templateLabel(template, locale).title }), tone: 'success', action: { label: tx('undo'), onClick: () => history.undo() } });
+  };
   const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
+  const goToIssue = (questionIndex: number | undefined) => {
+    const id = questionIndex !== undefined ? quiz.questions[questionIndex]?.id : undefined;
+    if (id) { setSelected(id); setPane('edit'); focusPrompt.current = true; } else titleRef.current?.focus();
+  };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
   const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
     const before = quiz.questions.find((question) => question.id === id);
@@ -256,7 +275,6 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const previewQuestion = current ?? quiz.questions[0];
   const previewQuiz = useMemo(() => localizeQuiz(quiz, activeLanguage), [quiz, activeLanguage]);
   const previewShown = previewQuestion ? previewQuiz.questions.find((question) => question.id === previewQuestion.id) : undefined;
-  const otherIssues = editorIssues.filter((issue) => issue.questionIndex === undefined && issue.code !== 'title');
 
   return (
     <main className="page editor-page editor-studio" data-pane={pane}>
@@ -282,7 +300,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <span className="quiz-art" data-color={color} aria-hidden="true"><QuizArtworkIcon icon={icon} /></span>
           <label className="studio-title-field">
             <span className="sr-only">{t('quizTitle')}</span>
-            {translating ? <span className="studio-title-readonly">{quiz.title}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} required />}
+            {translating ? <span className="studio-title-readonly">{quiz.title}</span> : <input ref={titleRef} value={quiz.title} maxLength={70} onChange={(event) => setEditingQuiz({ ...quiz, title: event.target.value })} placeholder={t('quizTitlePlaceholder')} aria-label={t('quizTitle')} aria-invalid={titleIssue} aria-required="true" aria-describedby={titleIssue ? 'title-error' : undefined} onBlur={() => setTitleTouched(true)} required />}
+            {!translating && <RequiredMark />}
           </label>
           {!translating && <small className="char-counter">{quiz.title.length} / 70</small>}
         </div>
@@ -293,7 +312,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <button type="button" className="icon-button" onClick={() => setShowShortcuts(true)} aria-label={tx('shortcuts')} title={`${tx('shortcuts')} (?)`}><Icon name="keyboard" /></button>
         </div>
       </header>
-      {titleIssue && <p className="form-error field-error" role="alert">{t('issue_title')}</p>}
+      {titleIssue && <p id="title-error" className="form-error field-error" role="alert">{t('issue_title')}</p>}
 
       <nav className="studio-tabs" aria-label={tx('tabEdit')}>
         <button type="button" className="tab-list" aria-pressed={pane === 'list'} onClick={() => setPane('list')}><Icon name="list" /> {tx('tabQuestions')}</button>
@@ -325,6 +344,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
         <section className="studio-main" aria-live="off">
           {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={uploadPendingMediaFiles} /></label> : null}
+          {!translating && !draftOffer && isBlankQuiz(quiz) && <TemplateStrip locale={locale} tx={tx} onPick={applyTemplate} />}
           {translating ? (
             <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
           ) : selected === 'details' || !current ? (
@@ -338,6 +358,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
               index={questionNumber}
               total={quiz.questions.length}
               issueCodes={shownCodes(current.id)}
+              onTouchSection={(section) => touch(current.id, issueCodesOf(section))}
               pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
               t={t}
               tx={tx}
@@ -349,7 +370,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
               canDelete={quiz.questions.length > 1}
             />
           )}
-          {otherIssues.length > 0 && <ul className="form-error" role="alert">{otherIssues.map((issue, i) => <li key={i}>{t(`issue_${issue.code}` as TranslationKey)}</li>)}</ul>}
+          {submitted && <IssueSummary issues={liveIssues} t={t} tx={tx} onGo={goToIssue} />}
         </section>
 
         {previewQuestion && <QuestionPreview locale={locale} question={previewShown ?? previewQuestion} index={Math.max(0, quiz.questions.indexOf(previewQuestion))} total={quiz.questions.length} quizTitle={previewQuiz.title} tx={tx} t={t} />}
