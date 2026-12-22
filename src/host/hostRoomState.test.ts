@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
-import { initialHostSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
+import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import type { SavedHostSession } from '../app/types';
 
 const ada: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 5, connected: true, correctAnswers: 1, reactionMs: 0 };
@@ -43,5 +43,27 @@ describe('screenForPhase', () => {
     expect(screenForPhase('ROUND_SUMMARY')).toBe('summary');
     expect(screenForPhase('FINAL_PODIUM')).toBe('podium');
     expect(screenForPhase('QUESTION_ACTIVE')).toBe('question');
+  });
+});
+
+describe('rematchSnapshot', () => {
+  it('returns to the lobby with the same Players on a clean score sheet', () => {
+    const finished = {
+      ...room,
+      phase: 'FINAL_PODIUM' as const,
+      questionIndex: 2,
+      endsAt: 5,
+      correctOptionIndex: 1,
+      podiumReadyEmitted: true,
+      finalPodium: { finalStandings: [], mvp: null },
+      history: [{ questionIndex: 0, results: [] }],
+      answers: { t1: { selectedOption: 1, timestamp: 1, answeredDuringAudioClip: false } },
+      players: [{ id: 'p1', token: 't1', nickname: 'Ola', score: 900, rank: 1, connected: true, teamId: 'a', correctAnswers: 2, reactionMs: 40, lives: 1, streak: 2, prevRank: 2, lastCorrect: true, roundScore: 400 }],
+    };
+    const again = rematchSnapshot(finished);
+    expect(again).toMatchObject({ phase: 'LOBBY', questionIndex: 0, roundAnswers: 0, answers: {}, history: [], podiumReadyEmitted: false });
+    expect(again.finalPodium).toBeUndefined();
+    expect(again.endsAt).toBeUndefined();
+    expect(again.players).toEqual([{ id: 'p1', token: 't1', nickname: 'Ola', connected: true, teamId: 'a', score: 0, correctAnswers: 0, reactionMs: 0 }]);
   });
 });

@@ -16,7 +16,7 @@ import { createCoalescer, disposeHostSync, hostSyncFor, PERSIST_COALESCE_MS, STA
 import { handleHostMessage } from './hostMessages';
 import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick, sendQuestionStart, sendRoundResults } from './hostBroadcast';
 import { createJoinFlow } from './hostJoinFlow';
-import { initialHostSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
+import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
 import type { AppState } from '../app/useAppState';
 import { useWakeLock } from '../app/useWakeLock';
@@ -296,6 +296,14 @@ export function useHostRoom(state: HostRoomState) {
   // The Host screen is on a TV or laptop for the whole game; it must not dim between questions. No banner, no extra UI.
   useWakeLock(['lobby', 'question', 'summary', 'podium'].includes(screen) && !!hostRuntime, 'Host screen');
 
+  /** After the podium: the same Room and Players go back to the lobby for another game. */
+  const playAgain = () => {
+    const runtime = hostRef.current;
+    if (!runtime || runtime.snapshot.phase !== 'FINAL_PODIUM') return;
+    saveSnapshot(runtime, rematchSnapshot(runtime.snapshot));
+    setScreen('lobby');
+  };
+
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
@@ -392,6 +400,6 @@ export function useHostRoom(state: HostRoomState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

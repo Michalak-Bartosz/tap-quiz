@@ -57,7 +57,7 @@ Obrazy działają tak samo: kliknij lub stuknij obraz (albo **F**), by wypełni�
 
 ## 5. Podium, statystyki i eksport
 
-Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md).
+Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md). **Zagraj jeszcze raz** wraca z tymi samymi graczami do lobby z wyzerowanymi wynikami, więc kolejna gra zaczyna się bez ponownego dołączania; **Zakończ** zamyka pokój.
 
 {{shot:podium|Podium końcowe}}
 

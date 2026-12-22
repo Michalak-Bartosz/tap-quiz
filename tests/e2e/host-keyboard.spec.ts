@@ -38,7 +38,7 @@ test('Host screens hand keyboard focus to their heading and results are reachabl
 
   // Reduced motion shows the podium at once.
   await expect(host.locator('.podium-card.place-1')).toHaveCSS('animation-delay', '0s');
-  for (const name of [/Export this quiz/, /^End/, /Results \(CSV/, /Full results \(JSON\)/]) {
+  for (const name of [/Export this quiz/, /^End/, /Play again/, /Results \(CSV/, /Full results \(JSON\)/]) {
     await host.keyboard.press('Tab');
     await expect(host.getByRole('button', { name }), 'focus order').toBeFocused();
   }
