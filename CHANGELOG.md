@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Room setup on a narrow window: the explanation no longer stays pinned over the settings when the screen has one column, both now sit in one centred column, and on a window too short to show the whole explanation it scrolls with the page.
+
 - Small controls share one corner radius (12 px), the team picker is the same dropdown with a team colour dot everywhere (join, Player lobby, Host), and a toast's action button sits before its close button on wide screens.
 
 - Answer tiles no longer move while question media loads, plays or fails (Practice and Host): the row under a clip keeps its height, a failed clip leaves a frame of the same size, and a picture holds a 16:9 place until it arrives.

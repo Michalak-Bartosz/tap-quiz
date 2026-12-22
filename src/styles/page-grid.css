@@ -28,11 +28,3 @@ body:has(.editor-studio) .topbar { padding-inline: max(var(--space-5), calc((100
 .welcome-sticker strong { font-size: var(--fs-xl); }
 @media (max-width: 60rem) { .welcome-row { min-height: 12.5rem; } .welcome-sticker { width: 7.5rem; height: 7.5rem; flex-basis: 7.5rem; } }
 @media (max-width: 35rem) { .welcome-row { min-height: 12.5rem; padding-block: var(--space-4); } }
-
-/* Setup: the left column explains what happens next, so it is not an empty gap beside the rules. */
-.setup-steps { display: grid; gap: var(--space-3); max-width: 26.25rem; margin-top: var(--space-5); }
-.setup-steps h2 { margin: 0; color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-label); }
-.setup-steps ol { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; counter-reset: setup-step; }
-.setup-steps li { position: relative; padding-left: var(--space-7); color: var(--ink); font-size: var(--fs-md); line-height: 1.45; counter-increment: setup-step; }
-.setup-steps li::before { content: counter(setup-step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-round); background: var(--primary-soft); color: var(--primary); font: 700 var(--fs-xs) var(--font-mono); }
-@media (max-width: 60rem) { .setup-steps { max-width: none; } }
