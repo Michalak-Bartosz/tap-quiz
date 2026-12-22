@@ -1,0 +1,2 @@
+/* A video file that waits for the auction: its first frame would give the answer away. */
+.host-media-player video.is-held { filter: brightness(0); }

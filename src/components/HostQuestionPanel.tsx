@@ -15,7 +15,7 @@ import { AnswerOption } from './AnswerOption';
 import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
 import { Lives, livesTotal } from './Lives';
-import { bidSecondsToPlay } from '../round/buzzRound';
+import { bidSecondsToPlay, isAuctionOpen } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
@@ -55,7 +55,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const nextQuestionMissingMedia = nextQuestion?.audioSourceType === 'upload' && !nextQuestion.uploadedMediaId;
   const active = snapshot.phase === 'QUESTION_ACTIVE';
   // Auction: the clip waits for the bids, then plays only the seconds the best bidder asked for.
-  const auctionOpen = snapshot.buzz?.bid !== undefined && !snapshot.buzz.bid.done;
+  const auctionOpen = isAuctionOpen(snapshot.buzz);
   const bidSeconds = bidSecondsToPlay(snapshot.buzz);
   const connectedPlayers = snapshot.players.filter((person) => person.connected);
   const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
@@ -84,7 +84,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const hasClip = hasCinemaMedia(question);
   const hasStageMedia = hasClip || Boolean(question.imageUrl);
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
-  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: snapshot.questionIndex, defaultValue: clipRunning });
+  const { cinema, setCinema } = useCinemaMode({ enabled: active && hasStageMedia, questionKey: snapshot.questionIndex, defaultValue: clipRunning && !auctionOpen });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const timed = active && snapshot.endsAt !== undefined;
@@ -200,7 +200,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               imageWheelZoom={cinema}
               locale={locale}
             />}
-          {question.audioSourceType && (snapshot.clipPending || snapshot.audioClipActive) &&
+          {question.audioSourceType && !auctionOpen && clipRunning &&
             <button className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
               {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}

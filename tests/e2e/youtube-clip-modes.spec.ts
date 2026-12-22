@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { stubYouTube, youtube } from './helpers/youtube';
 
 type Mode = 'both' | 'audio' | 'video';
 const MODES: Mode[] = ['both', 'audio', 'video'];
@@ -13,29 +14,8 @@ async function seed(context: BrowserContext, mode: Mode) {
       ...(clipMode === 'both' ? {} : { youtubeMode: clipMode }),
     };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Mode quiz', description: '', questions: [question] } }]));
-    const w = window as unknown as { __ytMutes: number; __ytEnd: () => void; YT: unknown };
-    w.__ytMutes = 0;
-    w.YT = {
-      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
-      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
-        this.destroy = () => undefined;
-        this.getCurrentTime = () => 1;
-        this.getDuration = () => 30;
-        this.seekTo = () => undefined;
-        this.mute = () => { w.__ytMutes += 1; };
-        this.isMuted = () => false;
-        this.getVolume = () => 100;
-        if (element.style.left === '-10000px') {
-          this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
-        } else {
-          w.__ytEnd = () => options.events.onStateChange({ data: 0 });
-          this.playVideo = () => options.events.onStateChange({ data: 1 });
-          this.pauseVideo = () => options.events.onStateChange({ data: 2 });
-        }
-        setTimeout(() => options.events.onReady(), 0);
-      },
-    };
   }, mode);
+  await stubYouTube(context);
 }
 
 async function expectMode(page: Page, mode: Mode) {
@@ -44,7 +24,7 @@ async function expectMode(page: Page, mode: Mode) {
   await expect(player.locator('.youtube-audio-cover')).toHaveCount(mode === 'audio' ? 1 : 0);
   // Picture-only clips are muted and offer no volume control; the other modes keep the sound controls.
   await expect(page.locator('.youtube-controls-volume')).toHaveCount(mode === 'video' ? 0 : 1);
-  const mutes = await page.evaluate(() => (window as unknown as { __ytMutes: number }).__ytMutes);
+  const mutes = (await youtube(page).read()).mutes;
   if (mode === 'video') expect(mutes).toBeGreaterThan(0);
   else expect(mutes).toBe(0);
   await expect(page.locator('.youtube-controls')).toHaveClass(/is-playing/);
@@ -61,7 +41,7 @@ for (const mode of MODES) {
     await expect(page.locator('.youtube-player')).toBeVisible();
     await expectMode(page, mode);
     await expect(page.locator('.practice-play')).toHaveClass(/is-cinema/);
-    await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+    await youtube(page).end();
     await expect(page.locator('.practice-play')).not.toHaveClass(/is-cinema/);
     await expect(page.locator('.youtube-controls')).toHaveClass(/is-ended/);
     await page.keyboard.press('f');
@@ -89,7 +69,7 @@ for (const mode of MODES) {
     await expect(page.locator('.youtube-player')).toBeVisible();
     await expectMode(page, mode);
     await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
-    await page.evaluate(() => (window as unknown as { __ytEnd: () => void }).__ytEnd());
+    await youtube(page).end();
     await expect(page.locator('.answer-board')).toBeVisible();
     await expect(page.locator('.youtube-controls')).toHaveClass(/is-ended/);
     await context.close();

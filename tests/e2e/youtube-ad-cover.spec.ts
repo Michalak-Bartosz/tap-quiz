@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { stubYouTube, youtube } from './helpers/youtube';
 
 // A sound-only YouTube clip hides the picture, but a pre-roll ad (the player never reaches PLAYING) must stay visible.
 test('sound-only YouTube clip stays uncovered and clickable until it plays, and can be revealed by hand', async ({ browser }) => {
@@ -11,28 +12,8 @@ test('sound-only YouTube clip stays uncovered and clickable until it plays, and 
       audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30, youtubeMode: 'audio',
     };
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Ad quiz', description: '', questions: [question] } }]));
-    const w = window as unknown as { __ytPlaying: () => void; YT: unknown };
-    w.YT = {
-      PlayerState: { CUED: 5, ENDED: 0, PLAYING: 1 },
-      Player: function StubPlayer(this: Record<string, unknown>, element: HTMLElement, options: { events: { onReady: () => void; onStateChange: (event: { data: number }) => void } }) {
-        this.destroy = () => undefined;
-        this.getCurrentTime = () => 1;
-        this.getDuration = () => 30;
-        this.seekTo = () => undefined;
-        this.mute = () => undefined;
-        this.isMuted = () => false;
-        this.getVolume = () => 100;
-        this.pauseVideo = () => undefined;
-        if (element.style.left === '-10000px') {
-          this.cueVideoById = () => setTimeout(() => options.events.onStateChange({ data: 5 }), 0);
-        } else {
-          w.__ytPlaying = () => options.events.onStateChange({ data: 1 });
-          this.playVideo = () => undefined; // an ad is showing: no PLAYING yet
-        }
-        setTimeout(() => options.events.onReady(), 0);
-      },
-    };
   });
+  await stubYouTube(context, { manual: true });
   const page = await context.newPage();
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Ad quiz' }).getByRole('button', { name: /Practice solo/ }).click();
@@ -47,7 +28,7 @@ test('sound-only YouTube clip stays uncovered and clickable until it plays, and 
   const frozen = await clock.textContent();
   await page.waitForTimeout(2500);
   await expect(clock).toHaveText(frozen!);
-  await page.evaluate(() => (window as unknown as { __ytPlaying: () => void }).__ytPlaying());
+  await youtube(page).start();
   await expect(cover).toHaveCount(1);
   await expect(page.getByText('If YouTube shows an ad')).toHaveCount(0);
   // ...and runs again once the clip plays.
