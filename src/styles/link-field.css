@@ -1,0 +1,6 @@
+/* A read-only link to copy (Room link, the rater's link). `appearance` keeps WebKit from painting its native field. */
+.link-field {
+  appearance: none; width: 100%; min-width: 0; border: var(--hairline) solid var(--line); border-radius: var(--radius-sm);
+  padding: var(--space-2h); color: var(--muted); background: var(--surface); font: var(--fs-2xs) var(--font-mono);
+}
+.share-link .link-field { margin-top: var(--space-1h); }

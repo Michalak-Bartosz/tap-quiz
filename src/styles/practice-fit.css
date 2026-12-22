@@ -49,7 +49,7 @@ main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answe
 /* A phone held sideways: the score line leaves the page (it stays in the result) so the question and four answers fit next to the picture. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .practice-play.has-media:not(.is-cinema) .practice-score { display: none; }
-  .practice-play.has-media:not(.is-cinema) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); --media-h: max(6.875rem, calc(100svh - 11.25rem)); }
+  .practice-play.has-media:not(.is-cinema) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); --media-h: max(6.875rem, calc(100svh - 14.5rem)); } /* 3.25rem of it is the cinema switch under the picture */
 }
 
 /*
