@@ -77,7 +77,8 @@ jobs:
       - name: End-to-end tests
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Upload Playwright traces
-        if: failure()
+        # Also when only a retry saved the run: the trace of the first, failed attempt is what a flaky test needs.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-traces-${{ matrix.shard }}
@@ -134,14 +135,13 @@ jobs:
       - run: npx playwright install ${{ matrix.browser }}
       - name: Cross-browser end-to-end tests
         run: npm run test:e2e:cross -- --project='${{ matrix.project }}*' --shard=${{ matrix.shard }}
-      - name: Upload Playwright report
-        if: failure()
+      - name: Upload Playwright traces
+        # Also when only a retry saved the run: the trace of the first, failed attempt is what a flaky test needs.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-cross-${{ matrix.project }}-${{ strategy.job-index }}
-          path: |
-            test-results/
-            playwright-report/
+          path: test-results/
           retention-days: 7
           if-no-files-found: ignore
 
