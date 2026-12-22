@@ -119,6 +119,7 @@ export const hostEn = {
   statsTimeBasis: 'Time is counted over correct answers only.',
   sharePodiumImage: 'Share podium image',
   sharePodiumImageSaved: 'Podium image saved',
+  podiumImageMore: '+{count} more',
   sharePodiumImageFailed: 'Could not create the image',
   correctOrderLabel: 'Correct order',
   judgeTitle: 'Judge',
