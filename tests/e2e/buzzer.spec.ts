@@ -458,6 +458,8 @@ test('a buzz-in leaves cinema mode, the phone asks for a tile, and a phone witho
   await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.drop()));
   await expect(tile).toBeDisabled();
   await expect(ola.locator('.buzzer-status')).toContainText('answers are locked');
+  // The line above the tiles says it, so no toast repeats it over them.
+  await expect(ola.getByText('RECONNECTING', { exact: true })).toHaveCount(0);
   await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
   await expect(ola.locator('.buzzer-status')).not.toContainText('answers are locked', { timeout: 20_000 });
 });
