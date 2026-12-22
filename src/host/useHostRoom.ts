@@ -23,6 +23,7 @@ import { canRetarget } from '../round/singleRound';
 import type { AppState } from '../app/useAppState';
 import { useWakeLock } from '../app/useWakeLock';
 import { useReactionFeed } from './useReactionFeed';
+import { useHostButtons } from './useHostButtons';
 import { useHostPresence, type HostPresenceState } from './useHostPresence';
 import { useHostCountdown, useHostHeartbeat, useRoundClock, type HostCountdownState, type HostHeartbeatState, type RoundClockState } from './useHostTimers';
 
@@ -98,6 +99,7 @@ export function useHostRoom(state: HostRoomState) {
     saveSnapshot(runtime, { ...runtime.snapshot, players: nextPlayers, roundAnswers }, true);
   }, [saveSnapshot]);
 
+  const buttons = useHostButtons(state, saveSnapshot);
   const autoEndMs = useRoundClock(state, finishRound);
   useHostHeartbeat(state, updatePlayerConnections, saveSnapshot);
 
@@ -416,6 +418,6 @@ export function useHostRoom(state: HostRoomState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { reactions, autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { buttons, reactions, autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

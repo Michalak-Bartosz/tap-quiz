@@ -6,6 +6,8 @@ import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
 import { hasRevealImage } from '../components/RevealImage';
 import { TeamLobby } from '../components/TeamLobby';
+import { LobbyButtons } from '../components/LobbyButtons';
+import { RosterButton } from '../components/RosterButton';
 import { questionKindOf, type RoomSnapshot } from '../domain';
 import { getJudgeUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
@@ -14,7 +16,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, judgeBuzz, retargetSingle, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, buttons, judgeBuzz, retargetSingle, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   const hasSpokenQuestions = snapshot.quiz.questions.some((question) => questionKindOf(question) === 'ORAL');
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
@@ -115,8 +117,9 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             )}
             <span>{connectedPlayersCount}</span>
           </span></div>}
+          {snapshot.phase === 'LOBBY' && <LobbyButtons buttons={buttons} snapshot={snapshot} t={t} />}
           {snapshot.phase !== 'LOBBY' ? null : snapshot.players.length === 0 ? <EmptyState className="empty-roster" icon="person" title={t('quietRoom')} hint={t('playersPopUp')} /> : (
-            snapshot.teamMode ? <TeamLobby players={snapshot.players} teams={snapshot.teams} locale={locale} t={t} onMove={movePlayerToTeam} onKick={kickPlayer} /> : (
+            snapshot.teamMode ? <TeamLobby players={snapshot.players} teams={snapshot.teams} locale={locale} t={t} buttons={buttons} onMove={movePlayerToTeam} onKick={kickPlayer} /> : (
             <div className="player-list">{snapshot.players.map((person, index) => {
               const team = snapshot.teams.find((candidate) => candidate.id === person.teamId);
               return (
@@ -124,7 +127,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
                   <span className={`avatar avatar-${index % 5}`} style={team ? { backgroundColor: team.color } : undefined}>
                     {nicknameInitial(person.nickname)}
                   </span>
-                  <strong>{person.nickname}</strong>
+                  <RosterButton person={person} buttons={buttons} t={t} />
                   <span className="connection-state">{person.connected ? <><Icon name="dot" size="1em" /> {t('here')}</> : <><Icon name="dotOutline" size="1em" /> {t('away')}</>}</span>
                   {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => kickPlayer(person.id)}><Icon name="personRemove" /></button>}
                 </div>

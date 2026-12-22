@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { deviceName, encodeCommand, parseEvent, skipMask } from './protocol';
+import { deviceName } from './deviceName';
+import { encodeCommand, parseEvent, skipMask } from './protocol';
 
 describe('parseEvent', () => {
   it('reads an event and drops the fields the Host does not use', () => {
