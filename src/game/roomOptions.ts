@@ -17,6 +17,8 @@ export const roomOptionsSchema = z.object({
   maxPlayers: z._default(z.int().check(z.gte(MIN_ROOM_PLAYERS)).check(z.lte(MAX_ROOM_PLAYERS)), MAX_ROOM_PLAYERS),
   /** When true, nobody can join once the first question starts. */
   lockJoinAfterStart: z._default(z.boolean(), true),
+  /** A "get ready" countdown (3-2-1) before each question opens. */
+  getReady: z._default(z.boolean(), true),
   /** End a question as soon as every connected Player has answered. */
   autoEndWhenAllAnswered: z._default(z.boolean(), true),
   /** The first answer a Player sends stands; changing it is not allowed. */

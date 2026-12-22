@@ -21,6 +21,7 @@ import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 import { canPause } from '../round/pauseRound';
+import { GetReady, useGetReadySeconds } from './GetReady';
 
 export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, locale }: {
   snapshot: RoomSnapshot;
@@ -55,6 +56,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const answeredPlayers = connectedPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
   const isBuzzer = snapshot.buzz !== undefined;
+  const readySeconds = useGetReadySeconds(snapshot);
   const showRanking = snapshot.options?.showRoundRanking !== false;
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
@@ -85,7 +87,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     ? Math.max(question.timeLimit, Math.round((snapshot.endsAt! - snapshot.answerWindowStartTime) / 1000))
     : question.timeLimit;
   useCountdownSound(countdown, timed && !clipRunning && !paused, { timeUp: true });
-  useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active, snapshot.questionIndex]);
+  const gettingReady = active && readySeconds > 0;
+  useEffect(() => { if (gettingReady) playSound('tick'); }, [gettingReady, readySeconds]);
+  useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active && !gettingReady, snapshot.questionIndex]);
   // P pauses and resumes, unless the Host is typing somewhere.
   const pauseRef = useRef(onPause);
   pauseRef.current = onPause;
@@ -151,6 +155,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               .map((person) => <div key={person.id}><span className="rank-number">{person.rank}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><span className="round-delta">{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
     </>
   );
+  if (gettingReady) {
+    return (
+      <div className="host-stage">
+        <GetReady seconds={readySeconds} title={t('getReadyTitle')} caption={t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
+      </div>
+    );
+  }
   return (
     <div className="host-stage">
       {!active && stageHeader}
