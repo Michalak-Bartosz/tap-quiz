@@ -18,6 +18,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The Playwright image ships the browsers and their system packages, so no apt install runs (the runner's apt mirror
+    # stalled or held its dpkg lock often enough to fail whole jobs). Keep the tag in step with @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    env:
+      HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +37,7 @@ jobs:
       # The tests already passed in the pull request (required `check`), so the deployment does not repeat them:
       # it only type-checks, builds and regenerates the documentation screenshots.
       - run: npm run typecheck
-      - run: scripts/install-browsers.sh chromium
+      - run: npx playwright install chromium
       - run: npm run build
         env:
           # Optional TURN relay (Metered Open Relay). Set these as repository *Variables*
