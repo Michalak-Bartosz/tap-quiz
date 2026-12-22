@@ -1,0 +1,7 @@
+/* The phone has no link to the Host: the answer controls look as unavailable as they are. */
+.answering-page[data-offline] :is(.answer-board, .slider-answer, .text-answer, .order-answer, .bid-panel, .buzzer-button, .buzzer-floor),
+.nominate[data-offline] .chip-row {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+.answering-page[data-offline] :is(button, input) { cursor: default; }

@@ -183,19 +183,17 @@ test('a network drop mid-question keeps the sent answer and the Player recovers 
   await expect(phone.getByText('You got it')).toBeVisible();
 });
 
-test('tapping an answer while offline does not pretend it was sent, and works after recovery', async ({ context }) => {
+test('answers are locked while offline and work again after recovery', async ({ context }) => {
   const { host, link } = await startRoom(context);
   const phone = await joinedPhone(context, link, host);
   await cutNetwork(phone);
-  await phone.waitForTimeout(500);
-  await phone.locator('.answer-option').nth(1).click();
-  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(0);
+  const tile = phone.locator('.answer-option').nth(1);
+  await expect(tile).toBeDisabled();
+  await expect(phone.locator('.answer-status')).toContainText('answers are locked');
   await restoreNetwork(phone);
-  // Tapping before the connection is back is refused; once it is back the same tap goes through.
-  await expect(async () => {
-    await phone.locator('.answer-option').nth(1).click();
-    await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1, { timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
+  await expect(tile).toBeEnabled({ timeout: 20_000 });
+  await tile.click();
+  await expect(phone.locator('.answer-option.is-selected')).toHaveCount(1);
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 15_000 });
   await expect(phone.getByText('You got it')).toBeVisible();

@@ -12,6 +12,7 @@ import { Lives, livesTotal } from '../components/Lives';
 import { BuzzerAnswering } from '../components/BuzzerAnswering';
 import { GetReady, useGetReadySeconds } from '../components/GetReady';
 import { playSound } from '../audio/sfx';
+import { answerLockKey } from '../player/answerLock';
 import { useEffect } from 'react';
 
 /** How the question is answered decides the screen; each is its own component so their hooks never mix. */
@@ -53,18 +54,19 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
   const isText = currentQuestion.kind === 'TEXT';
   const answerFrozen = snapshot.answerLocked === true && selectedOption !== null;
   const paused = snapshot.pausedAt !== undefined;
-  const locked = snapshot.clipPending || paused || answerFrozen || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
+  const lockKey = answerLockKey(app.playerConnectionState);
+  const locked = lockKey !== null || snapshot.clipPending || paused || answerFrozen || (snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive);
   // Vibration follows the Haptics setting and stops once this Player has answered (nothing left to hurry for).
   const answered = selectedOption !== null || selectedText !== '';
   useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending && !paused, { haptics: hapticsEnabled && !answered });
   return (
-    <main className="player-page answering-page">
+    <main className="player-page answering-page" data-offline={lockKey !== null || undefined}>
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : ''}`}>{snapshot.endsAt === undefined ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} />
       <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status" role="status">{paused ? t('questionPaused') : currentQuestion.delivery === 'single' ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t('tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{answerFrozen && ` · ${t('answerLockedNote')}`}</div>
+      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t('tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
       {slider ? (
         <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
       ) : isText ? (

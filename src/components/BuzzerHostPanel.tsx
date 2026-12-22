@@ -10,6 +10,7 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   const buzz = snapshot.buzz;
   // Choice and short-answer questions are judged by the app from the tile or text; the Host can only skip a Player who is not answering.
   const auto = isAutoJudgedIn(snapshot);
+  const typed = snapshot.quiz.questions[snapshot.questionIndex]?.kind === 'TEXT';
   const holder = buzz?.holder ? snapshot.players.find((person) => person.id === buzz.holder) : undefined;
   const shutOut = (buzz?.blocked ?? []).map((id) => snapshot.players.find((person) => person.id === id)?.nickname).filter(Boolean);
   const bid = buzz?.bid;
@@ -21,7 +22,7 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
-          <p className="buzzer-hint">{t(auto ? 'buzzerAutoHint' : 'buzzerJudgeHint')}</p>
+          <p className="buzzer-hint">{t(!auto ? 'buzzerJudgeHint' : typed ? 'buzzerTypeHint' : 'buzzerPickHint')}</p>
           <div className="buzzer-verdicts">
             {!auto && <button type="button" className="button button-primary button-large" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}
             <button type="button" className="button button-quiet button-danger button-large" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
