@@ -5,7 +5,6 @@ import {
   ORDERING_MAX_ITEMS,
   ORDERING_MIN_ITEMS,
   ALL_QUESTION_KINDS,
-  ANSWER_PART_VISIBILITIES,
   DELIVERIES,
   ORAL_MAX_PARTS,
   PART_LABEL_MAX_LENGTH,
@@ -151,7 +150,6 @@ const answerPartSchema = z.object({
   /** What a correct answer for this part is; never sent to Players. */
   value: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(PART_VALUE_MAX_LENGTH)),
   /** Whether Players are told this part before it is guessed: not at all, as a hint, or in full. */
-  visibility: z._default(z.enum(ANSWER_PART_VISIBILITIES), 'hidden'),
   weight: z.optional(z.number().check(z.gte(0.01)).check(z.lte(100))),
 });
 
@@ -222,10 +220,6 @@ export const questionSchema = z.object({
     if (question.delivery !== 'buzzer') context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], params: { code: 'bidNeedsBuzzer' }, message: 'Bidding needs the buzzer delivery.' });
     if (!question.audioSourceType || (question.audioEndSec === undefined && question.audioDurationSec === undefined)) {
       context.addIssue({ code: 'custom', path: ['buzzer', 'bid'], params: { code: 'bidNeedsClip' }, message: 'Bidding needs a clip with a set end or length.' });
-    }
-    // Bidding on something nobody can see would be a blind guess: one part of a spoken answer must be shown.
-    if (kind === 'ORAL' && !(question.parts ?? []).some((part) => part.visibility === 'shown')) {
-      context.addIssue({ code: 'custom', path: ['parts'], params: { code: 'bidNeedsShownPart' }, message: 'Bidding needs one part of the answer to be shown to the Players.' });
     }
   }
   if (question.buzzer?.dropWrongTile && kind !== 'CHOICE') {
@@ -429,7 +423,7 @@ export type QuizIssueCode =
   | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers'
   | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField'
   | 'oralNeedsBuzzer' | 'buzzerKind' | 'buzzerSettings' | 'singleSettings' | 'bidNeedsBuzzer' | 'bidNeedsClip'
-  | 'bidNeedsShownPart' | 'dropTileKind' | 'partsKind'
+  | 'dropTileKind' | 'partsKind'
   | 'translationBase' | 'translationQuestion' | 'translationOptions' | 'translationAccepted' | 'other';
 
 /** What zod reports for one problem; custom issues carry their `QuizIssueCode` in `params.code`. */

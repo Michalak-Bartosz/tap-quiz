@@ -10,7 +10,7 @@ Every question has a **Who answers** setting. You choose this per question in th
 
 ## Spoken answers
 
-Add a **Spoken answer (buzzer)** question when the answer is said aloud, for example "Name that tune". The Host decides: the Player who has the floor speaks and the Host presses **Correct** or **Wrong**. You add the parts to judge (artist, title, …) and set **Who sees it** for each: **Only you**, **Shown as a hint** or **Shown to Players**.
+Add a **Spoken answer (buzzer)** question when the answer is said aloud, for example "Name that tune". The Host decides: the Player who has the floor speaks and the Host presses **Correct** or **Wrong**. You add the parts to judge (artist, title, …). Only you and the judge see them; Players never do, and the correct answers appear on the Host screen when the round ends.
 
 A second person can judge from a phone: in the lobby the Host copies the link with **Copy judge link** (offered when the quiz has a spoken question). The judge sees the correct answer and gives the verdict; the TV never shows it.
 

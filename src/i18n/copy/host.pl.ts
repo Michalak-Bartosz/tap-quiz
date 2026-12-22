@@ -132,8 +132,6 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   judgeWaiting: "Czekamy na zgłoszenie…",
   judgeAuto: "Tę odpowiedź sprawdza aplikacja. Nie ma tu nic do oceny.",
   judgeAnswers: 'Poprawna odpowiedź',
-  judgeHint: 'Pokazane jako podpowiedź',
-  judgeShown: 'Widoczne dla graczy',
   judgeLinkTitle: "Oceniający na telefonie",
   judgeLinkHint: "Druga osoba otwiera ten link, żeby widzieć poprawną odpowiedź na pytania ustne i je oceniać. Telewizor jej nie pokazuje.",
   judgeCopyLink: "Kopiuj link oceniającego",

@@ -33,7 +33,6 @@ export function DeliveryPanel({ question, tx, issues, onBlur, onChange }: Props)
     delivery !== 'buzzer' ? 'buzzBidNeedsBuzzer'
     : !question.audioSourceType ? 'buzzBidNeedsClip'
     : question.audioEndSec === undefined && question.audioDurationSec === undefined ? 'buzzBidNeedsEnd'
-    : oral && !(question.parts ?? []).some((part) => part.visibility === 'shown') ? 'buzzBidNeedsShownPart'
     : null;
   return (
     <section className="editor-card delivery-panel" aria-label={tx('deliveryTitle')} onBlur={onBlur}>

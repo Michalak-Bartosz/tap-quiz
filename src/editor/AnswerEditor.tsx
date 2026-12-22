@@ -1,7 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { ORDERING_MAX_ITEMS, questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
-import { Select } from '../ui/Select';
 import { OPTION_ICONS } from '../app/constants';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
@@ -9,7 +8,7 @@ import { NumberInput } from './NumberInput';
 import { TipField } from './TipField';
 import { LabelWithTip } from '../ui/InfoTip';
 import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
-import { ANSWER_PART_VISIBILITIES, ORAL_MAX_PARTS, PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, type AnswerPart } from '../domain';
+import { ORAL_MAX_PARTS, PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, type AnswerPart } from '../domain';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 type Props = { question: Question; index: number; t: Translate; tx: EditorText; onChange: OnQuestionChange };
@@ -134,20 +133,18 @@ function TextEditor({ question, tx, onChange }: FreeProps) {
   );
 }
 
-/** The things the Host judges in a spoken answer (an artist, a title). Each has a visibility: hidden parts never reach the Players. */
-const PART_VISIBILITY_LABELS = { hidden: 'partVisHidden', hint: 'partVisHint', shown: 'partVisShown' } as const;
+/** The things the Host judges in a spoken answer (an artist, a title). Only the Host and the judge ever see them. */
 
 function PartsEditor({ question, tx, onChange }: { question: Question; tx: EditorText; onChange: OnQuestionChange }) {
   const parts = question.parts ?? [];
   const set = (next: AnswerPart[]) => onChange({ ...question, parts: next });
-  const add = (id: string, label: string) => set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '', visibility: 'hidden' }]);
+  const add = (id: string, label: string) => set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '' }]);
   return (
     <div className="answers-editor parts-editor">
       {parts.length > 0 && (
         <div className="parts-head">
           <LabelWithTip label={tx('partLabel')} tip={tx('partLabelTip')} />
           <LabelWithTip label={tx('partValue')} tip={tx('partValueTip')} />
-          <LabelWithTip label={tx('partVisibility')} tip={tx('partVisibilityTip')} />
           <span />
         </div>
       )}
@@ -155,8 +152,6 @@ function PartsEditor({ question, tx, onChange }: { question: Question; tx: Edito
         <div key={part.id} className="part-row">
           <input value={part.label} maxLength={PART_LABEL_MAX_LENGTH} aria-label={`${tx('partLabel')} ${i + 1}`} placeholder={tx('partLabel')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, label: event.target.value } : item))} required />
           <input value={part.value} maxLength={PART_VALUE_MAX_LENGTH} aria-label={`${tx('partValue')} ${i + 1}`} placeholder={tx('partValue')} onChange={(event) => set(parts.map((item, k) => k === i ? { ...item, value: event.target.value } : item))} required />
-          <Select ariaLabel={`${tx('partVisibility')} ${i + 1}`} value={part.visibility} onChange={(visibility) => set(parts.map((item, k) => k === i ? { ...item, visibility } : item))}
-            options={ANSWER_PART_VISIBILITIES.map((value) => ({ value, label: tx(PART_VISIBILITY_LABELS[value]) }))} />
           <button type="button" className="remove-option" aria-label={`${tx('removePart')} ${i + 1}`} onClick={() => set(parts.filter((_, k) => k !== i))}><Icon name="close" /></button>
         </div>
       ))}

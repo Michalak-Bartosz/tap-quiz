@@ -89,8 +89,8 @@ Quiz do zasad **Jaka to melodia**: odpowiedzi ustne oceniane przez prowadzącego
       "id": "q1", "kind": "ORAL", "text": "Which band performs this song?",
       "options": [], "correctOptionIndex": 0, "delivery": "buzzer",
       "parts": [
-        { "id": "p1", "label": "Artist", "value": "Queen", "visibility": "hidden" },
-        { "id": "p2", "label": "Title", "value": "Bohemian Rhapsody", "visibility": "hidden" }
+        { "id": "p1", "label": "Artist", "value": "Queen" },
+        { "id": "p2", "label": "Title", "value": "Bohemian Rhapsody" }
       ],
       "buzzer": { "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 },
       "audioSourceType": "youtube", "youtubeVideoId": "aqz-KE-bpKQ", "youtubeMode": "audio",

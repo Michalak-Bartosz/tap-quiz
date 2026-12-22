@@ -24,8 +24,8 @@ function snapshot(phase: RoomSnapshot['phase']): RoomSnapshot {
     ...DEFAULT_DEMO_QUIZ.questions[0], id: 'qoral', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer',
     buzzer: { answerSec: 10, afterWrong: 'restart' },
     parts: [
-      { id: 'artist', label: 'Artist', value: `${SECRET}-artist`, visibility: 'hidden' },
-      { id: 'title', label: 'Title', value: `${SECRET}-title`, visibility: 'hint' },
+      { id: 'artist', label: 'Artist', value: `${SECRET}-artist` },
+      { id: 'title', label: 'Title', value: `${SECRET}-title` },
     ],
   };
   return {

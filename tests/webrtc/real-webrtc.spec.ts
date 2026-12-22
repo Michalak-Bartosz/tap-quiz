@@ -139,7 +139,7 @@ test('buzzer over real WebRTC: a phone judge gives the verdict and the Host relo
   test.setTimeout(150_000);
   const tune = {
     id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 30,
-    delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday', visibility: 'hidden' }],
+    delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }],
   };
   const { host, link, judgeLink } = await openSeededRoom(browser, { title: 'Tune', description: '', questions: [tune] }, { autoEndWhenAllAnswered: false });
   expect(judgeLink).toContain('judge=');
