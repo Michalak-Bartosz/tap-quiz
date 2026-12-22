@@ -323,7 +323,8 @@ test('1 z 10: with three Players or fewer left the question is fought out on the
   await expect(bartek.locator('.result-page .lives')).toHaveAttribute('data-lives', '2');
 });
 
-test('an auction question: the lowest bid wins, and after its seconds of the clip that Player answers', async ({ context }) => {
+/** A Room on a one-question auction with a stubbed clip, two phones joined, the game started. */
+async function startAuction(context: BrowserContext) {
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
@@ -345,6 +346,11 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
+  return { host, ola, bartek };
+}
+
+test('an auction question: the lowest bid wins, and after its seconds of the clip that Player answers', async ({ context }) => {
+  const { host, ola, bartek } = await startAuction(context);
 
   await expect(ola.locator('.bid-panel')).toBeVisible();
   await expect(ola.locator('.buzzer-button')).toHaveCount(0);
@@ -377,6 +383,16 @@ test('an auction question: the lowest bid wins, and after its seconds of the cli
   await bartek.locator('.answer-option').filter({ hasText: 'Paris' }).click();
   await expect(bartek.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });
   await expect(bartek.locator('.result-stats')).toContainText(/\+2[,\s.]?\d{3}/);
+});
+
+test('after a Host reload in an auction the clip still starts by itself when the bidding closes', async ({ context }) => {
+  const { host, bartek } = await startAuction(context);
+  await bartek.locator('.bid-panel .chip').filter({ hasText: /^3 s$/ }).click();
+  await expect(host.locator('.buzzer-host')).toContainText('Bartek, 3 s');
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).click();
+  await expect(host.locator('.buzzer-host')).toContainText('Bartek will hear 3 s', { timeout: 15_000 });
+  await expect.poll(async () => (await youtube(host).read()).playRequests).toBeGreaterThan(0);
 });
 
 test('a text buzzer question stays shut while it is read: an early buzz is a false start, then the Player can buzz again', async ({ context }) => {
