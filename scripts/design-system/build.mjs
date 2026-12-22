@@ -190,3 +190,16 @@ Load \`tokens.css\`, then \`components/bundle.css\` (the app's own stylesheets, 
 - Screen-specific pieces (editor studio, team lobby, media players, statistics, AI import) have no cards, though their CSS is in \`bundle.css\`.
 `);
 console.log(`Wrote ${out}: ${colors.length} colours, ${Object.keys(paths).length} icons, ${b.length} bytes of CSS (${branch}@${commit}).`);
+
+// The readable part of the export is committed in design-system/. Fonts, icons and the stylesheet bundle
+// are copies of files already in the repo, so they stay in dist/ only.
+const kept = path.join(repo, 'design-system');
+fs.rmSync(kept, { recursive: true, force: true });
+for (const item of ['README.md', 'tokens.json', 'components']) {
+  fs.cpSync(path.join(out, item), path.join(kept, item), { recursive: true, filter: (src) => !src.endsWith('bundle.css') });
+}
+// No commit or date in the committed copy, so it only changes when the design does.
+const keptTokens = JSON.parse(fs.readFileSync(path.join(kept, 'tokens.json'), 'utf8'));
+delete keptTokens.meta.ref;
+delete keptTokens.meta.synced;
+fs.writeFileSync(path.join(kept, 'tokens.json'), `${JSON.stringify(keptTokens, null, 1)}\n`);
