@@ -5,6 +5,7 @@ import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions'
 import { eligibleBuzzers, judgeFloor, takeFloor } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
+import { pauseRound, resumeRound } from '../round/pauseRound';
 import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled } from '../net/transport';
@@ -201,6 +202,15 @@ export function useHostRoom(state: HostRoomState) {
     if (!runtime) return;
     const next = clipStarted(runtime.snapshot, Date.now(), clipSeconds);
     if (next) saveSnapshot(runtime, next);
+  }, [saveSnapshot]);
+
+  /** The Host pauses the open question, or resumes it with exactly the time that was left. */
+  const togglePause = useCallback(() => {
+    const runtime = hostRef.current;
+    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE') return;
+    const now = Date.now();
+    const next = runtime.snapshot.pausedAt === undefined ? pauseRound(runtime.snapshot, now) : resumeRound(runtime.snapshot, now);
+    if (next !== runtime.snapshot) saveSnapshot(runtime, next);
   }, [saveSnapshot]);
 
   const endAudioClip = useCallback(() => {
@@ -400,6 +410,6 @@ export function useHostRoom(state: HostRoomState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

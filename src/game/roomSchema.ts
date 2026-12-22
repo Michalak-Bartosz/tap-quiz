@@ -61,6 +61,10 @@ export type BuzzState = {
   step: 'ARMED' | 'HELD';
   /** When this attempt was armed (Host clock); the winner's reaction time is measured from here. */
   armedAt: number;
+  /** The buzzer opens only now, once the question has been read (Host clock); an earlier claim is a false start. */
+  opensAt?: number;
+  /** Players who buzzed in too early, and until when (Host clock) they cannot buzz. */
+  falseStarts?: Record<string, number>;
   holder?: string;
   claimedAt?: number;
   /** When the Player who holds the floor should be done; a signal only, nothing is cut off. */
@@ -82,6 +86,10 @@ export type PublicBuzz = {
   answerBy?: number;
   /** True when this Player may not buzz in during this attempt. */
   blocked: boolean;
+  /** The buzzer is locked until the question has been read (Host clock). */
+  opensAt?: number;
+  /** This Player buzzed in too early and has to wait until then (Host clock). */
+  lockedUntil?: number;
   /** Choice questions with `dropWrongTile`: the tiles earlier wrong answers took out for everybody. */
   dropped?: number[];
 };
@@ -108,6 +116,8 @@ export type RoomSnapshot = {
   answerWindowStartTime?: number;
   audioClipActive?: boolean;
   clipPending?: boolean;
+  /** Set while the Host has paused the open question: the Host clock time of the pause. `endsAt` keeps the unshifted end. */
+  pausedAt?: number;
   answers?: Record<string, RoundAnswerEntry>;
   /** Present while a question with the buzzer delivery is open (and kept in the summary for the record). */
   buzz?: BuzzState;
@@ -246,6 +256,7 @@ export type HostStatePersistence = {
   hostState: HostState;
   quizId: string;
   audioClipPending?: boolean;
+  pausedAt?: number;
   finalPodium?: FinalPodium;
   history?: RoundRecord[];
 };
@@ -392,6 +403,8 @@ const buzzStateSchema = z.object({
   attempt: z.int().check(z.nonnegative()),
   step: z.enum(['ARMED', 'HELD']),
   armedAt: z.number(),
+  opensAt: z.optional(z.number()),
+  falseStarts: z.optional(z.record(z.string(), z.number())),
   holder: z.optional(z.string().check(z.minLength(1))),
   claimedAt: z.optional(z.number()),
   answerBy: z.optional(z.number()),
@@ -419,6 +432,7 @@ const hostStateExtrasSchema = z.object({
   quizId: z.string().check(z.minLength(1)),
   options: z.optional(roomOptionsSchema),
   audioClipPending: z.optional(z.boolean()),
+  pausedAt: z.optional(z.number()),
   finalPodium: z.optional(finalPodiumSchema),
   history: z.optional(z.array(roundRecordSchema)),
   buzz: z.optional(buzzStateSchema),
@@ -503,6 +517,8 @@ export const playerRoomSnapshotSchema = z.object({
     dropped: z.optional(z.array(z.int().check(z.nonnegative())).check(z.maxLength(10))),
     answerBy: z.optional(z.number()),
     blocked: z.boolean(),
+    opensAt: z.optional(z.number()),
+    lockedUntil: z.optional(z.number()),
   })),
   currentQuestion: z.optional(z.object({
     questionIndex: z.int().check(z.nonnegative()),
@@ -549,6 +565,7 @@ export const playerRoomSnapshotSchema = z.object({
   answerWindowStartTime: z.optional(z.number()),
   audioClipActive: z.optional(z.boolean()),
   clipPending: z.optional(z.boolean()),
+  pausedAt: z.optional(z.number()),
   finalPodium: z.optional(z.object({
     finalStandings: z.array(z.object({
       playerId: z.string(),

@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useState, type DragEvent, type FocusEventHandler } from 'react';
 import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
 import { ImageFileError, imageFileToDataUrl } from '../media/imageFile';
@@ -9,6 +9,8 @@ import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { ImageCropper } from './ImageCropper';
+import { TipField } from './TipField';
+import { InfoTip, LabelWithTip } from '../ui/InfoTip';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 type SourceType = NonNullable<Question['audioSourceType']>;
@@ -62,6 +64,7 @@ function LinkPreview({ url }: { url: string }) {
 }
 
 type Props = {
+  onBlur: FocusEventHandler<HTMLElement>;
   question: Question;
   index: number;
   pendingMedia?: PendingMediaUpload;
@@ -73,7 +76,7 @@ type Props = {
   onUploadMedia: (file: File) => void;
 };
 
-export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia }: Props) {
+export function MediaPanel({ onBlur, question, index, pendingMedia, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia }: Props) {
   const [brokenImage, setBrokenImage] = useState('');
   const [imageError, setImageError] = useState('');
   const [over, setOver] = useState(false);
@@ -134,7 +137,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
   if (nothingYet && !expanded) {
     return (
       <section className="editor-card media-collapsed" aria-label={tx('mediaOptionalTitle')}>
-        <div><h3><Icon name="image" /> {tx('mediaOptionalTitle')}</h3><small className="field-hint">{tx('mediaOptionalHint')}</small></div>
+        <div><h3><Icon name="image" /> <LabelWithTip label={tx('mediaOptionalTitle')} tip={tx('sourceTip')} /></h3><small className="field-hint">{tx('mediaOptionalHint')}</small></div>
         <button type="button" className="button button-quiet" onClick={() => setExpanded(true)}><Icon name="add" size="1em" /> {tx('mediaAdd')}</button>
       </section>
     );
@@ -142,8 +145,8 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
 
   return (
     <div className="media-grid">
-      <section className="editor-card media-card" aria-labelledby={`img-h-${index}`}>
-        <h3 id={`img-h-${index}`}><Icon name="image" /> {tx('imageTitle')}</h3>
+      <section className="editor-card media-card" aria-labelledby={`img-h-${index}`} onBlur={onBlur}>
+        <h3 id={`img-h-${index}`}><Icon name="image" /> <LabelWithTip label={tx('imageTitle')} tip={tx('imageTip')} /></h3>
         {!validImage || brokenImage === image ? (
           <div className={`image-drop${over ? ' over' : ''}`} tabIndex={0} onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop} onPaste={onPaste}>
             <Icon name="upload" size="1.8em" />
@@ -176,9 +179,10 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
             </div>
             <small className="field-hint">{tx('imageFocusHint')}</small>
             <div className="image-start-zoom">
-              <label>
-                <span>{tx('imageStartZoom')}</span>
+              <div className="zoom-row">
+                <span className="label-with-tip"><label htmlFor={`zoom-${index}`}>{tx('imageStartZoom')}</label><InfoTip text={tx('imageStartZoomHint')} /></span>
                 <input
+                  id={`zoom-${index}`}
                   type="range"
                   min={1}
                   max={IMAGE_MAX_SCALE}
@@ -191,8 +195,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
                   }}
                 />
                 <output>{startZoom > 1 ? `×${startZoom.toLocaleString(document.documentElement.lang || undefined)}` : tx('imageStartZoomOff')}</output>
-              </label>
-              <small className="field-hint">{tx('imageStartZoomHint')}</small>
+              </div>
               {startZoom > 1 && (
                 <figure className="image-start-preview">
                   <div className="image-start-frame" data-testid="start-zoom-preview">
@@ -202,7 +205,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
                 </figure>
               )}
             </div>
-            <label className="image-alt-field">{tx('imageAltLabel')}<input value={question.imageAlt ?? ''} maxLength={IMAGE_ALT_MAX_LENGTH} placeholder={tx('imageAltPlaceholder')} onChange={(event) => onChange({ ...question, imageAlt: event.target.value || undefined })} /></label>
+            <TipField id={`alt-${index}`} label={tx('imageAltLabel')} tip={tx('imageAltTip')} className="image-alt-field"><input id={`alt-${index}`} value={question.imageAlt ?? ''} maxLength={IMAGE_ALT_MAX_LENGTH} placeholder={tx('imageAltPlaceholder')} onChange={(event) => onChange({ ...question, imageAlt: event.target.value || undefined })} /></TipField>
             <div className="image-actions">
               <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {tx('imageReplace')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} /></label>
               {isData && !isGif && <button type="button" className="button button-quiet" onClick={() => setCropping(true)}><Icon name="crop" size="1em" /> {tx('imageCrop')}</button>}
@@ -226,9 +229,10 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
         {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined, imageZoom: undefined }); }} />}
       </section>
 
-      <section className="editor-card media-card" aria-labelledby={`av-h-${index}`}>
-        <h3 id={`av-h-${index}`}><Icon name="volumeUp" /> {tx('avTitle')}</h3>
-        <div className="segmented" role="group" aria-label={t('audioVideoSource')}>
+      <section className="editor-card media-card" aria-labelledby={`av-h-${index}`} onBlur={onBlur}>
+        <h3 id={`av-h-${index}`}><Icon name="volumeUp" /> <LabelWithTip label={tx('avTitle')} tip={tx('sourceTip')} /></h3>
+        <p className="field-title"><span id={`src-l-${index}`}>{t('audioVideoSource')}</span></p>
+        <div className="segmented" role="group" aria-labelledby={`src-l-${index}`}>
           {SOURCES.map((item) => <button key={item.id || 'none'} type="button" aria-pressed={source === item.id} onClick={() => source !== item.id && setSource(item.id)}>{tx(item.label)}</button>)}
         </div>
         {source === 'url' && <>
@@ -250,7 +254,7 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
           {linkSource && <small className="youtube-source-tag">{tx(linkSource === 'music' ? 'avYoutubeSourceMusic' : 'avYoutubeSourceYoutube')}</small>}
           {embedState && <small className="form-error" role="alert">{tx(embedState === 'blocked' ? 'embedBlocked' : 'embedMissing')}</small>}
           <div className="youtube-mode">
-            <span className="field-label" id={`mode-l-${index}`}>{tx('clipModeLabel')}</span>
+            <LabelWithTip id={`mode-l-${index}`} label={tx('clipModeLabel')} tip={tx('clipModeTip')} />
             <div className="segmented" role="group" aria-labelledby={`mode-l-${index}`}>
               {YOUTUBE_CLIP_MODES.map((id) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => mode !== id && onChange({ ...question, youtubeMode: id === 'both' ? undefined : id })}>{tx(id === 'both' ? 'clipModeBoth' : id === 'audio' ? 'clipModeAudio' : 'clipModeVideo')}</button>)}
             </div>
@@ -275,10 +279,9 @@ export function MediaPanel({ question, index, pendingMedia, imageIssue, mediaIss
         {source && (
           <fieldset className="clip-settings">
             <legend>{tx('clipTitle')}</legend>
-            <label>{tx('clipStart')}<NumberInput min={0} step="any" value={question.audioStartSec} onCommit={(value) => value !== undefined && onChange({ ...question, audioStartSec: value })} /></label>
-            <label>{tx('clipEnd')}<NumberInput min={0} step="any" value={question.audioEndSec} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></label>
-            <label>{tx('clipLength')}<NumberInput min={0.01} step="any" value={question.audioDurationSec} onCommit={(value) => onChange({ ...question, audioDurationSec: value, audioEndSec: undefined })} optional /></label>
-            <small className="field-hint">{tx('clipHint')}</small>
+            <TipField id={`clip-start-${index}`} label={tx('clipStart')} tip={tx('clipStartTip')}><NumberInput id={`clip-start-${index}`} min={0} step="any" value={question.audioStartSec} onCommit={(value) => value !== undefined && onChange({ ...question, audioStartSec: value })} /></TipField>
+            <TipField id={`clip-end-${index}`} label={tx('clipEnd')} tip={tx('clipEndTip')}><NumberInput id={`clip-end-${index}`} min={0} step="any" value={question.audioEndSec} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></TipField>
+            <TipField id={`clip-len-${index}`} label={tx('clipLength')} tip={tx('clipLengthTip')}><NumberInput id={`clip-len-${index}`} min={0.01} step="any" value={question.audioDurationSec} onCommit={(value) => onChange({ ...question, audioDurationSec: value, audioEndSec: undefined })} optional /></TipField>
             {question.delivery !== 'buzzer' && <CheckRow checked={question.answerFromClipStart === true} onChange={(checked) => onChange({ ...question, answerFromClipStart: checked ? true : undefined })} label={tx('clipAnswerFromStart')} tip={tx('clipAnswerFromStartHint')} />}
           </fieldset>
         )}

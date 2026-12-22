@@ -42,6 +42,8 @@ function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWron
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
     ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
     blocked: out || buzz.blocked.includes(selfId),
+    ...(buzz.opensAt !== undefined ? { opensAt: buzz.opensAt } : {}),
+    ...(buzz.falseStarts?.[selfId] !== undefined ? { lockedUntil: buzz.falseStarts[selfId] } : {}),
     // Which tiles were wrong is public once it has been judged: everyone sees the tile go.
     ...(dropWrongTile ? { dropped: buzz.attempts.filter((attempt) => attempt.verdict === 'wrong' && attempt.answer).map((attempt) => attempt.answer!.option) } : {}),
   };
@@ -149,6 +151,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     ...(snapshot.answerWindowStartTime !== undefined ? { answerWindowStartTime: snapshot.answerWindowStartTime } : {}),
     ...(snapshot.audioClipActive !== undefined ? { audioClipActive: snapshot.audioClipActive } : {}),
     ...(snapshot.clipPending !== undefined ? { clipPending: snapshot.clipPending } : {}),
+    ...(snapshot.pausedAt !== undefined ? { pausedAt: snapshot.pausedAt } : {}),
     roundAnswers: snapshot.roundAnswers,
     podiumReadyEmitted: snapshot.podiumReadyEmitted,
     ...(snapshot.phase !== 'QUESTION_ACTIVE'
@@ -333,6 +336,7 @@ export function toPersistedHostState(
     quizId: snapshot.quiz.id,
     ...(snapshot.options ? { options: snapshot.options } : {}),
     ...(snapshot.clipPending ? { audioClipPending: true } : {}),
+    ...(snapshot.pausedAt !== undefined && snapshot.phase === 'QUESTION_ACTIVE' ? { pausedAt: snapshot.pausedAt } : {}),
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
     ...(snapshot.history?.length ? { history: snapshot.history } : {}),
     ...(snapshot.buzz ? { buzz: snapshot.buzz } : {}),
@@ -378,6 +382,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
       audioClipActive: timing.audioClipActive,
     } : {}),
     ...(audioClipPending ? { clipPending: true } : {}),
+    ...(parsed.data.pausedAt !== undefined && state.status === 'QUESTION_ACTIVE' ? { pausedAt: parsed.data.pausedAt } : {}),
     answers: state.roundAnswers,
     ...(parsed.data.history ? { history: parsed.data.history } : {}),
     ...(parsed.data.buzz ? { buzz: parsed.data.buzz } : {}),
