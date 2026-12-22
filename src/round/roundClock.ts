@@ -10,8 +10,8 @@ import { AUTO_END_DELAY_MS, autoEndDelayMs, everyActivePlayerAnswered } from '..
  * The time (ms) at which the question closes because its time ran out: the deadline plus `graceMs`, so a late-arriving
  * answer can still be recorded. Null while there is no deadline yet or a clip still plays (the deadline is then only a forecast).
  */
-export function deadlineCloseAt(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' | 'audioClipActive' | 'buzz'>, graceMs: number): number | null {
-  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.endsAt === undefined || snapshot.audioClipActive) return null;
+export function deadlineCloseAt(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' | 'audioClipActive' | 'buzz' | 'pausedAt'>, graceMs: number): number | null {
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.endsAt === undefined || snapshot.audioClipActive || snapshot.pausedAt !== undefined) return null;
   // Somebody has the floor: the question waits for the Host's verdict instead of running out under them.
   if (snapshot.buzz?.step === 'HELD') return null;
   return snapshot.endsAt + Math.max(0, graceMs);
@@ -22,11 +22,11 @@ export function deadlineCloseAt(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' 
  * The pause is capped by the time left, so it only ever brings the end closer.
  */
 export function autoEndCloseAt(
-  snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending' | 'endsAt' | 'buzz' | 'target'>,
+  snapshot: Pick<RoomSnapshot, 'phase' | 'players' | 'answers' | 'options' | 'audioClipActive' | 'clipPending' | 'endsAt' | 'buzz' | 'target' | 'pausedAt'>,
   now: number,
   delayMs = AUTO_END_DELAY_MS,
 ): number | null {
   // A buzzer question ends on the Host's verdict or its deadline, never because everybody "answered".
-  if (snapshot.buzz || !everyActivePlayerAnswered(snapshot)) return null;
+  if (snapshot.buzz || snapshot.pausedAt !== undefined || !everyActivePlayerAnswered(snapshot)) return null;
   return now + autoEndDelayMs(now, snapshot.endsAt, delayMs);
 }

@@ -399,6 +399,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' ||
       (snapshot.audioClipActive !== true &&
         (snapshot.endsAt === undefined || Date.now() + clockOffsetRef.current >= snapshot.endsAt))) return;
+    if (snapshot.pausedAt !== undefined) return;
     if (snapshot.answerLocked === true && selectedOption !== null) return;
     if (!runtime.connection.open) {
       // Do not show an answer as sent when there is no live connection to send it over.

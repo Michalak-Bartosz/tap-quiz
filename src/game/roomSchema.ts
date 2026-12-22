@@ -116,6 +116,8 @@ export type RoomSnapshot = {
   answerWindowStartTime?: number;
   audioClipActive?: boolean;
   clipPending?: boolean;
+  /** Set while the Host has paused the open question: the Host clock time of the pause. `endsAt` keeps the unshifted end. */
+  pausedAt?: number;
   answers?: Record<string, RoundAnswerEntry>;
   /** Present while a question with the buzzer delivery is open (and kept in the summary for the record). */
   buzz?: BuzzState;
@@ -254,6 +256,7 @@ export type HostStatePersistence = {
   hostState: HostState;
   quizId: string;
   audioClipPending?: boolean;
+  pausedAt?: number;
   finalPodium?: FinalPodium;
   history?: RoundRecord[];
 };
@@ -429,6 +432,7 @@ const hostStateExtrasSchema = z.object({
   quizId: z.string().check(z.minLength(1)),
   options: z.optional(roomOptionsSchema),
   audioClipPending: z.optional(z.boolean()),
+  pausedAt: z.optional(z.number()),
   finalPodium: z.optional(finalPodiumSchema),
   history: z.optional(z.array(roundRecordSchema)),
   buzz: z.optional(buzzStateSchema),
@@ -561,6 +565,7 @@ export const playerRoomSnapshotSchema = z.object({
   answerWindowStartTime: z.optional(z.number()),
   audioClipActive: z.optional(z.boolean()),
   clipPending: z.optional(z.boolean()),
+  pausedAt: z.optional(z.number()),
   finalPodium: z.optional(z.object({
     finalStandings: z.array(z.object({
       playerId: z.string(),

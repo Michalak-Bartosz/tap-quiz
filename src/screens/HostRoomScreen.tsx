@@ -13,7 +13,7 @@ import { Icon } from '../ui/Icon';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, judgeBuzz, retargetSingle, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, judgeBuzz, retargetSingle, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   const hasSpokenQuestions = snapshot.quiz.questions.some((question) => questionKindOf(question) === 'ORAL');
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
@@ -141,7 +141,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           </div> : (
             <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoEndMs={autoEndMs} autoPlay={!hostRuntime?.suppressAutoplay}
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
-              onEnd={() => hostRef.current && finishRound(hostRef.current)} onAdvance={advanceHost} onKick={requestKick}
+              onEnd={() => hostRef.current && finishRound(hostRef.current)} onPause={togglePause} onAdvance={advanceHost} onKick={requestKick}
               onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}
               onClipEnded={endAudioClip} onSkipAudio={endAudioClip} onJudge={judgeBuzz} onRetarget={retargetSingle} locale={locale} />
           )}

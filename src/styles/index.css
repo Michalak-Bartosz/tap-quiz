@@ -16,6 +16,7 @@
 @import url('./player.css') layer(screens);
 @import url('./host.css') layer(screens);
 @import url('./auto-end.css') layer(components);
+@import url('./question-pause.css') layer(components);
 @import url('./buzzer.css') layer(components);
 @import url('./judge.css') layer(components);
 @import url('./lives.css') layer(components);

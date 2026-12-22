@@ -156,6 +156,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     ...snapshot,
     phase: 'ROUND_SUMMARY',
     endsAt: undefined,
+    pausedAt: undefined,
     correctOptionIndex,
     podiumReadyEmitted: isFinalQuestion,
     roundAnswers: countRoundAnswers(snapshot.players, answers),
