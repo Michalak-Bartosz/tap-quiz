@@ -1,0 +1,5 @@
+/* True / False answers are choice rows with fixed texts: the whole row picks the correct one. */
+/* Beats `.question-editor label` (a stacked, small, muted form label). */
+.editor-option.tf-choice { display: flex; gap: var(--space-2); color: var(--ink); font-size: var(--fs-md); font-weight: 400; cursor: pointer; }
+.tf-choice:not(.correct):hover { border-color: var(--primary); }
+.tf-text { flex: 1; min-width: 0; padding: var(--space-2) 0; }

@@ -4,8 +4,13 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Game flow, played through from the lobby to the podium: with one Player asked at a time everybody now gets the same number of questions (the turn used to follow the ranking), and the buzzer final of a "1 of 10" game ends as soon as one Player is left. Rankings and the podium show the lives that decide the order. After a buzzer question everyone sees the correct answer, and whoever did not buzz in no longer hears "wrong". The Host shows the items to order and the range of a slider; a Player who only watches sees who is answering; the judge's phone explains what it waits for. Joining, the lobby and ordering need no scrolling on a phone held sideways. Statistics count buzzer answers.
+- Practice: the page uses the width of a computer screen, points look the same as in a game, and a slider's correct answer names its tolerance.
+
 - No more scrolling on two screens: a phone held sideways shows the round result in two columns (headline beside the answers and points), and a long question with a picture and four answers fits a 1280x720 or 1366x768 Host.
 - Buzzer questions: the question clock now stops while a Player has the floor, so buzzing first and thinking later no longer pays. The Host screen, the Player's phone and the judge's phone show the time to answer (a signal when it runs out; the Host or judge still decides), and after a wrong answer the clock runs on from where it stopped. A clip that is already over no longer starts playing again after a wrong answer when the question is set to go on from the pause.
+
+- Room setup on a narrow window: the explanation no longer stays pinned over the settings when the screen has one column, both now sit in one centred column, and on a window too short to show the whole explanation it scrolls with the page.
 
 - Physical buzzer buttons in the Host lobby (Chrome, Edge or Firefox on a computer): connect the Master over USB, add players by pressing a button, or assign a button to a player with a phone. Rounds do not use the buttons yet.
 

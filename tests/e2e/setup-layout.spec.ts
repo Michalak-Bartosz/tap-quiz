@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+
+// The explanation on the Setup screen may only stay pinned while it has its own column; stacked over the form it must scroll away.
+for (const { width, height, pinned } of [
+  { width: 1280, height: 720, pinned: true },
+  { width: 940, height: 700, pinned: false },
+  { width: 1280, height: 500, pinned: false },
+]) {
+  test(`Setup explanation never covers the form at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.locator('.quiz-card .quiz-select').first().click();
+    await page.getByRole('button', { name: /Set up a Room/ }).click();
+    const copy = page.locator('.setup-copy');
+    const form = page.locator('.setup-options');
+    await expect(copy).toHaveCSS('position', pinned ? 'sticky' : 'static');
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const [a, b] = [(await copy.boundingBox())!, (await form.boundingBox())!];
+    const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    expect(overlap).toBe(false);
+  });
+}
