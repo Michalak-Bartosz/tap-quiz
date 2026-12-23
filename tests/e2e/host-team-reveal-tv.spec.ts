@@ -45,15 +45,17 @@ for (const [width, height] of SIZES) {
       }
       await host.getByRole('button', { name: /Create Room/ }).click();
       const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-      const ola = await joinPlayer(context, link, 'Ola', 0);
-      const kuba = await joinPlayer(context, link, 'Kuba', 1);
-      await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
+      // One Player in every team: a team nobody joined has no row.
+      const phones: Page[] = [];
+      for (let team = 0; team < teams; team += 1) phones.push(await joinPlayer(context, link, team === 0 ? 'Ola' : `Player ${team + 1}`, team));
+      const ola = phones[0]!;
+      await expect(host.getByRole('button', { name: /^Remove player/ })).toHaveCount(teams);
       await host.getByRole('button', { name: /Start game/ }).click();
-      await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-      await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-      await ola.locator('.answer-option').nth(1).click();
-      await kuba.locator('.answer-option').nth(0).click();
-      await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
+      for (const [index, phone] of phones.entries()) {
+        await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+        await phone.locator('.answer-option').nth(index === 0 ? 1 : 0).click();
+      }
+      await expect(host.locator('.stage-progress')).toContainText(`${teams} / ${teams}`, { timeout: 10_000 });
       await host.getByRole('button', { name: /End question/ }).click();
       await expect(host.locator('.team-standings > div')).toHaveCount(teams);
       await expect(host.locator('.team-standings > div').first().locator('.rank-number')).toHaveText('1');

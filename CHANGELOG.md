@@ -6,6 +6,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - Reloads and lost networks: a phone that reloads while waiting for the Host to accept it (or while picking a team) goes on waiting instead of being dropped, and waiting can now be given up with the back button. A phone that reloads on the podium follows "Play again". Ending the Room from the podium keeps the podium on the phones and tells them the Room is closed. A judge's phone that loses the network keeps trying instead of calling its link invalid, and a second Host tab that cannot connect no longer takes the Room away from the first.
 
+- Teams on screen: long nicknames stay inside their team's tile in the lobby, a team nobody joined is left out of the round standings, and the Host and phones show the team of whoever is asked, has the floor or can be picked. The judge's phone keeps the answering Player next to the verdict buttons, however long the answer is.
+
 - The judge's phone now also shows the answer and takes the verdict when a Player without a phone is asked a short-answer, slider or ordering question alone. It also works on questions the Room's rules turn into buzzer questions, where it showed nothing before.
 - Post-game statistics: the summary tiles stay in even rows, an answer nobody chose has an empty bar, the "most common wrong answer" line is left out when there was none, and ordering answers use arrows like the rest of the app. In the round ranking the points of the round stand apart from the lives. The Practice setup lost its double spacing. The Player lobby on a sideways phone centres its two columns, so the waiting dots no longer sit on the text.
 

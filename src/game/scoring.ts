@@ -148,6 +148,12 @@ export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 
   });
 }
 
+/** The teams to rank on screen and in exports: one nobody joined has no place to show. Every team when none has anybody. */
+export function playedTeams(teams: Team[], players: Array<Pick<Player, 'teamId'>>): Team[] {
+  const played = teams.filter((team) => players.some((person) => person.teamId === team.id));
+  return played.length ? played : teams;
+}
+
 export function selectMvp(players: Player[]): Player | null {
   if (!players.length || players.every((player) => player.score === 0)) return null;
   return [...players].sort((a, b) =>

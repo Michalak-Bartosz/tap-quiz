@@ -1,0 +1,6 @@
+/* The team of a Player named during a question: a dot in the team's color, with the team's name where there is room. */
+.team-mark { display: inline-flex; flex: none; align-items: center; gap: var(--space-1h); color: var(--muted); font: 600 var(--fs-sm) var(--font-body); }
+.team-mark-swatch { flex: none; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-full); background: var(--team-color); }
+/* The Host's player tiles carry their team's color along the edge. */
+.active-player-list > li[data-team] { border-inline-start: 0.25rem solid var(--team-color); }
+.chip-row-label { align-self: center; color: var(--muted); font-size: var(--fs-sm); }

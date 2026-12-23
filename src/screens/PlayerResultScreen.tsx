@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { TeamMark } from '../components/TeamMark';
 import { sliderValueAt } from '../quiz/questionTypes';
 import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
@@ -73,7 +74,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
             <div className="chip-row">
               {snapshot.nominate.choices.map((choice) => (
                 <button key={choice.id} type="button" className={`chip ${snapshot.nominate?.chosenId === choice.id ? 'is-selected' : ''}`} aria-pressed={snapshot.nominate?.chosenId === choice.id}
-                  aria-disabled={app.playerConnectionState !== 'connected' || undefined} onClick={() => { if (app.playerConnectionState === 'connected') app.nominatePlayer(choice.id); }}>{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
+                  aria-disabled={app.playerConnectionState !== 'connected' || undefined} onClick={() => { if (app.playerConnectionState === 'connected') app.nominatePlayer(choice.id); }}><TeamMark teams={snapshot.teams} teamId={snapshot.players.find((person) => person.id === choice.id)?.teamId} locale={locale} compact />{choice.nickname} <Lives lives={choice.lives} total={livesTotal(snapshot.players, choice.lives)} label={t('livesLeft', { count: choice.lives })} /></button>
               ))}
             </div>
             <p className="small-note">{t('nominateHint')}</p>

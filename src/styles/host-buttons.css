@@ -23,9 +23,5 @@
 .player-list > .roster-player:has(> .roster-button-menu) > :is(strong, .roster-rename) { grid-column: 2; grid-row: 1; align-self: end; }
 .player-list > .roster-player:has(> .roster-button-menu) > .connection-state { grid-column: 2; grid-row: 2; align-self: start; }
 
-/* A team tile also moves and removes its Players, so a row with a button menu wraps rather than squeeze the name away. */
+/* A team tile also moves and removes its Players: with a button menu on top of that it needs a wider tile. */
 .team-lobby:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
-.team-lobby:has(.roster-button-menu) ul { grid-template-columns: minmax(0, 1fr); }
-.team-tile .roster-player:has(.roster-button-menu) { flex-wrap: wrap; }
-.team-tile .roster-player:has(.roster-button-menu) > strong { flex-basis: 6rem; }
-.team-tile .roster-player:has(.roster-button-menu) > .team-move { margin-left: auto; }
