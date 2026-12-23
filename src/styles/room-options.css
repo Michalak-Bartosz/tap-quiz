@@ -3,13 +3,8 @@
 .room-presets .field-caption { width: 100%; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .room-advanced { border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .room-advanced > summary {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 2.75rem; padding: var(--space-2h) var(--space-3h);
-  font: 700 var(--fs-md) var(--font-body); cursor: pointer; list-style: none;
+  padding: var(--space-2h) var(--space-3h); font: 700 var(--fs-md) var(--font-body);
 }
-.room-advanced > summary::-webkit-details-marker { display: none; }
-.room-advanced > summary::after { content: '▾'; color: var(--muted); transition: transform var(--dur-base); }
-.room-advanced[open] > summary::after { transform: rotate(180deg); }
-.room-advanced > summary small { margin-left: auto; color: var(--muted); font-weight: 600; }
 .room-advanced-body { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-1) var(--space-4) var(--space-4); }
 .rules-group { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .rules-group > legend { float: left; width: 100%; padding: 0 0 var(--space-1h); margin: 0; border-bottom: var(--hairline) solid var(--line); color: var(--primary); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
@@ -29,12 +24,3 @@
 .save-rules { align-self: flex-start; }
 .save-rules-form { display: flex; gap: var(--space-2); align-items: center; }
 .save-rules-form input { flex: 1; min-width: 0; }
-
-/* Same chevron as the custom selects. */
-.room-advanced > summary::after {
-  content: '';
-  width: 0.5em; height: 0.5em; margin-right: var(--space-1);
-  border: solid currentColor; border-width: 0 0.125rem 0.125rem 0;
-  transform: rotate(45deg) translateY(-20%);
-}
-.room-advanced[open] > summary::after { transform: rotate(-135deg) translateY(-20%); }

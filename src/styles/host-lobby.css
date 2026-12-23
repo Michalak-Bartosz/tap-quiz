@@ -37,7 +37,7 @@
 }
 
 /* On a phone the roster is below the fold, so the pinned Start button says how many have joined. */
-.lobby-start-count { display: none; margin-inline-start: var(--space-1h); }
+.lobby-start-count { display: none; }
 
 /*
  * A phone as the Host: the code and link to show the others come first (document order), and Start game stays under the

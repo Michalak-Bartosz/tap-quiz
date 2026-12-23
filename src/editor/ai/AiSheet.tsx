@@ -66,8 +66,8 @@ export function AiSheet({ quiz, locale, t, initialTab, draft, onDraft, onApply, 
   };
 
   return (
-    <div className="crop-backdrop ai-sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="crop-dialog ai-sheet" role="dialog" aria-modal="true" aria-label={t('aiSheetTitle')} tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
+    <div className="ai-sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="ai-sheet" role="dialog" aria-modal="true" aria-label={t('aiSheetTitle')} tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
         <header className="ai-sheet-head">
           <span className="ai-badge" aria-hidden="true"><Icon name="sparkle" /></span>
           <div>
