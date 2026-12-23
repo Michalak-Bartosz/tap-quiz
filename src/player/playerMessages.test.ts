@@ -127,18 +127,6 @@ describe('join handshake', () => {
     expect(connection.close).not.toHaveBeenCalled();
   });
 
-  it('keeps the connection open for INVALID_TEAM and only keeps the selection if that team is still the smallest', () => {
-    const { context, calls, connection } = setup();
-    send(context, {
-      type: 'JOIN_ACK', success: false, errorCode: 'INVALID_TEAM',
-      roomConfig: { teams: [{ id: 't1', name: 'A', color: '#111' }, { id: 't2', name: 'B', color: '#222' }], teamCounts: [{ teamId: 't1', count: 3 }, { teamId: 't2', count: 1 }] },
-    });
-    expect(connection.close).not.toHaveBeenCalled();
-    const updater = calls.setSelectedTeamId.mock.calls[0][0] as (current: string) => string;
-    expect(updater('t2')).toBe('t2');
-    expect(updater('t1')).toBe('');
-  });
-
   it('defaults an unspecified failure to SESSION_NOT_FOUND', () => {
     const { context, calls } = setup();
     send(context, { type: 'JOIN_ACK', success: false });
@@ -153,13 +141,6 @@ describe('ERROR', () => {
     expect(calls.clearRejectedPlayerSession).toHaveBeenCalledWith('NOPE');
     expect(connection.close).toHaveBeenCalled();
     expect(calls.setPlayerConnectionState).toHaveBeenCalledWith('disconnected');
-  });
-  it('lets the Player pick again after INVALID_TEAM, preselecting the first valid team', () => {
-    const { context, calls, connection } = setup();
-    send(context, { type: 'ERROR', code: 'INVALID_TEAM', teams: [{ id: 'a', name: 'A', color: '#1' }, { bogus: true }] });
-    expect(calls.setJoinTeams).toHaveBeenCalledWith([{ id: 'a', name: 'A', color: '#1' }]);
-    expect(calls.setSelectedTeamId).toHaveBeenCalledWith('a');
-    expect(connection.close).not.toHaveBeenCalled();
   });
 });
 

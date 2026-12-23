@@ -22,15 +22,20 @@ export function withStartingLives(players: Player[], lives: number): Player[] {
 }
 
 /**
- * A team plays on shared lives: it loses at most one life per question, however many of its members were wrong (otherwise a
- * big team would be out sooner than a small one), and every member has what is left. `before` and `after` are the Players at the start and the end of the round.
+ * A team plays on shared lives: it loses at most one life per question, and every member has what is left. `before` and `after`
+ * are the Players at the start and the end of the round. Teams may differ in size, so what costs the life must not punish the
+ * bigger one: with 'majority' (a question the members answered) more than half of those who played must have missed; with
+ * 'any' (the buzzer, where going for it is the team's own choice) one wrong answer is enough.
  */
-export function shareTeamLives<T extends Pick<Player, 'id' | 'teamId' | 'lives'>>(before: Array<Pick<Player, 'id' | 'lives'>>, after: T[]): T[] {
+export function shareTeamLives<T extends Pick<Player, 'id' | 'teamId' | 'lives' | 'lastCorrect'>>(before: Array<Pick<Player, 'id' | 'lives'>>, after: T[], cost: 'any' | 'majority' = 'any'): T[] {
   const livesBefore = (person: Pick<Player, 'id' | 'lives'>) => before.find((candidate) => candidate.id === person.id)?.lives ?? person.lives ?? 0;
   return after.map((person) => {
     if (!person.teamId) return person;
     const members = after.filter((member) => member.teamId === person.teamId);
-    const lost = members.some((member) => (member.lives ?? 0) < livesBefore(member)) ? 1 : 0;
+    const missed = cost === 'majority'
+      ? members.filter((member) => member.lastCorrect === false).length * 2 > members.filter((member) => member.lastCorrect !== undefined).length
+      : members.some((member) => (member.lives ?? 0) < livesBefore(member));
+    const lost = missed ? 1 : 0;
     const start = Math.max(...members.map(livesBefore));
     return { ...person, lives: Math.max(0, start - lost) };
   });
@@ -51,21 +56,39 @@ export function isGameOver(players: Array<Pick<Player, 'lives' | 'teamId'>>, byT
   return players.length >= 2 && players.filter(isAlive).length <= 1;
 }
 
-/**
- * The next Player to be asked: among those in the game and here, the one who has waited longest (never asked comes first).
- * It reads the round history and not the order of `players`, which is the ranking and changes after every question.
- */
-export function nextAskedPlayer(snapshot: Pick<RoomSnapshot, 'players' | 'history'>): string | undefined {
-  const inGame = snapshot.players.filter(isAlive);
-  const here = inGame.filter((person) => person.connected);
-  const lastAsked = new Map<string, number>();
-  for (const { target, questionIndex } of snapshot.history ?? []) {
-    if (target !== undefined) lastAsked.set(target, Math.max(questionIndex, lastAsked.get(target) ?? -1));
+type Turns = Pick<RoomSnapshot, 'players' | 'history'> & Partial<Pick<RoomSnapshot, 'teamMode'>>;
+
+/** The last question each Player was asked, from the round history: the order of `players` is the ranking and changes after every question. */
+function lastAskedAt(history: Turns['history']): (person: Player) => number {
+  const asked = new Map<string, number>();
+  for (const { target, questionIndex } of history ?? []) {
+    if (target !== undefined) asked.set(target, Math.max(questionIndex, asked.get(target) ?? -1));
   }
-  const waitingSince = (person: Player) => lastAsked.get(person.id) ?? -1;
+  return (person) => asked.get(person.id) ?? -1;
+}
+
+/**
+ * Who can be asked next: those in the game and here. In a team game only the team that has waited longest, so teams take turns
+ * whatever their sizes.
+ */
+export function askable({ players, history, teamMode }: Turns): Player[] {
+  const inGame = players.filter(isAlive);
+  const here = inGame.filter((person) => person.connected);
   // Nobody connected (the Room is still coming back after a reload): anybody in the game can be asked.
-  return (here.length > 0 ? here : inGame).reduce<Player | undefined>(
-    (longest, person) => longest === undefined || waitingSince(person) < waitingSince(longest) ? person : longest, undefined)?.id;
+  const pool = here.length > 0 ? here : inGame;
+  if (!teamMode) return pool;
+  const askedAt = lastAskedAt(history);
+  const teamAskedAt = (teamId: string | undefined) => Math.max(...players.filter((person) => person.teamId === teamId).map(askedAt));
+  const next = pool.reduce<Player | undefined>(
+    (longest, person) => longest === undefined || teamAskedAt(person.teamId) < teamAskedAt(longest.teamId) ? person : longest, undefined);
+  return pool.filter((person) => person.teamId === next?.teamId);
+}
+
+/** The next Player to be asked: of those who can be, the one who has waited longest (never asked comes first). */
+export function nextAskedPlayer(snapshot: Turns): string | undefined {
+  const askedAt = lastAskedAt(snapshot.history);
+  return askable(snapshot).reduce<Player | undefined>(
+    (longest, person) => longest === undefined || askedAt(person) < askedAt(longest) ? person : longest, undefined)?.id;
 }
 
 /** Who the chooser can pick: every other Player still in the game and here. */

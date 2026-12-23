@@ -2,7 +2,7 @@
  * The single delivery: one picked Player answers the question, everybody else waits and watches. The target is chosen when the
  * question opens (rotation through the Players, a random one, or, for "Host picks", the rotation until the Host changes it).
  */
-import { isAlive, nextAskedPlayer } from './lives';
+import { askable, nextAskedPlayer } from './lives';
 import { currentDelivery } from './rules';
 import type { RoomSnapshot } from '../domain';
 
@@ -14,9 +14,7 @@ export function isSingleQuestion(snapshot: Parameters<typeof currentDelivery>[0]
 export function pickTarget(snapshot: RoomSnapshot, random: () => number = Math.random): string | undefined {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   if (question?.single?.pick === 'random' && snapshot.options?.turn !== 'single') {
-    const inGame = snapshot.players.filter(isAlive);
-    const here = inGame.filter((person) => person.connected);
-    const pool = here.length > 0 ? here : inGame;
+    const pool = askable(snapshot);
     return pool[Math.floor(random() * pool.length)]?.id;
   }
   return nextAskedPlayer(snapshot);

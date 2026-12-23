@@ -129,7 +129,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     };
   });
   // Teams play on shared lives.
-  const livesShared = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers) : playedPlayers;
+  const livesShared = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers, buzz ? 'any' : 'majority') : playedPlayers;
   // A streak counts correct answers in a row; a question a Player did not play leaves it as it was.
   const scoredPlayers = livesShared.map((person) => person.lastCorrect === undefined ? person
     : { ...person, streak: person.lastCorrect ? (person.streak ?? 0) + 1 : 0 });

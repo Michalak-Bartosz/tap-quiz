@@ -80,21 +80,13 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   }
   let team: Team | undefined;
   if (snapshot.teamMode) {
-    const counts = snapshot.teams.map((candidate) => ({
-      team: candidate,
-      count: roster.filter((person) => person.teamId === candidate.id).length,
-    }));
     if (snapshot.teamAssignment === 'MANUAL') {
-      const selectedId = typeof message.selectedTeamId === 'string' ? message.selectedTeamId : '';
-      const selected = counts.find((candidate) => candidate.team.id === selectedId);
-      const minimum = Math.min(...counts.map((candidate) => candidate.count));
-      if (!selected) return reject('TEAM_SELECTION_REQUIRED', 'Choose a team before joining.', false);
-      if (selected.count + 1 > minimum + 1) {
-        return reject('INVALID_TEAM', 'Choose a team that is still within the allowed balance.', false);
-      }
-      team = selected.team;
+      // Teams may differ in size: a team's score is the average per Player, so a bigger one gains nothing by it.
+      team = snapshot.teams.find((candidate) => candidate.id === message.selectedTeamId);
+      if (!team) return reject('TEAM_SELECTION_REQUIRED', 'Choose a team before joining.', false);
     } else {
-      team = counts.sort((a, b) => a.count - b.count)[0]?.team;
+      const size = (candidate: Team) => roster.filter((person) => person.teamId === candidate.id).length;
+      team = [...snapshot.teams].sort((a, b) => size(a) - size(b))[0];
     }
   }
   return {

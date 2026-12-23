@@ -64,7 +64,7 @@ export const playerEn = {
   roomCodeHelp: 'Paste the whole link the Host shared with you, or scan their QR code.',
   inviteLinkReady: 'Invitation link detected. Just enter your name.',
   enterRoomCode: 'Paste a different link',
-  chooseTeamPrompt: "Choose a team before joining. Teams must stay balanced.",
+  chooseTeamPrompt: "Choose a team before joining.",
   changeTeamHint: 'Change your team any time before the Host starts.',
   invalidRoomCode: 'That invitation link is invalid. Paste the whole link or ask the Host for a fresh one.',
   invited: 'YOU’RE INVITED',
