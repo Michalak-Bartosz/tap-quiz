@@ -62,6 +62,8 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   // Mirrors the CSS reveal delays in effects.css: 3rd place, 2nd place, drumroll, then the winner.
   const winners = places.filter((entry) => entry.rank === 1).length;
   const hasWinner = winners > 0;
+  // One or two places keep the width a place has on a full podium instead of stretching across the page.
+  const columns = { gridTemplateColumns: `repeat(${places.length}, minmax(0, 17rem))` };
   useEffect(() => {
     if (!hasWinner) return;
     const ranks = new Set(places.map((entry) => entry.rank));
@@ -78,10 +80,10 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
       {hasWinner && <Confetti count={48} delayMs={2200} />}
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       {scoreless && <div className="podium-nobody" role="status"><Icon name="info" /><strong>{t('nobodyScored')}</strong><span>{t('nobodyScoredHint')}</span></div>}
-      {!scoreless && <div className="podium-cards" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => {
+      {!scoreless && <div className="podium-cards" style={columns}>{places.map((entry) => {
         return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</small></strong><LivesLeft lives={entry.lives} t={t} />{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t(teamMode || winners > 1 ? 'champions' : 'champion')}</span>}</article>;
       })}</div>}
-      {!scoreless && <div className="podium-base" style={{ gridTemplateColumns: `repeat(${places.length}, 1fr)` }}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>}
+      {!scoreless && <div className="podium-base" style={columns}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>}
       <section className="final-standings">
         <h2>{t('finalStandings')}</h2>
         {standings.map((standing) => <div className={`final-standing-row ${standing.id === (teamMode ? selfTeamId : selfId) ? 'is-you' : ''}`} key={standing.id}>

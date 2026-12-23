@@ -27,6 +27,7 @@
 :root[data-theme='dark'] .champion-ribbon { color: var(--jade-950); }
 
 /* Podium: every step has enough contrast for its number; the actions sit right under the standings. */
+.podium-cards, .podium-base { justify-content: center; }
 .podium-base span.step-2 { background: var(--podium-silver); color: var(--white); }
 .podium-actions { margin: var(--space-4) 0; }
 .waiting-avatar { color: var(--white); font: 800 var(--fs-38) var(--font-display); }
