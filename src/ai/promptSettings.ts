@@ -12,14 +12,14 @@ export const COUNT_MAX = 40;
 export const ADD_COUNT_MAX = 20;
 export const LINKS_MAX = 30;
 export const TIME_LIMITS = [5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
-export const DEFAULT_TIME_LIMITS: Record<PromptKind, number> = { CHOICE: 15, TRUE_FALSE: 10, ORDERING: 40, SLIDER: 25, TEXT: 30, ORAL: 30 };
+export const DEFAULT_TIME_LIMITS: Record<PromptKind, number> = { CHOICE: 15, MULTI: 25, TRUE_FALSE: 10, ORDERING: 40, SLIDER: 25, TEXT: 30, ORAL: 30 };
 /** Who answers: everybody at once (the default, stated outright), only by buzzer, only one picked player, or a share of each. */
 export type PromptAnswering = 'everyone' | 'buzzer' | 'single' | 'mix';
 export const PROMPT_ANSWERING: readonly PromptAnswering[] = ['everyone', 'buzzer', 'single', 'mix'];
 
-/** Which question kinds can be answered that way (only CHOICE, TRUE_FALSE, TEXT and the spoken kind can use the buzzer; the spoken kind cannot go to one picked player). */
+/** Which question kinds can be answered that way (only CHOICE, MULTI, TRUE_FALSE, TEXT and the spoken kind can use the buzzer; the spoken kind cannot go to one picked player). */
 export function allowedKinds(answering: PromptAnswering): readonly PromptKind[] {
-  if (answering === 'buzzer') return ['CHOICE', 'TRUE_FALSE', 'TEXT', 'ORAL'];
+  if (answering === 'buzzer') return ['CHOICE', 'MULTI', 'TRUE_FALSE', 'TEXT', 'ORAL'];
   if (answering === 'single') return PROMPT_KINDS.filter((kind) => kind !== 'ORAL');
   return PROMPT_KINDS;
 }
@@ -64,7 +64,7 @@ export type PromptSettings = {
   promptLanguage: 'app' | Locale;
 };
 
-export const emptyKindCounts = (): Record<PromptKind, number> => ({ CHOICE: 4, TRUE_FALSE: 2, ORDERING: 1, SLIDER: 1, TEXT: 2, ORAL: 0 });
+export const emptyKindCounts = (): Record<PromptKind, number> => ({ CHOICE: 3, MULTI: 1, TRUE_FALSE: 2, ORDERING: 1, SLIDER: 1, TEXT: 2, ORAL: 0 });
 
 export function defaultSettings(locale: Locale): PromptSettings {
   return {

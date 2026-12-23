@@ -3,9 +3,9 @@ import type { AutoKind } from '../domain';
 import type { Locale } from '../i18n';
 import type { RoomPresetId } from '../game/rulePresetIds';
 
-/** The question types the prompt can ask for: the five that everybody answers, and the spoken one (the first to buzz in answers aloud). */
+/** The question types the prompt can ask for: the six that everybody answers, and the spoken one (the first to buzz in answers aloud). */
 export type PromptKind = AutoKind | 'ORAL';
-export const PROMPT_KINDS: readonly PromptKind[] = ['CHOICE', 'TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT', 'ORAL'];
+export const PROMPT_KINDS: readonly PromptKind[] = ['CHOICE', 'MULTI', 'TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT', 'ORAL'];
 /** Who answers, when not everybody. */
 export type PromptDelivery = 'buzzer' | 'single';
 export const PROMPT_DELIVERIES: readonly PromptDelivery[] = ['buzzer', 'single'];
@@ -42,6 +42,7 @@ type Hints = {
 const EN: Hints = {
   kinds: {
     CHOICE: 'CHOICE: 2-4 options, one correct; vary its position',
+    MULTI: 'MULTI: 3-4 options with at least two correct ones listed in "correctOptionIndexes" (0-based), "correctOptionIndex": 0; players must pick all of them, so vary how many are correct',
     TRUE_FALSE: 'TRUE_FALSE: a statement with exactly two options ("True"/"False")',
     ORDERING: 'ORDERING: 2-4 items listed in the correct order (the app shuffles them)',
     SLIDER: 'SLIDER: a numeric answer with "slider" {min,max,step,correct,tolerance}, options []',
@@ -51,7 +52,7 @@ const EN: Hints = {
   rules: {
     auto: 'Room rules: set "suggestedRules" to the preset that fits this quiz best (LESSON, PARTY, MELODY, ELIMINATION, DUEL or SPRINT), or leave it out when none clearly fits.',
     none: 'Do not set "suggestedRules".',
-    LESSON: 'Room rules: set "suggestedRules":"LESSON" (a classroom: everybody answers every question, calmly). Use CHOICE, TRUE_FALSE, TEXT and ORDERING with 20-30 second limits.',
+    LESSON: 'Room rules: set "suggestedRules":"LESSON" (a classroom: everybody answers every question, calmly). Use CHOICE, MULTI, TRUE_FALSE, TEXT and ORDERING with 20-30 second limits.',
     PARTY: 'Room rules: set "suggestedRules":"PARTY" (a lively game for friends, the first answer counts). Use short, fun CHOICE and TRUE_FALSE questions with 10-20 second limits.',
     MELODY: 'Room rules: set "suggestedRules":"MELODY" (name that tune: the first to buzz in answers). Make most questions "kind":"ORAL" (or "delivery":"buzzer"), with "parts" that the host can judge.',
     ELIMINATION: 'Room rules: set "suggestedRules":"ELIMINATION" (players answer one at a time and lose lives). Write at least 15 short questions that one player can answer alone (CHOICE, TRUE_FALSE, TEXT); no clips.',
@@ -59,7 +60,7 @@ const EN: Hints = {
     SPRINT: 'Room rules: set "suggestedRules":"SPRINT" (many fast questions, 10 seconds each). Use short TRUE_FALSE and CHOICE questions with "timeLimit":10.',
   },
   deliveries: {
-    buzzer: (share) => `About ${share}% of the questions should be "delivery":"buzzer" (the first player to buzz in answers on their phone); only CHOICE, TRUE_FALSE and TEXT can, and set "buzzer":{"wrongPenalty":0.25} on them.`,
+    buzzer: (share) => `About ${share}% of the questions should be "delivery":"buzzer" (the first player to buzz in answers on their phone); only CHOICE, MULTI, TRUE_FALSE and TEXT can, and set "buzzer":{"wrongPenalty":0.25} on them.`,
     single: (share) => `About ${share}% of the questions should be "delivery":"single" (one picked player answers while the others watch); any kind but ORAL, optionally "single":{"pick":"rotate"}.`,
   },
   tones: {
@@ -73,7 +74,7 @@ const EN: Hints = {
   timeLimit: (seconds) => `Use "timeLimit":${seconds} for typical questions; longer only where reading or thinking needs it (ORDERING, SLIDER, TEXT, ORAL).`,
   timeLimits: (list) => `Time limit ("timeLimit") by question type: ${list}. Use these for the matching questions.`,
   deliveryOnly: {
-    buzzer: 'EVERY question must have "delivery":"buzzer" (the first player to buzz in answers on their phone). Only CHOICE, TRUE_FALSE, TEXT and ORAL can, so use only those types; set "buzzer":{"wrongPenalty":0.25} on the non-ORAL ones.',
+    buzzer: 'EVERY question must have "delivery":"buzzer" (the first player to buzz in answers on their phone). Only CHOICE, MULTI, TRUE_FALSE, TEXT and ORAL can, so use only those types; set "buzzer":{"wrongPenalty":0.25} on the non-ORAL ones.',
     single: 'EVERY question must have "delivery":"single" (one picked player answers while the others watch), optionally "single":{"pick":"rotate"}. Do not use ORAL.',
   },
   everyone: 'Everybody answers every question at once: do not set "delivery", "buzzer" or "single" (only ORAL questions need "delivery":"buzzer").',
@@ -89,6 +90,7 @@ const EN: Hints = {
 const PL: Hints = {
   kinds: {
     CHOICE: 'CHOICE: 2-4 odpowiedzi, jedna poprawna; zmieniaj jej pozycję',
+    MULTI: 'MULTI: 3-4 odpowiedzi, co najmniej dwie poprawne wypisane w "correctOptionIndexes" (licząc od 0), "correctOptionIndex": 0; gracze zaznaczają wszystkie, więc zmieniaj liczbę poprawnych',
     TRUE_FALSE: 'TRUE_FALSE: twierdzenie i dokładnie dwie opcje ("Prawda"/"Fałsz")',
     ORDERING: 'ORDERING: 2-4 elementy w poprawnej kolejności (aplikacja je pomiesza)',
     SLIDER: 'SLIDER: odpowiedź liczbowa z obiektem "slider" {min,max,step,correct,tolerance}, options []',
@@ -98,7 +100,7 @@ const PL: Hints = {
   rules: {
     auto: 'Zasady pokoju: ustaw "suggestedRules" na zestaw, który najlepiej pasuje do quizu (LESSON, PARTY, MELODY, ELIMINATION, DUEL albo SPRINT), albo pomiń pole, gdy żaden wyraźnie nie pasuje.',
     none: 'Nie ustawiaj "suggestedRules".',
-    LESSON: 'Zasady pokoju: ustaw "suggestedRules":"LESSON" (lekcja: wszyscy odpowiadają na każde pytanie, spokojnie). Użyj CHOICE, TRUE_FALSE, TEXT i ORDERING z limitami 20-30 sekund.',
+    LESSON: 'Zasady pokoju: ustaw "suggestedRules":"LESSON" (lekcja: wszyscy odpowiadają na każde pytanie, spokojnie). Użyj CHOICE, MULTI, TRUE_FALSE, TEXT i ORDERING z limitami 20-30 sekund.',
     PARTY: 'Zasady pokoju: ustaw "suggestedRules":"PARTY" (żywa gra ze znajomymi, liczy się pierwsza odpowiedź). Użyj krótkich, zabawnych pytań CHOICE i TRUE_FALSE z limitami 10-20 sekund.',
     MELODY: 'Zasady pokoju: ustaw "suggestedRules":"MELODY" (jaka to melodia: odpowiada pierwszy, kto wciśnie buzzer). Większość pytań to "kind":"ORAL" (albo "delivery":"buzzer") z "parts", które prowadzący może ocenić.',
     ELIMINATION: 'Zasady pokoju: ustaw "suggestedRules":"ELIMINATION" (gracze odpowiadają po kolei i tracą życia). Napisz co najmniej 15 krótkich pytań, na które odpowie jedna osoba (CHOICE, TRUE_FALSE, TEXT); bez klipów.',
@@ -106,7 +108,7 @@ const PL: Hints = {
     SPRINT: 'Zasady pokoju: ustaw "suggestedRules":"SPRINT" (dużo szybkich pytań, po 10 sekund). Użyj krótkich pytań TRUE_FALSE i CHOICE z "timeLimit":10.',
   },
   deliveries: {
-    buzzer: (share) => `Około ${share}% pytań ma mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer); mogą to być tylko CHOICE, TRUE_FALSE i TEXT, z "buzzer":{"wrongPenalty":0.25}.`,
+    buzzer: (share) => `Około ${share}% pytań ma mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer); mogą to być tylko CHOICE, MULTI, TRUE_FALSE i TEXT, z "buzzer":{"wrongPenalty":0.25}.`,
     single: (share) => `Około ${share}% pytań ma mieć "delivery":"single" (odpowiada jeden wskazany gracz, reszta patrzy); każdy typ poza ORAL, opcjonalnie "single":{"pick":"rotate"}.`,
   },
   tones: {
@@ -120,7 +122,7 @@ const PL: Hints = {
   timeLimit: (seconds) => `Dla typowych pytań użyj "timeLimit":${seconds}; dłużej tylko tam, gdzie potrzeba czasu na czytanie lub namysł (ORDERING, SLIDER, TEXT, ORAL).`,
   timeLimits: (list) => `Limit czasu ("timeLimit") według typu pytania: ${list}. Stosuj go do pasujących pytań.`,
   deliveryOnly: {
-    buzzer: 'KAŻDE pytanie musi mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer). Mogą to być tylko CHOICE, TRUE_FALSE, TEXT i ORAL, więc użyj wyłącznie tych typów; przy pytaniach innych niż ORAL ustaw "buzzer":{"wrongPenalty":0.25}.',
+    buzzer: 'KAŻDE pytanie musi mieć "delivery":"buzzer" (odpowiada na telefonie pierwszy gracz, który wciśnie buzzer). Mogą to być tylko CHOICE, MULTI, TRUE_FALSE, TEXT i ORAL, więc użyj wyłącznie tych typów; przy pytaniach innych niż ORAL ustaw "buzzer":{"wrongPenalty":0.25}.',
     single: 'KAŻDE pytanie musi mieć "delivery":"single" (odpowiada jeden wskazany gracz, reszta patrzy), opcjonalnie "single":{"pick":"rotate"}. Nie używaj ORAL.',
   },
   everyone: 'Wszyscy odpowiadają na każde pytanie jednocześnie: nie ustawiaj "delivery", "buzzer" ani "single" (tylko pytania ORAL wymagają "delivery":"buzzer").',

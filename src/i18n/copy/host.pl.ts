@@ -149,6 +149,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   podiumImageMore: '+{count} więcej',
   sharePodiumImageFailed: 'Nie udało się utworzyć obrazu',
   correctOrderLabel: 'Poprawna kolejność',
+  multiHostHint: 'kilka poprawnych',
   judgeTitle: "Oceniający",
   judgeConnecting: "Łączenie z pokojem…",
   judgeReconnecting: "Utracono połączenie. Łączenie ponownie…",

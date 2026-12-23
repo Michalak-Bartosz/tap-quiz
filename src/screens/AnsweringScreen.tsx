@@ -5,7 +5,8 @@ import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { OrderingAnswer } from '../components/OrderingAnswer';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
-import { sliderValueAt } from '../quiz/questionTypes';
+import { decodeChoices, sliderValueAt } from '../quiz/questionTypes';
+import { MultiAnswer } from '../components/MultiAnswer';
 import type { AppModel } from '../app/useAppModel';
 import { Lives, livesTotal } from '../components/Lives';
 import { BuzzerAnswering } from '../components/BuzzerAnswering';
@@ -41,6 +42,7 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
   const { countdown, hapticsEnabled, locale, player, selectedOption, selectedText, submitAnswer, t } = app;
   const isOrdering = currentQuestion.kind === 'ORDERING';
   const isTrueFalse = currentQuestion.kind === 'TRUE_FALSE';
+  const isMulti = currentQuestion.kind === 'MULTI';
   const slider = currentQuestion.kind === 'SLIDER' ? currentQuestion.slider : undefined;
   const isText = currentQuestion.kind === 'TEXT';
   const answerFrozen = snapshot.answerLocked === true && selectedOption !== null;
@@ -57,11 +59,13 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
       <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${String.fromCharCode(65 + selectedOption)} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
+      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : isMulti ? t('tapAllCorrect') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${(isMulti ? decodeChoices(selectedOption) : [selectedOption]).map((index) => String.fromCharCode(65 + index)).join(', ')} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
       {slider ? (
         <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
       ) : isText ? (
         <TextAnswer key={currentQuestion.id} sentText={selectedOption === null ? null : selectedText} locked={locked} secondsLeft={snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending ? countdown : null} onSubmit={(text) => submitAnswer(0, text)} t={t} />
+      ) : isMulti ? (
+        <MultiAnswer key={currentQuestion.id} options={currentQuestion.options} sentCode={selectedOption} locked={locked} secondsLeft={snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending ? countdown : null} onSubmit={(code) => submitAnswer(code)} t={t} />
       ) : isOrdering ? (
         <OrderingAnswer key={currentQuestion.id} options={currentQuestion.options} sentCode={selectedOption} locked={locked} onSubmit={(code) => submitAnswer(code)} t={t} />
       ) : (

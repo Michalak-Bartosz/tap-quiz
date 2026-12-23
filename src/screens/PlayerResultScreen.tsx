@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { TeamMark } from '../components/TeamMark';
-import { sliderValueAt } from '../quiz/questionTypes';
+import { decodeChoices, sliderValueAt } from '../quiz/questionTypes';
 import { decodeSequence, type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
 import { persistPlayerSnapshot } from '../app/storage';
 import type { AppModel } from '../app/useAppModel';
@@ -20,6 +20,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
     if (code === undefined || code === null) return t('noAnswerSubmitted');
     if (currentQuestion.kind === 'TEXT' || currentQuestion.kind === 'ORAL') return text || t('noAnswerSubmitted');
     if (currentQuestion.kind === 'SLIDER' && currentQuestion.slider) return String(sliderValueAt(currentQuestion.slider, code));
+    if (currentQuestion.kind === 'MULTI') return decodeChoices(code).map((index) => currentQuestion.options[index]).join(' + ');
     if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
     return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');
   };
@@ -32,7 +33,8 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   // On the buzzer, whoever never took the floor was neither right nor wrong.
   const voided = snapshot.voided === true;
   const satOut = voided || watched || player?.lastCorrect === undefined;
-  // A miss that still earned points: a near answer on a slider that pays for closeness.
+  // A miss that still earned points: a near answer on a slider that pays for closeness, or some of several correct answers.
+  const partly = currentQuestion.kind === 'MULTI';
   const close = !satOut && !lastCorrect && (player?.roundScore ?? 0) > 0;
   const showRanking = snapshot.showRoundRanking !== false;
   const gap = showRanking && !snapshot.teamMode ? gapAround(snapshot.players, snapshot.self.id) : null;
@@ -55,9 +57,9 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <PlayerConnectionBanner app={app} />
       {lastCorrect && <Confetti count={22} />}
       <div className="result-headline">
-        <div className={`result-mark ${satOut || close ? 'neutral' : lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={voided ? 'info' : watched ? 'person' : satOut ? 'bolt' : lastCorrect ? 'check' : close ? 'tune' : 'close'} size="1em" label={satOut ? undefined : t(lastCorrect ? 'answerWasCorrect' : close ? 'closeAnswer' : 'answerWasIncorrect')} /></div>
+        <div className={`result-mark ${satOut || close ? 'neutral' : lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={voided ? 'info' : watched ? 'person' : satOut ? 'bolt' : lastCorrect ? 'check' : close ? 'tune' : 'close'} size="1em" label={satOut ? undefined : t(lastCorrect ? 'answerWasCorrect' : close ? partly ? 'partlyAnswer' : 'closeAnswer' : 'answerWasIncorrect')} /></div>
         <p className="eyebrow">{voided ? t('questionVoided') : watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : satOut ? t(isBuzzer ? 'buzzerSatOut' : 'notInRound') : lastCorrect ? t('niceOne') : close ? t('almost') : t('notThisTime')}</p>
-        <h1>{voided ? t('voidedNoPoints') : satOut ? t('roundOver') : isBuzzer ? (lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : lastCorrect ? t('youGotIt') : close ? t('closeTitle') : t('answerWas')}</h1>
+        <h1>{voided ? t('voidedNoPoints') : satOut ? t('roundOver') : isBuzzer ? (lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : lastCorrect ? t('youGotIt') : close ? t(partly ? 'partlyTitle' : 'closeTitle') : t('answerWas')}</h1>
         {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       </div>
       <div className="result-details">

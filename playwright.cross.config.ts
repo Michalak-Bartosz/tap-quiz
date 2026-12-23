@@ -14,7 +14,7 @@ const chromium = chromiumPath ? { launchOptions: { executablePath: chromiumPath 
 
 /** Specs that need a working Room run against the in-browser transport stub, as in the main config; the rest use the app as it ships. */
 const mockTransportSpecs = new Set([
-  'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'host-flow', 'demo-quizzes', 'free-answers',
+  'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'multi-answer', 'host-flow', 'demo-quizzes', 'free-answers',
   'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
   'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'practice-media-slot', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
   'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button',
@@ -54,11 +54,11 @@ export default defineConfig({
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
     ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'], ...calm }),
     // Safari on an iPhone: the Player controller (touch, safe areas, dynamic viewport, reconnects).
-    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'], ...calm }),
+    ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'multi-answer', 'back-button', 'edge-flow'], { ...devices['iPhone 15'], ...calm }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
     ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'practice-media-slot', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'], ...calm }),
     ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'], ...calm }),
-    ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
+    ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'multi-answer', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
     ...device('tv', ['host-tv', 'host-tv-media', 'host-keyboard', 'host-reveal', 'projector-mode'], { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...chromium }),
   ],

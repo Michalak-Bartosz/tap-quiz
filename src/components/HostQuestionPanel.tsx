@@ -10,7 +10,7 @@ import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatRoundPoints } from '../i18n/format';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
-import { playerOptions, questionKindOf, playedTeams, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
+import { correctOptions, hasAnswerTiles, pickedOptions, playerOptions, questionKindOf, playedTeams, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { CorrectAnswer } from './CorrectAnswer';
 import { RankMove } from './RankMove';
@@ -86,14 +86,18 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
       ...(closeness ? [snapshot.players.filter(nearMiss).length] : []),
       snapshot.players.filter((person) => (person.lastAnswer !== undefined || snapshot.answers?.[person.token]?.aloud === false) && person.lastCorrect !== true && !nearMiss(person)).length]
     : question.options.map((_, optionIndex) =>
-      snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
+      snapshot.players.filter((person) => person.lastAnswer !== undefined && pickedOptions(kind, person.lastAnswer).includes(optionIndex)).length);
   // The groups of a typed, slider or ordering question, with the name each one's bar is styled by.
   const groups: Array<[string, string]> = [
     ['right', t('correctCountLabel')],
     ...(closeness ? [['close', t('closeCountLabel')] as [string, string]] : []),
     ['other', isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')],
   ];
-  const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
+  // With several correct answers one Player counts in several bars, so the shares are of the Players, not of the picks.
+  const isMulti = kind === 'MULTI';
+  const answeredCount = isMulti
+    ? snapshot.players.filter((person) => person.lastAnswer !== undefined).length
+    : answerCounts.reduce((total, count) => total + count, 0);
   const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
   const revealImage = !active && hasRevealImage(question);
   // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
@@ -115,7 +119,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // On a question with tiles the Host taps the one a spoken answer names.
   const tile = (option: string, index: number) => spokenBy && namesTile(snapshot)
     ? <AnswerOption key={index} index={index} text={option} className="is-spoken-pick" onClick={() => onSpoken({ option: index })} />
-    : <AnswerOption key={index} as="div" index={index} text={option} />;
+    : <AnswerOption key={index} as="div" index={index} text={option} className={isMulti ? 'is-multi' : undefined} />;
   const timed = active && snapshot.endsAt !== undefined;
   // Somebody has the floor, or their wrong answer restarted the clip: the question's clock stands still.
   const stopped = active ? stoppedSeconds(snapshot) : undefined;
@@ -149,7 +153,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
   const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > 8;
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
+    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? isMulti ? `${t('timeLeft')} · ${t('multiHostHint')}` : t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>
@@ -160,7 +164,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           <div className="answer-distribution" data-close={closeness || undefined} aria-label={t('answerDistribution')}>
             {(correctVersusOther ? groups.map(([, label]) => label) : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
               const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
-              const isRight = correctVersusOther ? index === 0 : index === question.correctOptionIndex;
+              const isRight = correctVersusOther ? index === 0 : correctOptions(question).includes(index);
               return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? groups[index][0] : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
             })}
           </div></>}
@@ -242,7 +246,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} locale={locale} t={t} onRetarget={onRetarget} onSpoken={onSpoken} />}
           {isBuzzer
             ? <>
-              {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : tile(option, index))}</div>}
+              {hasAnswerTiles(kind) && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : tile(option, index))}</div>}
               <BuzzerHostPanel snapshot={snapshot} locale={locale} t={t} onJudge={onJudge} />
             </>
             : isFreeForm

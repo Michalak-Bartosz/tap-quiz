@@ -74,6 +74,7 @@ type Copy = {
   formatEnd: string;
   checkTitle: string;
   checks: (count: number, translations: boolean) => string[];
+  checkMulti: string;
   output: string;
   addIntro: (topic: string, title: string, count: number) => string;
   existing: (list: string) => string;
@@ -103,6 +104,7 @@ const COPY: Record<Locale, Copy> = {
     addIntro: (topic, title, count) => `Write ${count} new ${count === 1 ? 'question' : 'questions'} to add to an existing TapQuiz quiz titled "${title}". Topic: ${topic}.`,
     existing: (list) => `The quiz already has these questions. Do not repeat or paraphrase them:\n${list}`,
     checkNew: 'None of the new questions repeats or paraphrases an existing one.',
+    checkMulti: 'Every MULTI question lists all its correct options (at least two) in "correctOptionIndexes", and every option left out is clearly wrong.',
     addOutput: (title, count) => `Reply with ONE JSON object in a single \`\`\`json code block and nothing else: "title" set to "${title}" and "questions" holding ONLY the ${count} new ${count === 1 ? 'question' : 'questions'} (ids q1, q2, ...), without the existing ones. No text before or after the block.`,
     output: 'Reply with ONE JSON object in a single ```json code block and nothing else: no text before or after it. If the quiz would be too long to finish, write fewer questions instead of cutting the JSON off.',
   },
@@ -127,6 +129,7 @@ const COPY: Record<Locale, Copy> = {
     addIntro: (topic, title, count) => `Napisz ${count} ${count === 1 ? 'nowe pytanie' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'nowe pytania' : 'nowych pytań'} do dodania do istniejącego quizu TapQuiz o tytule „${title}”. Temat: ${topic}.`,
     existing: (list) => `Quiz ma już te pytania. Nie powtarzaj ich ani nie parafrazuj:\n${list}`,
     checkNew: 'Żadne z nowych pytań nie powtarza ani nie parafrazuje istniejącego.',
+    checkMulti: 'Każde pytanie MULTI ma w "correctOptionIndexes" wszystkie poprawne opcje (co najmniej dwie), a każda pominięta jest jednoznacznie błędna.',
     addOutput: (title, count) => `Odpowiedz JEDNYM obiektem JSON w jednym bloku kodu \`\`\`json i niczym więcej: "title" ustaw na „${title}”, a w "questions" umieść WYŁĄCZNIE ${count} ${count === 1 ? 'nowe pytanie' : 'nowych pytań'} (id q1, q2, ...), bez istniejących. Bez tekstu przed ani po bloku.`,
     output: 'Odpowiedz JEDNYM obiektem JSON w jednym bloku kodu ```json i niczym więcej: bez tekstu przed ani po nim. Jeśli quiz byłby zbyt długi, napisz mniej pytań zamiast urywać JSON.',
   },
@@ -183,6 +186,6 @@ export function buildPrompt(options: PromptOptions): string {
   ];
   // The format goes before the checklist and the output rule, so the last thing the assistant reads is what to return.
   if (options.includeFormat) lines.push('', copy.formatStart, options.formatText.trim(), copy.formatEnd);
-  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output);
+  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(kindList.includes('MULTI') ? [copy.checkMulti] : []), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output);
   return lines.join('\n');
 }

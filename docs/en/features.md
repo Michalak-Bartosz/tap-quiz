@@ -19,7 +19,7 @@ The **Host** controls the game from a big screen: lobby with QR code, countdown 
 
 ## Question types
 
-Choice, True/False, Ordering, Slider and Text, with optional image, audio, video or YouTube clip. Details in [Creating quizzes](creator.md) and the [JSON format](ai/format.md).
+Choice, Multiple answers, True/False, Ordering, Slider and Text, with optional image, audio, video or YouTube clip. Details in [Creating quizzes](creator.md) and the [JSON format](ai/format.md).
 
 ## Translations
 

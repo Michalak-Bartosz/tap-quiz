@@ -3,7 +3,7 @@
  * is the only place the Host-only `parts[].value` leaves the Host. It is built for judge connections alone and never for Players.
  */
 import { z } from '../quiz/zod';
-import { correctAnswerCode, questionKindOf } from '../quiz/questionTypes';
+import { correctAnswerCode, correctOptions, questionKindOf } from '../quiz/questionTypes';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import type { Question, RoomSnapshot } from '../domain';
 import { isBuzzerQuestion } from './buzzRound';
@@ -45,6 +45,8 @@ function expectedParts(snapshot: RoomSnapshot, question: Question): JudgeView['p
     }
     case 'TEXT':
       return whole((withAllAcceptedAnswers(snapshot.quiz, question).acceptedAnswers ?? []).join(' / '));
+    case 'MULTI':
+      return correctOptions(question).map((index) => ({ id: `item${index}`, label: String.fromCharCode(65 + index), value: question.options[index] }));
     default:
       return whole(question.options[correctAnswerCode(question)]);
   }

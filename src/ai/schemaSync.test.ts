@@ -73,7 +73,7 @@ describe('docs JSON Schema matches the app', () => {
   it('enumerations and kinds', () => {
     for (const kind of question.kind.enum as string[]) {
       const options: Record<string, Json> = {
-        CHOICE: {}, TRUE_FALSE: { options: ['True', 'False'] }, ORDERING: {},
+        CHOICE: {}, MULTI: { correctOptionIndexes: [0, 1] }, TRUE_FALSE: { options: ['True', 'False'] }, ORDERING: {},
         SLIDER: { options: [], slider: { min: 0, max: 10, step: 1, correct: 5 } }, TEXT: { options: [], acceptedAnswers: ['x'] },
         ORAL: { options: [], delivery: 'buzzer', parts: [{ id: 'p1', label: 'Artist', value: 'Queen' }] },
       };
