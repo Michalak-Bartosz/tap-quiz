@@ -87,12 +87,15 @@ function probe(selector: string, text: string, fractions: number[] | null): { co
 }
 
 /**
- * Runs before the app on either side: notes what each WebRTC connection offered, was offered and became, for the report of
- * a join that fails.
+ * Runs before the app on either side: notes what each WebRTC connection offered, was offered and became, and what became
+ * of each touch, for the report of a join that fails.
  */
 export function recordRoutes(): void {
   const routes: string[] = [];
   (window as unknown as { routes: string[] }).routes = routes;
+  for (const type of ['pointerdown', 'pointercancel', 'contextmenu', 'click']) {
+    addEventListener(type, (event) => routes.push(`${Math.round(performance.now())} ${type} on ${(event.target as Element).tagName}`), true);
+  }
   let count = 0;
   window.RTCPeerConnection = class extends RTCPeerConnection {
     constructor(configuration?: RTCConfiguration) {
@@ -176,9 +179,9 @@ async function androidPhone(ports: number[]): Promise<Driver> {
       const view = await run<Point>('return { x: visualViewport.offsetLeft, y: visualViewport.offsetTop };');
       const [first, ...rest] = points.map((point) => ({ x: point.x - view.x, y: point.y - view.y }));
       const touch = (type: string, touchPoints: Point[]) => page.send('Input.dispatchTouchEvent', { type, touchPoints });
-      await touch('touchStart', [first]);
-      for (const point of rest) await touch('touchMove', [point]);
-      await touch('touchEnd', []);
+      // Sent without waiting for each: a busy emulator answers slowly, and a finger held down that long is a long press,
+      // which clicks nothing.
+      await Promise.all([touch('touchStart', [first]), ...rest.map((point) => touch('touchMove', [point])), touch('touchEnd', [])]);
     },
     keys: async (value) => {
       for (const text of value) await page.send('Input.insertText', { text });
@@ -308,8 +311,9 @@ export async function openPhone(ports: number[]): Promise<Phone> {
     },
     screenshot: async (name) => {
       // A slow emulator or simulator can still be fading a screen in a second after it is there, and the picture comes out
-      // blank: short animations are waited out first (not the question's time bar or what loops for ever).
-      await until(`${name} to stop moving`, () => driver.run<boolean>('return document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().endTime > 5000);'), 10_000)
+      // blank: CSS animations that end soon are waited out first (not the question's time bar or what loops for ever, and
+      // not transitions, which a running clock restarts every second).
+      await until(`${name} to stop moving`, () => driver.run<boolean>('return document.getAnimations().every((a) => !a.animationName || a.playState !== "running" || a.effect.getComputedTiming().endTime > 5000);'), 10_000)
         .catch((error: unknown) => console.log(String(error)));
       await sleep(1_000);
       mkdirSync(SHOTS, { recursive: true });
