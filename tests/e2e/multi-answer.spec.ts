@@ -135,6 +135,9 @@ test('the editor marks several correct answers and asks for at least two', async
   await page.getByRole('checkbox', { name: 'Several correct answers' }).check();
   await expect(page.getByRole('checkbox', { name: 'Mark as correct: B' })).toBeChecked();
   // The "several" tick also has its own entry in the menu of question types.
+  // On a phone the list of questions, and with it the menu, is a tab of its own.
+  const listTab = page.locator('.studio-tabs .tab-list');
+  if (await listTab.isVisible()) await listTab.click();
   await page.getByRole('button', { name: 'More question types' }).click();
   await page.getByRole('menuitem', { name: /Multiple answers/ }).click();
   await expect(page.getByRole('checkbox', { name: 'Several correct answers' })).toBeChecked();
