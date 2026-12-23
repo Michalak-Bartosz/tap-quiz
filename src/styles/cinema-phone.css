@@ -1,0 +1,15 @@
+/*
+ * Cinema mode on an upright phone: the clip is a band in the middle of a black screen. The question takes the full width
+ * at the top and every button sits in the free space at the bottom, instead of all of them crowding one corner.
+ */
+@media (orientation: portrait) and (max-width: 37.4375rem) {
+  .host-question-body.is-cinema > .stage-question { padding-inline: var(--space-4); }
+  .host-question-body.is-cinema > .host-question-media > .cinema-toggle {
+    top: auto; bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); left: var(--space-4); right: var(--space-4);
+    justify-content: center; opacity: 1; border-color: var(--white-a35);
+  }
+  .host-question-body.is-cinema .media-clip-actions {
+    top: auto; bottom: calc(var(--space-5) + 3.5rem + env(safe-area-inset-bottom)); left: var(--space-4); right: var(--space-4);
+    flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center;
+  }
+}

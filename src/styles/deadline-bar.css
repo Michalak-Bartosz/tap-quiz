@@ -1,0 +1,21 @@
+/* The draining bar of a running time limit (answering time, auction). Imported in the base layer: see the end. */
+.deadline-bar { display: block; width: 100%; height: 0.625rem; overflow: hidden; border-radius: var(--radius-full); background: var(--high); }
+.deadline-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transform-origin: left;
+  animation: deadline-drain var(--deadline-total) linear var(--deadline-gone) both, deadline-urgent var(--dur-40) step-end var(--deadline-urgent) forwards;
+}
+@keyframes deadline-drain { to { transform: scaleX(0); } }
+@keyframes deadline-urgent { to { background: var(--danger); } }
+/* A time limit is information, not decoration: with reduced motion it still drains, in steps. An important declaration
+ * only beats the global "no animations" one from the same or an earlier layer, hence the base layer. */
+@media (prefers-reduced-motion: reduce) {
+  .deadline-bar > span {
+    animation-duration: var(--deadline-total), var(--dur-40) !important;
+    animation-delay: var(--deadline-gone), var(--deadline-urgent) !important;
+    animation-timing-function: steps(20, end), step-end !important;
+  }
+}
