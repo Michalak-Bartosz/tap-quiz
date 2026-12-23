@@ -207,7 +207,7 @@ export function isBuzzRoundDecided(snapshot: Pick<RoomSnapshot, 'players' | 'buz
 export function judgeFloor(snapshot: RoomSnapshot, verdict: 'correct' | 'wrong', now: number, answer?: BuzzAnswer): RoomSnapshot {
   const buzz = snapshot.buzz;
   if (!buzz || buzz.step !== 'HELD' || !buzz.holder) return snapshot;
-  const attempt: BuzzAttempt = { attempt: buzz.attempt, playerId: buzz.holder, claimedAt: buzz.claimedAt ?? now, verdict, ...(answer ? { answer } : {}) };
+  const attempt: BuzzAttempt = { attempt: buzz.attempt, playerId: buzz.holder, claimedAt: buzz.claimedAt ?? now, verdict, armedAt: buzz.armedAt, ...(answer ? { answer } : {}) };
   const attempts = [...buzz.attempts, attempt];
   if (verdict === 'correct') return { ...snapshot, buzz: { ...buzz, attempts } };
   return rearmed(snapshot, buzz, now, { blocked: [...buzz.blocked, buzz.holder], attempts });

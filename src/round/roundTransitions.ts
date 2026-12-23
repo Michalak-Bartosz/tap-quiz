@@ -15,7 +15,7 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   // The question's clock starts after the "get ready" countdown; `now` is when the Host opened it.
   const opensAt = now + readyLeadMs(snapshot.options);
-  const { buzz: _previous, target: _target, nextTarget, ...withoutBuzz } = snapshot;
+  const { buzz: _previous, target: _target, nextTarget, review: _review, ...withoutBuzz } = snapshot;
   const players = hasLives(snapshot) ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 0) : snapshot.players;
   const room = { ...snapshot, players };
   // One Player is asked: the one the last answerer picked, else the next in turn (or as the question's own pick rule says).

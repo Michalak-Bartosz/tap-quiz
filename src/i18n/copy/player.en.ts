@@ -139,4 +139,5 @@ export const playerEn = {
   mediaVolume: 'Volume',
   mediaSpeed: 'Playback speed',
   mediaCaptions: 'Captions',
+  voidedNoPoints: 'No points this time',
 } as const;

@@ -25,6 +25,7 @@
 @import url('./answer-clock.css') layer(components);
 @import url('./answerer.css') layer(components);
 @import url('./judge.css') layer(components);
+@import url('./corrections.css') layer(components);
 @import url('./lives.css') layer(components);
 @import url('./nominate.css') layer(components);
 @import url('./host-players.css') layer(components);

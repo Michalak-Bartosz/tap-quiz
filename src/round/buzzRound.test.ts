@@ -55,7 +55,7 @@ describe('buzzer round', () => {
     const again = judgeFloor(held, 'wrong', 5000);
     expect(again.buzz).toMatchObject({ attempt: 1, step: 'ARMED', armedAt: 5000, blocked: ['ann'] });
     expect(again.buzz?.holder).toBeUndefined();
-    expect(again.buzz?.attempts).toEqual([{ attempt: 0, playerId: 'ann', claimedAt: 1500, verdict: 'wrong' }]);
+    expect(again.buzz?.attempts).toEqual([{ attempt: 0, playerId: 'ann', claimedAt: 1500, verdict: 'wrong', armedAt: 1000 }]);
     expect(again.endsAt).toBe(5000 + 20_000 + 1000 - 1600);
     expect(eligibleBuzzers(again).map((person) => person.id)).toEqual(['bob']);
     expect(judgeFloor(again, 'wrong', 6000)).toBe(again);

@@ -47,7 +47,7 @@ export type PendingJoin = { id: string; nickname: string; teamId?: string };
 /** One go at a buzzer question: who claimed the floor and how the Host judged it. */
 /** What an auto-judged Player answered when they held the floor (a tile, or a typed text). */
 export type BuzzAnswer = { option: number; text?: string };
-export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong'; answer?: BuzzAnswer };
+export type BuzzAttempt = { attempt: number; playerId: string; claimedAt: number; verdict: 'correct' | 'wrong'; answer?: BuzzAnswer; /** When the buzzer was armed for this go. */ armedAt?: number };
 /** The state of an open question whose delivery is the buzzer (Host side). */
 /** The auction before the clip plays: Players bid how many seconds of it they need, each bid has to go lower than the best one. */
 type BidState = {
@@ -135,6 +135,23 @@ export type RoomSnapshot = {
   nextTarget?: string;
   /** One record per finished question, in play order. */
   history?: RoundRecord[];
+  /** What the last scored question was scored from, so the Host can correct its outcome; never sent to Players. */
+  review?: RoundReview;
+};
+/** A Player's standing as it was before a question was scored. */
+export type PlayerBefore = Pick<Player, 'score' | 'lives' | 'correctAnswers' | 'reactionMs' | 'streak' | 'rank' | 'prevRank' | 'teamPoints' | 'teamId'>;
+export type RoundReview = {
+  questionIndex: number;
+  /** The question's timing as it was scored; a reloaded Host no longer has it otherwise. */
+  scoredAt: number;
+  startTime?: number;
+  answerWindowStartTime?: number;
+  endsAt?: number;
+  /** Buzzer questions: every go as first judged, so a correction can be taken back. */
+  attempts?: BuzzAttempt[];
+  /** The Host cancelled the question: it counts for nothing. */
+  voided?: boolean;
+  before: Record<string, PlayerBefore>;
 };
 /** What one Player did in one finished question; kept for the end-of-game results export. */
 type RoundPlayerResult = {
@@ -156,6 +173,8 @@ export type RoundRecord = {
   questionIndex: number;
   /** One Player at a time: who was asked. */
   target?: string;
+  /** Cancelled by the Host: no results, left out of every statistic. */
+  voided?: boolean;
   results: RoundPlayerResult[]; attempts?: BuzzAttempt[];
 };
 export type RoundAnswerEntry = {
@@ -166,6 +185,8 @@ export type RoundAnswerEntry = {
   answeredDuringAudioClip: boolean;
   /** Said aloud by a Player without a phone: the Host's verdict. */
   aloud?: boolean;
+  /** The Host's correction of what the app judged (a typo accepted, or a match taken back). */
+  override?: boolean;
 };
 export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs'> & {
   lastAnswer?: number;
@@ -203,7 +224,7 @@ export type RoundResultSummary = {
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz' | 'target' | 'nextTarget'> & {
+export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz' | 'target' | 'nextTarget' | 'review'> & {
   /** False when the Host hides the ranking after each question. */
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
@@ -220,6 +241,8 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   teamRank?: number;
   lastCorrectOption?: number | null;
   lastCorrectText?: string | null;
+  /** The Host cancelled the question just played. */
+  voided?: boolean;
   buzz?: PublicBuzz;
   /** Single delivery: who answers this question. */
   single?: { targetId: string; targetNickname: string };
@@ -318,6 +341,7 @@ const roundAnswerSchema = z.object({
   timestamp: z.number(),
   answeredDuringAudioClip: z.boolean(),
   aloud: z.optional(z.boolean()),
+  override: z.optional(z.boolean()),
 });
 const teamStandingSchema = z.object({
   team: teamSchema,
@@ -413,6 +437,7 @@ const buzzAttemptSchema = z.object({
   claimedAt: z.number(),
   verdict: z.enum(['correct', 'wrong']),
   answer: z.optional(z.object({ option: z.int().check(z.nonnegative()), text: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))) })),
+  armedAt: z.optional(z.number()),
 });
 const bidStateSchema = z.object({
   length: z.int().check(z.gte(1)).check(z.lte(3600)),
@@ -437,6 +462,7 @@ const buzzStateSchema = z.object({
 const roundRecordSchema = z.object({
   questionIndex: z.int().check(z.nonnegative()),
   target: z.optional(z.string().check(z.minLength(1))),
+  voided: z.optional(z.boolean()),
   attempts: z.optional(z.array(buzzAttemptSchema)),
   results: z.array(z.object({
     buzzes: z.optional(z.int().check(z.nonnegative())),
@@ -451,6 +477,27 @@ const roundRecordSchema = z.object({
     answeredDuringAudioClip: z.optional(z.boolean()),
   })),
 });
+const playerBeforeSchema = z.object({
+  score: z.number(),
+  lives: z.optional(z.int().check(z.nonnegative())),
+  correctAnswers: z.int().check(z.nonnegative()),
+  reactionMs: z.number().check(z.nonnegative()),
+  streak: z.optional(z.int().check(z.nonnegative())),
+  rank: z.optional(z.int()),
+  prevRank: z.optional(z.int()),
+  teamPoints: z.optional(z.number()),
+  teamId: z.optional(z.string()),
+});
+const roundReviewSchema = z.object({
+  questionIndex: z.int().check(z.nonnegative()),
+  scoredAt: z.number(),
+  startTime: z.optional(z.number()),
+  answerWindowStartTime: z.optional(z.number()),
+  endsAt: z.optional(z.number()),
+  attempts: z.optional(z.array(buzzAttemptSchema)),
+  voided: z.optional(z.boolean()),
+  before: z.record(z.string(), playerBeforeSchema),
+});
 const hostStateExtrasSchema = z.object({
   quizId: z.string().check(z.minLength(1)),
   options: z.optional(roomOptionsSchema),
@@ -461,6 +508,7 @@ const hostStateExtrasSchema = z.object({
   buzz: z.optional(buzzStateSchema),
   target: z.optional(z.string().check(z.minLength(1))),
   nextTarget: z.optional(z.string().check(z.minLength(1))),
+  review: z.optional(roundReviewSchema),
 });
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
@@ -576,6 +624,7 @@ export const playerRoomSnapshotSchema = z.object({
   podiumReadyEmitted: z.optional(z.boolean()),
   lastCorrectOption: z.optional(z.nullable(z.int().check(z.nonnegative()))),
   lastCorrectText: z.optional(z.nullable(z.string())),
+  voided: z.optional(z.boolean()),
   lastRoundResult: z.optional(z.nullable(z.object({
     isCorrect: z.boolean(),
     scoreGained: z.number(),

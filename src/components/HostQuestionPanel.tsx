@@ -21,6 +21,8 @@ import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner, SpokenNomination } from './SingleHostBanner';
 import { namesTile, spokenHolder, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { TeamSelector } from './TeamSelector';
+import { RoundCorrections } from './RoundCorrections';
+import type { Correction } from '../round/correction';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 import { canPause, stoppedSeconds } from '../round/pauseRound';
@@ -32,7 +34,7 @@ function SummaryGroup({ name, on, children }: { name: string; on: boolean; child
   return on ? <div className={name}>{children}</div> : <>{children}</>;
 }
 
-export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, locale }: {
+export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, onCorrect, locale }: {
   snapshot: RoomSnapshot;
   locale: Locale;
   countdown: number;
@@ -55,6 +57,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   /** What a Player without a phone said, as the Host heard it. */
   onSpoken: (answer: SpokenAnswer) => void;
   onNominate: (playerId: string) => void;
+  /** A verdict turned around, or the question cancelled. */
+  onCorrect: (change: Correction) => void;
 }) {
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   const question = snapshot.quiz.questions[snapshot.questionIndex];
@@ -102,6 +106,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen && !spokenBy });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
+  const voided = !active && snapshot.review?.voided === true;
   // On a question with tiles the Host taps the one a spoken answer names.
   const tile = (option: string, index: number) => spokenBy && namesTile(snapshot)
     ? <AnswerOption key={index} index={index} text={option} className="is-spoken-pick" onClick={() => onSpoken({ option: index })} />
@@ -142,7 +147,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const summaryInfo = (
     <>
           <SummaryGroup name="summary-answer" on={snapshot.teamMode}>
-          {isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
+          {voided ? <div className="correct-reveal"><Icon name="info" size="1.6em" /><div><strong>{t('questionVoided')}</strong><small>{t('questionVoidedNote')}</small></div></div>
+          : isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></div></div>
           <div className="answer-distribution" aria-label={t('answerDistribution')}>
             {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
@@ -231,6 +237,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             ? <>
               {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : tile(option, index))}</div>}
               <BuzzerHostPanel snapshot={snapshot} locale={locale} t={t} onJudge={onJudge} />
+              <RoundCorrections snapshot={snapshot} t={t} onCorrect={onCorrect} />
             </>
             : isFreeForm
             ? <div className="host-answer-frame">
@@ -274,6 +281,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {revealImage
             ? <div className="host-summary-body"><RevealImage key={snapshot.questionIndex} question={question} locale={locale} /><div className="host-summary-info">{summaryInfo}</div></div>
             : summaryInfo}
+          <RoundCorrections snapshot={snapshot} t={t} onCorrect={onCorrect} />
           <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length || snapshot.finalPodium ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
         </>
       )}

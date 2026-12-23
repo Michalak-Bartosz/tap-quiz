@@ -42,7 +42,7 @@ export function initialHostSnapshot(restored: SavedHostSession | undefined, sett
 export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = Math.random): RoomSnapshot {
   const {
     finalPodium: _podium, correctOptionIndex: _correct, endsAt: _endsAt, startTime: _start, answerWindowStartTime: _window,
-    audioClipActive: _clip, clipPending: _pending, buzz: _buzz, target: _target, nextTarget: _next, ...kept
+    audioClipActive: _clip, clipPending: _pending, buzz: _buzz, target: _target, nextTarget: _next, review: _review, ...kept
   } = snapshot;
   return {
     ...kept,

@@ -144,8 +144,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     let next = parsedSnapshot.data;
     setPlayerConnectionState(next.self.connected ? 'connected' : 'reconnecting');
     let savedSession = readSavedPlayer();
-    // The Host started another game with the same Players: the finished game's podium is no longer this Player's place to return to.
-    if (next.phase === 'LOBBY' && savedSession?.finalPodiumSnapshot) {
+    // The Host started another game with the same Players, or a correction reopened this one: the podium saved earlier is no
+    // longer this Player's place to return to.
+    if ((next.phase === 'LOBBY' || (next.phase === 'ROUND_SUMMARY' && !next.finalPodium)) && savedSession?.finalPodiumSnapshot) {
       const { finalPodiumSnapshot: _finished, ...rest } = savedSession;
       savedSession = rest;
       writePlayerSession(rest);

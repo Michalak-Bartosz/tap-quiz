@@ -18,7 +18,7 @@ import { deliveryAt } from '../round/rules';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, buttons, judgeBuzz, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   // The judge helps with spoken questions, and with the answers Players without a phone say instead of tapping or typing.
   const buttonOnly = snapshot.players.some((person) => person.noPhone);
@@ -159,7 +159,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
               onEnd={() => hostRef.current && finishRound(hostRef.current)} onPause={togglePause} onAdvance={advanceHost} onKick={requestKick}
               onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}
-              onClipEnded={endAudioClip} onSkipAudio={endAudioClip} onJudge={judgeBuzz} onRetarget={retargetSingle} onSpoken={answerAloud} onNominate={nominateFor} locale={locale} />
+              onClipEnded={endAudioClip} onSkipAudio={endAudioClip} onJudge={judgeBuzz} onRetarget={retargetSingle} onSpoken={answerAloud} onNominate={nominateFor} onCorrect={correctVerdict} locale={locale} />
           )}
         </section>
       </div>
