@@ -189,6 +189,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     return (
       <div className="host-stage">
         <GetReady seconds={readySeconds} title={t('getReadyTitle')} caption={t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
+        {paused && <button type="button" className="button button-primary button-wide" onClick={onPause} aria-keyshortcuts="P"><Icon name="playArrow" /> {t('resumeQuestion')}</button>}
       </div>
     );
   }

@@ -7,7 +7,7 @@ export function BidPanel({ app, snapshot }: { app: AppModel; snapshot: PlayerRoo
   const { t, placeBid } = app;
   const bid = snapshot.buzz?.bid;
   if (!bid) return null;
-  const offline = app.playerConnectionState !== 'connected';
+  const offline = app.playerConnectionState !== 'connected' || snapshot.pausedAt !== undefined;
   const limit = bid.bestSeconds !== undefined ? bid.bestSeconds - 1 : bid.length;
   const seconds = Array.from({ length: Math.min(bid.length, 30) }, (_, index) => index + 1);
   return (

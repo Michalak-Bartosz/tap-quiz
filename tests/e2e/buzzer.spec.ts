@@ -419,6 +419,9 @@ test('after a Host reload in an auction the clip still starts by itself when the
   await expect(host.locator('.buzzer-host')).toContainText('Bartek, 3 s');
   await host.reload();
   await host.getByRole('button', { name: /Resume Room/ }).click();
+  // The auction waits for the Host instead of closing while the phones reconnect.
+  await expect(bartek.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'paused');
+  await host.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(host.locator('.buzzer-host')).toContainText('Bartek will hear 3 s', { timeout: 15_000 });
   await expect.poll(async () => (await youtube(host).read()).playRequests).toBeGreaterThan(0);
 });

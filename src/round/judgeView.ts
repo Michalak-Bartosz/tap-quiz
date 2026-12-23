@@ -79,7 +79,7 @@ export function toJudgeView(snapshot: RoomSnapshot, now = Date.now()): JudgeView
     manual: oral || spoken,
     questionText: question.text.slice(0, 400),
     ...(holder ? { holder } : {}),
-    ...(snapshot.buzz.answerBy !== undefined ? { answerLeftMs: Math.max(0, snapshot.buzz.answerBy - now) } : {}),
+    ...(snapshot.buzz.answerBy !== undefined && snapshot.pausedAt === undefined ? { answerLeftMs: Math.max(0, snapshot.buzz.answerBy - now) } : {}),
     parts: spoken ? expectedParts(snapshot, question) : (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value })),
     shutOut: snapshot.buzz.blocked.map(nameOf).filter((name): name is string => Boolean(name)),
   };

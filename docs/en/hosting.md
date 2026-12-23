@@ -63,7 +63,7 @@ After the last question the **podium** shows the winners with the full standings
 
 ## Tips
 
-- Keep the Host tab open and visible during the game. If the Host reloads, the Room can be resumed from the library banner (state is kept for 24 hours).
+- Keep the Host tab open and visible during the game. If the Host reloads, the Room can be resumed from the library banner (state is kept for 24 hours). A question that was open comes back paused with the time that was left: press **Resume** once the phones are back.
 - Connections are peer-to-peer (WebRTC). On very restrictive networks a TURN relay may be needed; see [Connectivity and TURN](concepts/connectivity.md).
 - Sounds can be muted with the speaker button in the top bar. Light or dark theme and the interface language are in the same bar.
 - Want to check a quiz before the lesson or party? Try [Practice mode](practice.md).

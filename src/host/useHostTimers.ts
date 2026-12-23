@@ -95,7 +95,7 @@ export function useAnswerTimeout(state: Pick<AppState, 'snapshot' | 'hostRef'>, 
     if (at === null) return;
     const timer = window.setTimeout(() => { if (hostRef.current === runtime && due() !== null) onTimeout(); }, Math.max(0, at - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [snapshot?.phase, snapshot?.questionIndex, buzz?.step, buzz?.attempt, buzz?.answerBy]);
+  }, [snapshot?.phase, snapshot?.questionIndex, snapshot?.pausedAt, buzz?.step, buzz?.attempt, buzz?.answerBy]);
 }
 
 /**
@@ -135,7 +135,7 @@ export function useHostHeartbeat(
     }, 1_000);
     const auction = window.setInterval(() => {
       const bid = runtime.snapshot.phase === 'QUESTION_ACTIVE' ? runtime.snapshot.buzz?.bid : undefined;
-      if (bid && !bid.done && Date.now() >= bid.endsAt) saveSnapshot(runtime, closeBidding(runtime.snapshot));
+      if (bid && !bid.done && runtime.snapshot.pausedAt === undefined && Date.now() >= bid.endsAt) saveSnapshot(runtime, closeBidding(runtime.snapshot));
     }, 250);
     return () => { window.clearInterval(interval); window.clearInterval(auction); };
   }, [hostRuntime, updatePlayerConnections]);

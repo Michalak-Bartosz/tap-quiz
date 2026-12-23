@@ -32,12 +32,13 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const stopped = stoppedSeconds(snapshot);
   const sent = buzz !== undefined && buzzedKey === buzzKeyOf(snapshot);
   const mine = buzz?.step === 'HELD' && buzz.holderId === snapshot.self.id;
-  const answerDeadline = mine && buzz?.answerBy !== undefined ? buzz.answerBy - app.clockOffsetRef.current : undefined;
+  const paused = snapshot.pausedAt !== undefined;
+  const answerDeadline = mine && !paused && buzz?.answerBy !== undefined ? buzz.answerBy - app.clockOffsetRef.current : undefined;
   const answerSecondsLeft = useSecondsUntil(answerDeadline);
   const theirs = buzz?.step === 'HELD' && !mine;
   const auction = buzz?.bid !== undefined && !buzz.bid.done;
   const bidPlay = buzz?.bid?.done === true && buzz.bid.bestSeconds !== undefined && buzz.attempt === 0 && buzz.step === 'ARMED';
-  const state = auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : falseStart ? 'early' : reading ? 'reading' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
+  const state = paused ? 'paused' : auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : falseStart ? 'early' : reading ? 'reading' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
   const lockKey = answerLockKey(app.playerConnectionState);
   const offline = lockKey !== null;
   const attemptKey = `${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
@@ -49,7 +50,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     setPicked({ key: attemptKey, option, ...(text !== undefined ? { text } : {}) });
     submitBuzzAnswer(option, text);
   };
-  const bannerIcon = ({ auction: 'bolt', bidPlay: 'bolt', mine: 'volumeUp', other: 'volumeUp', blocked: 'lock', listen: 'musicNote', early: 'lock', reading: 'bolt', closed: 'lock', sent: 'check', ready: 'bolt' } as const)[state];
+  const bannerIcon = ({ auction: 'bolt', bidPlay: 'bolt', mine: 'volumeUp', other: 'volumeUp', blocked: 'lock', listen: 'musicNote', early: 'lock', reading: 'bolt', closed: 'lock', sent: 'check', ready: 'bolt', paused: 'pause' } as const)[state];
   // Holding the floor, the message names what this question asks for: a tile, typed text or a spoken answer.
   const yours = t(hasTiles ? 'buzzerYoursPick' : isText ? 'buzzerYoursType' : 'buzzerYours');
   const message = {
@@ -64,6 +65,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     closed: t('buzzerClosed'),
     sent: t('buzzerSent'),
     ready: t('buzzerReady'),
+    paused: t('questionPaused'),
   }[state];
   return (
     <main className="player-page answering-page buzzer-page" data-buzzer-state={state} data-offline={offline || undefined}>
@@ -77,12 +79,12 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       {hasTiles && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''} ${mine ? '' : 'is-preview'}`}>
           {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
-            <AnswerOption key={index} index={index} text={option} disabled={offline || !mine || mineAnswer !== null}
+            <AnswerOption key={index} index={index} text={option} disabled={offline || paused || !mine || mineAnswer !== null}
               state={mineAnswer === null ? undefined : mineAnswer.option === index ? 'selected' : 'dim'} onClick={() => answer(index)} />
           ))}
         </div>
       )}
-      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={offline || mineAnswer !== null} secondsLeft={answerSecondsLeft} onSubmit={(text) => answer(0, text)} t={t} />}
+      {isText && mine && <TextAnswer key={attemptKey} sentText={mineAnswer ? mineAnswer.text ?? '' : null} locked={offline || paused || mineAnswer !== null} secondsLeft={answerSecondsLeft} onSubmit={(text) => answer(0, text)} t={t} />}
       {mine && !hasTiles && !isText && (
         <section className="buzzer-floor" aria-label={yours}>
           <span className="buzzer-floor-ring"><Icon name="volumeUp" size="2.5em" /></span>
