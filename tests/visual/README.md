@@ -1,28 +1,43 @@
-# Visual, accessibility and overflow suite
+# How the app looks
 
-Slow checks that are **not** part of `npm run test:e2e` or the default PR CI. Config: `playwright.visual.config.ts`
-(mock-transport build previewed on :4175, reduced motion, sound/haptics off, fonts are bundled with the app, so renders use the real Work Sans, Bricolage Grotesque and Space Mono).
+Checks of every screen and state: that nothing is cut off, sticks out or is too small to tap, that it passes the
+accessibility rules, and that the key screens still look as before. Config: `playwright.visual.config.ts`
+(mock-transport build previewed on :4175, reduced motion, sound and haptics off, fonts bundled with the app).
+
+CI runs them on every pull request that touches something that draws the app (`changes` job in `ci.yml`), and `check`
+requires them.
 
 | Script | What it does |
 | --- | --- |
-| `npm run test:visual` | everything below |
-| `npm run test:a11y` | axe-core scans + overflow checks only |
-| `npm run test:visual:update` | re-records the screenshot baselines |
+| `npm run test:visual` | layout and accessibility rules, team results on TVs, reference pictures |
+| `npm run test:a11y` | the rules only, without reference pictures |
+| `npm run test:visual:update` | re-records the reference pictures (CI only, see below) |
+| `npm run gallery` | pictures of every screen and `gallery/index.html` to look through |
 
-Cheap, always-on companions: `src/i18n/i18n.test.ts` (vitest: same keys in EN/PL, same `{placeholders}`, no untranslated strings) and
-`tests/e2e/layout-stability.spec.ts` (language/theme switches move nothing; desktop, tablet, phone; library, creator, join, practice).
+Locally without the bundled browser: `PW_CHROMIUM_PATH=/path/to/chromium npm run test:a11y`.
 
-## Specs
-- `screens.spec.ts` - screenshots of library, creator, join, practice (setup + question), Host (setup, lobby, question, results, podium, statistics) and Player (lobby, answering, answered, result, podium). Four variants that together cover each axis twice: desktop/light/EN, desktop/dark/PL, tablet/light/PL, phone/dark/EN. Volatile parts (QR code, timer, scores, room link) are masked; animations disabled.
-- `a11y.spec.ts` - axe-core (WCAG 2 A/AA + best practice) on the same screens, desktop/light/EN and phone/dark/PL.
-- `overflow.spec.ts` - no horizontal page scroll, nothing outside the viewport, no clipped text; PL and EN, phone/tablet/desktop.
+## One list of screens and states
+`registry.ts` names every screen and state, the components it shows and the sizes and rules that are special to it.
+`walks/` plays the app and calls `stage.visit(page, id)` for each. Everything else reads that list:
 
-Volatile fields (QR, room link, room code) are masked in `volatile()` in `support.ts`.
+- `layout.spec.ts` checks every state: desktop and TVs (English, light), phones and tablets (Polish, dark), and very long
+  words. A walk that skips one of its states fails.
+- `gallery.spec.ts` takes a picture of each, for a person to judge before a release ("Prepare release" attaches them; the
+  `Visual` workflow can take them any time).
+- `src/visualCoverage.test.ts` (part of `npm test`) fails when a component, screen, question kind or dialog is not on the
+  list.
 
-Room flow note: a question ends by itself once every connected Player answered (auto-end), so the walk lets the last Player answer instead of clicking "End question".
+**A new screen or state:** add it to `STATES` in `registry.ts` (and `SCREEN_STATES`, `KIND_STATES` or `DIALOGS` if it
+is one of those) with the next free `no`, then visit it in the walk you named. The gallery shows that number, and people
+quote it, so it never changes and is never reused: a removed state's number goes to `RETIRED_NUMBERS`.
 
-## Baselines
-- **Screenshots** live in `tests/visual/__snapshots__` (one PNG per screen and variant, Linux only, no platform suffix). Until that folder exists the screenshot spec is skipped. Record them on Linux/CI (run the `Visual` workflow manually on a branch with `update_snapshots`: it commits the PNGs to that branch) and commit in a dedicated PR so UI changes do not churn them. ~64 PNGs; keep it that way (do not add more variants lightly).
-- **Stale baselines:** a PR runs this job only when it touches `tests/visual`, so a UI change elsewhere leaves them behind. Run the `Visual` workflow with `update_snapshots` on the branch of a change that alters a pictured screen, then push one more commit: the workflow's own commit does not start CI.
-- **Accessibility** known violations live in `a11y-baseline.json` (axe rule ids, per screen name, `*` = all screens). A screen fails on any rule *not* listed. Fixing a defect? delete its entry. `A11Y_REPORT=1 npm run test:a11y` prints every current violation with selectors.
-- **Overflow** known defects: `KNOWN` list at the top of `overflow.spec.ts` (currently empty).
+The rules are in `checks.ts`. A finding names the state and size, for example `host-lobby [desktop 1280x720]`, and the
+report holds a picture of it. There is no list of known violations: fix the screen.
+
+## Reference pictures
+`screens.spec.ts` compares only five screens the game stands on (library, lobby, Host question and results, Player
+answering), each on a desktop in light English and on a phone in dark Polish. Timers, scores, links and QR codes are
+masked. Keep the set small: every picture has to be re-recorded when its screen changes.
+
+Pixels differ between machines, so record them on CI: run the `Visual` workflow on your branch with `update_snapshots`
+(it commits the PNGs there), then push one more commit, because the workflow's own commit does not start CI.
