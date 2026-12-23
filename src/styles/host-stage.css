@@ -44,8 +44,10 @@
 
 /* The button that moves the game on keeps a gap from the standings above it. */
 .host-stage > .summary-actions:last-child { margin-top: var(--space-3); }
-.summary-actions > .button-wide { flex: 1; }
-.summary-actions > .button-quiet { flex: none; }
+/* Where a phone as the Host screen is too narrow for both, each button takes its own line. */
+.summary-actions { flex-wrap: wrap; }
+.summary-actions > .button-wide { flex: 999 1 12rem; }
+.summary-actions > .button-quiet { flex: 1 0 auto; }
 
 /* The Host card already has its own frame, so the divider above the question was only dead space. */
 .host-stage { border-top: 0; padding-top: var(--space-1); margin-top: 0; }

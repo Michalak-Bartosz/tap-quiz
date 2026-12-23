@@ -16,8 +16,10 @@
 /* `list-item` keeps the browser's own triangle, which says that it opens. */
 .manual-points summary { display: list-item; line-height: 2.75rem; cursor: pointer; font-weight: 600; text-align: left; }
 .manual-points ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 30vh; overflow-y: auto; }
-.manual-points li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-2); }
-.manual-points-who { text-align: left; overflow-wrap: anywhere; }
-.manual-points output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.manual-points li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-2); }
+/* The score sits under the name: side by side they left a phone's name a few letters wide. */
+.manual-points-who { align-self: end; text-align: left; overflow-wrap: anywhere; }
+.manual-points output { grid-row: 2; align-self: start; text-align: left; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.manual-points .button { grid-row: 1 / span 2; }
 .manual-points output small { color: var(--muted); }
 .manual-points .button { min-width: 4rem; min-height: 2.75rem; padding-inline: var(--space-2); }

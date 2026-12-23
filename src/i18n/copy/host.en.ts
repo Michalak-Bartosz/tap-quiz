@@ -217,7 +217,7 @@ export const hostEn = {
   resumeQuestion: 'Resume',
   getReadyTitle: 'Get ready',
   getReadyQuestion: 'Question {number} of {total}',
-  questionPausedHost: 'Paused: the clock is frozen and answers wait. Resume to continue with the time that was left.',
+  questionPausedHost: 'Paused: resume when everyone is ready',
   correctAnswerLabel: 'Correct answer',
   otherAnswersLabel: 'Wrong order',
   answerDistribution: 'Answer distribution',

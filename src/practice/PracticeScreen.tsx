@@ -193,7 +193,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
           : <div className="practice-oral"><p className="answer-status">{t('practiceOralHint')}</p>
             <button type="button" className="button button-primary button-wide" onClick={() => setRevealed(true)}>{t('practiceShowAnswer')}</button></div>)
         : kind === 'SLIDER' && question.slider
-        ? <SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} />
+        ? <>{Boolean(question.slider.closeRange) && <p className="answer-status">{t('tapSliderClose')}</p>}<SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} /></>
         : kind === 'TEXT'
           ? <TextAnswer sentText={null} locked={false} onSubmit={(text) => submit({ code: 0, text })} t={t} />
           : kind === 'ORDERING'

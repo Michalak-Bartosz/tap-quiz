@@ -219,7 +219,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   resumeQuestion: 'Wznów',
   getReadyTitle: 'Przygotuj się',
   getReadyQuestion: 'Pytanie {number} z {total}',
-  questionPausedHost: 'Pauza: czas stoi, a odpowiedzi czekają. Wznów, aby grać dalej z pozostałym czasem.',
+  questionPausedHost: 'Pauza: czas stoi, wznów, gdy wszyscy gotowi',
   correctAnswerLabel: 'Poprawna odpowiedź',
   otherAnswersLabel: 'Zła kolejność',
   answerDistribution: 'Rozkład odpowiedzi',

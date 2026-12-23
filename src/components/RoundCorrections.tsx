@@ -46,7 +46,7 @@ const MANUAL_POINTS_STEP = 100;
 /** The Host's own points for those who played the question, listed by name so a row does not move when its score does. */
 function ManualPoints({ snapshot, locale, t, onCorrect }: Props & { locale: Locale }) {
   const players = snapshot.players.filter((person) => snapshot.review?.before[person.id])
-    .sort((a, b) => a.nickname.localeCompare(b.nickname, locale));
+    .sort((a, b) => a.nickname.localeCompare(b.nickname, locale, { numeric: true }));
   const number = new Intl.NumberFormat(locale);
   return (
     <details className="manual-points">
