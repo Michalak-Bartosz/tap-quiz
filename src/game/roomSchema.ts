@@ -25,6 +25,8 @@ export type Player = {
   reactionMs: number;
   roundScore?: number;
   roundReactionMs?: number;
+  /** Points the Host gave (or took, when negative) by hand after the last scored question; part of `score`, not of `roundScore`. */
+  roundBonus?: number;
   /** What this Player brought to their team: their points on each question divided by the teammates who played it. */
   teamPoints?: number;
   lastCorrect?: boolean;
@@ -151,6 +153,8 @@ export type RoundReview = {
   attempts?: BuzzAttempt[];
   /** The Host cancelled the question: it counts for nothing. */
   voided?: boolean;
+  /** Points the Host added or took by hand, by Player id; applied again every time the question is rescored. */
+  adjustments?: Record<string, number>;
   before: Record<string, PlayerBefore>;
 };
 /** What one Player did in one finished question; kept for the end-of-game results export. */
@@ -176,6 +180,8 @@ export type RoundRecord = {
   /** Cancelled by the Host: no results, left out of every statistic. */
   voided?: boolean;
   results: RoundPlayerResult[]; attempts?: BuzzAttempt[];
+  /** Points the Host gave or took by hand after this question, by Player id (not part of the results' points). */
+  adjustments?: Record<string, number>;
 };
 export type RoundAnswerEntry = {
   /** Missing for a spoken answer the Host judged without naming a tile. */
@@ -188,11 +194,12 @@ export type RoundAnswerEntry = {
   /** The Host's correction of what the app judged (a typo accepted, or a match taken back). */
   override?: boolean;
 };
-export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs'> & {
+export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs' | 'roundBonus'> & {
   lastAnswer?: number;
   lastAnswerText?: string;
   lastCorrect?: boolean;
   roundScore?: number;
+  roundBonus?: number;
 };
 export type PublicQuestion = Pick<Question, 'id' | 'text' | 'options' | 'timeLimit' | 'kind' | 'youtubeMode' | 'delivery'> & { slider?: PublicSliderConfig };
 export type PlayerUiPhase = 'LOBBY' | 'ANSWERING' | 'ANSWER_SENT' | 'ROUND_RESULT' | 'FINAL_PODIUM';
@@ -331,6 +338,7 @@ const playerStateSchema = z.object({
   prevRank: z.optional(z.int().check(z.positive())),
   roundScore: z.optional(z.number()),
   roundReactionMs: z.optional(z.number().check(z.nonnegative())),
+  roundBonus: z.optional(z.number()),
   teamPoints: z.optional(z.number()),
   lastCorrect: z.optional(z.boolean()),
 });
@@ -464,6 +472,7 @@ const roundRecordSchema = z.object({
   target: z.optional(z.string().check(z.minLength(1))),
   voided: z.optional(z.boolean()),
   attempts: z.optional(z.array(buzzAttemptSchema)),
+  adjustments: z.optional(z.record(z.string(), z.number())),
   results: z.array(z.object({
     buzzes: z.optional(z.int().check(z.nonnegative())),
     playerId: z.string().check(z.minLength(1)),
@@ -496,6 +505,7 @@ const roundReviewSchema = z.object({
   endsAt: z.optional(z.number()),
   attempts: z.optional(z.array(buzzAttemptSchema)),
   voided: z.optional(z.boolean()),
+  adjustments: z.optional(z.record(z.string(), z.number())),
   before: z.record(z.string(), playerBeforeSchema),
 });
 const hostStateExtrasSchema = z.object({
@@ -569,6 +579,7 @@ export const playerRoomSnapshotSchema = z.object({
     lastCorrect: z.optional(z.boolean()),
     teamPoints: z.optional(z.number()),
     roundScore: z.optional(z.number()),
+    roundBonus: z.optional(z.number()),
     lastAnswer: z.optional(z.int()),
     lastAnswerText: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))),
   }),

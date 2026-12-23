@@ -38,6 +38,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   niceOne: 'ŚWIETNIE',
   notThisTime: 'NIE TYM RAZEM',
   almost: 'PRAWIE',
+  hostPointsNote: 'w tym od prowadzącego: {points}',
   youGotIt: 'Dobra odpowiedź!',
   answerWas: 'Niestety nie.',
   roundOver: 'Koniec rundy',

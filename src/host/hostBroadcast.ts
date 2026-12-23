@@ -87,6 +87,7 @@ export function sendRoundResults(runtime: HostRuntime, scored: ReturnType<typeof
       // Somebody else was asked, or this Player never buzzed in: neither right nor wrong.
       ...(person.lastCorrect === undefined ? { tookPart: false } : {}),
       scoreGained: person.roundScore ?? 0,
+      ...(person.roundBonus ? { bonus: person.roundBonus } : {}),
       ...(person.lastCorrect === true && (person.roundReactionMs ?? 0) > 0 ? { answerTimeMs: person.roundReactionMs } : {}),
       ...(person.lastCorrect === true ? { speedBonus: roundSpeedBonus(runtime.snapshot, person) } : {}),
       correctAnswersCount: person.correctAnswers,

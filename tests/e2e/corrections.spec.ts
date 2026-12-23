@@ -81,3 +81,29 @@ test('a wrong verdict is overturned on the open buzzer question, and the judge c
   await expect(ola.locator('.result-page h1')).toHaveText('Answer not accepted');
   await expect(judge.getByRole('button', { name: 'Count as correct: Ola' })).toBeVisible();
 });
+
+test('the Host adds and takes points by hand, and the phone says where they came from', async ({ context }) => {
+  const { host, phones: [ola] } = await openRoom(context, { id: 'capital', text: 'Capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, acceptedAnswers: ['Warsaw'], timeLimit: 30 }, ['Ola']);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.getByRole('textbox').fill('Krakow');
+  await ola.getByRole('button', { name: /Send/ }).click();
+  await expect(ola.locator('.result-page h1')).toHaveText('Not quite.', { timeout: 15_000 });
+
+  await host.getByRole('button', { name: /Fix the result/ }).click();
+  await host.getByText('Add or take points').click();
+  const take = host.getByRole('button', { name: '\u2212100 points for Ola' });
+  await expect(take).toHaveAttribute('aria-disabled', 'true');
+  const give = host.getByRole('button', { name: '+100 points for Ola' });
+  await give.click();
+  await give.click();
+  await expect(ola.locator('.result-stats')).toContainText('incl. +200 from the Host');
+  await take.click();
+  await expect(ola.locator('.result-stats')).toContainText('incl. +100 from the Host');
+  // The judged answer can still be corrected, and the Host's points stay on top of it.
+  await host.getByRole('button', { name: 'Count as correct: Ola' }).click();
+  await expect(ola.locator('.result-page h1')).toHaveText(/You got it/);
+  await expect(ola.locator('.result-stats')).toContainText('incl. +100 from the Host');
+  await host.getByRole('button', { name: 'Done' }).click();
+  await expect(host.locator('.round-delta')).toContainText(/\+[6-9]\d\d|\+1,\d{3}/);
+});

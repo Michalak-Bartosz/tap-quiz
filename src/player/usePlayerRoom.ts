@@ -33,6 +33,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       ...pending.snapshot.self,
       lastCorrect: scoreUpdate.tookPart === false ? undefined : scoreUpdate.isCorrect === true,
       roundScore: Number(scoreUpdate.scoreGained),
+      roundBonus: Number.isFinite(scoreUpdate.bonus) ? Number(scoreUpdate.bonus) : undefined,
       score: Number(scoreUpdate.currentScore),
       correctAnswers: Number(scoreUpdate.correctAnswersCount),
       ...(Number.isInteger(scoreUpdate.rank) ? { rank: Number(scoreUpdate.rank) } : {}),

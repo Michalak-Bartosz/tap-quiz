@@ -47,7 +47,7 @@ type ScoredRound = {
  * Scores the open question of `snapshot` (phase QUESTION_ACTIVE) at time `now`. A `voided` question counts for nothing:
  * nobody gains or loses points, lives or their streak, and it stays out of the statistics.
  */
-export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false }: { voided?: boolean } = {}): ScoredRound {
+export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false, adjustments = {} }: { voided?: boolean; adjustments?: Record<string, number> } = {}): ScoredRound {
   const questionIndex = snapshot.questionIndex;
   const question = snapshot.quiz.questions[questionIndex];
   const correctOptionIndex = correctAnswerCode(question);
@@ -143,8 +143,20 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
   // Teams play on shared lives.
   const livesShared = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers, buzz ? 'any' : 'majority') : playedPlayers;
   // A streak counts correct answers in a row; a question a Player did not play leaves it as it was.
-  const scoredPlayers = withTeamPoints(livesShared).map((person) => person.lastCorrect === undefined ? person
+  const streakPlayers = withTeamPoints(livesShared).map((person) => person.lastCorrect === undefined ? person
     : { ...person, streak: person.lastCorrect ? (person.streak ?? 0) + 1 : 0 });
+  // The Host's own points come on top, whatever the question was worth: nobody drops below zero, a team gets them in full.
+  const applied: Record<string, number> = {};
+  const scoredPlayers = streakPlayers.map((person) => {
+    const points = Math.max(-person.score, adjustments[person.id] ?? 0);
+    if (points) applied[person.id] = points;
+    return {
+      ...person,
+      roundBonus: points || undefined,
+      score: person.score + points,
+      ...(points && person.teamId ? { teamPoints: (person.teamPoints ?? 0) + points } : {}),
+    };
+  });
   // A game ends early when one Player is left (with lives) or somebody reaches the target score, however many questions remain.
   const target = snapshot.options?.targetScore ?? 0;
   const isFinalQuestion = lastQuestion || (withLives && isGameOver(scoredPlayers, snapshot.teamMode)) || (target > 0 && scoredPlayers.some((person) => person.score >= target));
@@ -156,8 +168,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
   });
   const participants = rankedPlayers.filter((person) => (snapshot.target ? person.id === snapshot.target : Boolean(buzz) || !person.noPhone)
     && (!withLives || isAlive(snapshot.players.find((before) => before.id === person.id) ?? person)));
-  const history: RoundRecord[] = [
-    ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
+  const record: RoundRecord =
     voided
       ? { questionIndex, voided: true, results: [] }
       : buzz
@@ -169,7 +180,10 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
           scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
         }),
         ...(snapshot.target ? { target: snapshot.target } : {}),
-      },
+      };
+  const history: RoundRecord[] = [
+    ...(snapshot.history ?? []).filter((earlier) => earlier.questionIndex !== questionIndex),
+    { ...record, ...(Object.keys(applied).length ? { adjustments: applied } : {}) },
   ];
   const finalPodium: FinalPodium | undefined = isFinalQuestion ? {
     finalStandings: rankedPlayers.map((person) => ({
@@ -209,6 +223,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
       ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
       ...(buzz ? { attempts: buzz.attempts } : {}),
       ...(voided ? { voided } : {}),
+      ...(Object.keys(adjustments).length ? { adjustments } : {}),
       before: Object.fromEntries(snapshot.players.map((person) => [person.id, standingOf(person)])),
     },
   };

@@ -122,6 +122,7 @@ export const wireMessageSchema = z.union([
     isCorrect: z.boolean(),
     tookPart: z.optional(z.boolean()),
     scoreGained: z.number(),
+    bonus: z.optional(z.number()),
     answerTimeMs: z.optional(z.number().check(z.nonnegative())),
     speedBonus: z.optional(z.number().check(z.nonnegative())),
     correctAnswersCount: z.int().check(z.nonnegative()),

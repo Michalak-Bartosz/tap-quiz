@@ -83,7 +83,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
-    roundScore: _roundScore, roundReactionMs: _reaction, button: _button, noPhone: _noPhone, ...player }) => player);
+    roundScore: _roundScore, roundReactionMs: _reaction, roundBonus: _bonus, button: _button, noPhone: _noPhone, ...player }) => player);
   const { id, title, description, questions } = snapshot.quiz;
   return {
     phase: snapshot.phase,
@@ -182,6 +182,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       correctAnswers: self.correctAnswers,
       reactionMs: self.reactionMs,
       roundScore: self.roundScore,
+      roundBonus: self.roundBonus,
       lastCorrect: self.lastCorrect,
     },
   };

@@ -45,3 +45,8 @@ export function podiumOrder<T extends { rank: number }>(entries: T[]): T[] {
   const left = Math.max(1, Math.floor(others.length / 2));
   return [...others.slice(0, left), ...winners, ...others.slice(left)];
 }
+
+/** Everything the last scored question changed for a Player: its points and what the Host added or took by hand. */
+export function roundTotal(person: { roundScore?: number; roundBonus?: number } | undefined): number {
+  return (person?.roundScore ?? 0) + (person?.roundBonus ?? 0);
+}

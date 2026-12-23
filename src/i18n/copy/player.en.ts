@@ -36,6 +36,7 @@ export const playerEn = {
   niceOne: 'NICE ONE',
   notThisTime: 'NOT THIS TIME',
   almost: 'ALMOST',
+  hostPointsNote: 'incl. {points} from the Host',
   youGotIt: 'You got it.',
   answerWas: 'Not quite.',
   roundOver: 'Round over',

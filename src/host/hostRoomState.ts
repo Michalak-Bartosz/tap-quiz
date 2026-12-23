@@ -53,7 +53,7 @@ export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = M
     answers: {},
     history: [],
     podiumReadyEmitted: false,
-    players: snapshot.players.map(({ lastAnswer: _a, lastAnswerText: _t, lastCorrect: _c, roundScore: _s, roundReactionMs: _r, rank: _k,
+    players: snapshot.players.map(({ lastAnswer: _a, lastAnswerText: _t, lastCorrect: _c, roundScore: _s, roundReactionMs: _r, roundBonus: _b, rank: _k,
       lives: _l, streak: _st, prevRank: _p, teamPoints: _tp, ...person }) => ({ ...person, score: 0, correctAnswers: 0, reactionMs: 0 })),
   };
 }
