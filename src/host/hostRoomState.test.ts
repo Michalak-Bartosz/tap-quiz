@@ -23,6 +23,10 @@ describe('initialHostSnapshot', () => {
     expect(snapshot.players.every((person) => !person.connected)).toBe(true);
     expect(snapshot).toMatchObject({ audioClipActive: false, clipPending: true });
   });
+  it.each(['LOBBY', 'QUESTION_ACTIVE'] as const)('forgets requests to join whose connections are gone (%s)', (phase) => {
+    const saved = { snapshot: { ...room, phase, pendingJoins: [{ id: 'p3', nickname: 'Cat' }] }, lastActiveTimestamp: 1 } as SavedHostSession;
+    expect(initialHostSnapshot(saved, settings).pendingJoins).toEqual([]);
+  });
 });
 
 describe('snapshotWithoutPlayer', () => {

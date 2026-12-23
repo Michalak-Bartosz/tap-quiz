@@ -137,6 +137,18 @@ export function usePlayerRoom(state: PlayerRoomState) {
   const lastHostSeenRef = useRef(Date.now());
   /** True while the timer in `reconnectTimerRef` is the slow background search for a Host that is still gone. */
   const slowRetryPendingRef = useRef(false);
+  /** Counts connection attempts: an attempt that is no longer the newest (cancelled, left, superseded) stops at its next step. */
+  const attemptRef = useRef(0);
+  const clearRetryTimer = () => {
+    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+    reconnectTimerRef.current = null;
+    slowRetryPendingRef.current = false;
+  };
+  /** Somebody to keep looking for: a game to return to, or a request the Host has already received. */
+  const hasHostToFind = () => {
+    const saved = readSavedPlayer();
+    return Boolean(saved?.token || saved?.awaitingHost);
+  };
   useEffect(() => {
     if (autoResumedRef.current || playerRef.current) return;
     const saved = readSavedPlayer();
@@ -153,7 +165,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     if (event || roomAccess) clockOffsetRef.current = 0;
     if (event) {
       reconnectAttemptsRef.current = 0;
-      if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+      clearRetryTimer();
     }
     const saved = readSavedPlayer();
     const input = resolveJoinInput({
@@ -180,6 +192,8 @@ export function usePlayerRoom(state: PlayerRoomState) {
       }, activeRuntime.key, activeRuntime.peer.id);
       return;
     }
+    const attempt = ++attemptRef.current;
+    const cancelled = () => attempt !== attemptRef.current;
     playerReconnectEnabledRef.current = true;
     setPlayerBusy(true);
     setPlayerConnectionState(existingSession ? 'reconnecting' : 'connecting');
@@ -190,6 +204,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     try {
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText ?? '') : null;
       keyValidated = true;
+      if (cancelled()) return;
       if (saved && saved.roomId !== id) {
         sessionStorage.removeItem(PLAYER_SESSION_KEY);
         sessionStorage.removeItem('tapquiz_final_podium_snapshot');
@@ -197,11 +212,19 @@ export function usePlayerRoom(state: PlayerRoomState) {
       const pendingSession = pendingPlayerSession(id, keyText, cleanName, existingSession, saved?.roomId === id && saved.awaitingHost);
       writePlayerSession(pendingSession);
       setSavedPlayerAtStart(pendingSession);
-      if (roomAccess) setRoomCodeInput('');
+      // The pasted link did its work: from here on the invitation is known, so a refused name does not ask for the link again.
+      if (roomAccess) {
+        setRoomCodeInput('');
+        setShowRoomCodeInput(false);
+      }
       clearRoomAccessFromUrl();
       assertOnline();
       const p2p = await import('../net/p2p');
       peer = await p2p.createPlayerPeerReady(id, keyText ?? '', existingSession ? p2p.RECONNECT_JITTER_MS : 0);
+      if (cancelled()) {
+        peer.destroy();
+        return;
+      }
       const connection = peer.connect();
       const runtime: PlayerRuntime = { peer, connection, key, roomId: id };
       playerRef.current = runtime;
@@ -213,7 +236,9 @@ export function usePlayerRoom(state: PlayerRoomState) {
       const startHandshakeTimer = () => {
         window.clearTimeout(handshakeTimer);
         handshakeTimer = window.setTimeout(() => {
-          if (playerRef.current === runtime) playerRef.current = null;
+          // A connection that was closed, cancelled or replaced has nothing to retry: its successor is in charge.
+          if (playerRef.current !== runtime) return;
+          playerRef.current = null;
           connection.close();
           peer?.destroy();
           retryPlayerConnection();
@@ -264,7 +289,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         // A superseded connection (handshake timeout, retry) must not overwrite the state of its successor.
         if (playerRef.current !== runtime) return;
         handlePlayerMessage({
-          ...state, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id, cleanName,
+          ...state, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id,
           commitPendingRound, retryPlayerConnection,
           clearHandshakeTimer: () => window.clearTimeout(handshakeTimer),
         }, message);
@@ -294,7 +319,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
           handleRoomUnavailable();
           return;
         }
-        setJoinError({ kind: 'peer', code: errorType });
+        if (playerRef.current === runtime) setJoinError({ kind: 'peer', code: errorType });
         if (action === 'show-and-stop') {
           // The discovery timeout already waited long enough and knows the cause; automatic
           // retries would only hide it. Show it and let the Player retry manually.
@@ -303,7 +328,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
           setPlayerBusy(false);
           setPlayerConnectionState('disconnected');
           // The Host may just be reloading: keep looking slowly in the background while a saved session exists.
-          if (playerReconnectEnabledRef.current && readSavedPlayer()?.token) scheduleSlowRetry();
+          if (playerReconnectEnabledRef.current && hasHostToFind()) scheduleSlowRetry();
         } else if (action === 'retry') {
           playerRef.current = null;
           setPlayerConnectionState('reconnecting');
@@ -316,6 +341,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       });
     } catch (error) {
       peer?.destroy();
+      if (cancelled()) return;
       const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
         ? error.type
         : '';
@@ -326,7 +352,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         // No point retrying at once: say so, and keep looking slowly when there is a session to return to (the `online` event also wakes it).
         setPlayerBusy(false);
         setPlayerConnectionState('disconnected');
-        if (playerReconnectEnabledRef.current && readSavedPlayer()?.token) scheduleSlowRetry();
+        if (playerReconnectEnabledRef.current && hasHostToFind()) scheduleSlowRetry();
       } else if (keyValidated) retryPlayerConnection();
       else {
         setPlayerBusy(false);
@@ -346,7 +372,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       return;
     }
     reconnectAttemptsRef.current = 0;
-    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+    clearRetryTimer();
     setJoinError(null);
     void connectPlayer(undefined, parsed);
   };
@@ -362,12 +388,12 @@ export function usePlayerRoom(state: PlayerRoomState) {
   };
 
   const scheduleSlowRetry = () => {
-    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
+    clearRetryTimer();
     slowRetryPendingRef.current = true;
     reconnectTimerRef.current = window.setTimeout(() => {
       reconnectTimerRef.current = null;
       slowRetryPendingRef.current = false;
-      if (!playerReconnectEnabledRef.current || !readSavedPlayer()?.token) return;
+      if (!playerReconnectEnabledRef.current || !hasHostToFind()) return;
       if (document.visibilityState !== 'visible') {
         scheduleSlowRetry();
         return;
@@ -383,7 +409,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       setPlayerBusy(false);
       setPlayerConnectionState('disconnected');
       // The Host may simply be reloading: keep looking slowly while a saved session exists, only on a visible tab.
-      if (playerReconnectEnabledRef.current && readSavedPlayer()?.token) scheduleSlowRetry();
+      if (playerReconnectEnabledRef.current && hasHostToFind()) scheduleSlowRetry();
       return;
     }
     reconnectAttemptsRef.current = retry.retriesUsed;
@@ -399,8 +425,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
 
   const retryPlayerConnectionManually = () => {
     reconnectAttemptsRef.current = 0;
-    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
-    reconnectTimerRef.current = null;
+    clearRetryTimer();
     setJoinError(null);
     void connectPlayer();
   };
@@ -491,10 +516,25 @@ export function usePlayerRoom(state: PlayerRoomState) {
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(10);
   };
 
+  /** Stops connecting, or waiting to connect, without giving up the saved game. */
+  const cancelConnect = () => {
+    attemptRef.current += 1;
+    clearRetryTimer();
+    reconnectAttemptsRef.current = 0;
+    playerReconnectEnabledRef.current = false;
+    setPlayerConnectionState('disconnected');
+    setPlayerBusy(false);
+    setJoinTeams([]);
+    setJoinError(null);
+    const runtime = playerRef.current;
+    playerRef.current = null;
+    runtime?.peer.destroy();
+  };
+
   const leaveRoom = (to: 'join' | 'library' = 'library') => {
     const runtime = playerRef.current;
-    if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
-    reconnectTimerRef.current = null;
+    attemptRef.current += 1;
+    clearRetryTimer();
     if (teamChangeTimerRef.current !== null) window.clearTimeout(teamChangeTimerRef.current);
     teamChangeTimerRef.current = null;
     setTeamChangeBusy(false);
@@ -554,6 +594,6 @@ export function usePlayerRoom(state: PlayerRoomState) {
   };
 
 
-  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, placeBid, nominatePlayer, sendReaction, buzzedKey, leaveRoom, changePlayerTeam };
+  return { connectPlayer, joinInfo, submitJoin, retryPlayerConnectionManually, submitAnswer, submitBuzz, submitBuzzAnswer, placeBid, nominatePlayer, sendReaction, buzzedKey, leaveRoom, cancelConnect, changePlayerTeam };
 }
 

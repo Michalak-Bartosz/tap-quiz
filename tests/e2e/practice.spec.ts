@@ -293,3 +293,20 @@ test('practice saves its own rules and brings them back with one tap', async ({ 
   // Rules that only make sense with rivals are not offered alone.
   await expect(page.getByLabel('Who answers')).toHaveCount(0);
 });
+
+test('the browser Back button in a practice run asks before dropping it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await expect(page.getByText(`Question 1 of ${QUESTIONS}`)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  // A second Back closes the question, as Back closes any dialog, and the run goes on.
+  await page.goBack();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await answerCurrent(page);
+  await expect(page.locator('.practice-feedback')).toBeVisible();
+  await page.goBack();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Quit practice' }).click();
+  await expect(page.getByRole('heading', { name: 'Pick a quiz. Make it a moment.' })).toBeVisible();
+});
