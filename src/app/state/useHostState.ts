@@ -17,13 +17,12 @@ export function useHostState() {
   const [savedHostSession, setSavedHostSession] = useState<SavedHostSession | null>(readSavedHostSession);
   const [otherTabActive, setOtherTabActive] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [copyState, setCopyState] = useState<'copy' | 'copied' | 'select'>('copy');
   const peerStatus = hostBusy ? 'connecting' : peerConnectionState;
   return {
     hostRuntime, setHostRuntime, hostRef, hostChannelRef, lastPresenceRef,
     roomKeyText, setRoomKeyText, roomId, setRoomId, peerError, setPeerError,
     peerConnectionState, setPeerConnectionState, hostBusy, setHostBusy,
     savedHostSession, setSavedHostSession, otherTabActive, setOtherTabActive,
-    countdown, setCountdown, copyState, setCopyState, peerStatus,
+    countdown, setCountdown, peerStatus,
   };
 }
