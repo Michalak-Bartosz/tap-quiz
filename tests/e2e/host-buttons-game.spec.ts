@@ -210,3 +210,25 @@ test('what is pressed on the Master itself does not leave the buttons closed or 
   await press(host, 1);
   await expect(host.locator('.buzzer-holder')).toContainText('has the floor');
 });
+
+test('after a correct answer said aloud the Host taps who is asked next', async ({ context }) => {
+  await context.addInitScript(() => localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ nominate: true })));
+  const { host } = await play(context, [
+    { text: 'Fruit?', delivery: 'single', single: { pick: 'host' } },
+    { text: 'Another fruit?', delivery: 'single', single: { pick: 'host' } },
+  ], 2);
+  // "Host picks": hand the question to a button unless it already has it.
+  await expect(host.locator('.single-target')).toBeVisible();
+  const first = host.locator('.single-host .chip').filter({ hasText: 'Button 1' });
+  if (await first.count()) await first.click();
+  await expect(host.locator('.single-target')).toContainText('Button 1 answers');
+  await host.getByRole('button', { name: /Apple/ }).click();
+  const nomination = host.locator('.spoken-nomination');
+  await expect(nomination).toContainText('Button 1');
+  const picked = nomination.locator('.chip').filter({ hasText: 'Ola' });
+  await picked.click();
+  await expect(picked).toHaveAttribute('aria-pressed', 'true');
+  await expect(host.getByText('Ola was picked to be asked next')).toBeVisible();
+  await next(host);
+  await expect(host.locator('.single-target')).toContainText('Ola answers');
+});

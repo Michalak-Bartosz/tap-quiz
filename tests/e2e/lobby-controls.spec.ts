@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+
+const tile = (host: Page, index: number) => host.locator('.team-tile').nth(index);
+
+test('the Host moves, evens out and mixes teams, and a phone changes its own team', async ({ context }) => {
+  const host = await openSetup(context);
+  await host.locator('.radio-card').nth(1).click();
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann', true);
+  await joinPhone(context, link, 'Ben', true);
+  await joinPhone(context, link, 'Cat', true);
+  await expect(tile(host, 0).locator('.roster-player')).toHaveCount(3);
+
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Balance teams' }).click();
+  // Three players over three teams: one each.
+  for (const index of [0, 1, 2]) await expect(tile(host, index).locator('.roster-player')).toHaveCount(1);
+
+  await host.getByRole('button', { name: 'Shuffle teams' }).click();
+  await expect(host.locator('.team-tile .roster-player')).toHaveCount(3);
+  for (const index of [0, 1, 2]) await expect(tile(host, index).locator('.roster-player')).toHaveCount(1);
+
+  // The Host moves Ann to the other team; her phone follows.
+  const annTile = () => host.locator('.team-tile').evaluateAll((tiles) => tiles.findIndex((element) => element.textContent?.includes('Ann')));
+  const before = await annTile();
+  const after = before === 0 ? 1 : 0;
+  await tile(host, before).getByRole('button', { name: 'Move Ann to team' }).click();
+  await host.getByRole('menuitem').first().click();
+  await expect(tile(host, after).locator('.roster-player').filter({ hasText: 'Ann' })).toHaveCount(1);
+  await expect(host.getByText(/Moved Ann to/)).toBeVisible();
+
+  // And Ann moves back from the phone.
+  await ann.bringToFront();
+  await ann.locator('.player-team-change .team-picker button').click();
+  await ann.getByRole('listbox').getByRole('option').nth(before).click();
+  await host.bringToFront();
+  await expect(tile(host, before).locator('.roster-player').filter({ hasText: 'Ann' })).toHaveCount(1);
+  await ann.bringToFront();
+  await expect(ann.locator('.player-team-change .team-picker button')).toBeEnabled();
+  await expect(ann.getByRole('alert')).toHaveCount(0);
+});
+
+test('the Host copies the room link, and gets it selected when the clipboard is closed', async ({ context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const host = await openSetup(context);
+  const link = await createRoom(host);
+  await host.getByRole('button', { name: 'Copy link' }).click();
+  await expect(host.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await expect(host.getByRole('button', { name: 'Copy link' })).toBeVisible();
+
+  await host.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); });
+  await host.getByRole('button', { name: 'Copy link' }).click();
+  const selected = () => host.evaluate(() => {
+    const field = document.activeElement as HTMLInputElement | null;
+    return field?.value?.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
+  });
+  await expect.poll(selected).toBe(link);
+});
+
+test('Share link hands the room link to the system sheet, and copies it when sharing fails', async ({ context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await context.addInitScript(() => {
+    const shared: unknown[] = [];
+    Object.assign(window, { __shared: shared, __shareFails: false });
+    navigator.share = (data) => (window as unknown as { __shareFails: boolean }).__shareFails
+      ? Promise.reject(new Error('no target'))
+      : Promise.resolve(void shared.push(data));
+  });
+  const host = await openSetup(context);
+  const link = await createRoom(host);
+  await host.getByRole('button', { name: 'Share link' }).click();
+  await expect.poll(() => host.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([{ title: 'Room quiz', url: link }]);
+  await host.evaluate(() => { (window as unknown as { __shareFails: boolean }).__shareFails = true; });
+  await host.getByRole('button', { name: 'Share link' }).click();
+  await expect(host.getByRole('button', { name: 'Copied!' })).toBeVisible();
+});
+
+test('between rounds the Host switches the standings between teams and people', async ({ context }) => {
+  const host = await openSetup(context, [question('2 + 2?'), question('3 + 1?')]);
+  await host.locator('.radio-card').nth(1).click();
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann', true);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ann.locator('.answer-option').nth(1).click();
+  await host.bringToFront();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.team-standings > div')).toHaveCount(1);
+  await host.getByRole('button', { name: 'Show individual Top 5' }).click();
+  await expect(host.locator('.team-standings')).toHaveCount(0);
+  await host.getByRole('button', { name: /team/i }).and(host.locator('.text-button')).click();
+  await expect(host.locator('.team-standings > div')).toHaveCount(1);
+});
+
+test('the header menu on a phone turns sound and vibration off and keeps them off', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./');
+  const open = () => page.getByRole('button', { name: 'Sound and vibration' }).click();
+  await open();
+  const sound = page.getByRole('menuitemcheckbox', { name: 'Sound' });
+  const haptics = page.getByRole('menuitemcheckbox', { name: 'Haptics' });
+  await expect(sound).toBeChecked();
+  await sound.click();
+  await open();
+  await expect(sound).not.toBeChecked();
+  const before = await haptics.getAttribute('aria-checked');
+  await haptics.click();
+  await page.reload();
+  await open();
+  await expect(sound).not.toBeChecked();
+  await expect(haptics).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+});
+
+test('the header menu of a phone-sized Host switches projector mode', async ({ context }) => {
+  const host = await openSetup(context);
+  await createRoom(host);
+  await host.setViewportSize({ width: 360, height: 740 });
+  await host.getByRole('button', { name: 'Sound and vibration' }).click();
+  await host.getByRole('menuitemcheckbox', { name: 'Projector mode' }).click();
+  await expect(host.locator('html')).toHaveAttribute('data-projector', 'on');
+});
