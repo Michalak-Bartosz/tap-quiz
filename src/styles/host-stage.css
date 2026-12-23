@@ -74,9 +74,6 @@
 /* Between questions the orb shows only the question number: give it a quiet ring so it reads as a badge, not a stray digit. */
 .timer-orb:not(:has(.countdown-ring)) { border: 0.125rem solid var(--line); color: var(--muted); }
 
-/* The statistics block lines up with the podium above it instead of running wider than the stage. */
-.podium-page > .quiz-stats { max-width: 50rem; margin-inline: auto; }
-
 /* Team results on a 1080p TV: the whole reveal (answer, distribution, team ranking, next button) fits one screen. */
 .host-stage .team-control-row { margin: 0; }
 .host-stage .team-standings { margin: 0; gap: var(--space-1); }

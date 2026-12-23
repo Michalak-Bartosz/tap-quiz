@@ -22,7 +22,6 @@
   .practice-play.has-media:not(.is-cinema) { width: min(100%, 90rem); }
   body:has(.host-room-media, .practice-play.has-media:not(.is-cinema)) .topbar { padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 90rem) / 2 + var(--page-gutter))); }
   .podium-page { max-width: 68.75rem; padding-top: var(--space-4); }
-  .podium-page .podium-stage { margin: var(--space-4) auto var(--space-4); }
 
   /* Secondary labels are the first thing lost from across a room: nothing under 13px (before zoom) on the Host. */
   .host-room-page :is(.eyebrow, small, .small-note, .stage-progress, .connection-state, .secure-pill, .mono, .share-link),

@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { DEMO_QUIZZES, questionKindOf, type Question } from '../../src/domain';
 import { mockDemoMedia } from './fixtures';
-import { turnOffAutoEnd } from './helpers/rules';
+import { keepQuestionsOpen } from './helpers/rules';
 
 // The four built-in demos each suggest their own rules. Koala (everybody answers) is played to the end, question by
 // question; the others get a Room set up the way their rules ask and their first question played the way it is meant to.
@@ -53,8 +53,8 @@ test('the Koala demo suggests the lesson rules and plays end to end, every quest
   await prepare(context);
   const host = await openRoom(context, 'Koala quiz');
   await expect(host.locator('.suggested-rules-note')).toContainText('Lesson');
-  // One Player alone would end each question by answering; the Host ends it explicitly in this run.
-  await turnOffAutoEnd(host);
+  // The Host ends every question in this run.
+  await keepQuestionsOpen(host);
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const phone = await joinPhone(context, link, 'Ola');

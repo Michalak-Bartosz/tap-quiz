@@ -1,3 +1,4 @@
+import { prefersStillness } from '../ui/motion';
 import { EmptyState } from '../ui/Skeleton';
 import { foldText } from '../quiz/foldText';
 import { useEffect, useRef, useState } from 'react';
@@ -52,7 +53,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
     // The search hides the new selection (an imported quiz with another title): end the search, then show the card.
     if (!card && needle) { setQuery(''); return; }
     shownSelection.current = selectedQuizId;
-    card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    card?.scrollIntoView({ block: 'nearest', behavior: prefersStillness() ? 'auto' : 'smooth' });
   }, [selectedQuizId, needle]);
   const restoring = pendingRemoval !== null && isDemoQuizId(pendingRemoval.id);
   return (

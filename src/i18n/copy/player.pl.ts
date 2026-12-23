@@ -37,6 +37,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   answerSent: 'WYSŁANO · DOTKNIJ, ABY ZMIENIĆ',
   answerSentLocked: 'WYSŁANO',
   questionPaused: 'PAUZA · HOST WZNOWI GRĘ',
+  youtubeCoverLoading: 'Ładuję klip…',
   youtubeLoadingHint: 'Ładowanie klipu… Reklamę pomiń w odtwarzaczu.',
   youtubeRevealPlayer: 'Reklama? Odsłoń odtwarzacz',
   youtubeHidePlayer: 'Wróć do klipu',

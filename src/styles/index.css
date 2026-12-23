@@ -8,8 +8,7 @@
 @import url('../ui/back-link.css') layer(screens);
 @import url('./youtube-controls.css') layer(screens);
 @import url('./media-clip.css') layer(screens);
-@import url('./youtube-clip-mode.css') layer(screens);
-@import url('./youtube-ad-reveal.css') layer(screens);
+@import url('./youtube-stage.css') layer(screens);
 @import url('./media-held.css') layer(screens);
 @import url('./image-stage.css') layer(screens);
 @import url('./styles.css') layer(base);
@@ -107,7 +106,7 @@
 @import url('./setup.css') layer(screens);
 @import url('./setup-saved-room.css') layer(screens);
 @import url('./host-stage.css') layer(screens);
-@import url('./podium-sections.css') layer(screens);
+@import url('./podium.css') layer(screens);
 @import url('./team-lobby.css') layer(components);
 @import url('./team-mark.css') layer(components);
 @import url('../practice/practice-feedback-fit.css') layer(screens);
@@ -143,7 +142,5 @@
 @import url('./score-rows-narrow.css') layer(screens);
 @import url('./landscape-join.css') layer(screens);
 @import url('../practice/practice-result.css') layer(screens);
-@import url('./podium-self.css') layer(screens);
-@import url('./podium-nobody.css') layer(screens);
 @import url('./reduced-motion.css') layer(overrides);
 @import url('./a11y.css') layer(overrides);

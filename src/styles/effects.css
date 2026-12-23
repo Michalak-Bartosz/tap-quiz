@@ -1,4 +1,4 @@
-/* Countdown ring, reveal and podium animations. Motion is removed under prefers-reduced-motion at the bottom. */
+/* Countdown ring, reveal and confetti animations. Motion is removed under prefers-reduced-motion at the bottom. */
 .timer-orb { position: relative; border: 0; }
 .countdown-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .countdown-ring circle { fill: none; stroke-width: 5; }
@@ -24,33 +24,27 @@
 @keyframes mark-shake { 20% { transform: translateX(-0.5625rem); } 40% { transform: translateX(0.5rem); } 60% { transform: translateX(-0.3125rem); } 80% { transform: translateX(0.1875rem); } }
 .result-page .confetti { position: fixed; }
 
-/* Podium reveal sequence: 3rd, 2nd, then 1st with confetti. */
-.podium-card, .podium-base span { --reveal-delay: .2s; }
-.podium-card.place-3, .podium-base .step-3 { --reveal-delay: .2s; }
-.podium-card.place-2, .podium-base .step-2 { --reveal-delay: .9s; }
-.podium-card.place-1, .podium-base .step-1 { --reveal-delay: 2.2s; }
-.podium-card { animation: podium-rise var(--dur-700) cubic-bezier(.2, 1.2, .4, 1) var(--reveal-delay) both; }
-.podium-base span { transform-origin: bottom; animation: podium-grow var(--dur-600) ease-out var(--reveal-delay) both; }
-.podium-card.place-1 .podium-medal { animation: medal-glow var(--dur-1600) ease-in-out calc(var(--reveal-delay) + var(--dur-700)) infinite alternate; }
-.champion-ribbon { animation: reveal-in var(--dur-500) ease-out calc(var(--reveal-delay) + var(--dur-500)) both; }
-.final-standings { animation: reveal-in var(--dur-600) ease-out var(--dur-2800) both; }
-@keyframes podium-rise { from { opacity: 0; transform: translateY(3.75rem) scale(.85); } }
-@keyframes podium-grow { from { transform: scaleY(0); } }
-@keyframes medal-glow { to { transform: scale(1.12); box-shadow: 0 0 1.375rem 0.25rem var(--gold-a6); } }
-
 /* Confetti */
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: var(--z-sticky); }
-.podium-stage { position: relative; }
 .podium-stage .confetti { position: fixed; }
-.confetti i { position: absolute; top: -0.75rem; width: 0.5rem; height: 0.875rem; border-radius: var(--radius-2); opacity: 0; will-change: transform; animation: confetti-fall linear both; }
+.confetti i { position: absolute; top: -1rem; width: 0.5rem; height: 0.875rem; border-radius: var(--radius-2); opacity: 0; will-change: transform; animation: confetti-fall linear both; }
 @keyframes confetti-fall {
   0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
   100% { opacity: 0; transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); }
 }
 
+/* Two cannons in the bottom corners, for the winner. */
+.confetti i.confetti-shot { top: auto; bottom: -1rem; animation-name: confetti-burst; animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+.confetti i:nth-child(3n) { height: 0.5rem; border-radius: var(--radius-round); }
+@keyframes confetti-burst {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+  55% { opacity: 1; transform: translate3d(calc(var(--drift) * .75), calc(var(--rise) * -1), 0) rotate(calc(var(--spin) * .6)); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate3d(var(--drift), calc(var(--rise) * -1 + 30vh), 0) rotate(var(--spin)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
-  .podium-card, .podium-base span, .champion-ribbon, .final-standings, .stage-scores > div { animation-delay: 0s; }
-  .timer-orb.urgent, .podium-card.place-1 .podium-medal { animation: none; }
+  .stage-scores > div { animation-delay: 0s; }
+  .timer-orb.urgent { animation: none; }
   .countdown-ring-arc { transition: none; }
 }

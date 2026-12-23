@@ -7,8 +7,8 @@ możesz je edytować jak własny quiz (biblioteka oferuje *Przywróć oryginał*
 
 | Demo | Podpowiadane reguły | Co pokazuje |
 |---|---|---|
-| Quiz o koalach | Lekcja: odpowiadają wszyscy, odpowiedzi są tasowane | Wybór z 2, 3 i 4 odpowiedziami, prawda/fałsz, układanie w kolejności, suwaki (całe i połówkowe kroki, z tolerancją i bez), krótki tekst, obrazy (także z przybliżeniem), plik wideo i klip z YouTube, różne czasy i wagi punktów |
-| Quiz o bobrach | Impreza: pytania są tasowane, a każde samo decyduje, kto odpowiada | Pytania dla wszystkich, dla tego, kto pierwszy wciśnie buzzer (prawda/fałsz, wybór usuwający błędną odpowiedź) i dla jednego wskazanego gracza (kolejno lub losowo); obrazy i klip z YouTube; najlepszy w drużynach |
+| Quiz o koalach | Lekcja: odpowiadają wszyscy, odpowiedzi są tasowane | Wybór z 2, 3 i 4 odpowiedziami, prawda/fałsz, układanie w kolejności, suwaki (całe i połówkowe kroki, z tolerancją i bez), krótki tekst, obrazy (także z przybliżeniem), plik wideo i film z sieci, różne czasy i wagi punktów |
+| Quiz o bobrach | Impreza: pytania są tasowane, a każde samo decyduje, kto odpowiada | Pytania dla wszystkich, dla tego, kto pierwszy wciśnie buzzer (prawda/fałsz, wybór usuwający błędną odpowiedź) i dla jednego wskazanego gracza (kolejno lub losowo); obrazy i film z sieci; najlepszy w drużynach |
 | Runda z buzzerem | Jaka to melodia: odpowiada ten, kto pierwszy wciśnie buzzer | Odpowiedzi ustne oceniane przez Hosta (jedna część, kilka części, podpowiedzi, części z wagą), licytacja przed klipem, szybki strzał, w którym zegar rusza z klipem, oraz pytania innych typów na buzzerze |
 | Pojedynek koali z bobrem | Eliminacje: jeden gracz naraz, trzy życia | Krótkie, szybkie pytania na pojedynek, z trudniejszymi wartymi więcej punktów |
 

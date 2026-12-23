@@ -1,4 +1,0 @@
-/* The viewing Player's own row in the final standings and their place under the final score. */
-.final-standing-row.is-you { padding-inline: var(--space-2); margin-inline: calc(var(--space-2) * -1); border-radius: var(--radius-sm); background: var(--primary-soft); }
-.you-tag { margin-inline-start: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-full); color: var(--primary); background: var(--surface); font: 700 var(--fs-2xs) var(--font-mono); text-transform: uppercase; vertical-align: middle; white-space: nowrap; }
-.player-self-score small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: var(--fs-xs); }

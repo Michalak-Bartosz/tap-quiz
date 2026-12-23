@@ -15,7 +15,7 @@ TapQuiz is a browser-based live quiz for a shared Host display and mobile Player
 
 - **Serverless and private**: Rooms are peer-to-peer (WebRTC, star topology: Players connect only to the Host) and end-to-end encrypted with a key carried in the invitation link.
 - **Host display + phone controllers**: the Host shows questions on a big screen, Players answer from their own devices.
-- **Question types**: multiple choice, true/false and ordering, with images, audio, video and YouTube.
+- **Question types**: multiple choice, true/false and ordering, with images, audio and video from files or links.
 - **Solo or team play**, configurable scoring, Room presets, advanced rules and join approvals.
 - **Quiz creator and editor**, JSON and ZIP import/export, quiz translations, practice mode.
 - **Generate quizzes with AI**: the app builds a prompt and imports the assistant's reply.
@@ -88,7 +88,7 @@ Packages need at least one question. Questions have a `kind` (optional, default 
 - `TRUE_FALSE`: exactly two options; `correctOptionIndex` marks the right one.
 - `ORDERING`: 2–4 items listed in their **correct order** (`correctOptionIndex` must be `0`). Players see a deterministic shuffle and tap the items into order, so the correct order is never sent to them.
 
-Optional media supports HTTP(S) images and audio/video URLs, bounded Base64 data, YouTube video IDs or URLs, or local uploads. Embedded image/audio/video data is limited to 2 MiB per asset; local audio/video uploads are limited to 10 MiB.
+Optional media supports HTTP(S) images and audio/video URLs, bounded Base64 data, links to online videos, or local uploads. Embedded image/audio/video data is limited to 2 MiB per asset; local audio/video uploads are limited to 10 MiB.
 
 JSON export omits temporary local upload IDs. **Export ZIP** includes a manifest and uploaded media files named by question index; importing a package with missing media shows re-upload placeholders.
 
