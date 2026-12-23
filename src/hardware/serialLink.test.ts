@@ -184,3 +184,14 @@ describe('the cable', () => {
     expect(master.isOpen()).toBe(false);
   });
 });
+
+describe('leaving', () => {
+  it('resets the buttons before it lets the port go', async () => {
+    await joined();
+    link.send({ cmd: 'arm', host: 1, skip: 0 });
+    await settle();
+    await link.disconnect();
+    expect(master.commands[master.commands.length - 1]).toEqual({ cmd: 'reset' });
+    expect(master.isOpen()).toBe(false);
+  });
+});

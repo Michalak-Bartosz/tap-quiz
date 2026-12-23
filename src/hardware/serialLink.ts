@@ -30,6 +30,8 @@ export type LinkStatus =
 /** A line longer than any event: garbage without a newline must not pile up. */
 const MAX_LINE = 16_384;
 const HANDSHAKE_ATTEMPTS = 3;
+/** How long disconnecting waits for the last command to leave. */
+const FAREWELL_MS = 200;
 
 function webSerial(): Serial | undefined {
   return (globalThis.navigator as (Navigator & { serial?: Serial }) | undefined)?.serial;
@@ -174,12 +176,18 @@ export function createSerialLink({ replyMs = 1000 }: { replyMs?: number } = {}) 
     setStatus(result === 'ready' ? result : otherwise ?? result);
   }
 
-  async function release() {
+  async function release(farewell?: MasterCommand) {
     generation += 1;
+    const mine = generation;
     const current = session;
     session = null;
-    if (current) await close(current);
-    return generation;
+    if (current) {
+      // Closing drops whatever is still queued, so the last command gets a moment to leave first.
+      const sent = farewell && current.writer?.write(new TextEncoder().encode(encodeCommand(farewell))).catch(() => {});
+      if (sent) await Promise.race([sent, new Promise((resolve) => setTimeout(resolve, FAREWELL_MS))]);
+      await close(current);
+    }
+    return mine;
   }
 
   async function resume(otherwise: LinkStatus = 'idle') {
@@ -229,7 +237,8 @@ export function createSerialLink({ replyMs = 1000 }: { replyMs?: number } = {}) 
     async disconnect() {
       webSerial()?.removeEventListener('connect', reconnect);
       watching = false;
-      await release();
+      // Buttons must not stay armed or lit for a game that is no longer watching them.
+      await release(status === 'ready' ? { cmd: 'reset' } : undefined);
       setStatus('idle');
     },
     /** Dropped unless the link is ready: after a reconnect the Host sends its current state anew. */

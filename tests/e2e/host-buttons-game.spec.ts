@@ -155,6 +155,8 @@ test('the buttons count down with the screen, and a lost cable is reported durin
   const { host } = await play(context, [{ text: 'Fruit?', delivery: 'buzzer' }], 1);
   const counted = async () => (await commands(host)).filter((command) => ['count', 'arm', 'reset'].includes(command.cmd as string));
   await expect.poll(counted, { timeout: 10_000 }).toEqual([
+    // Sent on connecting: whatever an earlier game left on the buttons is cleared.
+    { cmd: 'reset' },
     { cmd: 'count', n: 3 }, { cmd: 'count', n: 2 }, { cmd: 'count', n: 1 }, { cmd: 'reset' }, { cmd: 'arm', host: 1, skip: 0 },
   ]);
 
@@ -182,4 +184,29 @@ test('the judge sees the answer and decides when a button is asked alone', async
   await judge.getByRole('button', { name: 'Correct' }).click();
   await expect(host.locator('.stage-scores > div').filter({ hasText: 'Button 1' }).locator('.round-delta')).toContainText('+1,000');
   await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
+});
+
+test('what is pressed on the Master itself does not leave the buttons closed or missing', async ({ context }) => {
+  const { host } = await play(context, [{ text: 'Name this song', kind: 'ORAL', options: [], delivery: 'buzzer' }], 2);
+  const arm = { cmd: 'arm', host: 1, skip: 0 };
+  await expect.poll(() => roundCommand(host)).toEqual(arm);
+  const arms = async () => (await commands(host)).filter((command) => command.cmd === 'arm').length;
+
+  // RESET on the Master.
+  let before = await arms();
+  await host.evaluate(() => (window as unknown as MasterWindow).__master.sendRaw('{"event":"reset","status":"ok"}\n'));
+  await expect.poll(arms).toBe(before + 1);
+
+  // START on the Master.
+  before = await arms();
+  await host.evaluate(() => (window as unknown as MasterWindow).__master.sendRaw('{"event":"armed","round":90,"players":2,"timestamp_us":1}\n'));
+  await expect.poll(arms).toBe(before + 1);
+
+  // "Clear the roster" on the Master: the Players' buttons are assigned again and armed.
+  before = await arms();
+  await host.evaluate(() => (window as unknown as MasterWindow).__master.clearRoster());
+  await expect.poll(arms).toBe(before + 1);
+  expect((await commands(host)).filter((command) => command.cmd === 'assign')).toHaveLength(2);
+  await press(host, 1);
+  await expect(host.locator('.buzzer-holder')).toContainText('has the floor');
 });

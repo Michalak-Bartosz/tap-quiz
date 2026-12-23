@@ -83,6 +83,16 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
   const check = useRef(checkButtons);
   check.current = checkButtons;
 
+  /**
+   * Reads the Master's roster anew. The buttons Players hold are put back on it, the others can join again, and the round
+   * is sent again, since a buzzer closes when its number changes.
+   */
+  function resync() {
+    synced.current = false;
+    round.forget();
+    hardware.send({ cmd: 'roster' });
+  }
+
   function onEvent(event: MasterEvent) {
     const heard = observeButtons(health.current, event, Date.now());
     const news = heard !== health.current;
@@ -103,9 +113,13 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
         syncRoster();
         break;
       case 'armed':
-      case 'buzz': round.onEvent(event); break;
+      case 'buzz':
+      case 'reset': round.onEvent(event); break;
       // The Master restarted: ask what it still knows.
-      case 'ready': synced.current = false; round.forget(); hardware.send({ cmd: 'roster' }); break;
+      case 'ready': resync(); break;
+      // Released or cleared on the Master itself. The answer to our own `unassign` names a seat we have already dropped.
+      case 'unassigned': if ([...seats.current.values()].some((seat) => seat.number === event.player)) resync(); break;
+      case 'roster_cleared': resync(); break;
       // Joining was ended on the Master itself.
       case 'join': if (!event.on) setPairing(null); break;
     }
