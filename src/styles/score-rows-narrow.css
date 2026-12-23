@@ -1,0 +1,6 @@
+/* Host: a ranking row of the answer summary on a narrow window. A long name breaks instead of pushing the page sideways. */
+.stage-scores > div > strong { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 22.5rem) {
+  /* The smallest phones: the points column gives its spare room to the name. */
+  .stage-scores > div > .total-score { min-width: 4rem; }
+}
