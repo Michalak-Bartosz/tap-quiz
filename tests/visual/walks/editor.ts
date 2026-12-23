@@ -14,6 +14,16 @@ async function addKind(stage: Stage, page: Page, kind: 'kindMulti' | 'kindTrueFa
   await pane(page, 1);
 }
 
+/** Two seconds of silence, long enough to have something to trim. */
+function silence(): Buffer {
+  const samples = 16_000;
+  const buffer = Buffer.alloc(44 + samples * 2);
+  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + samples * 2, 4); buffer.write('WAVEfmt ', 8); buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22); buffer.writeUInt32LE(8000, 24); buffer.writeUInt32LE(16000, 28);
+  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(samples * 2, 40);
+  return buffer;
+}
+
 /** The quiz editor: every question kind, its panels and its dialogs. */
 export const editor: Walk = async (stage) => {
   await stage.seed([]);
@@ -37,6 +47,10 @@ export const editor: Walk = async (stage) => {
   await page.locator('.image-actions').getByRole('button', { name: stage.tx('imageCrop') }).click();
   await stage.visit(page, 'editor-crop');
   await page.keyboard.press('Escape');
+
+  await page.getByRole('group', { name: stage.t('audioVideoSource') }).getByRole('button', { name: stage.tx('avUpload') }).click();
+  await page.locator('.media-upload input[type="file"]').setInputFiles({ name: 'sound.wav', mimeType: 'audio/wav', buffer: silence() });
+  await stage.visit(page, 'editor-clip');
 
   await pane(page, 2);
   await stage.visit(page, 'editor-preview');
