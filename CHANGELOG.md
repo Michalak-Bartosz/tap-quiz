@@ -5,6 +5,11 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - A Host on a phone no longer scrolls sideways: the range of a slider with long numbers follows the width of the screen, and in the round ranking a long name breaks instead of pushing the points off the screen.
+
+- Quiz editor keeps what you typed: a decimal comma ("1,5") no longer turns into 15 in a browser that is not set to Polish, looking at another question type and coming back keeps the answers, the correct one and who answers, and text in an ordering row can be selected with the mouse. "Undo" in a message ends with the next edit, so it can no longer put one quiz into another. A picture question opens with the picture card, a new answer row takes the focus, and fields reached with the keyboard stop above the save bar. Adding a question no longer shows a message: the new question is already on screen.
+
+- Room setup with a Room still open shows only "Resume" and "Close" instead of settings that would not apply; after closing it, the rules the quiz suggests are selected. Library cards keep their links and menu in one row on tablets.
+
 - Game flow, played through from the lobby to the podium: with one Player asked at a time everybody now gets the same number of questions (the turn used to follow the ranking), and the buzzer final of a "1 of 10" game ends as soon as one Player is left. Rankings and the podium show the lives that decide the order. After a buzzer question everyone sees the correct answer, and whoever did not buzz in no longer hears "wrong". The Host shows the items to order and the range of a slider; a Player who only watches sees who is answering; the judge's phone explains what it waits for. Joining, the lobby and ordering need no scrolling on a phone held sideways. Statistics count buzzer answers.
 - A wrong answer on the buzzer now costs half of the question's points by default, and in a clip auction the cost grows with the bid's multiplier, so buzzing or bidding blindly no longer pays. The Room has its own setting for it and a question can override it. A team on shared lives loses at most one life per question, however many of its members were wrong.
 - Practice: the page uses the width of a computer screen, points look the same as in a game, and a slider's correct answer names its tolerance.
