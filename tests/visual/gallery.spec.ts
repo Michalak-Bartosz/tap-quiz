@@ -50,7 +50,7 @@ for (const profile of PROFILES) {
         } finally {
           writeFileSync(join(out!, `${profile.id}-${walk}.json`), JSON.stringify(shots));
         }
-        expect([...stage.seen].sort(), 'the walk shows every state the registry gives it').toEqual(statesOf(walk).sort());
+        expect([...stage.seen].sort(), 'the walk shows every state the registry gives it').toEqual(statesOf(walk, profile.touch).sort());
       });
     }
   });
