@@ -26,6 +26,8 @@ export type State = {
   reach?: { selector: string; on: 'landscape' | 'phone'; minHeight?: number };
   /** More window sizes of a touch device to look at. */
   extra?: Array<{ width: number; height: number }>;
+  /** Offered only where there is a keyboard: a touch screen never gets to it. */
+  keyboard?: true;
   /** Content that must keep clear of a TV's edges, which many sets cut off. */
   safeArea?: boolean;
   /** A menu, tooltip or countdown that a resize would close or that is over in seconds: checked at one size only. */
@@ -65,7 +67,7 @@ export const STATES = {
   'editor-details': { no: 21, walk: 'editor', title: 'Edytor: szczegóły quizu', ready: '.appearance-picker, .studio-main', who: 'any', shows: ['editor/DetailsForm', 'components/QuizAppearancePicker', 'components/rules/RulePresets', 'ui/Select'] },
   'editor-translation': { no: 22, walk: 'editor', title: 'Edytor: tłumaczenie', ready: '.language-status', who: 'any', shows: ['editor/TranslationForm', 'editor/LanguageBar'] },
   'editor-issues': { no: 23, walk: 'editor', title: 'Edytor: błędy przy zapisie', ready: '.issue-summary', who: 'any', shows: ['editor/IssueSummary'] },
-  'editor-shortcuts': { no: 24, walk: 'editor', title: 'Edytor: skróty klawiszowe', ready: '.shortcuts-dialog', who: 'any', shows: ['editor/ShortcutsDialog'] },
+  'editor-shortcuts': { no: 24, walk: 'editor', title: 'Edytor: skróty klawiszowe', ready: '.shortcuts-dialog', who: 'any', shows: ['editor/ShortcutsDialog'], keyboard: true },
   'editor-discard': { no: 25, walk: 'editor', title: 'Edytor: porzucenie zmian', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
   'editor-draft': { no: 26, walk: 'editor', title: 'Edytor: przywracanie szkicu', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
 

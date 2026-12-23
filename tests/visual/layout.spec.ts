@@ -39,7 +39,7 @@ for (const profile of PROFILES) {
           expect.soft(access, `${where} accessibility`).toEqual([]);
         });
         await WALKS[walk](stage);
-        expect([...stage.seen].sort(), 'the walk shows every state the registry gives it').toEqual(statesOf(walk).sort());
+        expect([...stage.seen].sort(), 'the walk shows every state the registry gives it').toEqual(statesOf(walk, profile.touch).sort());
       });
     }
   });
