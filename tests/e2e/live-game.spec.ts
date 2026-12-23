@@ -234,5 +234,6 @@ test('team mode: the team list on a joining phone updates while it is open', asy
   await waiting.getByRole('button', { name: /Choose your team/ }).click();
   const first = waiting.getByRole('listbox').getByRole('option').first();
   await expect(first).toContainText('(1)', { timeout: 10_000 });
-  await expect(first).toHaveAttribute('aria-disabled', 'true');
+  // Teams may differ in size: the fuller one can still be picked.
+  await expect(first).not.toHaveAttribute('aria-disabled', 'true');
 });

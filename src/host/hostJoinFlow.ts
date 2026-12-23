@@ -98,8 +98,6 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     const decision = admitPlayer(runtime.snapshot, entry.message);
     if (!decision.ok) {
       setPendingJoins(rest);
-      // A team problem is recoverable: keep the connection and the Host's approval so the Player picks again.
-      if (!decision.closeAfterSend) runtime.approvedJoins?.add(entry.connection);
       sendJoinFailure(entry.connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);
       return;
     }

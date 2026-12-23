@@ -37,9 +37,6 @@ export function usePlayerState(hasCompleteRoomInvite: boolean) {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [selectedText, setSelectedText] = useState('');
   const [playerError, setPlayerError] = useState<LocalizedError | null>(null);
-  const minimumTeamSize = joinTeams.length
-    ? Math.min(...joinTeams.map((team) => joinTeamCounts[team.id] ?? 0))
-    : 0;
   return {
     playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef,
     clockOffsetRef, pendingRoundRef, playerBusy, setPlayerBusy, joinPending, setJoinPending,
@@ -49,6 +46,6 @@ export function usePlayerState(hasCompleteRoomInvite: boolean) {
     selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken,
     teamChangeBusy, setTeamChangeBusy, teamChangeError, setTeamChangeError,
     selectedOption, setSelectedOption, selectedText, setSelectedText,
-    playerError, setPlayerError, minimumTeamSize,
+    playerError, setPlayerError,
   };
 }

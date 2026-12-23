@@ -125,4 +125,22 @@ describe('teams on shared lives', () => {
     const joined = withStartingLives([member('a', 'x', 1), person('d', { teamId: 'x' })], 3);
     expect(joined.map((entry) => entry.lives)).toEqual([1, 1]);
   });
+
+  it('costs a bigger team its life only when more than half of those who played missed', () => {
+    const played = (id: string, lastCorrect: boolean | undefined, lives = lastCorrect === false ? 2 : 3) => ({ ...member(id, 'x', lives), lastCorrect });
+    const before = ['a', 'b', 'c', 'd'].map((id) => member(id, 'x', 3));
+    const left = (after: ReturnType<typeof played>[]) => shareTeamLives(before, after, 'majority').map((entry) => entry.lives);
+    expect(left([played('a', false), played('b', false), played('c', true), played('d', true)])).toEqual([3, 3, 3, 3]);
+    expect(left([played('a', false), played('b', false), played('c', false), played('d', true)])).toEqual([2, 2, 2, 2]);
+    // Asked alone, the one who played is the whole majority.
+    expect(left([played('a', false), played('b', undefined), played('c', undefined), played('d', undefined)])).toEqual([2, 2, 2, 2]);
+  });
+  it('asks the teams in turn, whatever their sizes', () => {
+    const players = [member('a', 'x', 3), member('b', 'x', 3), member('c', 'x', 3), member('d', 'y', 3)];
+    const targets: string[] = [];
+    for (let round = 0; round < 6; round += 1) targets.push(nextAskedPlayer({ players, teamMode: true, history: asked(...targets) })!);
+    expect(targets).toEqual(['a', 'd', 'b', 'd', 'c', 'd']);
+    // A team that is out, or has nobody here, is passed over.
+    expect(nextAskedPlayer({ players: players.map((entry) => entry.teamId === 'y' ? { ...entry, lives: 0 } : entry), teamMode: true, history: asked('a', 'd') })).toBe('b');
+  });
 });

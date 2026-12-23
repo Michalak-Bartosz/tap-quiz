@@ -66,7 +66,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   roomCodeHelp: 'Wklej cały link od prowadzącego albo zeskanuj jego kod QR.',
   inviteLinkReady: 'Wykryto link z zaproszeniem. Wystarczy wpisać imię.',
   enterRoomCode: 'Wklej inny link',
-  chooseTeamPrompt: "Wybierz drużynę przed dołączeniem. Drużyny muszą pozostać wyrównane.",
+  chooseTeamPrompt: "Wybierz drużynę przed dołączeniem.",
   changeTeamHint: 'Możesz zmienić drużynę, zanim prowadzący rozpocznie grę.',
   invalidRoomCode: 'Nieprawidłowy link z zaproszeniem. Wklej cały link albo poproś prowadzącego o nowy.',
   invited: 'ZAPROSZONO CIĘ DO GRY',
