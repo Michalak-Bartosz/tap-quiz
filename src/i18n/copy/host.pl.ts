@@ -174,6 +174,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   buzzerCorrect: 'Poprawnie',
   buzzerWrong: 'Błędnie',
   buzzerWinner: 'Rundę zdobywa {name}',
+  departedPlayer: 'Gracz, który wyszedł',
   buzzerNoWinner: 'Nikt nie odgadł',
   buzzerShutOut: 'Odpadli w tej rundzie: {names}',
   questionClockStopped: 'Czas pytania stoi',

@@ -88,6 +88,18 @@ export function isAuctionOpen(buzz: BuzzState | undefined): boolean {
   return buzz?.bid !== undefined && !buzz.bid.done;
 }
 
+/**
+ * The best bid's owner is gone before answering: the bid no longer counts. While bidding is open the others get time to
+ * bid again; after it, the question is an ordinary buzzer one with the whole clip, from its start.
+ */
+export function withdrawBid(snapshot: RoomSnapshot, playerId: string, now: number): RoomSnapshot {
+  const { buzz } = snapshot;
+  if (buzz?.step !== 'ARMED' || buzz.attempt !== 0 || buzz.bid?.best?.playerId !== playerId) return snapshot;
+  const { best: _best, ...bid } = buzz.bid;
+  if (!bid.done) return { ...snapshot, buzz: { ...buzz, bid: { ...bid, endsAt: now + BID_AFTER_BID_MS } } };
+  return { ...snapshot, buzz: { ...buzz, bid }, ...(snapshot.audioClipActive ? { audioClipActive: false, clipPending: true } : {}) };
+}
+
 /** Seconds of the clip to play for the bid that won, while that bid is the one being answered. */
 export function bidSecondsToPlay(buzz: BuzzState | undefined): number | undefined {
   return buzz?.bid?.done && buzz.attempt === 0 ? buzz.bid.best?.seconds : undefined;
@@ -197,11 +209,22 @@ export function judgeFloor(snapshot: RoomSnapshot, verdict: 'correct' | 'wrong',
   const attempt: BuzzAttempt = { attempt: buzz.attempt, playerId: buzz.holder, claimedAt: buzz.claimedAt ?? now, verdict, ...(answer ? { answer } : {}) };
   const attempts = [...buzz.attempts, attempt];
   if (verdict === 'correct') return { ...snapshot, buzz: { ...buzz, attempts } };
+  return rearmed(snapshot, buzz, now, { blocked: [...buzz.blocked, buzz.holder], attempts });
+}
+
+/** The Player who had the floor is gone (kicked or left): the buzzer arms again as after a wrong answer, but nothing is held against anybody. */
+export function releaseFloor(snapshot: RoomSnapshot, now: number): RoomSnapshot {
+  const buzz = snapshot.buzz;
+  return buzz?.step === 'HELD' ? rearmed(snapshot, buzz, now, buzz) : snapshot;
+}
+
+/** The next attempt after the floor was given up, with the clip starting over (the default) or going on. */
+function rearmed(snapshot: RoomSnapshot, held: BuzzState, now: number, { blocked, attempts }: Pick<BuzzState, 'blocked' | 'attempts'>): RoomSnapshot {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const hasClip = Boolean(question.audioSourceType);
   const restart = hasClip && (question.buzzer?.afterWrong ?? 'restart') === 'restart';
-  const { holder: _holder, claimedAt: _claimedAt, answerBy: _answerBy, pausedMs, ...rest } = buzz;
-  const armed: BuzzState = { ...rest, attempt: buzz.attempt + 1, step: 'ARMED', armedAt: now, blocked: [...buzz.blocked, buzz.holder], attempts };
+  const { holder: _holder, claimedAt: _claimedAt, answerBy: _answerBy, pausedMs, ...rest } = held;
+  const armed: BuzzState = { ...rest, attempt: held.attempt + 1, step: 'ARMED', armedAt: now, blocked, attempts };
   if (restart) {
     // The clip starts over and the Host screen plays it again. A question clock that was already running keeps its time
     // (handed back when the clip ends); one that had not started yet starts in full.

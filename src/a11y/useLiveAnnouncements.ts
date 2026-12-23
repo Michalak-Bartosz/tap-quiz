@@ -40,10 +40,12 @@ export function useLiveAnnouncements(snapshot: Snapshot, isHost: boolean, t: Tra
 
     if (isHost && before) {
       const known = new Map(before.players.map((player) => [player.id, player]));
+      const present = new Map(snapshot.players.map((player) => [player.id, player]));
       const joined = snapshot.players.find((player) => !known.has(player.id));
       if (joined) say(t('announcePlayerJoined', { name: joined.nickname }));
       else {
-        const left = snapshot.players.find((player) => known.get(player.id)?.connected && player.connected === false);
+        // Gone for good (left or removed) or only offline: either way they are not playing any more.
+        const left = before.players.find((player) => player.connected && !present.get(player.id)?.connected);
         if (left) say(t('announcePlayerLeft', { name: left.nickname }));
       }
     }

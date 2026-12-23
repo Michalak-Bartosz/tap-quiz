@@ -96,3 +96,18 @@ test('a game that ends early keeps the number of the round on the phone', async 
   await expect(ola.getByRole('button', { name: /See the podium/ })).toBeVisible({ timeout: 10_000 });
   await expect(ola.locator('.result-page .player-topline')).toContainText('Round 1');
 });
+
+test('removing the Player who is asked hands the question to the next one', async ({ context }) => {
+  const { host, link } = await openRoom(context, { turn: 'single' }, ['a', 'b'].map(choice));
+  const phones = { Ola: await join(context, link, 'Ola'), Kuba: await join(context, link, 'Kuba') };
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const asked = host.locator('.active-player-list > li.is-asked .active-player-name');
+  const first = (await asked.innerText()) as keyof typeof phones;
+  const other = first === 'Ola' ? 'Kuba' : 'Ola';
+  await host.getByRole('button', { name: `Remove player: ${first}` }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
+  await expect(asked).toHaveText(other);
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 1');
+  await phones[other].locator('.answer-option').nth(1).click();
+  await expect(phones[other].locator('.result-mark')).toBeVisible({ timeout: 10_000 });
+});

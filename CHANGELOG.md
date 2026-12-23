@@ -4,6 +4,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Removing a Player in the middle of a question no longer leaves it waiting for them: the buzzer arms again if they had the floor, their winning bid is withdrawn, and if they were the one asked, the next Player answers with the whole time limit.
+- With manual approval on, the people who ask to join during a game wait in one row in the Host's heading instead of pushing the answers off the TV, and a question of two lines fits a 1280x720 screen.
+
 - A Host on a phone no longer scrolls sideways: the range of a slider with long numbers follows the width of the screen, and in the round ranking a long name breaks instead of pushing the points off the screen.
 
 - Game screens, checked with the longest texts the editor allows and on a phone held sideways: a long question and long answers stay on the Host screen together, a long answer no longer spills over the buzzer button on a phone, the buzz button and the team room's Join button are on screen sideways without scrolling, a slider's Send button too, and after a game that ended early the phone shows the right round number.
