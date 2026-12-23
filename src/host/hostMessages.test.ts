@@ -14,7 +14,7 @@ const snapshot: RoomSnapshot = {
 function setup(runtimeExtra: Partial<HostRuntime> = {}) {
   const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), rttSamples: new Map(), judgeToken: 'secret', judges: new Set(), ...runtimeExtra } as unknown as HostRuntime;
   const context = {
-    runtime, key: null, saveSnapshot: vi.fn(), updatePlayerConnections: vi.fn(),
+    runtime, key: null, saveSnapshot: vi.fn(), dropPlayer: vi.fn(), updatePlayerConnections: vi.fn(),
     sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(), scheduleBuzzSettle: vi.fn(), judgeBuzz: vi.fn(),
   } satisfies HostMessageContext;
   return { runtime, context };
@@ -184,7 +184,7 @@ describe('handleHostMessage connection housekeeping', () => {
     handleHostMessage(context, own, { type: 'LEAVE', sessionToken: 't1' } as never);
     expect(runtime.connections.size).toBe(0);
     expect(runtime.lastPong.size).toBe(0);
-    expect(vi.mocked(context.saveSnapshot).mock.calls[0][1].players).toEqual([]);
+    expect(context.dropPlayer).toHaveBeenCalledWith(runtime, expect.objectContaining({ players: [] }), 'p1', true);
     expect(close).toHaveBeenCalled();
   });
 

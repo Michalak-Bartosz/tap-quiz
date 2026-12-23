@@ -3,7 +3,7 @@
  * winning bid or being the one asked. Without this the question waits for somebody who can no longer answer.
  */
 import type { RoomSnapshot } from '../domain';
-import { releaseFloor, withdrawBid } from './buzzRound';
+import { isBuzzRoundDecided, releaseFloor, withdrawBid } from './buzzRound';
 import { isGettingReady } from './getReady';
 import { pickTarget } from './singleRound';
 
@@ -13,6 +13,14 @@ export function releaseDeparted(snapshot: RoomSnapshot, playerId: string, now: n
   if (snapshot.buzz?.holder === playerId) return releaseFloor(snapshot, now);
   if (snapshot.buzz) return withdrawBid(snapshot, playerId, now);
   return snapshot.target === playerId ? askSomebodyElse(snapshot, now) : snapshot;
+}
+
+/**
+ * Whether the removal left a buzzer question with nothing to decide (nobody who may still buzz in, or one side left standing):
+ * the round then ends, as after the last wrong answer. `before` still has the Player, `after` is the released Room.
+ */
+export function endsRound(before: RoomSnapshot, after: RoomSnapshot): boolean {
+  return after.phase === 'QUESTION_ACTIVE' && after.buzz?.step === 'ARMED' && isBuzzRoundDecided(after) && !isBuzzRoundDecided(before);
 }
 
 /** The one asked is gone: the next in turn answers, with the whole time limit. With nobody left the question just runs out. */

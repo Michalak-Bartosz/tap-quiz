@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
-import { bidSecondsToPlay, claimRefusal, closeBidding, placeBid, takeFloor } from './buzzRound';
-import { releaseDeparted } from './departure';
+import { bidSecondsToPlay, claimRefusal, closeBidding, judgeFloor, placeBid, takeFloor } from './buzzRound';
+import { endsRound, releaseDeparted } from './departure';
 import { clipStarted, openQuestion } from './roundTransitions';
 
 const player = (id: string): Player => ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0 });
@@ -48,6 +48,18 @@ describe('a Player leaves the open question', () => {
     const next = without(asked, 'ann');
     expect(next).toMatchObject({ target: 'bob', endsAt: 25_000, answerWindowStartTime: 5000 });
     expect(without({ ...asked, pausedAt: 4000 }, 'ann').endsAt).toBe(24_000);
+  });
+
+  it('ends the round when nobody is left who may buzz in', () => {
+    const annOut = judgeFloor(takeFloor(open(spoken), 'ann', 2000, 2000), 'wrong', 2500);
+    // Bob was the only one left to try, whether he waited or already had the floor.
+    expect(endsRound(annOut, without(annOut, 'bob'))).toBe(true);
+    const bobHolds = takeFloor(annOut, 'bob', 3000, 3000);
+    expect(endsRound(bobHolds, without(bobHolds, 'bob'))).toBe(true);
+    // Somebody can still try: Ann leaving changes nothing for Bob, and a released floor is open to Ann.
+    expect(endsRound(annOut, without(annOut, 'ann'))).toBe(false);
+    const annHolds = takeFloor(open(spoken), 'ann', 2000, 2000);
+    expect(endsRound(annHolds, without(annHolds, 'ann'))).toBe(false);
   });
 
   it('changes nothing when somebody else leaves', () => {

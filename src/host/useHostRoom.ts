@@ -20,7 +20,7 @@ import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick,
 import { createJoinFlow } from './hostJoinFlow';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
-import { releaseDeparted } from '../round/departure';
+import { endsRound, releaseDeparted } from '../round/departure';
 import { isSpokenCorrect, spokenHolder, withSpokenAnswer, type SpokenAnswer } from '../round/spoken';
 import { mayNominate } from '../round/rules';
 import { nominationChoices } from '../round/lives';
@@ -102,6 +102,14 @@ export function useHostRoom(state: HostRoomState) {
     const roundAnswers = countRoundAnswers(nextPlayers, runtime.snapshot.answers);
     saveSnapshot(runtime, { ...runtime.snapshot, players: nextPlayers, roundAnswers }, true);
   }, [saveSnapshot]);
+
+  /** `remaining` is the Room already without the Player, who takes the floor, the winning bid or the turn with them. */
+  const dropPlayer = useCallback((runtime: HostRuntime, remaining: RoomSnapshot, playerId: string, deferred = false) => {
+    const before = runtime.snapshot;
+    const next = releaseDeparted(remaining, playerId, Date.now());
+    saveSnapshot(runtime, next, deferred);
+    if (endsRound(before, next)) finishRound(runtime);
+  }, [saveSnapshot, finishRound]);
 
   // Presses become claims like a phone's; the timer that settles them is this hook's.
   const buttons = useHostButtons(state, saveSnapshot, (runtime, delayMs) => scheduleBuzzSettle(runtime, delayMs));
@@ -190,7 +198,7 @@ export function useHostRoom(state: HostRoomState) {
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
-          handleHostMessage({ runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
+          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });
@@ -394,7 +402,7 @@ export function useHostRoom(state: HostRoomState) {
     runtime.connections.delete(id);
     runtime.lastPong.delete(id);
     runtime.rttSamples.delete(id);
-    saveSnapshot(runtime, releaseDeparted(snapshotWithoutPlayer(runtime.snapshot, id), id, Date.now()));
+    dropPlayer(runtime, snapshotWithoutPlayer(runtime.snapshot, id), id);
     if (connection) {
       void sendKick(runtime, connection).finally(() => connection.close());
     }
