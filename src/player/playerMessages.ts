@@ -3,7 +3,7 @@ import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type Te
 import { applyFinalPodiumToPlayerSnapshot } from '../game/roomSnapshots';
 import { sendSecure } from '../net/transport';
 import { screenForPlayerPhase } from '../app/screens';
-import { clearPlayerSession, persistPlayerSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
+import { clearPlayerSession, persistPlayerSnapshot, readSavedFinalSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import { answerToResend } from './unconfirmedAnswer';
 import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/types';
@@ -27,8 +27,14 @@ export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlaye
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
   const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, snapshot, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, cleanName, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  // While the Host holds the request, a reload of this tab must not lose it.
+  const setAwaitingHost = (awaitingHost: boolean) => {
+    const saved = readSavedPlayer();
+    if (saved && !saved.token && Boolean(saved.awaitingHost) !== awaitingHost) writePlayerSession({ ...saved, awaitingHost });
+  };
   if (message.type === 'JOIN_PENDING') {
     clearHandshakeTimer();
+    setAwaitingHost(true);
     setJoinPending(true);
     return;
   }
@@ -60,6 +66,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       peer?.destroy();
       return;
     }
+    setAwaitingHost(errorCode === 'TEAM_SELECTION_REQUIRED');
     if (errorCode === 'TEAM_SELECTION_REQUIRED' && teams.length > 0) {
       setJoinPending(false);
       setJoinError(null);
@@ -392,6 +399,23 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     return;
   }
   if (message.type === 'SESSION_ENDED' && message.reason === 'HOST_ENDED_EARLY') {
+    const finished = readSavedFinalSnapshot(id);
+    if (finished) {
+      // The game was over: the podium stays, only the Room is gone. Without the token nothing tries to reconnect.
+      const saved = readSavedPlayer();
+      const preserved = saved ? { ...saved, token: '', finalPodiumSnapshot: finished } : null;
+      if (preserved) writePlayerSession(preserved);
+      setSavedPlayerAtStart(preserved);
+      setPlayerToken('');
+      setPlayerConnectionState('disconnected');
+      playerReconnectEnabledRef.current = false;
+      const activeRuntime = playerRef.current;
+      playerRef.current = null;
+      activeRuntime?.peer.destroy();
+      setSnapshot({ ...finished, phase: 'FINAL_PODIUM', uiPhase: 'FINAL_PODIUM' });
+      setScreen('playerPodium');
+      return;
+    }
     clearPlayerSession();
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);

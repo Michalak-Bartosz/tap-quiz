@@ -22,6 +22,8 @@ async function device(browser: Browser, quiz?: string): Promise<BrowserContext> 
   return context;
 }
 
+const simple = (text: string) => ({ id: text, text, options: ['3', '4'], correctOptionIndex: 0, timeLimit: 30 });
+
 async function openRoom(browser: Browser) {
   const context = await device(browser, 'Real quiz');
   const host = await context.newPage();
@@ -208,4 +210,84 @@ test('a phone that tries to join while offline is told so, with a guide link, an
   await context.setOffline(false);
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 45_000 });
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
+});
+
+test('a reload keeps a join waiting for approval, and waiting can be given up', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { host, link } = await openSeededRoom(browser, { title: 'Door', description: '', questions: [simple('One?')] }, { manualApproval: true });
+  const phone = await (await device(browser)).newPage();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.getByRole('button', { name: /Waiting for the Host/ })).toBeVisible({ timeout: 30_000 });
+  await phone.reload();
+  await expect(phone.getByRole('button', { name: /Waiting for the Host/ })).toBeVisible({ timeout: 30_000 });
+  // One request, not one per reload.
+  await expect(host.getByRole('button', { name: 'Accept' })).toHaveCount(1, { timeout: 30_000 });
+  await phone.getByRole('button', { name: 'Back to library' }).click();
+  await expect(host.getByRole('button', { name: 'Accept' })).toHaveCount(0, { timeout: 30_000 });
+  await phone.reload();
+  await expect(phone.locator('.quiz-card').first()).toBeVisible();
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await host.getByRole('button', { name: 'Accept' }).click({ timeout: 30_000 });
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 30_000 });
+});
+
+test('a phone that reloads on the podium follows the next game, and keeps the podium when the Host ends the Room', async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { host, link } = await openSeededRoom(browser, { title: 'Again', description: '', questions: [simple('One?')] }, { autoEndWhenAllAnswered: false });
+  const phone = await joinPlayer(browser, link, 'Ola');
+  const playToPodium = async () => {
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await phone.locator('.answer-option').first().click({ timeout: 30_000 });
+    await host.getByRole('button', { name: /End question/ }).click();
+    await host.getByRole('button', { name: /podium/i }).click();
+    await expect(phone.locator('.player-podium')).toBeVisible({ timeout: 30_000 });
+  };
+  await playToPodium();
+  await phone.reload();
+  await expect(phone.locator('.player-podium')).toBeVisible();
+  // Back in touch with the Host: reactions reach the Room again.
+  await expect(host.getByRole('button', { name: /Play again/ })).toBeVisible();
+  await expect.poll(() => hasLiveConnection(phone), { timeout: 30_000 }).toBe(true);
+  await host.getByRole('button', { name: /Play again/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 30_000 });
+  await playToPodium();
+  await host.getByRole('button', { name: 'End', exact: true }).click();
+  await expect(phone.locator('.player-podium')).toContainText('The Host has closed this Room.', { timeout: 30_000 });
+  await phone.reload();
+  await expect(phone.locator('.player-podium')).toContainText('The Host has closed this Room.');
+});
+
+test('a judge phone without a network keeps trying instead of calling its link invalid', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const spoken = { id: 'spoken', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 30, delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
+  const { judgeLink } = await openSeededRoom(browser, { title: 'Tune', description: '', questions: [spoken] }, {});
+  const context = await device(browser);
+  const judge = await context.newPage();
+  await judge.goto(judgeLink);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 30_000 });
+  // Offline from before the next attempt: close what is open, and the reconnect finds no network.
+  await context.setOffline(true);
+  await judge.evaluate(() => (window as unknown as { __peers: RTCPeerConnection[] }).__peers.forEach((pc) => { if (pc.connectionState === 'connected') pc.close(); }));
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'reconnecting', { timeout: 30_000 });
+  await judge.waitForTimeout(6_000);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'reconnecting');
+  await context.setOffline(false);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 100_000 });
+});
+
+test('a second Host tab without a network does not take the Room away from the first', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { host, link } = await openRoom(browser);
+  await joinPlayer(browser, link, 'Ola');
+  const second = await host.context().newPage();
+  await second.goto('/');
+  await second.evaluate(() => Object.defineProperty(navigator, 'onLine', { get: () => false }));
+  await second.getByRole('button', { name: 'Take over control' }).click();
+  await expect(second.getByRole('alert').filter({ hasText: 'offline' })).toBeVisible();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.getByRole('button', { name: /End question/ })).toBeVisible();
 });

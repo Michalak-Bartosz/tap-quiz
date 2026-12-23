@@ -35,6 +35,8 @@ export function useHostPresence(state: HostPresenceState) {
         return;
       }
       if (!activeHost || event.data?.type !== 'TAKEOVER' || activeHost.roomId !== event.data.roomId) return;
+      // The other tab reads the saved session next: nothing may still be waiting to be written.
+      flushHostSync(activeHost);
       activeHost.peer.destroy();
       disposeHostSync(activeHost);
       hostRef.current = null;

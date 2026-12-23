@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Reloads and lost networks: a phone that reloads while waiting for the Host to accept it (or while picking a team) goes on waiting instead of being dropped, and waiting can now be given up with the back button. A phone that reloads on the podium follows "Play again". Ending the Room from the podium keeps the podium on the phones and tells them the Room is closed. A judge's phone that loses the network keeps trying instead of calling its link invalid, and a second Host tab that cannot connect no longer takes the Room away from the first.
+
 - Teams may now differ in size: a Player can pick any team when joining, not only one that keeps them balanced. So a bigger team is not punished for it, a team on shared lives loses one only when more than half of those who played were wrong (on the buzzer one wrong answer still costs it), and with one Player asked at a time the teams take turns.
 
 - Looks and comfort: a small Room's nicknames are shown whole during a question, a podium with one or two places no longer stretches them across the screen, on touch screens a label with an "i" tip no longer opens a gap above its field, and Practice writes the score's maximum as "of 4000 pts". Putting items in order on a phone no longer moves the list while you tap, and the editor's preview is centred on a phone.

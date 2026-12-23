@@ -85,10 +85,10 @@ export function usePlayerRoom(state: PlayerRoomState) {
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' ||
-        screen === 'playerPodium' || playerBusy) return;
+      if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' || playerBusy) return;
       const saved = readSavedPlayer();
       if (!saved) return;
+      if (screen === 'playerPodium' && !saved.token) return;
       const runtime = playerRef.current;
       if (!runtime?.connection.open) {
         const slowWaiting = slowRetryPendingRef.current && reconnectTimerRef.current !== null;
@@ -115,7 +115,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
   // nothing arrives. The Host pings every 5 s, so silence for 15 s means the Host is unreachable: close the connection so the normal
   // reconnect (and the visible "reconnecting" state) takes over instead of letting the Player tap answers into the void.
   useEffect(() => {
-    if (!['playerLobby', 'answering', 'playerResult'].includes(screen)) return;
+    if (!['playerLobby', 'answering', 'playerResult', 'playerPodium'].includes(screen)) return;
     const interval = window.setInterval(() => {
       const runtime = playerRef.current;
       if (!runtime?.connection.open || !playerReconnectEnabledRef.current || document.visibilityState !== 'visible') return;
@@ -129,8 +129,8 @@ export function usePlayerRoom(state: PlayerRoomState) {
     };
   }, [screen]);
 
-  // A reload restores the saved Player session: on the Join screen (mid-question, lobby, ...) or the result screen.
-  // Reconnect on its own instead of waiting for a tap on "Resume game". Failures are bounded: a missing Host ends in
+  // A reload restores the saved Player session: on the Join screen (mid-question, lobby, waiting for the Host, ...), the
+  // result screen or the podium (the Host may start another game). Reconnect on its own instead of waiting for a tap on "Resume game". Failures are bounded: a missing Host ends in
   // the existing error (no automatic loop) and the explicit Resume/Leave buttons stay available.
   const autoResumedRef = useRef(false);
   const lastHostSeenRef = useRef(Date.now());
@@ -139,9 +139,10 @@ export function usePlayerRoom(state: PlayerRoomState) {
   useEffect(() => {
     if (autoResumedRef.current || playerRef.current) return;
     const saved = readSavedPlayer();
-    if (!saved?.token) return;
-    if (screen === 'join' ? Boolean(joinRoomId) && saved.roomId !== joinRoomId : screen !== 'playerResult') return;
+    if (!saved?.token && !(screen === 'join' && saved?.awaitingHost)) return;
+    if (screen === 'join' ? Boolean(joinRoomId) && saved.roomId !== joinRoomId : screen !== 'playerResult' && screen !== 'playerPodium') return;
     autoResumedRef.current = true;
+    if (saved.awaitingHost) setShowRoomCodeInput(false);
     void connectPlayer();
   }, []);
 
@@ -192,7 +193,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         sessionStorage.removeItem(PLAYER_SESSION_KEY);
         sessionStorage.removeItem('tapquiz_final_podium_snapshot');
       }
-      const pendingSession = pendingPlayerSession(id, keyText, cleanName, existingSession);
+      const pendingSession = pendingPlayerSession(id, keyText, cleanName, existingSession, saved?.roomId === id && saved.awaitingHost);
       writePlayerSession(pendingSession);
       setSavedPlayerAtStart(pendingSession);
       if (roomAccess) setRoomCodeInput('');
@@ -499,9 +500,15 @@ export function usePlayerRoom(state: PlayerRoomState) {
     reconnectAttemptsRef.current = 0;
     playerReconnectEnabledRef.current = false;
     setPlayerConnectionState('disconnected');
+    setPlayerBusy(false);
+    setJoinTeams([]);
+    setJoinError(null);
     if (runtime) {
-      void sendSecure(runtime.connection, { type: 'LEAVE', sessionToken: playerToken }, runtime.key, runtime.peer.id)
-        .finally(() => runtime.peer.destroy());
+      // Without a token there is nothing to leave yet (waiting for approval): closing the connection withdraws the request.
+      if (playerToken) {
+        void sendSecure(runtime.connection, { type: 'LEAVE', sessionToken: playerToken }, runtime.key, runtime.peer.id)
+          .finally(() => runtime.peer.destroy());
+      } else runtime.peer.destroy();
     }
     playerRef.current = null;
     clearPlayerSession();

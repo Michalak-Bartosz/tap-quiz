@@ -178,6 +178,7 @@ function parsePlayerSession(raw: string | null): SavedPlayerSession | null {
           : {}),
       ...('nickname' in value && typeof value.nickname === 'string' ? { nickname: value.nickname } : {}),
       ...('pendingJoin' in value && typeof value.pendingJoin === 'boolean' ? { pendingJoin: value.pendingJoin } : {}),
+      ...('awaitingHost' in value && value.awaitingHost === true ? { awaitingHost: true } : {}),
       ...(playerSnapshot?.success ? { playerSnapshot: playerSnapshot.data } : {}),
       ...(finalSnapshot?.success ? { finalPodiumSnapshot: finalSnapshot.data } : {}),
     };

@@ -43,13 +43,14 @@ export function resolveJoinInput(source: JoinInputSources): JoinInput {
 }
 
 /** The session written to storage before connecting, so a reload mid-join can resume. */
-export function pendingPlayerSession(id: string, keyText: string, cleanName: string, existing: SavedPlayerSession | null): SavedPlayerSession {
+export function pendingPlayerSession(id: string, keyText: string, cleanName: string, existing: SavedPlayerSession | null, awaitingHost = false): SavedPlayerSession {
   return {
     roomId: id,
     token: existing?.token ?? '',
     sessionKey: keyText || null,
     nickname: cleanName || existing?.nickname,
     pendingJoin: !existing,
+    ...(!existing && awaitingHost ? { awaitingHost: true } : {}),
     ...(existing?.playerSnapshot ? { playerSnapshot: existing.playerSnapshot } : {}),
     ...(existing?.finalPodiumSnapshot ? { finalPodiumSnapshot: existing.finalPodiumSnapshot } : {}),
   };
