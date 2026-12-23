@@ -8,7 +8,7 @@ import { Icon } from '../../ui/Icon';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 const KIND_LABELS = {
-  CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
+  CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
 } as const satisfies Record<string, TranslationKey>;
 
 export type PromptScope = 'quiz' | 'add';

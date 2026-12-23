@@ -22,22 +22,24 @@ Icons: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Required, unique in the quiz, for example `q1`. |
-| `kind` | string | `CHOICE` (default), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
+| `kind` | string | `CHOICE` (default), `MULTI`, `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
 | `text` | string | Required, 3-300 characters. |
 | `options` | string[] | Answers, 1-150 characters each; rules depend on `kind`. |
-| `correctOptionIndex` | integer | Zero-based index of the correct option. Must be `0` for `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
+| `correctOptionIndex` | integer | Zero-based index of the correct option. Must be `0` for `MULTI`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
+| `correctOptionIndexes` | integer[] | `MULTI` only: the zero-based indexes of every correct option (at least 2). |
 | `timeLimit` | integer | Seconds, 5-120. Default 20. |
 | `pointsWeight` | number | Greater than 0. Default 1. Use 0.5 for easy, 2-3 for hard questions. |
 
 ### Kinds
 
 - **`CHOICE`**: 2-4 `options`; `options[correctOptionIndex]` is correct. Vary the position of the correct answer.
+- **`MULTI`**: 2-4 `options` with at least two correct ones listed in `correctOptionIndexes`; `correctOptionIndex` is `0`. Players pick all of them: some of them and nothing else earns a share of the points, one wrong pick earns nothing.
 - **`TRUE_FALSE`**: exactly 2 `options`, for example `["True", "False"]`; `correctOptionIndex` is `0` or `1`.
 - **`ORDERING`**: 2-4 `options` written in the **correct order**. Players see them shuffled. `correctOptionIndex` is `0`.
 - **`SLIDER`**: `options` is `[]`, `correctOptionIndex` is `0`, and a `slider` object is required:
   `{ "min": 0, "max": 100, "step": 5, "correct": 70, "tolerance": 5 }`. `correct` must lie on the grid `min + k * step`, there may be at most 1000 steps, `tolerance` is 0 or more (0 means exact). Optional `closeRange` (larger than `tolerance`, at most `max - min`) gives points for closeness: a miss still earns points that fall evenly to zero at that distance from `correct`.
 - **`TEXT`**: `options` is `[]`, `correctOptionIndex` is `0`, and `acceptedAnswers` lists 1-10 accepted strings (up to 60 characters each). Matching ignores case, accents and punctuation, so list synonyms and alternative names, not spelling variants.
-- **`ORAL`**: a spoken answer, for example "name that tune". `options` is `[]`, `correctOptionIndex` is `0`, `delivery` must be `"buzzer"` (the first player to press the buzzer answers aloud and the Host judges). Optional `parts` (up to 6) hold what the Host judges: `{ "id": "p1", "label": "Artist", "value": "Queen" }`. Optional `buzzer`: `{ "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 }`. `CHOICE`, `TRUE_FALSE` and `TEXT` may also use `"delivery": "buzzer"`: the player who buzzes in answers on their phone and the app judges it (`buzzer.bid: true` runs an auction before a clip that has `audioEndSec` or `audioDurationSec`: players bid how few seconds they need, the lowest bid wins, hears only that much and scores up to x2.5; `buzzer.dropWrongTile: true` removes a wrong `CHOICE` tile for the others). `ORDERING` and `SLIDER` cannot use the buzzer. `"delivery": "single"` (any kind except `ORAL`) lets one picked player answer while the others watch; optional `"single": { "pick": "rotate" | "random" | "host" }`, in turns by default.
+- **`ORAL`**: a spoken answer, for example "name that tune". `options` is `[]`, `correctOptionIndex` is `0`, `delivery` must be `"buzzer"` (the first player to press the buzzer answers aloud and the Host judges). Optional `parts` (up to 6) hold what the Host judges: `{ "id": "p1", "label": "Artist", "value": "Queen" }`. Optional `buzzer`: `{ "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 }`. `CHOICE`, `MULTI`, `TRUE_FALSE` and `TEXT` may also use `"delivery": "buzzer"`: the player who buzzes in answers on their phone and the app judges it (`buzzer.bid: true` runs an auction before a clip that has `audioEndSec` or `audioDurationSec`: players bid how few seconds they need, the lowest bid wins, hears only that much and scores up to x2.5; `buzzer.dropWrongTile: true` removes a wrong `CHOICE` tile for the others). `ORDERING` and `SLIDER` cannot use the buzzer. `"delivery": "single"` (any kind except `ORAL`) lets one picked player answer while the others watch; optional `"single": { "pick": "rotate" | "random" | "host" }`, in turns by default.
 
 ### Optional media
 
@@ -85,7 +87,7 @@ Keys under `questions` are the original question ids. `options` must have the sa
 ## Common mistakes
 
 - Missing or duplicate `id`.
-- `correctOptionIndex` outside the options, or non-zero for `ORDERING`, `SLIDER`, `TEXT`.
+- `correctOptionIndex` outside the options, or non-zero for `MULTI`, `ORDERING`, `SLIDER`, `TEXT`.
 - Options on a `SLIDER` or `TEXT` question.
 - A slider `correct` value that is not on the `step` grid.
 - Markdown formatting, comments or trailing commas inside the JSON.

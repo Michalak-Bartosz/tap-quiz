@@ -24,7 +24,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1366, height: 600 }, 
     await page.setViewportSize(size);
     await page.getByRole('button', { name: 'More question types' }).click();
     const items = page.getByRole('menuitem');
-    await expect(items).toHaveCount(8);
+    await expect(items).toHaveCount(9);
     // Playwright scrolls a clipped item into view by itself, so ask what is really painted at its centre.
     const covered = await items.evaluateAll((nodes) => nodes.filter((node) => {
       const box = node.getBoundingClientRect();

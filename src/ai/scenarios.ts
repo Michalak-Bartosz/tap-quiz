@@ -14,8 +14,8 @@ export type PromptScenario = {
 };
 
 export const PROMPT_SCENARIOS: readonly PromptScenario[] = [
-  { id: 'LESSON', count: 15, kinds: ['CHOICE', 'TRUE_FALSE', 'ORDERING', 'TEXT'], rules: 'LESSON', deliveries: [], answering: 'everyone', musicClips: false },
-  { id: 'PARTY', count: 12, kinds: ['CHOICE', 'TRUE_FALSE', 'SLIDER'], rules: 'PARTY', deliveries: [], answering: 'everyone', musicClips: false },
+  { id: 'LESSON', count: 15, kinds: ['CHOICE', 'MULTI', 'TRUE_FALSE', 'ORDERING', 'TEXT'], rules: 'LESSON', deliveries: [], answering: 'everyone', musicClips: false },
+  { id: 'PARTY', count: 12, kinds: ['CHOICE', 'MULTI', 'TRUE_FALSE', 'SLIDER'], rules: 'PARTY', deliveries: [], answering: 'everyone', musicClips: false },
   { id: 'MELODY', count: 10, kinds: ['ORAL'], rules: 'MELODY', deliveries: [], answering: 'everyone', musicClips: true },
   { id: 'ELIMINATION', count: 20, kinds: ['CHOICE', 'TRUE_FALSE', 'TEXT'], rules: 'ELIMINATION', deliveries: [], answering: 'everyone', musicClips: false },
   { id: 'DUEL', count: 12, kinds: ['CHOICE', 'TRUE_FALSE', 'TEXT'], rules: 'DUEL', deliveries: [], answering: 'everyone', musicClips: false },

@@ -1,4 +1,6 @@
 import { buzzKeyOf } from '../game/buzzer';
+import { hasAnswerTiles, questionKindOf } from '../quiz/questionTypes';
+import { MultiAnswer } from './MultiAnswer';
 import { useEffect, useState } from 'react';
 import { AnswerOption } from './AnswerOption';
 import { TextAnswer } from './FreeAnswerInputs';
@@ -44,15 +46,15 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const attemptKey = `${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
   const mineAnswer = picked?.key === attemptKey ? picked : null;
   const isText = currentQuestion.kind === 'TEXT';
-  // A question without a `kind` is a multiple-choice one.
-  const hasTiles = currentQuestion.kind === undefined || currentQuestion.kind === 'CHOICE' || currentQuestion.kind === 'TRUE_FALSE';
+  const isMulti = currentQuestion.kind === 'MULTI';
+  const hasTiles = hasAnswerTiles(questionKindOf(currentQuestion));
   const answer = (option: number, text?: string) => {
     setPicked({ key: attemptKey, option, ...(text !== undefined ? { text } : {}) });
     submitBuzzAnswer(option, text);
   };
   const bannerIcon = ({ auction: 'bolt', bidPlay: 'bolt', mine: 'volumeUp', other: 'volumeUp', blocked: 'lock', listen: 'musicNote', early: 'lock', reading: 'bolt', closed: 'lock', sent: 'check', ready: 'bolt', paused: 'pause' } as const)[state];
   // Holding the floor, the message names what this question asks for: a tile, typed text or a spoken answer.
-  const yours = t(hasTiles ? 'buzzerYoursPick' : isText ? 'buzzerYoursType' : 'buzzerYours');
+  const yours = t(isMulti ? 'buzzerYoursMulti' : hasTiles ? 'buzzerYoursPick' : isText ? 'buzzerYoursType' : 'buzzerYours');
   const message = {
     auction: t('bidAuction'),
     bidPlay: buzz?.bid?.mine ? t('bidYours', { seconds: buzz.bid.bestSeconds ?? 0 }) : t('bidPlaying', { name: buzz?.bid?.bestNickname ?? '', seconds: buzz?.bid?.bestSeconds ?? 0 }),
@@ -76,7 +78,12 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={lockKey ? 'refresh' : bannerIcon} size="1.25em" /><span>{lockKey ? t(lockKey) : message}</span></div>
       {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} sound />}
       {auction && <BidPanel app={app} snapshot={snapshot} />}
-      {hasTiles && (
+      {isMulti && (
+        <div className={`buzzer-multi ${mine ? '' : 'is-preview'}`}>
+          <MultiAnswer key={attemptKey} options={currentQuestion.options} sentCode={mineAnswer?.option ?? null} locked={offline || paused || !mine || mineAnswer !== null} secondsLeft={mine ? answerSecondsLeft : null} onSubmit={(code) => answer(code)} t={t} />
+        </div>
+      )}
+      {hasTiles && !isMulti && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''} ${mine ? '' : 'is-preview'}`}>
           {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
             <AnswerOption key={index} index={index} text={option} disabled={offline || paused || !mine || mineAnswer !== null}

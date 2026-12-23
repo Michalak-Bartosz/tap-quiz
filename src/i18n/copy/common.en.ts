@@ -97,6 +97,8 @@ export const commonEn = {
   tapSliderClose: 'Slide and send: the closer you are, the more points',
   closeAnswer: 'Close to the correct answer',
   closeTitle: 'Close!',
+  partlyAnswer: 'Some of the correct answers',
+  partlyTitle: 'Partly right!',
   typeAnswer: 'Type your answer, then send it',
   textInputPlaceholder: 'Type a short answer',
   moreInfo: "More info",

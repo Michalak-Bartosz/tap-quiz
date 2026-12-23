@@ -166,8 +166,8 @@ test('the builder gives full control: exact counts, links, tone, a hand-edited p
   await page.getByRole('button', { name: 'Set per type' }).click();
   await page.getByRole('group', { name: 'Set per type' }).getByLabel('Multiple choice').fill('6');
   await page.getByRole('group', { name: 'Set per type' }).getByLabel('Spoken answer').fill('2');
-  await expect(prompt).toHaveValue(/Number of questions: 14/);
-  await expect(prompt).toHaveValue(/6 × CHOICE, 2 × TRUE_FALSE, 1 × ORDERING, 1 × SLIDER, 2 × TEXT, 2 × ORAL/);
+  await expect(prompt).toHaveValue(/Number of questions: 15/);
+  await expect(prompt).toHaveValue(/6 × CHOICE, 1 × MULTI, 2 × TRUE_FALSE, 1 × ORDERING, 1 × SLIDER, 2 × TEXT, 2 × ORAL/);
   await expect(prompt).toHaveValue(/Audience: students/);
   await page.getByLabel('Easy first, getting harder').check();
   await expect(prompt).toHaveValue(/Order the questions from the easiest/);

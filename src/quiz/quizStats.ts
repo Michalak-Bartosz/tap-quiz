@@ -3,7 +3,7 @@
  * (the same data the results export uses). No I/O, no React.
  */
 import {
-  correctAnswerCode, normalizeAnswerText, questionKindOf, sliderStepCount, sliderValueAt,
+  correctAnswerCode, correctOptions, normalizeAnswerText, pickedOptions, questionKindOf, sliderStepCount, sliderValueAt,
   type Question, type RoomSnapshot, type RoundRecord,
 } from '../domain';
 import { describeAnswer } from '../game/gameResults';
@@ -102,11 +102,11 @@ function sliderBuckets(question: Question, record: RoundRecord, locale?: string)
 function distributionFor(question: Question, record: RoundRecord, groups: Group[], missing: number, locale?: string): AnswerBucket[] {
   const kind = questionKindOf(question);
   let bars: AnswerBucket[];
-  if (kind === 'CHOICE') {
-    const correctCode = correctAnswerCode(question);
-    const counts = new Map<number, number>();
-    for (const { option } of givenAnswers(record)) counts.set(option, (counts.get(option) ?? 0) + 1);
-    bars = question.options.map((label, index) => ({ label, count: counts.get(index) ?? 0, correct: index === correctCode, kind: 'answer' as const }));
+  if (kind === 'CHOICE' || kind === 'MULTI') {
+    // One bar per option; with several correct answers one Player counts in every bar they ticked.
+    const picks = givenAnswers(record).map(({ option }) => pickedOptions(kind, option));
+    const correct = correctOptions(question);
+    bars = question.options.map((label, index) => ({ label, count: picks.filter((picked) => picked.includes(index)).length, correct: correct.includes(index), kind: 'answer' as const }));
   } else if (kind === 'SLIDER') {
     bars = sliderBuckets(question, record, locale);
   } else {

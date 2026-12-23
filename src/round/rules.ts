@@ -3,14 +3,14 @@
  * and the Room's `turn` can override it; everything else (the Host hook, the phones, scoring) asks here instead of reading
  * either of them directly.
  */
-import { deliveryOf, questionKindOf, type Delivery, type RoomSnapshot } from '../domain';
+import { deliveryOf, hasAnswerTiles, questionKindOf, type Delivery, type RoomSnapshot } from '../domain';
 import { hasLives, isAlive, nominationChoices } from './lives';
 
 type RulesView = Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & { options?: { turn?: string; lives?: number; buzzerFrom?: number } };
 
 /** Kinds the app can judge itself when a Player takes the floor: a tile, a statement or a typed text. */
 export function isAutoJudgedKind(kind: ReturnType<typeof questionKindOf>): boolean {
-  return kind === 'CHOICE' || kind === 'TRUE_FALSE' || kind === 'TEXT';
+  return hasAnswerTiles(kind) || kind === 'TEXT';
 }
 
 /**

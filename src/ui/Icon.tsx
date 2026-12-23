@@ -3,6 +3,7 @@ import type { SVGProps } from 'react';
 /** Material-style 24x24 icon paths. Add new icons here; keep names semantic. */
 const PATHS = {
   check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
+  checklist: 'M22 7h-9v2h9zm0 8h-9v2h9zM5.5 11 2 7.5l1.4-1.4 2.1 2.1 4.2-4.2 1.4 1.4zm0 8L2 15.5l1.4-1.4 2.1 2.1 4.2-4.2 1.4 1.4z',
   close: 'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
   checkCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8z',
   cancel: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5 13.6-1.4 1.4-3.6-3.6L8.4 17 7 15.6 10.6 12 7 8.4 8.4 7l3.6 3.6L15.6 7 17 8.4 13.4 12z',

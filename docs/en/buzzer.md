@@ -30,7 +30,7 @@ After a wrong answer the question clock runs on from where it stopped (at least 
 
 ## Multiple choice, true/false and text on the buzzer
 
-These can use the buzzer too. The Player who has the floor taps a tile or types the answer and the app judges it itself. For multiple choice, **Wrong tile disappears** removes a wrong tile for the others. Ordering and slider questions cannot use the buzzer.
+These can use the buzzer too. The Player who has the floor taps a tile or types the answer and the app judges it itself. With several correct answers they tick them and send; only the complete set wins the floor. For multiple choice, **Wrong tile disappears** removes a wrong tile for the others. Ordering and slider questions cannot use the buzzer.
 
 The buzzer opens only after the question has had time to be read (about a second plus 45 ms per character, at most 9 seconds, added on top of the time limit). A Player who taps BUZZ too early makes a false start and cannot buzz for 2 seconds. Questions with a clip and spoken questions open at once.
 

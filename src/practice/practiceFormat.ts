@@ -1,4 +1,4 @@
-import { correctAnswerCode, correctAnswerText, decodeSequence, playerOptions, questionKindOf, sliderValueAt, type Question } from '../domain';
+import { correctAnswerCode, correctAnswerText, decodeChoices, decodeSequence, playerOptions, questionKindOf, sliderValueAt, type Question } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { PracticeAnswer } from './practiceEngine';
 import type { PracticeRules } from './practiceRules';
@@ -11,6 +11,7 @@ export function formatPracticeAnswer(question: Question, answer: PracticeAnswer,
   if (kind === 'ORAL') return answer.code === 1 ? oral?.knew ?? '✓' : oral?.missed ?? '✗';
   if (kind === 'TEXT') return answer.text || empty;
   if (kind === 'SLIDER' && question.slider) return String(sliderValueAt(question.slider, answer.code));
+  if (kind === 'MULTI') return decodeChoices(answer.code).map((index) => question.options[index]).join(' + ') || empty;
   if (kind === 'ORDERING') {
     const display = playerOptions(question);
     return decodeSequence(answer.code, display.length).map((index) => display[index]).join(' → ');

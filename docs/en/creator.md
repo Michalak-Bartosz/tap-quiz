@@ -28,6 +28,7 @@ Add questions with the **Add question** button (more types are under **More ques
 | Kind | Description |
 | --- | --- |
 | Choice | 2-4 answers, one correct. |
+| Multiple answers | A multiple-choice question with **Several correct answers** ticked: 2-4 answers, at least two correct; Players pick all of them and send. Picking only some of the correct ones earns [part of the points](concepts/scoring.md#several-correct-answers), one wrong pick earns nothing. |
 | True / False | Exactly two answers. |
 | Ordering | 2-4 items; you enter them in the correct order and Players see them shuffled. |
 | Slider | A numeric range, step, correct value and tolerance, with optional points for being close. |

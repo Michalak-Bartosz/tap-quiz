@@ -7,6 +7,7 @@ const isRecord = (value: unknown): value is Record_ => !!value && typeof value =
 
 const KIND_ALIASES: Record<string, string> = {
   MULTIPLE_CHOICE: 'CHOICE', MULTIPLECHOICE: 'CHOICE', SINGLE_CHOICE: 'CHOICE', MCQ: 'CHOICE',
+  MULTI_SELECT: 'MULTI', MULTISELECT: 'MULTI', MULTIPLE_SELECT: 'MULTI', MULTIPLE_ANSWERS: 'MULTI', MULTI_CHOICE: 'MULTI', CHECKBOX: 'MULTI',
   TRUEFALSE: 'TRUE_FALSE', BOOLEAN: 'TRUE_FALSE', TRUE_OR_FALSE: 'TRUE_FALSE',
   ORDER: 'ORDERING', SEQUENCE: 'ORDERING',
   NUMBER: 'SLIDER', NUMERIC: 'SLIDER',
@@ -58,6 +59,23 @@ function normalizeKind(question: Record_): void {
   }
 }
 
+/** Several correct answers, however the assistant wrote them: a list means MULTI, a list of one is an ordinary choice. */
+function normalizeCorrectList(question: Record_): void {
+  const listed = [question.correctOptionIndexes, question.correctOptionIndices, question.correctOptionIndex].find(Array.isArray);
+  delete question.correctOptionIndices;
+  if (!listed || (question.kind !== undefined && question.kind !== 'CHOICE' && question.kind !== 'MULTI')) return;
+  const indexes = [...new Set(listed.map(toNumber))].sort((a, b) => Number(a) - Number(b));
+  if (indexes.length === 1) {
+    question.kind = 'CHOICE';
+    question.correctOptionIndex = indexes[0];
+    delete question.correctOptionIndexes;
+    return;
+  }
+  question.kind = 'MULTI';
+  question.correctOptionIndex = 0;
+  question.correctOptionIndexes = indexes;
+}
+
 function normalizeQuestion(raw: unknown, index: number): unknown {
   if (!isRecord(raw)) return raw;
   const question: Record_ = {};
@@ -69,6 +87,7 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (typeof question.id === 'number') question.id = String(question.id);
   if (typeof question.id !== 'string' || !question.id.trim()) question.id = `q${index + 1}`;
   normalizeKind(question);
+  normalizeCorrectList(question);
   for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec', 'imageZoom']) {
     question[key] = toNumber(question[key]);
   }
@@ -83,7 +102,7 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
     question.correctOptionIndex = question.correctOptionIndex ? 0 : 1;
   }
   const answerless = question.kind === 'SLIDER' || question.kind === 'TEXT' || question.kind === 'ORAL';
-  if (answerless || question.kind === 'ORDERING') {
+  if (answerless || question.kind === 'ORDERING' || question.kind === 'MULTI') {
     question.correctOptionIndex ??= 0;
     if (answerless && question.options === undefined) question.options = [];
   }

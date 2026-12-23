@@ -4,7 +4,8 @@ import { settle, VIEWPORTS, type Theme } from './support';
 
 /**
  * Accessibility of the Host and Player screens for the question kinds the main walk does not play:
- * true/false, ordering, slider and short text. Any axe violation fails (no baseline for these screens).
+ * true/false, several correct answers, ordering, slider
+ * and short text. Any axe violation fails (no baseline for these screens).
  */
 const QUIZ = {
   storageId: 'kinds-a11y',
@@ -13,6 +14,7 @@ const QUIZ = {
     description: '',
     questions: [
       { id: 'tf', text: 'The sky is blue?', kind: 'TRUE_FALSE', options: ['True', 'False'], correctOptionIndex: 0, timeLimit: 120 },
+      { id: 'multi', text: 'Which are even?', kind: 'MULTI', options: ['Two', 'Three', 'Four'], correctOptionIndex: 0, correctOptionIndexes: [0, 2], timeLimit: 120 },
       { id: 'ord', text: 'Order the numbers', kind: 'ORDERING', options: ['One', 'Two', 'Three'], correctOptionIndex: 0, timeLimit: 120 },
       { id: 'sl', text: 'Pick the number nine', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 120, slider: { min: 0, max: 10, step: 1, correct: 9, tolerance: 1 } },
       { id: 'tx', text: 'Capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, timeLimit: 120, acceptedAnswers: ['Warsaw'] },
@@ -27,7 +29,8 @@ async function violations(page: Page) {
 }
 
 for (const theme of ['light', 'dark'] as Theme[]) {
-  test(`a11y of true/false, ordering, slider and text questions (${theme})`, async ({ context }) => {
+  test(`a11y of true/false, several correct answers, ordering, slider and text questions (${theme})`, async ({ context }) => {
+    test.setTimeout(90_000);
     await context.addInitScript(({ quiz, theme: chosen }) => {
       if (localStorage.getItem('tapquiz_visual_seeded')) return;
       localStorage.setItem('tapquiz_visual_seeded', '1');
@@ -61,6 +64,16 @@ for (const theme of ['light', 'dark'] as Theme[]) {
     await host.getByRole('button', { name: /End question|Finish question|Show results/i }).first().click().catch(() => undefined);
     await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
     await audit(host, 'host true/false results'); await audit(phone, 'phone true/false result');
+
+    await next();
+    await expect(phone.locator('.multi-answer')).toBeVisible({ timeout: 10_000 });
+    await audit(host, 'host multiple answers'); await audit(phone, 'phone multiple answers');
+    await phone.locator('.answer-option').nth(0).click();
+    await audit(phone, 'phone multiple answers ticked');
+    await phone.locator('.multi-send').click();
+    await host.getByRole('button', { name: /End question|Finish question|Show results/i }).first().click().catch(() => undefined);
+    await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
+    await audit(host, 'host multiple answers results'); await audit(phone, 'phone multiple answers result');
 
     await next();
     await expect(phone.locator('.order-answer')).toBeVisible({ timeout: 10_000 });

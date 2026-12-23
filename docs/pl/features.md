@@ -19,7 +19,7 @@
 
 ## Typy pytań
 
-Wybór, Prawda/Fałsz, Kolejność, Suwak i Tekst, z opcjonalnym obrazem, audio, wideo lub fragmentem YouTube. Szczegóły w [Tworzeniu quizów](creator.md) i [formacie JSON](ai/format.md).
+Wybór, Kilka poprawnych, Prawda/Fałsz, Kolejność, Suwak i Tekst, z opcjonalnym obrazem, audio, wideo lub fragmentem YouTube. Szczegóły w [Tworzeniu quizów](creator.md) i [formacie JSON](ai/format.md).
 
 ## Tłumaczenia
 

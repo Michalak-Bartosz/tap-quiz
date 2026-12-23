@@ -17,7 +17,7 @@ import { LabelWithTip } from '../../ui/InfoTip';
 
 const LANGUAGE_NAMES: Record<QuizLanguage, string> = { en: 'English', pl: 'Polski' };
 const KIND_LABELS: Record<PromptKind, TranslationKey> = {
-  CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
+  CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
 };
 const ANSWERING_LABELS: Record<PromptAnswering, TranslationKey> = { everyone: 'aiAnsweringEveryone', buzzer: 'aiAnsweringBuzzer', single: 'aiAnsweringSingle', mix: 'aiAnsweringMix' };
 const DELIVERY_LABELS: Record<PromptDelivery, TranslationKey> = { buzzer: 'aiDeliveryBuzzer', single: 'aiDeliverySingle' };

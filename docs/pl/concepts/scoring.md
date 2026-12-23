@@ -25,8 +25,13 @@ W pytaniach z audio i wideo zegar zaczyna się liczyć dopiero po klipie, więc 
 
 - **Wybór i Prawda/Fałsz:** indeks opcji musi się zgadzać.
 - **Kolejność:** cała kolejność musi być poprawna.
+- **Kilka poprawnych:** zaznaczony zestaw musi być dokładnie poprawny. Jego część może dać [część punktów](#kilka-poprawnych-odpowiedzi).
 - **Suwak:** wybrana wartość musi mieścić się w `tolerance` od poprawnej. Pytanie może też dawać [punkty za bliskość](#punkty-za-bliskosc-na-suwaku).
 - **Tekst:** odpowiedź po pominięciu wielkości liter, akcentów i interpunkcji musi równać się jednej z akceptowanych (w dowolnym języku quizu).
+
+## Kilka poprawnych odpowiedzi
+
+W pytaniu **Kilka poprawnych** komplet poprawnych odpowiedzi, i nic więcej, to poprawna odpowiedź z punktami jak wyżej. Część poprawnych bez żadnej błędnej daje odpowiednią część tego, co w tej samej chwili dałby komplet (2 z 3 to dwie trzecie). Jedna błędna zeruje wynik, więc zaznaczanie wszystkiego się nie opłaca. Odpowiedź częściowa nadal liczy się jako pudło dla żyć, serii i licznika poprawnych, a gdy dała punkty, nie ma za nią kary. Na buzzerze wygrywa tylko komplet.
 
 ## Punkty za bliskość na suwaku
 

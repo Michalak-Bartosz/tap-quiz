@@ -5,6 +5,7 @@ import { baseLanguageOf, playerOptions, questionKindOf, type Question, type Quiz
 import { AnswerOption } from '../components/AnswerOption';
 import type { AppModel } from '../app/useAppModel';
 import { OrderingAnswer } from '../components/OrderingAnswer';
+import { MultiAnswer } from '../components/MultiAnswer';
 import { SliderAnswer, TextAnswer } from '../components/FreeAnswerInputs';
 import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
@@ -199,6 +200,8 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
         ? <>{Boolean(question.slider.closeRange) && <p className="answer-status">{t('tapSliderClose')}</p>}<SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} /></>
         : kind === 'TEXT'
           ? <TextAnswer sentText={null} locked={false} onSubmit={(text) => submit({ code: 0, text })} t={t} />
+          : kind === 'MULTI'
+            ? <><p className="answer-status">{t('tapAllCorrect')}</p><MultiAnswer options={options} sentCode={null} locked={paused} secondsLeft={timed ? remaining : null} hotkeys={!paused} onSubmit={(code) => submit({ code })} t={t} /></>
           : kind === 'ORDERING'
             ? <OrderingAnswer options={options} sentCode={null} locked={false} onSubmit={(code) => submit({ code })} t={t} />
             : (
@@ -216,14 +219,15 @@ function FeedbackView({ question, result, index, total, score, hearts, last, loc
   question: Question; result: PracticeResult; index: number; total: number; score: number; hearts: Hearts; last: boolean; locale: Locale; t: T; onNext: () => void; onExit: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  // A miss that still earned points: a near answer on a slider that pays for closeness.
+  // A miss that still earned points: a near answer on a slider that pays for closeness, or some of several correct answers.
+  const partly = questionKindOf(question) === 'MULTI';
   const close = !result.correct && result.points > 0;
   useEffect(() => { headingRef.current?.focus(); playSound(result.correct ? 'correct' : close ? 'reveal' : 'wrong'); }, []);
   const picture = hasRevealImage(question);
   const details = (
     <>
-      <div className={`result-mark ${result.correct ? 'correct' : close ? 'neutral' : 'incorrect'}`}><Icon name={result.correct ? 'check' : close ? 'tune' : 'close'} size="1em" label={t(result.correct ? 'answerWasCorrect' : close ? 'closeAnswer' : 'answerWasIncorrect')} /></div>
-      <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : close ? t('closeTitle') : t('practiceWrong')}</h1>
+      <div className={`result-mark ${result.correct ? 'correct' : close ? 'neutral' : 'incorrect'}`}><Icon name={result.correct ? 'check' : close ? 'tune' : 'close'} size="1em" label={t(result.correct ? 'answerWasCorrect' : close ? partly ? 'partlyAnswer' : 'closeAnswer' : 'answerWasIncorrect')} /></div>
+      <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : close ? t(partly ? 'partlyTitle' : 'closeTitle') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
         <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>
