@@ -37,9 +37,13 @@
 .crop-viewport img { position: absolute; max-width: none; pointer-events: none; }
 .crop-zoom { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .crop-zoom input { flex: 1; }
-.shortcuts-dialog dl { display: grid; gap: var(--space-2); margin: 0; }
-.shortcuts-dialog dl > div { display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; }
-.shortcuts-dialog dt, .shortcuts-dialog dd { margin: 0; }
+/* What it does reads down the left, the keys line up on the right and never break apart. */
+.shortcuts-dialog dl { display: grid; margin: 0; }
+.shortcuts-dialog dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding-block: var(--space-2); border-bottom: var(--hairline) solid var(--line); }
+.shortcuts-dialog dl > div:last-child { border-bottom: 0; }
+.shortcuts-dialog dt, .shortcuts-dialog dd { margin: 0; grid-row: 1; }
+.shortcuts-dialog dt { grid-column: 2; display: flex; gap: var(--space-1); white-space: nowrap; }
+.shortcuts-dialog dd { grid-column: 1; }
 .shortcuts-dialog kbd { padding: var(--space-0h) var(--space-2); border: var(--hairline) solid var(--line); border-bottom-width: 0.125rem; border-radius: var(--radius-xs); background: var(--surface); font: 700 var(--fs-2xs) var(--font-mono); }
 
 @media (max-width: 73.6875rem) {

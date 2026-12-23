@@ -1,29 +1,51 @@
 /* Buzzer questions: the phone's big button and the Host's floor and verdict controls. */
 .buzzer-page { display: flex; flex-direction: column; }
 .buzzer-status { text-align: center; font-weight: 700; }
+/* The button is the whole free area under the question; what is drawn in it is a round dome, sized to fit. */
 .buzzer-button {
   flex: 1 1 auto;
   min-height: 8rem;
   margin: var(--space-3) 0;
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-option);
+  font: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+/* Its own box, stretched over the button: the dome is measured against a size that is certainly known. */
+.buzzer-stage { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
+.buzzer-dome {
+  --dome-ring: var(--primary);
+  width: min(calc(100cqmin - 1.5rem), 21rem);
+  aspect-ratio: 1;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--primary);
-  color: var(--on-option);
-  font: inherit;
-  font-size: var(--fs-xl);
+  padding: var(--space-3);
+  border: var(--hairline) solid transparent; /* the edge in forced colours */
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--white) 22%, var(--primary)), var(--primary) 62%);
+  box-shadow: 0 0 0 0.625rem color-mix(in srgb, var(--dome-ring) 22%, transparent), 0 0.75rem 0 color-mix(in srgb, var(--black) 40%, var(--primary));
+  font-size: clamp(1.125rem, 8.5cqmin, 2.125rem);
   font-weight: 800;
+  line-height: 1.1;
   letter-spacing: 0.04em;
-  touch-action: manipulation;
-  cursor: pointer;
+  text-align: center;
+  text-wrap: balance;
+  transition: translate var(--dur-press) ease-out, box-shadow var(--dur-press) ease-out;
 }
 .buzzer-button[aria-disabled='true'] { opacity: 0.45; cursor: default; }
-.buzzer-button:not([aria-disabled='true']):active { transform: scale(0.98); }
-.buzzer-page[data-buzzer-state='mine'] .buzzer-button { background: var(--state-correct); opacity: 1; }
+.buzzer-button[aria-disabled='false'] .buzzer-dome { animation: dome-ready var(--dur-1600) var(--ease-enter) infinite; }
+.buzzer-button[aria-disabled='false']:active .buzzer-dome { animation: none; translate: 0 0.5rem; box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--dome-ring) 40%, transparent), 0 0.25rem 0 color-mix(in srgb, var(--black) 40%, var(--primary)); }
+@keyframes dome-ready {
+  50% { box-shadow: 0 0 0 1.125rem color-mix(in srgb, var(--dome-ring) 12%, transparent), 0 0.75rem 0 color-mix(in srgb, var(--black) 40%, var(--primary)); }
+}
 .buzzer-page[data-buzzer-state='blocked'] .buzzer-button { filter: grayscale(1); }
+@media (prefers-reduced-motion: reduce) { .buzzer-button .buzzer-dome { animation: none; transition: none; } }
 .buzzer-page[data-buzzer-state='early'] .buzzer-status { color: var(--secondary); }
 
 .buzzer-host { display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding: var(--space-4); }
