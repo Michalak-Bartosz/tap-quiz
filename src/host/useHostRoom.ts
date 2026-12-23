@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
@@ -7,7 +7,7 @@ import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen } from '../rou
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { correctRound, overturnWrong, type Correction } from '../round/correction';
-import { pauseRound, resumeRound } from '../round/pauseRound';
+import { pauseForRestore, pauseRound, resumeRound } from '../round/pauseRound';
 import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled } from '../net/transport';
@@ -256,6 +256,20 @@ export function useHostRoom(state: HostRoomState) {
     const now = Date.now();
     const next = runtime.snapshot.pausedAt === undefined ? pauseRound(runtime.snapshot, now) : resumeRound(runtime.snapshot, now);
     if (next !== runtime.snapshot) saveSnapshot(runtime, next);
+  }, [saveSnapshot]);
+
+  // A phone or tablet suspends a page that is left for another app or a locked screen (a call comes in), so Players could
+  // not send answers while the clock ran on. Pause on the way out; the Host resumes when back. A computer keeps a hidden
+  // tab working, so there the game goes on.
+  useEffect(() => {
+    const pauseWhenLeft = () => {
+      const runtime = hostRef.current;
+      if (!runtime || document.visibilityState !== 'hidden' || !window.matchMedia?.('(pointer: coarse)').matches) return;
+      const next = pauseForRestore(runtime.snapshot, Date.now());
+      if (next !== runtime.snapshot) saveSnapshot(runtime, next);
+    };
+    document.addEventListener('visibilitychange', pauseWhenLeft);
+    return () => document.removeEventListener('visibilitychange', pauseWhenLeft);
   }, [saveSnapshot]);
 
   const endAudioClip = useCallback(() => {

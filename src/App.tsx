@@ -124,11 +124,12 @@ function App() {
     }
   });
 
-  // A new version is offered, never forced: reloading mid-game would drop the Room. While a question is open on a
-  // phone the offer waits: a toast over the answer tiles would swallow taps. It appears on the next screen.
+  // A new version is offered, never forced: reloading mid-game would drop the Room. The offer waits while a game runs or
+  // a Practice question is open: a toast there would swallow taps or cover "Leave Room" on a small screen. It appears
+  // on the next screen outside the game.
   const practiceQuestionOpen = usePracticeQuestionOpen();
-  const questionOpen = screen === 'answering' || (screen === 'practice' && practiceQuestionOpen);
-  useStickyToast('pwa-update', pwa.updateReady && !questionOpen ? {
+  const busy = screen === 'playerLobby' || screen === 'answering' || screen === 'playerResult' || screen === 'question' || screen === 'summary' || (screen === 'practice' && practiceQuestionOpen);
+  useStickyToast('pwa-update', pwa.updateReady && !busy ? {
     tone: 'info',
     message: t('updateAvailable'),
     action: { label: t('updateReload'), onClick: pwa.applyUpdate },

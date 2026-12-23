@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_DEMO_QUIZ } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import {
-  getInitialTheme, persistHostSession, playerSessionRecentlyActive, readRoomOptions, readSavedFinalSnapshot, readSavedHostSession, readSelectedQuizId,
+  persistHostSession, playerSessionRecentlyActive, readRoomOptions, readSavedFinalSnapshot, readSavedHostSession, readSelectedQuizId,
   readSettings, rememberSelectedQuizId, writePlayerSession, writeRoomOptions,
 } from './storage';
 import { PLAYER_SESSION_LOCAL_PREFIX } from './constants';
@@ -42,24 +42,6 @@ describe('readSettings', () => {
     expect(readSettings()).toEqual({});
     local.setItem('tapquiz_settings_v1', 'null');
     expect(readSettings()).toEqual({});
-  });
-});
-
-describe('getInitialTheme', () => {
-  it('uses the saved theme first', () => {
-    local.setItem('tapquiz_settings_v1', JSON.stringify({ theme: 'light' }));
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
-    expect(getInitialTheme()).toBe('light');
-  });
-  it('follows the system preference when nothing is saved', () => {
-    vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: query.includes('dark') }) });
-    expect(getInitialTheme()).toBe('dark');
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
-    expect(getInitialTheme()).toBe('light');
-  });
-  it('falls back to light without a window', () => {
-    vi.stubGlobal('window', undefined);
-    expect(getInitialTheme()).toBe('light');
   });
 });
 

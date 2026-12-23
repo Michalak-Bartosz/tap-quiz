@@ -52,3 +52,21 @@ test('the Host can pause a question: the clock stands, answers wait, and resumin
   await host.keyboard.press('p');
   await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
+
+test('a phone or tablet Host that leaves the app pauses the question; a computer goes on', async ({ context }) => {
+  const { host, phone } = await room(context);
+  const leave = (pointer: 'coarse' | 'fine') => host.evaluate((kind) => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (query === '(pointer: coarse)' ? { ...real(query), matches: kind === 'coarse' } : real(query));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    window.matchMedia = real;
+  }, pointer);
+
+  await leave('fine');
+  await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await leave('coarse');
+  await expect(host.getByRole('button', { name: 'Resume' }).first()).toBeVisible();
+  await expect(phone.locator('.answer-status')).toContainText('PAUSED');
+});

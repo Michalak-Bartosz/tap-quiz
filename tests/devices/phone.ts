@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { _android, type BrowserContext, type Page } from '@playwright/test';
+import { _android, expect, type BrowserContext, type Page } from '@playwright/test';
 
 /**
  * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb) or Safari on an iOS simulator
@@ -41,31 +41,49 @@ async function androidPhone(ports: number[]): Promise<Phone> {
   const [device] = await _android.devices();
   if (!device) throw new Error('No Android device: start an emulator first');
   await device.shell('am force-stop com.android.chrome');
-  const context: BrowserContext = await device.launchBrowser({ hasTouch: true, viewport: null });
+  // No "Translate this page?" sheet over a page in a language other than the system's.
+  const context: BrowserContext = await device.launchBrowser({ hasTouch: true, viewport: null, args: ['--disable-features=Translate'] });
   const page: Page = context.pages()[0] ?? await context.newPage();
   const find = (selector: string, text?: string) => page.locator(selector, text ? { hasText: text } : {}).first();
+  /**
+   * Touches go through CDP at coordinates read from the page. Playwright's own tap misses on Android Chrome while the
+   * on-screen keyboard shifts the visual viewport, which is what a finger would not do.
+   */
+  const touch = async (selector: string, text: string | undefined, path: number[]) => {
+    const target = find(selector, text);
+    await expect(target).toBeEnabled();
+    let points: { x: number; y: number }[] = [];
+    await expect.poll(async () => {
+      const hit = await target.evaluate((element, fractions) => {
+        element.scrollIntoView({ block: 'nearest' });
+        const box = element.getBoundingClientRect();
+        const view = window.visualViewport!;
+        const covering = document.elementFromPoint(box.x + box.width * fractions[0], box.y + box.height / 2);
+        return {
+          covered: element.contains(covering) ? '' : covering?.outerHTML.slice(0, 120) ?? 'off screen',
+          points: fractions.map((fraction) => ({ x: box.x + box.width * fraction - view.offsetLeft, y: box.y + box.height / 2 - view.offsetTop })),
+        };
+      }, path);
+      points = hit.points;
+      return hit.covered;
+    }, { message: `${selector} can be touched` }).toBe('');
+    const session = await context.newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
+    for (const point of points.slice(1)) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+  };
   return {
     platform: 'android',
     open: async (url) => { await page.goto(url); },
     reload: async () => { await page.reload(); },
     waitFor: async (selector, { text, timeout = DEFAULT_TIMEOUT } = {}) => { await find(selector, text).waitFor({ timeout }); },
-    tap: async (selector, text) => { await find(selector, text).tap(); },
+    tap: (selector, text) => touch(selector, text, [0.5]),
     type: async (selector, value) => {
-      await find(selector).tap();
+      await touch(selector, undefined, [0.5]);
       await find(selector).pressSequentially(value);
     },
-    drag: async (selector, from, to) => {
-      const box = await find(selector).boundingBox();
-      if (!box) throw new Error(`Nothing to drag: ${selector}`);
-      const session = await context.newCDPSession(page);
-      const at = (fraction: number) => [{ x: box.x + box.width * fraction, y: box.y + box.height / 2 }];
-      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
-      for (let step = 1; step <= 8; step += 1) {
-        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * step) / 8) });
-      }
-      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await session.detach();
-    },
+    drag: (selector, from, to) => touch(selector, undefined, Array.from({ length: 9 }, (_, step) => from + ((to - from) * step) / 8)),
     evaluate: <T>(body: string) => page.evaluate(`(() => { ${body} })()`) as Promise<T>,
     background: async (ms) => {
       adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
@@ -73,7 +91,10 @@ async function androidPhone(ports: number[]): Promise<Phone> {
       adb('shell', 'am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main');
       await sleep(1_000);
     },
-    screenshot: async (name) => { await device.screenshot({ path: shotPath('android', name) }); },
+    screenshot: async (name) => {
+      await sleep(1_000);
+      await device.screenshot({ path: shotPath('android', name) });
+    },
     close: async () => { await context.close(); await device.close(); },
   };
 }
@@ -152,7 +173,10 @@ async function iosPhone(): Promise<Phone> {
       simctl('launch', udid, 'com.apple.mobilesafari');
       await sleep(1_000);
     },
-    screenshot: async (name) => { simctl('io', udid, 'screenshot', shotPath('ios', name)); },
+    screenshot: async (name) => {
+      await sleep(1_000);
+      simctl('io', udid, 'screenshot', shotPath('ios', name));
+    },
     close: async () => { await call('DELETE', session); },
   };
 }
