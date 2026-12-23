@@ -5,6 +5,8 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - The judge's phone now also shows the answer and takes the verdict when a Player without a phone is asked a short-answer, slider or ordering question alone. It also works on questions the Room's rules turn into buzzer questions, where it showed nothing before.
+
+- Looks and comfort: a small Room's nicknames are shown whole during a question, a podium with one or two places no longer stretches them across the screen, on touch screens a label with an "i" tip no longer opens a gap above its field, and Practice writes the score's maximum as "of 4000 pts". Putting items in order on a phone no longer moves the list while you tap, and the editor's preview is centred on a phone.
 - Removing the last Player who could still buzz in now ends the round instead of waiting for nobody. In the lobby, a Player with a button keeps a readable name. Long answers on the Host screen all use one size, so they fit a 720p TV together.
 - Removing a Player in the middle of a question no longer leaves it waiting for them: the buzzer arms again if they had the floor, their winning bid is withdrawn, and if they were the one asked, the next Player answers with the whole time limit.
 - With manual approval on, the people who ask to join during a game wait in one row in the Host's heading instead of pushing the answers off the TV, and a question of two lines fits a 1280x720 screen.

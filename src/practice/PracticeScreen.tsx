@@ -260,7 +260,7 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
             {summary.total < summary.planned && <span>{t('practiceEndedEarly', { played: summary.total, planned: summary.planned })}</span>}
           </p>
         )}
-        <div className="practice-big-score"><strong>{format(summary.score)}</strong><span>{t('pointsUnit')} · {t('practiceMaxScore', { max: format(summary.maxScore) })}</span></div>
+        <div className="practice-big-score"><strong>{format(summary.score)}</strong><span>{t('practiceMaxScore', { max: format(summary.maxScore) })} {t('pointsUnit')}</span></div>
         <div className="result-stats">
           <div><span>{t('practiceAccuracy')}</span><strong>{summary.accuracy}%</strong></div>
           <div><span>{t('practiceCorrectAnswers')}</span><strong>{summary.correctCount}/{summary.total}</strong></div>
