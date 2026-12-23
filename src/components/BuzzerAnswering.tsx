@@ -73,6 +73,8 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
     <main className="player-page answering-page buzzer-page" data-buzzer-state={state} data-offline={offline || undefined}>
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${stopped ?? countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined && stopped === undefined ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined}>{stopped !== undefined ? <><Icon name="pause" /> {stopped}s</> : snapshot.endsAt === undefined || mine || theirs ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} lockShown />
+      {/* The question's own clock, as on the other answering screens; it stands still while somebody has the floor. */}
+      {snapshot.endsAt !== undefined && <div className="player-progress"><span className={countdown <= 5 && stopped === undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, (stopped ?? countdown) / currentQuestion.timeLimit * 100))}%` }} /></div>}
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={lockKey ? 'refresh' : bannerIcon} size="1.25em" /><span>{lockKey ? t(lockKey) : message}</span></div>
@@ -100,8 +102,12 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
         </section>
       )}
       {!auction && !mine && <button type="button" className="buzzer-button" aria-disabled={offline || state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (!offline && (state === 'ready' || state === 'reading')) submitBuzz(); }}>
-        <Icon name={mine ? 'volumeUp' : 'bolt'} size="1.4em" />
-        <span>{t('buzzerButton')}</span>
+        <span className="buzzer-stage">
+          <span className="buzzer-dome">
+            <Icon name="bolt" size="2.75em" />
+            <span>{t('buzzerButton')}</span>
+          </span>
+        </span>
       </button>}
       <div className="player-score-line"><span>{player?.nickname}</span><strong>{new Intl.NumberFormat(app.locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
     </main>

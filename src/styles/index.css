@@ -13,6 +13,7 @@
 @import url('./media-held.css') layer(screens);
 @import url('./image-stage.css') layer(screens);
 @import url('./styles.css') layer(base);
+@import url('./deadline-bar.css') layer(base);
 @import url('./brand.css') layer(base);
 @import url('./player.css') layer(screens);
 @import url('./host.css') layer(screens);
@@ -97,6 +98,7 @@
 @import url('./team-picker.css') layer(components);
 @import url('./room-long-text.css') layer(screens);
 @import url('./answer-option.css') layer(components);
+@import url('./answer-option-phone.css') layer(components);
 @import url('./multi-choice.css') layer(components);
 @import url('./surfaces.css') layer(screens);
 @import url('./layout.css') layer(screens);
@@ -132,6 +134,7 @@
 @import url('./media-slot.css') layer(screens);
 @import url('./host-long-question.css') layer(screens);
 @import url('./cinema-toggle.css') layer(screens);
+@import url('./cinema-phone.css') layer(screens);
 @import url('./round-momentum.css') layer(screens);
 @import url('./result-landscape.css') layer(screens);
 @import url('./watching.css') layer(screens);

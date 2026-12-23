@@ -15,6 +15,7 @@
 .buzzer-page .answer-board.is-preview.is-true-false { grid-auto-rows: 2.75rem; }
 @media (max-height: 40rem) {
   .buzzer-page .player-question-text { font-size: var(--fs-lg); }
+  .buzzer-page .player-progress { margin: var(--space-2) 0; }
 }
 /* A phone held sideways has no height for the button under the question and the options: it stands beside them instead, so
    nobody has to scroll to buzz in. Holding the floor or bidding there is no big button to place. */
