@@ -10,7 +10,7 @@ import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from './RevealImage';
 import { formatRoundPoints } from '../i18n/format';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
-import { playerOptions, questionKindOf, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
+import { playerOptions, questionKindOf, playedTeams, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
 import { CorrectAnswer } from './CorrectAnswer';
 import { RankMove } from './RankMove';
@@ -73,7 +73,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const isBuzzer = snapshot.buzz !== undefined;
   const readySeconds = useGetReadySeconds(snapshot);
   const showRanking = snapshot.options?.showRoundRanking !== false;
-  const rankedTeams = rankTeams(snapshot.teams, snapshot.players);
+  const rankedTeams = rankTeams(playedTeams(snapshot.teams, snapshot.players), snapshot.players);
   const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.averageScore, lives: teamLives(snapshot.players, entry.team.id) })));
   const playersScoreless = nobodyScored(snapshot.players);
   const isOrdering = kind === 'ORDERING';
@@ -196,7 +196,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     <div className="host-stage">
       {!active && stageHeader}
       <NextTargetNote snapshot={snapshot} t={t} />
-      <SpokenNomination snapshot={snapshot} t={t} onNominate={onNominate} />
+      <SpokenNomination snapshot={snapshot} locale={locale} t={t} onNominate={onNominate} />
       {active ? (
         <>
           <div className={`host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
@@ -225,11 +225,11 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {hasStageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
-          {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} t={t} onRetarget={onRetarget} onSpoken={onSpoken} />}
+          {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} locale={locale} t={t} onRetarget={onRetarget} onSpoken={onSpoken} />}
           {isBuzzer
             ? <>
               {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : tile(option, index))}</div>}
-              <BuzzerHostPanel snapshot={snapshot} t={t} onJudge={onJudge} />
+              <BuzzerHostPanel snapshot={snapshot} locale={locale} t={t} onJudge={onJudge} />
             </>
             : isFreeForm
             ? <div className="host-answer-frame">
@@ -244,17 +244,21 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             : <div className="answer-board">{question.options.map(tile)}</div>}
             </div>
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
-            {snapshot.players.map((person) => (
-              <li key={person.id} className={`${person.lives === undefined ? '' : 'has-lives'} ${person.lives === 0 ? 'out-of-game' : ''} ${person.connected ? '' : 'away'} ${snapshot.target === person.id ? 'is-asked' : ''} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
+            {snapshot.players.map((person) => {
+              const team = snapshot.teamMode ? snapshot.teams.find((candidate) => candidate.id === person.teamId) : undefined;
+              return (
+              <li key={person.id} data-team={team?.id} style={team ? { ['--team-color' as string]: team.color } : undefined} className={`${person.lives === undefined ? '' : 'has-lives'} ${person.lives === 0 ? 'out-of-game' : ''} ${person.connected ? '' : 'away'} ${snapshot.target === person.id ? 'is-asked' : ''} ${person.lastAnswer !== undefined ? 'answered' : ''} ${snapshot.buzz?.holder === person.id ? 'has-floor' : ''} ${snapshot.buzz?.blocked.includes(person.id) ? 'shut-out' : ''}`}>
                 <span className={`player-dot ${person.connected ? '' : 'waiting'}`} title={person.connected ? t('here') : t('away')} />
                 <span className="active-player-name">{person.nickname}</span>
+                {team && <span className="sr-only">{teamLabel(team, locale)}</span>}
                 <Lives lives={person.lives} total={livesTotal(snapshot.players)} compact={snapshot.players.length > 40} label={t('livesLeft', { count: person.lives ?? 0 })} />
                 {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
                 {snapshot.buzz?.holder === person.id && <span className="floor-badge" role="img" title={t('buzzerFloorBadge')} aria-label={t('buzzerFloorBadge')}><Icon name="volumeUp" size="1em" /></span>}
                 {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge" role="img" title={t('buzzerOutBadge')} aria-label={t('buzzerOutBadge')}><Icon name="lock" size="1em" /></span>}
                 <button className="text-button danger" onClick={() => onKick(person.id)} aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')}><Icon name="personRemove" /></button>
               </li>
-            ))}
+              );
+            })}
           </ul>
           </div>
           <div className="stage-footer"><span className="stage-progress" role="status">{isBuzzer ? '' : t('answeredProgress', {

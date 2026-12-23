@@ -168,6 +168,10 @@ test('a judge on a phone sees the answer, gives the verdict, and a wrong link ge
   await expect(ola.getByText('Yesterday')).toHaveCount(0);
   await ola.locator('.buzzer-button').click();
   await expect(judge.locator('.judge-holder')).toContainText('Ola has the floor');
+  // Who answers stays with the verdict at the bottom of the screen, even where the answer above needs scrolling.
+  await judge.setViewportSize({ width: 360, height: 320 });
+  await expect(judge.locator('.judge-holder')).toBeInViewport();
+  await expect(judge.getByRole('button', { name: 'Correct' })).toBeInViewport();
   await judge.getByRole('button', { name: 'Correct' }).click();
   await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
   await expect(ola.locator('.result-page h1')).toHaveText('You got it!', { timeout: 15_000 });

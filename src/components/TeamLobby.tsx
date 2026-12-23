@@ -41,13 +41,15 @@ export function TeamLobby({ players, teams, locale, t, buttons, onMove, onKick }
                   <span className="connection-state" title={person.connected ? t('here') : t('away')}>
                     {person.connected ? <><Icon name="dot" size="1em" /><span className="sr-only"> {t('here')}</span></> : <><Icon name="dotOutline" size="1em" /><span className="sr-only"> {t('away')}</span></>}
                   </span>
-                  <ActionMenu className="team-move" triggerIcon="group" label={t('movePlayerToTeam', { name: person.nickname })}
-                    items={teams.filter((other) => other.id !== team?.id).map((other) => ({
-                      label: teamLabel(other, locale) ?? other.name,
-                      ariaLabel: `${t('movePlayerToTeam', { name: person.nickname })}: ${teamLabel(other, locale)}`,
-                      onSelect: () => onMove(person.id, other.id),
-                    }))} />
-                  <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => onKick(person.id)}><Icon name="personRemove" /></button>
+                  <span className="team-tile-actions">
+                    <ActionMenu className="team-move" triggerIcon="group" label={t('movePlayerToTeam', { name: person.nickname })}
+                      items={teams.filter((other) => other.id !== team?.id).map((other) => ({
+                        label: teamLabel(other, locale) ?? other.name,
+                        ariaLabel: `${t('movePlayerToTeam', { name: person.nickname })}: ${teamLabel(other, locale)}`,
+                        onSelect: () => onMove(person.id, other.id),
+                      }))} />
+                    <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => onKick(person.id)}><Icon name="personRemove" /></button>
+                  </span>
                 </li>
               ))}
             </ul>

@@ -4,12 +4,13 @@ import { CorrectAnswer } from './CorrectAnswer';
 import { correctAnswerText, type RoomSnapshot } from '../domain';
 import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
 import { namesTile, spokenHolder } from '../round/spoken';
-import type { TranslationKey } from '../i18n';
+import type { Locale, TranslationKey } from '../i18n';
+import { TeamMark } from './TeamMark';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 /** The Host's controls while a buzzer question is open: who holds the floor and the verdict on their spoken answer. */
-export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapshot; t: Translate; onJudge: (verdict: 'correct' | 'wrong') => void }) {
+export function BuzzerHostPanel({ snapshot, locale, t, onJudge }: { snapshot: RoomSnapshot; locale: Locale; t: Translate; onJudge: (verdict: 'correct' | 'wrong') => void }) {
   const buzz = snapshot.buzz;
   // Choice and short-answer questions are judged by the app from the tile or text; the Host can only skip a Player who is not answering.
   const auto = isAutoJudgedIn(snapshot);
@@ -27,7 +28,7 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
       {holder ? (
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
-          <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
+          <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })} <TeamMark teams={snapshot.teams} teamId={holder.teamId} locale={locale} /></p>
           {buzz?.answerBy !== undefined && <AnswerClock deadline={buzz.answerBy} t={t} sound />}
           <p className="buzzer-hint">{t(byTile ? 'spokenTileHint' : !auto || spoken ? 'buzzerJudgeHint' : typed ? 'buzzerTypeHint' : 'buzzerPickHint')}</p>
           <div className="buzzer-verdicts">

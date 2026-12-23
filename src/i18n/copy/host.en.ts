@@ -168,6 +168,7 @@ export const hostEn = {
   nominatedNext: '{name} was picked to be asked next',
   singleAnswers: '{name} answers',
   singleHostPick: 'Hand the question to another Player',
+  singleHostPickShort: 'Hand to:',
   buzzerWaiting: 'Waiting for someone to buzz in',
   buzzerHolds: '{name} has the floor',
   buzzerJudgeHint: 'Answering out loud. Judge the answer.',

@@ -102,6 +102,7 @@
 @import url('./host-stage.css') layer(screens);
 @import url('./podium-sections.css') layer(screens);
 @import url('./team-lobby.css') layer(components);
+@import url('./team-mark.css') layer(components);
 @import url('../practice/practice-feedback-fit.css') layer(screens);
 @import url('./focus.css') layer(base);
 @import url('./forced-colors.css') layer(overrides);

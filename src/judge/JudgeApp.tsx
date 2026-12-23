@@ -44,19 +44,22 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
               </li>
             ))}</ul>
           </section>}
+          {view.shutOut.length > 0 && <p className="judge-note">{t('buzzerShutOut', { names: view.shutOut.join(', ') })}</p>}
           {view.state === 'HELD'
-            ? <>
-              <p className="judge-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t(view.askedId ? 'singleAnswers' : 'buzzerHolds', { name: view.holder ?? '' })}</p>
-              {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} />}
+            // Who answers, how long they have and the verdict stay together at the bottom of the screen, however long the answer is.
+            ? <div className="judge-verdicts">
+              <div className="judge-turn">
+                <p className="judge-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t(view.askedId ? 'singleAnswers' : 'buzzerHolds', { name: view.holder ?? '' })}</p>
+                {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} />}
+              </div>
               {manual
-                ? <div className="judge-verdicts">
+                ? <>
                   <button type="button" className="button button-primary button-wide" onClick={() => judge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>
                   <button type="button" className="button button-quiet button-danger button-wide" onClick={() => judge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
-                </div>
+                </>
                 : <p className="judge-note">{t('judgeAuto')}</p>}
-            </>
+            </div>
             : <p className="judge-note" role="status"><Icon name="bolt" size="1.2em" /> {t('judgeWaiting')}</p>}
-          {view.shutOut.length > 0 && <p className="judge-note">{t('buzzerShutOut', { names: view.shutOut.join(', ') })}</p>}
         </>)}
     </main>
   );

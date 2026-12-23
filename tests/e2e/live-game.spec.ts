@@ -140,7 +140,8 @@ test('team mode: manual teams, team standings in the round summary and on the fi
   await kuba.locator('.answer-option').nth(0).click();
   await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
   await host.getByRole('button', { name: /End question/ }).click();
-  await expect(host.locator('.team-standings > div')).toHaveCount(3);
+  // The third team has nobody in it, so it has no place in the standings.
+  await expect(host.locator('.team-standings > div')).toHaveCount(2);
   await expect(host.locator('.team-standings > div').first().locator('.rank-number')).toHaveText('1');
   await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
   await expect(ola.locator('.result-page')).toContainText(/team/i);
@@ -230,7 +231,14 @@ test('team mode: the team list on a joining phone updates while it is open', asy
   await waiting.getByRole('button', { name: /Choose your team/ }).click();
   await expect(waiting.getByRole('listbox').getByRole('option').first()).toContainText('(0)');
   await waiting.keyboard.press('Escape');
-  await joinPlayer(context, link, 'Ola', 0);
+  await joinPlayer(context, link, 'WWWWWWWWWWWWWWWWWWWW', 0);
+  // The longest nickname stays inside its team's tile, with its buttons, in the Host's lobby.
+  await host.setViewportSize({ width: 1024, height: 600 });
+  await expect(host.locator('.team-tile li')).toHaveCount(1);
+  expect(await host.locator('.team-tile li').evaluate((row) => {
+    const tile = row.closest('.team-tile')!.getBoundingClientRect();
+    return Math.max(...[row, ...row.querySelectorAll('*')].map((part) => part.getBoundingClientRect().right)) <= tile.right;
+  })).toBe(true);
   await waiting.getByRole('button', { name: /Choose your team/ }).click();
   const first = waiting.getByRole('listbox').getByRole('option').first();
   await expect(first).toContainText('(1)', { timeout: 10_000 });

@@ -8,7 +8,7 @@ import { LivesLeft } from './Lives';
 import { teamLives } from '../round/lives';
 import { teamLabel } from '../i18n/teamNames';
 import { earnsPlace, nobodyScored, podiumOrder, rankLabel } from '../game/standings';
-import { rankTeams, rankPlayers, type Player, type PublicPlayer, type RoomSnapshot, type Team } from '../domain';
+import { playedTeams, rankTeams, rankPlayers, type Player, type PublicPlayer, type RoomSnapshot, type Team } from '../domain';
 
 
 type PodiumProps = {
@@ -32,10 +32,8 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   // How many questions a Player took part in: with lives, or one Player asked at a time, it is not the whole quiz.
   const played = new Map(finalPodium?.finalStandings.map((standing) => [standing.playerId, standing.totalQuestions]));
-  // A team nobody joined has nothing to celebrate (or a 0-point 'winner'): leave it off the podium and the standings.
-  const playedTeams = teams.filter((team) => players.some((person) => person.teamId === team.id));
   const standings = teamMode
-    ? rankTeams(playedTeams.length ? playedTeams : teams, players).map(({ team, averageScore, membersCount, rank }) => ({
+    ? rankTeams(playedTeams(teams, players), players).map(({ team, averageScore, membersCount, rank }) => ({
       id: team.id,
       name: teamLabel(team, locale) ?? team.name,
       score: averageScore,
