@@ -102,7 +102,7 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 /**
  * safaridriver's own taps and keys do not work on a simulator (iOS 18 and 26: a touch without its end, keys without
  * input), so the page is driven by script: `click()` and the native value setter. What this leaves to Android is real
- * touch and the on-screen keyboard; Safari's layout, toolbars, WebRTC and backgrounding are real.
+ * touch, the on-screen keyboard and leaving for the home screen; Safari's layout, toolbars and WebRTC are real.
  */
 async function iosPhone(): Promise<Phone> {
   const server = process.env.WEBDRIVER_URL ?? 'http://127.0.0.1:4444';
@@ -162,12 +162,8 @@ async function iosPhone(): Promise<Phone> {
       await setValue(await find(selector), `${NATIVE_SET}Math.round(Number(el.min) + (Number(el.max) - Number(el.min)) * value)));`, to);
     },
     evaluate: <T>(body: string) => run<T>(body),
-    background: async (ms) => {
-      simctl('launch', udid, 'com.apple.Preferences');
-      await sleep(ms);
-      simctl('launch', udid, 'com.apple.mobilesafari');
-      await sleep(1_000);
-    },
+    // There is no way back to the automated window: reopening Safari shows its normal tabs. Android covers this.
+    background: async () => {},
     screenshot: async (name) => {
       await sleep(1_000);
       simctl('io', udid, 'screenshot', shotPath(name));

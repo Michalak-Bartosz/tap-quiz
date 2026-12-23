@@ -13,6 +13,10 @@ UDID=$(xcrun simctl list devices available --json | node -e '
 ')
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
+# A first visit puts a tip about the toolbar over the bottom of the page: have it before the tests, not in their pictures.
+xcrun simctl openurl "$UDID" about:blank
+sleep 20
+xcrun simctl terminate "$UDID" com.apple.mobilesafari
 sudo safaridriver --enable
 nohup safaridriver --port 4444 > safaridriver.log 2>&1 &
 echo "IOS_UDID=$UDID" >> "$GITHUB_ENV"
