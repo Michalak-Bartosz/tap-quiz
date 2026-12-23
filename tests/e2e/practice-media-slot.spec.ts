@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { animationsDone } from './helpers/settle';
 import { stubYouTube, youtube } from './helpers/youtube';
 
 // Regression: the answer tiles moved (by up to 200px) while a clip loaded or failed, so a Player could tap another answer than the one aimed at.
@@ -21,11 +22,10 @@ async function openPractice(page: Page, media: Record<string, unknown>) {
  * changing, so an entrance still under way (slower when the machine is busy) is not taken for the layout.
  */
 async function answerTop(page: Page): Promise<number> {
-  const read = () => page.locator('.answer-option').first().evaluate(async (node) => {
-    await document.fonts.ready;
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => null)));
-    return Math.round(node.getBoundingClientRect().top + window.scrollY);
-  });
+  const read = async () => {
+    await animationsDone(page);
+    return page.locator('.answer-option').first().evaluate((node) => Math.round(node.getBoundingClientRect().top + window.scrollY));
+  };
   let last = await read();
   await expect.poll(async () => { const previous = last; last = await read(); return last - previous; }, { intervals: [250] }).toBe(0);
   return last;

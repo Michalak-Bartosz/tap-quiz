@@ -54,10 +54,10 @@ for (const viewport of viewports) {
     const skip = page.getByRole('button', { name: 'Skip audio' });
     await expect(skip).toBeVisible();
     // With the player's bar hidden and again after the pointer has woken it.
-    expect(await covered(page)).toEqual([]);
+    await expect.poll(() => covered(page)).toEqual([]);
     await page.mouse.move(viewport.width / 2, viewport.height / 2);
     await expect(page.locator('.youtube-controls')).toHaveClass(/is-active/);
-    expect(await covered(page)).toEqual([]);
+    await expect.poll(() => covered(page)).toEqual([]);
     // A raw mouse click lands on whatever is on top, exactly like the Host's.
     const area = (await skip.boundingBox())!;
     await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2);

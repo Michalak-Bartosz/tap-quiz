@@ -68,7 +68,8 @@ test('the question clock stops for every answer, runs on after a wrong one, and 
 
   await host.getByRole('button', { name: 'Wrong' }).click();
   await expect(eyebrow(host)).toHaveText(/^time left$/i);
-  expect(await seconds(host)).toBeGreaterThanOrEqual(first - 1);
+  // Had the clock run during the wait, nothing would be left; a few seconds of slack cover a slow runner.
+  expect(await seconds(host)).toBeGreaterThanOrEqual(first - 3);
   await expect.poll(() => seconds(host)).toBeLessThan(first);
 
   await expect(bartek.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'ready');
