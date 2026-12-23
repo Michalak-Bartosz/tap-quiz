@@ -41,20 +41,37 @@ test('a typo can be accepted, the question cancelled and brought back, and the p
   await host.setViewportSize({ width: 360, height: 640 });
   await expect.poll(() => host.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await host.setViewportSize(size);
+  const open = host.getByRole('button', { name: /Fix the result/ });
+  const save = host.getByRole('button', { name: 'Save changes' });
   await host.getByRole('button', { name: 'Fix the result (1 rejected)' }).click();
   await host.getByRole('button', { name: 'Count as correct: Bartek' }).click();
+  // Tried out in the dialog only: it can be taken back there, or left without any of it.
+  await expect(host.getByRole('button', { name: 'Count as wrong: Bartek' })).toBeVisible();
+  await expect(bartek.locator('.result-page h1')).toHaveText('Not quite.');
+  await host.getByRole('button', { name: 'Undo changes' }).click();
+  await expect(host.getByRole('button', { name: 'Count as correct: Bartek' })).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await host.getByRole('button', { name: 'Count as correct: Bartek' }).click();
+  await host.getByRole('button', { name: 'Leave without changes' }).click();
+  await expect(host.getByRole('button', { name: 'Fix the result (1 rejected)' })).toBeVisible();
+  await expect(bartek.locator('.result-page h1')).toHaveText('Not quite.');
+
+  await open.click();
+  await host.getByRole('button', { name: 'Count as correct: Bartek' }).click();
+  await save.click();
   await expect(bartek.locator('.result-page h1')).toHaveText(/You got it/);
   await expect(bartek.locator('.result-stats')).not.toContainText('+0');
-  // The correction can be taken back.
-  await expect(host.getByRole('button', { name: 'Count as wrong: Bartek' })).toBeVisible();
 
+  await open.click();
   await host.getByRole('button', { name: 'Cancel this question' }).click();
+  await save.click();
   await expect(host.locator('.correct-reveal')).toContainText('Question cancelled');
   await expect(ola.locator('.result-page h1')).toHaveText('No points this time');
   await expect(ola.locator('.result-answers')).toHaveCount(0);
 
+  await open.click();
   await host.getByRole('button', { name: 'Bring the question back' }).click();
-  await host.getByRole('button', { name: 'Done' }).click();
+  await save.click();
   await expect(ola.locator('.result-page h1')).toHaveText(/You got it/);
   await expect(bartek.locator('.result-page h1')).toHaveText(/You got it/);
 
@@ -100,15 +117,18 @@ test('the Host adds and takes points by hand, and the phone says where they came
   const take = host.getByRole('button', { name: '\u2212100 points for Ola' });
   await expect(take).toHaveAttribute('aria-disabled', 'true');
   const give = host.getByRole('button', { name: '+100 points for Ola' });
+  const save = host.getByRole('button', { name: 'Save changes' });
   await give.click();
   await give.click();
+  await save.click();
   await expect(ola.locator('.result-stats')).toContainText('incl. +200 from the Host');
+  await host.getByRole('button', { name: /Fix the result/ }).click();
+  await host.getByText('Add or take points').click();
   await take.click();
-  await expect(ola.locator('.result-stats')).toContainText('incl. +100 from the Host');
   // The judged answer can still be corrected, and the Host's points stay on top of it.
   await host.getByRole('button', { name: 'Count as correct: Ola' }).click();
+  await save.click();
   await expect(ola.locator('.result-page h1')).toHaveText(/You got it/);
   await expect(ola.locator('.result-stats')).toContainText('incl. +100 from the Host');
-  await host.getByRole('button', { name: 'Done' }).click();
   await expect(host.locator('.round-delta')).toContainText(/\+[6-9]\d\d|\+1,\d{3}/);
 });

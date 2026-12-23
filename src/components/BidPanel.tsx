@@ -1,4 +1,5 @@
 import { Icon } from '../ui/Icon';
+import { BidClock } from './BidClock';
 import type { PlayerRoomSnapshot } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 
@@ -16,6 +17,7 @@ export function BidPanel({ app, snapshot }: { app: AppModel; snapshot: PlayerRoo
       <p className="bid-best" role="status">
         {bid.bestSeconds === undefined ? t('bidNoBids') : bid.mine ? t('bidYours', { seconds: bid.bestSeconds }) : t('bidBest', { name: bid.bestNickname ?? '', seconds: bid.bestSeconds })}
       </p>
+      {snapshot.pausedAt === undefined && <BidClock deadline={bid.endsAt - app.clockOffsetRef.current} hasBid={bid.bestSeconds !== undefined} t={t} />}
       <div className="chip-row" role="group" aria-label={t('bidPrompt')}>
         {seconds.map((value) => (
           <button key={value} type="button" className="chip" aria-disabled={offline || value > limit || bid.mine === true || undefined} onClick={() => { if (!offline && value <= limit && bid.mine !== true) placeBid(value); }}>{value} s</button>
