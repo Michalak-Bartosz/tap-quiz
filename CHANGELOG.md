@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Phones: true-or-false tiles show a large mark and word; the BUZZ button is a round dome that keeps its size in every state; time limits (the question's and the answering time) drain smoothly and turn red in the last seconds; the clip in cinema mode on an upright phone keeps the question at the top and its buttons at the bottom; the editor's keyboard shortcuts are easier to read.
 - Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send; switching the language on a phone mid-game now switches the questions too.
 - Editor: translated answers now come back with their answers when you look at another question type and return (before, they were lost).
 

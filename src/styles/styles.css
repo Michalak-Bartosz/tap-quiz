@@ -250,7 +250,8 @@ h1, h2, h3, p { margin-top: 0; }
 .player-clock.urgent { color: var(--white); background: var(--danger); animation: pulse var(--dur-600) infinite; }
 :root[data-theme='dark'] .player-clock.urgent { color: var(--ink-light); }
 .player-progress { height: 0.3125rem; overflow: hidden; margin: var(--space-3) 0 var(--space-4); border-radius:var(--radius-full); background: var(--high); }
-.player-progress span { height: 100%; display: block; border-radius: inherit; background: var(--primary); transition: width var(--dur-base) linear; }
+@media (max-width: 37.4375rem) { .player-progress { height: 0.5rem; } }
+.player-progress span { height: 100%; display: block; border-radius: inherit; background: var(--primary); transition: width var(--dur-1000) linear, background-color var(--dur-300); }
 .player-round-label { margin-bottom: var(--space-2h); }
 .answer-status { min-height: 2.0625rem; display: flex; align-items: center; margin-bottom: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.04375rem; }
 .player-score-line { display: flex; justify-content: space-between; margin-top: var(--space-3h); color: var(--muted); font-size: var(--fs-2xs); }
