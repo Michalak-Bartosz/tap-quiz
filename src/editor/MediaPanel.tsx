@@ -9,6 +9,7 @@ import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { ImageCropper } from './ImageCropper';
+import { hasStageMedia, isFilm, startsInCinema } from '../media/mediaKind';
 import { TipField } from './TipField';
 import { InfoTip, LabelWithTip } from '../ui/InfoTip';
 
@@ -99,7 +100,7 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
   const pickImage = async (file: File | undefined) => {
     if (!file) return;
     try {
-      onChange({ ...question, imageUrl: await imageFileToDataUrl(file), imageFocus: undefined, imageZoom: undefined });
+      onChange({ ...question, imageUrl: await imageFileToDataUrl(file), imageFocus: undefined, imageZoom: undefined, imageRevealZoomOut: undefined });
       setImageError('');
     } catch (error) {
       const code = error instanceof ImageFileError ? error.code : 'read';
@@ -128,6 +129,8 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
       audioUrl: undefined,
       youtubeVideoId: undefined,
       youtubeMode: undefined,
+      // Another kind of clip follows its own default again.
+      autoCinema: undefined,
       uploadedMediaId: undefined,
       uploadedMediaName: undefined,
       uploadedMediaMimeType: undefined,
@@ -212,12 +215,13 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
                   <figcaption>{tx('imageStartZoomPreview')}</figcaption>
                 </figure>
               )}
+              {startZoom > 1 && <CheckRow checked={question.imageRevealZoomOut !== false} onChange={(checked) => onChange({ ...question, imageRevealZoomOut: checked ? undefined : false })} label={tx('imageRevealZoomOut')} tip={tx('imageRevealZoomOutHint')} />}
             </div>
             <TipField id={`alt-${index}`} label={tx('imageAltLabel')} tip={tx('imageAltTip')} className="image-alt-field"><input id={`alt-${index}`} value={question.imageAlt ?? ''} maxLength={IMAGE_ALT_MAX_LENGTH} placeholder={tx('imageAltPlaceholder')} onChange={(event) => onChange({ ...question, imageAlt: event.target.value || undefined })} /></TipField>
             <div className="image-actions">
               <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {tx('imageReplace')}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ''; }} /></label>
               {isData && !isGif && <button type="button" className="button button-quiet" onClick={() => setCropping(true)}><Icon name="crop" size="1em" /> {tx('imageCrop')}</button>}
-              <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined, imageAlt: undefined, imageFocus: undefined, imageZoom: undefined }); }}>{t('imageRemove')}</button>
+              <button type="button" className="text-button danger" onClick={() => { setImageError(''); onChange({ ...question, imageUrl: undefined, imageAlt: undefined, imageFocus: undefined, imageZoom: undefined, imageRevealZoomOut: undefined }); }}>{t('imageRemove')}</button>
               {question.imageFocus && <button type="button" className="text-button" onClick={() => onChange({ ...question, imageFocus: undefined })}>{tx('imageFocusClear')}</button>}
             </div>
             {!isData && <small className="field-hint">{tx('imageCropExternal')}</small>}
@@ -234,7 +238,7 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
             )}
           </div>
         )}
-        {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined, imageZoom: undefined }); }} />}
+        {cropping && image && <ImageCropper src={image} tx={tx} onCancel={() => setCropping(false)} onApply={(imageUrl) => { setCropping(false); onChange({ ...question, imageUrl, imageFocus: undefined, imageZoom: undefined, imageRevealZoomOut: undefined }); }} />}
       </section>
 
       <section className="editor-card media-card" aria-labelledby={`av-h-${index}`} onBlur={onBlur}>
@@ -293,6 +297,11 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
         )}
         {mediaIssues.map((message, i) => <small key={i} className="form-error field-error" role="alert">{message}</small>)}
       </section>
+
+      {hasStageMedia(question) && <CheckRow card className="media-cinema" checked={startsInCinema(question)}
+        // Only a choice that differs from the default is stored, so the question keeps following its media.
+        onChange={(checked) => onChange({ ...question, autoCinema: checked === isFilm(question) ? undefined : checked })}
+        label={tx('mediaAutoCinema')} tip={tx('mediaAutoCinemaHint')} />}
     </div>
   );
 }

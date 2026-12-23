@@ -5,8 +5,8 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - Fixed by checking every screen: on a 720p TV the team lobby and a revealed picture fit without scrolling; dialogs are easier to read; long names no longer push the team lobby or the order rows off a small phone; an answer is no longer cut to "B · Czt…" on the Host's phone; a Player's initial is visible on the waiting screen; touch targets are at least 44px; screen readers get a heading on the countdown and names that match what is written on the buttons.
+- Editor: each question with a picture or film can say whether it opens in cinema mode by itself (on by default for films only, so sound-only clips no longer take the whole screen), and a zoomed-in picture can stay zoomed after the answer instead of zooming out.
 - A partly correct answer to a "Multiple answers" question is now marked with a neutral tick instead of the sliders icon, which read as a settings button.
-
 - Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send; switching the language on a phone mid-game now switches the questions too.
 - Editor: translated answers now come back with their answers when you look at another question type and return (before, they were lost).
 - Team games: teams that show the same score now share a place (before, three teams on 949 points could be ranked 1, 1, 3).
