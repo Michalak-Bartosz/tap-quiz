@@ -47,7 +47,7 @@ In **Advanced** you decide how questions are answered and whether mistakes cost 
 - **Penalty for a wrong answer on the buzzer** (half by default): the same for questions where Players buzz in, so guessing blindly does not pay. A question's own setting wins over this one.
 - **Game ends at**: the last question (default) or as soon as somebody reaches 3000, 5000 or 10 000 points.
 - **Lives per Player** (none by default, up to 5): a wrong or missing answer costs a life, a Player with no lives left watches, and the game ends as soon as one Player is left; the ranking is by lives, then by points.
-- In a **team game** the lives belong to the team: a question costs it at most one life, however many of its members were wrong, and the game ends when one team is left. Team scores stay the average per Player.
+- In a **team game** the lives belong to the team: a question costs it at most one life, and only when more than half of the members who played it were wrong or did not answer, so a bigger team is not out sooner. On the buzzer one wrong answer costs the life, because buzzing in is the team's own choice. The game ends when one team is left. With one Player at a time the teams take turns, whatever their sizes. Team scores stay the average per Player.
 - **The correct answerer picks the next Player** (with one Player at a time): whoever answers correctly chooses on their phone who is asked next; if they do not, the turn simply moves on.
 - **Buzzer showdown** (one Player at a time, with lives): when only a few Players are left (choose how many, or "Never"), the questions that can be judged automatically (choice, true/false, text) are fought out on the buzzer. A wrong answer costs a life, a correct one scores points, and not buzzing costs nothing.
 
@@ -55,4 +55,4 @@ For the classic "1 of 10" feel choose *One Player at a time*, 3 lives, the picki
 
 ## Teams
 
-Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose a team when they join. The podium shows both the individual and the team standings; a team's score is the average points per Player.
+Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose any team when they join; teams may differ in size. The podium shows both the individual and the team standings; a team's score is the average points per Player.

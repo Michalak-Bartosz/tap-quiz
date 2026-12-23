@@ -64,7 +64,7 @@ test('a reload with a saved session but no Host shows the error once and Leave c
     Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:')).length)).toBe(0);
 });
 
-test('an INVALID_TEAM answer after the Host accepts lets the Player pick another team and keep their spot', async ({ context }) => {
+test('with manual approval two Players may pick the same team and both get in', async ({ context }) => {
   const { host, link } = await startRoom(context, async (setupHost) => {
     await setupHost.locator('.radio-card').nth(1).click();
     await setupHost.locator('.room-advanced > summary').click();
@@ -85,17 +85,8 @@ test('an INVALID_TEAM answer after the Host accepts lets the Player pick another
   await expect(host.locator('.pending-join')).toHaveCount(1, { timeout: 10_000 });
   const kuba = await join('Kuba');
   await expect(host.locator('.pending-join')).toHaveCount(2, { timeout: 10_000 });
-
-  await host.locator('.pending-join').filter({ hasText: 'Ola' }).getByRole('button', { name: 'Accept' }).click();
+  await host.getByRole('button', { name: 'Accept all' }).click();
   await expect(ola.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  await host.locator('.pending-join').filter({ hasText: 'Kuba' }).getByRole('button', { name: 'Accept' }).click();
-
-  await expect(kuba.getByRole('alert')).toBeVisible({ timeout: 10_000 });
-  await expect(kuba.locator('.join-page')).toBeVisible();
-  await kuba.getByRole('button', { name: /Choose your team/ }).click();
-  await kuba.getByRole('listbox').getByRole('option').nth(1).click();
-  await kuba.getByRole('button', { name: /Join/ }).click();
-  // The Host's earlier acceptance still counts: no second approval is needed.
   await expect(kuba.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
 });

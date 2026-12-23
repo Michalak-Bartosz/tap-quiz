@@ -47,7 +47,7 @@ W panelu **Zaawansowane** wybierasz, jak odpowiada się na pytania i czy błędy
 - **Kara za pudło na buzzerze** (domyślnie połowa): to samo dla pytań, w których gracze się zgłaszają, żeby nie opłacało się strzelać na ślepo. Własne ustawienie pytania ma pierwszeństwo.
 - **Koniec gry**: ostatnie pytanie (domyślnie) albo gdy ktoś zdobędzie 3000, 5000 lub 10 000 punktów.
 - **Życia na gracza** (domyślnie brak, do 5): zła lub brakująca odpowiedź kosztuje życie, gracz bez żyć ogląda, a gra kończy się, gdy został jeden; ranking: życia, potem punkty.
-- W **grze drużynowej** życia należą do drużyny: jedno pytanie kosztuje ją najwyżej jedno życie, bez względu na to, ile osób się pomyliło, a gra kończy się, gdy została jedna drużyna. Wynik drużyny to nadal średnia na gracza.
+- W **grze drużynowej** życia należą do drużyny: jedno pytanie kosztuje ją najwyżej jedno życie i tylko wtedy, gdy pomyliła się lub nie odpowiedziała ponad połowa grających, więc liczniejsza drużyna nie odpada szybciej. Na buzzerze życie kosztuje jeden zły głos, bo zgłoszenie to wybór drużyny. Gra kończy się, gdy została jedna drużyna. Przy jednym graczu naraz drużyny są pytane na zmianę, niezależnie od liczebności. Wynik drużyny to nadal średnia na gracza.
 - **Kto odpowie dobrze, wskazuje następnego gracza** (przy jednym graczu naraz): poprawnie odpowiadający wybiera na telefonie, kto pyta się dalej; jeśli nikogo nie wskaże, kolejka po prostu idzie dalej.
 - **Finał na buzzerze** (jeden gracz naraz, z życiami): gdy zostaje kilku graczy (wybierasz ilu, albo „Nigdy"), pytania, które aplikacja może ocenić sama (wybór, prawda/fałsz, tekst), rozstrzygane są buzzerem. Zły głos kosztuje życie, dobry daje punkty, a brak głosu nic nie kosztuje.
 
@@ -55,4 +55,4 @@ Na klasyczny klimat „1 z 10" wybierz *Jeden gracz naraz*, 3 życia, włączone
 
 ## Drużyny
 
-Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają drużynę przy dołączaniu. Podium pokazuje ranking indywidualny i drużynowy; wynik drużyny to średnia punktów na gracza.
+Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają dowolną drużynę przy dołączaniu; składy mogą być nierówne. Podium pokazuje ranking indywidualny i drużynowy; wynik drużyny to średnia punktów na gracza.

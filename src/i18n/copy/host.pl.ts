@@ -204,7 +204,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   tipBuzzerPenalty: "Zła odpowiedź po zgłoszeniu odbiera tę część punktów za pytanie, żeby nie opłacało się strzelać na ślepo. W licytacji kara rośnie z mnożnikiem oferty. Ustawienie pytania ma pierwszeństwo.",
   tipTarget: "Gra kończy się, gdy ktoś zdobędzie tyle punktów, nawet jeśli zostały pytania.",
   tipNumberOfTeams: "Gracze zostaną podzieleni na tyle drużyn.",
-  tipTeamAssignment: "Automatycznie: każdy nowy gracz trafia do najmniejszej drużyny. W przeciwnym razie gracze wybierają drużynę sami, o ile drużyny pozostają wyrównane.",
+  tipTeamAssignment: "Automatycznie: każdy nowy gracz trafia do najmniejszej drużyny. W przeciwnym razie gracze wybierają dowolną drużynę; wynik drużyny to średnia na gracza, więc składy mogą być nierówne.",
   tipScoringMode: "Dynamiczne: im szybsza poprawna odpowiedź, tym więcej punktów. Stałe: każda poprawna odpowiedź to 1000 punktów.",
   tipRoomLanguage: "Język pytań na ekranie Hosta.",
   tipPlayerLanguage: "Gracze widzą pytania we własnym języku, jeśli quiz ma takie tłumaczenie, albo w tym samym języku co ekran Hosta.",

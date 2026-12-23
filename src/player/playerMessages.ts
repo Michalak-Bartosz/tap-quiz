@@ -71,20 +71,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       return;
     }
     setJoinError({ kind: 'protocol', code: errorCode });
-    if (errorCode === 'INVALID_TEAM' && teams.length > 0) {
-      // The Host kept this connection (and its approval): the Player picks another team and resubmits.
-      setJoinPending(false);
-      setJoinTeams(teams);
-      setJoinTeamCounts(teamCounts);
-      const minimum = Math.min(...teams.map((team) => teamCounts[team.id] ?? 0));
-      setSelectedTeamId((current) =>
-        teams.some((team) => team.id === current && (teamCounts[team.id] ?? 0) === minimum)
-          ? current
-          : '');
-      setPlayerBusy(false);
-      setPlayerConnectionState('disconnected');
-      return;
-    }
     setPlayerBusy(false);
     setPlayerConnectionState('disconnected');
     clearRejectedPlayerSession(errorCode, message.retryable === true);
@@ -397,16 +383,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     clearHandshakeTimer();
     const errorCode = String(message.code ?? '');
     setJoinError({ kind: 'protocol', code: errorCode });
-    if (message.code === 'INVALID_TEAM' && Array.isArray(message.teams)) {
-      const validTeams = message.teams.filter((team): team is Team =>
-        Boolean(team && typeof team === 'object' && 'id' in team && typeof team.id === 'string' &&
-          'name' in team && typeof team.name === 'string' && 'color' in team && typeof team.color === 'string'));
-      setJoinTeams(validTeams);
-      setSelectedTeamId(validTeams[0]?.id ?? '');
-      setPlayerBusy(false);
-      setPlayerConnectionState('disconnected');
-      return;
-    }
     clearRejectedPlayerSession(errorCode);
     playerRef.current = null;
     connection.close();
