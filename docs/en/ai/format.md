@@ -51,6 +51,8 @@ Media works on every question kind. Leave it out unless the user supplied exact 
 | `imageAlt` | Optional short description of the picture for screen readers (up to 200 characters). Say what is shown, not the answer. |
 | `imageFocus` | Optional `{ "x": 0.5, "y": 0.5 }`: where the subject sits in the picture (0 to 1 from the top-left corner). Zoom keys and small cropped thumbnails aim there. |
 | `imageZoom` | Optional number 1 to 6 (the editor offers 1.5 to 6 in steps of 0.5): the picture opens zoomed in on `imageFocus` (the middle if there is none). Omit it to show the whole picture. |
+| `imageRevealZoomOut` | Optional. After the answer a zoomed-in picture zooms out to the whole frame; `false` keeps it zoomed in. |
+| `autoCinema` | Optional. Whether the picture or film opens in cinema mode by itself (the whole Host screen, a clip while it plays, a still picture from the start). Omit it for the default: only films do, which means a video file or YouTube unless `youtubeMode` is `"audio"`. |
 | `audioSourceType` | `"url"` (with `audioUrl`, a direct audio or video file) or `"youtube"` (with `youtubeVideoId`, an 11-character id or a YouTube link). Inferred when missing. |
 | `youtubeMode` | Only for `"youtube"`: `"both"` (picture and sound, default), `"audio"` (sound only, picture covered) or `"video"` (picture only, muted). Links from music.youtube.com work too. |
 | `answerFromClipStart` | Optional `true` for "name that tune" questions: the answer clock starts with the clip, players can answer while it plays, and the faster the answer, the more points. The time limit is added on top of the clip length. Omit it to keep the classic behaviour (the clock starts when the clip ends). |

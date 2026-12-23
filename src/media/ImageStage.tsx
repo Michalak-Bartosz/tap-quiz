@@ -228,7 +228,7 @@ export function ImageStage({ src, alt, focus, startZoom, labels, onActivate, whe
         onError={() => setFailed(true)}
       />
       {zoomed && interactive && (
-        <button type="button" className="image-stage-reset" aria-label={labels.reset} title={`${labels.reset} (0)`}
+        <button type="button" className="image-stage-reset" aria-label={`${Math.round(view.scale * 100)}% ${labels.reset}`} title={`${labels.reset} (0)`}
           onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}
           onClick={resetView}>
           <Icon name="zoomOut" /> {Math.round(view.scale * 100)}%

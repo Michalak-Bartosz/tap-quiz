@@ -101,7 +101,7 @@ Each component lists its code location, variants and the states it must handle. 
 
 ### Screens
 
-Each Host and Player screen in `src/screens/` must work in every theme (light, dark and both projector themes), at 390px phone width and at 1280px Host width, in EN and PL. `tests/visual` guards this with screenshots, axe and overflow checks.
+Each Host and Player screen in `src/screens/` must work in every theme (light, dark and both projector themes), at 390px phone width and at 1280px Host width, in EN and PL. `tests/visual` guards this: layout and axe rules on every screen and reference pictures of the key ones. A new screen or state goes on the list in `tests/visual/registry.ts`, or `npm test` fails.
 
 ### Adding a component
 

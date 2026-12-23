@@ -19,17 +19,17 @@ function png(width: number, height: number): string {
 
 
 
-const quiz = (timeLimit: number) => ({ title: 'Host zoom quiz', description: '', questions: [
-  { id: 'z', text: 'What is in the corner?', options: ['A tree', 'A house', 'A boat', 'A cat'], correctOptionIndex: 0, timeLimit, imageUrl: png(400, 300), imageFocus: { x: 0.25, y: 0.25 }, imageZoom: 3 },
+const quiz = (timeLimit: number, media: Record<string, boolean>) => ({ title: 'Host zoom quiz', description: '', questions: [
+  { id: 'z', text: 'What is in the corner?', options: ['A tree', 'A house', 'A boat', 'A cat'], correctOptionIndex: 0, timeLimit, imageUrl: png(400, 300), imageFocus: { x: 0.25, y: 0.25 }, imageZoom: 3, ...media },
   { id: 'n', text: 'Second?', options: ['a', 'b'], correctOptionIndex: 0, timeLimit: 30 },
 ] });
 
-async function startRoom(context: BrowserContext, timeLimit: number) {
+async function startRoom(context: BrowserContext, timeLimit: number, media: Record<string, boolean> = {}) {
   await context.addInitScript((q) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'hz', quiz: q }]));
-  }, quiz(timeLimit));
+  }, quiz(timeLimit, media));
   const host = await context.newPage();
   await host.setViewportSize({ width: 1280, height: 720 });
   await host.goto('/');
@@ -75,4 +75,17 @@ test('the summary picture glides out on the Host when time runs out', async ({ c
   await recordReveal(host);
   await expect(host.locator('.reveal-image img')).toBeVisible({ timeout: 15_000 });
   await expectGlide(host);
+});
+
+test('a question can open its picture in cinema mode and keep it zoomed after the answer', async ({ context }) => {
+  const { host } = await startRoom(context, 30, { autoCinema: true, imageRevealZoomOut: false });
+  await expect(host.locator('.host-question-body')).toHaveClass(/is-cinema/);
+  await host.screenshot({ path: '/tmp/cinema-picture.png' });
+  await host.keyboard.press('f');
+  await host.getByRole('button', { name: /End question/ }).click();
+  const picture = host.locator('.reveal-image img');
+  await expect(picture).toBeVisible();
+  // Longer than the pause before a zoom-out starts and the glide itself.
+  await host.waitForTimeout(2500);
+  expect(await picture.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a)).toBeCloseTo(3, 1);
 });

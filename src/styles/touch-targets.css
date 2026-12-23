@@ -8,6 +8,9 @@
   .language-toggle { padding: var(--space-0h); }
   .brand { min-height: 2.75rem; }
   .install-button { min-height: 2.75rem; }
+  a.text-button { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  /* The floor below leaves these classes alone; a word in its slot still has to be hit by a finger. */
+  .order-answer .order-slot-item, .order-answer .order-pool button { min-height: 2.75rem; }
   button:not(.quiz-select, .answer-option, .brand, .topbar-icon-button, .language-option, [class*='order-'], [class*='slider'], [class*='youtube'], [class*='clip'], [class*='cinema'], [class*='zoom'], [class*='image'], .buzzer-button),
   [role='button']:not(.quiz-select) { min-height: 2.75rem; min-width: 2.75rem; }
   /* A floor, not a design: it must win over the older, more specific rules of editor and stage buttons. */
