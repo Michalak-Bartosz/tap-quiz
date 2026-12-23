@@ -40,7 +40,11 @@ test('Players answer true/false and ordering questions', async ({ context }) => 
   await expect(phone.locator('.order-answer')).toBeVisible({ timeout: 10_000 });
   await expect(phone.locator('.player-question-text')).toHaveText('Order the numbers');
   // A wrong order is sent first, then edited: tapping a placed item removes it and the ones after it.
+  // Filling a slot must not change its height, or the items below move under the finger.
+  const poolTop = () => phone.locator('.order-pool').evaluate((el) => (el as HTMLElement).offsetTop);
+  const emptyTop = await poolTop();
   for (const name of ['Three', 'Two', 'One']) await phone.locator('.order-pool button', { hasText: name }).click();
+  expect(await poolTop()).toBe(emptyTop);
   await phone.getByRole('button', { name: 'Send order' }).click();
   await expect(phone.getByRole('button', { name: 'Order sent' })).toBeDisabled();
   await phone.locator('.order-slot-item').first().click();

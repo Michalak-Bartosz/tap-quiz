@@ -19,5 +19,6 @@
   .practice-feedback .result-mark, .practice-feedback .practice-question-recap { display: none; }
   .practice-feedback h1 { margin-top: var(--space-2); font-size: var(--fs-2xl); }
   .practice-feedback .result-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .practice-feedback .result-answers > :only-child { grid-column: 1 / -1; }
   .practice-feedback .result-stats { margin-block: var(--space-2); }
 }
