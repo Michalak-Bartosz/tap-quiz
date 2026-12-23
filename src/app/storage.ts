@@ -197,7 +197,8 @@ function parsePlayerSession(raw: string | null): SavedPlayerSession | null {
 type LocalPlayerEntry = { expiresAt: number; session: SavedPlayerSession; owner?: string; beat?: number; seenAt?: number };
 
 /** A tab that still holds a session keeps its entry "alive"; another tab must not take that Player over. */
-const TAB_ID = Math.random().toString(36).slice(2);
+/** New on every page load, so a duplicated tab differs from its original although it carries a copy of the session. */
+export const TAB_ID = Math.random().toString(36).slice(2);
 const OWNER_BEAT_MS = 5_000;
 const OWNER_STALE_MS = 15_000;
 let beatTimer: number | null = null;

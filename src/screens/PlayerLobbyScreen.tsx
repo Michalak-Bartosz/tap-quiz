@@ -12,6 +12,8 @@ import { useErrorToast } from '../ui/notify';
 
 export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: PlayerRoomSnapshot }) {
   const { changePlayerTeam, connectedPlayersCount, joinError, joinErrorMessage, locale, player, playerConnectionState, playerConnectionStatusKey, playerTeam, retryPlayerConnectionManually, sendReaction, t, teamChangeBusy, teamChangeError, teamChangeErrorMessage } = app;
+  const replaced = playerConnectionState === 'replaced';
+  const lost = replaced || playerConnectionState === 'disconnected';
   useErrorToast('team-change-error', teamChangeError ? teamChangeErrorMessage : null);
   return (
     <main className="player-page player-waiting">
@@ -19,7 +21,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
         <span>{t('roomLobbyTitle')}</span>
         <span className="player-connection-status" data-status={playerConnectionState} role="status"
           aria-label={t(playerConnectionStatusKey)} title={t(playerConnectionStatusKey)}>
-          <Icon name={playerConnectionState === 'connected' ? 'wifi' : playerConnectionState === 'disconnected' ? 'wifiOff' : 'refresh'} size="1.1em" className={playerConnectionState === 'connected' ? undefined : playerConnectionState === 'disconnected' ? undefined : 'spin'} /> {t(playerConnectionStatusKey)}
+          <Icon name={playerConnectionState === 'connected' ? 'wifi' : lost ? 'wifiOff' : 'refresh'} size="1.1em" className={playerConnectionState === 'connected' || lost ? undefined : 'spin'} /> {t(playerConnectionStatusKey)}
         </span>
       </div>
       <div className="waiting-content">
@@ -28,14 +30,14 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
           <p className="eyebrow">{t('youreIn')}, {player?.nickname}</p>
           <h1>{t('keepEyes')}</h1>
           <p>{t('hostStarts')}</p>
-          {playerConnectionState !== 'disconnected' && <div className="waiting-dots"><i /><i /><i /></div>}
+          {!lost && <div className="waiting-dots"><i /><i /><i /></div>}
         </div>
         <div className="waiting-group">
-          {playerConnectionState === 'disconnected' && (
+          {lost && (
             <div className="connection-recovery">
               {joinErrorMessage && <p role="alert">{joinErrorMessage}</p>}
               {hasConnectionHelp(joinError) && <ConnectionHelp locale={locale} label={t('connectionHelpLink')} />}
-              <button className="button button-primary" onClick={retryPlayerConnectionManually}><Icon name="refresh" /> {t('retryRoomConnection')}</button>
+              <button className="button button-primary" onClick={retryPlayerConnectionManually}><Icon name="refresh" /> {t(replaced ? 'playInThisTab' : 'retryRoomConnection')}</button>
             </div>
           )}
           <div className="waiting-score"><span>{t('playersInRoom')}</span><strong>{formatPlayerCount(connectedPlayersCount, locale)}</strong></div>

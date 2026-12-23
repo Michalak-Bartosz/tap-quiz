@@ -19,6 +19,7 @@ export const commonPl: Record<keyof typeof commonEn, string> = {
   roomConnectionConnecting: 'Łączenie',
   roomConnectionReconnecting: 'Ponowne łączenie',
   roomConnectionDisconnected: 'Utracono połączenie',
+  roomConnectionReplaced: 'Ta gra jest otwarta w innej karcie',
   leaveRoom: 'Opuść pokój',
   backBlocked: 'Aby wyjść z gry, użyj przycisku „{button}”.',
   backBlockedAnswering: 'Z pokoju możesz wyjść po udzieleniu odpowiedzi.',

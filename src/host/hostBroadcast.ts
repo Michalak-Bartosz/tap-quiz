@@ -134,6 +134,10 @@ export function announceRoomEnded(runtime: HostRuntime): Promise<unknown> {
     send(runtime, connection, { type: 'SESSION_ENDED', reason: 'HOST_ENDED_EARLY' })));
 }
 
+export function sendReplaced(runtime: HostRuntime, connection: Parameters<typeof sendSecure>[0]): Promise<void> {
+  return send(runtime, connection, { type: 'SESSION_REPLACED' });
+}
+
 export function sendKick(runtime: HostRuntime, connection: Parameters<typeof sendSecure>[0]): Promise<void> {
   return send(runtime, connection, { type: 'KICK' });
 }

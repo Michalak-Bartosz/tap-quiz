@@ -3,6 +3,7 @@ import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import type { RoomConnection } from '../net/p2p';
 import * as transport from '../net/transport';
 import type { HostRuntime } from '../app/types';
+import { connectionTabs } from './hostJoin';
 import { createJoinFlow } from './hostJoinFlow';
 import type { HostSync } from './hostSync';
 
@@ -69,6 +70,21 @@ describe('createJoinFlow', () => {
     expect(updatePlayerConnections).toHaveBeenCalledTimes(1);
     expect(runtime.connections.has('p1')).toBe(false);
     expect(runtime.snapshot.players[0].connected).toBe(false);
+  });
+
+  it('tells a second tab\'s predecessor that it was replaced before closing it, and stays silent for the same tab', async () => {
+    const { flow, sent } = setup();
+    const [first, again, other] = [fakeConnection(), fakeConnection(), fakeConnection()];
+    connectionTabs.set(first, 'tab-1');
+    connectionTabs.set(again, 'tab-1');
+    connectionTabs.set(other, 'tab-2');
+    flow.completeJoin(asConnection(first), ada, false);
+    flow.completeJoin(asConnection(again), ada, true);
+    expect(sent.map((message) => message.type)).not.toContain('SESSION_REPLACED');
+    expect(first.close).toHaveBeenCalled();
+    flow.completeJoin(asConnection(other), ada, true);
+    expect(sent.map((message) => message.type)).toContain('SESSION_REPLACED');
+    await vi.waitFor(() => expect(again.close).toHaveBeenCalled());
   });
 
   it('queues a Player for approval and removes the entry when they leave first', () => {
