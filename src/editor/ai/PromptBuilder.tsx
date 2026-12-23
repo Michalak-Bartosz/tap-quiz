@@ -4,7 +4,7 @@ import type { Locale, TranslationKey } from '../../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../../ai/buildPrompt';
 import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptRules, type PromptTone } from '../../ai/promptHints';
 import { PROMPT_SCENARIOS, matchingScenario, type PromptScenario } from '../../ai/scenarios';
-import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
+import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, isPromptLink, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../../ai/quizFormat';
 import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS } from '../../quiz/quizIconCatalog';
 import { QuizAppearancePicker } from '../../components/QuizAppearancePicker';
@@ -96,7 +96,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
   const allowed = allowedKinds(settings.answering);
   const usedKinds = exact ? PROMPT_KINDS.filter((kind) => settings.kindCounts[kind] > 0) : settings.kinds;
   const setLink = (index: number, patch: Partial<{ url: string; note: string }>) => update({ links: settings.links.map((link, i) => i === index ? { ...link, ...patch } : link) });
-  const linkProblem = (url: string) => url.trim() !== '' && !/^https:\/\/\S+$/i.test(url.trim());
+  const linkProblem = (url: string) => url.trim() !== '' && !isPromptLink(url);
 
   const kindName = (kind: PromptKind) => t(KIND_LABELS[kind]);
   const styleSummary = [settings.tone !== 'neutral' ? t(TONE_LABELS[settings.tone]) : '', adding ? '' : settings.title, settings.avoid ? t('aiAvoid') : '', settings.notes ? t('aiNotes') : ''].filter(Boolean).join(' · ');
@@ -159,7 +159,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
                     onChange={(event) => update({ kindCounts: { ...settings.kindCounts, [kind]: Math.min(COUNT_MAX, Math.max(0, Math.round(Number(event.target.value)) || 0)) } })} />
                 </label>
               ))}
-              <p className="ai-count-total" role="status">{t('aiCountTotal', { count })}</p>
+              <p className="ai-count-total" role="status">{count ? t('aiCountTotal', { count }) : t('aiCountNone', { count: adding ? clampAddCount(settings.addCountText) : clampCount(settings.countText) })}</p>
             </div>
           )}
           <Chips label={t('aiDifficulty')} labelId="ai-diff-label" value={settings.difficulty} options={DIFFICULTIES.map((entry) => ({ value: entry, label: t(DIFFICULTY_LABELS[entry]) }))} onChange={(difficulty) => update({ difficulty })} />

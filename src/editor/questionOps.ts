@@ -116,7 +116,9 @@ export const BUZZER_PENALTIES = [0, 0.25, 0.5, 1] as const;
 /** Who answers the question; the buzzer settings and the quick-answer clock go away with a delivery they do not belong to. */
 export function withDelivery(question: Question, delivery: Delivery): Question {
   const { delivery: _delivery, buzzer: _buzzer, single: _single, answerFromClipStart: _clock, ...rest } = question;
-  if (delivery === 'all') return { ...rest, ...(question.answerFromClipStart ? { answerFromClipStart: true } : {}) };
+  const clock = question.answerFromClipStart ? { answerFromClipStart: true as const } : {};
+  if (delivery === 'all') return { ...rest, ...clock };
   if (delivery === 'buzzer') return { ...rest, delivery, ...(question.buzzer ? { buzzer: question.buzzer } : {}) };
-  return { ...rest, delivery, ...(question.single ? { single: question.single } : {}) };
+  // One picked Player still answers against the clock, so a clip can start that clock for them as well.
+  return { ...rest, delivery, ...clock, ...(question.single ? { single: question.single } : {}) };
 }

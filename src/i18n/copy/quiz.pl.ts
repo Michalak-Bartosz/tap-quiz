@@ -29,7 +29,7 @@ export const quizPl: Record<keyof typeof quizEn, string> = {
   shortDescription: 'Krótki opis',
   descriptionPlaceholder: 'Dodaj quizowi odrobinę charakteru.',
   addQuestion: '＋ Dodaj pytanie',
-  uploadMissingMedia: 'Wgraj brakujące multimedia (dopasuj q1-, q2-, …)',
+  uploadMissingMedia: 'Wgraj brakujące pliki',
   saveQuiz: 'Zapisz quiz',
   moveUp: 'Przesuń pytanie w górę',
   moveDown: 'Przesuń pytanie w dół',

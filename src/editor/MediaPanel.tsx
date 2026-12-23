@@ -47,7 +47,8 @@ function useEmbedCheck(videoId: string | undefined): 'blocked' | 'missing' | nul
       fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`, { signal: controller.signal })
         .then((response) => {
           if (response.status === 401 || response.status === 403) setResult({ id: videoId, state: 'blocked' });
-          else if (response.status === 404) setResult({ id: videoId, state: 'missing' });
+          // oEmbed answers 400 for an id that never existed and 404 for one that is gone.
+          else if (response.status === 400 || response.status === 404) setResult({ id: videoId, state: 'missing' });
         })
         .catch(() => undefined);
     }, 600);
