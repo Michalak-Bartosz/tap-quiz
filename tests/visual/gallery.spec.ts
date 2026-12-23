@@ -17,7 +17,7 @@ const DESKTOP = { width: 1280, height: 800 };
 const TV = { width: 1920, height: 1080 };
 
 const PROFILES: Array<Profile & { sizeNames: Record<number, string> }> = [
-  { id: 'phone', locale: 'pl', theme: 'light', touch: true, scale: 2, host: [PHONE], player: [PHONE], sizeNames: { 390: 'phone' } },
+  { id: 'phone', locale: 'pl', theme: 'light', touch: true, scale: 1.5, host: [PHONE], player: [PHONE], sizeNames: { 390: 'phone' } },
   { id: 'desktop', locale: 'pl', theme: 'dark', touch: false, scale: 1, host: [DESKTOP, TV], player: [DESKTOP], sizeNames: { 1280: 'desktop', 1920: 'tv' } },
 ];
 
@@ -33,12 +33,14 @@ for (const profile of PROFILES) {
         const stage = new Stage(context, profile, async (page, id, size) => {
           // A phone's own screens are only looked at on the phone; on the desktop they would repeat the Host's set.
           if (profile.id === 'desktop' && size.width === TV.width && !('tv' in STATES[id])) return;
-          const device = profile.sizeNames[size.width]!;
+          const device = profile.sizeNames[size.width];
+          // The extra window sizes some states are checked at are no device of their own.
+          if (!device) return;
           const transient = 'transient' in STATES[id];
           const save = async (suffix: string, fullPage: boolean) => {
             const file = `img/${id}--${device}${suffix}.jpg`;
             await page.screenshot({ path: join(out!, file), type: 'jpeg', quality: 72, fullPage, animations: transient ? 'allow' : 'disabled', caret: 'hide' });
-            shots.push({ id, no: Object.keys(STATES).indexOf(id) + 1, title: STATES[id].title, walk, device, file, full: fullPage });
+            shots.push({ id, no: STATES[id].no, title: STATES[id].title, walk, device, file, full: fullPage });
           };
           await save('', false);
           if (!transient && await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 4)) await save('-full', true);

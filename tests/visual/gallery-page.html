@@ -64,7 +64,21 @@
   let device = DEVICES[location.hash.slice(1)] ? location.hash.slice(1) : 'phone';
   let list = [], at = 0;
 
+  // The pictures of a device come as one file, fetched when its tab is first opened.
+  const asked = {};
+  const load = (key) => asked[key] ||= new Promise((done, failed) => document.head.append(el('script', { src: `pictures-${key}.js`, onload: done, onerror: failed })));
+
   function draw() {
+    const wanted = device;
+    for (const button of $('devices').children) button.setAttribute('aria-pressed', String(button.value === wanted));
+    $('main').replaceChildren(el('p', { textContent: 'Wczytuję zrzuty…' }));
+    load(wanted).then(() => { if (wanted === device) fill(); }, () => {
+      delete asked[wanted];
+      $('main').textContent = 'Nie udało się wczytać zrzutów. Wybierz urządzenie jeszcze raz.';
+    });
+  }
+
+  function fill() {
     list = DATA.filter((state) => state.devices[device]);
     $('main').replaceChildren();
     $('main').style.setProperty('--cell', CELL[device]);
@@ -75,13 +89,12 @@
       $('jump').append(el('option', { value: walk, textContent: title }));
       const grid = el('div', { className: 'grid' });
       for (const state of states) {
-        const open = el('button', { type: 'button', ariaLabel: `Powiększ: ${state.no}. ${state.title}` }, el('img', { src: state.devices[device].view, loading: 'lazy', alt: '' }));
+        const open = el('button', { type: 'button', ariaLabel: `Powiększ: ${state.no}. ${state.title}` }, el('img', { src: window.PICTURES[state.devices[device].view], loading: 'lazy', alt: '' }));
         open.onclick = () => show(list.indexOf(state));
         grid.append(el('figure', {}, open, el('figcaption', {}, el('b', { textContent: `#${state.no}` }), state.title)));
       }
       $('main').append(el('h2', { id: `s-${walk}`, textContent: title }), grid);
     }
-    for (const button of $('devices').children) button.setAttribute('aria-pressed', String(button.value === device));
   }
 
   function picture() {
@@ -89,7 +102,7 @@
     const whole = Boolean(files.full) && $('whole').getAttribute('aria-pressed') === 'true';
     $('name').textContent = `#${state.no} ${state.title} · ${DEVICES[device]}`;
     $('whole').hidden = !files.full;
-    $('big').src = whole ? files.full : files.view;
+    $('big').src = window.PICTURES[whole ? files.full : files.view];
     $('big').alt = state.title;
     $('scroll').scrollTop = 0;
   }

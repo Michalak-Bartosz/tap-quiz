@@ -28,7 +28,8 @@ Locally without the bundled browser: `PW_CHROMIUM_PATH=/path/to/chromium npm run
   list.
 
 **A new screen or state:** add it to `STATES` in `registry.ts` (and `SCREEN_STATES`, `KIND_STATES` or `DIALOGS` if it
-is one of those), then visit it in the walk you named.
+is one of those) with the next free `no`, then visit it in the walk you named. The gallery shows that number, and people
+quote it, so it never changes and is never reused: a removed state's number goes to `RETIRED_NUMBERS`.
 
 The rules are in `checks.ts`. A finding names the state and size, for example `host-lobby [desktop 1280x720]`, and the
 report holds a picture of it. There is no list of known violations: fix the screen.

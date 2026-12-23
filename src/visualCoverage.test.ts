@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIALOGS, KIND_STATES, NOT_SCREENS, SCREEN_STATES, STATES, type State, type StateId } from '../tests/visual/registry';
+import { DIALOGS, KIND_STATES, NOT_SCREENS, RETIRED_NUMBERS, SCREEN_STATES, STATES, type State, type StateId } from '../tests/visual/registry';
 
 /**
  * The visual suite walks the states listed in tests/visual/registry.ts. These checks fail when the app grows something the
@@ -31,6 +31,11 @@ describe('the visual suite covers the whole app', () => {
       .map(([path, code]) => [path, code.match(DIALOG)?.length ?? 0] as const)
       .filter(([, count]) => count > 0));
     expect(opened).toEqual(Object.fromEntries(Object.entries(DIALOGS).map(([path, ids]) => [path, ids.length])));
+  });
+
+  it('every state keeps its number: a new one takes the next free, a removed one goes to RETIRED_NUMBERS', () => {
+    const used = [...states.map(([, state]) => state.no), ...RETIRED_NUMBERS].sort((a, b) => a - b);
+    expect(used).toEqual(used.map((_, index) => index + 1));
   });
 
   it('screens and question kinds point at states that exist', () => {
