@@ -1,0 +1,65 @@
+/* TapQuiz's layers over the chromeless YouTube embed: from the bottom the embed, the edge strips, the masks or the solid cover, the controls. */
+
+/* The embed never receives the pointer, so YouTube cannot reveal its hover title, channel or logo overlays. */
+.youtube-player iframe { pointer-events: none; }
+
+/* Soft edges over the labels YouTube may keep on the picture (a channel mark, an "AI" note). */
+.youtube-player::before,
+.youtube-player::after {
+  content: ''; position: absolute; left: 0; right: 0; z-index: var(--z-raised); pointer-events: none;
+}
+.youtube-player::before { top: 0; height: 20%; background: linear-gradient(var(--black) 55%, transparent); }
+.youtube-player::after { bottom: 0; height: 14%; background: linear-gradient(transparent, var(--black) 60%); }
+
+/* Both layers appear at once, so nothing of YouTube's flashes through, and fade out gently. */
+.youtube-masks,
+.youtube-cover {
+  position: absolute; inset: 0; z-index: calc(var(--z-raised) + 1); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--dur-400) ease, visibility 0s linear var(--dur-400);
+}
+.youtube-masks.is-on,
+.youtube-cover.is-on { opacity: 1; visibility: visible; transition: none; }
+
+/* YouTube draws at fixed sizes whatever the player's size: a title bar, a row of buttons in the middle, links at the bottom. */
+.youtube-mask-top,
+.youtube-mask-bottom { position: absolute; left: 0; right: 0; height: 4.75rem; }
+.youtube-mask-top { top: 0; background: linear-gradient(var(--black) 78%, transparent); }
+.youtube-mask-bottom { bottom: 0; background: linear-gradient(transparent, var(--black) 22%); }
+.youtube-mask-center {
+  position: absolute; top: 50%; left: 50%; display: flex; align-items: center; justify-content: center; width: 9rem; height: 4.5rem;
+  transform: translate(-50%, -50%); border: var(--hairline) solid var(--white-a22); border-radius: var(--radius-full); background: var(--black); color: var(--white-a9);
+}
+
+.youtube-cover {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3);
+  background: radial-gradient(circle at 50% 45%, var(--black-soft), var(--black) 75%); color: var(--white-a9);
+}
+.youtube-cover-label { font-size: var(--fs-sm); font-weight: 700; }
+.youtube-spinner {
+  width: 2.75rem; height: 2.75rem; border: 0.25rem solid var(--white-a22); border-top-color: var(--white); border-radius: 50%;
+  animation: youtube-spin var(--dur-1000) linear infinite;
+}
+.youtube-note {
+  display: inline-flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border: var(--hairline) solid var(--white-a22); border-radius: 50%;
+}
+
+/* The wave stands still until the clip plays. */
+.youtube-wave { display: inline-flex; align-items: center; gap: var(--space-1); height: 2.25rem; }
+.youtube-wave i { display: block; width: 0.25rem; height: calc(var(--level) * 100%); border-radius: var(--radius-full); background: currentColor; transform: scaleY(.3); }
+.youtube-player.is-playing .youtube-wave i { animation: youtube-wave var(--dur-1000) ease-in-out calc(var(--i) * -130ms) infinite alternate; }
+.youtube-mask-center .youtube-wave { height: 1.75rem; }
+
+@keyframes youtube-wave { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@keyframes youtube-spin { to { transform: rotate(1turn); } }
+
+/* While the clip does not start (an ad, a blocked autoplay), or the Host reveals the player, the embed is bare and clickable. */
+.youtube-player.is-open iframe { pointer-events: auto; }
+.youtube-player.is-open::before,
+.youtube-player.is-open::after,
+.youtube-player.is-open .youtube-controls { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .youtube-masks, .youtube-cover { transition: none; }
+  .youtube-player.is-playing .youtube-wave i { animation: none; transform: scaleY(.7); }
+  .youtube-spinner { animation: none; }
+}

@@ -7,8 +7,8 @@ you can edit it like your own quiz (the library offers *Restore original* to bri
 
 | Demo | Suggested rules | What it shows |
 |---|---|---|
-| Koala quiz | Lesson: everybody answers, answers are shuffled | Choice with 2, 3 and 4 answers, true/false, ordering, sliders (whole and half steps, with and without tolerance), short text, pictures (also zoomed in), a video file and a YouTube clip, different time limits and point weights |
-| Beaver quiz | Party: the questions are shuffled and each one decides who answers | Questions answered by everybody, by whoever buzzes in first (a true/false, a choice that removes the wrong tile) and by one picked Player (rotating or random); pictures and a YouTube clip; best in teams |
+| Koala quiz | Lesson: everybody answers, answers are shuffled | Choice with 2, 3 and 4 answers, true/false, ordering, sliders (whole and half steps, with and without tolerance), short text, pictures (also zoomed in), a video file and an online video, different time limits and point weights |
+| Beaver quiz | Party: the questions are shuffled and each one decides who answers | Questions answered by everybody, by whoever buzzes in first (a true/false, a choice that removes the wrong tile) and by one picked Player (rotating or random); pictures and an online video; best in teams |
 | Buzzer round | Name that tune: whoever buzzes in first answers | Spoken answers judged by the Host (one part, several parts, hinted parts, weighted parts), the clip auction, a quick guess where the clock starts with the clip, and buzzer questions of other types |
 | Koala vs beaver showdown | Elimination: one Player at a time, three lives | Short, quick questions for a duel, with harder ones worth more points |
 

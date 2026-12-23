@@ -43,7 +43,7 @@ Icons: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Optional media
 
-Media works on every question kind. Leave it out unless the user supplied exact links; never invent links. In the AI screen, turn on "Add images, audio or YouTube" and paste the links into "Extra notes".
+Media works on every question kind. Leave it out unless the user supplied exact links; never invent links. In the AI screen, add them under "Links to attach".
 
 | Field | Notes |
 | --- | --- |

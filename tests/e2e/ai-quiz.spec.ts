@@ -34,7 +34,7 @@ test('the prompt follows the rules, who-answers and music options and the music 
   await page.getByRole('button', { name: 'Spoken answer' }).click();
   await page.getByRole('button', { name: 'A mix' }).click();
   await page.getByRole('button', { name: 'Some buzzer questions' }).click();
-  await page.getByLabel('Name that tune with YouTube clips').check();
+  await page.getByLabel('Name that tune with clips from links').check();
   await page.getByRole('button', { name: 'Room rules to suggest' }).click();
   await page.getByRole('option', { name: 'Name that tune' }).click();
   await expect(prompt).toHaveValue(/- ORAL:/);
@@ -138,7 +138,7 @@ test('a scenario sets types, rules and count, and a manual change turns it back 
   await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
   await expect(page.getByRole('button', { name: 'Name that tune', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByText('Images, audio and links').click();
-  await page.getByLabel('Name that tune with YouTube clips').uncheck();
+  await page.getByLabel('Name that tune with clips from links').uncheck();
   await expect(page.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
   await expect(prompt).toHaveValue(/Before you reply, check your quiz/);
 });

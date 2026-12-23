@@ -28,10 +28,11 @@ type YouTubeApi = {
         onReady: () => void;
         onStateChange: (event: YouTubePlayerState) => void;
         onError: () => void;
+        onAutoplayBlocked?: () => void;
       };
     },
   ) => YouTubePlayerInstance;
-  PlayerState: { CUED: number; ENDED: number; PLAYING: number };
+  PlayerState: { BUFFERING: number; CUED: number; ENDED: number; PLAYING: number };
 };
 
 declare global {

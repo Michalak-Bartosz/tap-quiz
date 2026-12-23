@@ -165,7 +165,7 @@ export const STATES = {
   'player-picture': { no: 104, walk: 'media', title: 'Gracz: pytanie z obrazem', ready: '.answering-page', who: 'player', shows: ['screens/AnsweringScreen'] },
   'host-picture-results': { no: 105, walk: 'media', title: 'Host: odsłonięcie obrazu', ready: '.host-summary-body', who: 'host', shows: ['components/RevealImage'], tv: true },
   'practice-picture': { no: 106, walk: 'media', title: 'Ćwiczenie: pytanie z obrazem', ready: '.practice-play', who: 'player', shows: ['practice/PracticeScreen', 'media/ImageStage'], safeArea: true, reach: { selector: '.answer-option', on: 'landscape' } },
-  'host-clip': { no: 107, walk: 'media', title: 'Host: klip YouTube', ready: '.host-stage', who: 'host', shows: ['media/HostMediaPlayer', 'media/MediaClipBar', 'media/YouTubeIdleControls'], tv: true },
+  'host-clip': { no: 107, walk: 'media', title: 'Host: klip YouTube', ready: '.host-stage', who: 'host', shows: ['media/HostMediaPlayer', 'media/MediaClipBar', 'media/YouTubeIdleControls', 'media/YouTubeStage'], tv: true },
 
   // Physical buttons
   'host-buttons-lobby': { no: 108, walk: 'buttons', title: 'Host: fizyczne guziki w poczekalni', ready: '.roster-player', who: 'host', shows: ['components/LobbyButtons', 'components/RosterButton'] },

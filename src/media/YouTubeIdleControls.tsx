@@ -4,8 +4,6 @@ import { formatClock } from './mediaClip';
 import { Icon } from '../ui/Icon';
 
 const IDLE_HIDE_MS = 2500;
-/** YouTube paints its own title, pause button and logo for the first moments of playback, even with controls=0. */
-const SETTLE_MS = 3200;
 
 export type ClipExtras = {
   muted: boolean;
@@ -27,11 +25,13 @@ export type YouTubeControlLabels = { play: string; pause: string; replay: string
 /**
  * Host-drawn controls over a chromeless YouTube embed. They show on pointer or keyboard activity and fade out after a
  * short idle while the clip plays; a paused or finished clip keeps them visible. Progress and time describe the clip
- * only (start..end), never the whole video. When the clip is over a panel covers the embed so no YouTube end screen shows.
+ * only (start..end), never the whole video. A paused or finished clip is veiled so no YouTube screen shows.
  */
-export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clipEnd, onToggle, onReplay, onSeek, extras, labels }: {
+export function YouTubeIdleControls({ playerRef, playing, waiting, ended, clipStart, clipEnd, onToggle, onReplay, onSeek, extras, labels }: {
   playerRef: MutableRefObject<YouTubePlayerInstance | null>;
   playing: boolean;
+  /** The clip is on its way: the cover shows that, so no play button sits on it. */
+  waiting: boolean;
   ended: boolean;
   clipStart: number;
   clipEnd?: number;
@@ -43,7 +43,6 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
 }) {
   const [active, setActive] = useState(true);
   const [position, setPosition] = useState({ elapsed: 0, span: clipEnd !== undefined ? clipEnd - clipStart : 0 });
-  const [settling, setSettling] = useState(false);
   const timer = useRef(0);
 
   const wake = useCallback(() => {
@@ -60,16 +59,6 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
     }
     return () => window.clearTimeout(timer.current);
   }, [playing, wake]);
-
-  useEffect(() => {
-    if (!playing) {
-      setSettling(false);
-      return undefined;
-    }
-    setSettling(true);
-    const id = window.setTimeout(() => setSettling(false), SETTLE_MS);
-    return () => window.clearTimeout(id);
-  }, [playing]);
 
   useEffect(() => {
     const sync = () => {
@@ -101,14 +90,14 @@ export function YouTubeIdleControls({ playerRef, playing, ended, clipStart, clip
 
   return (
     <div
-      className={`youtube-controls${active || !playing ? ' is-active' : ''}${ended ? ' is-ended' : ''}${playing ? ' is-playing' : ''}${!playing || settling ? ' is-veiled' : ''}`}
+      className={`youtube-controls${active || !playing ? ' is-active' : ''}${ended ? ' is-ended' : ''}${playing ? ' is-playing' : ''}${!playing && !waiting ? ' is-veiled' : ''}`}
       onPointerMove={onPointer}
       onPointerDown={onPointer}
       onFocusCapture={wake}
     >
       <div className="youtube-controls-veil" aria-hidden="true" />
       <button type="button" className="youtube-controls-surface" tabIndex={-1} aria-hidden="true" onClick={press(mainAction)} />
-      {!playing && (
+      {!playing && !waiting && (
         <div className="youtube-controls-center" aria-hidden={ended ? undefined : true}>
           {ended && <span className="youtube-controls-finished">{labels.finished}</span>}
           <button type="button" className="youtube-controls-big" tabIndex={ended ? 0 : -1} aria-label={mainLabel} onClick={press(mainAction)}>

@@ -49,7 +49,7 @@ After every round the Host sees the correct answer, how the Players answered and
 
 ## Media clips and cinema mode
 
-Questions with a video, audio or YouTube clip get a compact control bar in the player: play/pause, a seek bar limited to the clip, time, volume, speed and (YouTube) captions, plus **Replay clip** once the clip has finished. Keyboard shortcuts: **Space** play/pause, **R** replay, **M** mute, **←/→** seek 5 s.
+Questions with a video or audio clip get a compact control bar in the player: play/pause, a seek bar limited to the clip, time, volume, speed and (online videos) captions, plus **Replay clip** once the clip has finished. Keyboard shortcuts: **Space** play/pause, **R** replay, **M** mute, **←/→** seek 5 s. An online video stays covered while it loads, so its thumbnail and title give nothing away; if it has not started after a few seconds, the bare player appears so an ad can be skipped or playback started by hand.
 
 **Cinema mode** gives the media the whole screen and the answers wait. While a video plays it starts by itself; sound-only clips and pictures stay beside the answers unless the question's author ticked **Open in cinema mode** (a video can be unticked the same way). Switch with the button or the **F** key at any time; the choice applies to one question. Practice mode has the same controls.
 
