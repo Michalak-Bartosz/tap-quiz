@@ -12,6 +12,7 @@ import { useEditHistory } from '../editor/useEditHistory';
 import { useFooterOffset } from '../editor/useFooterOffset';
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/draftStorage';
 import { AiSheet, type AiTab } from '../editor/ai/AiSheet';
+import { ShortcutsDialog } from '../editor/ShortcutsDialog';
 import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai/applyGenerated';
 import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
@@ -266,6 +267,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
       // A modal (draft offer, discard confirmation, cropper, shortcut list) owns the keyboard; shortcuts must not edit or save behind it.
       const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
       if (modalOpen) {
+        // The browser's own Save page and Bookmark must not pop up over the dialog either.
+        if ((event.ctrlKey || event.metaKey) && ['s', 'd'].includes(event.key.toLowerCase())) event.preventDefault();
         if (event.key === 'Escape') setShowShortcuts(false);
         return;
       }
@@ -424,19 +427,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           onCopied={(key) => notify.show({ message: t(key), tone: 'success' })} onCopyFailed={(key) => notify.show({ message: t(key), tone: 'error' })} />
       )}
 
-      {showShortcuts && (
-        <div className="crop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowShortcuts(false); }}>
-          <div className="crop-dialog shortcuts-dialog" role="dialog" aria-modal="true" aria-label={tx('shortcuts')}>
-            <h2>{tx('shortcuts')}</h2>
-            <dl>
-              {([['Ctrl+S', 'shortcutSave'], ['Ctrl+Z', 'shortcutUndo'], ['Ctrl+Shift+Z', 'shortcutRedo'], ['Ctrl+Enter', 'shortcutAdd'], ['Ctrl+D', 'shortcutDuplicate'], ['Alt+Delete', 'shortcutDelete'], ['Alt+↑ / ↓', 'shortcutNav'], ['Alt+Shift+↑ / ↓', 'shortcutMove']] as const).map(([keys, label]) => (
-                <div key={keys}><dt><kbd>{keys}</kbd></dt><dd>{tx(label)}</dd></div>
-              ))}
-            </dl>
-            <div className="crop-actions"><button type="button" className="button button-primary" autoFocus onClick={() => setShowShortcuts(false)}>{tx('close')}</button></div>
-          </div>
-        </div>
-      )}
+      {showShortcuts && <ShortcutsDialog tx={tx} onClose={() => setShowShortcuts(false)} />}
     </main>
   );
 }

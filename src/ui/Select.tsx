@@ -123,7 +123,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
       case 'Home': event.preventDefault(); setActiveIndex(move(-1, 1)); break;
       case 'End': event.preventDefault(); setActiveIndex(move(options.length, -1)); break;
       case 'Enter': case ' ': event.preventDefault(); if (activeIndex >= 0) pick(activeIndex); break;
-      case 'Escape': event.preventDefault(); close(); break;
+      case 'Escape': event.preventDefault(); event.stopPropagation(); close(); break;
       // Focus goes back to the trigger first, so the browser's own Tab step continues from there, not from the end of <body>.
       case 'Tab': close(); break;
       default: if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) onTypeahead(event.key);

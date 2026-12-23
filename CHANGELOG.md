@@ -6,6 +6,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - When the Host screen is reloaded (or the Room resumed or taken over) in the middle of a question, the question now comes back paused with the time that was left. The Host resumes it once the phones are back. The same holds for a bidding and for the time of whoever has the floor.
 
+- Keyboard and Safari: Escape closes an open list or tip inside the AI helper without closing the helper, focus returns to the button that opened a dialog, the shortcut list keeps Tab inside, in Safari a field reached with Tab no longer stays under the editor's save bar, an imported quiz is shown even while a library search would hide it, and on an iPhone or iPad Host a linked clip is no longer reported as failed to load just because Safari waits for playback before buffering it.
 - A judge phone that was cut off for a while now gets back over a slow network too: each new attempt has the full time to connect instead of being dropped after 3 seconds.
 
 - "Close Room" pressed in a second tab now closes the Room in the tab that hosts it and tells the Players, instead of leaving it running and saved again.
