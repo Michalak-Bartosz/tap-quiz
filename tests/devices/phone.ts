@@ -299,10 +299,11 @@ export async function openPhone(ports: number[]): Promise<Phone> {
       await sleep(1_000);
     },
     screenshot: async (name) => {
+      // A slow emulator or simulator can still be fading a screen in a second after it is there, and the picture comes out
+      // blank: the animations that end are waited out first.
+      await until(`${name} to stop moving`, () => driver.run<boolean>('return document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity);'), 10_000)
+        .catch((error: unknown) => console.log(String(error)));
       await sleep(1_000);
-      // Every screen fades in. A blank picture without this line is the phone's renderer, not a page still hidden.
-      const opacity = await driver.run<string>('const main = document.querySelector(".app-shell > main"); return main ? getComputedStyle(main).opacity : "1";').catch(() => '1');
-      if (opacity !== '1') console.log(`${name}: the screen is at opacity ${opacity}`);
       mkdirSync(SHOTS, { recursive: true });
       driver.screenshot(join(SHOTS, `${name}.png`));
     },
