@@ -1,0 +1,24 @@
+/*
+ * A ranking of more than eight Players does not fit one column of a 720p screen, and nobody can scroll a TV. Beside the answer
+ * (the split layout of host-team-results.css) it takes the wider column and reads down two columns of compact rows.
+ */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-crowd.is-split:has(> .summary-ranking) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .host-stage.is-crowd .stage-scores[data-crowd] {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rank-rows), auto);
+    gap: var(--space-1) var(--space-2);
+  }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div { min-height: 2.25rem; padding: var(--space-1) var(--space-2); gap: var(--space-2); font-size: var(--fs-base); }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div > .round-delta { min-width: 0; }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div > .total-score { min-width: 4.5rem; }
+}
+
+/* A narrow window (a 1024 px projector) has no room for both numbers beside a name: the round's points stay on the phones. */
+@media (min-width: 62.5rem) and (max-width: 74.999rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-crowd .stage-scores[data-crowd] > div > .round-delta { display: none; }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div > .total-score { margin-left: auto; min-width: 0; }
+  .host-stage.is-crowd .answer-distribution { grid-template-columns: minmax(0, 1fr); }
+}

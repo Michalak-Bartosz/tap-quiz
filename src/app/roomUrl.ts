@@ -34,7 +34,8 @@ export function clearRoomAccessFromUrl(): void {
   window.history.replaceState(null, '', `${url.pathname}${url.search}`);
 }
 
-export function parseRoomAccessCode(value: string): { roomId: string; key: string; info?: RoomInviteInfo } | null {
+/** What a typed or pasted invitation leads to. A judge link carries `judge`: it opens the judge's page, not a seat in the game. */
+export function parseRoomAccessCode(value: string): { roomId: string; key: string; info?: RoomInviteInfo; judge?: string } | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const input = /^https?:\/\//i.test(trimmed) ? trimmed : /https?:\/\/\S+/i.exec(trimmed)?.[0] ?? trimmed;
@@ -43,7 +44,9 @@ export function parseRoomAccessCode(value: string): { roomId: string; key: strin
     const linkedRoomId = url.searchParams.get('join');
     if (linkedRoomId !== null) {
       if (!isValidRoomId(linkedRoomId)) return null;
+      const judge = url.searchParams.get('judge');
       return {
+        ...(judge ? { judge } : {}),
         roomId: linkedRoomId.toLowerCase(),
         key: new URLSearchParams(url.hash.slice(1)).get('key') ?? '',
         info: readRoomInviteInfo(url.hash),

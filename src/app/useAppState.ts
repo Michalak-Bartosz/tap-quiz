@@ -82,7 +82,9 @@ export function useAppState() {
       ? 'roomConnectionConnecting'
       : player.playerConnectionState === 'reconnecting'
         ? 'roomConnectionReconnecting'
-        : 'roomConnectionDisconnected';
+        : player.playerConnectionState === 'replaced'
+          ? 'roomConnectionReplaced'
+          : 'roomConnectionDisconnected';
   const peerStatusKey: TranslationKey = host.peerStatus === 'connected'
     ? 'peerStatusConnected'
     : host.peerStatus === 'connecting'

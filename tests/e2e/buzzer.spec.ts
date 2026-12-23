@@ -156,6 +156,15 @@ test('a judge on a phone sees the answer, gives the verdict, and a wrong link ge
   await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });
   await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
 
+  // Pasted into the join field instead of opened, the judge link still leads to the judge's page, not to a seat.
+  const pasted = await context.newPage();
+  await pasted.goto(link);
+  await pasted.getByRole('button', { name: 'Paste a different link' }).click();
+  await pasted.getByLabel('Invitation link').fill(judgeLink);
+  await pasted.getByRole('button', { name: 'Join Room' }).click();
+  await expect(pasted.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });
+  await pasted.close();
+
   const stranger = await context.newPage();
   await stranger.goto(judgeLink.replace(/judge=[^&#]+/, 'judge=wrong'));
   await expect(stranger.locator('.judge-page')).toHaveAttribute('data-status', 'invalid', { timeout: 10_000 });

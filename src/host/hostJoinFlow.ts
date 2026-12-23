@@ -2,7 +2,8 @@ import type { RoomConnection } from '../net/p2p';
 import { sendSecure } from '../net/transport';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
 import type { PendingJoin, Player, RoomSnapshot } from '../domain';
-import { admitPlayer, teamCountsOf, withJoinedPlayer } from './hostJoin';
+import { admitPlayer, connectionTabs, teamCountsOf, withJoinedPlayer } from './hostJoin';
+import { sendReplaced } from './hostBroadcast';
 import type { HostSync } from './hostSync';
 import type { HostRuntime, WireMessage } from '../app/types';
 
@@ -65,7 +66,13 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
       runtime.lastPong.delete(joined.id);
       markDisconnected(joined.id);
     });
-    if (previousConnection && previousConnection !== connection) previousConnection.close();
+    if (previousConnection && previousConnection !== connection) {
+      const before = connectionTabs.get(previousConnection);
+      const now = connectionTabs.get(connection);
+      // Two tabs with one session would take the seat from each other for ever: tell the older one to stop.
+      if (before && now && before !== now) void sendReplaced(runtime, previousConnection).finally(() => previousConnection.close());
+      else previousConnection.close();
+    }
     const next = { ...runtime.snapshot, players };
     const playerSnapshot = toPlayerSnapshot(next, joined.token);
     // Everyone else learns about the new Player through one coalesced broadcast instead of one STATE each.
