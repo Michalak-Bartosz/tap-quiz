@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
+import { expectZoomedOut, recordReveal } from './helpers/reveal';
 
 function png(width: number, height: number): string {
   const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)])));
@@ -47,19 +48,8 @@ async function startRoom(context: BrowserContext, timeLimit: number) {
   return { host, phone };
 }
 
-/** Records the picture's scale every 40 ms from the moment the summary picture exists, so the glide itself is measured, not only its end. */
-const record = (page: import('@playwright/test').Page) => page.evaluate(() => new Promise<number[]>((resolve) => {
-  const samples: number[] = [];
-  const timer = setInterval(() => {
-    const img = document.querySelector('.reveal-image img');
-    if (img) { samples.push(new DOMMatrixReadOnly(getComputedStyle(img).transform).a); }
-    if (samples.length >= 100) { clearInterval(timer); resolve(samples); }
-  }, 40);
-}));
-
-function expectGlide(samples: number[]) {
-  expect(samples[0]).toBeGreaterThan(2.5);
-  expect(samples.at(-1)!).toBeCloseTo(1, 1);
+async function expectGlide(page: import('@playwright/test').Page) {
+  const samples = await expectZoomedOut(page);
   // Between the two ends there are intermediate frames and the scale never goes back up.
   expect(samples.filter((value) => value > 1.15 && value < 2.85).length).toBeGreaterThan(4);
   for (let i = 1; i < samples.length; i++) expect(samples[i]).toBeLessThanOrEqual(samples[i - 1] + 0.01);
@@ -67,20 +57,22 @@ function expectGlide(samples: number[]) {
 
 test('the summary picture glides out on the Host after End question', async ({ context }) => {
   const { host } = await startRoom(context, 30);
+  await recordReveal(host);
   await host.getByRole('button', { name: /End question/ }).click();
-  expectGlide(await record(host));
+  await expectGlide(host);
 });
 
 test('the summary picture glides out on the Host when every Player answered (auto end)', async ({ context }) => {
   const { host, phone } = await startRoom(context, 30);
+  await recordReveal(host);
   await phone.locator('.answer-option').nth(1).click();
   await host.bringToFront();
-  await expect(host.locator('.reveal-image img')).toBeVisible({ timeout: 15_000 });
-  expectGlide(await record(host));
+  await expectGlide(host);
 });
 
 test('the summary picture glides out on the Host when time runs out', async ({ context }) => {
   const { host } = await startRoom(context, 5);
+  await recordReveal(host);
   await expect(host.locator('.reveal-image img')).toBeVisible({ timeout: 15_000 });
-  expectGlide(await record(host));
+  await expectGlide(host);
 });

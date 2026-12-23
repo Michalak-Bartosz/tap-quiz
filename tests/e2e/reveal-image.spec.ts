@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
+import { expectZoomedOut, recordReveal } from './helpers/reveal';
 
 function png(width: number, height: number): string {
   const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)])));
@@ -42,11 +43,10 @@ for (const shape of SHAPES) {
     await page.locator('.quiz-card').filter({ hasText: 'Reveal picture quiz' }).getByRole('button', { name: /Practice solo/ }).click();
     await page.getByRole('button', { name: /Start practice/ }).click();
     await expect(page.locator('.image-stage').getByRole('button', { name: 'Reset zoom' })).toContainText('300%');
+    await recordReveal(page);
     await page.locator('.answer-board .answer-option').nth(1).click();
     await expect(page.locator('.practice-feedback')).toBeVisible();
-    await expect(page.locator('.reveal-image img')).toBeVisible();
-    expect(await imageScale(page)).toBeGreaterThan(2.5);
-    await expect.poll(() => imageScale(page), { timeout: 6000 }).toBeCloseTo(1, 1);
+    await expectZoomedOut(page);
     await expect(page.locator('.reveal-image').getByRole('button', { name: 'Reset zoom' })).toHaveCount(0);
     const next = page.locator('.practice-feedback .button-primary');
     const box = (await next.boundingBox())!;
@@ -89,11 +89,10 @@ for (const shape of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }
     await phone.getByRole('button', { name: /Join/ }).click();
     await expect(host.locator('.roster-player')).toHaveCount(1);
     await host.getByRole('button', { name: /Start game/ }).click();
+    await recordReveal(host);
     await host.getByRole('button', { name: /End question/ }).click();
     await expect(host.locator('.correct-reveal')).toBeVisible();
-    await expect(host.locator('.reveal-image img')).toBeVisible();
-    expect(await imageScale(host)).toBeGreaterThan(2.5);
-    await expect.poll(() => imageScale(host), { timeout: 6000 }).toBeCloseTo(1, 1);
+    await expectZoomedOut(host);
     const next = host.getByRole('button', { name: /Next question/ });
     const box = (await next.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(shape.height);
