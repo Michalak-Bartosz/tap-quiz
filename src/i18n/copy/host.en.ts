@@ -157,7 +157,7 @@ export const hostEn = {
   judgeAuto: 'The app checks this answer itself. Nothing to judge here.',
   judgeAnswers: 'Correct answer',
   judgeLinkTitle: 'Judge on a phone',
-  judgeLinkHint: 'A second person opens this link to see the correct answer to spoken questions and judge them. The TV shows nothing.',
+  judgeLinkHint: 'A second person opens this link to see the correct answers to questions answered out loud and judge them. The TV shows none of them.',
   judgeCopyLink: 'Copy judge link',
   nominatedNext: '{name} was picked to be asked next',
   singleAnswers: '{name} answers',

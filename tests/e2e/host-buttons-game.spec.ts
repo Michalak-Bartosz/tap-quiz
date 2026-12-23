@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { fakeSerial, type FakeMaster } from './helpers/serial';
+import { stubYouTube } from './helpers/youtube';
 
 // A game with a Player who is only a physical button, next to a phone Player, against a fake Master.
 type MasterWindow = { __master: FakeMaster };
@@ -114,6 +115,35 @@ test('asked alone, a button answers aloud: the question waits for the Host and t
   // Past its time the question stays open: the answer is being said, not typed.
   await host.waitForTimeout(6000);
   await expect(host.locator('.single-target')).toBeVisible();
+  await expect(host.locator('.stage-question .eyebrow')).toHaveText('Time to answer is up');
   await host.getByRole('button', { name: 'Correct' }).click();
   await expect(host.locator('.stage-scores > div').filter({ hasText: 'Button 1' }).locator('.total-score')).toContainText('2,000');
+});
+
+// A Player without a phone has only the Host screen: what they read and what the Host taps must be on it.
+test('a button asked alone keeps the answers on screen, also next to a clip', async ({ context }) => {
+  await stubYouTube(context);
+  const options = ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'];
+  const text = 'Which of these famous landmarks is the song in this clip about, and in which city is it located?';
+  const clip = { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10 };
+  const { host } = await play(context, [{ text, options, delivery: 'single', single: { pick: 'host' }, ...clip }], 1);
+  const pick = host.locator('.single-host .chip').filter({ hasText: 'Button 1' });
+  await expect(host.locator('.single-target')).toBeVisible();
+  if (await pick.count()) await pick.click();
+  await expect(host.locator('.single-target')).toContainText('Button 1 answers');
+  // Cinema mode, the default while a clip plays, would hide the answers.
+  await expect(host.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+  for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]] as const) {
+    await host.setViewportSize({ width, height });
+    await expect(host.locator('.is-spoken-pick').last(), `${width}x${height}`).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('on a 1024x600 Host the floor panel still says to tap the named option', async ({ context }) => {
+  const { host } = await play(context, [{ text: 'Fruit?', delivery: 'buzzer' }], 1);
+  await host.setViewportSize({ width: 1024, height: 600 });
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'arm', host: 1, skip: 0 });
+  await press(host, 1);
+  await expect(host.locator('.buzzer-hint')).toBeVisible();
+  await expect(host.locator('.buzzer-hint')).toBeInViewport({ ratio: 1 });
 });

@@ -96,11 +96,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // Someone has the floor: the stage leaves cinema mode so the whole room sees who answers. The key changes too, so an
   // earlier manual choice does not keep the media full screen; the Host can still switch back with F.
   const floorHeld = snapshot.buzz?.step === 'HELD';
-  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen });
+  // A Player without a phone who is asked alone or has the floor says the answer.
+  const spokenBy = spokenTarget(snapshot) ?? spokenHolder(snapshot);
+  // They have only this screen: cinema mode would take the question's answers and the Host's verdict off it.
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen && !spokenBy });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
-  // Somebody without a phone is answering: on a question with tiles, the Host taps the one they name.
-  const spokenBy = spokenTarget(snapshot) ?? spokenHolder(snapshot);
+  // On a question with tiles the Host taps the one a spoken answer names.
   const tile = (option: string, index: number) => spokenBy && namesTile(snapshot)
     ? <AnswerOption key={index} index={index} text={option} className="is-spoken-pick" onClick={() => onSpoken({ option: index })} />
     : <AnswerOption key={index} as="div" index={index} text={option} />;
@@ -109,6 +111,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const stopped = active ? stoppedSeconds(snapshot) : undefined;
   // While an audio clip plays the answer window has not opened yet: show the full time limit rather than a misleading 0.
   const shownSeconds = stopped ?? (timed ? countdown : question.timeLimit);
+  // The question of a Player asked aloud stays open past its time: say so, the Host's verdict is what closes it.
+  const overdue = timed && spokenBy !== undefined && countdown <= 0 && Date.now() >= snapshot.endsAt!;
   // A question answered from the start of the clip counts down through the clip too, so its ring covers clip + time limit.
   // On the buzzer the time it takes to read the question is added to its clock.
   const ringTotal = answersFromClipStart(question) && timed && snapshot.answerWindowStartTime !== undefined
@@ -133,7 +137,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     return () => window.removeEventListener('keydown', onKey);
   }, [active]);
   const stageHeader = (
-    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : active ? t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
+    <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
   );
   const summaryInfo = (
     <>
