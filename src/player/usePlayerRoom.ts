@@ -253,6 +253,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         }
       };
       connection.on('open', () => {
+        lastHostSeenRef.current = Date.now();
         startHandshakeTimer();
         const message = handshakeMessage(existingSession, cleanName, locale, selectedTeamId);
         void sendSecure(connection, message, key, runtime.peer.id);
