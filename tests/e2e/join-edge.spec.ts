@@ -138,3 +138,23 @@ for (const [name, leave] of [
     await host.close();
   });
 }
+
+test('a duplicated phone tab takes the seat, and the first one waits to be asked to take it back', async ({ context }) => {
+  const { link } = await startRoom(context);
+  const first = await context.newPage();
+  await first.goto(link);
+  await first.getByLabel('Your name').fill('Ola');
+  await first.getByRole('button', { name: /Join/ }).click();
+  await expect(first.locator('.player-waiting')).toBeVisible();
+
+  // What the browser's "Duplicate tab" does: the new page starts with a copy of this tab's session storage.
+  const [second] = await Promise.all([context.waitForEvent('page'), first.evaluate(() => { window.open(location.href); })]);
+  await expect(second.locator('.player-waiting')).toBeVisible();
+  await expect(first.getByRole('button', { name: 'Play in this tab' }).first()).toBeVisible();
+  await expect(first.locator('.player-connection-status')).toContainText('open in another tab');
+  await expect(second.locator('.player-connection-status')).toHaveAttribute('data-status', 'connected');
+
+  await first.getByRole('button', { name: 'Play in this tab' }).first().click();
+  await expect(first.locator('.player-connection-status')).toHaveAttribute('data-status', 'connected');
+  await expect(second.locator('.player-connection-status')).toHaveAttribute('data-status', 'replaced');
+});

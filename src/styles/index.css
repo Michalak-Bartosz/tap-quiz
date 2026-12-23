@@ -40,6 +40,7 @@
 @import url('./host-cinema-actions.css') layer(screens);
 @import url('./host-fit.css') layer(screens);
 @import url('./host-team-results.css') layer(screens);
+@import url('./host-crowd-ranking.css') layer(screens);
 @import url('./floor-fit.css') layer(screens);
 @import url('./host-long-text.css') layer(screens);
 @import url('./practice-media.css') layer(screens);

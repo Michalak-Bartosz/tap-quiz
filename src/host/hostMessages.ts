@@ -21,7 +21,7 @@ import { verdictsOf, type Correction } from '../round/correction';
 import { namesTile, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
-import { admitPlayer, withPlayerAnswer } from './hostJoin';
+import { admitPlayer, connectionTabs, withPlayerAnswer } from './hostJoin';
 import { submitBuzzClaim } from './buzzClaim';
 import type { HostRuntime, WireMessage } from '../app/types';
 
@@ -90,6 +90,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const linkedId = linkedPlayerId(runtime, connection);
     const isPending = [...runtime.pendingJoins.values()].some((entry) => entry.connection === connection);
     if (isPending || linkedId !== undefined || runtime.judges.has(connection)) return;
+    if (typeof message.tab === 'string') connectionTabs.set(connection, message.tab);
     const decision = admitPlayer(runtime.snapshot, message);
     if (!decision.ok) {
       sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);

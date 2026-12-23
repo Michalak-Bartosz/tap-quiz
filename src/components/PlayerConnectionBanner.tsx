@@ -8,11 +8,12 @@ import { useStickyToast } from '../ui/notify';
  */
 export function PlayerConnectionBanner({ app, lockShown = false }: { app: AppModel; lockShown?: boolean }) {
   const { playerConnectionState, playerConnectionStatusKey, retryPlayerConnectionManually, t } = app;
-  const lost = playerConnectionState === 'disconnected';
+  const replaced = playerConnectionState === 'replaced';
+  const lost = replaced || playerConnectionState === 'disconnected';
   useStickyToast('player-connection', playerConnectionState === 'connected' || (lockShown && !lost) ? null : {
     tone: lost ? 'error' : 'warning',
     message: t(playerConnectionStatusKey),
-    action: lost ? { label: t('retryRoomConnection'), onClick: retryPlayerConnectionManually } : undefined
+    action: lost ? { label: t(replaced ? 'playInThisTab' : 'retryRoomConnection'), onClick: retryPlayerConnectionManually } : undefined
   });
   return null;
 }
