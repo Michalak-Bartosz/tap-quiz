@@ -11,7 +11,7 @@
 }
 @media (max-width: 22.5rem) {
   .player-page { padding-left: var(--space-3h); padding-right: var(--space-3h); }
-  .waiting-content h1, .player-podium-intro h1 { font-size: var(--fs-32); }
+  .waiting-content h1 { font-size: var(--fs-32); }
 }
 
 /* Answer feedback: the chosen tile is clearly marked, the others step back. */
@@ -61,3 +61,7 @@
 
 /* Waiting room: the two actions share one comfortable width. */
 .waiting-actions > .button { min-width: 11.25rem; }
+
+/* Waiting room avatar. */
+.waiting-avatar { color: var(--white); font: 800 var(--fs-38) var(--font-display); }
+.waiting-spark.waiting-avatar.avatar { width: 5rem; height: 5rem; border-radius: var(--radius-xl); margin-bottom: var(--space-5); }

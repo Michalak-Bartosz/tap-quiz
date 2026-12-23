@@ -46,7 +46,7 @@ export const rulesEn = {
   optionLockJoin: 'Lock joining after the game starts',
   optionLockJoinHint: 'Turn off to let latecomers join between questions.',
   optionReactions: 'Allow emoji reactions',
-  optionReactionsHint: 'Players can send a quick emoji from their phone while waiting and on the podium. Never during a question.',
+  optionReactionsHint: 'Players can send a quick emoji from their phone while waiting, on round results and on the podium. Never during a question.',
   optionGetReady: 'Count down before each question',
   optionGetReadyHint: 'A 3-2-1 "get ready" on the Host screen and on the phones, so nobody misses the start. Answers open when it ends.',
   optionAutoEnd: 'End the question when everyone has answered',

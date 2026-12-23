@@ -55,7 +55,7 @@ const shared: Pair[] = [
   ...text('amber-800', 'amber-100'),
   ...text('white', 'order-badge'), // 19px semibold digits on the Host's order list
   ...text('white', 'avatar-default', 'avatar-1', 'avatar-2', 'avatar-3', 'avatar-4'),
-  ...mark('white', 'medal-gold', 'medal-silver', 'medal-bronze', 'result-wrong', 'podium-silver', 'podium-bronze', 'jade-900'),
+  ...mark('white', 'medal-gold', 'medal-silver', 'medal-bronze', 'result-wrong', 'jade-900'),
   ...mark('primary', 'surface', 'card'), // focus ring
   ...text('surface', 'ink'), // skip link
   ...text('ink-light', 'white'), // answer badge

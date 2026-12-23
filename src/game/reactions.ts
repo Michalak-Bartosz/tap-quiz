@@ -4,8 +4,8 @@ import type { Phase } from '../domain';
 export const REACTION_EMOJI = ['👏', '😂', '🔥', '❤️', '😮', '🎉'] as const;
 export type ReactionEmoji = (typeof REACTION_EMOJI)[number];
 
-/** Reactions belong to the waiting and celebrating moments, never to a question being answered. */
-const REACTION_PHASES: readonly Phase[] = ['LOBBY', 'FINAL_PODIUM'];
+/** Reactions belong to the moments between questions, never to a question being answered. */
+const REACTION_PHASES: readonly Phase[] = ['LOBBY', 'ROUND_SUMMARY', 'FINAL_PODIUM'];
 /** One Player may react this often (the phone also waits this long before the next tap). */
 export const REACTION_COOLDOWN_MS = 1200;
 /** The Room as a whole shows at most this many reactions per window, however many Players tap. */

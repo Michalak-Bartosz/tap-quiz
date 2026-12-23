@@ -48,7 +48,7 @@ export const rulesPl: Record<keyof typeof rulesEn, string> = {
   optionLockJoin: 'Blokuj dołączanie po starcie gry',
   optionLockJoinHint: 'Wyłącz, aby spóźnialscy mogli dołączyć między pytaniami.',
   optionReactions: 'Pozwól na reakcje emoji',
-  optionReactionsHint: 'Gracze mogą wysłać szybkie emoji z telefonu w poczekalni i na podium. Nigdy w trakcie pytania.',
+  optionReactionsHint: 'Gracze mogą wysłać szybkie emoji z telefonu w poczekalni, przy wynikach rundy i na podium. Nigdy w trakcie pytania.',
   optionGetReady: 'Odliczanie przed każdym pytaniem',
   optionGetReadyHint: 'Odliczanie 3-2-1 „Przygotuj się” na ekranie Hosta i na telefonach, żeby nikt nie przegapił startu. Odpowiedzi otwierają się po jego końcu.',
   optionAutoEnd: 'Zakończ pytanie, gdy wszyscy odpowiedzą',
