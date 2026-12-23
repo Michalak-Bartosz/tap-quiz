@@ -10,13 +10,15 @@ type ModalProps = {
   tone?: 'default' | 'danger';
   /** Where focus starts. */
   initialFocus: RefObject<HTMLElement | null>;
+  /** Extra class of the card, for a dialog with its own width or content styles. */
+  className?: string;
   /** Escape, Back and a click on the backdrop; absent when the dialog must be answered. */
   onDismiss?: () => void;
   children: ReactNode;
 };
 
 /** The shell of every modal dialog: focus is trapped, the page behind is inert, focus returns on close. */
-export function Modal({ labelledBy, describedBy, role = 'dialog', tone = 'default', initialFocus, onDismiss, children }: ModalProps) {
+export function Modal({ labelledBy, describedBy, role = 'dialog', tone = 'default', className, initialFocus, onDismiss, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useOverlay(onDismiss);
 
@@ -38,7 +40,7 @@ export function Modal({ labelledBy, describedBy, role = 'dialog', tone = 'defaul
 
   return createPortal(
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onDismiss?.(); }} onKeyDown={onKeyDown}>
-      <div ref={dialogRef} className="dialog-card" data-tone={tone} role={role} aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy}>
+      <div ref={dialogRef} className={className ? `dialog-card ${className}` : 'dialog-card'} data-tone={tone} role={role} aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy}>
         {children}
       </div>
     </div>,

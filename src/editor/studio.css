@@ -29,20 +29,14 @@
 .field-error { display: block; margin-top: var(--space-1h); font-weight: 600; }
 .field-hint { display: block; margin: var(--space-1h) 0 0; color: var(--muted); font-size: var(--fs-2xs); font-weight: 500; }
 
-/* Dialogs (crop, shortcuts) */
-.crop-backdrop { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; padding: var(--space-4); background: var(--scrim); }
-.crop-dialog { width: min(35rem, 100%); max-height: 92vh; overflow: auto; display: grid; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-lg-plus); background: var(--card); box-shadow: var(--elev-4); outline: 0; }
-.crop-dialog h2 { margin: 0; }
+/* Dialogs (crop, shortcuts): the shell is the shared Modal. */
+.crop-dialog { width: min(35rem, 100%); }
 .crop-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
-.crop-aspects { display: flex; flex-wrap: wrap; gap: var(--space-1h); }
-.crop-aspects button { border: var(--hairline) solid var(--line); border-radius:var(--radius-full); padding: var(--space-1h) var(--space-3); color: var(--muted); background: var(--surface); font-weight: 700; font-size: var(--fs-2xs); font-family: inherit; cursor: pointer; }
-.crop-aspects button[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
 .crop-viewport { position: relative; width: min(100%, calc(52vh * var(--crop-ratio, 1))); margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); background: var(--black-soft); cursor: grab; touch-action: none; user-select: none; }
 .crop-viewport:active { cursor: grabbing; }
 .crop-viewport img { position: absolute; max-width: none; pointer-events: none; }
 .crop-zoom { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .crop-zoom input { flex: 1; }
-.crop-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .shortcuts-dialog dl { display: grid; gap: var(--space-2); margin: 0; }
 .shortcuts-dialog dl > div { display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; }
 .shortcuts-dialog dt, .shortcuts-dialog dd { margin: 0; }
