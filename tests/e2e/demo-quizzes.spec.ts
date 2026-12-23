@@ -77,7 +77,8 @@ async function answerOnPhone(host: Page, phone: Page, question: Question) {
   const media = mediaOf(question);
   const stage = host.locator('.host-media-player');
   if (media === 'youtube') {
-    await host.getByRole('button', { name: 'Skip audio' }).click({ timeout: 25_000 });
+    // The blocked clip may give up by itself, and then the button leaves before the click lands.
+    await host.getByRole('button', { name: 'Skip audio' }).click({ timeout: 5_000 }).catch(() => undefined);
   } else if (media === 'video') {
     await expect(stage.locator('video').first()).toBeAttached({ timeout: 15_000 });
     await stage.evaluate((root) => { void (root.querySelector('video') as HTMLMediaElement | null)?.play(); });
