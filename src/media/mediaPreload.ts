@@ -64,6 +64,7 @@ export async function preloadMediaQuestion(
       window.clearTimeout(timeout);
       signal?.removeEventListener('abort', onAbort);
       media.removeEventListener('canplaythrough', onReady);
+      media.removeEventListener('suspend', onSuspend);
       media.removeEventListener('error', onError);
       media.pause();
       media.removeAttribute('src');
@@ -72,10 +73,16 @@ export async function preloadMediaQuestion(
       else resolve();
     };
     const onReady = () => finish();
+    // Safari on an iPhone or iPad reads only the metadata until a clip is played: the browser stopping there with a readable
+    // clip is all the loading there will be, not a failure.
+    const readable = () => media.readyState >= 1;
+    const onSuspend = () => { if (readable()) finish(); };
     const onError = () => finish(new Error('The media clip could not be preloaded.'));
     const onAbort = () => finish(new DOMException('Media preload was cancelled.', 'AbortError'));
-    const timeout = window.setTimeout(() => finish(new Error(`Media preload timed out after ${timeoutMs / 1000} seconds.`)), timeoutMs);
+    // A slow line may still be buffering at the time limit: a clip that reads is not reported as broken.
+    const timeout = window.setTimeout(() => finish(readable() ? undefined : new Error(`Media preload timed out after ${timeoutMs / 1000} seconds.`)), timeoutMs);
     media.addEventListener('canplaythrough', onReady, { once: true });
+    media.addEventListener('suspend', onSuspend);
     media.addEventListener('error', onError, { once: true });
     signal?.addEventListener('abort', onAbort, { once: true });
     if (signal?.aborted) {

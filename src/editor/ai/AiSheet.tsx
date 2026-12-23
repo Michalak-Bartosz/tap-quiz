@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Quiz } from '../../domain';
 import type { Locale, TranslationKey } from '../../i18n';
 import { quizLanguages } from '../../domain';
 import { Icon } from '../../ui/Icon';
+import { useModalFocus } from '../../ui/useModalFocus';
 import { PromptBuilder } from './PromptBuilder';
 import { PasteStep, type PromptScope } from './PasteStep';
 import { isBlankQuiz, promptTarget } from './applyGenerated';
@@ -10,7 +11,6 @@ import { isBlankQuiz, promptTarget } from './applyGenerated';
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 export type AiTab = 'build' | 'paste';
 
-const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]';
 
 /**
  * The AI helper of the editor: build a prompt for any assistant, paste its answer back, and either replace the quiz
@@ -29,12 +29,13 @@ export function AiSheet({ quiz, locale, t, initialTab, onApply, onCopyFailed, on
   const blank = isBlankQuiz(quiz);
   const [scope, setScope] = useState<PromptScope>(blank ? 'quiz' : 'add');
   const [tab, setTab] = useState<AiTab>(initialTab);
-  const dialog = useRef<HTMLDivElement>(null);
+  const { ref: dialog, onKeyDown } = useModalFocus<HTMLDivElement>(onClose);
   const languages = quizLanguages(quiz);
   const target = useMemo(() => promptTarget(quiz, languages.filter((language) => language !== (quiz.language ?? 'en'))), [quiz, languages]);
 
   // Everything else in the editor is out of reach (for the keyboard and for screen readers) while the sheet is open.
-  useEffect(() => {
+  // A layout effect: it is undone before the focus goes back to the opener, which cannot take it while still inert.
+  useLayoutEffect(() => {
     const backdrop = dialog.current?.parentElement;
     const others = Array.from(backdrop?.parentElement?.children ?? []).filter((element): element is HTMLElement => element instanceof HTMLElement && element !== backdrop);
     const before = others.map((element) => element.getAttribute('aria-hidden'));
@@ -44,11 +45,6 @@ export function AiSheet({ quiz, locale, t, initialTab, onApply, onCopyFailed, on
       if (before[index] === null) element.removeAttribute('aria-hidden'); else element.setAttribute('aria-hidden', before[index] as string);
     });
   }, []);
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.current?.focus();
-    return () => { if (opener?.isConnected) opener.focus(); };
-  }, []);
 
   const copy = async (text: string, success: TranslationKey) => {
     try {
@@ -57,15 +53,6 @@ export function AiSheet({ quiz, locale, t, initialTab, onApply, onCopyFailed, on
     } catch {
       onCopyFailed('aiCopyFailed');
     }
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') { event.stopPropagation(); onClose(); return; }
-    if (event.key !== 'Tab' || !dialog.current) return;
-    const items = Array.from(dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.offsetParent !== null);
-    if (!items.length) return;
-    const first = items[0], last = items[items.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
   const move = (event: KeyboardEvent, current: AiTab) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;

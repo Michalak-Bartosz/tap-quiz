@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { cropImageDataUrl, cropRect, effectiveRatio } from '../media/imageFile';
+import { useModalFocus } from '../ui/useModalFocus';
 import type { EditorText } from './editorText';
 
 const ASPECTS = [
@@ -17,7 +18,7 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
   const [failed, setFailed] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
-  const dialog = useRef<HTMLDivElement>(null);
+  const { ref: dialog, onKeyDown } = useModalFocus<HTMLDivElement>(onCancel);
 
   useEffect(() => {
     const image = new Image();
@@ -25,12 +26,6 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
     image.onerror = () => setFailed(true);
     image.src = src;
   }, [src]);
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.current?.focus();
-    return () => { if (opener?.isConnected) opener.focus(); };
-  }, []);
-
   const ratio = ASPECTS.find((item) => item.id === aspect)?.ratio ?? null;
   const rect = size && center ? cropRect(size.w, size.h, ratio, zoom, center.x, center.y) : null;
   const viewportRatio = size ? effectiveRatio(size.w, size.h, ratio) : 1;
@@ -52,14 +47,6 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
     const step = rect.width * (event.shiftKey ? 0.25 : 0.05);
     setCenter({ x: center.x + move[0] * step, y: center.y + move[1] * (step * rect.height / rect.width) });
   };
-  const trapTab = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || !dialog.current) return;
-    const items = Array.from(dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), input, [tabindex="0"]'));
-    if (!items.length) return;
-    const first = items[0], last = items[items.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  };
   const apply = async () => {
     if (!rect) return;
     try { onApply(await cropImageDataUrl(src, rect)); } catch { setFailed(true); }
@@ -67,7 +54,7 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
 
   return (
     <div className="crop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
-      <div className="crop-dialog" role="dialog" aria-modal="true" aria-label={tx('cropTitle')} tabIndex={-1} ref={dialog} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onCancel(); } else trapTab(event); }}>
+      <div className="crop-dialog" role="dialog" aria-modal="true" aria-label={tx('cropTitle')} tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
         <h2>{tx('cropTitle')}</h2>
         <p className="crop-hint">{tx('cropHint')}</p>
         <div className="crop-aspects" role="group" aria-label={tx('cropTitle')}>
