@@ -95,7 +95,6 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           {streak >= 2 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {t('streakCount', { count: streak })}</span>}
           {gap && <span>{gap.kind === 'behind' ? t('gapBehind', { points: new Intl.NumberFormat(locale).format(gap.points), name: gap.name }) : t('gapAhead', { points: new Intl.NumberFormat(locale).format(gap.points) })}</span>}
         </p>}
-        {snapshot.reactionsOpen && app.playerConnectionState === 'connected' && <ReactionBar onReact={sendReaction} t={t} />}
         {snapshot.finalPodium
           ? <button className="button button-primary button-wide" onClick={() => {
             const finalSnapshot: PlayerRoomSnapshot = {
@@ -110,6 +109,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           }}>{t('seePodium')} <Icon name="arrowForward" /></button>
           : <div className="result-waiting"><span className="waiting-dots"><i /><i /><i /></span><span>{t('waitingForHost')}</span></div>}
       </div>
+      {snapshot.reactionsOpen && app.playerConnectionState === 'connected' && <ReactionBar onReact={sendReaction} t={t} />}
     </main>
   );
 }

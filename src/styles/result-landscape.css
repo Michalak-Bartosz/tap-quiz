@@ -4,13 +4,17 @@
 
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .result-page:has(> .result-details) {
-    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto 1fr;
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto 1fr auto;
     column-gap: var(--space-5); row-gap: var(--space-1h); padding-top: var(--space-1h); padding-bottom: max(var(--space-1h), env(safe-area-inset-bottom));
   }
   /* The top line shares the left column, so the numbers get the full height (a mobile browser leaves only about 330px). */
   .result-page > .player-topline { grid-area: 1 / 1; margin: 0; }
   .result-headline { grid-area: 2 / 1; }
-  .result-details { grid-area: 1 / 2 / span 2; }
+  .result-details { grid-area: 1 / 2 / span 3; }
+  /* Reactions sit under the headline, in one row: the columns share the width evenly to make room for all six. */
+  .result-page:has(> .reaction-bar) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result-page > .reaction-bar { grid-area: 3 / 1; flex-wrap: nowrap; gap: var(--space-1); padding: 0; }
+  .result-page > .reaction-bar .reaction-button { padding: 0; }
   .result-headline, .result-details { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
   .result-details { gap: var(--space-1h); }
   .result-headline .result-mark { width: 3rem; height: 3rem; margin: 0 auto var(--space-2); font-size: var(--fs-2xl); }

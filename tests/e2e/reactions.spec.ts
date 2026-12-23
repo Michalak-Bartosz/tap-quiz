@@ -71,6 +71,8 @@ test('reactions are not offered while a question is open, and return on the resu
   await expect(ola.getByRole('button', { name: 'Laugh' })).toBeInViewport();
   await host.getByRole('button', { name: /See final podium/ }).click();
   await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 10_000 });
+  // The Host takes one reaction per Player in a while: the earlier one has floated away by then.
+  await expect(host.locator('.reaction-float')).toHaveCount(0, { timeout: 6_000 });
   await ola.getByRole('button', { name: 'Party' }).click();
   await expect(host.locator('.podium-page .reaction-float')).toContainText('🎉', { timeout: 10_000 });
   // Sharing the podium picture sits with the main actions, in the first screenful.
