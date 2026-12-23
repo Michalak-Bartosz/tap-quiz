@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { animationsDone } from './helpers/settle';
 
 async function startYoutubeQuestion(context: import('@playwright/test').BrowserContext) {
   await context.addInitScript(() => {
@@ -28,7 +29,12 @@ async function startYoutubeQuestion(context: import('@playwright/test').BrowserC
   return page;
 }
 
-const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+/** Where an element rests: entrance animations are waited out first. */
+const box = async (page: Page, selector: string) => {
+  await expect(page.locator(selector).first()).toBeVisible();
+  await animationsDone(page);
+  return (await page.locator(selector).first().boundingBox())!;
+};
 
 for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 3840, height: 2160 }]) {
   test(`a clip starts in cinema mode, then settles into two columns and can return (${viewport.width}x${viewport.height})`, async ({ browser }) => {

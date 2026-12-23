@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { animationsDone } from '../e2e/helpers/settle';
 
 export type Locale = 'en' | 'pl';
 export type Theme = 'light' | 'dark';
@@ -66,9 +67,8 @@ function volatile(page: Page) {
 }
 
 export async function settle(page: Page) {
-  await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+  await animationsDone(page);
 }
 
 export async function shot(page: Page, name: string, fullPage = true) {

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { MOCK_URL, mockServer, recording } from './playwright.shared';
 
 /**
  * Visual + accessibility + overflow suite. Slow, so it is NOT part of `npm run test:e2e`.
@@ -14,16 +15,11 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     ...devices['Desktop Chrome'],
-    baseURL: 'http://127.0.0.1:4175/tap-quiz/',
+    baseURL: MOCK_URL,
     reducedMotion: 'reduce',
-    trace: 'retain-on-failure',
+    serviceWorkers: 'block',
+    ...recording,
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-    env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500', VITE_E2E_GET_READY: 'off' },
-    url: 'http://127.0.0.1:4175/tap-quiz/',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: mockServer,
 });

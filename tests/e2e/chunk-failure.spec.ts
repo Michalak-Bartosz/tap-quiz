@@ -38,7 +38,7 @@ test('a screen chunk that cannot load shows a retry screen and recovers', async 
   await seed(page, 'en');
   await page.goto('.');
   let blocked = true;
-  await page.route('**/screens/EditorScreen*', (route) => (blocked ? route.abort() : route.continue()));
+  await page.route('**/EditorScreen*', (route) => (blocked ? route.abort() : route.continue()));
   await page.getByRole('button', { name: 'Create quiz' }).first().click();
   const alert = page.getByRole('alert').filter({ hasText: 'could not be loaded' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
@@ -53,7 +53,7 @@ test('a screen chunk that cannot load shows a retry screen and recovers', async 
 test('the error screen is in Polish for a Polish page, without any language table', async ({ page }) => {
   await seed(page, 'pl');
   await page.goto('.');
-  await page.route('**/screens/EditorScreen*', (route) => route.abort());
+  await page.route('**/EditorScreen*', (route) => route.abort());
   await page.getByRole('button', { name: 'Utwórz quiz' }).first().click();
   await expect(page.getByRole('alert').getByRole('button', { name: 'Spróbuj ponownie' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Odśwież stronę' })).toBeVisible();
@@ -74,7 +74,7 @@ test('a screen chunk gone after a deploy shows the retry screen without reloadin
   await page.goto('.');
   let loads = 0;
   page.on('load', () => { loads += 1; });
-  await page.route('**/screens/EditorScreen*', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+  await page.route('**/EditorScreen*', (route) => route.fulfill({ status: 404, body: 'Not found' }));
   await page.getByRole('button', { name: 'Create quiz' }).first().click();
   await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toBeVisible({ timeout: 20_000 });
   expect(loads).toBe(0);
