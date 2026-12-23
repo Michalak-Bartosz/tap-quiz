@@ -93,7 +93,7 @@ export function useJudgeRoom(link: JudgeLink) {
 
   const judge = useCallback((verdict: 'correct' | 'wrong') => {
     if (!view || view.state !== 'HELD') return;
-    live.current?.send({ type: 'JUDGE_VERDICT', questionIndex: view.questionIndex, attempt: view.attempt, verdict });
+    live.current?.send({ type: 'JUDGE_VERDICT', questionIndex: view.questionIndex, attempt: view.attempt, verdict, ...(view.askedId ? { askedId: view.askedId } : {}) });
   }, [view]);
 
   return { status, view, answerDeadline, judge };

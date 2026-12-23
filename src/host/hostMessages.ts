@@ -17,6 +17,7 @@ import { answerTimeoutAt, bidRefusal, isAutoJudgedIn, placeBid } from '../round/
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
+import { namesTile, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
@@ -38,6 +39,8 @@ export type HostMessageContext = {
   scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
   /** Applies the judge's verdict on the Player who holds the floor (ignored unless it is still current). */
   judgeBuzz: (verdict: 'correct' | 'wrong', answer?: BuzzAnswer) => void;
+  /** Applies what the asked Player said aloud, as judged. */
+  answerAloud: (answer: SpokenAnswer) => void;
   /** Shows an accepted reaction on the Host screen. */
   showReaction?: (playerId: string, emoji: ReactionEmoji) => void;
 };
@@ -50,7 +53,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, showReaction } = context;
+  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, answerAloud, showReaction } = context;
   if (message.type === 'JUDGE_JOIN') {
     if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
       sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
@@ -62,11 +65,13 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     return;
   }
   if (message.type === 'JUDGE_VERDICT') {
-    const buzz = runtime.snapshot.buzz;
-    // Only a connection that joined as the judge, and only for the attempt it was looking at.
-    if (!runtime.judges.has(connection) || !buzz || buzz.step !== 'HELD') return;
-    if (message.questionIndex !== runtime.snapshot.questionIndex || message.attempt !== buzz.attempt) return;
-    if (message.verdict === 'correct' || message.verdict === 'wrong') judgeBuzz(message.verdict);
+    // Only a connection that joined as the judge, and only for the question and Player it was looking at.
+    if (!runtime.judges.has(connection) || message.questionIndex !== runtime.snapshot.questionIndex) return;
+    if (message.verdict !== 'correct' && message.verdict !== 'wrong') return;
+    const { buzz } = runtime.snapshot;
+    if (message.askedId !== undefined) {
+      if (spokenTarget(runtime.snapshot)?.id === message.askedId && !namesTile(runtime.snapshot)) answerAloud({ correct: message.verdict === 'correct' });
+    } else if (buzz?.step === 'HELD' && message.attempt === buzz.attempt) judgeBuzz(message.verdict);
     return;
   }
   if (message.type === 'JOIN' || message.type === 'RECONNECT') {
