@@ -13,6 +13,10 @@ describe('parseRoomAccessCode', () => {
   it('finds the link inside a pasted message', () => {
     expect(parseRoomAccessCode(`Join us! https://x.test/?join=${id}#key=${key} bring a phone`)).toMatchObject({ roomId: id, key });
   });
+  it('tells a judge link from an invitation', () => {
+    expect(parseRoomAccessCode(`https://x.test/?join=${id}&judge=secret%2B1#key=${key}`)).toMatchObject({ roomId: id, key, judge: 'secret+1' });
+    expect(parseRoomAccessCode(`https://x.test/?join=${id}#key=${key}`)).not.toHaveProperty('judge');
+  });
   it('rejects the short room id and garbage', () => {
     expect(parseRoomAccessCode('550e8400')).toBeNull();
     expect(parseRoomAccessCode('hello')).toBeNull();

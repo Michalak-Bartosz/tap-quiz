@@ -2,6 +2,7 @@
 export const playerEn = {
   roomLobbyTitle: 'Room lobby',
   retryRoomConnection: 'Retry connection',
+  playInThisTab: 'Play in this tab',
   connectionHelpLink: 'Connection troubleshooting',
   leaveRoomConfirm: 'Tap again to leave',
   youreIn: 'You’re in',
@@ -104,6 +105,7 @@ export const playerEn = {
   buzzerYoursType: 'Your turn: type your answer!',
   answersLockedReconnecting: 'Reconnecting… answers are locked',
   answersLockedOffline: 'No connection: answers are locked',
+  answersLockedReplaced: 'Open in another tab: answers are locked',
   buzzerFloorTitle: 'You have the floor',
   buzzerFloorSub: 'Say your answer out loud. The Host will judge it.',
   buzzerOther: '{name} has the floor',

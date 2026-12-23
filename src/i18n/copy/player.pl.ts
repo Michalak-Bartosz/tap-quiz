@@ -4,6 +4,7 @@ import type { playerEn } from './player.en';
 export const playerPl: Record<keyof typeof playerEn, string> = {
   roomLobbyTitle: 'Poczekalnia',
   retryRoomConnection: 'Ponów połączenie',
+  playInThisTab: 'Graj w tej karcie',
   connectionHelpLink: 'Pomoc z połączeniem',
   leaveRoomConfirm: 'Dotknij ponownie, aby wyjść',
   youreIn: 'Jesteś w grze',
@@ -106,6 +107,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   buzzerYoursType: 'Twoja kolej: wpisz odpowiedź!',
   answersLockedReconnecting: 'Ponowne łączenie… odpowiedzi zablokowane',
   answersLockedOffline: 'Brak połączenia: odpowiedzi zablokowane',
+  answersLockedReplaced: 'Otwarte w innej karcie: odpowiedzi zablokowane',
   buzzerFloorTitle: 'Masz głos',
   buzzerFloorSub: 'Powiedz odpowiedź na głos. Oceni ją Host.',
   buzzerOther: 'Głos ma: {name}',

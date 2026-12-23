@@ -145,6 +145,7 @@ export const wireMessageSchema = z.union([
     teamRank: z.optional(z.int().check(z.positive())),
   }),
   z.looseObject({ type: z.literal('KICK') }),
+  z.looseObject({ type: z.literal('SESSION_REPLACED') }),
   z.looseObject({ type: z.literal('ERROR'), code: z.string(), message: z.string() }),
 ]);
 

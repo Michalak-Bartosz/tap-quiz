@@ -17,6 +17,7 @@ export const commonEn = {
   roomConnectionConnecting: 'Connecting',
   roomConnectionReconnecting: 'Reconnecting',
   roomConnectionDisconnected: 'Connection lost',
+  roomConnectionReplaced: 'This game is open in another tab',
   leaveRoom: 'Leave Room',
   backBlocked: 'Use “{button}” to leave the game.',
   backBlockedAnswering: 'You can leave the Room after you answer.',

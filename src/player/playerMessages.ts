@@ -427,6 +427,17 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     activeRuntime?.peer.destroy();
     setScreen('join');
   }
+  if (message.type === 'SESSION_REPLACED') {
+    // Reconnecting would take the seat back and start a tug of war with the other tab, so only the Player may ask for it.
+    clearHandshakeTimer();
+    playerReconnectEnabledRef.current = false;
+    setPlayerConnectionState('replaced');
+    setPlayerBusy(false);
+    playerRef.current = null;
+    connection.close();
+    peer?.destroy();
+    return;
+  }
   if (message.type === 'KICK') {
     clearPlayerSession();
     sessionStorage.removeItem('tapquiz_final_podium_snapshot');

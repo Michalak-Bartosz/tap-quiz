@@ -7,8 +7,8 @@ import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, payloadEncr
 import { assertOnline, nextReconnectRetry, SLOW_RETRY_MS } from '../net/reconnect';
 import { WireMessage, PlayerRuntime, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from '../app/constants';
-import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession } from '../app/storage';
-import { clearRoomAccessFromUrl, parseRoomAccessCode } from '../app/roomUrl';
+import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession, TAB_ID } from '../app/storage';
+import { clearRoomAccessFromUrl, getJudgeUrl, getRoomUrl, parseRoomAccessCode } from '../app/roomUrl';
 import type { AppState } from '../app/useAppState';
 import { handlePlayerMessage } from './playerMessages';
 import { handshakeMessage, pendingPlayerSession, resolveJoinInput } from './connect/joinInput';
@@ -281,7 +281,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       connection.on('open', () => {
         lastHostSeenRef.current = Date.now();
         startHandshakeTimer();
-        const message = handshakeMessage(existingSession, cleanName, locale, selectedTeamId);
+        const message = handshakeMessage(existingSession, cleanName, locale, selectedTeamId, TAB_ID);
         void sendSecure(connection, message, key, runtime.peer.id);
       });
       const receive = createOrderedReceiver<WireMessage>(key, (message) => {
@@ -307,7 +307,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
             retryPlayerConnection();
           } else if (action === 'settle') {
             setPlayerBusy(false);
-            if (!playerRef.current) setPlayerConnectionState('disconnected');
+            if (!playerRef.current) setPlayerConnectionState((current) => current === 'replaced' ? current : 'disconnected');
           }
         });
       });
@@ -369,6 +369,11 @@ export function usePlayerRoom(state: PlayerRoomState) {
     const parsed = parseRoomAccessCode(roomCodeInput);
     if (!parsed) {
       setJoinError({ kind: 'copy', key: 'invalidRoomCode' });
+      return;
+    }
+    if (parsed.judge) {
+      // Rebuilt on this page's own address: the link may have been copied from another deployment of the app.
+      window.location.assign(getJudgeUrl(getRoomUrl(parsed.roomId, parsed.key, parsed.info), parsed.judge));
       return;
     }
     reconnectAttemptsRef.current = 0;

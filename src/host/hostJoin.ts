@@ -121,3 +121,6 @@ export function withPlayerAnswer(snapshot: RoomSnapshot, player: Player, option:
   const players = snapshot.players.map((person) => person.id === player.id ? { ...person, lastAnswer: option, lastAnswerText: text } : person);
   return { ...snapshot, answers, players, roundAnswers: countRoundAnswers(players, answers) };
 }
+
+/** Which page sent each connection's JOIN or RECONNECT: tells a second tab of one Player from the same tab connecting again. */
+export const connectionTabs = new WeakMap<object, string>();

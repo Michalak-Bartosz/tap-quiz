@@ -57,8 +57,8 @@ export function pendingPlayerSession(id: string, keyText: string, cleanName: str
 }
 
 /** The first message on an open connection: resume with the token, or join with a nickname (and team). */
-export function handshakeMessage(existing: SavedPlayerSession | null, cleanName: string, language: string, selectedTeamId: string) {
+export function handshakeMessage(existing: SavedPlayerSession | null, cleanName: string, language: string, selectedTeamId: string, tab: string) {
   return existing
-    ? { type: 'RECONNECT', sessionToken: existing.token, language }
-    : { type: 'JOIN', nickname: cleanName, language, ...(selectedTeamId ? { selectedTeamId } : {}) };
+    ? { type: 'RECONNECT', sessionToken: existing.token, language, tab }
+    : { type: 'JOIN', nickname: cleanName, language, tab, ...(selectedTeamId ? { selectedTeamId } : {}) };
 }
