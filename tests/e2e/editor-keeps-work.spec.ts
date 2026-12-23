@@ -147,3 +147,53 @@ test('the links and the menu of a library card share one row at any width', asyn
     expect(Math.max(...middles) - Math.min(...middles), `at ${width}`).toBeLessThan(3);
   }
 });
+
+test('a pasted reply and a hand-edited prompt survive a tab switch and a closed helper; Back closes the helper, not the editor', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('button', { name: 'Generate with AI' }).first().click();
+  const helper = page.getByRole('dialog', { name: 'Write questions with an AI' });
+  await helper.locator('.ai-prompt-text').fill('my own prompt');
+  await helper.getByRole('tab', { name: /Paste/ }).click();
+  await helper.locator('.ai-paste').fill('{"title": "half');
+  await helper.getByRole('tab', { name: /Build/ }).click();
+  await expect(helper.locator('.ai-prompt-text')).toHaveValue('my own prompt');
+
+  await page.goBack();
+  await expect(helper).toHaveCount(0);
+  await expect(page.locator('.editor-studio')).toBeVisible();
+  await page.getByRole('button', { name: 'Generate with AI' }).first().click();
+  await helper.getByRole('tab', { name: /Paste/ }).click();
+  await expect(helper.locator('.ai-paste')).toHaveValue('{"title": "half');
+});
+
+test('Back on the offer to restore a draft keeps the draft', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('Paris');
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('tapquiz_editor_draft')))).toBe(true);
+  await page.reload();
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  const offer = page.getByRole('alertdialog');
+  await expect(offer).toBeVisible();
+  await page.goBack();
+  await expect(offer).toBeVisible();
+  await offer.getByRole('button', { name: /Restore/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Answer A' })).toHaveValue('Paris');
+});
+
+test('two copies of one quiz get two titles, and a typed count replaces the old one', async ({ page }) => {
+  await page.goto('/');
+  for (let copy = 0; copy < 2; copy += 1) {
+    await page.getByRole('button', { name: 'More actions for Koala quiz', exact: true }).click();
+    await page.getByRole('menuitem', { name: /Duplicate/ }).click();
+    await expect(page.locator('.quiz-card')).toHaveCount(5 + copy);
+  }
+  await expect(page.locator('.quiz-card strong').filter({ hasText: 'Koala quiz (copy)' })).toHaveText(['Koala quiz (copy)', 'Koala quiz (copy) (2)']);
+
+  await page.getByRole('button', { name: 'Generate with AI' }).first().click();
+  await page.getByRole('button', { name: 'Set per type' }).click();
+  const count = page.locator('.ai-counts input').first();
+  await count.press('End');
+  await count.press('Backspace');
+  await count.pressSequentially('2');
+  await expect(count).toHaveValue('2');
+});

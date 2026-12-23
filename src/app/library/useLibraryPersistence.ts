@@ -16,7 +16,7 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
   const { locale, customQuizzes, setCustomQuizzes, selectedQuizId, setSelectedQuizId, setNotice, hostRef, savedHostSession, t } = state;
   const latestLibraryRef = useRef<Quiz[]>(customQuizzes);
 
-  /** Gives each imported quiz a title no card in the library (or earlier in the same batch) already has. */
+  /** Gives each imported or duplicated quiz a title no card in the library (or earlier in the same batch) already has. */
   const withFreeTitles = (incoming: Quiz[]): Quiz[] => {
     const taken = [...localizedDemoQuizzes(locale).map((quiz) => quiz.title), ...latestLibraryRef.current.map((quiz) => quiz.title)];
     return incoming.map((quiz) => {
@@ -90,7 +90,7 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
   });
 
   const duplicateQuiz = (quiz: Quiz) => enqueue(async () => {
-    const copy = buildQuizCopy(quiz, t);
+    const [copy] = withFreeTitles([buildQuizCopy(quiz, t)]);
     if (!await persistQuizzes([...latestLibraryRef.current, copy], [copy.id])) { setNotice(t('storageFull'), 'error'); return; }
     setSelectedQuizId(copy.id);
     setNotice(t('quizDuplicatedNotice'), 'success');

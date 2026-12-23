@@ -17,3 +17,12 @@
   .ai-sheet { max-height: 100dvh; border-radius: 0; padding: var(--space-4); min-height: 100dvh; }
   .ai-sheet-head .lede { display: none; }
 }
+
+/* The closing row of the paste step wraps instead of squeezing three buttons into one line. */
+.ai-sheet .ai-panel > .button-row { flex-wrap: wrap; }
+.ai-sheet .ai-panel > .button-row > .button { flex: 1 1 9rem; }
+
+/* A phone on its side: the introduction would push the tabs and fields out of view. */
+@media (max-height: 32rem) {
+  .ai-sheet-head .lede { display: none; }
+}

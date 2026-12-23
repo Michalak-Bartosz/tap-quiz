@@ -56,10 +56,9 @@ function Section({ title, summary, open, children }: { title: string; summary?: 
   );
 }
 
-export function PromptBuilder({ locale, t, scope, target, onCopy, onNext }: { locale: Locale; t: Translate; scope: PromptScope; target: PromptTarget; onCopy: (text: string) => void; onNext: () => void }) {
+export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCopy, onNext }: { locale: Locale; t: Translate; scope: PromptScope; target: PromptTarget; edited: string | null; onEdited: (prompt: string | null) => void; onCopy: (text: string) => void; onNext: () => void }) {
   const adding = scope === 'add';
   const [settings, setSettings] = useState<PromptSettings>(() => loadPromptSettings(locale));
-  const [edited, setEdited] = useState<string | null>(null);
   const update = (patch: Partial<PromptSettings>) => setSettings((current) => ({ ...current, ...patch }));
   useEffect(() => savePromptSettings(settings), [settings]);
 
@@ -156,7 +155,7 @@ export function PromptBuilder({ locale, t, scope, target, onCopy, onNext }: { lo
             <div className="ai-counts" role="group" aria-label={t('aiMixExact')}>
               {PROMPT_KINDS.map((kind) => (
                 <label key={kind} className="ai-count-row"><span>{kindName(kind)}</span>
-                  <input type="number" min={0} max={COUNT_MAX} value={settings.kindCounts[kind]} aria-label={kindName(kind)} disabled={!allowed.includes(kind)}
+                  <input type="number" min={0} max={COUNT_MAX} value={String(settings.kindCounts[kind])} aria-label={kindName(kind)} disabled={!allowed.includes(kind)}
                     onChange={(event) => update({ kindCounts: { ...settings.kindCounts, [kind]: Math.min(COUNT_MAX, Math.max(0, Math.round(Number(event.target.value)) || 0)) } })} />
                 </label>
               ))}
@@ -258,7 +257,7 @@ export function PromptBuilder({ locale, t, scope, target, onCopy, onNext }: { lo
             options={[{ value: 'app', label: t('aiPromptLangApp') }, { value: 'en', label: 'English' }, { value: 'pl', label: 'Polski' }]} onChange={(promptLanguage) => update({ promptLanguage })} />
           <CheckRow card checked={settings.includeFormat} onChange={(includeFormat) => update({ includeFormat })} label={t('aiIncludeFormat')} tip={t('aiIncludeFormatHint')} />
           <div className="button-row">
-            <button type="button" className="button button-quiet" onClick={() => { setSettings(defaultSettings(locale)); setEdited(null); }}><Icon name="undo" /> {t('aiResetAll')}</button>
+            <button type="button" className="button button-quiet" onClick={() => { setSettings(defaultSettings(locale)); onEdited(null); }}><Icon name="undo" /> {t('aiResetAll')}</button>
           </div>
         </Section>
       </div>
@@ -267,10 +266,10 @@ export function PromptBuilder({ locale, t, scope, target, onCopy, onNext }: { lo
         <div className="ai-prompt-head"><h2>{t('aiPromptTitle')}</h2>
           <a className="text-button" href={docsUrl()} target="_blank" rel="noopener noreferrer">{t('aiDocsLink')} <Icon name="arrowOutward" /></a></div>
         <textarea className="ai-prompt-text" value={prompt} aria-label={t('aiPromptTitle')} rows={16} spellCheck={false}
-          onChange={(event) => setEdited(event.target.value === generated ? null : event.target.value)} />
+          onChange={(event) => onEdited(event.target.value === generated ? null : event.target.value)} />
         <div className="ai-prompt-meta">
           <small>{t('aiPromptSize', { chars: prompt.length })}</small>
-          {edited !== null && <span className="ai-edited" role="status">{t('aiPromptEdited')} <button type="button" className="text-button" onClick={() => setEdited(null)}>{t('aiPromptRestore')}</button></span>}
+          {edited !== null && <span className="ai-edited" role="status">{t('aiPromptEdited')} <button type="button" className="text-button" onClick={() => onEdited(null)}>{t('aiPromptRestore')}</button></span>}
         </div>
         <div className="button-row">
           <button className="button button-primary" onClick={() => onCopy(prompt)}><Icon name="contentCopy" /> {t('aiCopyPrompt')}</button>

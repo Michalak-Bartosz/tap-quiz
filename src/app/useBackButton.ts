@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { TranslationKey } from '../i18n';
+import { dismissTopOverlay } from '../ui/overlayStack';
 import type { Screen } from './types';
 
 /** Screens where a stray Back must not drop the Room or unsaved work: the button is absorbed and a hint is shown. */
@@ -25,8 +26,8 @@ type Options = {
 
 /**
  * The app is a single page without routes, so the browser Back button (and the Android back gesture) used to leave
- * it. One history entry is kept while any screen other than the library is open: Back returns to the library, and on
- * live Room screens it is absorbed instead of dropping the Room.
+ * it. One history entry is kept while any screen other than the library is open: Back closes an open dialog first,
+ * then returns to the library, and on live Room screens it is absorbed instead of dropping the Room.
  */
 export function useBackButton({ screen, setScreen, leaveEditor, onBlocked }: Options) {
   const latest = useRef({ screen, setScreen, leaveEditor, onBlocked });
@@ -53,6 +54,8 @@ export function useBackButton({ screen, setScreen, leaveEditor, onBlocked }: Opt
       if (ignorePop.current) { ignorePop.current = false; return; }
       const current = latest.current;
       if (!guarded.current) return;
+      // An open dialog takes Back for itself; the screen behind it stays as it was.
+      if (dismissTopOverlay()) { window.history.pushState({ tapquizGuard: true }, ''); return; }
       if (current.screen === 'editor') {
         window.history.pushState({ tapquizGuard: true }, '');
         current.leaveEditor();

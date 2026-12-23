@@ -11,7 +11,7 @@ import { useEditorText } from '../editor/editorText';
 import { useEditHistory } from '../editor/useEditHistory';
 import { useFooterOffset } from '../editor/useFooterOffset';
 import { clearEditorDraft, readEditorDraft, writeEditorDraft } from '../editor/draftStorage';
-import { AiSheet, type AiTab } from '../editor/ai/AiSheet';
+import { AiSheet, type AiDraft, type AiTab } from '../editor/ai/AiSheet';
 import { ShortcutsDialog } from '../editor/ShortcutsDialog';
 import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai/applyGenerated';
 import type { PromptScope } from '../editor/ai/PasteStep';
@@ -46,6 +46,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const [showShortcuts, setShowShortcuts] = useState(false);
   // The AI helper opens straight away when the editor was started from "Generate with AI" in the library.
   const [aiOpen, setAiOpen] = useState<AiTab | null>(editorAi);
+  const [aiDraft, setAiDraft] = useState<AiDraft>({ pasted: '', prompt: null });
   const [draftAt, setDraftAt] = useState<number | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -178,16 +179,19 @@ export function EditorScreen({ app }: { app: AppModel }) {
   };
   const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
   useEffect(() => { if (editorAi) setEditorAi(null); }, [editorAi, setEditorAi]);
-  const applyGenerated = (scope: PromptScope, generated: Quiz) => {
+  const applyGenerated = (scope: PromptScope, [first, ...rest]: Quiz[]) => {
     history.breakGroup();
     const replacing = scope === 'quiz';
-    const next = replacing ? replaceWithGenerated(quiz, generated) : appendGenerated(quiz, generated);
+    // A reply with several quizzes becomes one: the questions of the others are added after the first.
+    const next = rest.reduce(appendGenerated, replacing ? replaceWithGenerated(quiz, first) : appendGenerated(quiz, first));
+    const count = [first, ...rest].reduce((sum, entry) => sum + entry.questions.length, 0);
     setEditingQuiz(next);
     setLanguageChoice(null);
-    setSelected(replacing ? next.questions[0]?.id ?? 'details' : generated.questions.length ? next.questions[next.questions.length - generated.questions.length].id : selected);
+    setSelected(next.questions[replacing ? 0 : next.questions.length - count]?.id ?? 'details');
+    setAiDraft((current) => ({ ...current, pasted: '' }));
     setAiOpen(null);
     setPane('edit');
-    offerUndo(tx(replacing ? 'aiApplied' : 'aiAdded', { count: generated.questions.length }), 'success');
+    offerUndo(tx(replacing ? 'aiApplied' : 'aiAdded', { count }), 'success');
   };
   const applyTemplate = (template: QuizTemplate) => {
     history.breakGroup();
@@ -422,8 +426,9 @@ export function EditorScreen({ app }: { app: AppModel }) {
         <button type="button" className="button button-primary" onClick={() => saveEditedQuiz(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>
       </footer>
 
-      {aiOpen && (
-        <AiSheet quiz={quiz} locale={locale} t={t} initialTab={aiOpen} onApply={applyGenerated} onClose={() => setAiOpen(null)}
+      {/* A found draft is answered first: the helper then starts from the quiz that is really being edited. */}
+      {aiOpen && !draftOffer && (
+        <AiSheet quiz={quiz} locale={locale} t={t} initialTab={aiOpen} draft={aiDraft} onDraft={(patch) => setAiDraft((current) => ({ ...current, ...patch }))} onApply={applyGenerated} onClose={() => setAiOpen(null)}
           onCopied={(key) => notify.show({ message: t(key), tone: 'success' })} onCopyFailed={(key) => notify.show({ message: t(key), tone: 'error' })} />
       )}
 
