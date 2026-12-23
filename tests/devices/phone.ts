@@ -79,8 +79,11 @@ function probe(selector: string, text: string, fractions: number[] | null): { co
   const box = element.getBoundingClientRect();
   const points = fractions.map((fraction) => ({ x: box.x + box.width * fraction, y: box.y + box.height / 2 }));
   const covering = document.elementFromPoint(points[0].x, points[0].y);
-  const inView = points[0].y >= view.offsetTop && points[0].y <= view.offsetTop + view.height;
-  return { covered: element.contains(covering) && inView ? '' : covering?.outerHTML.slice(0, 120) ?? 'off screen', points };
+  // Only the bottom edge is checked: iOS with its keyboard up has reported a panned view below a point that was on screen.
+  const reachable = points[0].y >= 0 && points[0].y <= view.offsetTop + view.height;
+  if (element.contains(covering) && reachable) return { covered: '', points };
+  const where = `at ${Math.round(points[0].y)}, view ${Math.round(view.offsetTop)}+${Math.round(view.height)} of ${window.innerHeight}`;
+  return { covered: `${covering?.outerHTML.slice(0, 80) ?? 'nothing'} ${where}`, points };
 }
 
 /**
@@ -215,6 +218,8 @@ async function iosPhone(): Promise<Driver> {
         browserName: 'Safari',
         'appium:automationName': 'XCUITest',
         'appium:udid': udid,
+        // The simulator was booted without its window; left to itself Appium restarts it to show one, and runs out of time.
+        'appium:isHeadless': true,
         ...(process.env.WDA_APP ? { 'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': process.env.WDA_APP } : {}),
         // With a hardware keyboard attached the on-screen one stays away.
         'appium:connectHardwareKeyboard': false,
