@@ -80,10 +80,11 @@ export function withButtonName(snapshot: RoomSnapshot, playerId: string, name: s
   return { ...snapshot, players: snapshot.players.map((person) => person.id === playerId && person.noPhone ? { ...person, nickname } : person) };
 }
 
-/** Players who are only a button are here while the Master is. Returns the same Room when nothing changes. */
-export function withButtonsOnline(snapshot: RoomSnapshot, online: boolean): RoomSnapshot {
-  if (!snapshot.players.some((person) => person.noPhone && person.connected !== online)) return snapshot;
-  return { ...snapshot, players: snapshot.players.map((person) => person.noPhone ? { ...person, connected: online } : person) };
+/** Players who are only a button are here while their button answers. Returns the same Room when nothing changes. */
+export function withButtonsOnline(snapshot: RoomSnapshot, isOnline: (mac: string) => boolean): RoomSnapshot {
+  const online = (person: Player) => person.button !== undefined && isOnline(person.button);
+  if (!snapshot.players.some((person) => person.noPhone && person.connected !== online(person))) return snapshot;
+  return { ...snapshot, players: snapshot.players.map((person) => person.noPhone ? { ...person, connected: online(person) } : person) };
 }
 
 /**

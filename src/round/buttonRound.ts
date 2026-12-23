@@ -4,20 +4,26 @@
  */
 import type { RoomSnapshot } from '../domain';
 import { claimRefusal, isBuzzerQuestion } from './buzzRound';
+import { READY_TOLERANCE_MS, readySecondsLeft } from './getReady';
 
 export type ButtonRound =
   | { kind: 'off' }
   /** Somebody has the floor: their button stays lit, or none when they pressed on a phone. */
   | { kind: 'lock'; mac?: string }
   /** The buzzer is open for these buttons. */
-  | { kind: 'open'; macs: string[] };
+  | { kind: 'open'; macs: string[] }
+  /** The "get ready" countdown of a question the buttons will answer: the digit they show. */
+  | { kind: 'count'; left: number };
 
 export function buttonRound(snapshot: RoomSnapshot, now: number): ButtonRound {
   const { buzz, players } = snapshot;
   if (!buzz || (snapshot.phase !== 'QUESTION_ACTIVE' && snapshot.phase !== 'ROUND_SUMMARY') || !isBuzzerQuestion(snapshot)) return { kind: 'off' };
   if (buzz.step === 'HELD') return { kind: 'lock', mac: players.find((person) => person.id === buzz.holder)?.button };
-  // The "get ready" countdown: nothing to answer yet.
-  if (snapshot.startTime !== undefined && now < snapshot.startTime) return { kind: 'off' };
+  // The "get ready" countdown: nothing to answer yet, the buttons count with the screen. An auction is for phones only.
+  if (snapshot.startTime !== undefined && now < snapshot.startTime) {
+    const left = readySecondsLeft(snapshot, now);
+    return left && buzz.step === 'ARMED' && !buzz.bid && players.some((person) => person.button) ? { kind: 'count', left } : { kind: 'off' };
+  }
   const macs = players.flatMap((person) => person.button && claimRefusal(snapshot, person.id, now) === null ? [person.button] : []);
   return macs.length ? { kind: 'open', macs } : { kind: 'off' };
 }
@@ -26,7 +32,10 @@ export function buttonRound(snapshot: RoomSnapshot, now: number): ButtonRound {
 export function nextButtonChangeAt(snapshot: RoomSnapshot, now: number): number | null {
   const { buzz } = snapshot;
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !buzz || buzz.step !== 'ARMED') return null;
-  const times = [snapshot.startTime, buzz.opensAt, ...Object.values(buzz.falseStarts ?? {}),
+  const { startTime } = snapshot;
+  // Each digit of the countdown, its end on screen, then the question itself.
+  const countdown = startTime === undefined ? [] : [startTime - 2000, startTime - 1000, startTime - READY_TOLERANCE_MS, startTime];
+  const times = [...countdown, buzz.opensAt, ...Object.values(buzz.falseStarts ?? {}),
     // The deadline itself still counts, so the buttons close a moment after it.
     snapshot.endsAt === undefined ? undefined : snapshot.endsAt + 1];
   const ahead = times.filter((time): time is number => time !== undefined && time > now);

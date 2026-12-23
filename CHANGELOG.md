@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Physical buttons: the lobby says which button is low on battery or stopped answering, the Host is told during a game when the Master's cable comes out, and the buttons count 3-2-1 with the screen (needs the newer Master firmware). Team tiles with button players keep the names readable.
+
 - A Host on a phone no longer scrolls sideways: the range of a slider with long numbers follows the width of the screen, and in the round ranking a long name breaks instead of pushing the points off the screen.
 
 - Game screens, checked with the longest texts the editor allows and on a phone held sideways: a long question and long answers stay on the Host screen together, a long answer no longer spills over the buzzer button on a phone, the buzz button and the team room's Join button are on screen sideways without scrolling, a slider's Send button too, and after a game that ended early the phone shows the right round number.

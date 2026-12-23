@@ -4,7 +4,7 @@ import { fakeSerial, type FakeMaster } from './helpers/serial';
 // Physical buttons in the Host's lobby, against a fake Master on `navigator.serial`.
 type MasterWindow = { __master: FakeMaster };
 
-async function openRoom(context: BrowserContext): Promise<{ host: Page; link: string }> {
+async function openRoom(context: BrowserContext, fakeClock = false): Promise<{ host: Page; link: string }> {
   await context.addInitScript(() => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
@@ -13,6 +13,7 @@ async function openRoom(context: BrowserContext): Promise<{ host: Page; link: st
   });
   await context.addInitScript(fakeSerial);
   const host = await context.newPage();
+  if (fakeClock) await host.clock.install();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Fruit quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
@@ -107,4 +108,37 @@ test('a lost cable marks button Players away, and a reloaded Host gets them back
   await expect(host.locator('.roster-player .connection-state')).toContainText('Here');
   await expect(names(host)).toHaveText(['Button 1']);
   await expect.poll(() => commands(host)).toContainEqual({ cmd: 'assign', mac: 'AA:BB:CC:00:00:01', player: 1, name: 'Button 1' });
+});
+
+test('the lobby says which button is low on battery or stopped answering', async ({ context }) => {
+  const { host } = await openRoom(context, true);
+  await host.getByRole('button', { name: 'Connect buttons' }).click();
+  await host.getByRole('button', { name: 'Add players by button' }).click();
+  await press(host, 1);
+  await press(host, 2);
+  await host.getByRole('button', { name: 'Done adding' }).click();
+  await expect(names(host)).toHaveText(['Button 1', 'Button 2']);
+  const beat = (number: number, mv: number) => host.evaluate(([n, v]) => (window as unknown as MasterWindow).__master.heartbeat(n!, v!), [number, mv] as const);
+  const trouble = host.locator('.lobby-buttons-trouble');
+  await expect(trouble).toHaveCount(0);
+
+  await beat(2, 3500);
+  await expect(trouble).toHaveText('Low button battery: Button 2.');
+  await expect(host.locator('.roster-button-menu.is-troubled')).toHaveCount(1);
+  await beat(2, 4000);
+  await expect(trouble).toHaveCount(0);
+
+  // The first button keeps reporting, the second one falls silent.
+  for (let round = 0; round < 3; round += 1) {
+    await host.clock.fastForward(30_000);
+    await beat(1, 3900);
+  }
+  await host.clock.fastForward(5_000);
+  await expect(trouble).toHaveText('No answer from the button of: Button 2. Is it switched on?');
+  await expect(host.locator('.roster-player').filter({ hasText: 'Button 2' }).locator('.connection-state')).toContainText('Offline');
+  await expect(host.locator('.roster-player').filter({ hasText: 'Button 1' }).locator('.connection-state')).toContainText('Here');
+
+  await press(host, 2);
+  await expect(trouble).toHaveCount(0);
+  await expect(host.locator('.roster-player').filter({ hasText: 'Button 2' }).locator('.connection-state')).toContainText('Here');
 });
