@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { _android, expect, type BrowserContext, type Page } from '@playwright/test';
+import { _android, chromium, expect, type AndroidDevice, type Browser, type Page } from '@playwright/test';
 
 /**
- * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb) or Safari on an iOS simulator
+ * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb and CDP) or Safari on an iOS simulator
  * (Appium with XCUITest; Playwright cannot drive it). Elements are addressed by CSS selector and optional text, the part
  * both protocols share. Touches and keys go through the phone's own input on both, at the place a finger would use.
  */
@@ -26,6 +26,7 @@ export type Phone = {
 };
 
 const SHOTS = 'device-shots';
+const DEVTOOLS_PORT = 9222;
 const DEFAULT_TIMEOUT = 20_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const shotPath = (name: string) => {
@@ -81,14 +82,33 @@ export function recordRoutes(): void {
   };
 }
 
+/**
+ * Starts Chrome afresh and attaches without Playwright's overrides: its own launch keeps every page "focused", so a page
+ * would never learn that the phone went to the home screen.
+ */
+async function openChrome(device: AndroidDevice): Promise<Browser> {
+  await device.shell('am force-stop com.android.chrome');
+  // No first-run screens, and no "Translate this page?" sheet over a page in a language other than the system's.
+  await device.shell("echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-features=Translate' > /data/local/tmp/chrome-command-line");
+  await device.shell('am start -a android.intent.action.VIEW -d about:blank com.android.chrome');
+  adb('forward', `tcp:${DEVTOOLS_PORT}`, 'localabstract:chrome_devtools_remote');
+  let last: unknown;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      return await chromium.connectOverCDP(`http://127.0.0.1:${DEVTOOLS_PORT}`, { noDefaults: true });
+    } catch (error) { last = error; }
+    await sleep(500);
+  }
+  throw new Error(`Chrome on the emulator did not answer: ${last}`);
+}
+
 async function androidPhone(ports: number[]): Promise<Phone> {
   // The emulator reaches the servers on this machine as its own localhost, which keeps the page a secure context.
   for (const port of ports) adb('reverse', `tcp:${port}`, `tcp:${port}`);
   const [device] = await _android.devices();
   if (!device) throw new Error('No Android device: start an emulator first');
-  await device.shell('am force-stop com.android.chrome');
-  // No "Translate this page?" sheet over a page in a language other than the system's.
-  const context: BrowserContext = await device.launchBrowser({ hasTouch: true, viewport: null, args: ['--disable-features=Translate'] });
+  const browser = await openChrome(device);
+  const context = browser.contexts()[0];
   await context.addInitScript(recordRoutes);
   const page: Page = context.pages()[0] ?? await context.newPage();
   const find = (selector: string, text?: string) => page.locator(selector, text ? { hasText: text } : {}).first();
@@ -133,7 +153,7 @@ async function androidPhone(ports: number[]): Promise<Phone> {
       await sleep(1_000);
       await device.screenshot({ path: shotPath(name) });
     },
-    close: async () => { await context.close(); await device.close(); },
+    close: async () => { await browser.close(); await device.close(); },
   };
 }
 

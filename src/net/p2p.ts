@@ -1,4 +1,5 @@
 import { joinRoom as joinNostrRoom, type Room, type TurnServerConfig } from 'trystero';
+import { gatheringPeerConnection } from './peerConnection';
 
 // Thin peer layer over Trystero. Signalling goes through public Nostr relays (the Room
 // password is the Room key, so relays only see opaque encrypted blobs) and data flows over
@@ -178,6 +179,7 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
       ...(urls ? { relayConfig: { urls } } : {}),
       ...(this.password ? { password: this.password } : {}),
       turnConfig: turnServers(),
+      rtcPolyfill: gatheringPeerConnection(),
     }, roomId);
     const msg = room.makeAction('msg');
     const control = room.makeAction<Control>('ctl');
