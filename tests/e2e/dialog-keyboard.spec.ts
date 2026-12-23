@@ -27,8 +27,8 @@ test('the shortcut list keeps Tab inside and gives the focus back', async ({ pag
   const opener = page.getByRole('button', { name: 'Keyboard shortcuts' });
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
-  await expect(dialog).toBeFocused();
   const close = dialog.getByRole('button', { name: 'Close' });
+  await expect(close).toBeFocused();
   for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
     await page.keyboard.press(key);
     await expect(close).toBeFocused();

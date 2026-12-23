@@ -68,6 +68,7 @@ Each component lists its code location, variants and the states it must handle. 
 | Info tip | `src/ui/InfoTip.tsx` (`InfoTip`, `LabelWithTip`), `src/ui/info-tip.css`; `CheckRow` takes `tip` | The "i" next to a setting | Explains an option on hover, keyboard focus and tap (tap again, Escape or a tap elsewhere closes it); the bubble is a portal clamped to the window, with a 44px touch target. Put a setting's longer explanation here, not in a line under it |
 | Radio cards | `src/ui/RadioCards.tsx`, `src/ui/radio-cards.css` | Big either-or choices with icon and hint | `role=radiogroup`, arrow keys move the selection; used for the game mode |
 | Select | `src/ui/Select.tsx`, `src/ui/forms.css` | Listbox with portal menu (never a native `<select>`) | Closed, open (`aria-expanded`), option hover/active, selected (check), disabled option, danger option; keyboard: arrows, Home/End, type-ahead, Escape |
+| Disclosure | `summary.disclosure`, `src/styles/disclosure.css` | Every section that folds (advanced options, AI prompt parts, statistics, manual points, team management): one chevron at the end of the line, turned up when open; an optional `<small>` note sits before it |
 | Action menu | `src/ui/ActionMenu.tsx` (icon `moreHoriz`) | Trigger + menu of actions | Open/closed, danger item; used for secondary actions in cards and headers |
 | Form field | `.field-label`, `.field-caption`, `.field-hint`; `src/ui/forms.css` | Text, textarea, number, slider (`--accent`) | Default, focus, filled, invalid (danger border and message), disabled, read-only. Label always visible above the control |
 | Language toggle | `src/components/LanguageToggle.tsx` | EN / PL segmented control | `aria-pressed` marks the active language |
@@ -78,6 +79,7 @@ Each component lists its code location, variants and the states it must handle. 
 `src/components/AnswerOption.tsx`, `src/styles/answer-option.css`. One component for Host, phone, practice and the editor preview.
 
 - Anatomy: coloured tile (`--option-a…d`), badge with shape and letter, answer text, optional mark.
+- Several correct answers (`MultiAnswer.tsx`): tiles carry a box that gets ticked, sent with one button.
 - States: default, **selected** (ink ring, slight scale), **dim** (desaturated, others after a choice), **correct** (ink outline plus check mark), **wrong** (desaturated plus cross mark), pressed (drops 3px), disabled after time is up.
 - Layouts: two columns on Host and tablets, one column of full-width tiles on phones; an odd last tile spans the row; true/false uses two tall tiles.
 
@@ -89,15 +91,17 @@ Each component lists its code location, variants and the states it must handle. 
 | Status pill | `.secure-pill[data-status]` | `connected` (jade), `connecting` (persimmon), `disconnected` / `error` (danger); text plus dot, never colour alone |
 | Connection banner | `PlayerConnectionBanner`, `SavedRoomBanner` | Reconnecting, lost, saved Room available (resume or forget) |
 | Countdown ring | `src/components/CountdownRing.tsx` | Running, `urgent` (last seconds, persimmon), finished; digits use `tabular-nums` |
+| Team mark | `src/components/TeamMark.tsx` | The team of a Player named on screen: colour dot and name; `compact` keeps the name for screen readers only |
+| Verdict list | `src/components/VerdictList.tsx` | Judged answers with the button that reverses each, on the Host and the judge's phone |
 | Podium | `src/components/Podium.tsx`, `Confetti.tsx` | Places 1–3 with medals, empty place, team and solo variants; confetti is off under reduced motion |
 | Player row / avatar | `.avatar`, `.avatar-1…4` | Connected, waiting, disconnected, kicked; waiting approval shows approve and reject actions |
 | Toast | `src/ui/notify` (`ToastViewport`) | Tones info, success, warning, error; auto-dismiss, with action, grouped counter (`.toast-count`), closable; sits on `--z-toast` |
-| Confirm dialog | `src/ui/notify/ConfirmDialog.tsx` | Neutral and destructive (focus starts on the safe button); focus trapped, Escape and backdrop cancel; sits on `--z-dialog` |
+| Dialog | `src/ui/notify/Modal.tsx` (shell), `ConfirmDialog.tsx` | Every modal window: confirmations (neutral or destructive, focus on the safe button), Host corrections, editor crop and shortcuts. Focus trapped, Escape, Back and backdrop dismiss; actions in `.dialog-actions`; sits on `--z-dialog`. Only the AI helper is its own full-height sheet |
 | Quiz artwork | `QuizArtworkIcon`, `.quiz-art` | Colour and icon chosen by the author; text on it stays at 4.5:1 |
 
 ### Screens
 
-Each Host and Player screen in `src/screens/` must work in every theme (light, dark and both projector themes), at 390px phone width and at 1280px Host width, in EN and PL. `tests/visual` guards this with screenshots, axe and overflow checks.
+Each Host and Player screen in `src/screens/` must work in every theme (light, dark and both projector themes), at 390px phone width and at 1280px Host width, in EN and PL. `tests/visual` guards this: layout and axe rules on every screen and reference pictures of the key ones. A new screen or state goes on the list in `tests/visual/registry.ts`, or `npm test` fails.
 
 ### Adding a component
 

@@ -26,6 +26,7 @@
 
 /* Media */
 .media-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: var(--space-4); }
+.media-grid > .media-cinema { grid-column: 1 / -1; }
 .media-card input[type=url], .media-card input:not([type=file]) { margin-top: 0; }
 .image-drop { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 0.125rem dashed var(--line); border-radius: var(--radius-md-plus); color: var(--muted); background: var(--surface); text-align: center; font-size: var(--fs-xs); font-weight: 600; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .image-drop.over, .image-drop:focus-visible { border-color: var(--primary); background: var(--primary-soft); outline: 0; }
@@ -106,3 +107,10 @@
 .media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .media-collapsed h3 { margin: 0 0 var(--space-0h); }
 .media-collapsed .field-hint { margin: 0; }
+/* A small phone: the text gets the row, its move and remove buttons go under it. */
+@media (max-width: 26rem) {
+  .order-row { flex-wrap: wrap; }
+  .order-row .order-grip { display: none; }
+  .order-row input:not([type=radio]) { flex: 1 1 calc(100% - 4rem); }
+  .order-row .order-move { margin-left: auto; }
+}

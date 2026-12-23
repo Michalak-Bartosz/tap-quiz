@@ -5,3 +5,6 @@
 .roster-player .team-picker .select-trigger, .team-assignment-controls .team-picker .select-trigger { gap: var(--space-1h); padding-inline: var(--space-2); font-size: var(--fs-2xs); }
 .player-team-change .team-picker { width: min(100%, 14rem); }
 @media (max-width: 40rem) { .roster-player .team-picker { flex-basis: 6.375rem; } }
+/* A long nickname wraps instead of pushing its team picker off a narrow screen. */
+.team-assignment-controls > div { flex-wrap: wrap; }
+.team-assignment-controls > div > strong { min-width: 0; overflow-wrap: anywhere; }

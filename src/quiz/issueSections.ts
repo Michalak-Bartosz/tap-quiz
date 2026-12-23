@@ -22,7 +22,7 @@ export function issueCodesOf(section: IssueSection): QuizIssueCode[] {
 /** Question fields whose edit may reveal a problem in each section. */
 export const SECTION_FIELDS: Readonly<Record<IssueSection, readonly string[]>> = {
   prompt: ['text'],
-  media: ['imageUrl', 'imageAlt', 'imageFocus', 'imageZoom', 'audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'answerFromClipStart', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'],
+  media: ['imageUrl', 'imageAlt', 'imageFocus', 'imageZoom', 'imageRevealZoomOut', 'autoCinema', 'audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'answerFromClipStart', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'],
   answers: ['options', 'correctOptionIndex', 'correctOptionIndexes', 'kind', 'slider', 'acceptedAnswers', 'parts'],
   delivery: ['delivery', 'buzzer', 'single'],
   settings: ['timeLimit', 'pointsWeight'],

@@ -1,0 +1,80 @@
+import { expect, type Page } from '@playwright/test';
+import type { Stage, Walk } from '../stage';
+
+/** A narrow window shows one pane at a time, behind tabs. */
+async function pane(page: Page, index: 0 | 1 | 2) {
+  const tab = page.locator('.studio-tabs > button').nth(index);
+  if (await tab.isVisible()) await tab.click();
+}
+
+async function addKind(stage: Stage, page: Page, kind: 'kindMulti' | 'kindTrueFalse' | 'kindOrdering' | 'kindSlider' | 'kindText' | 'kindOral') {
+  await pane(page, 0);
+  await page.locator('.add-split [aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem').filter({ hasText: stage.t(kind) }).first().click();
+  await pane(page, 1);
+}
+
+/** The quiz editor: every question kind, its panels and its dialogs. */
+export const editor: Walk = async (stage) => {
+  await stage.seed([]);
+  const page = await stage.open('host');
+  await stage.button(page, 'createQuiz').click();
+  await stage.visit(page, 'editor-new');
+
+  await page.locator('.studio-title input').fill(stage.text('Mój nowy quiz'));
+  await page.locator('#prompt-0, .question-editor textarea').first().fill(stage.text('Jakie jest największe jezioro w Polsce?'));
+  const answers = page.locator('.question-editor .editor-option input:not([type="radio"]):not([type="checkbox"])');
+  for (const [index, text] of ['Śniardwy', 'Mamry', 'Łebsko', 'Hańcza'].entries()) if (await answers.nth(index).isVisible()) await answers.nth(index).fill(stage.text(text));
+  await stage.visit(page, 'editor-choice');
+
+  await page.locator('.studio-tools button').last().click();
+  await stage.visit(page, 'editor-shortcuts');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: stage.tx('mediaAdd') }).click();
+  await page.locator('.image-drop input[type="file"]').setInputFiles(await stage.picture(page));
+  await stage.visit(page, 'editor-media');
+  await page.locator('.image-actions').getByRole('button', { name: stage.tx('imageCrop') }).click();
+  await stage.visit(page, 'editor-crop');
+  await page.keyboard.press('Escape');
+
+  await pane(page, 2);
+  await stage.visit(page, 'editor-preview');
+  await pane(page, 0);
+  await stage.visit(page, 'editor-list');
+
+  await addKind(stage, page, 'kindMulti');
+  await stage.visit(page, 'editor-multi');
+  await addKind(stage, page, 'kindTrueFalse');
+  await stage.visit(page, 'editor-true-false');
+  await addKind(stage, page, 'kindOrdering');
+  await stage.visit(page, 'editor-ordering');
+  await addKind(stage, page, 'kindSlider');
+  await stage.visit(page, 'editor-slider');
+  await addKind(stage, page, 'kindText');
+  await stage.visit(page, 'editor-text');
+  await addKind(stage, page, 'kindOral');
+  await stage.visit(page, 'editor-oral');
+
+  // The new questions are empty, so saving lists what is missing.
+  await page.locator('.studio-footer .button-primary').last().click();
+  await stage.visit(page, 'editor-issues');
+
+  await pane(page, 0);
+  await page.locator('.sidebar-details').click();
+  await pane(page, 1);
+  await stage.visit(page, 'editor-details');
+
+  await page.locator('.language-add').first().click();
+  await stage.visit(page, 'editor-translation');
+
+  // Leaving asks first; reloading instead offers the draft back.
+  await page.locator('.studio-bar .back-link').click();
+  await stage.visit(page, 'editor-discard');
+  await page.getByRole('alertdialog').getByRole('button', { name: stage.exact('keepEditing') }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page.reload();
+  await page.locator('.library-page').waitFor();
+  await stage.button(page, 'createQuiz').click();
+  await stage.visit(page, 'editor-draft');
+};

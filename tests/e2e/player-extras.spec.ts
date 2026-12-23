@@ -83,3 +83,14 @@ test('"Fix in editor" opens the quiz with the lost upload', async ({ context }) 
   await host.getByRole('button', { name: 'Fix in quiz editor' }).click();
   await expect(host.getByLabel('Your question')).toHaveValue('Hear this');
 });
+
+test('a Player asked alone reads that the answer was sent, not that it is still their turn', async ({ context }) => {
+  const host = await openSetup(context, [question('2 + 2?', { delivery: 'single' })]);
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ann.locator('.answer-status')).toHaveText('Your turn: answer now!');
+  await ann.locator('.answer-option').nth(1).click();
+  await expect(ann.locator('.answer-status')).toContainText('B · SENT');
+});

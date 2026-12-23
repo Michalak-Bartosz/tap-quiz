@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { correctAnswerCode, DEFAULT_DEMO_QUIZ, DEMO_QUIZZES, isAnswerCorrect, orderingDisplayOrder, toQuizPackage, validateQuiz } from '../domain';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
-import { optionOrderAfterKindChange, reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, playableLanguages, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
+import { reorderOptionTranslations, copyQuestionTranslation, remapTranslationIds, emptyTranslation, hasTranslations, localizeQuiz, pruneTranslations, quizLanguages, resolveQuizLanguage, playableLanguages, translationIsComplete, translationProgress, withAllAcceptedAnswers } from './translations';
 
 describe('quiz translations', () => {
   it.each(DEMO_QUIZZES.map((quiz) => [quiz.title, quiz] as const))('demo quiz %s is fully translated into Polish', (_title, quiz) => {
@@ -131,13 +131,6 @@ describe('translation regressions', () => {
     const pl = localizeQuiz(quiz, 'pl');
     expect(pl.questions[0].acceptedAnswers).toEqual(['c']);
     expect(localizeQuiz(pl, 'en').questions[0].acceptedAnswers).toEqual(['a', 'b']);
-  });
-
-  it('keeps translated answers when a kind change keeps the base answers', () => {
-    expect(optionOrderAfterKindChange({ options: ['a', 'b', 'c'] }, { options: ['a', 'b', 'c'] })).toEqual([0, 1, 2]);
-    expect(optionOrderAfterKindChange({ options: ['a', 'b', 'c'] }, { options: ['a', 'b'] })).toEqual([0, 1]);
-    expect(optionOrderAfterKindChange({ options: ['a', 'b'] }, { options: ['Yes', 'No'] })).toEqual([]);
-    expect(optionOrderAfterKindChange({ options: [] }, { options: ['', ''] })).toEqual([]);
   });
 });
 

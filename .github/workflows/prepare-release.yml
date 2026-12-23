@@ -23,6 +23,12 @@ permissions:
   pull-requests: write
 
 jobs:
+  # Pictures of every screen, to look through before merging the release pull request.
+  gallery:
+    uses: ./.github/workflows/visual.yml
+    with:
+      gallery: true
+
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -52,7 +58,8 @@ jobs:
           git checkout -b "$branch"
           git commit -am "chore: release v$VERSION"
           git push origin "$branch"
-          body="Sets the version to $VERSION. After merging, publish release v$VERSION (tag on main) in the GitHub Releases UI."
+          run="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          body="Sets the version to $VERSION. Before merging, look through every screen: download the screen-gallery artifact of $run and open index.html. After merging, publish release v$VERSION (tag on main) in the GitHub Releases UI."
           if url="$(gh pr create --base main --head "$branch" --title "chore: release v$VERSION" --body "$body" 2>err.txt)"; then
             echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
           else

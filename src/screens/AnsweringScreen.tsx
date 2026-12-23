@@ -26,7 +26,7 @@ export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnap
     return (
       <main className="player-page answering-page" data-get-ready-page>
         <PlayerConnectionBanner app={app} />
-        <GetReady seconds={readySeconds} title={app.t('getReadyTitle')} caption={app.t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
+        <GetReady heading="h1" seconds={readySeconds} title={app.t('getReadyTitle')} caption={app.t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
         {snapshot.pausedAt !== undefined && <p className="answer-status" role="status">{app.t('questionPaused')}</p>}
       </main>
     );
@@ -59,7 +59,7 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
       <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : isMulti ? t('tapAllCorrect') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${(isMulti ? decodeChoices(selectedOption) : [selectedOption]).map((index) => String.fromCharCode(65 + index)).join(', ')} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
+      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' && selectedOption === null && !snapshot.clipPending ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : isMulti ? t('tapAllCorrect') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${(isMulti ? decodeChoices(selectedOption) : [selectedOption]).map((index) => String.fromCharCode(65 + index)).join(', ')} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
       {slider ? (
         <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
       ) : isText ? (

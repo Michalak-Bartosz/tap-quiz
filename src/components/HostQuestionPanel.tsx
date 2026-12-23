@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { hasCinemaMedia } from '../media/mediaKind';
+import { hasCinemaMedia, hasStageMedia, startsInCinema } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
@@ -100,19 +100,20 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     : answerCounts.reduce((total, count) => total + count, 0);
   const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
   const revealImage = !active && hasRevealImage(question);
-  // Cinema mode: while a video or clip plays (and on request) the media takes the whole stage; when it ends the
-  // layout settles into media on the left, question and answers on the right. A picture goes to cinema mode only on
-  // request (click, tap or F) and can be zoomed and panned there.
+  // Cinema mode: the media takes the whole stage, on request (click, tap or F) or by itself when the question says so
+  // (films by default): a clip while it plays, a still picture from the start. When it ends the layout settles into
+  // media on the left, question and answers on the right. A picture can be zoomed and panned there.
   const hasClip = hasCinemaMedia(question);
-  const hasStageMedia = hasClip || Boolean(question.imageUrl);
+  const stageMedia = hasStageMedia(question);
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
+  const cinemaByItself = startsInCinema(question) && (question.audioSourceType ? clipRunning : true);
   // Someone has the floor: the stage leaves cinema mode so the whole room sees who answers. The key changes too, so an
   // earlier manual choice does not keep the media full screen; the Host can still switch back with F.
   const floorHeld = snapshot.buzz?.step === 'HELD';
   // A Player without a phone who is asked alone or has the floor says the answer.
   const spokenBy = spokenTarget(snapshot) ?? spokenHolder(snapshot);
   // They have only this screen: cinema mode would take the question's answers and the Host's verdict off it.
-  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen && !spokenBy });
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && stageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: cinemaByItself && !floorHeld && !auctionOpen && !spokenBy });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const voided = !active && snapshot.review?.voided === true;
@@ -173,13 +174,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {snapshot.teamMode && <>
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
-              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
+              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}>{t('shuffleTeams')}</button>
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankedTeams.map((standing) => (
               <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><LivesLeft lives={teamLives(snapshot.players, standing.team.id)} t={t} /><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.score)} {t('pointsUnit')}</b></div>
             ))}</div>}
-            <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
+            <details className="team-assignment-controls"><summary className="disclosure">{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (
                 <div key={person.id}>
                   <strong>{person.nickname}</strong>
@@ -240,7 +241,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               locale={locale}
               actions={!auctionOpen && clipRunning && <button type="button" className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
             />}
-              {hasStageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
+              {stageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
           {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} locale={locale} t={t} onRetarget={onRetarget} onSpoken={onSpoken} />}

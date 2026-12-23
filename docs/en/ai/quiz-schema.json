@@ -335,6 +335,14 @@
           "maximum": 6,
           "description": "Starting zoom of the picture on the Host screen, aimed at imageFocus (the middle if absent). 1 or absent shows the whole picture. Optional, only with imageUrl."
         },
+        "imageRevealZoomOut": {
+          "type": "boolean",
+          "description": "After the answer a zoomed-in picture zooms out to the whole frame (the default). false keeps it zoomed in."
+        },
+        "autoCinema": {
+          "type": "boolean",
+          "description": "Whether the picture or film opens in cinema mode by itself. Omit for the default: only films do (a video file, or YouTube unless youtubeMode is audio)."
+        },
         "audioSourceType": {
           "type": "string",
           "enum": [

@@ -39,6 +39,30 @@ test('adds a Polish translation to a quiz and keeps it after saving', async ({ p
   expect(quiz.translations.pl.questions[quiz.questions[0].id].options).toEqual(['Pierwsza', 'Druga']);
 });
 
+test('translated answers come back with their answers after a look at another question type', async ({ page }) => {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Types and languages');
+  await page.getByLabel('Your question').fill('Which one?');
+  await page.getByPlaceholder('Answer A').fill('Dog');
+  await page.getByPlaceholder('Answer B').fill('Cat');
+  const languages = page.locator('.language-tabs');
+  await page.getByRole('button', { name: /Add translation: Polish/ }).click();
+  await page.locator('.sidebar-select').first().click();
+  await page.locator('.translation-form input').nth(0).fill('Pies');
+  await page.locator('.translation-form input').nth(1).fill('Kot');
+
+  const kinds = page.getByRole('group', { name: 'Question type' });
+  await languages.getByRole('button', { name: /^EN/ }).click();
+  await kinds.getByRole('button', { name: 'Number slider' }).click();
+  await kinds.getByRole('button', { name: 'True / False' }).click();
+  await kinds.getByRole('button', { name: 'Multiple choice' }).click();
+  await expect(page.getByRole('textbox', { name: 'Answer A' })).toHaveValue('Dog');
+
+  await languages.getByRole('button', { name: /^PL/ }).click();
+  await expect(page.locator('.translation-form input').nth(0)).toHaveValue('Pies');
+  await expect(page.locator('.translation-form input').nth(1)).toHaveValue('Kot');
+});
+
 test('the built-in demo quizzes are fully translated', async ({ page }) => {
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();
   const pl = page.locator('.language-tabs').getByRole('button', { name: /^PL/ });

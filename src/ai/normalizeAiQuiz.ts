@@ -91,7 +91,9 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec', 'imageZoom']) {
     question[key] = toNumber(question[key]);
   }
-  if ('answerFromClipStart' in question) question.answerFromClipStart = toBoolean(question.answerFromClipStart);
+  for (const key of ['answerFromClipStart', 'autoCinema', 'imageRevealZoomOut']) {
+    if (key in question) question[key] = toBoolean(question[key]);
+  }
   if (typeof question.timeLimit === 'number') question.timeLimit = Math.min(120, Math.max(5, Math.round(question.timeLimit)));
   if (isRecord(question.slider)) {
     const slider: Record_ = {};
