@@ -56,7 +56,7 @@ test('a ZIP carries the uploaded clip and picture to a library that never had th
   await expect(card(page, 'Travelling quiz')).toBeVisible();
   await openInEditor(page, 'Travelling quiz');
   await expect(page.getByText('Saved: song.mp3')).toBeVisible();
-  await expect(page.locator('.media-upload audio, .media-upload video')).toHaveCount(1);
+  await expect(page.locator('.clip-trimmer audio, .clip-trimmer video')).toHaveCount(1);
 });
 
 test('a JSON export says the clip stays behind, and importing it asks for the file', async ({ page }) => {

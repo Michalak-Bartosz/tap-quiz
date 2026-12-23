@@ -146,6 +146,14 @@ test('opens the shortcuts help and saves with Ctrl+S', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('the keyboard shortcuts button is not offered', async ({ page }) => {
+    await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Keyboard shortcuts' })).toHaveCount(0);
+  });
+});
+
 test('keyboard shortcuts do nothing behind an open dialog', async ({ page }) => {
   await fillQuestion(page, 'Only question?');
   await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();

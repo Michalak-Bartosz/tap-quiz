@@ -156,4 +156,4 @@ export class Stage {
 export type Walk = (stage: Stage) => Promise<void>;
 
 /** The states a walk has to show: the walk fails when it skips one, so the registry cannot claim what nobody looks at. */
-export const statesOf = (walk: WalkName): StateId[] => (Object.keys(STATES) as StateId[]).filter((id) => STATES[id].walk === walk);
+export const statesOf = (walk: WalkName, touch: boolean): StateId[] => (Object.keys(STATES) as StateId[]).filter((id) => STATES[id].walk === walk && !(touch && (STATES[id] as State).keyboard));
