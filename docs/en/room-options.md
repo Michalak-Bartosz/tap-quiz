@@ -55,4 +55,4 @@ For the classic "1 of 10" feel choose *One Player at a time*, 3 lives, the picki
 
 ## Teams
 
-Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose any team when they join; teams may differ in size. The podium shows both the individual and the team standings; a team's score is, question by question, the average of the members who played it.
+Choose **Team up**, then the number of teams and whether Players are balanced automatically or choose any team when they join; teams may differ in size. The podium shows both the individual and the team standings; a team's score is, question by question, the average of the members who played it. Teams that show the same score share a place.

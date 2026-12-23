@@ -45,12 +45,13 @@ describe('rankTeams by team score', () => {
     expect(standings[0]).toMatchObject({ team: { id: 'a' }, score: 0 });
     expect(standings[2]).toMatchObject({ score: 0, membersCount: 0 });
   });
-  it('keeps teams equal when their shares are thirds, and breaks display ties on the exact value', () => {
+  it('keeps teams equal when their shares are thirds, and gives teams showing the same score one place', () => {
     const tied = rankTeams(teams.slice(0, 2), brought(['a', 1000 / 3], ['a', 1000 / 3], ['a', 1000 / 3], ['b', 1000]));
     expect(tied.map((standing) => standing.rank)).toEqual([1, 1]);
-    const close = rankTeams(teams.slice(0, 2), brought(['a', 100], ['b', 100.2]));
-    expect(close.map((standing) => standing.team.id)).toEqual(['b', 'a']);
-    expect(close.map((standing) => standing.rank)).toEqual([1, 2]);
+    // 100 and 100.2 both read "100": one place, listed by name, and the next place is skipped.
+    const close = rankTeams(teams, brought(['a', 100], ['b', 100.2], ['c', 99]));
+    expect(close.map((standing) => [standing.score, standing.rank])).toEqual([[100, 1], [100, 1], [99, 3]]);
+    expect(close.map((standing) => standing.team.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
   });
 });
 
