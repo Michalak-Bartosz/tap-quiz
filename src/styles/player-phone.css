@@ -39,3 +39,6 @@
 .text-answer-input.is-unsent-warning { border-color: var(--danger); box-shadow: 0 0 0 0.1875rem var(--secondary-soft); }
 .text-answer-warning { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; color: var(--danger); font-weight: 700; text-align: center; }
 .text-answer-warning b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Where the rows still do not fit, Send and Start over stay pinned to the bottom of the window. */
+.answering-page:not(.practice-play) .order-actions { position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--surface) 30%); }

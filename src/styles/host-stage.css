@@ -15,7 +15,8 @@
   .host-question-body:not(.has-media) .timer-orb { width: 6rem; height: 6rem; flex-basis: 6rem; font-size: var(--fs-38); }
   .host-question-body:not(.has-media) .stage-question h2 { font-size: clamp(1.875rem, 3.6vw, 3.25rem); }
   .host-question-body:not(.has-media) .stage-question .eyebrow { font-size: var(--fs-xs); }
-  .host-question-body:not(.has-media) .host-question-answers .answer-board { flex: 1; grid-auto-rows: minmax(6.875rem, 1fr); }
+  .host-question-body:not(.has-media) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { flex: 1; grid-auto-rows: minmax(6.875rem, 1fr); }
+  .host-question-body:not(.has-media) .host-question-answers:has(.buzzer-host, .single-host) .answer-board { flex: 1; }
   .host-question-body:not(.has-media) .host-question-answers .answer-option-text { font-size: clamp(1.375rem, 2.6vw, 2.5rem); }
   .host-question-body:not(.has-media) .host-question-answers .answer-option-badge { min-width: 4rem; height: 3rem; }
 }
@@ -44,8 +45,8 @@
 .answer-distribution > [data-option='close'] { --bar: var(--option-c); }
 /* Three groups stay in one row at every width. */
 .answer-distribution[data-close] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* Where the bars are narrow (a phone, beside the teams) every count goes under its label, not only the longest one's. */
-.summary-answer .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; }
+/* Where the bars are narrow (a phone, beside the ranking) every count goes under its label, not only the longest one's. */
+.host-stage.is-split .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; }
 @media (max-width: 40rem) { .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; } }
 
 /* The button that moves the game on keeps a gap from the standings above it. */
@@ -103,7 +104,7 @@
 
 /* Where the stage fills the height (above 620px), a question of two lines and more must not push the players and the buttons off a 720p screen. */
 @media (min-width: 62.5rem) and (min-height: 38.75rem) and (max-height: 48.75rem) {
-  .host-room-page .host-question-body:not(.has-media) .host-question-answers .answer-board { grid-auto-rows: minmax(6rem, 1fr); }
+  .host-room-page .host-question-body:not(.has-media) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(6rem, 1fr); }
 }
 
 /* A portrait tablet (700-899 px) read the Host results at phone sizes; it gets the desktop sizes from 700 px up. */

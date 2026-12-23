@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Game screens fit better: at 720p the Host's buzzer screen keeps the whole Player list in view, and after a round with four or more Players the ranking sits beside the answer. On phones "Send order" stays on screen and the round result needs less scrolling.
+- Fixes: the post-game summary counts everybody who played (not just one when players are asked one at a time), a team is no longer shown as #1 while nobody has scored, a paused countdown says so on phones, the time of a spoken answer survives a Host reload, and the results CSV drops the language column when everybody played in one language.
 - Physical buttons: when a Player takes the floor on a phone, the buttons now just close instead of all showing that time ran out.
 - Physical buttons: they keep working after a Player is released or the roster is cleared on the Master, and after RESET or START on the Master during a question. They are reset when the Host reloads, disconnects them or closes the Room, and a press just before the buzzer opens counts like the same tap on a phone.
 - A phone used as the Host screen no longer cuts off "Next question" after a round; the Host's points list shows full names and orders "Player 2" before "Player 10"; Practice says when a slider pays for being close; the pause note on the Host screen is shorter.

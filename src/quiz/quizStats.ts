@@ -172,7 +172,8 @@ export function buildQuizStats(snapshot: Pick<RoomSnapshot, 'quiz' | 'history'>,
     easiest,
     summary: {
       playedQuestions: questions.length,
-      players: Math.max(0, ...questions.map((q) => q.participants)),
+      // Everybody who played at least one question: with one Player asked at a time no single question has them all.
+      players: new Set((snapshot.history ?? []).flatMap((record) => record.results.map((result) => result.playerId))).size,
       correctRate: participantTotal ? round3(correctTotal / participantTotal) : 0,
       answerRate: participantTotal ? round3(answeredTotal / participantTotal) : 0,
       avgTimeSec,

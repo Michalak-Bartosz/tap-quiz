@@ -2,7 +2,7 @@ import { Suspense, useMemo } from 'react';
 import { lazyScreen } from '../chunks/lazyScreen';
 import { ChunkErrorBoundary } from '../chunks/ChunkErrorBoundary';
 import type { RoomSnapshot } from '../domain';
-import { translate, type Locale, type TranslationKey } from '../i18n';
+import { formatPlayerCount, formatQuestionCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { buildQuizStats, type AnswerBucket, type QuestionStats } from '../quiz/quizStats';
 import { Icon } from '../ui/Icon';
 // Only opened after the game, so it stays out of the entry bundle.
@@ -44,7 +44,7 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
     <section className="quiz-stats" aria-labelledby="quiz-stats-title">
       <h2 id="quiz-stats-title"><Icon name="trophy" /> {t('statsTitle')}</h2>
       <details className="stats-section">
-        <summary><span>{t('statsOverview')}</span><span className="stats-section-hint">{t('statsOverviewHint', { correct: percent(summary.correctRate), players: summary.players })}</span></summary>
+        <summary><span>{t('statsOverview')}</span><span className="stats-section-hint">{t('statsOverviewHint', { correct: percent(summary.correctRate), players: formatPlayerCount(summary.players, locale) })}</span></summary>
       <dl className="quiz-stats-summary" aria-label={t('statsSummaryLabel')}>
         {tiles.map(([label, value]) => (
           <div key={label} className="quiz-stats-tile"><dt>{label}</dt><dd>{value}</dd></div>
@@ -59,7 +59,7 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
       </details>
       <ChunkErrorBoundary quiet><Suspense fallback={null}><PlayerStatsSection snapshot={snapshot} locale={locale} /></Suspense></ChunkErrorBoundary>
       <details className="stats-section">
-        <summary><span>{t('statsByQuestion')}</span><span className="stats-section-hint">{t('statsByQuestionHint', { count: stats.questions.length })}</span></summary>
+        <summary><span>{t('statsByQuestion')}</span><span className="stats-section-hint">{formatQuestionCount(stats.questions.length, locale)}</span></summary>
       <div className="quiz-stats-questions">
         {stats.questions.map((item) => (
           <article key={item.questionIndex} className="quiz-stats-card" aria-labelledby={`quiz-stats-q${item.number}`}>
