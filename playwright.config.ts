@@ -6,6 +6,8 @@ const mockTransportSpecs = /(auto-end|buzzer|buzzer-clock|answer-lock|live-game|
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // As in the cross-browser config: whole-game specs take 20 s and more on a busy runner, too close to the default 30 s.
+  timeout: 60_000,
   // GitHub runners have 4 cores; Playwright would use only half of them by default.
   workers: process.env.CI ? 4 : undefined,
   // A flaky test is retried once in CI and reported as flaky instead of failing the run.
@@ -17,7 +19,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'default', testIgnore: [mockTransportSpecs, pwaSpec] },
+    // Library, creator and Practice without motion: a click aimed while the library smoothly scrolls to an imported quiz can miss.
+    // The game specs below keep the animations on.
+    { name: 'default', testIgnore: [mockTransportSpecs, pwaSpec], use: { reducedMotion: 'reduce' } },
     {
       // Runs against the production build served by `vite preview`: the service worker is not registered in dev.
       name: 'pwa',
