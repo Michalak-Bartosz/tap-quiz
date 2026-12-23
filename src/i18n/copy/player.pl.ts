@@ -142,4 +142,5 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   mediaVolume: 'Głośność',
   mediaSpeed: 'Prędkość odtwarzania',
   mediaCaptions: 'Napisy',
+  voidedNoPoints: 'Bez punktów',
 };

@@ -38,6 +38,16 @@ For example, with the correct value 50, tolerance 5 and `closeRange` 25, an answ
 
 A near miss is still a miss: it costs a life, ends a streak and does not count as a correct answer. It does not take the wrong-answer penalty as long as it earns points. Practice and team standings count these points the same way.
 
+## Correcting a result
+
+A wrong call can be taken back until the next question opens. Under **Fix the result** on the round summary the Host can:
+
+- **Count as correct** a rejected text (a typo, say). It scores like any correct answer, by the time it was sent; everybody who typed the same is corrected at once.
+- Turn a verdict on a spoken answer or a buzzer go around. A go that is correct after all ends the question there, so the goes after it no longer count; turning it back restores them.
+- **Cancel this question**: nobody gains or loses points, lives or a streak, and the question stays out of the statistics. It can be brought back.
+
+The round is scored again as a whole, so ranks, team scores and the end of the game follow, and the phones get the corrected result. While a buzzer question is still open, **… was right after all** overturns the latest wrong verdict. The judge can change spoken verdicts from their phone too. A tile tapped on a phone is judged by the quiz itself: if the quiz is wrong, cancel the question.
+
 ## Teams
 
 In team games every Player scores individually. For each question a team gets the **average points of its members who played it**, and its score is the sum over the game. A bigger team has no advantage when everybody answers, and no handicap when one Player is asked at a time or on the buzzer. Teams are ranked by that score, shown next to the individual leaderboard. A Player moved to another team takes what they brought with them. Players are balanced automatically or choose any team, so teams may differ in size.

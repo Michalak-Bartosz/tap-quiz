@@ -6,6 +6,7 @@ import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions'
 import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
+import { correctRound, overturnWrong, type Correction } from '../round/correction';
 import { pauseRound, resumeRound } from '../round/pauseRound';
 import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
@@ -98,6 +99,25 @@ export function useHostRoom(state: HostRoomState) {
     saveSnapshot(runtime, scored.next);
     sendRoundResults(runtime, scored);
   }, [saveSnapshot]);
+
+  /** The Host, or the judge, turns a verdict around or cancels the question just played. */
+  const correctVerdict = useCallback((change: Correction) => {
+    const runtime = hostRef.current;
+    if (!runtime) return;
+    if (runtime.snapshot.phase === 'QUESTION_ACTIVE') {
+      const overturned = overturnWrong(runtime.snapshot, change);
+      if (!overturned) return;
+      runtime.snapshot = overturned;
+      finishRound(runtime);
+      return;
+    }
+    const scored = correctRound(runtime.snapshot, change);
+    if (!scored) return;
+    // Every phone gets its state again: it shows a result only together with the round's messages.
+    syncOf(runtime).lastSent.clear();
+    saveSnapshot(runtime, scored.next);
+    sendRoundResults(runtime, scored);
+  }, [saveSnapshot, finishRound]);
 
   const updatePlayerConnections = useCallback((runtime: HostRuntime, nextPlayers: Player[]) => {
     const roundAnswers = countRoundAnswers(nextPlayers, runtime.snapshot.answers);
@@ -202,7 +222,7 @@ export function useHostRoom(state: HostRoomState) {
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
-          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, answerAloud, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
+          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, answerAloud, correctVerdict, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });
@@ -462,6 +482,6 @@ export function useHostRoom(state: HostRoomState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { buttons, reactions, autoEndMs, judgeBuzz, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { buttons, reactions, autoEndMs, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

@@ -10,7 +10,7 @@ Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język)
 | --- | --- |
 | **Lekcja** | Filtruje wulgarne imiona, miesza odpowiedzi, ukrywa ranking między pytaniami, blokuje dołączanie po starcie. |
 | **Impreza** | Miesza pytania i odpowiedzi, pokazuje ranking po każdym pytaniu, blokuje odpowiedź po pierwszym wyborze, pozwala spóźnialskim dołączyć między pytaniami. |
-| **Jaka to melodia** | Odpowiada ten, kto pierwszy wciśnie buzzer; zła odpowiedź kosztuje 25% punktów; można dołączyć w trakcie. |
+| **Jaka to melodia** | Odpowiada ten, kto pierwszy wciśnie buzzer; zła odpowiedź kosztuje 50% punktów; można dołączyć w trakcie. |
 | **Eliminacje** | Jeden gracz naraz, 3 życia, wskazywanie następnego, finał na buzzerze od 3 graczy (inspirowane „1 z 10"). |
 | **Pojedynek** | Buzzer i 1 życie; kto się pomyli, odpada, wygrywa ostatni. |
 | **Szybka runda** | Wszyscy naraz, 10 s na pytanie, wymieszane pytania i odpowiedzi, bez rankingu między pytaniami. |

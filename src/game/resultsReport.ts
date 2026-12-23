@@ -38,7 +38,8 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       correctAnswer: correctAnswerText(question) ?? describeAnswer(question, correctAnswerCode(question)),
       timeLimitSec: question.timeLimit,
       pointsWeight: question.pointsWeight ?? 1,
-      played: Boolean(recordFor(index)),
+      played: Boolean(recordFor(index)) && !recordFor(index)?.voided,
+      ...(recordFor(index)?.voided ? { voided: true } : {}),
       ...(delivered(index) !== 'all' ? { delivery: delivered(index) } : {}),
       // Buzzer questions: every go at the floor in order, with what the judge ruled.
       ...(recordFor(index)?.attempts?.length ? {
@@ -91,7 +92,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       ...(person.lives !== undefined ? { lives: person.lives } : {}),
       answers: snapshot.quiz.questions.flatMap((question, index) => {
         const record = recordFor(index);
-        if (!record) return [];
+        if (!record || record.voided) return [];
         const result = record.results.find((item) => item.playerId === person.id);
         if (!result) return [];
         return [{

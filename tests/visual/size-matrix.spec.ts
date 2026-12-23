@@ -266,7 +266,7 @@ for (const name of ['tv-720p', 'tv-768p', 'tv-1080p', 'tv-4k'] as const) {
       expect(scrollHeight, 'the Host does not scroll').toBeLessThanOrEqual(innerHeight + 2);
       const [lastRow, next] = await host.evaluate(() => {
         const rows = document.querySelectorAll('.team-standings > div');
-        const button = document.querySelector('.host-stage > .button-wide')!;
+        const button = document.querySelector('.host-stage .button-wide')!;
         return [rows[rows.length - 1].getBoundingClientRect().bottom, button.getBoundingClientRect().top];
       });
       expect(lastRow, 'the pinned next button does not cover the last team').toBeLessThanOrEqual(next + 1);

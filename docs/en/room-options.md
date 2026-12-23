@@ -10,7 +10,7 @@ The Room setup screen has the big choices (solo or teams, scoring mode, language
 | --- | --- |
 | **Lesson** | Filters offensive names, shuffles answers, hides the ranking between questions, locks joining after the start. |
 | **Party** | Shuffles questions and answers, shows the ranking after every question, locks each answer after the first choice, lets latecomers join between questions. |
-| **Name that tune** | The first to buzz in answers; a wrong answer costs 25% of the points; joining stays open. |
+| **Name that tune** | The first to buzz in answers; a wrong answer costs 50% of the points; joining stays open. |
 | **Elimination** | One Player at a time, 3 lives, the correct answerer picks the next Player, buzzer showdown from 3 Players (inspired by "1 of 10"). |
 | **Duel** | Buzzer and 1 life; whoever gets it wrong is out, the last one standing wins. |
 | **Sprint** | Everybody at once, 10 s per question, shuffled questions and answers, no ranking between questions. |

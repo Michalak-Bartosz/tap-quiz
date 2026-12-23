@@ -17,6 +17,7 @@ import { answerTimeoutAt, bidRefusal, isAutoJudgedIn, placeBid } from '../round/
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
+import { verdictsOf, type Correction } from '../round/correction';
 import { namesTile, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
@@ -41,6 +42,8 @@ export type HostMessageContext = {
   judgeBuzz: (verdict: 'correct' | 'wrong', answer?: BuzzAnswer) => void;
   /** Applies what the asked Player said aloud, as judged. */
   answerAloud: (answer: SpokenAnswer) => void;
+  /** Turns a verdict around after it was given. */
+  correctVerdict: (change: Correction) => void;
   /** Shows an accepted reaction on the Host screen. */
   showReaction?: (playerId: string, emoji: ReactionEmoji) => void;
 };
@@ -53,7 +56,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, answerAloud, showReaction } = context;
+  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, answerAloud, correctVerdict, showReaction } = context;
   if (message.type === 'JUDGE_JOIN') {
     if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
       sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
@@ -72,6 +75,13 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (message.askedId !== undefined) {
       if (spokenTarget(runtime.snapshot)?.id === message.askedId && !namesTile(runtime.snapshot)) answerAloud({ correct: message.verdict === 'correct' });
     } else if (buzz?.step === 'HELD' && message.attempt === buzz.attempt) judgeBuzz(message.verdict);
+    return;
+  }
+  if (message.type === 'JUDGE_CORRECT') {
+    // The judge only takes back what a person judged, and only while looking at the current question.
+    if (!runtime.judges.has(connection) || message.questionIndex !== runtime.snapshot.questionIndex) return;
+    const verdict = verdictsOf(runtime.snapshot).find((item) => item.spoken && item.key === message.key);
+    if (verdict && verdict.correct !== message.correct) correctVerdict(verdict.change);
     return;
   }
   if (message.type === 'JOIN' || message.type === 'RECONNECT') {

@@ -165,6 +165,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       }
       : {}),
     ...(snapshot.phase !== 'QUESTION_ACTIVE' ? { lastRoundResult } : {}),
+    ...(snapshot.phase === 'ROUND_SUMMARY' && snapshot.review?.voided && snapshot.review.questionIndex === snapshot.questionIndex ? { voided: true } : {}),
     ...(snapshot.finalPodium ? { finalPodium: snapshot.finalPodium } : {}),
     self: {
       id: self.id,
@@ -352,6 +353,7 @@ export function toPersistedHostState(
     ...(snapshot.buzz ? { buzz: snapshot.buzz } : {}),
     ...(snapshot.target ? { target: snapshot.target } : {}),
     ...(snapshot.nextTarget ? { nextTarget: snapshot.nextTarget } : {}),
+    ...(snapshot.review ? { review: snapshot.review } : {}),
   };
 }
 
@@ -398,5 +400,6 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     ...(parsed.data.buzz ? { buzz: parsed.data.buzz } : {}),
     ...(parsed.data.target ? { target: parsed.data.target } : {}),
     ...(parsed.data.nextTarget ? { nextTarget: parsed.data.nextTarget } : {}),
+    ...(parsed.data.review ? { review: parsed.data.review } : {}),
   };
 }

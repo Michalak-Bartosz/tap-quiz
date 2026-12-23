@@ -17,6 +17,7 @@ import {
   wrongAnswerPenalty,
   type BuzzAttempt,
   type FinalPodium,
+  type PlayerBefore,
   type Question,
   type RoomSnapshot,
   type RoundRecord,
@@ -42,8 +43,11 @@ type ScoredRound = {
   next: RoomSnapshot;
 };
 
-/** Scores the open question of `snapshot` (phase QUESTION_ACTIVE) at time `now`. */
-export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
+/**
+ * Scores the open question of `snapshot` (phase QUESTION_ACTIVE) at time `now`. A `voided` question counts for nothing:
+ * nobody gains or loses points, lives or their streak, and it stays out of the statistics.
+ */
+export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false }: { voided?: boolean } = {}): ScoredRound {
   const questionIndex = snapshot.questionIndex;
   const question = snapshot.quiz.questions[questionIndex];
   const correctOptionIndex = correctAnswerCode(question);
@@ -64,6 +68,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   const penaltyShare = question.buzzer?.wrongPenalty ?? roomPenalty;
   const winner = winningAttempt(buzz);
   const playedPlayers = snapshot.players.map((person) => {
+    if (voided) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     // Single delivery: the others did not play this question, so nothing changes for them (and nothing is counted as a miss).
     if (snapshot.target && person.id !== snapshot.target) {
       return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
@@ -83,7 +88,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       const penalty = mine.filter((attempt) => attempt.verdict === 'wrong')
         .reduce((sum, attempt) => sum + Math.round(wrongAnswerPenalty(question.pointsWeight, penaltyShare) * stake(attempt)), 0);
       const gained = Math.max(-person.score, base - penalty);
-      const reactionMs = wins ? Math.max(0, winner.claimedAt - (buzz.armedAt)) : 0;
+      const reactionMs = wins ? Math.max(0, winner.claimedAt - (winner.armedAt ?? buzz.armedAt)) : 0;
       return {
         ...person,
         score: person.score + gained,
@@ -99,7 +104,9 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     }
     const answer = answers[person.token];
     // What the answer earns of the question's points: 1 when correct, a share for a near miss on a slider that pays for closeness.
-    const credit = answer?.aloud !== undefined ? Number(answer.aloud) : answer?.selectedOption !== undefined
+    // The Host's correction, or their verdict on an answer said aloud, is all or nothing.
+    const verdict = answer?.override ?? answer?.aloud;
+    const credit = verdict !== undefined ? Number(verdict) : answer?.selectedOption !== undefined
       ? answerCredit(withAllAcceptedAnswers(snapshot.quiz, question), answer.selectedOption, answer.text)
       : 0;
     const isCorrect = credit === 1;
@@ -151,7 +158,9 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     && (!withLives || isAlive(snapshot.players.find((before) => before.id === person.id) ?? person)));
   const history: RoundRecord[] = [
     ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),
-    buzz
+    voided
+      ? { questionIndex, voided: true, results: [] }
+      : buzz
       ? buzzerRoundRecord(questionIndex, participants, buzz.attempts)
       : {
         ...buildRoundRecord({
@@ -192,8 +201,22 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     ...(finalPodium ? { finalPodium } : {}),
     history,
     players: rankedPlayers,
+    review: {
+      questionIndex,
+      scoredAt: now,
+      ...(snapshot.startTime !== undefined ? { startTime: snapshot.startTime } : {}),
+      ...(snapshot.answerWindowStartTime !== undefined ? { answerWindowStartTime: snapshot.answerWindowStartTime } : {}),
+      ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt } : {}),
+      ...(buzz ? { attempts: buzz.attempts } : {}),
+      ...(voided ? { voided } : {}),
+      before: Object.fromEntries(snapshot.players.map((person) => [person.id, standingOf(person)])),
+    },
   };
   return { question, correctOptionIndex, correctText, ...(finalPodium ? { finalPodium } : {}), next };
+}
+
+function standingOf({ score, lives, correctAnswers, reactionMs, streak, rank, prevRank, teamPoints, teamId }: PlayerBefore): PlayerBefore {
+  return { score, lives, correctAnswers, reactionMs, streak, rank, prevRank, teamPoints, teamId };
 }
 
 /** The record of a buzzer question: who took the floor how often, and every verdict. */

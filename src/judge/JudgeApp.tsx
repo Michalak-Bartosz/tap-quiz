@@ -4,6 +4,7 @@ import { getBrowserLocale, translate, type TranslationKey } from '../i18n';
 import { readSettings } from '../app/storage';
 import { useWakeLock } from '../app/useWakeLock';
 import { AnswerClock } from '../components/AnswerClock';
+import { VerdictList } from '../components/VerdictList';
 import { useJudgeRoom, type JudgeLink } from './useJudgeRoom';
 
 /** A state without anything to judge, centred on the page. */
@@ -21,7 +22,7 @@ function JudgeMessage({ icon, title, hint, alert }: { icon: IconName; title: str
 export function JudgeApp({ link }: { link: JudgeLink }) {
   const locale = useMemo(() => readSettings().locale ?? getBrowserLocale(), []);
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
-  const { status, view, answerDeadline, judge } = useJudgeRoom(link);
+  const { status, view, answerDeadline, judge, correct } = useJudgeRoom(link);
   useEffect(() => { document.title = `${translate(locale, 'judgeTitle')} · TapQuiz`; }, [locale]);
   useWakeLock(status === 'live', 'judge screen');
   const manual = view?.manual !== false;
@@ -61,6 +62,10 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
             </div>
             : <p className="judge-note" role="status"><Icon name="bolt" size="1.2em" /> {t('judgeWaiting')}</p>}
         </>)}
+      {status === 'live' && view?.fixes && <section className="judge-fixes">
+        <p className="eyebrow">{t('judgeFixes')}</p>
+        <VerdictList label={t('judgeFixes')} items={view.fixes.map((fix) => ({ ...fix, names: [fix.name] }))} t={t} onTurn={(fix) => correct(fix.key, !fix.correct)} />
+      </section>}
     </main>
   );
 }

@@ -110,5 +110,9 @@ export function useJudgeRoom(link: JudgeLink) {
     live.current?.send({ type: 'JUDGE_VERDICT', questionIndex: view.questionIndex, attempt: view.attempt, verdict, ...(view.askedId ? { askedId: view.askedId } : {}) });
   }, [view]);
 
-  return { status, view, answerDeadline, judge };
+  const correct = useCallback((key: string, verdict: boolean) => {
+    if (view) live.current?.send({ type: 'JUDGE_CORRECT', questionIndex: view.questionIndex, key, correct: verdict });
+  }, [view]);
+
+  return { status, view, answerDeadline, judge, correct };
 }

@@ -8,6 +8,7 @@ import { withAllAcceptedAnswers } from '../quiz/translations';
 import type { Question, RoomSnapshot } from '../domain';
 import { isBuzzerQuestion } from './buzzRound';
 import { namesTile, spokenHolder, spokenTarget } from './spoken';
+import { verdictsOf } from './correction';
 
 export const judgeViewSchema = z.object({
   /** Where the game is: nothing to judge without an open question somebody answers out loud, and DONE once the podium is up. */
@@ -24,6 +25,8 @@ export const judgeViewSchema = z.object({
   askedId: z.optional(z.string().check(z.maxLength(100))),
   parts: z.array(z.object({ id: z.string(), label: z.string(), value: z.string() })).check(z.maxLength(6)),
   shutOut: z.array(z.string().check(z.maxLength(60))).check(z.maxLength(60)),
+  /** Spoken verdicts already given that can still be turned around. */
+  fixes: z.optional(z.array(z.object({ key: z.string().check(z.maxLength(120)), name: z.string().check(z.maxLength(60)), correct: z.boolean() })).check(z.maxLength(60))),
 });
 export type JudgeView = z.infer<typeof judgeViewSchema>;
 
@@ -48,6 +51,12 @@ function expectedParts(snapshot: RoomSnapshot, question: Question): JudgeView['p
 }
 
 export function toJudgeView(snapshot: RoomSnapshot, now = Date.now()): JudgeView {
+  const fixes = verdictsOf(snapshot).filter((verdict) => verdict.spoken).slice(0, 60)
+    .map(({ key, names, correct }) => ({ key, name: names.join(', ').slice(0, 60), correct }));
+  return { ...questionView(snapshot, now), ...(fixes.length ? { fixes } : {}) };
+}
+
+function questionView(snapshot: RoomSnapshot, now: number): JudgeView {
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   const base = { questionIndex: snapshot.questionIndex, attempt: snapshot.buzz?.attempt ?? 0, parts: [], shutOut: [] };
   if (snapshot.phase === 'FINAL_PODIUM') return { ...base, state: 'DONE' };
