@@ -4,11 +4,11 @@ import { Modal } from '../ui/notify/Modal';
 import type { RoomSnapshot } from '../domain';
 import type { Locale, TranslationKey } from '../i18n';
 import { formatRoundPoints } from '../i18n/format';
-import { canCorrect, verdictsOf, type Correction } from '../round/correction';
+import { canCorrect, correctRoundAll, outcomeOf, verdictsOf, type Correction } from '../round/correction';
 import { VerdictList } from './VerdictList';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
-type Props = { snapshot: RoomSnapshot; t: Translate; onCorrect: (change: Correction) => void };
+type Props = { snapshot: RoomSnapshot; t: Translate; onCorrect: (...changes: Correction[]) => void };
 
 /** While a buzzer question is open: "actually correct" for the latest wrong verdict. */
 export function OverturnVerdict({ snapshot, t, onCorrect }: Props) {
@@ -70,23 +70,36 @@ function ManualPoints({ snapshot, locale, t, onCorrect }: Props & { locale: Loca
   );
 }
 
+/**
+ * Corrections are tried out here and reach the Room only when saved, so the Host can take them back or leave without any.
+ * The list and the points show the round as it would be.
+ */
 function CorrectionsDialog({ snapshot, t, locale, onCorrect, onClose }: Props & { locale: Locale; onClose: () => void }) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const verdicts = verdictsOf(snapshot);
-  const voided = snapshot.review?.voided === true;
+  const [changes, setChanges] = useState<Correction[]>([]);
+  const draft = correctRoundAll(snapshot, changes)?.next ?? snapshot;
+  const changed = changes.length > 0 && outcomeOf(draft) !== outcomeOf(snapshot);
+  const change = (next: Correction) => setChanges((current) => [...current, next]);
+  const verdicts = verdictsOf(draft);
+  const voided = draft.review?.voided === true;
+  const save = () => { onCorrect(...changes); onClose(); };
   return (
     <Modal labelledBy={titleId} initialFocus={closeRef} onDismiss={onClose}>
       <h2 id={titleId}>{t('fixResult')}</h2>
       {voided && <p role="status">{t('questionVoided')}. {t('questionVoidedNote')}</p>}
-      {verdicts.length > 0 && <VerdictList label={t('judgeFixes')} items={verdicts} t={t} onTurn={(verdict) => onCorrect(verdict.change)} />}
-      <ManualPoints snapshot={snapshot} locale={locale} t={t} onCorrect={onCorrect} />
+      {verdicts.length > 0 && <VerdictList label={t('judgeFixes')} items={verdicts} t={t} onTurn={(verdict) => change(verdict.change)} />}
+      <ManualPoints snapshot={draft} locale={locale} t={t} onCorrect={change} />
       {!voided && <p>{t('voidQuestionHint')}</p>}
+      <button type="button" className="button button-quiet void-question" onClick={() => change({ kind: 'void', voided: !voided })}>
+        <Icon name={voided ? 'refresh' : 'close'} /> {t(voided ? 'restoreQuestion' : 'voidQuestion')}
+      </button>
+      {changed && <div className="corrections-undo">
+        <button type="button" className="text-button" onClick={() => setChanges([])}><Icon name="undo" size="1em" /> {t('correctionsRevert')}</button>
+        <button type="button" className="text-button" onClick={onClose}>{t('correctionsDiscard')}</button>
+      </div>}
       <div className="dialog-actions">
-        <button type="button" className="button button-quiet" onClick={() => onCorrect({ kind: 'void', voided: !voided })}>
-          <Icon name={voided ? 'refresh' : 'close'} /> {t(voided ? 'restoreQuestion' : 'voidQuestion')}
-        </button>
-        <button ref={closeRef} type="button" className="button button-primary" onClick={onClose}>{t('closeDialog')}</button>
+        <button ref={closeRef} type="button" className="button button-primary" onClick={changed ? save : onClose}>{t(changed ? 'correctionsSave' : 'closeDialog')}</button>
       </div>
     </Modal>
   );

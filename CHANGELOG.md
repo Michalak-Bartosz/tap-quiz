@@ -4,6 +4,10 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- **Fix the result** now tries corrections out first: **Save changes**, **Undo changes** or **Leave without changes**. A typed answer the app accepted can be rejected too.
+- Auctions show a draining bar with the seconds left to bid or outbid, on phones and the Host screen.
+- Physical buttons: the Host can blink a player's button and rename a button-only player by tapping the name. During a game the Host's Player list no longer carries a remove icon on every name; tap a name for its menu.
+- Teams are named by colour and animal (Red Foxes, Blue Sharks, …).
 - Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send; switching the language on a phone mid-game now switches the questions too.
 - Editor: translated answers now come back with their answers when you look at another question type and return (before, they were lost).
 

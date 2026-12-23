@@ -9,6 +9,8 @@ export async function animationsDone(page: Page): Promise<void> {
     await document.fonts.ready;
     await Promise.all(document.getAnimations()
       .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+      // A time limit draining (DeadlineBar) ends with the limit, not with the screen settling.
+      .filter((animation) => !(animation as CSSAnimation).animationName?.startsWith('deadline-'))
       .map((animation) => animation.finished.catch(() => null)));
   });
 }

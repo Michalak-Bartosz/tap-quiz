@@ -18,6 +18,8 @@ Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje lin
 
 Guziki BuzzerButtons podłączasz w poczekalni (**Podłącz guziki**, Chrome, Edge lub Firefox na komputerze). Guzik to osobny gracz albo dodatek do gracza z telefonem. W pytaniach na buzzerze naciśnięcie guzika działa jak BUZZ na telefonie, także jako falstart, gdy pytanie jest jeszcze czytane.
 
+Gracza, który jest samym guzikiem, nazywa Host: stuknięcie nazwy w poczekalni otwiera pole, a nowa nazwa trafia też na wyświetlacz guzika. Przycisk obok nazwy sprawia, że guzik zamruga, więc widać, kto który trzyma.
+
 Gracz bez telefonu odpowiada na głos, również na pytaniach, które telefon ocenia sam. Przy wyborze i prawda/fałsz Host klika kafelek, który gracz wskazał, a aplikacja ocenia go sama; inne odpowiedzi Host ocenia przyciskami **Poprawnie** i **Błędnie**. Tak samo jest, gdy taki gracz odpowiada jako jedyny wskazany: pytanie czeka na Hosta nawet po upływie czasu, a dobra odpowiedź to 1000 punktów razy mnożnik pytania. Pytania dla wszystkich naraz omijają graczy bez telefonu (nie tracą życia), a w licytacji biorą udział tylko telefony.
 
 Przed pytaniem na buzzerze guziki odliczają 3-2-1 razem z ekranem (Master potrzebuje firmware z komendą `count`; starszy po prostu ją pomija). Poczekalnia ostrzega, gdy guzik ma słabą baterię albo nie odzywa się od ponad minuty; gracz bez telefonu z milczącym guzikiem widnieje jako poza siecią, dopóki guzik się nie odezwie. Gdy w trakcie gry wypadnie kabel, ekran Hosta o tym mówi, a gra toczy się dalej na telefonach; po ponownym podłączeniu Mastera guziki wracają.
@@ -36,7 +38,7 @@ Buzzer otwiera się dopiero, gdy pytanie zdąży zostać przeczytane (ok. sekund
 
 ## Nagrania i licytacja
 
-Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Zła odpowiedź kosztuje więcej o ten sam mnożnik. Wymaga nagrania z ustawionym końcem lub długością.
+Przy nagraniu **Po złej odpowiedzi** decyduje, czy nagranie startuje od początku, czy leci dalej. **Licytacja przed nagraniem** pozwala graczom licytować, ile sekund nagrania potrzebują: wygrywa najniższa oferta, słyszy tylko tyle i odpowiada za więcej punktów (do ×2,5). Pasek na telefonach i ekranie Hosta pokazuje, ile czasu zostało na ofertę lub jej przebicie. Zła odpowiedź kosztuje więcej o ten sam mnożnik. Wymaga nagrania z ustawionym końcem lub długością.
 
 ## Punkty
 

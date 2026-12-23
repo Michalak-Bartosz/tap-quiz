@@ -22,3 +22,5 @@
 .manual-points .button { grid-row: 1 / span 2; }
 .manual-points output small { color: var(--muted); }
 .manual-points .button { min-width: 4rem; min-height: 2.75rem; padding-inline: var(--space-2); }
+.void-question { width: 100%; }
+.corrections-undo { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1h) var(--space-4); }

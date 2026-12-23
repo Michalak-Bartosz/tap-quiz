@@ -17,15 +17,11 @@
   :is(.chip-row > button, .ai-chip) { min-height: 2.75rem !important; }
   button.icon-button { width: 2.75rem !important; height: 2.75rem !important; }
   button.text-button { display: inline-flex !important; align-items: center; justify-content: center; }
-  .roster-player > .icon-button { flex-basis: 2.75rem; }
+  .roster-actions > .icon-button { flex-basis: 2.75rem; }
   .roster-player { min-height: 3.25rem; }
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']), textarea { min-height: 2.75rem !important; }
   label:has(> input[type='checkbox'], > input[type='radio']) { min-height: 2.75rem; display: flex; align-items: center; }
   /* The kick button on a player chip is always visible on touch and big enough to hit. */
-  .row-menu > summary { width: 2.75rem; height: 2.75rem; }
-  .row-menu > button.text-button { min-height: 2.75rem !important; box-sizing: border-box; }
-  .active-player-list > li { padding-right: 0; }
-  .active-player-list > li > .text-button { min-width: 2.75rem; min-height: 2.75rem; margin: -0.375rem 0; justify-content: center; }
 }
 
 /* Narrow Host or Practice screens: a 2-column answer board leaves words only a few letters wide, so it becomes one column. */

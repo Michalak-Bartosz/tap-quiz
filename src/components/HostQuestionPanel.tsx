@@ -22,6 +22,7 @@ import { NextTargetNote, SingleHostBanner, SpokenNomination } from './SingleHost
 import { namesTile, spokenHolder, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { TeamSelector } from './TeamSelector';
 import { OverturnVerdict, RoundCorrections } from './RoundCorrections';
+import { PlayerMenu } from './PlayerMenu';
 import type { Correction } from '../round/correction';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
@@ -53,7 +54,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   onSpoken: (answer: SpokenAnswer) => void;
   onNominate: (playerId: string) => void;
   /** A verdict turned around, or the question cancelled. */
-  onCorrect: (change: Correction) => void;
+  onCorrect: (...changes: Correction[]) => void;
 }) {
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   const question = snapshot.quiz.questions[snapshot.questionIndex];
@@ -198,7 +199,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores" data-crowd={crowd || undefined} style={crowd ? { '--rank-rows': Math.ceil(snapshot.players.length / 2) } as CSSProperties : undefined}>{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(roundTotal(person))}>{formatRoundPoints(roundTotal(person), locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(roundTotal(person))}>{formatRoundPoints(roundTotal(person), locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <PlayerMenu person={person} t={t} onKick={onKick} />}</div>)}</div>}
           </div>
     </>
   );
@@ -273,7 +274,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
                 {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
                 {snapshot.buzz?.holder === person.id && <span className="floor-badge" role="img" title={t('buzzerFloorBadge')} aria-label={t('buzzerFloorBadge')}><Icon name="volumeUp" size="1em" /></span>}
                 {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge" role="img" title={t('buzzerOutBadge')} aria-label={t('buzzerOutBadge')}><Icon name="lock" size="1em" /></span>}
-                <button className="text-button danger" onClick={() => onKick(person.id)} aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')}><Icon name="personRemove" /></button>
+                <PlayerMenu person={person} t={t} onKick={onKick} />
               </li>
               );
             })}

@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { askToRemove } from './helpers/room';
 
 const SIDEWAYS = { width: 844, height: 390 };
 
@@ -104,7 +105,7 @@ test('removing the Player who is asked hands the question to the next one', asyn
   const asked = host.locator('.active-player-list > li.is-asked .active-player-name');
   const first = (await asked.innerText()) as keyof typeof phones;
   const other = first === 'Ola' ? 'Kuba' : 'Ola';
-  await host.getByRole('button', { name: `Remove player: ${first}` }).click();
+  await askToRemove(host, first);
   await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
   await expect(asked).toHaveText(other);
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 1');

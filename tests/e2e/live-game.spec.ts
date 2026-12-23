@@ -203,7 +203,8 @@ test('a Player removed mid-question disappears from the Host roster and the answ
   await expect(kuba.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await kuba.locator('.answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toContainText('1 / 2', { timeout: 10_000 });
-  await host.getByRole('button', { name: /Remove player: Kuba/ }).click();
+  await host.getByRole('button', { name: 'Kuba: player options' }).click();
+  await host.getByRole('menuitem', { name: 'Remove player' }).click();
   await host.getByRole('button', { name: /Remove|Kick/ }).last().click();
   await expect(host.locator('.stage-progress')).toContainText('0 / 1', { timeout: 10_000 });
   await expect(kuba.locator('.join-page')).toBeVisible({ timeout: 10_000 });

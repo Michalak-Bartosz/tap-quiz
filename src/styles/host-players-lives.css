@@ -10,5 +10,3 @@
 .active-player-list > li.out-of-game .active-player-name { text-decoration: line-through; }
 .lives-compact { gap: var(--space-0h); font-weight: 700; font-variant-numeric: tabular-nums; }
 /* The kick button floats over the tile's corner (as in a crowded Room) so the nickname keeps the whole first row. */
-.active-player-list > li.has-lives { position: relative; }
-.active-player-list > li.has-lives > .text-button { position: absolute; top: 50%; right: 0.1875rem; transform: translateY(-50%); background: var(--surface); }

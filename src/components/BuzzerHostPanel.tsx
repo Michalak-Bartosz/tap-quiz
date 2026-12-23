@@ -1,5 +1,6 @@
 import { Icon } from '../ui/Icon';
 import { AnswerClock } from './AnswerClock';
+import { BidClock } from './BidClock';
 import { CorrectAnswer } from './CorrectAnswer';
 import { correctAnswerText, type RoomSnapshot } from '../domain';
 import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
@@ -25,6 +26,7 @@ export function BuzzerHostPanel({ snapshot, locale, t, onJudge }: { snapshot: Ro
   return (
     <div className="buzzer-host" data-holder={holder ? 'yes' : 'no'} data-step={buzz?.step ?? 'ARMED'} data-spoken={byTile ? 'tile' : undefined}>
       {bid && !holder && <p className="buzzer-holder" role="status"><Icon name="bolt" size="1.2em" /> {!bid.done ? (bidder ? t('bidHostBest', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostOpen', { length: bid.length })) : bidder && buzz?.attempt === 0 ? t('bidHostWon', { name: bidder.nickname, seconds: bid.best?.seconds ?? 0 }) : t('bidHostNone')}</p>}
+      {bid && !bid.done && !holder && snapshot.pausedAt === undefined && <BidClock deadline={bid.endsAt} hasBid={bid.best !== undefined} t={t} />}
       {holder ? (
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>

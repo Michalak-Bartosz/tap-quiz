@@ -13,6 +13,7 @@
 @import url('./media-held.css') layer(screens);
 @import url('./image-stage.css') layer(screens);
 @import url('./styles.css') layer(base);
+@import url('./deadline-bar.css') layer(base);
 @import url('./brand.css') layer(base);
 @import url('./player.css') layer(screens);
 @import url('./host.css') layer(screens);
@@ -31,6 +32,7 @@
 @import url('./nominate.css') layer(components);
 @import url('./host-players.css') layer(components);
 @import url('./host-players-lives.css') layer(components);
+@import url('./player-menu.css') layer(components);
 @import url('./host-lobby.css') layer(screens);
 @import url('./host-buttons.css') layer(screens);
 @import url('./host-spoken.css') layer(screens);
