@@ -23,6 +23,8 @@ export type YouTubeProbe = {
   vars?: Record<string, number | string>;
   start: () => void;
   end: () => void;
+  /** The network stalls in the middle of the clip. */
+  buffer: () => void;
 };
 
 /**
@@ -31,12 +33,12 @@ export type YouTubeProbe = {
  */
 export async function stubYouTube(target: BrowserContext | Page, options: Options = {}): Promise<void> {
   await target.addInitScript(({ duration = 30, currentTime = 1, manual, neverReady, broken }: Options) => {
-    const UNSTARTED = -1, ENDED = 0, PLAYING = 1, PAUSED = 2, CUED = 5;
-    const probe: YouTubeProbe = { created: 0, playRequests: 0, starts: 0, seeks: [], mutes: 0, start: () => undefined, end: () => undefined };
+    const UNSTARTED = -1, ENDED = 0, PLAYING = 1, PAUSED = 2, BUFFERING = 3, CUED = 5;
+    const probe: YouTubeProbe = { created: 0, playRequests: 0, starts: 0, seeks: [], mutes: 0, start: () => undefined, end: () => undefined, buffer: () => undefined };
     const w = window as unknown as { __yt: YouTubeProbe; YT: unknown };
     w.__yt = probe;
     w.YT = {
-      PlayerState: { CUED, ENDED, PLAYING },
+      PlayerState: { BUFFERING, CUED, ENDED, PLAYING },
       Player: function FakePlayer(this: Record<string, unknown>, element: HTMLElement, config: { playerVars: Record<string, number | string>; events: { onReady: () => void; onStateChange: (event: { data: number }) => void; onError: () => void } }) {
         const preloader = element.style.left === '-10000px';
         let state = UNSTARTED;
@@ -59,6 +61,9 @@ export async function stubYouTube(target: BrowserContext | Page, options: Option
           probe.vars = config.playerVars;
           probe.start = () => enter(PLAYING);
           probe.end = () => enter(ENDED);
+          probe.buffer = () => enter(BUFFERING);
+          this.unloadModule = () => undefined;
+          this.loadModule = () => undefined;
           this.playVideo = play;
           this.pauseVideo = () => { if (state === PLAYING || state === ENDED) enter(PAUSED); };
           this.seekTo = (seconds: number) => {
@@ -89,6 +94,7 @@ export const youtube = (page: Page) => ({
   /** The clip begins (for a `manual` fake, or after a pause). */
   start: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.start()),
   end: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.end()),
+  buffer: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.buffer()),
   read: () => page.evaluate(() => {
     const { created, playRequests, starts, seeks, mutes, vars } = (window as unknown as ProbeWindow).__yt;
     return { created, playRequests, starts, seeks, mutes, vars };

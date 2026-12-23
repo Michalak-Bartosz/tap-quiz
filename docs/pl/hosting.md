@@ -49,7 +49,7 @@ Po każdej rundzie Host widzi poprawną odpowiedź, rozkład odpowiedzi i rankin
 
 ## Klipy multimedialne i tryb kinowy
 
-Pytania z wideo, audio lub klipem YouTube mają kompaktowy pasek sterowania: odtwarzanie/pauza, pasek przewijania ograniczony do klipu, czas, głośność, prędkość i (YouTube) napisy, a po zakończeniu klipu przycisk **Odtwórz klip ponownie**. Skróty: **Spacja** odtwarzanie/pauza, **R** powtórz, **M** wyciszenie, **←/→** przewinięcie o 5 s.
+Pytania z klipem audio lub wideo mają kompaktowy pasek sterowania: odtwarzanie/pauza, pasek przewijania ograniczony do klipu, czas, głośność, prędkość i (filmy z sieci) napisy, a po zakończeniu klipu przycisk **Odtwórz klip ponownie**. Skróty: **Spacja** odtwarzanie/pauza, **R** powtórz, **M** wyciszenie, **←/→** przewinięcie o 5 s. Film z sieci jest zasłonięty, dopóki się ładuje, więc miniatura i tytuł niczego nie zdradzają; jeśli po kilku sekundach nie ruszy, pojawia się sam odtwarzacz, żeby pominąć reklamę albo włączyć go ręcznie.
 
 **Tryb kinowy** oddaje całą scenę mediom, a odpowiedzi czekają. Gdy gra film, włącza się sam; klipy z samym dźwiękiem i obrazy zostają obok odpowiedzi, chyba że autor pytania zaznaczył **Zacznij w trybie kinowym** (film można w ten sam sposób odznaczyć). W każdej chwili przełączysz go przyciskiem lub klawiszem **F**; wybór dotyczy jednego pytania. Tryb ćwiczeniowy ma te same skróty.
 
