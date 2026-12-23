@@ -439,6 +439,13 @@ export function usePlayerRoom(state: PlayerRoomState) {
   // The warning says "reconnecting": take it away as soon as the connection is back.
   useEffect(() => { if (playerConnectionState === 'connected') notify.dismiss(ANSWER_NOT_SENT_TOAST); }, [playerConnectionState, notify]);
 
+  // The language picked on the phone mid-game: the Host sends the questions in it from now on. Sent again after a reconnect,
+  // which repeats the language of the moment the Player joined.
+  useEffect(() => {
+    const runtime = playerRef.current;
+    if (playerConnectionState === 'connected' && runtime?.connection.open) void sendSecure(runtime.connection, { type: 'LANGUAGE', language: locale }, runtime.key, runtime.peer.id);
+  }, [locale, playerConnectionState, playerRef]);
+
   const submitAnswer = (option: number, text?: string) => {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' ||

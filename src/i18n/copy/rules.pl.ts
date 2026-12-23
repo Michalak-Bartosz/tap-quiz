@@ -56,7 +56,7 @@ export const rulesPl: Record<keyof typeof rulesEn, string> = {
   optionAutoEndHint: 'Liczą się tylko połączeni gracze; poza tym pytanie kończy czas.',
   optionLockAnswer: 'Zablokuj odpowiedź po pierwszym wyborze',
   optionLockAnswerHint: 'Gracze nie mogą zmienić wysłanej odpowiedzi.',
-  answerLockedNote: 'Odpowiedź zablokowana',
+  answerLockedNote: 'ZABLOKOWANA',
   optionShuffleQuestions: 'Losowa kolejność pytań',
   optionShuffleAnswers: 'Losowa kolejność odpowiedzi',
   optionShuffleAnswersHint: 'Dotyczy tylko pytań wielokrotnego wyboru.',

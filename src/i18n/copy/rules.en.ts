@@ -54,7 +54,7 @@ export const rulesEn = {
   optionAutoEndHint: 'Counts connected Players only; the timer still ends it otherwise.',
   optionLockAnswer: 'Lock the answer after the first choice',
   optionLockAnswerHint: 'Players cannot change an answer once it is sent.',
-  answerLockedNote: 'Answer locked',
+  answerLockedNote: 'LOCKED',
   optionShuffleQuestions: 'Shuffle question order',
   optionShuffleAnswers: 'Shuffle answer order',
   optionShuffleAnswersHint: 'Applies to multiple-choice questions only.',
