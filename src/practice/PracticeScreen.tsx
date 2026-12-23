@@ -228,7 +228,7 @@ function FeedbackView({ question, result, index, total, score, hearts, last, loc
   const picture = hasRevealImage(question);
   const details = (
     <>
-      <div className={`result-mark ${result.correct ? 'correct' : close ? 'neutral' : 'incorrect'}`}><Icon name={result.correct ? 'check' : close ? 'tune' : 'close'} size="1em" label={t(result.correct ? 'answerWasCorrect' : close ? partly ? 'partlyAnswer' : 'closeAnswer' : 'answerWasIncorrect')} /></div>
+      <div className={`result-mark ${result.correct ? 'correct' : close ? 'neutral' : 'incorrect'}`}><Icon name={result.correct ? 'check' : close ? (partly ? 'check' : 'tune') : 'close'} size="1em" label={t(result.correct ? 'answerWasCorrect' : close ? partly ? 'partlyAnswer' : 'closeAnswer' : 'answerWasIncorrect')} /></div>
       <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : close ? t(partly ? 'partlyTitle' : 'closeTitle') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
