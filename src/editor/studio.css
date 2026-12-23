@@ -64,6 +64,8 @@
   .studio-body { grid-template-columns: minmax(0, 1fr); }
   .editor-studio .studio-sidebar, .editor-studio .studio-main, .editor-studio .studio-preview { display: none; position: static; max-height: none; grid-column: auto; }
   .editor-studio[data-pane='list'] .studio-sidebar, .editor-studio[data-pane='edit'] .studio-main, .editor-studio[data-pane='preview'] .studio-preview { display: grid; }
+  /* The two-column rule above put the preview in column 2: with one column that added an empty track and pushed the card off centre. */
+  .editor-studio[data-pane='preview'] .studio-preview { grid-column: auto; }
   .studio-tabs .tab-list { display: inline-flex; }
   .studio-footer { padding: var(--space-2h) var(--space-3); flex-wrap: wrap; }
 }
