@@ -5,6 +5,8 @@
 .multi-answer { flex: 1; display: flex; flex-direction: column; gap: var(--space-2h); min-height: 0; }
 /* The send button stays in reach while long answers scroll under it. */
 .multi-answer .multi-send { flex: none; position: sticky; bottom: var(--space-2); z-index: var(--z-raised); box-shadow: var(--elev-2); }
+/* Nothing to send: not picked yet, already sent, locked or paused. Solid, so tiles scrolling under do not show through. */
+.multi-answer .multi-send[aria-disabled='true'] { cursor: default; color: var(--muted); background: var(--low); }
 /* A preview before the Player has the floor: nothing to send yet. */
 .buzzer-multi { display: flex; flex-direction: column; }
 .buzzer-multi.is-preview .multi-send { display: none; }

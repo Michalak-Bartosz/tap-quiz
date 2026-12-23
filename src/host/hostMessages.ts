@@ -14,7 +14,7 @@ import { isAlive, hasLives, nominationChoices } from '../round/lives';
 import { mayNominate } from '../round/rules';
 import { halfRttMs, parseBuzzClaim, BUZZ_CLAIM } from '../game/buzzer';
 import { answerTimeoutAt, bidRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
-import { withAllAcceptedAnswers } from '../quiz/translations';
+import { withAllAcceptedAnswers, type QuizLanguage } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
 import { verdictsOf, type Correction } from '../round/correction';
@@ -244,6 +244,14 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (playerId === undefined || !isReactionEmoji(message.emoji) || !reactionsOpen(runtime.snapshot)) return;
     runtime.reactionLimiter ??= newReactionLimiter();
     if (admitReaction(runtime.reactionLimiter, playerId, Date.now())) showReaction?.(playerId, message.emoji);
+    return;
+  }
+  if (message.type === 'LANGUAGE') {
+    // The Player switched the language of their phone mid-game: their questions follow.
+    const playerId = linkedPlayerId(runtime, connection);
+    const { players } = runtime.snapshot;
+    if (playerId === undefined || players.every((person) => person.id !== playerId || person.language === message.language)) return;
+    saveSnapshot(runtime, { ...runtime.snapshot, players: players.map((person) => person.id === playerId ? { ...person, language: message.language as QuizLanguage } : person) }, true);
     return;
   }
   if (message.type === 'NOMINATE') {
