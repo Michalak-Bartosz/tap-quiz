@@ -91,12 +91,14 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     ? collectQuizIssues(pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor })).length
     : 0;
 
-  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }) => {
+  /** `newClip`: another recording, so the fragment marked in the old one is dropped. */
+  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }, newClip = false) => {
     sessionUploadsRef.current.add(stored.id);
     setEditingQuiz((current) => ({
       ...current,
       questions: current.questions.map((question) => question.id === questionId ? {
         ...question,
+        ...(newClip ? { audioStartSec: 0, audioEndSec: undefined, audioDurationSec: undefined } : {}),
         audioSourceType: 'upload',
         answerFromClipStart: question.audioSourceType ? question.answerFromClipStart : true,
         audioUrl: undefined,
@@ -111,14 +113,17 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }));
   };
 
-  const uploadQuestionMedia = async (questionId: string, file: File) => {
+  /** `quiet`: the caller announces the new clip itself. Returns whether the file was kept. */
+  const uploadQuestionMedia = async (questionId: string, file: File, { newClip = false, quiet = false } = {}) => {
     try {
       const stored = await saveUploadedMedia(file);
-      attachUpload(questionId, stored);
+      attachUpload(questionId, stored, newClip);
       setEditorError('');
-      setNotice(t('mediaSavedToBrowser', { name: stored.fileName }), 'success');
+      if (!quiet) setNotice(t('mediaSavedToBrowser', { name: stored.fileName }), 'success');
+      return true;
     } catch (error) {
       setEditorError(mediaErrorMessage(error, t));
+      return false;
     }
   };
 

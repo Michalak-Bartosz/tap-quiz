@@ -17,6 +17,8 @@ import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai
 import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
+import { useMediaDrop } from '../editor/useMediaDrop';
+import { useQuestionMedia } from '../editor/useQuestionMedia';
 import { QuestionPreview } from '../editor/QuestionPreview';
 import { DetailsForm } from '../editor/DetailsForm';
 import { LanguageBar } from '../editor/LanguageBar';
@@ -160,6 +162,23 @@ export function EditorScreen({ app }: { app: AppModel }) {
     if (editorIssues.length) notify.show({ id: 'editor-issues', message: tx('statusIssues', { count: editorIssues.length }), tone: 'error' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorIssues, notify]);
+
+  const media = useQuestionMedia({
+    latestQuiz: () => latest.current.quiz,
+    setQuiz: setEditingQuiz,
+    breakHistoryGroup: history.breakGroup,
+    offerUndo,
+    uploadClip: (questionId, file) => uploadQuestionMedia(questionId, file, { newClip: true, quiet: true }),
+    t,
+    tx,
+  });
+  /** The question a drop or a paste goes to: the open one, in the base language. */
+  const intakeQuestion = !translating && selected !== 'details' && !draftOffer ? current : undefined;
+  const draggingMedia = useMediaDrop((result) => {
+    if (!intakeQuestion) { notify.show({ id: 'media-intake', message: tx('intakeNoQuestion'), tone: 'error' }); return; }
+    setPane('edit');
+    void media.add(intakeQuestion.id, result);
+  });
 
   const setTranslation = (language: QuizLanguage, translation: QuizTranslation) =>
     setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: translation } }));
@@ -413,6 +432,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
               tx={tx}
               onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
               onUploadMedia={(file) => void uploadQuestionMedia(current.id, file)}
+              media={media}
               onDuplicate={() => duplicate(current.id)}
               onDelete={() => remove(current.id)}
               onMove={(direction) => reorder(selectedIndex, selectedIndex + direction)}
@@ -425,6 +445,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
         {previewQuestion && <QuestionPreview locale={locale} question={previewShown ?? previewQuestion} index={Math.max(0, quiz.questions.indexOf(previewQuestion))} total={quiz.questions.length} quizTitle={previewQuiz.title} tx={tx} t={t} />}
       </div>
 
+
+      {draggingMedia && intakeQuestion && <p className="media-drop-hint" role="status">{tx('intakeDrop', { number: questionNumber + 1 })}</p>}
 
       <footer ref={footerRef} className="studio-footer">
         <span className={`schema-status ${statusClass}`} role="status">{statusText}</span>

@@ -28,8 +28,7 @@
 .media-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: var(--space-4); }
 .media-grid > .media-cinema { grid-column: 1 / -1; }
 .media-card input[type=url], .media-card input:not([type=file]) { margin-top: 0; }
-.image-drop { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 0.125rem dashed var(--line); border-radius: var(--radius-md-plus); color: var(--muted); background: var(--surface); text-align: center; font-size: var(--fs-xs); font-weight: 600; transition: border-color var(--dur-fast), background var(--dur-fast); }
-.image-drop.over, .image-drop:focus-visible { border-color: var(--primary); background: var(--primary-soft); outline: 0; }
+.image-drop { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 0.125rem dashed var(--line); border-radius: var(--radius-md-plus); color: var(--muted); background: var(--surface); text-align: center; font-size: var(--fs-xs); font-weight: 600; }
 .image-preview-wrap { display: grid; gap: var(--space-2h); }
 .editor-image-preview { display: block; width: 100%; max-height: 13.75rem; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); object-fit: contain; background: var(--high); }
 .question-editor .file-button { display: inline-flex; color: var(--ink); font-size: var(--fs-sm); }
@@ -47,7 +46,7 @@
 
 /* Answers */
 .editor-options { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2h); }
-.editor-option { display: flex; min-width: 0; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border: 0.125rem solid var(--line); border-radius: var(--radius-md); background: var(--surface); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.editor-option { display: flex; min-width: 0; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border: 0.125rem solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .editor-option.correct { border-color: var(--success); background: var(--success-soft); }
 :root[data-theme='dark'] .editor-option.correct { background: var(--jade-975); }
 .editor-option input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
