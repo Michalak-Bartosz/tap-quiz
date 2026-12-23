@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Team games: the correct order no longer breaks into single letters next to the ranking, the lobby's team buttons no longer sit on top of the teams, a phone held sideways shows the team picker beside the name, long wrong answers on a wide Host screen take more lines before being cut, and the narrowest phones keep the team's points and the podium place on one line.
 - A duplicated phone tab no longer fights with the original for the same seat: the older tab says the game is open elsewhere and offers **Play in this tab**. A judge link pasted into the join field opens the judge's page instead of joining as a player, and after a round with more than eight Players the Host's ranking takes two columns, so it fits the screen.
 - A phone or tablet used as the Host screen now pauses the open question when you leave the app or lock it (a call comes in), instead of letting the clock run while Players cannot answer.
 - Found by playing on phones: the app follows the system's light or dark mode until you pick a theme; the "new version" offer waits until a game is over instead of covering "Leave Room".

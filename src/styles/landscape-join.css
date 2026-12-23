@@ -10,6 +10,12 @@
   /* A team room adds the team picker: the button that joins stays on screen while the form scrolls under it. */
   .join-card { overflow: visible; }
   .join-card > form > .button-primary { position: sticky; bottom: var(--space-2); z-index: var(--z-sticky); }
+  /* The name and the team share a row, so the pinned button does not hide the team picker. The hint under the picker repeats its label. */
+  .join-card > form:has(> .field-group) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
+  .join-card > form:has(> .field-group) > * { grid-column: 1 / -1; }
+  .join-card > form > label:has(+ .field-group) { grid-column: 1; align-self: start; }
+  .join-card > form > .field-group { grid-column: 2; align-self: start; }
+  .join-card > form > .field-group + .small-note { display: none; }
   .join-head { padding-right: 0; }
   .join-head h1 { font-size: var(--fs-2xl); }
 
