@@ -7,5 +7,6 @@ import type { TranslationKey } from '../i18n';
  */
 export function answerLockKey(state: PlayerConnectionState): TranslationKey | null {
   if (state === 'connected') return null;
+  if (state === 'replaced') return 'answersLockedReplaced';
   return state === 'disconnected' ? 'answersLockedOffline' : 'answersLockedReconnecting';
 }

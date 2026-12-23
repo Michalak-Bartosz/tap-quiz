@@ -19,7 +19,8 @@ export type Screen =
   | 'playerResult'
   | 'playerPodium'
   | 'practice';
-export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
+/** `replaced`: another tab of this Player took the seat; this one waits to be told to take it back. */
+export type PlayerConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'replaced';
 export type WireMessage = Record<string, unknown> & { type: string };
 export type HostRuntime = {
   peer: RoomPeer;

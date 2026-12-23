@@ -146,6 +146,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active]);
+  // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
+  const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > 8;
   const stageHeader = (
     <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
   );
@@ -190,7 +192,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             </details>
           </>}
           {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
-            <div className="stage-scores">{rankPlayers(snapshot.players)
+            <div className="stage-scores" data-crowd={crowd || undefined} style={crowd ? { '--rank-rows': Math.ceil(snapshot.players.length / 2) } as CSSProperties : undefined}>{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
               .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(roundTotal(person))}>{formatRoundPoints(roundTotal(person), locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
           </div>
@@ -205,7 +207,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     );
   }
   return (
-    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && snapshot.players.length >= 4)) ? 'is-split' : ''}`}>
+    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && snapshot.players.length >= 4)) ? 'is-split' : ''} ${!active && crowd ? 'is-crowd' : ''}`}>
       {!active && stageHeader}
       <NextTargetNote snapshot={snapshot} t={t} />
       <SpokenNomination snapshot={snapshot} locale={locale} t={t} onNominate={onNominate} />
