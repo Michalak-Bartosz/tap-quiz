@@ -5,9 +5,15 @@
 .team-tile h3 { margin: 0; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-lg) var(--font-display); }
 .team-tile-swatch { flex: none; width: 0.875rem; height: 0.875rem; border-radius: var(--radius-full); background: var(--team-color); }
 .team-tile-count { flex: none; color: var(--muted); font-size: var(--fs-sm); }
-.team-tile ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); }
-.team-tile .roster-player { min-height: 2.5rem; }
+.team-tile ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1h); }
+/* A tile is narrow: the whole name stays and the row's two actions move under it together when there is no room beside it. */
+.team-tile .roster-player { flex-wrap: wrap; column-gap: var(--space-1h); min-height: 2.5rem; }
+.team-tile .roster-player > strong { flex: 1 1 5rem; white-space: normal; overflow-wrap: anywhere; }
+.team-tile-actions { display: flex; flex: none; gap: var(--space-1h); margin-left: auto; }
 .team-tile-avatar { flex: none; background-color: var(--team-color); color: var(--white); }
 .team-tile-empty { margin: 0; padding: var(--space-3) 0; text-align: center; color: var(--muted); font-size: var(--fs-sm); border: var(--hairline) dashed var(--line); border-radius: var(--radius-base); }
 .team-tile .roster-player .connection-state { flex: 0 0 auto; }
-.team-tile .roster-player > .icon-button { flex: 0 0 2rem; }
+/* On a phone the two team actions share one row, so the pinned start panel does not cover the teams. */
+@media (max-width: 30rem) {
+  .lobby-start .team-control-row .button { flex: 1 1 0; padding-inline: var(--space-2); }
+}

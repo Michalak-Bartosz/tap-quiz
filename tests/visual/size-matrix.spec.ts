@@ -250,13 +250,15 @@ for (const name of ['tv-720p', 'tv-768p', 'tv-1080p', 'tv-4k'] as const) {
         await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
         return phone;
       };
-      const ola = await join('Ola', 0);
-      const kuba = await join('Kuba', 1);
-      await expect(host.locator('.roster-player')).toHaveCount(2);
+      // One Player in every team: a team nobody joined has no row.
+      const phones = [];
+      for (let team = 0; team < teams; team += 1) phones.push(await join(team === 0 ? 'Ola' : `Player ${team + 1}`, team));
+      await expect(host.locator('.roster-player')).toHaveCount(teams);
       await host.getByRole('button', { name: /Start game/ }).first().click();
-      await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-      await ola.locator('.answer-option').nth(1).click();
-      await kuba.locator('.answer-option').nth(0).click();
+      for (const [index, phone] of phones.entries()) {
+        await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+        await phone.locator('.answer-option').nth(index === 0 ? 1 : 0).click();
+      }
       await expect(host.locator('.team-standings > div')).toHaveCount(teams, { timeout: 15_000 });
       await settle(host);
       expect(await problems(host, false), 'no overflow or overlap in the top bar').toEqual([]);

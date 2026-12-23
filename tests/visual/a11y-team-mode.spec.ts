@@ -66,7 +66,7 @@ for (const combo of [{ theme: 'light', locale: 'en' }, { theme: 'dark', locale: 
     await kuba.locator('.answer-option').nth(0).click();
     await expect(host.locator('.stage-progress')).toContainText('2 / 2', { timeout: 10_000 });
     await host.getByRole('button', { name: /End question|Zakończ pytanie/ }).click();
-    await expect(host.locator('.team-standings > div')).toHaveCount(3);
+    await expect(host.locator('.team-standings > div')).toHaveCount(2);
     await audit(host, 'host team results'); await audit(ola, 'phone team result');
     await host.getByRole('button', { name: /podium/i }).click();
     await expect(host.locator('.podium-card').first()).toBeVisible({ timeout: 10_000 });

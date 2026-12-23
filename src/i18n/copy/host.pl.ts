@@ -170,6 +170,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   nominatedNext: 'Następny odpowiada: {name} (wskazany)',
   singleAnswers: 'Odpowiada: {name}',
   singleHostPick: 'Przekaż pytanie innemu graczowi',
+  singleHostPickShort: 'Przekaż:',
   buzzerWaiting: "Czekamy na zgłoszenie",
   buzzerHolds: 'Głos ma: {name}',
   buzzerJudgeHint: 'Odpowiada na głos. Oceń odpowiedź.',

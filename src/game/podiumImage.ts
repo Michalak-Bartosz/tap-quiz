@@ -3,7 +3,7 @@
  * drawing needs a canvas, and colours come from the live design tokens so the
  * picture matches the current theme without hard-coded values.
  */
-import { rankPlayers, rankTeams, type RoomSnapshot } from '../domain';
+import { playedTeams, rankPlayers, rankTeams, type RoomSnapshot } from '../domain';
 import { translate, type Locale } from '../i18n';
 import { teamLives } from '../round/lives';
 import { earnsPlace } from './standings';
@@ -18,7 +18,7 @@ const SIZE = 1080;
 /** Everyone ranked 1-3 who earned it with points or by surviving, ties included. */
 export function podiumEntries(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode'>, locale: Locale): PodiumEntry[] {
   const entries: PodiumEntry[] = snapshot.teamMode
-    ? rankTeams(snapshot.teams.filter((team) => snapshot.players.some((person) => person.teamId === team.id)), snapshot.players)
+    ? rankTeams(playedTeams(snapshot.teams, snapshot.players), snapshot.players)
       .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore, lives: teamLives(snapshot.players, standing.team.id),
         detail: snapshot.players.filter((person) => person.teamId === standing.team.id).map((person) => person.nickname).join(' · ') }))
     : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score, lives: person.lives }));

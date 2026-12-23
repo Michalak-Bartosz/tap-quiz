@@ -9,7 +9,9 @@
 /* Items in their order: the number beside the item, so that four long ones and the verdict fit a phone. */
 .judge-answers ul[data-numbered] li { grid-template-columns: auto 1fr; align-items: baseline; gap: var(--space-2); padding-block: var(--space-2); }
 .judge-answers ul[data-numbered] strong { font-size: var(--fs-md); }
-.judge-holder { font-size: var(--fs-lg); font-weight: 800; display: flex; gap: var(--space-2); align-items: center; }
+.judge-holder { font-size: var(--fs-lg); font-weight: 800; display: flex; gap: var(--space-2); align-items: center; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.judge-turn { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-3); }
+.judge-turn > * { margin: 0; }
 /* The verdict stays in reach: long answers or a phone held sideways never push it below the fold. */
 .judge-verdicts { display: grid; gap: var(--space-3); margin-top: auto; position: sticky; bottom: 0; padding-block: var(--space-2); background: var(--surface); }
 .judge-verdicts .button { min-height: 4rem; }
@@ -18,6 +20,7 @@
   .judge-answers ul { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
   .judge-verdicts { grid-template-columns: 1fr 1fr; }
   .judge-verdicts .button { min-height: 3rem; }
+  .judge-turn, .judge-verdicts > .judge-note { grid-column: 1 / -1; }
 }
 .judge-page[data-state='HELD'] { outline: 0.1875rem solid var(--state-correct); outline-offset: -0.1875rem; }
 .judge-message { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--space-2); padding-bottom: 12vh; text-align: center; }

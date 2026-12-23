@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Teams on screen: long nicknames stay inside their team's tile in the lobby, a team nobody joined is left out of the round standings, and the Host and phones show the team of whoever is asked, has the floor or can be picked. The judge's phone keeps the answering Player next to the verdict buttons, however long the answer is.
 - The judge's phone now also shows the answer and takes the verdict when a Player without a phone is asked a short-answer, slider or ordering question alone. It also works on questions the Room's rules turn into buzzer questions, where it showed nothing before.
 - Post-game statistics: the summary tiles stay in even rows, an answer nobody chose has an empty bar, the "most common wrong answer" line is left out when there was none, and ordering answers use arrows like the rest of the app. In the round ranking the points of the round stand apart from the lives. The Practice setup lost its double spacing. The Player lobby on a sideways phone centres its two columns, so the waiting dots no longer sit on the text.
 - Teams may now differ in size: a Player can pick any team when joining, not only one that keeps them balanced. So a bigger team is not punished for it, a team on shared lives loses one only when more than half of those who played were wrong (on the buzzer one wrong answer still costs it), and with one Player asked at a time the teams take turns.
