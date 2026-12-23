@@ -16,7 +16,8 @@ export function useNavigationState() {
   const [savedPlayerAtStart, setSavedPlayerAtStart] = useState<SavedPlayerSession | null>(() => {
     const saved = readSavedPlayer();
     // A half-made join (no token) is not a game to come back to: drop it so it cannot pull the app onto the Join screen.
-    if (saved && !saved.token && !saved.finalPodiumSnapshot && !new URLSearchParams(window.location.search).get('join')) {
+    // One the Host still holds (approval, team choice) is: the reload goes on waiting.
+    if (saved && !saved.token && !saved.awaitingHost && !saved.finalPodiumSnapshot && !new URLSearchParams(window.location.search).get('join')) {
       clearPlayerSession(saved.roomId);
       return null;
     }
@@ -27,7 +28,7 @@ export function useNavigationState() {
   const [screen, setScreen] = useState<Screen>(() =>
     savedFinalAtStart
       ? savedFinalAtStart.uiPhase === 'ROUND_RESULT' ? 'playerResult' : 'playerPodium'
-      : joinRoomId || (savedPlayerAtStart?.token && playerSessionRecentlyActive(savedPlayerAtStart.roomId)) ? 'join' : 'library');
+      : joinRoomId || savedPlayerAtStart?.awaitingHost || (savedPlayerAtStart?.token && playerSessionRecentlyActive(savedPlayerAtStart.roomId)) ? 'join' : 'library');
   const isPlayerScreen = screen === 'join' || screen === 'playerLobby' ||
     screen === 'answering' || screen === 'playerResult' || screen === 'playerPodium';
 

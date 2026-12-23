@@ -150,9 +150,13 @@ export function useHostRoom(state: HostRoomState) {
         ? restored?.roomKey || await generateRoomKey()
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
-      hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
+      // Only a tab that can host takes the Room over: offline, or without the connection code, the other tab keeps running it.
       assertOnline();
-      peer = await (await import('../net/p2p')).createHostPeerReady(id, keyText);
+      const p2p = await import('../net/p2p');
+      hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
+      peer = await p2p.createHostPeerReady(id, keyText);
+      // The tab that was hosting saved its last changes on the way out.
+      if (restored) restored = readSavedHostSession() ?? restored;
       setPeerConnectionState('connected');
       setHostBusy(false);
       const initialSnapshot = renewAnswerTime(initialHostSnapshot(restored, {
