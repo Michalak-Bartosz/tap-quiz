@@ -215,7 +215,6 @@ export function applyFinalPodiumToPlayerSnapshot(
     ...snapshot,
     phase: 'ROUND_SUMMARY',
     uiPhase: 'ROUND_RESULT',
-    questionIndex: snapshot.quiz.questions.length - 1,
     endsAt: undefined,
     podiumReadyEmitted: true,
     players,

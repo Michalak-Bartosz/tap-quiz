@@ -1,0 +1,11 @@
+/*
+ * A question or answers as long as the editor allows (300 and 150 characters) on the Host screen: the type steps down so
+ * the answers stay on screen with the question instead of being pushed far below it.
+ */
+.stage-question h2[data-long='xl'] { font-size: clamp(1.25rem, 1.8vw, 1.625rem); line-height: 1.2; }
+.host-order-pool li[data-long] { font-size: var(--fs-md); }
+@media (min-width: 53.75rem) and (min-height: 38.75rem) {
+  .host-question-body:not(.has-media) .stage-question h2[data-long] { font-size: clamp(1.5rem, 2.4vw, 2.25rem); line-height: 1.2; }
+  .host-question-body:not(.has-media) .stage-question h2[data-long='xl'] { font-size: clamp(1.25rem, 1.7vw, 1.625rem); }
+  .host-question-body:not(.has-media) .host-question-answers .answer-option-text[data-long] { font-size: clamp(1rem, 1.4vw, 1.25rem); line-height: 1.25; }
+}
