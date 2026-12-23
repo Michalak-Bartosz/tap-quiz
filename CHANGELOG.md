@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Joining: a connection attempt can now be given up (Back to library or the browser Back button); a team picked in a team game is no longer cleared when somebody else joins it; a refused name after a pasted link no longer asks for the link again; a Player waiting for approval keeps looking for a Host who reloads, and the reloaded Room no longer holds their name against them. Practice: the browser or Android Back button in a run asks before dropping it.
 - Phones: names in the Host's ranking and the final standings are no longer broken letter by letter, the waiting BUZZ button keeps its size (verdict buttons too), answer words no longer split on 320px screens, and a phone used as the Host has a smaller buzzer panel and, held sideways, no headline.
 - Host lobby: the judge's link moved under Start game (its explanation behind "i", with "Copied" feedback), so the lobby fits a TV screen again; long nicknames are shown whole.
 - Editor and AI helper: the browser or Android Back button closes an open dialog instead of leaving the editor (on the offer to restore a draft it used to delete that draft); a pasted reply and a hand-edited prompt are kept when you switch tabs or close the helper; a found draft is offered before the helper opens; every quiz of a reply that holds several is used; typed counts replace the old number; two copies of one quiz get different titles.

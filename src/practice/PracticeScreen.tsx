@@ -15,6 +15,7 @@ import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
 import { ConfirmDialog } from '../ui/notify';
+import { BackAction } from '../ui/overlayStack';
 import { formatRoundPoints, formatSeconds } from '../i18n/format';
 import { Lives } from '../components/Lives';
 import { PracticeOptionsView } from './PracticeOptionsView';
@@ -89,10 +90,12 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     <ConfirmDialog tone="danger" title={t('practiceExitTitle')} body={t('practiceExitBody')} cancelLabel={t('practiceKeepGoing')} confirmLabel={t('practiceExitConfirm')}
       onCancel={() => setConfirmingExit(false)} onConfirm={exit} />
   );
+  // Back in the middle of a run asks like the quit button does, instead of dropping the run for the library.
+  const backAsks = <BackAction onBack={askExit} />;
   if (phase === 'feedback') {
-    return <>{dialog}<FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} hearts={hearts} last={index + 1 >= questions.length || progress.ending !== null} locale={locale} t={t} onNext={next} onExit={askExit} /></>;
+    return <>{backAsks}{dialog}<FeedbackView question={question} result={results[results.length - 1]} index={index} total={questions.length} score={totalScore} hearts={hearts} last={index + 1 >= questions.length || progress.ending !== null} locale={locale} t={t} onNext={next} onExit={askExit} /></>;
   }
-  return <>{dialog}<QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore} hearts={hearts}
+  return <>{backAsks}{dialog}<QuestionView key={`${index}-${question.id}-${results.length}`} question={question} index={index} total={questions.length} score={totalScore} hearts={hearts}
     timed={options.timed} haptics={hapticsEnabled} locale={locale} t={t} onAnswer={answer} onExit={askExit} paused={confirmingExit} /></>;
 }
 
