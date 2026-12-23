@@ -159,7 +159,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   judgeReconnecting: "Utracono połączenie. Łączenie ponownie…",
   judgeInvalid: "Ten link oceniającego nie działa. Poproś Hosta o nowy.",
   judgeIdle: 'Na razie nie ma czego oceniać.',
-  judgeIdleHint: 'Przy pytaniu ustnym pojawi się tu poprawna odpowiedź i przyciski oceny.',
+  judgeIdleHint: 'Gdy ktoś będzie odpowiadał na głos, pojawi się tu poprawna odpowiedź i przyciski oceny.',
   judgeDone: 'Koniec gry',
   judgeDoneHint: 'Dziękujemy za ocenianie. Możesz zamknąć tę stronę.',
   judgeWaiting: "Czekamy na zgłoszenie…",

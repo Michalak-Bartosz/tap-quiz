@@ -106,6 +106,8 @@ export const wireMessageSchema = z.union([
     questionIndex: z.int().check(z.nonnegative()),
     attempt: z.int().check(z.nonnegative()),
     verdict: z.enum(['correct', 'wrong']),
+    /** The `askedId` of the view the verdict was given on. */
+    askedId: z.optional(z.string().check(z.maxLength(100))),
   }),
   z.looseObject({ type: z.literal('ANSWER_REJECTED'), questionIndex: z.int().check(z.nonnegative()), reason: z.literal('TOO_LATE') }),
   z.looseObject({ type: z.literal('TIME_UP'), correctOption: z.int().check(z.nonnegative()), correctText: z.optional(z.string().check(z.maxLength(CORRECT_TEXT_MAX_LENGTH))) }),

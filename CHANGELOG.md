@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The judge's phone now also shows the answer and takes the verdict when a Player without a phone is asked a short-answer, slider or ordering question alone. It also works on questions the Room's rules turn into buzzer questions, where it showed nothing before.
 - Removing the last Player who could still buzz in now ends the round instead of waiting for nobody. In the lobby, a Player with a button keeps a readable name. Long answers on the Host screen all use one size, so they fit a 720p TV together.
 - Removing a Player in the middle of a question no longer leaves it waiting for them: the buzzer arms again if they had the floor, their winning bid is withdrawn, and if they were the one asked, the next Player answers with the whole time limit.
 - With manual approval on, the people who ask to join during a game wait in one row in the Host's heading instead of pushing the answers off the TV, and a question of two lines fits a 1280x720 screen.

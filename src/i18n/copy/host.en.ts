@@ -157,7 +157,7 @@ export const hostEn = {
   judgeReconnecting: 'Connection lost. Trying again…',
   judgeInvalid: 'This judge link does not work. Ask the Host for a new one.',
   judgeIdle: 'Nothing to judge right now.',
-  judgeIdleHint: 'The correct answer and the verdict buttons appear here on a spoken question.',
+  judgeIdleHint: 'When somebody answers out loud, the correct answer and the verdict buttons appear here.',
   judgeDone: 'The game is over',
   judgeDoneHint: 'Thank you for judging. You can close this page.',
   judgeWaiting: 'Waiting for someone to buzz in…',

@@ -17,7 +17,7 @@ function JudgeMessage({ icon, title, hint, alert }: { icon: IconName; title: str
   );
 }
 
-/** The page a judge's phone shows: the correct answer of the spoken question and the verdict buttons. No Player, no scores. */
+/** The page a judge's phone shows: the correct answer of a question answered out loud and the verdict buttons. No Player, no scores. */
 export function JudgeApp({ link }: { link: JudgeLink }) {
   const locale = useMemo(() => readSettings().locale ?? getBrowserLocale(), []);
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
@@ -37,7 +37,7 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
           <h2 className="judge-question">{view.questionText}</h2>
           {manual && <section className="judge-answers" aria-label={t('judgeAnswers')}>
             <p className="eyebrow">{t('judgeAnswers')}</p>
-            <ul>{view.parts.map((part) => (
+            <ul data-numbered={view.askedId && view.parts.length > 1 ? true : undefined}>{view.parts.map((part) => (
               <li key={part.id}>
                 {part.label && <small>{part.label}</small>}
                 <strong>{part.value}</strong>
@@ -46,7 +46,7 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
           </section>}
           {view.state === 'HELD'
             ? <>
-              <p className="judge-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: view.holder ?? '' })}</p>
+              <p className="judge-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t(view.askedId ? 'singleAnswers' : 'buzzerHolds', { name: view.holder ?? '' })}</p>
               {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} />}
               {manual
                 ? <div className="judge-verdicts">

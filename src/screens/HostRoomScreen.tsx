@@ -20,9 +20,15 @@ import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { autoEndMs, buttons, judgeBuzz, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
-  // The judge helps with spoken questions, and with the buzzer answers of Players who have no phone to tap them on.
+  // The judge helps with spoken questions, and with the answers Players without a phone say instead of tapping or typing.
   const buttonOnly = snapshot.players.some((person) => person.noPhone);
-  const hasSpokenQuestions = snapshot.quiz.questions.some((question, index) => questionKindOf(question) === 'ORAL' || (buttonOnly && deliveryAt(snapshot, index) === 'buzzer'));
+  const hasSpokenQuestions = snapshot.quiz.questions.some((question, index) => {
+    const kind = questionKindOf(question);
+    if (kind === 'ORAL') return true;
+    const delivery = buttonOnly ? deliveryAt(snapshot, index) : 'all';
+    // Asked alone, a named tile is tapped by the Host, so only the other kinds need the judge.
+    return delivery === 'buzzer' || (delivery === 'single' && kind !== 'CHOICE' && kind !== 'TRUE_FALSE');
+  });
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
