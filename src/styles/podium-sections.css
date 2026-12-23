@@ -32,3 +32,5 @@
 .podium-actions { margin: var(--space-4) 0; }
 .waiting-avatar { color: var(--white); font: 800 var(--fs-38) var(--font-display); }
 .waiting-spark.waiting-avatar.avatar { width: 5rem; height: 5rem; border-radius: var(--radius-xl); margin-bottom: var(--space-5); }
+/* The narrowest phones: the place stays on one line in all three cards. */
+@media (max-width: 22.5rem) { .podium-card > small { letter-spacing: 0; white-space: nowrap; } }

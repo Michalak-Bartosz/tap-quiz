@@ -117,3 +117,7 @@
   .host-stage .stage-scores > div { min-height: 3rem; padding: var(--space-2) var(--space-3h); font-size: var(--fs-lg); }
 }
 
+/* A wide screen has room to read a long wrong answer: up to three lines before it is cut. */
+@media (min-width: 56.25rem) and (min-height: 45rem) {
+  .host-stage .answer-distribution > .distribution-row > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
+}

@@ -56,7 +56,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   gapBehind: '{points} pkt do gracza {name}',
   gapAhead: 'Prowadzisz o {points} pkt',
   teamStanding: 'POZYCJA DRUŻYNY',
-  teamStandingValue: '#{rank} · {score} pkt',
+  teamStandingValue: '#{rank} · {score}\u00a0pkt',
   seePodium: 'Zobacz podium',
   yourFinalScore: 'TWÓJ WYNIK KOŃCOWY',
   reactionsLabel: 'Wyślij reakcję',
