@@ -27,7 +27,7 @@ export const quizEn = {
   shortDescription: 'Short description',
   descriptionPlaceholder: 'Give your quiz a little personality.',
   addQuestion: '＋ Add question',
-  uploadMissingMedia: 'Upload missing media (match q1-, q2-, …)',
+  uploadMissingMedia: 'Upload missing files',
   saveQuiz: 'Save quiz',
   moveUp: 'Move question up',
   moveDown: 'Move question down',

@@ -1,5 +1,6 @@
 import type { Quiz } from '../domain';
 import { externalizeImages, imageStoreUsable, markImageStoreUnusable, reportImageStoreProblem, restoreImages, storeImagesInBackground } from '../app/imageStore';
+import { isKeyVolatile } from '../app/resilientStorage';
 
 const PREFIX = 'tapquiz_editor_draft_v1:';
 
@@ -28,25 +29,26 @@ export function readEditorDraft(quizId: string): EditorDraft | null {
 }
 
 /**
- * Best effort: a draft is a convenience, so a full storage must never interrupt editing. Returns whether it was stored.
+ * Best effort: a draft is a convenience, so a full storage must never interrupt editing. Returns whether it was stored
+ * for good: the app's storage keeps what the browser refuses in memory, and such a draft would not survive a reload.
  * Pictures are kept in IndexedDB (the draft holds references); if that fails the draft is rewritten with them inline.
  */
 export function writeEditorDraft(quiz: Quiz): boolean {
-  const save = (useStore: boolean): Map<string, string> | null => {
+  const save = (useStore: boolean): { images: Map<string, string>; kept: boolean } | null => {
     const images = new Map<string, string>();
     const questions = externalizeImages(quiz.id, quiz.questions, images, useStore, false);
     try {
       localStorage.setItem(PREFIX + quiz.id, JSON.stringify({ quiz: { ...quiz, questions }, savedAt: Date.now() } satisfies EditorDraft));
-      return images;
+      return { images, kept: !isKeyVolatile(localStorage, PREFIX + quiz.id) };
     } catch {
       return null; // quota or private mode
     }
   };
   const useStore = imageStoreUsable();
-  const images = save(useStore);
-  if (!images) return false;
-  storeImagesInBackground(images, () => { markImageStoreUnusable(); reportImageStoreProblem(save(false) ? 'inline' : 'unsaved'); });
-  return true;
+  const saved = save(useStore);
+  if (!saved) return false;
+  storeImagesInBackground(saved.images, () => { markImageStoreUnusable(); reportImageStoreProblem(save(false)?.kept ? 'inline' : 'unsaved'); });
+  return saved.kept;
 }
 
 export function clearEditorDraft(quizId: string): void {

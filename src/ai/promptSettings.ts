@@ -128,6 +128,9 @@ export function savePromptSettings(settings: PromptSettings): void {
 /** The quiz open in the editor, when the prompt is for adding questions to it. */
 export type PromptTarget = { title: string; language: QuizLanguage; translations: QuizLanguage[]; questions: string[] };
 
+/** The assistant may only use links it can open and the app can show: secure ones. */
+export const isPromptLink = (url: string): boolean => /^https:\/\/\S+$/i.test(url.trim());
+
 export function settingsToOptions(settings: PromptSettings, appLocale: Locale, source: { docsUrl: string; formatText: string; icons: readonly string[]; colors: readonly string[]; target?: PromptTarget }): PromptOptions {
   const exact = settings.mix === 'exact' && exactTotal(settings) > 0;
   const { target } = source;
@@ -141,7 +144,7 @@ export function settingsToOptions(settings: PromptSettings, appLocale: Locale, s
     ...(settings.timeMode === 'fixed' ? { timeLimit: settings.timeLimit } : settings.timeMode === 'perType' ? { timeLimits: settings.timeLimits } : {}),
     rules: settings.rules, deliveries: settings.answering === 'mix' ? settings.deliveries : [], deliveryShare: settings.deliveryShare,
     deliveryOnly: settings.answering === 'everyone' ? 'everyone' : settings.answering === 'mix' ? undefined : settings.answering,
-    links: settings.links, musicClips: settings.musicClips, title: target ? '' : settings.title,
+    links: settings.links.filter((link) => isPromptLink(link.url)), musicClips: settings.musicClips, title: target ? '' : settings.title,
     icon: !target && settings.customLook && source.icons.includes(settings.icon) ? settings.icon : '', color: !target && settings.customLook && source.colors.includes(settings.color) ? settings.color : '',
     avoid: settings.avoid, notes: settings.notes, includeFormat: settings.includeFormat, docsUrl: source.docsUrl, formatText: source.formatText,
     locale: settings.promptLanguage === 'app' ? appLocale : settings.promptLanguage,

@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { ORDERING_MAX_ITEMS, questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
@@ -75,7 +76,7 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
   );
 }
 
-function OrderingEditor({ question, t, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
+function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setOption: (i: number, value: string) => void }) {
   const [from, setFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   // A draggable row would start moving when the author selects text in it with the mouse.
@@ -83,6 +84,13 @@ function OrderingEditor({ question, t, onChange, setOption }: Props & { setOptio
   const { rowsRef, rowAdded } = useFocusNewRow<HTMLOListElement>(question.options.length);
   const move = (a: number, b: number) => onChange({ ...question, options: moveInList(question.options, a, b) }, moveInList(question.options.map((_, k) => k), a, b));
   const onDrop = (event: DragEvent, to: number) => { event.preventDefault(); if (from !== null) move(from, to); setFrom(null); setOver(null); };
+  // The focus follows the moved item, so pressing the same arrow again moves the same item on.
+  const step = (a: number, b: number) => {
+    flushSync(() => move(a, b));
+    const buttons = rowsRef.current?.children[b]?.querySelectorAll<HTMLButtonElement>('.order-move button');
+    const [same, other] = b < a ? [buttons?.[0], buttons?.[1]] : [buttons?.[1], buttons?.[0]];
+    (same?.disabled ? other : same)?.focus();
+  };
   return (
     <div className="answers-editor">
       <ol className="order-editor" ref={rowsRef}>
@@ -92,8 +100,8 @@ function OrderingEditor({ question, t, onChange, setOption }: Props & { setOptio
             <span className="option-letter">{i + 1}</span>
             <input value={option} maxLength={150} aria-label={`${t('orderItemLabel')} ${i + 1}`} onChange={(event) => setOption(i, event.target.value)} placeholder={`${t('orderItemLabel')} ${i + 1}`} required />
             <span className="order-move">
-              <button type="button" disabled={i === 0} aria-label={`${t('moveUp')} ${i + 1}`} onClick={() => move(i, i - 1)}><Icon name="arrowUp" size="1.1em" /></button>
-              <button type="button" disabled={i === question.options.length - 1} aria-label={`${t('moveDown')} ${i + 1}`} onClick={() => move(i, i + 1)}><Icon name="arrowDown" size="1.1em" /></button>
+              <button type="button" disabled={i === 0} aria-label={`${tx('moveItemUp')} ${i + 1}`} onClick={() => step(i, i - 1)}><Icon name="arrowUp" size="1.1em" /></button>
+              <button type="button" disabled={i === question.options.length - 1} aria-label={`${tx('moveItemDown')} ${i + 1}`} onClick={() => step(i, i + 1)}><Icon name="arrowDown" size="1.1em" /></button>
             </span>
             {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i), orderAfterRemoval(question.options.length, i))}><Icon name="close" /></button>}
           </li>

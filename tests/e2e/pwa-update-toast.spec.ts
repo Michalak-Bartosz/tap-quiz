@@ -48,6 +48,12 @@ test('the new-version toast waits for the question to end and shows up in the li
   // Answering ends the question; the toast appears on the next screen.
   await page.locator('.answer-board .answer-option').first().click();
   await expect(toast).toBeVisible();
+  // "Reload" hands over to the new version and opens the page again.
+  await page.evaluate(() => { (window as unknown as { before: boolean }).before = true; });
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { before?: boolean }).before ?? false).catch(() => true)).toBe(false);
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(false);
+  await expect(toast).toHaveCount(0);
   await context.close();
   server.close();
 });

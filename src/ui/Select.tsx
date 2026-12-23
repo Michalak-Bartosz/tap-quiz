@@ -56,11 +56,12 @@ export function Select<V extends string | number>({ options, value, onChange, la
   }, [options.length]);
 
   const openMenu = () => {
+    typeahead.current.text = '';
     setPosition(computePosition());
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : Math.max(0, options.findIndex((_, i) => enabled(i))));
     setOpen(true);
   };
-  const close = (refocus = true) => { setOpen(false); if (refocus) triggerRef.current?.focus(); };
+  const close = (refocus = true) => { typeahead.current.text = ''; setOpen(false); if (refocus) triggerRef.current?.focus(); };
   const pick = (index: number) => {
     if (!enabled(index)) return;
     onChange(options[index].value);

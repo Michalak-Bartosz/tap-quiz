@@ -83,8 +83,11 @@ test('the picture description reaches the question image and the focus point sur
   await page.keyboard.press('ArrowRight');
   const dot = page.locator('.image-focus-dot');
   await expect(dot).toBeVisible();
-  const [pickBox, dotBox] = [(await pick.boundingBox())!, (await dot.boundingBox())!];
-  expect(Math.abs((dotBox.x + dotBox.width / 2 - pickBox.x) / pickBox.width - 0.3)).toBeLessThan(0.03);
+  // Polled: the picture may still be taking its size when the dot appears.
+  await expect.poll(async () => {
+    const [pickBox, dotBox] = [(await pick.boundingBox())!, (await dot.boundingBox())!];
+    return Math.abs((dotBox.x + dotBox.width / 2 - pickBox.x) / pickBox.width - 0.3);
+  }).toBeLessThan(0.03);
   await page.getByRole('button', { name: 'Clear focus point' }).click();
   await expect(dot).toHaveCount(0);
 });

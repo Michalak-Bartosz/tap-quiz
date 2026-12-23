@@ -96,6 +96,8 @@ describe('question operations: presets, delivery and edit tracking', () => {
     const all = withDelivery({ ...single, answerFromClipStart: true } as never, 'all');
     expect(all).not.toHaveProperty('delivery');
     expect(all).toMatchObject({ answerFromClipStart: true });
+    expect(withDelivery({ ...choice, answerFromClipStart: true } as never, 'single')).toMatchObject({ answerFromClipStart: true });
+    expect(withDelivery({ ...choice, answerFromClipStart: true } as never, 'buzzer')).not.toHaveProperty('answerFromClipStart');
     expect(withDelivery({ ...choice, single: { x: 1 } } as never, 'single')).toMatchObject({ single: { x: 1 } });
   });
   it('does not call a row that was just added a mistake', () => {

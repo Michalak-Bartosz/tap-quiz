@@ -1,0 +1,227 @@
+import { expect, test, type Page } from '@playwright/test';
+import { useEnglish } from './helpers/app';
+import { openMedia, storedLibrary } from './fixtures';
+
+// An 8x4 picture, wide enough for the crop window to have somewhere to move.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
+
+/** A tenth of a second of silence. */
+function wav(): Buffer {
+  const samples = 800;
+  const buffer = Buffer.alloc(44 + samples * 2);
+  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + samples * 2, 4); buffer.write('WAVEfmt ', 8); buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22); buffer.writeUInt32LE(8000, 24); buffer.writeUInt32LE(16000, 28);
+  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(samples * 2, 40);
+  return buffer;
+}
+
+const source = (page: Page, name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name, exact: true });
+const picture = (page: Page) => page.getByRole('img', { name: 'Question image preview' });
+const picker = (page: Page) => page.locator('.image-focus-pick');
+
+async function saved(page: Page) {
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
+  return (await storedLibrary(page)).find((entry) => entry.quiz.title === 'Media quiz')!.quiz;
+}
+
+/** Where the focus dot stands, in whole percent of the picture. */
+const focusDot = (page: Page) => page.locator('.image-focus-dot').evaluate((dot: HTMLElement) => [Math.round(parseFloat(dot.style.left)), Math.round(parseFloat(dot.style.top))]);
+
+/** Hands the picture box a file the way a drag from the desktop does. */
+async function drop(page: Page, name: string, type: string, body: Buffer) {
+  const transfer = await page.evaluateHandle(({ name, type, data }) => {
+    const list = new DataTransfer();
+    list.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }));
+    return list;
+  }, { name, type, data: body.toString('base64') });
+  await page.locator('.image-drop').dispatchEvent('drop', { dataTransfer: transfer });
+}
+
+async function newQuiz(page: Page) {
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Media quiz');
+  await page.getByRole('textbox', { name: 'Your question' }).fill('What is this?');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('A');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('B');
+}
+
+/** A picture big enough to click into: the one above is shown at its own 8x4 pixels. */
+async function largePicture(page: Page): Promise<Buffer> {
+  const data = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 200 });
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = 'teal';
+    context.fillRect(0, 0, 400, 200);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  return Buffer.from(data, 'base64');
+}
+
+test.beforeEach(async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('/');
+});
+
+test('a picture is dropped, a file that is not a picture is refused', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  await drop(page, 'notes.txt', 'text/plain', Buffer.from('hello'));
+  await expect(page.locator('.media-card [role="alert"]')).toBeVisible();
+  await drop(page, 'dot.png', 'image/png', PNG);
+  await expect(picture(page)).toBeVisible();
+  await expect(page.locator('.media-card [role="alert"]')).toHaveCount(0);
+  expect((await saved(page)).questions[0].imageUrl).toMatch(/^data:image\//);
+});
+
+test('a picture from disk gets a focus point by click and arrows and is cropped', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  await page.locator('.image-drop input[type="file"]').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: await largePicture(page) });
+  await expect(picture(page)).toBeVisible();
+  const box = (await picker(page).boundingBox())!;
+  await picker(page).click({ position: { x: box.width * 0.25, y: box.height * 0.75 } });
+  await expect(page.locator('.image-focus-dot')).toBeVisible();
+  await picker(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await focusDot(page))).toEqual([35, 70]);
+
+  await page.getByRole('button', { name: 'Crop & resize' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '1:1' }).click();
+  const shown = dialog.locator('.crop-viewport img');
+  const left = () => shown.evaluate((image: HTMLElement) => parseFloat(image.style.left));
+  const centred = await left();
+  const view = dialog.locator('.crop-viewport');
+  await view.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(left).toBeLessThan(centred);
+  const area = (await view.boundingBox())!;
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width * 2, area.y + area.height / 2, { steps: 4 });
+  await page.mouse.up();
+  // Dragged all the way: the picture's left edge sits at the window's left edge, never past it.
+  await expect.poll(left).toBe(0);
+  const before = await picture(page).getAttribute('src');
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(picture(page)).not.toHaveAttribute('src', before!);
+  await expect(picture(page)).toHaveJSProperty('naturalWidth', 200);
+  // The old focus point means nothing in the new picture.
+  await expect(page.locator('.image-focus-dot')).toHaveCount(0);
+
+  await page.getByLabel('Picture description (for screen readers)').fill('A teal square');
+  await page.getByRole('slider', { name: 'Starting zoom' }).fill('2');
+  await expect(page.getByTestId('start-zoom-preview')).toBeVisible();
+  expect((await saved(page)).questions[0]).toMatchObject({ imageAlt: 'A teal square', imageZoom: 2 });
+  await page.getByRole('button', { name: 'Edit quiz: Media quiz' }).click();
+  await page.locator('.image-actions input[type="file"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG });
+  await expect(picture(page)).toHaveJSProperty('naturalWidth', 8);
+  await expect(page.getByTestId('start-zoom-preview')).toHaveCount(0);
+  await page.locator('.image-actions .danger').click();
+  await expect(picture(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add media' })).toBeVisible();
+  const removed = (await saved(page)).questions[0] as { imageUrl?: string; imageAlt?: string };
+  expect([removed.imageUrl, removed.imageAlt]).toEqual([undefined, undefined]);
+});
+
+test('a picture from a link, and a link that does not load', async ({ page }) => {
+  await page.route('https://pictures.test/**', (route) => route.request().url().endsWith('good.png')
+    ? route.fulfill({ body: PNG, contentType: 'image/png' })
+    : route.fulfill({ status: 404, body: '' }));
+  await newQuiz(page);
+  await openMedia(page);
+  await page.getByRole('button', { name: 'Or use a link' }).click();
+  const field = page.getByLabel('Image URL or Data URL');
+  await field.fill('https://pictures.test/gone.png');
+  await expect(page.locator('.media-card .form-error')).toBeVisible();
+  await field.fill('https://pictures.test/good.png');
+  await expect(picture(page)).toBeVisible();
+  await expect(page.locator('.media-card .form-error')).toHaveCount(0);
+  expect((await saved(page)).questions[0].imageUrl).toBe('https://pictures.test/good.png');
+});
+
+test('a clip has a start and either an end or a length', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  await source(page, 'Link').click();
+  await page.getByLabel('Audio/video URL').fill('https://example.com/song.mp3');
+  await expect(page.locator('audio.media-preview-player')).toBeVisible();
+  const start = page.getByLabel('Start (s)');
+  const end = page.getByLabel('End (s)');
+  const length = page.getByLabel('Length (s)');
+  await start.fill('3');
+  await end.fill('12');
+  await length.fill('5');
+  await expect(end).toHaveValue('');
+  await end.fill('10.5');
+  await expect(length).toHaveValue('');
+  expect((await saved(page)).questions[0]).toMatchObject({ audioStartSec: 3, audioEndSec: 10.5 });
+  await page.getByRole('button', { name: 'Edit quiz: Media quiz' }).click();
+  await expect(start).toHaveValue('3');
+  await end.fill('');
+  // Leaving the start empty keeps the old value instead of saving nothing.
+  await start.fill('');
+  await start.blur();
+  await expect(start).toHaveValue('3');
+  const question = (await saved(page)).questions[0] as { audioEndSec?: number };
+  expect(question.audioEndSec).toBeUndefined();
+});
+
+test('an uploaded clip can be heard in the editor and replaced', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  await source(page, 'File').click();
+  const file = page.getByLabel('Upload audio/video');
+  await file.setInputFiles({ name: 'first.wav', mimeType: 'audio/wav', buffer: wav() });
+  await expect(page.getByText('Saved: first.wav')).toBeVisible();
+  const player = page.locator('audio.media-preview-player');
+  await expect(player).toHaveAttribute('src', /^blob:/);
+  await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => audio.duration)).toBeGreaterThan(0);
+  await file.setInputFiles({ name: 'second.wav', mimeType: 'audio/wav', buffer: wav() });
+  await expect(page.getByText('Saved: second.wav')).toBeVisible();
+  expect((await saved(page)).questions[0]).toMatchObject({ uploadedMediaName: 'second.wav' });
+});
+
+test('says when a YouTube video does not exist or must not be embedded', async ({ page }) => {
+  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
+  const answers: Record<string, number> = { aaaaaaaaaaa: 400, bbbbbbbbbbb: 404, ccccccccccc: 401, ddddddddddd: 200 };
+  await page.route('https://www.youtube.com/oembed**', (route) => {
+    const id = new URL(new URL(route.request().url()).searchParams.get('url')!).searchParams.get('v')!;
+    return route.fulfill({ status: answers[id], body: '{}', headers: { 'access-control-allow-origin': '*' } });
+  });
+  await newQuiz(page);
+  await openMedia(page);
+  await source(page, 'YouTube').click();
+  const field = page.getByLabel('YouTube video ID or URL');
+  const warning = page.locator('.media-card [role="alert"]');
+  for (const [id, message] of [['aaaaaaaaaaa', /not found/], ['bbbbbbbbbbb', /not found/], ['ccccccccccc', /does not allow/]] as const) {
+    await field.fill(id);
+    await expect(warning).toContainText(message);
+  }
+  await field.fill('ddddddddddd');
+  await expect(warning).toHaveCount(0);
+});
+
+test('missing files are picked all at once and matched by name or question number', async ({ page }) => {
+  const question = (id: string, name: string) => ({ id, text: `Sound ${id}?`, options: ['A', 'B'], correctOptionIndex: 0, timeLimit: 20, pointsWeight: 1, audioSourceType: 'upload', uploadedMediaName: name, uploadedMediaMimeType: 'audio/wav' });
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+    name: 'three-sounds.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ title: 'Media quiz', description: '', questions: [question('one', 'intro.wav'), question('two', 'bell.wav'), question('three', 'outro.wav')] })),
+  });
+  await page.getByRole('button', { name: 'Edit quiz: Media quiz' }).click();
+  const files = page.locator('input[type="file"][multiple]');
+  const upload = (...names: string[]) => files.setInputFiles(names.map((name) => ({ name, mimeType: 'audio/wav', buffer: wav() })));
+  await upload('something-else.wav', 'another.wav');
+  await expect(page.getByRole('alert').filter({ hasText: 'something-else.wav' })).toBeVisible();
+  // The names the quiz asks for work as they are, in any order and whatever their letter case; a number works too.
+  await upload('Outro.WAV', 'intro.wav', 'q2-new-bell.wav', 'stray.wav');
+  await expect(files).toHaveCount(0);
+  await expect(page.locator('.toast-item').filter({ hasText: 'stray.wav' })).toBeVisible();
+  const quiz = await saved(page);
+  expect(quiz.questions.map((entry) => (entry as { uploadedMediaName?: string }).uploadedMediaName)).toEqual(['intro.wav', 'q2-new-bell.wav', 'Outro.WAV']);
+});

@@ -1,5 +1,5 @@
 import { emptyTranslation, questionKindOf, type Question, type Quiz, type QuizLanguage, type QuizTranslation, type TranslatedQuestion } from '../domain';
-import { TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../quiz/questionTypes';
+import { PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../quiz/questionTypes';
 import type { Locale } from '../i18n';
 import { Icon } from '../ui/Icon';
 import { languageName, type TranslationText } from './translationText';
@@ -49,6 +49,8 @@ export function TranslationForm({ quiz, language, question, index, locale, tl, o
     questions: { ...translation.questions, [question.id]: { ...entry, options: question.options.map((_o, i) => entry.options[i] ?? ''), ...next } },
   });
   const accepted = entry.acceptedAnswers ?? [];
+  const patchPart = (id: string, next: { label?: string; value?: string }) =>
+    patch({ parts: { ...entry.parts, [id]: { label: '', value: '', ...entry.parts?.[id], ...next } } });
 
   return (
     <div className="question-editor translation-form">
@@ -72,6 +74,19 @@ export function TranslationForm({ quiz, language, question, index, locale, tl, o
             </div>
           ))}
           {accepted.length < TEXT_MAX_ACCEPTED && <button type="button" className="button button-quiet" onClick={() => patch({ acceptedAnswers: [...accepted, ''] })}><Icon name="add" size="1em" /> {tl('acceptedAdd')}</button>}
+        </section>
+      ) : kind === 'ORAL' && question.parts?.length ? (
+        <section className="editor-card">
+          {question.parts.map((part, i) => (
+            <div className="translation-part" key={part.id}>
+              <label>{tl('partLabelField', { n: i + 1 })}{originalOf(part.label)}
+                <input value={entry.parts?.[part.id]?.label ?? ''} maxLength={PART_LABEL_MAX_LENGTH} onChange={(event) => patchPart(part.id, { label: event.target.value })} />
+              </label>
+              <label>{tl('partValueField', { n: i + 1 })}{originalOf(part.value)}
+                <input value={entry.parts?.[part.id]?.value ?? ''} maxLength={PART_VALUE_MAX_LENGTH} onChange={(event) => patchPart(part.id, { value: event.target.value })} />
+              </label>
+            </div>
+          ))}
         </section>
       ) : kind === 'SLIDER' ? (
         <small className="field-hint">{tl('sliderNote')}</small>
