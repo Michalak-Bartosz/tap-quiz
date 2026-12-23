@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { openPhone, type Phone } from './phone';
+import { openPhone, recordRoutes, type Phone } from './phone';
 
 /**
  * A game with one player on a phone browser in a real mobile OS (see playwright.devices.config.ts): what the desktop
@@ -17,17 +17,7 @@ async function openRoom(browser: Browser, questions: unknown[]) {
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'device-quiz', quiz }]));
   }, { title: 'Device quiz', description: '', questions });
   const host = await context.newPage();
-  // Kept for the report of a join that fails: which routes between the two browsers WebRTC tried.
-  await host.addInitScript(() => {
-    const connections: RTCPeerConnection[] = [];
-    (window as unknown as { connections: RTCPeerConnection[] }).connections = connections;
-    window.RTCPeerConnection = class extends RTCPeerConnection {
-      constructor(configuration?: RTCConfiguration) {
-        super(configuration);
-        connections.push(this);
-      }
-    };
-  });
+  await host.addInitScript(recordRoutes);
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Device quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
@@ -49,12 +39,8 @@ async function join(phone: Phone, host: Page, link: string, settings: { locale: 
   await phone.screenshot(`${settings.locale}-02-join-keyboard`);
   await phone.tap('.join-card .button-wide');
   await phone.waitFor('.player-waiting', { timeout: 45_000 }).catch(async (error: unknown) => {
-    console.log('Host connections:', await host.evaluate(async () => Promise.all((window as unknown as { connections: RTCPeerConnection[] }).connections.map(async (connection) => {
-      const stats = [...(await connection.getStats() as unknown as Map<string, Record<string, unknown>>).values()];
-      const candidate = (id: unknown) => { const c = stats.find((entry) => entry.id === id); return c ? `${c.candidateType} ${c.address}:${c.port}` : '?'; };
-      const pairs = stats.filter((entry) => entry.type === 'candidate-pair').map((pair) => `${candidate(pair.localCandidateId)} -> ${candidate(pair.remoteCandidateId)} ${pair.state} sent ${pair.requestsSent} got ${pair.requestsReceived}`);
-      return `${connection.connectionState}/${connection.iceConnectionState} offered ${stats.filter((e) => e.type === 'local-candidate').length} heard ${stats.filter((e) => e.type === 'remote-candidate').map((e) => candidate(e.id)).join(', ')}\n  ${pairs.join('\n  ')}`;
-    }))));
+    console.log('Host routes:', await host.evaluate(() => (window as unknown as { routes?: string[] }).routes));
+    console.log('Phone routes:', await phone.evaluate('return window.routes ?? null;'));
     throw error;
   });
   await phone.screenshot(`${settings.locale}-03-waiting`);

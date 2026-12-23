@@ -54,6 +54,33 @@ function touchTarget(element: Element, fractions: number[]): { covered: string; 
   return { covered: element.contains(covering) && inView ? '' : covering?.outerHTML.slice(0, 120) ?? 'off screen', points };
 }
 
+/**
+ * Runs before the app on either side: notes what each WebRTC connection offered, was offered and became, for the report of
+ * a join that fails.
+ */
+export function recordRoutes(): void {
+  const routes: string[] = [];
+  (window as unknown as { routes: string[] }).routes = routes;
+  let count = 0;
+  window.RTCPeerConnection = class extends RTCPeerConnection {
+    constructor(configuration?: RTCConfiguration) {
+      super(configuration);
+      const id = ++count;
+      const note = (what: string) => { routes.push(`${Math.round(performance.now())} #${id} ${what}`); };
+      this.addEventListener('icecandidate', ({ candidate }) => note(`own ${candidate?.candidate ?? 'done'}`));
+      this.addEventListener('icecandidateerror', (event) => note(`error ${(event as RTCPeerConnectionIceErrorEvent).errorCode} ${(event as RTCPeerConnectionIceErrorEvent).url}`));
+      this.addEventListener('iceconnectionstatechange', () => note(`ice ${this.iceConnectionState}`));
+      const add = this.addIceCandidate.bind(this);
+      this.addIceCandidate = (candidate?: RTCIceCandidateInit | null) => { note(`their ${candidate?.candidate}`); return add(candidate ?? undefined); };
+      const describe = this.setRemoteDescription.bind(this);
+      this.setRemoteDescription = (description: RTCSessionDescriptionInit) => {
+        note(`their ${description.type} ${description.sdp?.match(/^a=candidate:.*$/gm)?.join(' | ') ?? 'without candidates'}`);
+        return describe(description);
+      };
+    }
+  };
+}
+
 async function androidPhone(ports: number[]): Promise<Phone> {
   // The emulator reaches the servers on this machine as its own localhost, which keeps the page a secure context.
   for (const port of ports) adb('reverse', `tcp:${port}`, `tcp:${port}`);
@@ -62,6 +89,7 @@ async function androidPhone(ports: number[]): Promise<Phone> {
   await device.shell('am force-stop com.android.chrome');
   // No "Translate this page?" sheet over a page in a language other than the system's.
   const context: BrowserContext = await device.launchBrowser({ hasTouch: true, viewport: null, args: ['--disable-features=Translate'] });
+  await context.addInitScript(recordRoutes);
   const page: Page = context.pages()[0] ?? await context.newPage();
   const find = (selector: string, text?: string) => page.locator(selector, text ? { hasText: text } : {}).first();
   /**
