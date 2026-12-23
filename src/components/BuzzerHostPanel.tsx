@@ -4,6 +4,7 @@ import { CorrectAnswer } from './CorrectAnswer';
 import { correctAnswerText, type RoomSnapshot } from '../domain';
 import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
 import { namesTile, spokenHolder } from '../round/spoken';
+import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
 import type { Locale, TranslationKey } from '../i18n';
 import { TeamMark } from './TeamMark';
 
@@ -29,7 +30,7 @@ export function BuzzerHostPanel({ snapshot, locale, t, onJudge }: { snapshot: Ro
         <>
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })} <TeamMark teams={snapshot.teams} teamId={holder.teamId} locale={locale} /></p>
-          {buzz?.answerBy !== undefined && snapshot.pausedAt === undefined && <AnswerClock deadline={buzz.answerBy} t={t} sound />}
+          {buzz?.answerBy !== undefined && snapshot.pausedAt === undefined && <AnswerClock deadline={buzz.answerBy} totalMs={(snapshot.quiz.questions[snapshot.questionIndex].buzzer?.answerSec ?? DEFAULT_BUZZ_ANSWER_SEC) * 1000} t={t} sound />}
           <p className="buzzer-hint">{t(byTile ? 'spokenTileHint' : !auto || spoken ? 'buzzerJudgeHint' : typed ? 'buzzerTypeHint' : 'buzzerPickHint')}</p>
           <div className="buzzer-verdicts">
             {(!auto || (spoken && !byTile)) && <button type="button" className="button button-primary button-large" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}

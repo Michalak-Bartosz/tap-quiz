@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { Fragment, useId, useRef } from 'react';
 import { Modal } from '../ui/notify/Modal';
 import type { useEditorText } from './editorText';
 
@@ -12,7 +12,7 @@ export function ShortcutsDialog({ tx, onClose }: { tx: ReturnType<typeof useEdit
     <Modal labelledBy={titleId} className="shortcuts-dialog" initialFocus={closeRef} onDismiss={onClose}>
       <h2 id={titleId}>{tx('shortcuts')}</h2>
       <dl>
-        {SHORTCUTS.map(([keys, label]) => <div key={keys}><dt><kbd>{keys}</kbd></dt><dd>{tx(label)}</dd></div>)}
+        {SHORTCUTS.map(([keys, label]) => <div key={keys}><dt>{keys.split('+').map((key, index) => <Fragment key={key}>{index > 0 && <span className="sr-only">+</span>}<kbd>{key}</kbd></Fragment>)}</dt><dd>{tx(label)}</dd></div>)}
       </dl>
       <div className="dialog-actions"><button ref={closeRef} type="button" className="button button-primary" onClick={onClose}>{tx('close')}</button></div>
     </Modal>

@@ -1,12 +1,21 @@
 /* The answering time of the Player who has the floor: Host screen, their phone and the judge's phone. */
 .answer-clock {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1h);
+  width: min(100%, 22rem);
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
   font-size: var(--fs-lg);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.answer-clock[data-over] { color: var(--secondary); }
+.answer-clock p { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin: 0; text-align: center; }
+/* The last seconds: every one of them lands with a small beat, on top of the bar turning red. */
+.answer-clock[data-urgent] p { color: var(--danger); animation: clock-beat var(--dur-420) var(--ease-enter); }
+.answer-clock[data-over] p { color: var(--danger); }
+@keyframes clock-beat { 40% { scale: 1.08; } }
+@media (prefers-reduced-motion: reduce) { .answer-clock[data-urgent] p { animation: none; } }
