@@ -128,7 +128,6 @@ export const hostEn = {
   statsAvgTimeShort: 'avg. {seconds} s',
   statsTopWrong: 'Most chosen wrong answer',
   statsTopWrongCount: '{label} ({count})',
-  statsNoWrong: 'No wrong answers',
   statsNoAnswer: 'No answer',
   statsOtherAnswers: 'Other answers',
   statsCorrectMark: 'correct answer',

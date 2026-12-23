@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Post-game statistics: the summary tiles stay in even rows, an answer nobody chose has an empty bar, the "most common wrong answer" line is left out when there was none, and ordering answers use arrows like the rest of the app. In the round ranking the points of the round stand apart from the lives. The Practice setup lost its double spacing. The Player lobby on a sideways phone centres its two columns, so the waiting dots no longer sit on the text.
 - Teams may now differ in size: a Player can pick any team when joining, not only one that keeps them balanced. So a bigger team is not punished for it, a team on shared lives loses one only when more than half of those who played were wrong (on the buzzer one wrong answer still costs it), and with one Player asked at a time the teams take turns.
 
 - Looks and comfort: a small Room's nicknames are shown whole during a question, a podium with one or two places no longer stretches them across the screen, on touch screens a label with an "i" tip no longer opens a gap above its field, and Practice writes the score's maximum as "of 4000 pts". Putting items in order on a phone no longer moves the list while you tap, and the editor's preview is centred on a phone.
