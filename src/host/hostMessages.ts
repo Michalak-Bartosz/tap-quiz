@@ -12,14 +12,15 @@ import {
 import { addRttSample, answerGraceMs } from '../game/answerGrace';
 import { isAlive, hasLives, nominationChoices } from '../round/lives';
 import { mayNominate } from '../round/rules';
-import { addClaim, halfRttMs, openBuzzRound, parseBuzzClaim, settleAt, BUZZ_CLAIM } from '../game/buzzer';
-import { answerTimeoutAt, bidRefusal, claimRefusal, isAutoJudgedIn, markFalseStart, placeBid } from '../round/buzzRound';
+import { halfRttMs, parseBuzzClaim, BUZZ_CLAIM } from '../game/buzzer';
+import { answerTimeoutAt, bidRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
 import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
 import { admitPlayer, withPlayerAnswer } from './hostJoin';
+import { submitBuzzClaim } from './buzzClaim';
 import type { HostRuntime, WireMessage } from '../app/types';
 
 /** What the Host's message handler needs from the surrounding hook. */
@@ -47,7 +48,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, showReaction } = context;
+  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, showReaction } = context;
   if (message.type === 'JUDGE_JOIN') {
     if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
       sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
@@ -242,24 +243,11 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const playerId = linkedPlayerId(runtime, connection);
     const claim = parseBuzzClaim(message);
     const snapshot = runtime.snapshot;
-    if (playerId === undefined || !claim || claim.questionIndex !== snapshot.questionIndex || !snapshot.buzz) return;
-    if (claim.attempt !== snapshot.buzz.attempt) return;
-    const receivedAt = Date.now();
-    const refusal = claimRefusal(snapshot, playerId, receivedAt, answerGraceMs(runtime.rttSamples?.get(playerId)));
-    if (refusal === 'reading') saveSnapshot(runtime, markFalseStart(snapshot, playerId, receivedAt), true);
-    if (refusal !== null) return;
-    const person = snapshot.players.find((candidate) => candidate.id === playerId);
-    if (!person) return;
-    const round = runtime.buzzRound?.attempt === snapshot.buzz.attempt && runtime.buzzRound.questionIndex === snapshot.questionIndex
-      ? runtime.buzzRound
-      : { ...openBuzzRound(snapshot.buzz.attempt, snapshot.buzz.blocked), questionIndex: snapshot.questionIndex };
-    const added = addClaim(round, {
-      playerId, attempt: claim.attempt, receivedAt, travelMs: halfRttMs(runtime.rttSamples?.get(playerId)), score: person.score,
+    if (playerId === undefined || !claim || claim.questionIndex !== snapshot.questionIndex) return;
+    submitBuzzClaim(context, {
+      playerId, attempt: claim.attempt, receivedAt: Date.now(),
+      travelMs: halfRttMs(runtime.rttSamples?.get(playerId)), graceMs: answerGraceMs(runtime.rttSamples?.get(playerId)),
     });
-    if ('refused' in added) return;
-    runtime.buzzRound = { ...added.round, questionIndex: snapshot.questionIndex };
-    const at = settleAt(runtime.buzzRound);
-    if (at !== null) scheduleBuzzSettle(runtime, Math.max(0, at - receivedAt));
     return;
   }
   if (message.type === 'LEAVE') {
