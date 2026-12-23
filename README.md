@@ -158,7 +158,7 @@ npm run test:e2e:webrtc                                  # real WebRTC between p
 
 The WebRTC suite works on CI runners because it needs no public relay, STUN or TURN server: Chromium offers loopback candidates. It cannot tell whether a particular public relay or carrier network lets WebRTC through; that stays a manual check on the deployed site. It also runs every night.
 
-The **Phones** workflow (nightly and on demand) plays a game with a phone inside a mobile OS, Chrome on an Android emulator and Safari on an iPhone simulator, and keeps screenshots of the phone screen. Neither replaces a physical phone on a mobile network.
+The **Phones** workflow (nightly and on demand) plays a game with a phone inside a mobile OS, Chrome on an Android emulator, and keeps screenshots of the phone screen. It does not replace a physical phone on a mobile network.
 
 ## Contributing, security and license
 

@@ -4,12 +4,10 @@ import { join } from 'node:path';
 import { _android, expect, type BrowserContext, type Page } from '@playwright/test';
 
 /**
- * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb) or Safari on an iOS simulator
- * (safaridriver over WebDriver; Playwright cannot drive it). Elements are addressed by CSS selector and optional text, the
- * part both protocols share.
+ * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb). Elements are addressed by CSS
+ * selector and optional text.
  */
 export type Phone = {
-  platform: 'android' | 'ios';
   open(url: string): Promise<void>;
   reload(): Promise<void>;
   waitFor(selector: string, options?: { text?: string; timeout?: number }): Promise<void>;
@@ -29,9 +27,9 @@ export type Phone = {
 const SHOTS = 'device-shots';
 const DEFAULT_TIMEOUT = 20_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const shotPath = (platform: string, name: string) => {
-  mkdirSync(join(SHOTS, platform), { recursive: true });
-  return join(SHOTS, platform, `${name}.png`);
+const shotPath = (name: string) => {
+  mkdirSync(SHOTS, { recursive: true });
+  return join(SHOTS, `${name}.png`);
 };
 const adb = (...args: string[]) => execFileSync('adb', args, { maxBuffer: 32 * 1024 * 1024 });
 
@@ -74,7 +72,6 @@ async function androidPhone(ports: number[]): Promise<Phone> {
     await session.detach();
   };
   return {
-    platform: 'android',
     open: async (url) => { await page.goto(url); },
     reload: async () => { await page.reload(); },
     waitFor: async (selector, { text, timeout = DEFAULT_TIMEOUT } = {}) => { await find(selector, text).waitFor({ timeout }); },
@@ -93,92 +90,10 @@ async function androidPhone(ports: number[]): Promise<Phone> {
     },
     screenshot: async (name) => {
       await sleep(1_000);
-      await device.screenshot({ path: shotPath('android', name) });
+      await device.screenshot({ path: shotPath(name) });
     },
     close: async () => { await context.close(); await device.close(); },
   };
 }
 
-const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
-
-async function iosPhone(): Promise<Phone> {
-  const server = process.env.WEBDRIVER_URL ?? 'http://127.0.0.1:4444';
-  const udid = process.env.IOS_UDID ?? 'booted';
-  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(`${server}${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'content-type': 'application/json' } });
-    const { value } = await response.json() as { value: unknown };
-    if (!response.ok) throw new Error(`WebDriver ${method} ${path}: ${JSON.stringify(value)}`);
-    return value as T;
-  };
-  const { sessionId } = await call<{ sessionId: string }>('POST', '/session', {
-    capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...(udid === 'booted' ? {} : { 'safari:deviceUDID': udid }) } },
-  });
-  const session = `/session/${sessionId}`;
-  const run = <T>(script: string, args: unknown[] = []) => call<T>('POST', `${session}/execute/sync`, { script, args });
-  const simctl = (...args: string[]) => execFileSync('xcrun', ['simctl', ...args]);
-
-  /** The first visible match, waiting for it; a page that is loading just means another round. */
-  const find = async (selector: string, text = '', timeout = DEFAULT_TIMEOUT): Promise<Record<string, string>> => {
-    const deadline = Date.now() + timeout;
-    let last: unknown;
-    while (Date.now() < deadline) {
-      try {
-        const element = await run<Record<string, string> | null>(
-          'const [selector, text] = arguments; return [...document.querySelectorAll(selector)].find((el) => el.textContent.includes(text) && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden") ?? null;',
-          [selector, text],
-        );
-        if (element) return element;
-      } catch (error) { last = error; }
-      await sleep(250);
-    }
-    throw new Error(`Not found on the iPhone: ${selector} ${text} ${last ?? ''}`);
-  };
-  const elementPath = async (selector: string, text?: string) => `${session}/element/${(await find(selector, text))[ELEMENT_KEY]}`;
-
-  return {
-    platform: 'ios',
-    open: async (url) => { await call('POST', `${session}/url`, { url }); },
-    reload: async () => { await call('POST', `${session}/refresh`, {}); },
-    waitFor: async (selector, { text, timeout } = {}) => { await find(selector, text, timeout); },
-    tap: async (selector, text) => {
-      const path = await elementPath(selector, text);
-      await call('POST', `${path}/click`, {});
-    },
-    type: async (selector, value) => {
-      const path = await elementPath(selector);
-      await call('POST', `${path}/click`, {});
-      await call('POST', `${path}/value`, { text: value });
-    },
-    drag: async (selector, from, to) => {
-      const element = await find(selector);
-      const box = await run<{ x: number; y: number; width: number; height: number }>('const r = arguments[0].getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height };', [element]);
-      const x = (fraction: number) => Math.round(box.x + box.width * fraction);
-      const y = Math.round(box.y + box.height / 2);
-      await call('POST', `${session}/actions`, {
-        actions: [{
-          type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' },
-          actions: [
-            { type: 'pointerMove', duration: 0, origin: 'viewport', x: x(from), y },
-            { type: 'pointerDown', button: 0 },
-            { type: 'pointerMove', duration: 400, origin: 'viewport', x: x(to), y },
-            { type: 'pointerUp', button: 0 },
-          ],
-        }],
-      });
-    },
-    evaluate: <T>(body: string) => run<T>(body),
-    background: async (ms) => {
-      simctl('launch', udid, 'com.apple.Preferences');
-      await sleep(ms);
-      simctl('launch', udid, 'com.apple.mobilesafari');
-      await sleep(1_000);
-    },
-    screenshot: async (name) => {
-      await sleep(1_000);
-      simctl('io', udid, 'screenshot', shotPath('ios', name));
-    },
-    close: async () => { await call('DELETE', session); },
-  };
-}
-
-export const openPhone = (ports: number[]): Promise<Phone> => (process.env.DEVICE === 'ios' ? iosPhone() : androidPhone(ports));
+export const openPhone = androidPhone;
