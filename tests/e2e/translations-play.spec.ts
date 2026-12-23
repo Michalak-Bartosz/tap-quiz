@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { mockDemoMedia } from './fixtures';
-import { turnOffAutoEnd } from './helpers/rules';
+import { keepQuestionsOpen } from './helpers/rules';
 
 test('a Polish Player sees the translated quiz while the Host stays in English', async ({ context }) => {
   await mockDemoMedia(context);
   await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
     if (!localStorage.getItem('tapquiz_settings_v1')) {
       localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     }
@@ -15,7 +14,7 @@ test('a Polish Player sees the translated quiz while the Host stays in English',
   await host.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
   await expect(host.getByText('Quiz language on the Host screen')).toBeVisible();
-  await turnOffAutoEnd(host);
+  await keepQuestionsOpen(host);
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
 

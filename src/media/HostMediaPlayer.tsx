@@ -4,15 +4,25 @@ import type { Question } from '../domain';
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { getUploadedMedia } from './media';
 import { clipEndOf, clipSecondsOf } from './mediaClip';
-import { Icon } from '../ui/Icon';
 import { ImageStage } from './ImageStage';
 import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from './youtubeApi';
 import { MediaClipBar, MediaFrame } from './MediaClipBar';
 import { useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
+import { YouTubeStage } from './YouTubeStage';
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const REPLAY_GUARD_MS = 800;
+/**
+ * For about four seconds after every start, seek or buffering YouTube paints its title, buttons and links over the picture, even
+ * with controls=0. They stay masked a little longer than that.
+ */
+const CHROME_MS = 4600;
+/**
+ * A clip that has not begun by now is probably behind an ad or a blocked autoplay, which only the bare embed can deal with.
+ * YouTube offers "skip" after five seconds, so nothing is lost by waiting, and a normal load never shows the embed.
+ */
+const SLOW_START_MS = 5000;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
@@ -73,14 +83,22 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
   const [youtubeStarted, setYoutubeStarted] = useState(false);
-  // YouTube may put an ad in front of the clip. We never guess at it: until the clip really runs the embed stays
-  // uncovered and clickable (so the Host can skip the ad), and the Host can reveal it again by hand mid-clip.
-  const [revealPlayer, setRevealPlayer] = useState(false);
+  // YouTube may put an ad in front of the clip. We never guess at it: a clip that does not start gets the bare, clickable
+  // embed after a moment, and the Host can reveal or cover it by hand (`null` leaves it to the clip).
+  const [reveal, setReveal] = useState<boolean | null>(null);
+  const [slowStart, setSlowStart] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  // YouTube's own drawings are on the picture until the latest start, seek or buffering is `CHROME_MS` old.
+  const [chromeRound, setChromeRound] = useState(1);
+  const [clearRound, setClearRound] = useState(0);
+  const stirChrome = useCallback(() => setChromeRound((round) => round + 1), []);
   const [clipEnded, setClipEnded] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(100);
   const [rate, setRate] = useState(1);
   const [captions, setCaptions] = useState(false);
+  const captionsRef = useRef(captions);
+  captionsRef.current = captions;
   const finishClip = useCallback(() => {
     setClipEnded(true);
     clipEndedAtRef.current = Date.now();
@@ -103,7 +121,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     setYoutubeReady(false);
     setYoutubePlaying(false);
     setYoutubeStarted(false);
-    setRevealPlayer(false);
+    setReveal(null);
+    setAutoplayBlocked(false);
     setClipEnded(false);
     setRate(1);
     setCaptions(false);
@@ -136,6 +155,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     let disposed = false;
     let interval = 0;
     clipEndedRef.current = false;
+    let shown = false;
     void loadYouTubeApi().then((api) => {
       if (disposed || !containerRef.current) return;
       const clipEnd = clipEndOf(question);
@@ -185,13 +205,21 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               callYouTubePlayer(playerRef.current, 'pauseVideo');
               return;
             }
+            // Buffering in the middle of a clip is not a pause; only YouTube's drawings come back with it.
+            if (data === api.PlayerState.BUFFERING) {
+              stirChrome();
+              return;
+            }
             setYoutubePlaying(data === api.PlayerState.PLAYING);
             if (data !== api.PlayerState.PLAYING) {
               window.clearInterval(interval);
               interval = 0;
             }
             if (data === api.PlayerState.PLAYING) {
+              stirChrome();
               if (question.youtubeMode === 'video') callYouTubePlayer(playerRef.current, 'mute');
+              // YouTube turns subtitles on by its own settings, and they can spell out the answer.
+              if (!captionsRef.current) callYouTubePlayer(playerRef.current, 'unloadModule', 'captions');
               window.clearInterval(interval);
               let begun = false;
               const clipIsRunning = () => {
@@ -207,6 +235,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               };
               const begin = () => {
                 begun = true;
+                // The player revealed for an ad goes back under cover once the clip is reached; a clip from 0:00 cannot be told apart.
+                if (!shown && question.audioStartSec > CLIP_ENTRY_SLACK_SEC) setReveal(null);
+                shown = true;
                 setYoutubeStarted(true);
                 setClipEnded(false);
                 let total: number | undefined;
@@ -233,6 +264,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             }
           },
           onError: () => setMediaError(t('youtubeVideoLoadError')),
+          onAutoplayBlocked: () => setAutoplayBlocked(true),
         },
       });
     }).catch(() => {
@@ -244,7 +276,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
-  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, locale]);
+  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, stirChrome, locale]);
 
   const clipEnd = clipEndOf(question);
   const isYouTube = question.audioSourceType === 'youtube';
@@ -275,6 +307,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     if (isYouTube) {
       const player = playerRef.current;
       if (!youtubeReady || !player) return;
+      stirChrome();
       try {
         player.seekTo(question.audioStartSec, true);
         player.playVideo();
@@ -288,10 +321,23 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     element.currentTime = question.audioStartSec;
     requestPlayback();
   };
-  // From "ready" until the clip really runs: the embed loads, or an ad plays in front of it.
-  const youtubeLoading = isYouTube && youtubeReady && !youtubeStarted && autoPlay && !stopPlayback && !mediaError;
-  const playerOpen = youtubeLoading || (revealPlayer && !stopPlayback);
-  const adActive = playerOpen;
+  // The clip is due and has not begun: the embed loads, or an ad or a blocked autoplay stands in front of it.
+  const youtubeWaiting = isYouTube && !youtubeStarted && autoPlay && !stopPlayback && !held && !mediaError;
+  const waitingReady = youtubeWaiting && youtubeReady;
+  useEffect(() => {
+    setSlowStart(false);
+    if (!waitingReady) return undefined;
+    const id = window.setTimeout(() => setSlowStart(true), SLOW_START_MS);
+    return () => window.clearTimeout(id);
+  }, [waitingReady, question.youtubeVideoId]);
+  useEffect(() => {
+    if (!youtubePlaying) return undefined;
+    const id = window.setTimeout(() => setClearRound(chromeRound), CHROME_MS);
+    return () => window.clearTimeout(id);
+  }, [youtubePlaying, chromeRound]);
+  const playerOpen = youtubeReady && !held && !stopPlayback && (reveal ?? (youtubeWaiting && slowStart));
+  const adActive = youtubeWaiting || playerOpen;
+  const soundOnly = youtubeMode === 'audio' || held;
   const onAdChangeRef = useRef(onAdChange);
   onAdChangeRef.current = onAdChange;
   useEffect(() => {
@@ -325,7 +371,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       return;
     }
     setClipEnded(false);
-    if (isYouTube) callYouTubePlayer(playerRef.current, 'seekTo', position, true);
+    if (isYouTube) {
+      stirChrome();
+      callYouTubePlayer(playerRef.current, 'seekTo', position, true);
+    }
     else if (mediaElement()) mediaElement()!.currentTime = position;
   };
   const seekByClip = (delta: number) => {
@@ -390,6 +439,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       // The Host hears the end of the restarted clip again.
       clipEndedRef.current = false;
       if (isYouTube) {
+        stirChrome();
         callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
         callYouTubePlayer(playerRef.current, 'playVideo');
         return;
@@ -423,21 +473,23 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         <>
           <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
-            {(youtubeMode === 'audio' || held) && !playerOpen && (
-              // Sound-only clips, and any clip that waits for the auction, sit behind an opaque cover: neither the picture nor
-              // YouTube's thumbnail and title may give the answer away.
-              <div className="youtube-audio-cover" aria-hidden="true">
-                {/* Once the clip is over, the replay button takes this place. */}
-                {!clipEnded && <>
-                  <Icon name="musicNote" size="2.4em" />
-                  <span className="youtube-audio-bars"><i /><i /><i /><i /><i /></span>
-                </>}
-              </div>
+            {!playerOpen && (
+              // Neither a thumbnail nor a title may give the answer away: the cover stays until the clip runs, and for good on
+              // sound-only clips and on a clip that waits for the auction.
+              <YouTubeStage
+                covered={soundOnly || !youtubeStarted}
+                soundOnly={soundOnly}
+                masked={!youtubePlaying || clearRound !== chromeRound}
+                loadingLabel={youtubeWaiting ? t('youtubeCoverLoading') : undefined}
+                // Once the clip is over or paused, the replay or play button takes this place.
+                art={!clipEnded && (youtubePlaying || !youtubeReady || held)}
+              />
             )}
             {youtubeReady && !held && (
               <YouTubeIdleControls
                 playerRef={playerRef}
                 playing={youtubePlaying}
+                waiting={youtubeWaiting}
                 ended={clipEnded}
                 clipStart={question.audioStartSec}
                 clipEnd={clipEnd}
@@ -502,18 +554,18 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       {question.audioSourceType && <MediaClipBar
         ended={clipEnded}
         finishedLabel={t('mediaClipFinished')}
-        loadingLabel={youtubeLoading ? t('youtubeLoadingHint') : undefined}
+        loadingLabel={youtubeWaiting && playerOpen ? t('youtubeLoadingHint') : undefined}
         replayLabel={t('mediaReplayClip')}
         // YouTube has its own replay button inside the player.
         onReplay={!isYouTube && hasClip && !held ? replayClip : undefined}
         hint={hasClip && !held && !mediaError ? t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint') : ''}
       >
-        {isYouTube && youtubeStarted && !clipEnded && !stopPlayback && !mediaError && (
-          <button type="button" className="button button-quiet youtube-reveal-toggle" aria-pressed={revealPlayer} onClick={() => setRevealPlayer(!revealPlayer)}>
-            {t(revealPlayer ? 'youtubeHidePlayer' : 'youtubeRevealPlayer')}
+        {isYouTube && youtubeReady && !held && !clipEnded && !stopPlayback && !mediaError && (
+          <button type="button" className="button button-quiet youtube-reveal-toggle" aria-pressed={playerOpen} onClick={() => setReveal(!playerOpen)}>
+            {t(playerOpen ? 'youtubeHidePlayer' : 'youtubeRevealPlayer')}
           </button>
         )}
-        {isYouTube && youtubeReady && !stopPlayback && !youtubeStarted && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+        {isYouTube && youtubeReady && !stopPlayback && !youtubeStarted && (slowStart || autoplayBlocked || !autoPlay) && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
         {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button type="button" className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
         {actions}
       </MediaClipBar>}

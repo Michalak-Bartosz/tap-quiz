@@ -1,6 +1,7 @@
 /* Host-drawn controls over the chromeless YouTube embed; one compact bar that fades out when the pointer is idle during playback. */
 .youtube-player { container-type: inline-size; }
-.youtube-controls { position: absolute; inset: 0; z-index: var(--z-raised); }
+.youtube-controls { position: absolute; inset: 0; z-index: calc(var(--z-raised) + 2); }
+.youtube-player.is-mode-audio .youtube-controls-veil { display: none; }
 .youtube-controls-surface { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .youtube-controls:not(.is-active) .youtube-controls-surface { cursor: none; }
 .youtube-controls-bar {

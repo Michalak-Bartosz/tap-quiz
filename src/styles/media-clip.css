@@ -1,15 +1,4 @@
-/* Clip chrome shared by YouTube, audio and video questions: masks over the embed, finished state, replay row. */
-
-/* The embed never receives the pointer, so YouTube cannot reveal its hover title, channel or logo overlays. */
-.youtube-player iframe { pointer-events: none; }
-/* Opaque strips hide the title/channel header (top) and the logo/watermark (bottom) that YouTube paints even with controls=0. */
-.youtube-player::before,
-.youtube-player::after {
-  content: ''; position: absolute; left: 0; right: 0; z-index: var(--z-raised); pointer-events: none;
-}
-.youtube-player::before { top: 0; height: 20%; background: linear-gradient(var(--black) 55%, transparent); }
-.youtube-player::after { bottom: 0; height: 14%; background: linear-gradient(transparent, var(--black) 60%); }
-.youtube-player .youtube-controls { z-index: calc(var(--z-raised) + 1); }
+/* Clip chrome shared by YouTube, audio and video questions: finished state, replay row. */
 
 .youtube-controls-center {
   position: absolute; inset: 0 0 2.75rem; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -22,12 +11,12 @@
 .youtube-controls-big:hover { background: var(--black-a62); }
 .youtube-controls-big:focus-visible { outline: 0.125rem solid var(--white); outline-offset: 0.1875rem; }
 .youtube-controls-finished { color: var(--white); font-size: var(--fs-md); font-weight: 700; letter-spacing: .02em; text-shadow: 0 var(--hairline) 0.25rem var(--black-a70); }
-/* While paused, finished or just started, a blurred veil hides YouTube's own title, pause button, logo and end screen. */
+/* A paused or finished clip is dimmed, so YouTube's paused screen and end screen stay out of sight. */
 .youtube-controls-veil {
-  position: absolute; inset: 0; background: var(--black-a62); backdrop-filter: blur(1rem); opacity: 0; pointer-events: none; transition: opacity var(--dur-400) ease;
+  position: absolute; inset: 0; background: var(--black-a62); backdrop-filter: blur(1.5rem); opacity: 0; pointer-events: none; transition: opacity var(--dur-400) ease;
 }
-.youtube-controls.is-veiled .youtube-controls-veil { opacity: 1; }
-.youtube-controls.is-ended .youtube-controls-veil { background: var(--black-a70); }
+.youtube-controls.is-veiled .youtube-controls-veil { opacity: 1; transition: none; }
+.youtube-controls.is-ended .youtube-controls-veil { background: var(--black); }
 @media (prefers-reduced-motion: reduce) { .youtube-controls-veil { transition: none; } }
 .youtube-controls-time { color: var(--white); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 

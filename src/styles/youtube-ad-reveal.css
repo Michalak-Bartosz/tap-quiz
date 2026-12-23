@@ -1,5 +1,0 @@
-/* While the clip loads (or the Host reveals the player), the embed is uncovered and clickable so a YouTube ad can be skipped. */
-.youtube-player.is-open iframe { pointer-events: auto; }
-.youtube-player.is-open::before,
-.youtube-player.is-open::after,
-.youtube-player.is-open .youtube-controls { display: none; }
