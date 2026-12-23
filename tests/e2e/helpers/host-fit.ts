@@ -24,7 +24,7 @@ const LONG = {
   options: ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'],
 };
 
-export type FitQuestion = { id: string; text: string; options: string[]; correctOptionIndex: number; timeLimit: number; imageUrl: string; imageZoom?: number; kind?: 'ORDERING' };
+export type FitQuestion = { id: string; text: string; options: string[]; correctOptionIndex: number; timeLimit: number; imageUrl?: string; imageZoom?: number; kind?: 'ORDERING' | 'SLIDER'; slider?: { min: number; max: number; step: number; correct: number; tolerance: number } };
 
 /** Picture questions in every shape (wide, tall, square) with 2 or 4 short or long answers. */
 export function pictureQuestions(longFour: boolean, imageZoom?: number): FitQuestion[] {
@@ -45,7 +45,7 @@ export function orderingPictureQuestions(imageZoom?: number): FitQuestion[] {
 }
 
 /** Opens a Host with one joined player and the game started on a custom quiz. Caller closes `context`. */
-export async function startFitGame(browser: Browser, viewport: { width: number; height: number }, questions: FitQuestion[]): Promise<{ host: Page; close: () => Promise<void> }> {
+export async function startFitGame(browser: Browser, viewport: { width: number; height: number }, questions: FitQuestion[], nickname = 'Ola'): Promise<{ host: Page; close: () => Promise<void> }> {
   const context = await browser.newContext({ viewport });
   await context.addInitScript((quiz) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
@@ -62,7 +62,7 @@ export async function startFitGame(browser: Browser, viewport: { width: number; 
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const phone = await context.newPage();
   await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByLabel('Your name').fill(nickname);
   await phone.getByRole('button', { name: /Join/ }).click();
   await expect(host.locator('.roster-player')).toHaveCount(1);
   await host.getByRole('button', { name: /Start game/ }).click();

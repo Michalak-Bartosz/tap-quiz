@@ -1,0 +1,12 @@
+/* Host: a ranking row of the answer summary on a narrow window. A long name breaks instead of pushing the page sideways. */
+.stage-scores > div > strong { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 30rem) {
+  /* Name and the row menu on the first line, lives and points on the second, so the name keeps the width of the row. */
+  .stage-scores > div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--space-0h); }
+  .stage-scores > div > .rank-number { grid-area: 1 / 1 / 3 / 2; }
+  .stage-scores > div > strong { grid-area: 1 / 2 / 2 / 4; }
+  .stage-scores > div > .row-menu { grid-area: 1 / 4; justify-self: end; }
+  .stage-scores > div > .lives-compact { grid-area: 2 / 2; }
+  .stage-scores > div > .round-delta { grid-area: 2 / 3; }
+  .stage-scores > div > .total-score { grid-area: 2 / 4; min-width: 0; }
+}
