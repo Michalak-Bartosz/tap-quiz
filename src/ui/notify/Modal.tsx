@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlay } from '../overlayStack';
 import { trapTab } from '../useModalFocus';
 
 type ModalProps = {
@@ -9,7 +10,7 @@ type ModalProps = {
   tone?: 'default' | 'danger';
   /** Where focus starts. */
   initialFocus: RefObject<HTMLElement | null>;
-  /** Escape and a click on the backdrop; absent when the dialog must be answered. */
+  /** Escape, Back and a click on the backdrop; absent when the dialog must be answered. */
   onDismiss?: () => void;
   children: ReactNode;
 };
@@ -17,6 +18,7 @@ type ModalProps = {
 /** The shell of every modal dialog: focus is trapped, the page behind is inert, focus returns on close. */
 export function Modal({ labelledBy, describedBy, role = 'dialog', tone = 'default', initialFocus, onDismiss, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  useOverlay(onDismiss);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;

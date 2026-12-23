@@ -10,18 +10,21 @@ import { isBlankQuiz, promptTarget } from './applyGenerated';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 export type AiTab = 'build' | 'paste';
-
+/** What was typed in the helper; the editor keeps it, so a tab switch or a closed sheet loses nothing. */
+export type AiDraft = { pasted: string; prompt: string | null };
 
 /**
  * The AI helper of the editor: build a prompt for any assistant, paste its answer back, and either replace the quiz
  * being edited or add questions to it. Nothing is sent anywhere and nothing is saved until the author saves the quiz.
  */
-export function AiSheet({ quiz, locale, t, initialTab, onApply, onCopyFailed, onCopied, onClose }: {
+export function AiSheet({ quiz, locale, t, initialTab, draft, onDraft, onApply, onCopyFailed, onCopied, onClose }: {
   quiz: Quiz;
   locale: Locale;
   t: Translate;
   initialTab: AiTab;
-  onApply: (scope: PromptScope, generated: Quiz) => void;
+  draft: AiDraft;
+  onDraft: (patch: Partial<AiDraft>) => void;
+  onApply: (scope: PromptScope, generated: Quiz[]) => void;
   onCopied: (message: TranslationKey) => void;
   onCopyFailed: (message: TranslationKey) => void;
   onClose: () => void;
@@ -93,11 +96,11 @@ export function AiSheet({ quiz, locale, t, initialTab, onApply, onCopyFailed, on
         <p className="small-note ai-scope-note">{scope === 'add' ? t('aiScopeAddNote') : blank ? t('aiScopeQuizBlankNote') : t('aiScopeQuizNote')}</p>
         {tab === 'build' && (
           <section role="tabpanel" id="ai-panel-build" aria-labelledby="ai-tab-build">
-            <PromptBuilder locale={locale} t={t} scope={scope} target={target} onCopy={(text) => void copy(text, 'aiPromptCopied')} onNext={() => setTab('paste')} />
+            <PromptBuilder locale={locale} t={t} scope={scope} target={target} edited={draft.prompt} onEdited={(prompt) => onDraft({ prompt })} onCopy={(text) => void copy(text, 'aiPromptCopied')} onNext={() => setTab('paste')} />
           </section>
         )}
         {tab === 'paste' && (
-          <PasteStep locale={locale} t={t} scope={scope} onApply={(generated) => onApply(scope, generated)} onCopy={(text, success) => void copy(text, success)}
+          <PasteStep locale={locale} t={t} scope={scope} pasted={draft.pasted} onPasted={(pasted) => onDraft({ pasted })} onApply={(generated) => onApply(scope, generated)} onCopy={(text, success) => void copy(text, success)}
             onClipboardFailed={() => onCopyFailed('aiClipboardFailed')} onBack={() => setTab('build')} />
         )}
       </div>

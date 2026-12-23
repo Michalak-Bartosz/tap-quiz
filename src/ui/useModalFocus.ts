@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useOverlay } from './overlayStack';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -16,11 +17,12 @@ export function trapTab(event: KeyboardEvent, root: HTMLElement | null) {
 }
 
 /**
- * The keyboard side of a modal dialog: focus moves into it, Tab stays inside, Escape closes it, and focus returns to the
+ * The keyboard side of a modal dialog: focus moves into it, Tab stays inside, Escape and Back close it, and focus returns to the
  * control that opened it. Put `ref`, `onKeyDown` and `tabIndex={-1}` on the element with `aria-modal`.
  */
 export function useModalFocus<T extends HTMLElement>(onClose: () => void) {
   const ref = useRef<T>(null);
+  useOverlay(onClose);
   // Read while rendering: by the time effects run, making the page behind inert may already have dropped the focus.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(() => {

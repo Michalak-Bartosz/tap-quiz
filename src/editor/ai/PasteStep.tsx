@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import type { Quiz } from '../../domain';
 import type { Locale, TranslationKey } from '../../i18n';
 import { formatQuestionCount } from '../../i18n';
@@ -13,25 +13,26 @@ const KIND_LABELS = {
 
 export type PromptScope = 'quiz' | 'add';
 
-export function PasteStep({ locale, scope, t, onApply, onCopy, onClipboardFailed, onBack }: {
+export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy, onClipboardFailed, onBack }: {
   locale: Locale;
   scope: PromptScope;
   t: Translate;
-  onApply: (quiz: Quiz) => void;
+  pasted: string;
+  onPasted: (text: string) => void;
+  onApply: (quizzes: Quiz[]) => void;
   onCopy: (text: string, success: TranslationKey) => void;
   onClipboardFailed: () => void;
   onBack: () => void;
 }) {
-  const [pasted, setPasted] = useState('');
   // The reply is checked as it is pasted, so the person sees what is wrong (or that all is well) before using it.
   const deferredPasted = useDeferredValue(pasted);
   const inspection = useMemo(() => inspectReply(deferredPasted, t, docsUrl()), [deferredPasted, t]);
   const settled = deferredPasted === pasted;
-  const ready = settled && inspection.state === 'ready' ? inspection.quizzes[0] : undefined;
+  const ready = settled && inspection.state === 'ready' ? inspection.quizzes : undefined;
 
   const pasteFromClipboard = async () => {
     try {
-      setPasted(await navigator.clipboard.readText());
+      onPasted(await navigator.clipboard.readText());
     } catch {
       onClipboardFailed();
     }
@@ -46,7 +47,7 @@ export function PasteStep({ locale, scope, t, onApply, onCopy, onClipboardFailed
     <section className="ai-panel" role="tabpanel" id="ai-panel-paste" aria-labelledby="ai-tab-paste">
       <label className="ai-paste-label">{t('aiPasteLabel')}
         <textarea className="ai-paste" value={pasted} rows={12} spellCheck={false}
-          onChange={(event) => setPasted(event.target.value)} placeholder={t('aiPastePlaceholder')} />
+          onChange={(event) => onPasted(event.target.value)} placeholder={t('aiPastePlaceholder')} />
         <small className="small-note">{t('aiPasteHint')}</small>
       </label>
       {inspection.state === 'ready' && (
@@ -68,7 +69,7 @@ export function PasteStep({ locale, scope, t, onApply, onCopy, onClipboardFailed
           <div className="button-row">
             <button className="button button-primary" onClick={() => onCopy(fixRequest, 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
             {problemsFor?.salvage && settled && (
-              <button className="button button-quiet" onClick={() => onApply(problemsFor.salvage!.quizzes[0])}>
+              <button className="button button-quiet" onClick={() => onApply(problemsFor.salvage!.quizzes)}>
                 {t('aiImportValid', { kept: problemsFor.salvage.summary[0].questions, skipped: problemsFor.salvage.dropped.length })}
               </button>
             )}
