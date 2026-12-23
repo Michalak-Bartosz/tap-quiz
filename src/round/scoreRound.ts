@@ -5,9 +5,9 @@
  */
 import { buildRoundRecord } from '../game/gameResults';
 import {
+  answerCredit,
   correctAnswerCode,
   correctAnswerText,
-  isAnswerCorrect,
   rankPlayers,
   rankTeams,
   scoreAnswer,
@@ -98,18 +98,20 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       };
     }
     const answer = answers[person.token];
-    const isCorrect = answer?.aloud ?? Boolean(answer?.selectedOption !== undefined &&
-      isAnswerCorrect(withAllAcceptedAnswers(snapshot.quiz, question), answer.selectedOption, answer.text));
+    // What the answer earns of the question's points: 1 when correct, a share for a near miss on a slider that pays for closeness.
+    const credit = answer?.aloud !== undefined ? Number(answer.aloud) : answer?.selectedOption !== undefined
+      ? answerCredit(withAllAcceptedAnswers(snapshot.quiz, question), answer.selectedOption, answer.text)
+      : 0;
+    const isCorrect = credit === 1;
     const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
       ? Math.max(0, answer.timestamp - (windowStart ?? answer.timestamp))
       : 0;
     const elapsedMs = answer
       ? Math.max(0, answer.timestamp - (windowStart ?? answer.timestamp))
       : 0;
-    const wrongCost = answer && !isCorrect ? Math.min(person.score, wrongAnswerPenalty(question.pointsWeight, penaltyShare)) : 0;
     const pointsGained = answer
       ? answer.aloud !== undefined ? (isCorrect ? Math.round(JUDGED_BASE_POINTS * question.pointsWeight) : 0) : scoreAnswer(
-        isCorrect,
+        credit,
         elapsedMs,
         scoringLimit,
         snapshot.scoringMode ?? 'DYNAMIC',
@@ -117,6 +119,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
         answer.answeredDuringAudioClip,
       )
       : 0;
+    // A near miss that earned something is not also penalised.
+    const wrongCost = answer && !isCorrect && pointsGained === 0 ? Math.min(person.score, wrongAnswerPenalty(question.pointsWeight, penaltyShare)) : 0;
     return {
       ...person,
       score: person.score + pointsGained - wrongCost,

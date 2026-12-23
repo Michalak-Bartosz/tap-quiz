@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerCount, correctAnswerCode, decodeSequence, encodeSequence, isAnswerCorrect, orderingDisplayOrder, playerOptions, questionSchema, validateQuiz, type Question, type RoomSnapshot } from '../domain';
+import { answerCount, answerCredit, scoreAnswer, correctAnswerCode, decodeSequence, encodeSequence, isAnswerCorrect, orderingDisplayOrder, playerOptions, questionSchema, validateQuiz, type Question, type RoomSnapshot } from '../domain';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
 
 const ordering = (overrides: Partial<Question> = {}): Question => questionSchema.parse({
@@ -73,5 +73,33 @@ describe('true/false questions', () => {
     const quiz = validateQuiz({ title: 't', questions: [ordering(), { id: 't', text: 'Sky is blue', kind: 'TRUE_FALSE', options: ['True', 'False'], correctOptionIndex: 0 }] }).quiz!;
     const again = validateQuiz(JSON.parse(JSON.stringify(quiz))).quiz!;
     expect(again.questions.map((q) => q.kind)).toEqual(['ORDERING', 'TRUE_FALSE']);
+  });
+});
+
+describe('closeness points on a slider', () => {
+  const slider = { min: 0, max: 10, step: 0.5, correct: 5, tolerance: 0.5, closeRange: 2.5 };
+  const near = { id: 'n', text: 'Near?', kind: 'SLIDER' as const, options: [], correctOptionIndex: 0, slider };
+  const at = (value: number) => answerCredit(near, value / slider.step);
+
+  it('gives everything inside the tolerance, then falls evenly to nothing at the close range', () => {
+    expect([at(5), at(5.5), at(4.5)]).toEqual([1, 1, 1]);
+    expect([at(6), at(4), at(6.5), at(7), at(7.5), at(10)]).toEqual([0.75, 0.75, 0.5, 0.25, 0, 0]);
+  });
+
+  it('is hit or miss without a close range', () => {
+    expect(answerCredit({ ...near, slider: { ...slider, closeRange: undefined } }, 12)).toBe(0);
+  });
+
+  it('takes the share of what a hit would earn at the same moment', () => {
+    expect(scoreAnswer(0.5, 5000, 20, 'DYNAMIC', 2)).toBe(875);
+    expect(scoreAnswer(0.5, 5000, 20, 'FIXED', 2)).toBe(1000);
+    expect(scoreAnswer(0, 0, 20)).toBe(0);
+  });
+
+  it('wants a close range past the tolerance and on the slider', () => {
+    const quiz = (closeRange: number) => validateQuiz({ title: 'Near', description: '', questions: [{ ...near, slider: { ...slider, closeRange }, timeLimit: 10 }] });
+    expect(quiz(2.5).error).toBeUndefined();
+    expect(quiz(0.5).error).toBeDefined();
+    expect(quiz(10.5).error).toBeDefined();
   });
 });

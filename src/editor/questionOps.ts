@@ -1,9 +1,17 @@
-import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, type Delivery, type Question, type QuestionKind } from '../domain';
+import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind } from '../domain';
 import { SECTION_FIELDS, issueCodesOf, type IssueSection } from '../quiz/issueSections';
 
 export type NewQuestionPreset = 'CHOICE' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
 
 export const DEFAULT_SLIDER = { min: 0, max: 100, step: 1, correct: 50, tolerance: 0 } as const;
+
+/** The distance offered when an author turns closeness points on: a quarter of the slider, on a step and past the tolerance. */
+export function defaultCloseRange(slider: NonNullable<Question['slider']>): number {
+  const span = slider.max - slider.min;
+  if (!sliderTrackIsValid(slider)) return span > 0 ? span / 4 : 1;
+  const steps = Math.max(Math.round(span / 4 / slider.step), Math.floor(slider.tolerance / slider.step + 1e-9) + 1);
+  return Math.min(span, sliderValueAt({ min: 0, max: span, step: slider.step }, steps));
+}
 
 export const TIME_PRESETS = [10, 15, 20, 30, 45, 60, 90, 120] as const;
 export const POINTS_PRESETS = [0.5, 1, 1.5, 2, 3] as const;

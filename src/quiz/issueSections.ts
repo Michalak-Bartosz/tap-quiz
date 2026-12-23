@@ -7,7 +7,7 @@ export const ISSUE_SECTION: Partial<Record<QuizIssueCode, IssueSection>> = {
   questionText: 'prompt', other: 'prompt',
   imageUrl: 'media', audioUrl: 'media', audioBase64: 'media', audioStart: 'media', audioEnd: 'media', audioBoth: 'media', youtube: 'media',
   answerCount: 'answers', answerText: 'answers', correctAnswer: 'answers', slider: 'answers', sliderCorrect: 'answers',
-  sliderTolerance: 'answers', acceptedAnswers: 'answers', trueFalseCount: 'answers', orderingCount: 'answers',
+  sliderTolerance: 'answers', sliderCloseRange: 'answers', acceptedAnswers: 'answers', trueFalseCount: 'answers', orderingCount: 'answers',
   noOptions: 'answers', correctIndexZero: 'answers', strayField: 'answers',
   oralNeedsBuzzer: 'delivery', buzzerKind: 'delivery', buzzerSettings: 'delivery', singleSettings: 'delivery',
   bidNeedsBuzzer: 'delivery', bidNeedsClip: 'delivery', dropTileKind: 'delivery',

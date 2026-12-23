@@ -37,6 +37,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   youtubeHidePlayer: 'Wróć do klipu',
   niceOne: 'ŚWIETNIE',
   notThisTime: 'NIE TYM RAZEM',
+  almost: 'PRAWIE',
   youGotIt: 'Dobra odpowiedź!',
   answerWas: 'Niestety nie.',
   roundOver: 'Koniec rundy',
