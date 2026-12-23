@@ -3,7 +3,7 @@ import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
 import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions';
-import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen, renewAnswerTime } from '../round/buzzRound';
+import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { pauseRound, resumeRound } from '../round/pauseRound';
@@ -36,7 +36,8 @@ export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | '
 
 export function useHostRoom(state: HostRoomState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
-  useHostPresence(state, () => endHostRoom(true));
+  // Saved again on the way out, so a restored Room knows when its clock was left.
+  useHostPresence(state, () => endHostRoom(true), (runtime) => persistNow(runtime));
   useHostCountdown(state);
   const { reactions, showReaction } = useReactionFeed();
 
@@ -159,9 +160,9 @@ export function useHostRoom(state: HostRoomState) {
       if (restored) restored = readSavedHostSession() ?? restored;
       setPeerConnectionState('connected');
       setHostBusy(false);
-      const initialSnapshot = renewAnswerTime(initialHostSnapshot(restored, {
+      const initialSnapshot = initialHostSnapshot(restored, {
         quiz: selectedQuiz, roomLanguage, teamCount, teamMode, teamAssignment, scoringMode, options: roomOptions, playerLanguage,
-      }), Date.now());
+      });
       const runtime: HostRuntime = {
         peer,
         roomId: id,
@@ -270,7 +271,8 @@ export function useHostRoom(state: HostRoomState) {
   const judgeBuzz = (verdict: 'correct' | 'wrong', answer?: BuzzAnswer) => {
     const runtime = hostRef.current;
     if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || runtime.snapshot.buzz?.step !== 'HELD') return;
-    const next = judgeFloor(runtime.snapshot, verdict, Date.now(), answer);
+    // A verdict given while paused resumes the question: the game goes on from it.
+    const next = judgeFloor(resumeRound(runtime.snapshot, Date.now()), verdict, Date.now(), answer);
     saveSnapshot(runtime, next);
     if (verdict === 'correct' || isBuzzRoundDecided(next)) finishRound(runtime);
   };
@@ -285,7 +287,7 @@ export function useHostRoom(state: HostRoomState) {
       judgeBuzz(isSpokenCorrect(runtime.snapshot, answer) ? 'correct' : 'wrong', 'option' in answer ? { option: answer.option } : undefined);
       return;
     }
-    const next = withSpokenAnswer(runtime.snapshot, answer, Date.now());
+    const next = withSpokenAnswer(resumeRound(runtime.snapshot, Date.now()), answer, Date.now());
     if (!next) return;
     saveSnapshot(runtime, next);
     finishRound(runtime);
