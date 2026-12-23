@@ -247,8 +247,9 @@ async function iosPhone(): Promise<Driver> {
     run,
     finger: async (measure) => {
       // Fitted anew for every stroke: Safari's toolbars and the keyboard move the page on the screen.
-      // The driver's own two test taps are now and then not seen yet; it is asked again.
-      const to = await until('how the page lies on the screen', () => run<Calibration>('mobile: calibrateWebToRealCoordinatesTranslation'));
+      // The driver's own two test taps are now and then not seen yet; it is asked again. One failing call alone takes
+      // over 20 s, so the usual wait would be spent before the second.
+      const to = await until('how the page lies on the screen', () => run<Calibration>('mobile: calibrateWebToRealCoordinatesTranslation'), 90_000);
       const [first, ...rest] = (await measure()).map((point) => ({ x: Math.round(to.offsetX + point.x * to.pixelRatioX), y: Math.round(to.offsetY + point.y * to.pixelRatioY) }));
       const move = (point: Point, duration: number) => ({ type: 'pointerMove', duration, origin: 'viewport', ...point });
       await inNative(() => call('POST', `${session}/actions`, {
@@ -299,6 +300,9 @@ export async function openPhone(ports: number[]): Promise<Phone> {
     },
     screenshot: async (name) => {
       await sleep(1_000);
+      // Every screen fades in. A blank picture without this line is the phone's renderer, not a page still hidden.
+      const opacity = await driver.run<string>('const main = document.querySelector(".app-shell > main"); return main ? getComputedStyle(main).opacity : "1";').catch(() => '1');
+      if (opacity !== '1') console.log(`${name}: the screen is at opacity ${opacity}`);
       mkdirSync(SHOTS, { recursive: true });
       driver.screenshot(join(SHOTS, `${name}.png`));
     },

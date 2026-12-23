@@ -22,11 +22,9 @@ xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
 # The first keyboard of a new phone covers itself with a lesson on swipe typing.
 xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
-# A first visit puts a tip about the toolbar over the bottom of the page: have it before the tests, not in their pictures.
-# Cosmetic, and a simulator that has just booted can refuse: the tests go on either way.
-xcrun simctl launch "$UDID" com.apple.mobilesafari || true
-sleep 20
-xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
+# A first visit to Safari puts a tip about its toolbar over the page, which takes the touches meant for it.
+# The switch is TipKit's own for UI tests, set for every app of this simulator.
+xcrun simctl spawn "$UDID" defaults write -g com.apple.TipKit.HideAllTips -bool true
 
 nohup appium --port 4723 --log-timestamp --log-no-colors > appium.log 2>&1 &
 # macOS has no `timeout`: curl's own retries stand in for a waiting loop.
