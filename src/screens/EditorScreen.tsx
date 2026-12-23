@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, optionOrderAfterKindChange, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -22,6 +22,7 @@ import { DetailsForm } from '../editor/DetailsForm';
 import { LanguageBar } from '../editor/LanguageBar';
 import { TranslationForm } from '../editor/TranslationForm';
 import { useTranslationText } from '../editor/translationText';
+import { translationsAfterKindChange, type OptionTranslationMemory } from '../editor/translationMemory';
 import { issueCodesOf } from '../quiz/issueSections';
 import { RequiredMark } from '../ui/RequiredMark';
 import { IssueSummary } from '../editor/IssueSummary';
@@ -53,6 +54,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const footerRef = useRef<HTMLElement>(null);
   useFooterOffset(footerRef);
   const focusPrompt = useRef(false);
+  const translationMemory = useRef<OptionTranslationMemory>(new Map());
   const lastIndex = useRef(0);
 
   const draftQuiz = useMemo(() => pruneTranslations({ ...quiz, icon, color }), [quiz, icon, color]);
@@ -210,12 +212,16 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const select = (id: string) => { setSelected(id); setPane('edit'); };
   const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
     const before = quiz.questions.find((question) => question.id === id);
+    const switched = before && questionKindOf(before) !== questionKindOf(next) ? before : undefined;
+    // Outside the state update: it fills the memory, and React may run an updater twice.
+    const translations = !quiz.translations ? undefined
+      : optionOrder ? reorderOptionTranslations(quiz.translations, id, optionOrder)
+        : switched ? translationsAfterKindChange(quiz.translations, id, switched.options, next.options, translationMemory.current)
+          : undefined;
     setEditingQuiz((c) => ({
       ...c,
       questions: c.questions.map((question) => question.id === id ? next : question),
-      ...(c.translations && (optionOrder || (before && questionKindOf(before) !== questionKindOf(next)))
-        ? { translations: reorderOptionTranslations(c.translations, id, optionOrder ?? (before ? optionOrderAfterKindChange(before, next) : [])) }
-        : {}),
+      ...(translations ? { translations } : {}),
     }));
     if (!before) return;
     // Another kind starts with fresh, empty answers: they are not mistakes until the author has been there.

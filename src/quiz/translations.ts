@@ -266,12 +266,3 @@ export function reorderOptionTranslations(translations: QuizTranslations | undef
   }
   return result;
 }
-
-/**
- * Option order to pass to `reorderOptionTranslations` when a question changed kind: translated
- * answers survive only when the base answers were kept as they were, otherwise they are cleared.
- */
-export function optionOrderAfterKindChange(before: Pick<QuestionLike, 'options'>, after: Pick<QuestionLike, 'options'>): number[] {
-  const kept = after.options.length <= before.options.length && after.options.every((option, index) => option === before.options[index]);
-  return kept ? after.options.map((_option, index) => index) : [];
-}
