@@ -141,9 +141,9 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
                   <span className={`avatar avatar-${index % 5}`} style={team ? { backgroundColor: team.color } : undefined}>
                     {nicknameInitial(person.nickname)}
                   </span>
-                  <RosterButton person={person} buttons={buttons} t={t} />
-                  <span className="connection-state">{person.connected ? <><Icon name="dot" size="1em" /> {t('here')}</> : <><Icon name="dotOutline" size="1em" /> {t('away')}</>}</span>
-                  {snapshot.phase === 'LOBBY' && <button className="icon-button danger" aria-label={`${t('kickPlayer')}: ${person.nickname}`} title={t('kickPlayer')} onClick={() => kickPlayer(person.id)}><Icon name="personRemove" /></button>}
+                  <RosterButton person={person} buttons={buttons} t={t} onKick={kickPlayer}>
+                    <span className="connection-state">{person.connected ? <><Icon name="dot" size="1em" /> {t('here')}</> : <><Icon name="dotOutline" size="1em" /> {t('away')}</>}</span>
+                  </RosterButton>
                 </div>
               );
             })}</div>

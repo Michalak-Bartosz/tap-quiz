@@ -13,7 +13,7 @@
 /* A tile is narrow: the whole name stays and the row's two actions move under it together when there is no room beside it. */
 .team-tile .roster-player { flex-wrap: wrap; column-gap: var(--space-1h); min-height: 2.5rem; }
 .team-tile .roster-player > strong { flex: 1 1 5rem; white-space: normal; overflow-wrap: anywhere; }
-.team-tile-actions { display: flex; flex: none; gap: var(--space-1h); margin-left: auto; }
+.team-tile .roster-actions { margin-left: auto; }
 .team-tile-avatar { flex: none; background-color: var(--team-color); color: var(--white); }
 .team-tile-empty { margin: 0; padding: var(--space-3) 0; text-align: center; color: var(--muted); font-size: var(--fs-sm); border: var(--hairline) dashed var(--line); border-radius: var(--radius-base); }
 .team-tile .roster-player .connection-state { flex: 0 0 auto; }

@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { askToRemove } from './helpers/room';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
@@ -524,7 +525,7 @@ test('removing the Player who has the floor arms the buzzer again for the others
 
   await ola.locator('.buzzer-button').click();
   await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
-  await host.getByRole('button', { name: 'Remove player: Ola' }).click();
+  await askToRemove(host, 'Ola');
   await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
 
   await expect(host.locator('.buzzer-waiting')).toBeVisible();
@@ -550,8 +551,7 @@ test('removing the only Player who could still buzz in ends the round', async ({
   await ola.locator('.buzzer-button').click();
   await host.getByRole('button', { name: 'Wrong' }).click();
   await expect(host.locator('.buzzer-shut-out')).toContainText('Ola');
-  await host.locator('.active-player-list li').filter({ hasText: 'Bartek' }).hover();
-  await host.getByRole('button', { name: 'Remove player: Bartek' }).click();
+  await askToRemove(host, 'Bartek');
   await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
 
   await expect(host.getByRole('button', { name: 'Next question' })).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { askToRemove } from './helpers/room';
 
 async function startRoom(context: BrowserContext, questions: number, openDoor = false) {
   await context.addInitScript(({ count, open }) => {
@@ -46,9 +47,9 @@ test('every Player removed mid-question: the Host can still end it and finish th
   const ola = await join(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
-  await host.getByRole('button', { name: 'Remove player' }).click();
+  await askToRemove(host, 'Ola');
   await host.getByRole('button', { name: /Remove|Kick/ }).last().click();
-  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(0, { timeout: 10_000 });
+  await expect(host.getByRole('button', { name: /player options/ })).toHaveCount(0, { timeout: 10_000 });
   await host.getByRole('button', { name: /End question/ }).click();
   await host.getByRole('button', { name: /Next question/ }).click();
   await host.getByRole('button', { name: /End question/ }).click();

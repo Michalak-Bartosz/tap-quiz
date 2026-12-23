@@ -31,6 +31,7 @@
 @import url('./nominate.css') layer(components);
 @import url('./host-players.css') layer(components);
 @import url('./host-players-lives.css') layer(components);
+@import url('./player-menu.css') layer(components);
 @import url('./host-lobby.css') layer(screens);
 @import url('./host-buttons.css') layer(screens);
 @import url('./host-spoken.css') layer(screens);

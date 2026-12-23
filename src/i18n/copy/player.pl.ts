@@ -100,6 +100,8 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   bidYours: 'Twoja oferta: {seconds} s',
   bidBest: '{name}: {seconds} s',
   bidHint: 'Niższa oferta wygrywa i daje więcej punktów. Kończy się chwilę po ostatniej ofercie.',
+  bidTimeLeft: 'Czas na ofertę: {seconds} s',
+  bidOutbidLeft: 'Czas na przebicie: {seconds} s',
   buzzerReady: 'Znasz? Wciśnij przycisk!',
   buzzerSent: "Zgłoszenie wysłane. Czekaj na prowadzącego…",
   buzzerYours: 'Twoja kolej: odpowiadaj na głos!',

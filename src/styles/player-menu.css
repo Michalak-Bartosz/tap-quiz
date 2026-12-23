@@ -1,0 +1,19 @@
+/*
+ * A Player during a game: the whole tile opens the Player's menu, with only a quiet mark at its edge, so a list of names
+ * does not turn into a list of remove buttons. In the standings the menu is a small button at the end of the row.
+ */
+.active-player-list > li { position: relative; }
+.player-menu-trigger { display: flex; align-items: center; justify-content: flex-end; border: 0; border-radius: inherit; background: transparent; color: var(--muted); cursor: pointer; }
+.active-player-list > li > .player-menu-trigger { position: absolute; inset: 0; width: 100%; padding: 0 var(--space-1); }
+.stage-scores .player-menu-trigger { flex: none; justify-content: center; width: 2.75rem; height: 2.75rem; margin-block: calc(-1 * var(--space-2)); border-radius: var(--radius-md); }
+.player-menu-trigger:hover, .player-menu-trigger[aria-expanded='true'] { color: var(--ink); }
+.stage-scores .player-menu-trigger:hover, .stage-scores .player-menu-trigger[aria-expanded='true'] { background: var(--card); }
+
+/* With a mouse the mark waits for the pointer; on touch it is always there and the name leaves it room. */
+@media (hover: hover) {
+  .active-player-list > li > .player-menu-trigger > .ui-icon { opacity: 0; transition: opacity var(--dur-base); }
+  .active-player-list > li:hover > .player-menu-trigger > .ui-icon, .active-player-list > li > .player-menu-trigger:is(:focus-visible, [aria-expanded='true']) > .ui-icon { opacity: 1; }
+}
+@media (hover: none) {
+  .active-player-list > li { min-height: 2.75rem; padding-right: var(--space-6); }
+}

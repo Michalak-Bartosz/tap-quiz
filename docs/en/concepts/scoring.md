@@ -47,12 +47,14 @@ A near miss is still a miss: it costs a life, ends a streak and does not count a
 
 A wrong call can be taken back until the next question opens. Under **Fix the result** on the round summary the Host can:
 
-- **Count as correct** a rejected text (a typo, say). It scores like any correct answer, by the time it was sent; everybody who typed the same is corrected at once.
+- **Count as correct** a rejected text (a typo, say), or **count as wrong** an accepted one. A correct text scores like any correct answer, by the time it was sent; everybody who typed the same is corrected at once.
 - Turn a verdict on a spoken answer or a buzzer go around. A go that is correct after all ends the question there, so the goes after it no longer count; turning it back restores them.
 - **Cancel this question**: nobody gains or loses points, lives or a streak, and the question stays out of the statistics. It can be brought back.
 - **Add or take points**: 100 at a time, for anyone who was there for the question (a bonus, a penalty for cheating). Nobody drops below zero. The points count for the ranking, the target score and, in full, for the Player's team; they stay when the question is corrected or cancelled, and the results export lists them.
 
-The round is scored again as a whole, so ranks, team scores and the end of the game follow, and the phones get the corrected result. While a buzzer question is still open, **… was right after all** overturns the latest wrong verdict. The judge can change spoken verdicts from their phone too. A tile tapped on a phone is judged by the quiz itself: if the quiz is wrong, cancel the question.
+Changes show in the corrections dialog first: **Save changes** sends them to the Room, **Undo changes** takes them back, and **Leave without changes** closes the dialog with the result as it was.
+
+Once saved, the round is scored again as a whole, so ranks, team scores and the end of the game follow, and the phones get the corrected result. While a buzzer question is still open, **… was right after all** overturns the latest wrong verdict. The judge can change spoken verdicts from their phone too. A tile tapped on a phone is judged by the quiz itself: if the quiz is wrong, cancel the question.
 
 ## Teams
 
