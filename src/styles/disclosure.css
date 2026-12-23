@@ -1,0 +1,14 @@
+/*
+ * One way to show that a section folds (`<summary class="disclosure">`): the chevron of the custom selects at the far end of
+ * the line, turned up while the section is open. A `<small>` note sits right before it.
+ */
+summary.disclosure { display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; cursor: pointer; list-style: none; }
+summary.disclosure::-webkit-details-marker { display: none; }
+summary.disclosure::after {
+  content: ''; flex: none; box-sizing: border-box; width: 0.5em; height: 0.5em; margin-inline: auto var(--space-1);
+  border: solid var(--muted); border-width: 0 0.125rem 0.125rem 0;
+  transform: rotate(45deg) translateY(-20%); transition: transform var(--dur-base);
+}
+details[open] > summary.disclosure::after { transform: rotate(-135deg) translateY(-20%); }
+summary.disclosure > small { margin-left: auto; color: var(--muted); font-weight: 600; }
+summary.disclosure:has(> small)::after { margin-left: 0; }

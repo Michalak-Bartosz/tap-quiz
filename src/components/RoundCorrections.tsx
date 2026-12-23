@@ -50,7 +50,7 @@ function ManualPoints({ snapshot, locale, t, onCorrect }: Props & { locale: Loca
   const number = new Intl.NumberFormat(locale);
   return (
     <details className="manual-points">
-      <summary>{t('manualPoints')}</summary>
+      <summary className="disclosure">{t('manualPoints')}</summary>
       <ul>
         {players.map((person) => (
           <li key={person.id}>

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, useId } from 'react';
 import { cropImageDataUrl, cropRect, effectiveRatio } from '../media/imageFile';
-import { useModalFocus } from '../ui/useModalFocus';
+import { Modal } from '../ui/notify/Modal';
 import type { EditorText } from './editorText';
 
 const ASPECTS = [
@@ -18,7 +18,8 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
   const [failed, setFailed] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
-  const { ref: dialog, onKeyDown } = useModalFocus<HTMLDivElement>(onCancel);
+  const titleId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const image = new Image();
@@ -53,23 +54,21 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
   };
 
   return (
-    <div className="crop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
-      <div className="crop-dialog" role="dialog" aria-modal="true" aria-label={tx('cropTitle')} tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
-        <h2>{tx('cropTitle')}</h2>
-        <p className="crop-hint">{tx('cropHint')}</p>
-        <div className="crop-aspects" role="group" aria-label={tx('cropTitle')}>
-          {ASPECTS.map((item) => <button key={item.id} type="button" aria-pressed={aspect === item.id} onClick={() => setAspect(item.id)}>{item.label ?? tx('cropOriginal')}</button>)}
-        </div>
-        <div className="crop-viewport" ref={viewport} role="group" tabIndex={0} aria-label={tx('cropHint')} onKeyDown={onViewportKey} style={{ aspectRatio: String(viewportRatio), '--crop-ratio': String(viewportRatio) } as CSSProperties} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-          {size && rect && <img src={src} alt="" draggable={false} style={{ width: `${size.w / rect.width * 100}%`, left: `${-rect.x / rect.width * 100}%`, top: `${-rect.y / rect.height * 100}%` }} />}
-        </div>
-        <label className="crop-zoom">{tx('cropZoom')}<input type="range" min={1} max={4} step={0.05} value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
-        {failed && <p className="form-error" role="alert">{tx('cropFailed')}</p>}
-        <div className="crop-actions">
-          <button type="button" className="button button-quiet" onClick={onCancel}>{tx('cropCancel')}</button>
-          <button type="button" className="button button-primary" disabled={!rect} onClick={() => void apply()}>{tx('cropApply')}</button>
-        </div>
+    <Modal labelledBy={titleId} className="crop-dialog" initialFocus={cancelRef} onDismiss={onCancel}>
+      <h2 id={titleId}>{tx('cropTitle')}</h2>
+      <p className="crop-hint">{tx('cropHint')}</p>
+      <div className="chip-row" role="group" aria-label={tx('cropTitle')}>
+        {ASPECTS.map((item) => <button key={item.id} type="button" aria-pressed={aspect === item.id} onClick={() => setAspect(item.id)}>{item.label ?? tx('cropOriginal')}</button>)}
       </div>
-    </div>
+      <div className="crop-viewport" ref={viewport} role="group" tabIndex={0} aria-label={tx('cropHint')} onKeyDown={onViewportKey} style={{ aspectRatio: String(viewportRatio), '--crop-ratio': String(viewportRatio) } as CSSProperties} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+        {size && rect && <img src={src} alt="" draggable={false} style={{ width: `${size.w / rect.width * 100}%`, left: `${-rect.x / rect.width * 100}%`, top: `${-rect.y / rect.height * 100}%` }} />}
+      </div>
+      <label className="crop-zoom">{tx('cropZoom')}<input type="range" min={1} max={4} step={0.05} value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>
+      {failed && <p className="form-error" role="alert">{tx('cropFailed')}</p>}
+      <div className="dialog-actions">
+        <button ref={cancelRef} type="button" className="button button-quiet" onClick={onCancel}>{tx('cropCancel')}</button>
+        <button type="button" className="button button-primary" disabled={!rect} onClick={() => void apply()}>{tx('cropApply')}</button>
+      </div>
+    </Modal>
   );
 }

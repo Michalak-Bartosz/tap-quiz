@@ -26,7 +26,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
 
   return (
     <details className="stats-section">
-      <summary><span>{t('statsPlayersSection')}</span><span className="stats-section-hint">{formatPlayerCount(stats.players.length, locale)}</span></summary>
+      <summary className="disclosure"><span>{t('statsPlayersSection')}</span><span className="stats-section-hint">{formatPlayerCount(stats.players.length, locale)}</span></summary>
       {shown.length > 0 && (
         <ul className="player-stats-highlights">
           {shown.map(([label, person, value]) => (

@@ -173,13 +173,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {snapshot.teamMode && <>
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
-              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}><Icon name="shuffle" /> {t('shuffleTeams')}</button>
+              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}>{t('shuffleTeams')}</button>
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankedTeams.map((standing) => (
               <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><LivesLeft lives={teamLives(snapshot.players, standing.team.id)} t={t} /><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.score)} {t('pointsUnit')}</b></div>
             ))}</div>}
-            <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
+            <details className="team-assignment-controls"><summary className="disclosure">{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (
                 <div key={person.id}>
                   <strong>{person.nickname}</strong>
