@@ -46,9 +46,6 @@ jobs:
         run: npm run test:e2e:devices
         env:
           DEVICE: android
-      - name: Network of the emulator
-        if: failure()
-        run: adb shell 'ip -4 addr show wlan0; ip -4 route show table all | grep -v ^local; ping -c 2 -W 3 stun.l.google.com' || true
       - name: Upload screenshots and report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
