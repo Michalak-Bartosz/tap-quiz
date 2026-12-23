@@ -176,6 +176,10 @@ export const questionSchema = z.object({
   imageAlt: preprocess((value) => value === '' ? undefined : value, z.optional(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(IMAGE_ALT_MAX_LENGTH)))),
   imageFocus: z.optional(imageFocusSchema),
   imageZoom: z.optional(z.number().check(z.gte(1)).check(z.lte(6))),
+  /** Answer summary: a zoomed-in picture zooms out to the whole frame (the default, left out); `false` keeps it framed. */
+  imageRevealZoomOut: z.optional(z.boolean()),
+  /** The media opens in cinema mode on the Host and in Practice; left out, only a film does (see `startsInCinema`). */
+  autoCinema: z.optional(z.boolean()),
   audioSourceType: z.optional(z.enum(['url', 'youtube', 'base64', 'upload'])),
   audioUrl: audioUrlSchema,
   youtubeVideoId: z.optional(z.pipe(
