@@ -1,6 +1,7 @@
 import { formatWeight } from './weightFormat';
 import { forwardRef, useRef, type FocusEvent } from 'react';
 import { questionKindOf, ALL_QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
+import { CheckRow } from '../ui/CheckRow';
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
@@ -17,6 +18,7 @@ import { EMPTY_KIND_MEMORY, switchKind } from './kindMemory';
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
+const PICKER_KINDS = ALL_QUESTION_KINDS.filter((value) => value !== 'MULTI');
 const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', MULTI: 'checklist', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit', ORAL: 'volumeUp' };
 
 const KIND_TIP = { CHOICE: 'kindTipChoice', MULTI: 'kindTipMulti', TRUE_FALSE: 'kindTipTrueFalse', ORDERING: 'kindTipOrdering', SLIDER: 'kindTipSlider', TEXT: 'kindTipText', ORAL: 'kindTipOral' } as const;
@@ -50,6 +52,10 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
   const kind = questionKindOf(question);
   // What was typed for one type comes back when the author returns to it.
   const kindMemory = useRef(EMPTY_KIND_MEMORY);
+  // "Several correct answers" is a tick on a multiple-choice question, not a type of its own in the picker.
+  const isChoice = kind === 'CHOICE' || kind === 'MULTI';
+  const lastChoice = useRef<'CHOICE' | 'MULTI'>('CHOICE');
+  if (isChoice) lastChoice.current = kind;
   const chooseKind = (next: QuestionKind) => {
     if (next === kind) return;
     const switched = switchKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') }, kindMemory.current);
@@ -89,9 +95,10 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
       <section className="editor-card" aria-label={tx('sectionQuestion')} onBlur={leave('prompt')}>
         <h3><Icon name="edit" /> <LabelWithTip label={tx('sectionQuestion')} tip={tx('sectionQuestionTip')} /></h3>
         <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
-          {ALL_QUESTION_KINDS.map((value) => (
-            <button key={value} type="button" aria-pressed={kind === value} title={tx(KIND_TIP[value])} onClick={() => chooseKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
-          ))}
+          {PICKER_KINDS.map((value) => {
+            const pressed = value === 'CHOICE' ? isChoice : kind === value;
+            return <button key={value} type="button" aria-pressed={pressed} title={tx(KIND_TIP[value])} onClick={() => { if (!pressed) chooseKind(value === 'CHOICE' ? lastChoice.current : value); }}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>;
+          })}
         </div>
         <p className="kind-hint">{tx(KIND_TIP[kind])}</p>
         <div className="prompt-label tip-field">
@@ -106,6 +113,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
 
       <section className="editor-card" aria-label={tx('sectionAnswers')} onBlur={leave('answers')}>
         <h3><Icon name="list" /> <LabelWithTip label={tx('sectionAnswers')} tip={tx(ANSWERS_TIP[kind])} /></h3>
+        {isChoice && <CheckRow checked={kind === 'MULTI'} onChange={(checked) => chooseKind(checked ? 'MULTI' : 'CHOICE')} label={tx('severalCorrect')} tip={tx('kindTipMulti')} />}
         <AnswerEditor question={question} index={index} t={t} tx={tx} onChange={onChange} />
         {errors('answers')}
       </section>

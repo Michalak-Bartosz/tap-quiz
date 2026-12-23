@@ -117,18 +117,28 @@ test('the editor marks several correct answers and asks for at least two', async
   await page.goto('/');
   await page.getByRole('button', { name: /Create quiz|New quiz|Create/i }).first().click();
   await page.getByRole('textbox', { name: 'Quiz title' }).fill('Mine');
-  await page.getByRole('button', { name: 'Multiple answers' }).click();
+  await page.getByRole('checkbox', { name: 'Several correct answers' }).check();
   await page.locator('#question-text, .question-editor textarea').first().fill('Which are fruit?');
   for (const [letter, text] of [['A', 'Apple'], ['B', 'Carrot']]) await page.getByRole('textbox', { name: `Answer ${letter}` }).fill(text);
   await page.getByRole('checkbox', { name: 'Mark as correct: A' }).check();
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.getByText('Mark at least two correct answers.').first()).toBeVisible();
   await page.getByRole('checkbox', { name: 'Mark as correct: B' }).check();
-  // Looking at another type keeps the marks.
+  // Looking at another type keeps the tick and the marks.
+  await page.getByRole('button', { name: 'Short answer' }).click();
   await page.getByRole('button', { name: 'Multiple choice' }).click();
-  await expect(page.getByRole('radio', { name: 'Mark as correct: A' })).toBeChecked();
-  await page.getByRole('button', { name: 'Multiple answers' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Several correct answers' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Mark as correct: B' })).toBeChecked();
+  // Unticked it is an ordinary question with one answer, and ticking again brings both marks back.
+  await page.getByRole('checkbox', { name: 'Several correct answers' }).uncheck();
+  await expect(page.getByRole('radio', { name: 'Mark as correct: A' })).toBeChecked();
+  await page.getByRole('checkbox', { name: 'Several correct answers' }).check();
+  await expect(page.getByRole('checkbox', { name: 'Mark as correct: B' })).toBeChecked();
+  // The "several" tick also has its own entry in the menu of question types.
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name: /Multiple answers/ }).click();
+  await expect(page.getByRole('checkbox', { name: 'Several correct answers' })).toBeChecked();
+  await page.locator('.editor-head').getByRole('button', { name: 'Delete question' }).click();
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Mine' })).toBeVisible();
 });

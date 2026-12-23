@@ -28,7 +28,7 @@ Dodawaj pytania przyciskiem **Dodaj pytanie** (więcej typów jest pod **Więcej
 | Typ | Opis |
 | --- | --- |
 | Wybór | 2-4 odpowiedzi, jedna poprawna. |
-| Kilka poprawnych | 2-4 odpowiedzi, co najmniej dwie poprawne; gracze zaznaczają wszystkie i wysyłają. Trafienie tylko części poprawnych daje [część punktów](concepts/scoring.md#kilka-poprawnych-odpowiedzi), jedna błędna zeruje. |
+| Kilka poprawnych | Wybór odpowiedzi z zaznaczonym **Więcej niż jedna poprawna**: 2-4 odpowiedzi, co najmniej dwie poprawne; gracze zaznaczają wszystkie i wysyłają. Trafienie tylko części poprawnych daje [część punktów](concepts/scoring.md#kilka-poprawnych-odpowiedzi), jedna błędna zeruje. |
 | Prawda / Fałsz | Dokładnie dwie odpowiedzi. |
 | Kolejność | 2-4 elementy wpisane w poprawnej kolejności; Gracze widzą je pomieszane. |
 | Suwak | Zakres liczbowy, krok, poprawna wartość i tolerancja, opcjonalnie punkty za bliskość. |
