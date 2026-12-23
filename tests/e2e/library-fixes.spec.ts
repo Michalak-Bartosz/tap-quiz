@@ -43,14 +43,21 @@ test('the crop window keeps the chosen aspect ratio for tall pictures', async ({
   }).toBeLessThan(2);
 });
 
-test.describe('system theme', () => {
-  test.use({ colorScheme: 'dark' });
-  test('follows the system dark mode until the user chooses a theme', async ({ page }) => {
-    await page.addInitScript(() => localStorage.removeItem('tapquiz_settings_v1'));
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#121413');
-  });
+test('follows the system colour scheme until the user chooses a theme', async ({ browser, baseURL }) => {
+  // A context of its own: the one above starts every visit with a saved theme.
+  const context = await browser.newContext({ baseURL, colorScheme: 'dark', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#121413');
+  // A visit saves nothing about the theme, so the next one still follows the system.
+  await page.reload();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('.theme-toggle:not(.haptics-toggle)').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await context.close();
 });
 
 test('offers to restore the draft of a new quiz that was never saved', async ({ page }) => {

@@ -25,7 +25,7 @@ npm run test:e2e
 npm run build
 ```
 
-In CI the end-to-end suite is split into four shards (`npm run test:e2e -- --shard=1/4`); the required `check` job is green when the static gate (`verify`) and every shard passed. CI also runs `npm run test:e2e:cross` (WebKit, Firefox, Android and TV subsets, one job per device) and `npm run test:e2e:webrtc` (real WebRTC, local relay); see the README. When you add a spec that exercises an engine-specific risk (storage, layout units, touch, media), list it in `playwright.cross.config.ts`.
+In CI the end-to-end suite is split into four shards (`npm run test:e2e -- --shard=1/4`); the required `check` job is green when the static gate (`verify`) and every shard passed. CI also runs `npm run test:e2e:cross` (WebKit, Firefox, Android and TV subsets, one job per device) and `npm run test:e2e:webrtc` (real WebRTC, local relay); see the README. Every night (and on demand) a game is also played with Chrome on an Android emulator (`npm run test:e2e:devices`, with the emulator already running; see `.github/workflows/devices.yml`). When you add a spec that exercises an engine-specific risk (storage, layout units, touch, media), list it in `playwright.cross.config.ts`.
 
 Guidelines:
 

@@ -11,6 +11,8 @@
   .player-page .answer-option { min-height: 3.5rem; padding: var(--space-1h) var(--space-3); }
   .player-page .answer-option-badge { min-width: 3rem; height: 2.25rem; }
   .player-question-text { max-height: 4.5em; }
+  /* The quiz title gives its line to the answer controls. */
+  .player-page.answering-page > .player-round-label { display: none; }
   .practice-play .player-question-text { max-height: none; }
   /* The creator's save bar would cover a fifth of the screen: it joins the page flow instead of floating. */
   .studio-footer { position: static; padding-block: var(--space-2h); }
