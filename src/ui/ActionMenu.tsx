@@ -64,7 +64,7 @@ export function ActionMenu({ items, label, className = '', triggerIcon = 'moreHo
       case 'Home': event.preventDefault(); setActive(0); break;
       case 'End': event.preventDefault(); setActive(items.length - 1); break;
       case 'Enter': case ' ': event.preventDefault(); choose(active); break;
-      case 'Escape': event.preventDefault(); close(); break;
+      case 'Escape': event.preventDefault(); event.stopPropagation(); close(); break;
       // Focus goes back to the trigger first, so the browser's own Tab step continues from there, not from the end of <body>.
       case 'Tab': close(); break;
     }

@@ -6,6 +6,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - Quiz editor: the templates of a new quiz no longer disappear when the untouched question is switched to True / False. They do go away once you have typed an accepted answer or a spoken-answer part, or attached media, and AI "add questions" no longer drops such a question as empty.
 
+- Keyboard and Safari: Escape closes an open list or tip inside the AI helper without closing the helper, focus returns to the button that opened a dialog, the shortcut list keeps Tab inside, in Safari a field reached with Tab no longer stays under the editor's save bar, an imported quiz is shown even while a library search would hide it, and on an iPhone or iPad Host a linked clip is no longer reported as failed to load just because Safari waits for playback before buffering it.
 - A judge phone that was cut off for a while now gets back over a slow network too: each new attempt has the full time to connect instead of being dropped after 3 seconds.
 
 - "Close Room" pressed in a second tab now closes the Room in the tab that hosts it and tells the Players, instead of leaving it running and saved again.

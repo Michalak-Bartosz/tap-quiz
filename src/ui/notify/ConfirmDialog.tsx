@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { trapTab } from '../useModalFocus';
 
 export type ConfirmDialogProps = {
   title: string;
@@ -14,8 +15,6 @@ export type ConfirmDialogProps = {
   /** False when leaving without choosing would be ambiguous: Escape and the backdrop then do nothing. */
   dismissible?: boolean;
 };
-
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Modal decision dialog: focus is trapped, Escape cancels, the page behind is inert, focus returns on close. */
 export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, tone = 'default', dismissible = true, onConfirm, onCancel }: ConfirmDialogProps) {
@@ -40,14 +39,7 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, tone = '
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') { event.stopPropagation(); if (dismissible) cancelHandler.current(); return; }
-    if (event.key !== 'Tab') return;
-    const items = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    if (!items.length) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || !dialogRef.current?.contains(active))) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && (active === last || !dialogRef.current?.contains(active))) { event.preventDefault(); first.focus(); }
+    trapTab(event, dialogRef.current);
   };
 
   return createPortal(
