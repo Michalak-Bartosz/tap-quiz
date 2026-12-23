@@ -3,13 +3,24 @@
 .buzzer-page .answer-board.is-preview {
   flex: 0 0 auto;
   grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 2.75rem;
+  grid-auto-rows: minmax(2.75rem, auto);
   gap: var(--space-1);
 }
 .buzzer-page .answer-board.is-preview .answer-option { min-height: 2.75rem; padding: var(--space-1) var(--space-2); gap: var(--space-2); }
 .buzzer-page .answer-board.is-preview .answer-option-badge { min-width: 2rem; height: 2rem; }
 .buzzer-page .answer-board.is-preview .answer-option-text { font-size: var(--fs-sm); }
+/* A very long answer is cut to three lines in the preview (the Host screen shows it whole, and so does the phone once it holds the floor). */
+.buzzer-page .answer-board.is-preview .answer-option-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.buzzer-page .answer-clock { margin-bottom: var(--space-2); }
 .buzzer-page .answer-board.is-preview.is-true-false { grid-auto-rows: 2.75rem; }
 @media (max-height: 40rem) {
   .buzzer-page .player-question-text { font-size: var(--fs-lg); }
+}
+/* A phone held sideways has no height for the button under the question and the options: it stands beside them instead, so
+   nobody has to scroll to buzz in. Holding the floor or bidding there is no big button to place. */
+@media (orientation: landscape) and (max-height: 32.5rem) and (min-width: 35rem) {
+  .player-page.buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: min-content; align-content: start; column-gap: var(--space-4); }
+  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > * { grid-column: 1; }
+  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .player-topline { grid-column: 1 / -1; }
+  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .buzzer-button { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.5rem); min-height: 10rem; max-height: 20rem; }
 }
