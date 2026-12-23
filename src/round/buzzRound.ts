@@ -61,7 +61,7 @@ type BidRefusal = 'no-auction' | 'closed' | 'not-lower' | 'out-of-range' | 'out'
 export function bidRefusal(snapshot: RoomSnapshot, playerId: string, seconds: number, now: number): BidRefusal | null {
   const bid = snapshot.buzz?.bid;
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !bid) return 'no-auction';
-  if (bid.done || now > bid.endsAt) return 'closed';
+  if (bid.done || snapshot.pausedAt !== undefined || now > bid.endsAt) return 'closed';
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > bid.length) return 'out-of-range';
   if (bid.best && seconds >= bid.best.seconds) return 'not-lower';
   const person = snapshot.players.find((candidate) => candidate.id === playerId);
@@ -122,6 +122,7 @@ export type ClaimRefusal = 'no-buzzer' | 'not-armed' | 'blocked' | 'not-playing'
 export function claimRefusal(snapshot: RoomSnapshot, playerId: string, now: number, graceMs = 0): ClaimRefusal | null {
   const { buzz } = snapshot;
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !buzz || !isBuzzerQuestion(snapshot)) return 'no-buzzer';
+  if (snapshot.pausedAt !== undefined) return 'closed';
   if (buzz.step !== 'ARMED') return 'not-armed';
   // While the auction runs nobody buzzes in; afterwards only the winner of it answers, once the clip has played its seconds.
   if (isAuctionOpen(buzz)) return 'not-playing';
@@ -168,11 +169,11 @@ export function takeFloor(snapshot: RoomSnapshot, playerId: string, claimedAt: n
  */
 export function answerTimeoutAt(snapshot: RoomSnapshot, graceMs = 0): number | null {
   const { buzz } = snapshot;
-  if (snapshot.phase !== 'QUESTION_ACTIVE' || buzz?.step !== 'HELD' || buzz.answerBy === undefined || !isAutoJudgedIn(snapshot) || spokenHolder(snapshot)) return null;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.pausedAt !== undefined || buzz?.step !== 'HELD' || buzz.answerBy === undefined || !isAutoJudgedIn(snapshot) || spokenHolder(snapshot)) return null;
   return buzz.answerBy + Math.max(0, graceMs);
 }
 
-/** After a Host reload the Player who has the floor starts their time to answer again: meanwhile their phone could not send. */
+/** After a pause the Player who has the floor starts their time to answer again: meanwhile their phone could not send. */
 export function renewAnswerTime(snapshot: RoomSnapshot, now: number): RoomSnapshot {
   if (answerTimeoutAt(snapshot) === null || !snapshot.buzz) return snapshot;
   const seconds = snapshot.quiz.questions[snapshot.questionIndex].buzzer?.answerSec ?? DEFAULT_BUZZ_ANSWER_SEC;

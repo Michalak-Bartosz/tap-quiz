@@ -3,7 +3,8 @@
  * accepted and nothing closes the question until it resumes, and resuming moves every point on the clock (start, end,
  * the answers already given) forward by the time lost, so the seconds left and everyone's reaction time stay what they were.
  */
-import type { RoomSnapshot } from '../domain';
+import type { BuzzState, RoomSnapshot } from '../domain';
+import { answerTimeoutAt, isAuctionOpen, renewAnswerTime } from './buzzRound';
 import { isGettingReady } from './getReady';
 
 /** Whether the Host can pause now: a timed question that is open, with no clip in progress and no buzzer attempt going on. */
@@ -16,18 +17,44 @@ export function pauseRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
   return canPause(snapshot, now) ? { ...snapshot, pausedAt: now } : snapshot;
 }
 
+/**
+ * The Room coming back after the Host screen went away at `leftAt`: whatever was counting down (the question, an auction,
+ * the time of whoever has the floor) comes back paused with what was left then, so phones can reconnect before the Host
+ * resumes it. A question whose clip has yet to play already waits for the Host.
+ */
+export function pauseForRestore(snapshot: RoomSnapshot, leftAt: number): RoomSnapshot {
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.pausedAt !== undefined) return snapshot;
+  const questionRuns = snapshot.endsAt !== undefined && !snapshot.clipPending && snapshot.buzz?.step !== 'HELD';
+  if (!questionRuns && !isAuctionOpen(snapshot.buzz) && answerTimeoutAt(snapshot) === null) return snapshot;
+  return { ...snapshot, pausedAt: leftAt };
+}
+
 export function resumeRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.pausedAt === undefined) return snapshot;
   const lost = Math.max(0, now - snapshot.pausedAt);
   const { pausedAt: _paused, ...running } = snapshot;
-  const shift = (value: number | undefined) => value === undefined ? undefined : value + lost;
-  return {
+  const resumed: RoomSnapshot = {
     ...running,
     ...(snapshot.startTime !== undefined ? { startTime: snapshot.startTime + lost } : {}),
     ...(snapshot.answerWindowStartTime !== undefined ? { answerWindowStartTime: snapshot.answerWindowStartTime + lost } : {}),
-    ...(snapshot.endsAt !== undefined ? { endsAt: shift(snapshot.endsAt) } : {}),
+    ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt + lost } : {}),
+    ...(snapshot.buzz ? { buzz: shiftBuzz(snapshot.buzz, lost) } : {}),
     answers: Object.fromEntries(Object.entries(snapshot.answers ?? {}).map(([token, answer]) =>
       [token, { ...answer, timestamp: answer.timestamp + lost }])),
+  };
+  // Whoever has the floor could not answer meanwhile: their time to answer starts again.
+  return renewAnswerTime(resumed, now);
+}
+
+/** Every moment the buzzer remembers, moved by the time the pause took. */
+function shiftBuzz(buzz: BuzzState, lost: number): BuzzState {
+  return {
+    ...buzz,
+    armedAt: buzz.armedAt + lost,
+    ...(buzz.opensAt !== undefined ? { opensAt: buzz.opensAt + lost } : {}),
+    ...(buzz.claimedAt !== undefined ? { claimedAt: buzz.claimedAt + lost } : {}),
+    ...(buzz.falseStarts ? { falseStarts: Object.fromEntries(Object.entries(buzz.falseStarts).map(([id, until]) => [id, until + lost])) } : {}),
+    ...(buzz.bid ? { bid: { ...buzz.bid, endsAt: buzz.bid.endsAt + lost } } : {}),
   };
 }
 
