@@ -9,6 +9,8 @@ import webrtc from './playwright.webrtc.config';
 export default defineConfig({
   ...webrtc,
   testDir: './tests/devices',
-  timeout: 300_000,
+  // On a slow macOS runner Appium alone takes 90 s to open the first session, and the game through every kind of question
+  // another four minutes.
+  timeout: 600_000,
   expect: { timeout: 20_000 },
 });

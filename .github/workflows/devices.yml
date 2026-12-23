@@ -71,7 +71,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
-      - name: Boot the iPhone simulator
+      - name: Start Appium and the iPhone simulator
         run: bash scripts/devices/ios-simulator.sh
       - name: Game with an iPhone
         run: npm run test:e2e:devices
@@ -86,6 +86,6 @@ jobs:
             device-shots/
             test-results/
             playwright-report/
-            safaridriver.log
+            appium.log
           retention-days: 7
           if-no-files-found: ignore

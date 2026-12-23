@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { openPhone, type Phone } from './phone';
+import { openPhone, recordRoutes, type Phone } from './phone';
 
 /**
  * A game with one player on a phone browser in a real mobile OS (see playwright.devices.config.ts): what the desktop
@@ -17,6 +17,7 @@ async function openRoom(browser: Browser, questions: unknown[]) {
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'device-quiz', quiz }]));
   }, { title: 'Device quiz', description: '', questions });
   const host = await context.newPage();
+  await host.addInitScript(recordRoutes);
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Device quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
@@ -37,7 +38,11 @@ async function join(phone: Phone, host: Page, link: string, settings: { locale: 
   await phone.type('.join-card input[autocomplete="nickname"]', 'Zażółć');
   await phone.screenshot(`${settings.locale}-02-join-keyboard`);
   await phone.tap('.join-card .button-wide');
-  await phone.waitFor('.player-waiting', { timeout: 45_000 });
+  await phone.waitFor('.player-waiting', { timeout: 45_000 }).catch(async (error: unknown) => {
+    console.log('Host routes:', await host.evaluate(() => (window as unknown as { routes?: string[] }).routes));
+    console.log('Phone routes:', await phone.evaluate('return window.routes ?? null;'));
+    throw error;
+  });
   await phone.screenshot(`${settings.locale}-03-waiting`);
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
 }
@@ -82,8 +87,10 @@ test('a phone plays every kind of question, leaving the browser and reloading on
     await phone.waitFor('.answer-option', { timeout: 30_000 });
     await phone.screenshot('en-10-choice');
     await expectOnScreen(phone, '.answer-option');
+    await phone.evaluate('window.timesHidden = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) window.timesHidden += 1; }); return null;');
     await phone.background(5_000);
     await phone.waitFor('.answer-option', { timeout: 30_000 });
+    expect.soft(await phone.evaluate<number>('return window.timesHidden;'), 'the page was left for the home screen').toBeGreaterThan(0);
     await phone.tap('.answer-option', 'Jupiter');
     await answered(host);
     await endQuestion(host, phone, 'en-11-choice-result');

@@ -27,6 +27,10 @@ timeout 180 bash -c 'until adb shell ip -4 addr show wlan0 2>/dev/null | grep -q
 adb shell svc data disable
 sleep 10
 adb shell ip -4 addr | grep 'inet '
+# An address is not yet a route. Without one to the outside Chrome offered only IPv6 candidates and no join could connect,
+# so make sure there is one, starting Wi-Fi again if need be.
+timeout 120 bash -c 'until adb shell ip route get 8.8.8.8; do adb shell svc wifi disable; sleep 3; adb shell svc wifi enable; sleep 15; done' \
+  || { adb shell ip route show table all; exit 1; }
 
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_ime_with_hard_keyboard 1
