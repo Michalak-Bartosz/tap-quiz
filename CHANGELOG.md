@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- A phone that was offline when the Host removed it now comes back to the join form instead of staying on a lobby that no longer exists. **Escape** and **Tab** work in a dialog again after a click on its text (or after the focused button disappeared).
+- A phone that was offline when the Host removed it now comes back to the join form instead of staying on a lobby that no longer exists. **Escape** and **Tab** work in a dialog again after a click on its text (or after the focused button disappeared). In a team game, correcting or cancelling a question after the Host screen was reloaded no longer counts that question's team points twice.
 - Fixed by checking every screen: on a 720p TV the team lobby and a revealed picture fit without scrolling; dialogs are easier to read; long names no longer push the team lobby or the order rows off a small phone; an answer is no longer cut to "B · Czt…" on the Host's phone; a Player's initial is visible on the waiting screen; touch targets are at least 44px; screen readers get a heading on the countdown and names that match what is written on the buttons.
 - Editor: each question with a picture or film can say whether it opens in cinema mode by itself (on by default for films only, so sound-only clips no longer take the whole screen), and a zoomed-in picture can stay zoomed after the answer instead of zooming out.
 - A partly correct answer to a "Multiple answers" question is now marked with a neutral tick instead of the sliders icon, which read as a settings button.

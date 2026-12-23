@@ -107,6 +107,21 @@ describe('cancelling a question', () => {
     expect(toPlayerSnapshot(back, 't-ann')).not.toHaveProperty('voided');
   });
 
+  it('can be brought back after a Host reload without counting the team points twice', () => {
+    const before = scoreRound(room(base, {
+      teamMode: true, teams: [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }],
+      players: [player('ann', { teamId: 'red' }), player('bob', { teamId: 'red' })],
+      answers: { 't-ann': { selectedOption: 0, timestamp: 2000, answeredDuringAudioClip: false } },
+    }), 21_000).next;
+    const saved: unknown = JSON.parse(JSON.stringify({ roomId: 'r', roomKey: '', ...toPersistedHostState(before, 1) }));
+    const restored = roomSnapshotFromHostState(saved)!;
+    const back = apply(apply(restored, { kind: 'void', voided: true }), { kind: 'void', voided: false });
+    for (const id of ['ann', 'bob']) {
+      expect(byId(back)[id].teamPoints).toBe(byId(before)[id].teamPoints);
+      expect(byId(back)[id].streak).toBe(byId(before)[id].streak);
+    }
+  });
+
   it('refuses to cancel twice', () => {
     expect(correctRound(apply(played(), { kind: 'void', voided: true }), { kind: 'void', voided: true })).toBeNull();
   });

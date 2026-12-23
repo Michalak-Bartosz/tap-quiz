@@ -170,7 +170,8 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
   }
   const playing = snapshot.players.filter((person) => review.before[person.id]);
   const joinedLater = snapshot.players.filter((person) => !review.before[person.id]);
-  const asPlayed: Player[] = playing.map((person) => ({
+  // A saved Room drops the keys that had no value, so those are cleared first: "no team points yet" must not keep today's.
+  const asPlayed: Player[] = playing.map(({ lives: _lives, streak: _streak, prevRank: _prevRank, teamPoints: _teamPoints, ...person }) => ({
     ...person,
     ...review.before[person.id],
     // An aloud answer's tile follows its verdict.
