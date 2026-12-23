@@ -26,7 +26,7 @@ export function AnsweringScreen(props: { app: AppModel; snapshot: PlayerRoomSnap
     return (
       <main className="player-page answering-page" data-get-ready-page>
         <PlayerConnectionBanner app={app} />
-        <GetReady seconds={readySeconds} title={app.t('getReadyTitle')} caption={app.t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
+        <GetReady heading="h1" seconds={readySeconds} title={app.t('getReadyTitle')} caption={app.t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
         {snapshot.pausedAt !== undefined && <p className="answer-status" role="status">{app.t('questionPaused')}</p>}
       </main>
     );

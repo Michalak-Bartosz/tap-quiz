@@ -22,11 +22,12 @@ export function useGetReadySeconds(snapshot: { phase?: string; startTime?: numbe
 }
 
 /** The 3-2-1 shown instead of the question until it opens: same on the Host screen and on the phones. */
-export function GetReady({ seconds, title, caption, className = '' }: { seconds: number; title: string; caption: string; className?: string }) {
+/** `heading` is `h1` where the countdown is the whole screen (a phone), so that the screen has its page heading. */
+export function GetReady({ seconds, title, caption, className = '', heading: Heading = 'h2' }: { seconds: number; title: string; caption: string; className?: string; heading?: 'h1' | 'h2' }) {
   return (
     <div className={`get-ready ${className}`} role="status" data-get-ready={seconds}>
       <p className="eyebrow">{caption}</p>
-      <h2 className="get-ready-title">{title}</h2>
+      <Heading className="get-ready-title">{title}</Heading>
       <strong className="get-ready-count" key={seconds} aria-label={String(seconds)}>{seconds}</strong>
     </div>
   );

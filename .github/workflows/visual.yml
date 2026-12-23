@@ -1,27 +1,29 @@
 name: Visual
 
-# Slow suite (screenshots, accessibility, overflow). Not part of the PR check: nightly, on demand,
-# and on PRs that touch the suite itself.
+# On demand: re-record the reference pictures, or take the gallery of every screen for a person to look through (also
+# part of "Prepare release"). The checks themselves run in CI on every pull request that changes the look.
 on:
   workflow_dispatch:
     inputs:
       update_snapshots:
-        description: Re-record screenshot baselines and upload them as an artifact
+        description: Re-record the reference pictures and commit them to this branch
         type: boolean
         default: false
-  schedule:
-    - cron: '17 2 * * *'
-  pull_request:
-    paths:
-      - 'tests/visual/**'
-      - 'playwright.visual.config.ts'
-      - '.github/workflows/visual.yml'
+      gallery:
+        description: Take pictures of every screen and upload them as an artifact
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      gallery:
+        type: boolean
+        default: true
 
 permissions:
-  contents: write # only used to commit re-recorded baselines on manual runs
+  contents: write # only used to commit re-recorded reference pictures
 
 concurrency:
-  group: visual-${{ github.ref }}
+  group: visual-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,10 +45,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
+      - if: ${{ !inputs.update_snapshots && !inputs.gallery }}
+        run: npm run test:visual
       - if: ${{ inputs.update_snapshots }}
         run: npm run test:visual:update
-      - if: ${{ !inputs.update_snapshots }}
-        run: npm run test:visual
       - if: ${{ inputs.update_snapshots }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -55,10 +57,18 @@ jobs:
           git add tests/visual/__snapshots__
           git diff --cached --quiet || git commit -m "Record visual baselines (Linux CI)"
           git push
+      - if: ${{ inputs.gallery }}
+        run: npm run gallery
+      - if: ${{ inputs.gallery }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screen-gallery
+          path: gallery/
+          retention-days: 30
       - if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-report
           path: |
             playwright-report
-            test-results
+            test-results/

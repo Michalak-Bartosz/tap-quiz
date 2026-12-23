@@ -30,7 +30,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tests/visual",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -40,8 +40,9 @@
     "test:e2e:webrtc": "playwright test -c playwright.webrtc.config.ts",
     "test:e2e:devices": "playwright test -c playwright.devices.config.ts",
     "test:visual": "playwright test -c playwright.visual.config.ts",
-    "test:a11y": "playwright test -c playwright.visual.config.ts a11y overflow",
+    "test:a11y": "playwright test -c playwright.visual.config.ts layout team-results",
     "test:visual:update": "VISUAL_UPDATE=1 playwright test -c playwright.visual.config.ts screens --update-snapshots",
+    "gallery": "rm -rf gallery && GALLERY_DIR=gallery playwright test -c playwright.visual.config.ts gallery && node tests/visual/gallery-page.mjs gallery",
     "docs:screenshots": "playwright test -c playwright.docs.config.ts"
   },
   "dependencies": {

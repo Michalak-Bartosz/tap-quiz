@@ -12,7 +12,7 @@
 
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
   .host-summary-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(18.75rem, 1fr); align-items: start; column-gap: var(--space-4); }
-  .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(15rem, calc(100vh / var(--host-zoom, 1) - 18.75rem)); }
+  .host-summary-body > .reveal-image { position: sticky; top: var(--space-3); --media-h: max(15rem, calc(100vh / var(--host-zoom, 1) - 25rem)); } /* what the heading, question and buttons take */
 }
 
 /* Practice: one column puts the picture under the question recap (the info wrapper dissolves and `order` interleaves it);

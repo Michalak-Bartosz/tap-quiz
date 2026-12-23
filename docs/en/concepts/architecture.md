@@ -100,4 +100,4 @@ The editor, AI quiz and practice screens and the P2P library are separate chunks
 
 - `npm test`: unit tests (Vitest) for domain, transport, snapshots and storage.
 - `npm run test:e2e`: Playwright with a mock transport, so Host and Players run in one browser without a network.
-- `npm run test:visual` and `test:a11y`: screenshot baselines, axe and overflow checks (see `tests/visual/README.md`).
+- `npm run test:visual`: every screen and state at phone, desktop and TV sizes (layout and accessibility rules) and reference pictures of the key screens. Required on pull requests that change the look (see `tests/visual/README.md`).
