@@ -10,6 +10,8 @@ export type FakeMaster = {
   commands: Array<Record<string, unknown>>;
   isOpen: () => boolean;
   signals: Record<string, boolean>;
+  /** A buzzer's periodic report of a player number's button. */
+  heartbeat: (player: number, batteryMv: number) => void;
   /** A press of the button of a player number; an unknown number joins while joining is open. */
   press: (player: number, reactionMs?: number) => void;
   /** Bytes as they are, to cut or glue lines. */
@@ -46,6 +48,8 @@ export function fakeSerial(): FakeMaster {
         break;
       case 'ping': emit({ event: 'pong', armed: armed !== null, players: roster.size }); break;
       case 'roster': emit({ event: 'roster', players: [...roster.values()] }); break;
+      case 'list': emit({ event: 'buzzers', list: [...roster.values()].map(({ player: number, mac }) => ({ mac, player: number, battery_mv: 3900, usb: false, age_s: 1 })) }); break;
+      case 'count': armed = null; break;
       case 'join': joining = command.on as boolean; armed = null; emit({ event: 'join', on: joining, team_id: -1 }); break;
       case 'arm':
         if (!roster.size) emit({ event: 'error', msg: 'no_players' });
@@ -131,6 +135,9 @@ export function fakeSerial(): FakeMaster {
         armed.pressed.add(player);
         emit({ event: 'buzz', round: armed.round, player, mac: macOf(player), reaction_ms: reactionMs ?? performance.now() - armed.at, synced: true });
       }
+    },
+    heartbeat(player, batteryMv) {
+      emit({ event: 'heartbeat', mac: macOf(player), player: roster.has(player) ? player : 0, battery_mv: batteryMv, usb: false, rssi: -50 });
     },
     sendRaw,
     unplug() {

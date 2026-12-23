@@ -28,9 +28,13 @@ describe('buttonRound', () => {
     expect(buttonRound(snapshot, 1000 + read)).toEqual({ kind: 'open', macs: ['AA', 'BB'] });
   });
 
-  it('stays off during the get-ready countdown', () => {
+  it('counts down with the screen during the get-ready countdown, then waits for the reading', () => {
     const snapshot = open(true);
-    expect(buttonRound(snapshot, 2000)).toEqual({ kind: 'off' });
+    expect([1000, 2000, 3000].map((now) => buttonRound(snapshot, now))).toEqual([3, 2, 1].map((left) => ({ kind: 'count', left })));
+    // The screen shows the question a moment early; the buttons go idle with it.
+    expect(buttonRound(snapshot, 3600)).toEqual({ kind: 'off' });
+    expect([1000, 2000, 3000, 3600].map((now) => nextButtonChangeAt(snapshot, now))).toEqual([2000, 3000, 3600, 4000]);
+    expect(buttonRound({ ...snapshot, players: [player('cy')] }, 2000)).toEqual({ kind: 'off' });
     expect(isButtonFalseStart(snapshot, 'ann', 2000)).toBe(false);
   });
 

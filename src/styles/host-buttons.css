@@ -6,6 +6,9 @@
 .lobby-buttons-row p { color: var(--muted); font-size: var(--fs-sm); }
 .roster-player > .roster-button-menu { flex: 0 0 2rem; margin-left: 0; border-color: transparent; background: transparent; color: var(--muted); opacity: .6; }
 .roster-player > .roster-button-menu.is-held { color: var(--primary); opacity: 1; }
+.roster-player > .roster-button-menu.is-troubled { color: var(--secondary); opacity: 1; }
+.lobby-buttons p.lobby-buttons-trouble { font-size: var(--fs-sm); }
+.lobby-buttons-trouble .ui-icon { color: var(--secondary); }
 .roster-player > .roster-button-menu:hover, .roster-player > .roster-button-menu:focus-visible, .roster-player > .roster-button-menu[aria-expanded='true'] { border-color: var(--line); opacity: 1; }
 .roster-player > .roster-rename { min-width: 0; flex: 1 1 0; font-size: var(--fs-sm); }
 
@@ -14,3 +17,10 @@
   .roster-panel .player-list:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
   .roster-panel .player-list:has(.roster-button-menu) .connection-state { flex-basis: auto; }
 }
+
+/* A team tile also moves and removes its Players, so a row with a button menu wraps rather than squeeze the name away. */
+.team-lobby:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+.team-lobby:has(.roster-button-menu) ul { grid-template-columns: minmax(0, 1fr); }
+.team-tile .roster-player:has(.roster-button-menu) { flex-wrap: wrap; }
+.team-tile .roster-player:has(.roster-button-menu) > strong { flex-basis: 6rem; }
+.team-tile .roster-player:has(.roster-button-menu) > .team-move { margin-left: auto; }

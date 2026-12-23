@@ -20,6 +20,8 @@ BuzzerButtons are connected in the lobby (**Connect buttons**; Chrome, Edge or F
 
 A player without a phone answers out loud, also on questions a phone would judge itself. On choice and true/false the Host taps the tile the player named and the app judges it; anything else the Host judges with **Correct** and **Wrong**. The same goes when such a player is the one asked: the question waits for the Host even after its time is up, and a right answer is worth 1000 points times the question's weight. Questions for everybody at once pass players without a phone by (they lose no life), and only phones bid in an auction.
 
+The buttons show the 3-2-1 before a buzzer question together with the screen (the Master needs firmware with the `count` command; older firmware simply skips it). The lobby warns when a button's battery is low or a button has not reported for over a minute; a silent button's player without a phone shows as offline until it is heard again. If the cable comes out during a game, the Host screen says so and the game goes on with the phones; plug the Master back in and the buttons return.
+
 ## Question clock and time to answer
 
 The moment a Player takes the floor, the question's time limit stops. From then on the Player has their own time to answer (set per question, 15 s if empty), shown on the Host screen, on their phone and on the judge's phone. When it runs out a signal sounds. A tile or typed answer that has not been sent by then is wrong automatically; a spoken answer still waits for the Host or the judge, who should judge a late one wrong.

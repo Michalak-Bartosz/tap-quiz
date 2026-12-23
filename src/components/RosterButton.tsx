@@ -18,6 +18,7 @@ export function RosterButton({ person, buttons, t }: { person: Player; buttons: 
     }
     setDraft(null);
   };
+  const trouble = person.button ? buttons.troubles.get(person.button) : undefined;
   const items: ActionMenuItem[] = [];
   if (person.noPhone) items.push({ label: t('renamePlayer'), icon: 'edit', onSelect: () => setDraft(person.nickname) });
   else {
@@ -29,9 +30,9 @@ export function RosterButton({ person, buttons, t }: { person: Player; buttons: 
       {draft === null ? <strong>{person.nickname}</strong> : <input className="roster-rename" aria-label={t('renamePlayer')} autoFocus
         value={draft} maxLength={20} onChange={(event) => setDraft(event.target.value)} onFocus={(event) => event.target.select()} onBlur={save}
         onKeyDown={(event) => { if (event.key === 'Enter') save(); else if (event.key === 'Escape') setDraft(null); }} />}
-      {person.button && <span className="sr-only">{t('playerHasButton')}</span>}
+      {person.button && <span className="sr-only">{t('playerHasButton')}{trouble && `, ${t(trouble === 'low' ? 'buttonLow' : 'buttonSilent')}`}</span>}
       {/* The menu's trigger doubles as the mark of a held button, so a narrow tile keeps room for the name. */}
-      {items.length > 0 && <ActionMenu className={`roster-button-menu${person.button ? ' is-held' : ''}`} triggerIcon="buzzer"
+      {items.length > 0 && <ActionMenu className={`roster-button-menu${person.button ? ' is-held' : ''}${trouble ? ' is-troubled' : ''}`} triggerIcon={trouble ? 'warning' : 'buzzer'}
         label={t('buttonMenu', { name: person.nickname })} items={items} />}
     </>
   );

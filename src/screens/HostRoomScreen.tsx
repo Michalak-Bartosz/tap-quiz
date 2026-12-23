@@ -43,6 +43,12 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     setPendingAction(null);
   };
   // Status the Host must notice are toasts, so they stay visible however far the page is scrolled.
+  // Physical buttons that dropped out mid-game: the lobby says so in its own row.
+  const playing = snapshot.phase === 'QUESTION_ACTIVE' || snapshot.phase === 'ROUND_SUMMARY';
+  useStickyToast('host-buttons-lost', playing && buttons.down && snapshot.players.some((person) => person.button) ? {
+    tone: 'warning', message: t('buttonsLostInGame'), detail: t(buttonOnly ? 'buttonsLostOnlyDetail' : 'buttonsLostDetail'),
+    action: { label: t('connectButtons'), onClick: buttons.connect },
+  } : null);
   const manyPlayers = snapshot.players.filter((person) => person.connected).length > 20;
   useStickyToast('host-peer-error', peerError ? {
     tone: 'error', message: peerErrorMessage, detail: t('retryHostingHint'), action: { label: t('retryHosting'), onClick: retryHosting }

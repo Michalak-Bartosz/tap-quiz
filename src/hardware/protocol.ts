@@ -22,7 +22,9 @@ export type MasterCommand =
   | { cmd: 'timer'; seconds: number }
   | { cmd: 'assign'; mac: string; player: number; name: string }
   | { cmd: 'set_name'; player: number; name: string }
-  | { cmd: 'identify'; mac: string };
+  | { cmd: 'identify'; mac: string }
+  /** Shows a digit of the "get ready" countdown on the buttons. The Host then arms or resets. An older Master ignores it. */
+  | { cmd: 'count'; n: number };
 
 /** The Master reads commands by searching the text, so the line must have no space after a colon: `JSON.stringify` has none. */
 export function encodeCommand(command: MasterCommand): string {
@@ -36,7 +38,7 @@ export function skipMask(players: readonly number[]): number {
 
 const player = z.number();
 const mac = z.string();
-const seenBuzzer = { mac, player: z.optional(z.number()), battery_mv: z.optional(z.number()) };
+const seenBuzzer = { mac, player: z.optional(z.number()), battery_mv: z.optional(z.number()), usb: z.optional(z.boolean()) };
 
 const eventSchema = z.discriminatedUnion('event', [
   z.object({ event: z.literal('ready'), proto: z.optional(z.number()), players: z.optional(z.number()), battery_mv: z.optional(z.number()) }),
@@ -44,7 +46,7 @@ const eventSchema = z.discriminatedUnion('event', [
   z.object({ event: z.literal('pong'), armed: z.boolean(), players: z.number() }),
   z.object({ event: z.literal('buzzer_seen'), mac }),
   z.object({ event: z.literal('heartbeat'), ...seenBuzzer }),
-  z.object({ event: z.literal('buzzers'), list: z.array(z.object(seenBuzzer)) }),
+  z.object({ event: z.literal('buzzers'), list: z.array(z.object({ ...seenBuzzer, age_s: z.optional(z.number()) })) }),
   z.object({ event: z.literal('roster'), players: z.array(z.object({ player, mac, name: z.string() })) }),
   z.object({ event: z.literal('roster_cleared') }),
   z.object({ event: z.literal('join'), on: z.boolean() }),

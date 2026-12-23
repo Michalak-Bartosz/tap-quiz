@@ -45,6 +45,13 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
       send({ cmd: 'lock', player });
       return;
     }
+    if (want.kind === 'count') {
+      const key = `count:${round}:${want.left}`;
+      if (sent.current === key) return;
+      sent.current = key;
+      send({ cmd: 'count', n: want.left });
+      return;
+    }
     const open = new Set(want.kind === 'open' ? want.macs.flatMap((mac) => numberOf(mac) ?? []) : []);
     if (open.size === 0) {
       if (sent.current === 'off') return;

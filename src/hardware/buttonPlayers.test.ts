@@ -53,13 +53,14 @@ describe('the Room with buttons', () => {
   });
 
   it('follows the link for button-only Players alone', () => {
-    const away = withButtonsOnline(start, false);
+    const away = withButtonsOnline(start, () => false);
     expect(away.players.map((p) => p.connected)).toEqual([true, false]);
-    expect(withButtonsOnline(away, false)).toBe(away);
+    expect(withButtonsOnline(away, () => false)).toBe(away);
+    expect(withButtonsOnline(away, (mac) => mac === 'M2').players[1].connected).toBe(true);
   });
 
   it('keeps a disconnected button Player, and the button of a ghost who joins again', () => {
-    const away = withButtonsOnline(start, false);
+    const away = withButtonsOnline(start, () => false);
     expect(withJoinedPlayer(away, person('new', { nickname: 'Button 1' }))).toHaveLength(3);
     const ghost = room([person('Ola', { button: 'M1', connected: false })]);
     expect(withJoinedPlayer(ghost, person('new', { nickname: 'Ola' }))).toEqual([expect.objectContaining({ id: 'new', button: 'M1' })]);
