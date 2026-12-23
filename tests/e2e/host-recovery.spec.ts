@@ -1,0 +1,121 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+
+const drop = (page: Page) => page.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ drop: () => void }> }).__tapquizMockNet.forEach((net) => net.drop()));
+const restore = (page: Page) => page.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ restore: () => void }> }).__tapquizMockNet.forEach((net) => net.restore()));
+
+test('a Room that cannot start offline says why and can be hosted again', async ({ context }) => {
+  const host = await openSetup(context);
+  // The chunk with the connection code is already there: only the network is gone.
+  await host.getByRole('button', { name: /Create Room/ }).hover();
+  await host.waitForLoadState('networkidle');
+  await context.setOffline(true);
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const alert = host.getByRole('alert').filter({ hasText: /offline|internet|network/i });
+  await expect(alert).toBeVisible();
+  await context.setOffline(false);
+  await host.getByRole('button', { name: /again|retry/i }).first().click();
+  await expect(host.getByRole('textbox', { name: 'Your room link' })).toBeVisible();
+});
+
+test('the Setup screen offers a Room left in another visit, to take back or to close', async ({ context }) => {
+  const host = await openSetup(context);
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann');
+  await host.close();
+  const again = await context.newPage();
+  await again.goto('./');
+  await again.locator('.quiz-card').filter({ hasText: 'Room quiz' }).locator('.quiz-select').click();
+  await again.getByRole('button', { name: /Set up a Room/ }).click();
+  await expect(again.getByRole('heading', { name: 'Finish the last game first.' })).toBeVisible();
+  await expect(again.getByRole('button', { name: /Create Room/ })).toHaveCount(0);
+  await again.getByRole('button', { name: /Resume Room/ }).click();
+  await expect(again.getByRole('textbox', { name: 'Your room link' })).toHaveValue(link);
+  await expect(again.locator('.roster-player').filter({ hasText: 'Ann' })).toHaveCount(1);
+  await again.close();
+
+  const third = await context.newPage();
+  await third.goto('./');
+  await third.locator('.quiz-card').filter({ hasText: 'Room quiz' }).locator('.quiz-select').click();
+  await third.getByRole('button', { name: /Set up a Room/ }).click();
+  await third.getByRole('button', { name: /Close Room/ }).click();
+  const confirm = third.getByRole('alertdialog');
+  if (await confirm.isVisible()) await confirm.getByRole('button', { name: /Close Room/ }).click();
+  await expect(third.getByRole('button', { name: /Create Room/ })).toBeVisible();
+  await expect.poll(() => third.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).toBeNull();
+  await ann.close();
+});
+
+test('the judge phone says it is reconnecting and comes back on its own', async ({ context }) => {
+  const host = await openSetup(context, [question('Name the river', { kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', parts: [{ id: 'name', label: 'Name', value: 'Vistula' }] })]);
+  await createRoom(host);
+  const judgeLink = await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue();
+  const judge = await context.newPage();
+  await judge.goto(judgeLink);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live');
+  await drop(judge);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'reconnecting');
+  await restore(judge);
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 20_000 });
+
+  // The invitation can be copied for the judge; without a clipboard it is left selected.
+  await host.bringToFront();
+  await host.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); });
+  await host.getByRole('button', { name: 'Copy judge link' }).click();
+  await expect.poll(() => host.evaluate(() => (document.activeElement as HTMLInputElement | null)?.value)).toBe(judgeLink);
+  await host.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
+  await host.getByRole('button', { name: 'Copy judge link' }).click();
+  await expect(host.getByRole('button', { name: 'Copied!' })).toBeVisible();
+
+  // A link with a damaged key never connects and says so.
+  const broken = await context.newPage();
+  await broken.goto(judgeLink.replace(/key=.*/, 'key=short'));
+  await expect(broken.locator('.judge-page')).toHaveAttribute('data-status', 'invalid');
+});
+
+test('a phone that lost the Room locks every kind of answer until it is back', async ({ context }) => {
+  const host = await openSetup(context, [
+    question('Order', { kind: 'ORDERING', options: ['a', 'b', 'c'], correctOptionIndex: 0 }),
+  ]);
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ann.bringToFront();
+  await expect(ann.locator('.answering-page')).toBeVisible();
+  const items = ann.locator('.order-pool button');
+  for (const name of ['a', 'b', 'c']) await items.filter({ hasText: name }).click();
+  const send = ann.getByRole('button', { name: /Send/ });
+  await drop(ann);
+  await expect(send).toHaveAttribute('aria-disabled', 'true');
+  await restore(ann);
+  await expect(send).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 });
+  await send.click();
+  await host.bringToFront();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 1');
+});
+
+test('a phone says when the Host cannot be reached, and when the Room is closed', async ({ context }) => {
+  const host = await openSetup(context);
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann');
+
+  // A Host that does not answer: the join gives up and says so.
+  await host.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ blackhole: () => void }> }).__tapquizMockNet.forEach((net) => net.blackhole()));
+  const late = await context.newPage();
+  await late.goto(link);
+  await late.getByLabel('Your name').fill('Ben');
+  await late.getByRole('button', { name: /Join/ }).click();
+  await expect(late.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+  await expect(late.getByRole('button', { name: /Join/ })).toBeEnabled();
+  await restore(host);
+  await late.getByRole('button', { name: /Join/ }).click();
+  await expect(late.locator('.player-waiting')).toBeVisible({ timeout: 20_000 });
+
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
+  await ann.bringToFront();
+  await expect(ann.locator('.join-page')).toBeVisible();
+  await expect(ann.getByRole('alert')).toContainText(/Host/);
+});

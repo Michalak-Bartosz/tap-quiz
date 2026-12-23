@@ -104,6 +104,16 @@ describe('Player session survives a closed tab', () => {
     put(0);
     expect(readSavedPlayer()?.token).toBe('tok');
   });
+  it('does not count taking over a closed tab as playing, so an old game is only offered', () => {
+    const key = 'tapquiz_player_session_v2:123e4567-e89b-42d3-a456-426614174000';
+    const seenAt = Date.now() - 600_000;
+    localStorage.setItem(key, JSON.stringify({ expiresAt: Date.now() + 1000, owner: 'closed-tab', beat: 0, seenAt, session: playerSession }));
+    expect(readSavedPlayer()?.token).toBe('tok');
+    expect(JSON.parse(localStorage.getItem(key)!).seenAt).toBe(seenAt);
+    // Going back into the game counts again.
+    writePlayerSession(playerSession);
+    expect(JSON.parse(localStorage.getItem(key)!).seenAt).toBeGreaterThan(seenAt);
+  });
   it('remembers the last nickname', () => {
     rememberNickname('  Ola ');
     expect(readLastNickname()).toBe('Ola');

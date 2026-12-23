@@ -5,7 +5,9 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - A phone or tablet used as the Host screen now pauses the open question when you leave the app or lock it (a call comes in), instead of letting the clock run while Players cannot answer.
-- Found by playing on phones: the app follows the system's light or dark mode until you pick a theme; the "new version" offer waits until a game is over instead of covering "Leave Room"; a Host clip that fails to load no longer leaves a black cinema screen over the answers.
+- Found by playing on phones: the app follows the system's light or dark mode until you pick a theme; the "new version" offer waits until a game is over instead of covering "Leave Room".
+- A clip that cannot be loaded no longer holds the question: phones can answer and the clock runs. Seeking a paused clip leaves it paused, and seeking to its end finishes it instead of starting it over.
+- A phone whose game was left a while ago is offered it from the library instead of rejoining by itself. When the browser refuses the clipboard, **Copy link** now leaves the room link selected.
 - Joining: a connection attempt can now be given up (Back to library or the browser Back button); a team picked in a team game is no longer cleared when somebody else joins it; a refused name after a pasted link no longer asks for the link again; a Player waiting for approval keeps looking for a Host who reloads, and the reloaded Room no longer holds their name against them. Practice: the browser or Android Back button in a run asks before dropping it.
 - Phones: names in the Host's ranking and the final standings are no longer broken letter by letter, the waiting BUZZ button keeps its size (verdict buttons too), answer words no longer split on 320px screens, and a phone used as the Host has a smaller buzzer panel and, held sideways, no headline.
 - Host lobby: the judge's link moved under Start game (its explanation behind "i", with "Copied" feedback), so the lobby fits a TV screen again; long nicknames are shown whole.

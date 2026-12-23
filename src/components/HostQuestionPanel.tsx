@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { hasCinemaMedia } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
@@ -108,9 +108,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   // A Player without a phone who is asked alone or has the floor says the answer.
   const spokenBy = spokenTarget(snapshot) ?? spokenHolder(snapshot);
   // They have only this screen: cinema mode would take the question's answers and the Host's verdict off it.
-  // A clip that failed to load never plays: cinema mode would keep a black stage over the answers and the Host's buttons.
-  const [failedMediaAt, setFailedMediaAt] = useState<number>();
-  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && failedMediaAt !== snapshot.questionIndex && !floorHeld && !auctionOpen && !spokenBy });
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen && !spokenBy });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const voided = !active && snapshot.review?.voided === true;
@@ -230,7 +228,6 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               // Replaying for the Player who has the floor must not hide their name and the verdict buttons.
               onReplay={() => { if (!floorHeld) replayCinema(); }}
               onPlaybackEnd={endReplay}
-              onError={() => setFailedMediaAt(snapshot.questionIndex)}
               cinemaKey={hasClip}
               onImageActivate={() => setCinema(!cinema)}
               imageWheelZoom={cinema}

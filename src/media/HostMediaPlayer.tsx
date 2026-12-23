@@ -16,7 +16,7 @@ const REPLAY_GUARD_MS = 800;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, onError, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -32,8 +32,6 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   onPlaybackEnd?: () => void;
   /** True while a YouTube ad (or any start that takes suspiciously long) is in front of the clip; Practice stops its clock then. */
   onAdChange?: (active: boolean) => void;
-  /** The media could not be loaded or played: the screen then shows the reason in its place. */
-  onError?: () => void;
   /**
    * Buzzer rounds: after a wrong answer the clip starts over or goes on. Each new `id` is one command; the first value seen on
    * mount is not run.
@@ -71,7 +69,6 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
-  useEffect(() => { if (mediaError) onError?.(); }, [mediaError]); // eslint-disable-line react-hooks/exhaustive-deps
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
@@ -92,6 +89,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     clipEndedRef.current = true;
     onClipEndedRef.current?.();
   }, []);
+
+  // A clip that cannot play has nothing to wait for: the answers and the clock must not hang on it.
+  useEffect(() => { if (mediaError) onClipEndedRef.current?.(); }, [mediaError]);
 
   useEffect(() => {
     let active = true;
@@ -260,6 +260,13 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     }
   };
   const mediaElement = () => audioRef.current ?? videoRef.current;
+  // `canplay` comes back after every seek: acting on it again would resume a paused clip and restart one sought to its end.
+  const autoPlayedRef = useRef('');
+  const startOnce = () => {
+    if (autoPlayedRef.current === mediaUrl) return;
+    autoPlayedRef.current = mediaUrl;
+    requestPlayback();
+  };
   const replayClip = () => {
     if (held) return;
     if (Date.now() - clipEndedAtRef.current < REPLAY_GUARD_MS) return;
@@ -456,7 +463,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             controls={!held}
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
-            onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
+            onCanPlay={autoPlay && !stopPlayback ? startOnce : undefined}
             onPlay={(event) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
@@ -474,7 +481,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             controls={!held}
             preload="auto"
             onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
-            onCanPlay={autoPlay && !stopPlayback ? requestPlayback : undefined}
+            onCanPlay={autoPlay && !stopPlayback ? startOnce : undefined}
             onPlay={(event) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
             onTimeUpdate={(event) => {
               if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {

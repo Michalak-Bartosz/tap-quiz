@@ -32,11 +32,11 @@ import { useHostButtons } from './useHostButtons';
 import { useHostPresence, type HostPresenceState } from './useHostPresence';
 import { useAnswerTimeout, useHostCountdown, useHostHeartbeat, useRoundClock, type HostCountdownState, type HostHeartbeatState, type RoundClockState } from './useHostTimers';
 
-export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setNotice' | 'hostRuntime' | 'setHostRuntime' | 'hostRef' | 'hostChannelRef' | 'clockOffsetRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setPeerError' | 'setPeerConnectionState' | 'setHostBusy' | 'setSavedHostSession' | 'setCountdown' | 'setCopyState' | 'teamMode' | 'teamCount' | 'teamAssignment' | 'scoringMode' | 'roomOptions' | 'roomLanguage' | 'playerLanguage' | 't' | 'selectedQuiz' | 'roomUrl'> &
+export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setNotice' | 'hostRuntime' | 'setHostRuntime' | 'hostRef' | 'hostChannelRef' | 'clockOffsetRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setPeerError' | 'setPeerConnectionState' | 'setHostBusy' | 'setSavedHostSession' | 'setCountdown' | 'teamMode' | 'teamCount' | 'teamAssignment' | 'scoringMode' | 'roomOptions' | 'roomLanguage' | 'playerLanguage' | 't' | 'selectedQuiz'> &
   HostPresenceState & HostCountdownState & RoundClockState & HostHeartbeatState;
 
 export function useHostRoom(state: HostRoomState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz } = state;
   // Saved again on the way out, so a restored Room knows when its clock was left.
   useHostPresence(state, () => endHostRoom(true), (runtime) => persistNow(runtime));
   useHostCountdown(state);
@@ -474,28 +474,9 @@ export function useHostRoom(state: HostRoomState) {
     applyTeamAssignments(assignments);
   };
 
-  const copyRoomLink = async () => {
-    try {
-      await navigator.clipboard.writeText(roomUrl);
-      setCopyState('copied');
-      window.setTimeout(() => setCopyState('copy'), 1800);
-    } catch {
-      setCopyState('select');
-    }
-  };
-
-  const shareRoomLink = async () => {
-    try {
-      await navigator.share({ title: selectedQuiz?.title, url: roomUrl });
-    } catch (error) {
-      if ((error as { name?: string }).name !== 'AbortError') void copyRoomLink();
-    }
-  };
-
-
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { buttons, reactions, autoEndMs, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { buttons, reactions, autoEndMs, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams };
 }
 

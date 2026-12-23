@@ -45,7 +45,6 @@ export const hostEn = {
   roomLinkHint: 'Send the link only to your Players: it contains the Room security key.',
   roomLink: 'YOUR ROOM LINK',
   copyLink: 'Copy link',
-  selectCopyLink: 'Select and copy the link',
   yourLineup: 'YOUR LINEUP',
   roomRoster: 'ROOM ROSTER',
   connectedPlayersCount: 'Connected Players: {count}',

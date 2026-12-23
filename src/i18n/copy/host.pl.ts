@@ -47,7 +47,6 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   roomLinkHint: 'Wysyłaj link tylko swoim graczom: zawiera klucz zabezpieczający pokój.',
   roomLink: 'LINK DO POKOJU',
   copyLink: 'Kopiuj link',
-  selectCopyLink: 'Zaznacz i skopiuj link',
   yourLineup: 'TWOJA EKIPA',
   roomRoster: 'LISTA GRACZY',
   connectedPlayersCount: 'Połączeni gracze: {count}',

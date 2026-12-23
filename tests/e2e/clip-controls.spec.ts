@@ -1,0 +1,121 @@
+import { expect, test, type Page } from '@playwright/test';
+import { GREEN_PICTURE } from './fixtures';
+import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+
+/** A silent mono WAV, long enough to seek around in. */
+function silentWav(seconds: number): Buffer {
+  const rate = 8000;
+  const wav = Buffer.alloc(44 + rate * seconds, 128);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + rate * seconds, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34);
+  wav.write('data', 36); wav.writeUInt32LE(rate * seconds, 40);
+  return wav;
+}
+
+/** Puts a file where the editor keeps uploads. */
+const storeUpload = (page: Page, id: string, base64: string) => page.evaluate(([key, data]) => new Promise<void>((resolve, reject) => {
+  const open = indexedDB.open('tapquiz_media_db_v1', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('media', { keyPath: 'id' });
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const transaction = open.result.transaction('media', 'readwrite');
+    transaction.objectStore('media').put({ id: key, mimeType: 'audio/wav', data: Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0)).buffer });
+    transaction.oncomplete = () => { open.result.close(); resolve(); };
+  };
+}), [id, base64]);
+
+async function startGame(host: Page, brokenClip = false) {
+  const link = await createRoom(host);
+  const ann = await joinPhone(host.context(), link, 'Ann');
+  await host.bringToFront();
+  // A clip that fails the preload holds the start until the Host says to go on anyway.
+  if (brokenClip) await host.getByRole('button', { name: 'Continue despite media error' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  return ann;
+}
+
+test('an uploaded clip plays on the Host and answers to the keyboard', async ({ context }) => {
+  const host = await openSetup(context, [question('Hear this', { audioSourceType: 'upload', uploadedMediaId: 'clip-1' })]);
+  await storeUpload(host, 'clip-1', silentWav(40).toString('base64'));
+  await startGame(host);
+  const audio = host.locator('.host-media-player audio');
+  const state = () => audio.evaluate((element: HTMLAudioElement) => ({ paused: element.paused, muted: element.muted, time: element.currentTime }));
+  await expect.poll(async () => (await state()).paused).toBe(false);
+  await host.getByText('Time left').click();
+
+  await host.keyboard.press('Space');
+  await expect.poll(async () => (await state()).paused).toBe(true);
+  await host.keyboard.press('m');
+  await expect.poll(async () => (await state()).muted).toBe(true);
+  await host.keyboard.press('m');
+  await expect.poll(async () => (await state()).muted).toBe(false);
+  const before = (await state()).time;
+  await host.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await state()).time).toBeCloseTo(before + 5, 0);
+  await host.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await state()).time).toBeCloseTo(before, 0);
+  // Seeking a paused clip leaves it paused.
+  expect((await state()).paused).toBe(true);
+  await host.keyboard.press('r');
+  await expect.poll(state).toMatchObject({ paused: false });
+  expect((await state()).time).toBeLessThan(before + 3);
+  // Seeking past the end finishes the clip like playing it out; the Host can hear it again.
+  for (let step = 0; step < 9; step += 1) await host.keyboard.press('ArrowRight');
+  await expect(host.getByText('Clip finished')).toBeVisible();
+  // A click that lands just after the end is ignored on purpose, so try until the clip runs.
+  await expect(async () => {
+    await host.getByRole('button', { name: 'Replay clip' }).click();
+    expect((await state()).paused).toBe(false);
+  }).toPass();
+});
+
+test('a clip that cannot load says so and the question can still be answered', async ({ context }) => {
+  await context.route('https://media.example/**', (route) => route.fulfill({ status: 404, body: 'gone' }));
+  const host = await openSetup(context, [
+    question('Broken link', { audioSourceType: 'url', audioUrl: 'https://media.example/gone.mp3' }),
+    question('Deleted upload', { audioSourceType: 'upload', uploadedMediaId: 'nothing-here' }),
+  ]);
+  const ann = await startGame(host, true);
+  const media = host.locator('.host-media-player');
+  await expect(media).toContainText('could not be loaded');
+  await expect(ann.locator('.answer-option').first()).toBeEnabled();
+  await ann.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: 'Next question' }).click();
+  await expect(media).toContainText(/missing|could not/i);
+  await expect(ann.locator('.answer-option').first()).toBeEnabled();
+});
+
+test('two fingers zoom the picture, one drags it, and the button shows all of it again', async ({ context }) => {
+  const host = await openSetup(context, [question('Look', { imageUrl: `data:image/png;base64,${GREEN_PICTURE.toString('base64')}` })]);
+  await startGame(host);
+  const stage = host.locator('.image-stage');
+  const picture = stage.locator('img');
+  const view = () => picture.evaluate((element: HTMLImageElement) => {
+    const matrix = new DOMMatrix(element.style.transform);
+    return { scale: matrix.a, x: matrix.e, y: matrix.f };
+  });
+  await expect(stage).toBeVisible();
+  const box = (await stage.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const cdp = await context.newCDPSession(host);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: Array<[number, number]>) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+
+  await touch('touchStart', [cx - 20, cy], [cx + 20, cy]);
+  for (const spread of [30, 45, 60]) await touch('touchMove', [cx - spread, cy], [cx + spread, cy]);
+  await touch('touchEnd');
+  await expect.poll(async () => (await view()).scale).toBeGreaterThan(2);
+  const zoomed = await view();
+
+  await touch('touchStart', [cx, cy]);
+  for (const step of [15, 30, 45]) await touch('touchMove', [cx + step, cy + step]);
+  await touch('touchEnd');
+  await expect.poll(async () => (await view()).x).toBeGreaterThan(zoomed.x + 20);
+  expect((await view()).scale).toBeCloseTo(zoomed.scale, 5);
+
+  await stage.getByRole('button', { name: /zoom|whole/i }).click();
+  await expect.poll(view).toEqual({ scale: 1, x: 0, y: 0 });
+});
