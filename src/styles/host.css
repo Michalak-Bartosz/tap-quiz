@@ -1,5 +1,5 @@
 /* Host display screens (round summary, podium). */
-.stage-scores > div > .round-delta { margin-left: auto; color: var(--success); font-weight: 700; }
+.stage-scores > div > .round-delta { margin-left: auto; min-width: 3.5rem; text-align: right; color: var(--success); font-weight: 700; }
 /* Green is a gain only: a penalty reads as a loss, and a zero stays quiet. */
 .stage-scores > div > .round-delta[data-sign='0'] { color: var(--muted); }
 .stage-scores > div > .round-delta[data-sign='-1'] { color: var(--danger); }

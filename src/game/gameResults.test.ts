@@ -58,7 +58,7 @@ describe('game results export', () => {
   it('describes ordering answers in the order the Player built', () => {
     const ordering = { ...q0, kind: 'ORDERING' as const, options: ['A', 'B', 'C'], correctOptionIndex: 0 };
     expect(describeAnswer(ordering, undefined)).toBe('');
-    expect(describeAnswer(ordering, 0).split(' > ')).toHaveLength(3);
+    expect(describeAnswer(ordering, 0).split(' → ')).toHaveLength(3);
   });
 
   it('makes safe ASCII file names', () => {

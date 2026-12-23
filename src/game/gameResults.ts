@@ -49,7 +49,7 @@ export function describeAnswer(question: Question, code: number | undefined, tex
   }
   if (questionKindOf(question) === 'ORDERING') {
     const shown = playerOptions(question);
-    return decodeSequence(code, shown.length).map((index) => shown[index]).join(' > ');
+    return decodeSequence(code, shown.length).map((index) => shown[index]).join(' → ');
   }
   return question.options[code] ?? String(code);
 }

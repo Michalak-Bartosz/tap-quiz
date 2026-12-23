@@ -1,6 +1,8 @@
 /* Single-player practice mode. */
 .practice-options { max-width: 40rem; margin: 0 auto; padding: var(--space-5); display: grid; gap: var(--space-3h); }
 .practice-options h1 { margin: 0; }
+/* The panel is a grid with its own gap: default paragraph margins doubled it between the title, the description and the question count. */
+.practice-options > p { margin-block: 0; }
 .practice-meta { margin: 0; color: var(--muted, inherit); }
 .practice-play, .practice-feedback { max-width: 40rem; margin: 0 auto; }
 .practice-topline { gap: var(--space-3); }
