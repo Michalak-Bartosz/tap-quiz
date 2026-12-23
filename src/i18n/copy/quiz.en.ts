@@ -49,6 +49,7 @@ export const quizEn = {
   issue_slider: "Set a slider with min below max and a step that gives at most 1000 steps.",
   issue_sliderCorrect: "The correct value must lie between min and max on a step (min + n × step).",
   issue_sliderTolerance: "Tolerance cannot be wider than the whole slider.",
+  issue_sliderCloseRange: "The distance for closeness points must be larger than the tolerance and no wider than the slider.",
   issue_trueFalseCount: "A True / False question needs exactly two answers.",
   issue_orderingCount: "An ordering question needs 2 to 4 items.",
   issue_noOptions: "Slider, short-answer and spoken-answer questions have no answer list; leave it empty.",

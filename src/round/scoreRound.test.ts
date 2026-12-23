@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { scoreRound } from './scoreRound';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
@@ -119,5 +120,22 @@ describe('scoreRound', () => {
   it('has no previous rank after the first question', () => {
     const { next } = scoreRound(room(), 21_000);
     expect(next.players.every((person) => person.prevRank === undefined)).toBe(true);
+  });
+
+  it('pays a share for a near miss on a slider with closeness points, without the wrong-answer penalty', () => {
+    const slider = { min: 0, max: 100, step: 1, correct: 50, tolerance: 5, closeRange: 25 };
+    const base = room();
+    const quiz = { ...base.quiz, questions: [{ ...base.quiz.questions[0], kind: 'SLIDER' as const, options: [], correctOptionIndex: 0, slider, pointsWeight: 1 }] };
+    const answer = (selectedOption: number) => ({ selectedOption, timestamp: 2000, answeredDuringAudioClip: false });
+    const { next } = scoreRound(room({
+      quiz,
+      players: [player('ann', { score: 400 }), player('bob', { score: 400, lives: 2 }), player('cy', { score: 400 })],
+      options: { ...DEFAULT_ROOM_OPTIONS, wrongPenalty: 0.25, lives: 2 },
+      answers: { 't-ann': answer(54), 't-bob': answer(65), 't-cy': answer(80) },
+    }), 21_000);
+    const byId = Object.fromEntries(next.players.map((person) => [person.id, person]));
+    expect(byId.ann).toMatchObject({ roundScore: 1000, lastCorrect: true });
+    expect(byId.bob).toMatchObject({ roundScore: 500, score: 900, lastCorrect: false, correctAnswers: 0, lives: 1 });
+    expect(byId.cy).toMatchObject({ roundScore: -250, score: 150, lastCorrect: false });
   });
 });

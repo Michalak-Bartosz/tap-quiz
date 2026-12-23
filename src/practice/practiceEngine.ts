@@ -4,7 +4,7 @@
  */
 import { practiceLimitSeconds } from '../media/clipAnswerWindow';
 import {
-  isAnswerCorrect,
+  answerCredit,
   localizeQuiz,
   questionKindOf,
   resolveQuizLanguage,
@@ -62,11 +62,12 @@ export function evaluatePracticeAnswer(
   scoreBefore = 0,
 ): PracticeResult {
   // A spoken answer has no key to compare with: the Player says whether they knew it (code 1) after seeing the answer.
-  const correct = answer !== null && (questionKindOf(question) === 'ORAL' ? answer.code === 1 : isAnswerCorrect(question, answer.code, answer.text));
+  const credit = answer === null ? 0 : questionKindOf(question) === 'ORAL' ? Number(answer.code === 1) : answerCredit(question, answer.code, answer.text);
+  const correct = credit === 1;
   const mode = practiceScoringMode(options);
-  const earned = scoreAnswer(correct, elapsedMs, practiceLimitSeconds(question), mode, question.pointsWeight);
+  const earned = scoreAnswer(credit, elapsedMs, practiceLimitSeconds(question), mode, question.pointsWeight);
   // Like in a Room, only a wrong answer costs points: running out of time does not. The question's own penalty wins.
-  const penalty = answer !== null && !correct
+  const penalty = answer !== null && !correct && earned === 0
     ? Math.min(Math.max(0, scoreBefore), wrongAnswerPenalty(question.pointsWeight, question.buzzer?.wrongPenalty ?? options.wrongPenalty))
     : 0;
   return {

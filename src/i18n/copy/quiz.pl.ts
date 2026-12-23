@@ -51,6 +51,7 @@ export const quizPl: Record<keyof typeof quizEn, string> = {
   issue_slider: "Ustaw suwak: minimum mniejsze od maksimum i krok dający najwyżej 1000 kroków.",
   issue_sliderCorrect: "Poprawna wartość musi leżeć między minimum a maksimum na kroku (min + n × krok).",
   issue_sliderTolerance: "Tolerancja nie może być szersza niż cały suwak.",
+  issue_sliderCloseRange: "Granica punktów za bliskość musi być większa niż tolerancja i nie większa niż cały suwak.",
   issue_trueFalseCount: "Pytanie Prawda / Fałsz wymaga dokładnie dwóch odpowiedzi.",
   issue_orderingCount: "Pytanie z układaniem wymaga od 2 do 4 elementów.",
   issue_noOptions: "Pytania z suwakiem, krótką i ustną odpowiedzią nie mają listy odpowiedzi; zostaw ją pustą.",

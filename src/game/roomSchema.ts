@@ -533,7 +533,7 @@ export const playerRoomSnapshotSchema = z.object({
       kind: z.optional(z.enum(ALL_QUESTION_KINDS)),
       youtubeMode: z.optional(z.enum(YOUTUBE_CLIP_MODES)),
       delivery: z.optional(z.enum(DELIVERIES)),
-      slider: z.optional(z.object({ min: z.number(), max: z.number(), step: z.number().check(z.positive()) })),
+      slider: z.optional(z.object({ min: z.number(), max: z.number(), step: z.number().check(z.positive()), closeness: z.optional(z.boolean()) })),
     })),
   }),
   questionIndex: z.int().check(z.nonnegative()),

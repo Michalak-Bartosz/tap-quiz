@@ -30,7 +30,7 @@ Dodawaj pytania przyciskiem **Dodaj pytanie** (więcej typów jest pod **Więcej
 | Wybór | 2-4 odpowiedzi, jedna poprawna. |
 | Prawda / Fałsz | Dokładnie dwie odpowiedzi. |
 | Kolejność | 2-4 elementy wpisane w poprawnej kolejności; Gracze widzą je pomieszane. |
-| Suwak | Zakres liczbowy, krok, poprawna wartość i tolerancja. |
+| Suwak | Zakres liczbowy, krok, poprawna wartość i tolerancja, opcjonalnie punkty za bliskość. |
 | Tekst | Gracze wpisują odpowiedź; dodaj wszystkie akceptowane warianty i synonimy. |
 
 === "Kolejność"
@@ -41,7 +41,7 @@ Dodawaj pytania przyciskiem **Dodaj pytanie** (więcej typów jest pod **Więcej
 
 === "Suwak"
 
-    Ustaw zakres i krok, poprawną wartość oraz to, jak bardzo odpowiedź może się mylić i nadal być zaliczona.
+    Ustaw zakres i krok, poprawną wartość oraz to, jak bardzo odpowiedź może się mylić i nadal być zaliczona. **Punkty za bliskość** nagradzają też bliskie odpowiedzi: [im bliżej, tym więcej](concepts/scoring.md#punkty-za-bliskosc-na-suwaku).
 
     {{shot:editor-slider|Edycja pytania z suwakiem}}
 

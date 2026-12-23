@@ -141,6 +141,7 @@ const sliderSchema = z.object({
   step: z.number().check(z.positive()),
   correct: z.number(),
   tolerance: z._default(z.number().check(z.gte(0)), 0),
+  closeRange: z.optional(z.number().check(z.positive())),
 });
 
 /** One thing the Host judges in a spoken answer (an artist, a title). The value is for the Host only. */
@@ -264,6 +265,8 @@ export const questionSchema = z.object({
       context.addIssue({ code: 'custom', path: ['slider', 'correct'], params: { code: 'sliderCorrect' }, message: 'The correct value must lie on the slider.' });
     } else if (slider.tolerance > slider.max - slider.min) {
       context.addIssue({ code: 'custom', path: ['slider', 'tolerance'], params: { code: 'sliderTolerance' }, message: 'Tolerance is wider than the slider.' });
+    } else if (slider.closeRange !== undefined && (slider.closeRange <= slider.tolerance || slider.closeRange > slider.max - slider.min + 1e-9)) {
+      context.addIssue({ code: 'custom', path: ['slider', 'closeRange'], params: { code: 'sliderCloseRange' }, message: 'The distance for closeness points must be larger than the tolerance and no wider than the slider.' });
     }
   } else if (question.slider) {
     context.addIssue({ code: 'custom', path: ['slider'], params: { code: 'strayField' }, message: 'Only slider questions have a slider.' });
@@ -420,7 +423,7 @@ export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
 export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
   | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'pointsWeightType' | 'audioUrl' | 'audioBase64' | 'audioStart'
-  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'acceptedAnswers'
+  | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'sliderCloseRange' | 'acceptedAnswers'
   | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField'
   | 'oralNeedsBuzzer' | 'buzzerKind' | 'buzzerSettings' | 'singleSettings' | 'bidNeedsBuzzer' | 'bidNeedsClip'
   | 'dropTileKind' | 'partsKind' | 'answerParts'
@@ -446,7 +449,7 @@ export function issueCodeFor(issue: RawIssue): QuizIssueCode {
     case 'imageUrl': return 'imageUrl';
     case 'options': return sub !== undefined ? 'answerText' : 'answerCount';
     case 'correctOptionIndex': return 'correctAnswer';
-    case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : 'slider';
+    case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : sub === 'closeRange' ? 'sliderCloseRange' : 'slider';
     case 'acceptedAnswers': return 'acceptedAnswers';
     case 'parts': return 'answerParts';
     case 'timeLimit': return 'timeLimit';

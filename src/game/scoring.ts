@@ -4,25 +4,30 @@ import { READY_TOLERANCE_MS } from '../round/getReady';
 
 const DEFAULT_BASE_POINTS = 1000;
 
+/**
+ * Points for an answer. `credit` is true for a correct one, or the share (0 to 1, see `answerCredit`) of what a correct
+ * answer given at the same moment would earn.
+ */
 export function scoreAnswer(
-  isCorrect: boolean,
+  credit: boolean | number,
   elapsedMs: number,
   timeLimitSeconds: number,
   mode: ScoringMode = 'DYNAMIC',
   pointsWeight = 1,
   answeredDuringAudioClip = false,
 ): number {
-  if (!isCorrect) return 0;
+  const share = Number(credit);
+  if (!(share > 0)) return 0;
   // A broken time limit or clock must never produce NaN scores: treat it as the slowest valid answer.
   if (!(timeLimitSeconds > 0) || !Number.isFinite(elapsedMs)) {
-    return Math.round(Math.round(DEFAULT_BASE_POINTS * 0.5) * pointsWeight);
+    return Math.round(Math.round(Math.round(DEFAULT_BASE_POINTS * 0.5) * pointsWeight) * share);
   }
-  if (mode === 'FIXED') return Math.round(DEFAULT_BASE_POINTS * pointsWeight);
+  if (mode === 'FIXED') return Math.round(Math.round(DEFAULT_BASE_POINTS * pointsWeight) * share);
   const timeRemaining = answeredDuringAudioClip
     ? timeLimitSeconds
     : Math.max(0, Math.min(timeLimitSeconds, timeLimitSeconds - elapsedMs / 1000));
   const score = Math.round(DEFAULT_BASE_POINTS * (0.5 + 0.5 * (timeRemaining / timeLimitSeconds)));
-  return Math.round(score * pointsWeight);
+  return Math.round(Math.round(score * pointsWeight) * share);
 }
 
 /** Points a wrong answer takes away: `share` of the question's base points (never below zero, taken from a score that has it). */

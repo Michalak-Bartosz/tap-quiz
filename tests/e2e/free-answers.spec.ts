@@ -12,6 +12,7 @@ test('Players answer slider and short text questions', async ({ context }) => {
         questions: [
           { id: 'sl', text: 'Pick the number nine', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 5, slider: { min: 0, max: 10, step: 1, correct: 9, tolerance: 1 } },
           { id: 'tx', text: 'Capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, timeLimit: 5, acceptedAnswers: ['Warsaw', 'Warszawa'] },
+          { id: 'near', text: 'Pick fifty', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 5, slider: { min: 0, max: 100, step: 1, correct: 50, tolerance: 5, closeRange: 25 } },
         ],
       },
     }]));
@@ -51,6 +52,16 @@ test('Players answer slider and short text questions', async ({ context }) => {
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
   await expect(host.locator('.correct-reveal')).toContainText('Warsaw / Warszawa');
+
+  // A near miss on a slider that pays for closeness: half way to the close range, so half the points of a hit.
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(range).toBeVisible({ timeout: 10_000 });
+  await expect(phone.locator('.answer-status')).toContainText('the closer you are');
+  await range.fill('65');
+  await phone.getByRole('button', { name: 'Send value' }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
+  await expect(phone.getByRole('heading', { name: 'Close!' })).toBeVisible();
+  await expect(phone.locator('.result-stats > div').first()).toContainText(/\+[2-5]\d\d/);
 });
 
 test('the editor builds slider and short answer questions and flags bad settings', async ({ page }) => {
@@ -68,6 +79,15 @@ test('the editor builds slider and short answer questions and flags bad settings
   const preview = page.locator('.studio-preview');
   await preview.getByRole('button', { name: 'Player phone' }).click();
   await expect(preview.locator('.slider-input')).toBeVisible();
+  // Points for closeness are off until asked for, then offer a quarter of the slider.
+  const farLimit = page.getByRole('textbox', { name: 'No points from (±)' });
+  await expect(farLimit).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Points for being close' }).check();
+  await expect(farLimit).toHaveValue('25');
+  await farLimit.fill('1');
+  await expect(page.getByRole('alert').filter({ hasText: /closeness/i }).first()).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Points for being close' }).uncheck();
+  await expect(farLimit).toHaveCount(0);
   // A correct value off the step grid is reported next to the answers.
   await page.getByLabel('Step', { exact: true }).fill('3');
   await expect(page.getByRole('alert').filter({ hasText: /slider|step/i }).first()).toBeVisible();

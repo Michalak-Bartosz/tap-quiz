@@ -30,7 +30,7 @@ Add questions with the **Add question** button (more types are under **More ques
 | Choice | 2-4 answers, one correct. |
 | True / False | Exactly two answers. |
 | Ordering | 2-4 items; you enter them in the correct order and Players see them shuffled. |
-| Slider | A numeric range, step, correct value and tolerance. |
+| Slider | A numeric range, step, correct value and tolerance, with optional points for being close. |
 | Text | Players type an answer; add every accepted spelling or synonym. |
 
 === "Ordering"
@@ -41,7 +41,7 @@ Add questions with the **Add question** button (more types are under **More ques
 
 === "Slider"
 
-    Set the range and step, the correct value and how far off an answer may be and still count.
+    Set the range and step, the correct value and how far off an answer may be and still count. **Points for being close** also rewards near misses, [the closer the more](concepts/scoring.md#points-for-closeness-on-a-slider).
 
     {{shot:editor-slider|Editing a Slider question}}
 

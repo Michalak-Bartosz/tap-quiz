@@ -101,7 +101,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         // How it is answered is the Room's rules over the author's choice.
         ...(deliveryAt(snapshot, questionNumber) !== 'all' ? { delivery: deliveryAt(snapshot, questionNumber) } : {}),
         ...(publicQuestion.slider
-          ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step } }
+          ? { slider: { min: publicQuestion.slider.min, max: publicQuestion.slider.max, step: publicQuestion.slider.step, ...(publicQuestion.slider.closeRange ? { closeness: true } : {}) } }
           : {}),
       })),
     },

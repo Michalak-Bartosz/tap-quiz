@@ -213,12 +213,14 @@ function FeedbackView({ question, result, index, total, score, hearts, last, loc
   question: Question; result: PracticeResult; index: number; total: number; score: number; hearts: Hearts; last: boolean; locale: Locale; t: T; onNext: () => void; onExit: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { headingRef.current?.focus(); playSound(result.correct ? 'correct' : 'wrong'); }, []);
+  // A miss that still earned points: a near answer on a slider that pays for closeness.
+  const close = !result.correct && result.points > 0;
+  useEffect(() => { headingRef.current?.focus(); playSound(result.correct ? 'correct' : close ? 'reveal' : 'wrong'); }, []);
   const picture = hasRevealImage(question);
   const details = (
     <>
-      <div className={`result-mark ${result.correct ? 'correct' : 'incorrect'}`}><Icon name={result.correct ? 'check' : 'close'} size="1em" label={result.correct ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
-      <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : t('practiceWrong')}</h1>
+      <div className={`result-mark ${result.correct ? 'correct' : close ? 'neutral' : 'incorrect'}`}><Icon name={result.correct ? 'check' : close ? 'tune' : 'close'} size="1em" label={t(result.correct ? 'answerWasCorrect' : close ? 'closeAnswer' : 'answerWasIncorrect')} /></div>
+      <h1 ref={headingRef} tabIndex={-1} role="status">{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : close ? t('closeTitle') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
         <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>

@@ -25,8 +25,18 @@ For audio and video questions the clock only starts to count after the clip, so 
 
 - **Choice and True/False:** the option index must match.
 - **Ordering:** the whole order must be right.
-- **Slider:** the chosen value must be within `tolerance` of the correct one.
+- **Slider:** the chosen value must be within `tolerance` of the correct one. A question can also give [points for closeness](#points-for-closeness-on-a-slider).
 - **Text:** the answer, after ignoring case, accents and punctuation, must equal one of the accepted answers (in any language of the quiz).
+
+## Points for closeness on a slider
+
+The author can turn on **Points for being close** in a Slider question and set the distance at which the points run out (`closeRange`, by default a quarter of the slider). A hit (within the tolerance) earns the full points as above. A miss earns a share of what a hit would have earned at the same moment:
+
+`share = (closeRange - distance) / (closeRange - tolerance)`
+
+For example, with the correct value 50, tolerance 5 and `closeRange` 25, an answer of 65 is 15 away and earns `(25 - 15) / (25 - 5) = 50%`. An answer of 75 or more earns nothing.
+
+A near miss is still a miss: it costs a life, ends a streak and does not count as a correct answer. It does not take the wrong-answer penalty as long as it earns points. Practice and team standings count these points the same way.
 
 ## Correcting a result
 

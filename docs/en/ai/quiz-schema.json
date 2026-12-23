@@ -255,6 +255,11 @@
               "type": "number",
               "minimum": 0,
               "default": 0
+            },
+            "closeRange": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Optional points for closeness: a miss still earns points that fall to zero this far from correct. Larger than tolerance, at most max - min."
             }
           }
         },
