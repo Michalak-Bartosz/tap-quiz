@@ -4,7 +4,7 @@
  * either of them directly.
  */
 import { deliveryOf, questionKindOf, type Delivery, type RoomSnapshot } from '../domain';
-import { hasLives, isAlive } from './lives';
+import { hasLives, isAlive, nominationChoices } from './lives';
 
 type RulesView = Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & { options?: { turn?: string; lives?: number; buzzerFrom?: number } };
 
@@ -55,6 +55,6 @@ export function mayNominate(snapshot: Pick<RoomSnapshot, 'players' | 'target' | 
   if (deliveryAt({ ...snapshot, questionIndex: snapshot.questionIndex + 1 }, snapshot.questionIndex + 1) !== 'single') return false;
   if (snapshot.target !== playerId) return false;
   const person = snapshot.players.find((candidate) => candidate.id === playerId);
-  return person !== undefined && person.lastCorrect === true && isAlive(person);
+  return person !== undefined && person.lastCorrect === true && isAlive(person) && nominationChoices(snapshot.players, playerId).length > 0;
 }
 

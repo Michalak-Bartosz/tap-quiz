@@ -80,7 +80,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       totalQuestions: snapshot.quiz.questions.length,
       ...(self.lastCorrect && (self.roundReactionMs ?? 0) > 0 ? { answerTimeMs: self.roundReactionMs } : {}),
       ...(self.lastCorrect ? { speedBonus: roundSpeedBonus(snapshot, self) } : {}),
-      ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
+      ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
     roundScore: _roundScore, roundReactionMs: _reaction, button: _button, noPhone: _noPhone, ...player }) => player);
@@ -137,9 +137,9 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
         teamId: ownTeam.id,
         teamName: ownTeam.name,
         teamColor: ownTeam.color,
-        ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
+        ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
       },
-      ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
+      ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
     } : {}),
     players,
     teams: snapshot.teams,

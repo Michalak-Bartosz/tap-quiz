@@ -121,32 +121,44 @@ export function rankPlayers<T extends Omit<Player, 'token'> & { token?: string }
 }
 
 /**
- * Team standings ranked by the average points per Player, so a team with more Players has no advantage.
- * `averageScore` is rounded for display; ties are decided on the exact average, then by name. A team with
- * no Players scores 0 and ranks last.
+ * Adds one finished question to what each Player brought to their team. A team takes the average of the members who played
+ * the question (`lastCorrect` says who did), so neither its size nor questions asked one Player at a time cost it points.
  */
-export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score'> & { lives?: number }>): TeamStanding[] {
+export function withTeamPoints<T extends Pick<Player, 'teamId' | 'lastCorrect' | 'roundScore' | 'teamPoints'>>(players: T[]): T[] {
+  return players.map((person) => {
+    if (!person.teamId || person.lastCorrect === undefined) return person;
+    const played = players.filter((member) => member.teamId === person.teamId && member.lastCorrect !== undefined).length;
+    return { ...person, teamPoints: (person.teamPoints ?? 0) + (person.roundScore ?? 0) / played };
+  });
+}
+
+/**
+ * Teams by their score (see `withTeamPoints`), rounded for display and never below zero; ties are decided on the exact value,
+ * then by name. A team with no Players scores 0 and ranks last.
+ */
+export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score' | 'teamPoints'> & { lives?: number }>): TeamStanding[] {
   const standings = teams.map((team) => {
     const members = players.filter((player) => player.teamId === team.id);
     const totalScore = members.reduce((total, player) => total + player.score, 0);
-    const exactAverage = members.length ? totalScore / members.length : 0;
+    // Shares such as thirds do not add up to whole numbers: equal teams must stay equal.
+    const exactScore = Math.max(0, Math.round(members.reduce((total, player) => total + (player.teamPoints ?? 0), 0) * 1000) / 1000);
     // With lives a team that still has some stands above one that is out.
     const lives = Math.max(0, ...members.map((player) => player.lives ?? 0));
     return {
       lives,
       team,
       totalScore,
-      averageScore: Math.round(exactAverage),
+      score: Math.round(exactScore),
       membersCount: members.length,
       rank: 0,
-      exactAverage,
+      exactScore,
     };
-  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.lives - a.lives || b.exactAverage - a.exactAverage || compareNames(a.team.name, b.team.name));
+  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.lives - a.lives || b.exactScore - a.exactScore || compareNames(a.team.name, b.team.name));
   let rank = 0;
   let previousKey: string | undefined;
-  return standings.map(({ exactAverage, lives, ...standing }, index) => {
+  return standings.map(({ exactScore, lives, ...standing }, index) => {
     // Empty teams never tie with teams that have Players, even at 0 points.
-    const key = `${standing.membersCount > 0}:${lives}:${exactAverage}`;
+    const key = `${standing.membersCount > 0}:${lives}:${exactScore}`;
     if (key !== previousKey) rank = index + 1;
     previousKey = key;
     return { ...standing, rank };

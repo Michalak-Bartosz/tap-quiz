@@ -6,6 +6,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - Slider questions can give points for being close: turn it on in the question and set from how far off there are none. A near miss earns a share of what a hit would, is not penalised, and the phone and Practice say "Close!". It still counts as a miss for lives and streaks.
 
+- Team game rules: for each question a team now scores the average of the members who played it (before: the average of all its Players' totals), so a bigger team is no longer pushed down when questions go to one Player at a time or to the buzzer. Whoever answers correctly can pick only a Player of another team to be asked next.
 - When the Host screen is reloaded (or the Room resumed or taken over) in the middle of a question, the question now comes back paused with the time that was left. The Host resumes it once the phones are back. The same holds for a bidding and for the time of whoever has the floor.
 
 - Keyboard and Safari: Escape closes an open list or tip inside the AI helper without closing the helper, focus returns to the button that opened a dialog, the shortcut list keeps Tab inside, in Safari a field reached with Tab no longer stays under the editor's save bar, an imported quiz is shown even while a library search would hide it, and on an iPhone or iPad Host a linked clip is no longer reported as failed to load just because Safari waits for playback before buffering it.

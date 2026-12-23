@@ -25,6 +25,8 @@ export type Player = {
   reactionMs: number;
   roundScore?: number;
   roundReactionMs?: number;
+  /** What this Player brought to their team: their points on each question divided by the teammates who played it. */
+  teamPoints?: number;
   lastCorrect?: boolean;
   /** Lives left; 0 means out of the game. Absent in games without lives. */
   lives?: number;
@@ -280,8 +282,8 @@ export type TeamStanding = {
   team: Team;
   /** Sum of the members' points (informational). */
   totalScore: number;
-  /** Average points per member, rounded; the value teams are ranked and shown by. */
-  averageScore: number;
+  /** Per question the average of the members who played it, summed; the value teams are ranked and shown by. */
+  score: number;
   membersCount: number;
   rank: number;
 };
@@ -306,6 +308,7 @@ const playerStateSchema = z.object({
   prevRank: z.optional(z.int().check(z.positive())),
   roundScore: z.optional(z.number()),
   roundReactionMs: z.optional(z.number().check(z.nonnegative())),
+  teamPoints: z.optional(z.number()),
   lastCorrect: z.optional(z.boolean()),
 });
 const teamSchema = z.object({ id: z.string().check(z.minLength(1)), name: z.string().check(z.minLength(1)), color: z.string().check(z.minLength(1)) });
@@ -319,7 +322,7 @@ const roundAnswerSchema = z.object({
 const teamStandingSchema = z.object({
   team: teamSchema,
   totalScore: z.number(),
-  averageScore: z._default(z.number(), 0),
+  score: z._default(z.number(), 0),
   membersCount: z.int().check(z.nonnegative()),
   rank: z.int().check(z.positive()),
 });
@@ -499,6 +502,7 @@ export const playerRoomSnapshotSchema = z.object({
     streak: z.optional(z.int().check(z.nonnegative())),
     prevRank: z.optional(z.int().check(z.positive())),
     lastCorrect: z.optional(z.boolean()),
+    teamPoints: z.optional(z.number()),
     roundScore: z.optional(z.number()),
     lastAnswer: z.optional(z.int()),
   })),
@@ -515,6 +519,7 @@ export const playerRoomSnapshotSchema = z.object({
     streak: z.optional(z.int().check(z.nonnegative())),
     prevRank: z.optional(z.int().check(z.positive())),
     lastCorrect: z.optional(z.boolean()),
+    teamPoints: z.optional(z.number()),
     roundScore: z.optional(z.number()),
     lastAnswer: z.optional(z.int()),
     lastAnswerText: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))),
@@ -601,7 +606,7 @@ export const playerRoomSnapshotSchema = z.object({
     teamStandings: z.optional(z.array(z.object({
       team: z.object({ id: z.string(), name: z.string(), color: z.string() }),
       totalScore: z.number(),
-      averageScore: z._default(z.number(), 0),
+      score: z._default(z.number(), 0),
       membersCount: z.int(),
       rank: z.int(),
     }))),

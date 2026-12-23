@@ -40,4 +40,4 @@ Bliska odpowiedź to nadal pudło: kosztuje życie, przerywa serię i nie liczy 
 
 ## Drużyny
 
-W grze drużynowej każdy Gracz zdobywa punkty indywidualnie, a wynik drużyny to **średnia punktów na gracza** jej członków, więc liczniejsza drużyna nie ma przewagi. Drużyny są rangowane po tej średniej i pokazane obok rankingu indywidualnego. Gracze są równoważeni automatycznie albo wybierają dowolną drużynę, więc składy mogą być nierówne.
+W grze drużynowej każdy Gracz zdobywa punkty indywidualnie. Za każde pytanie drużyna dostaje **średnią punktów tych członków, którzy na nie grali**, a jej wynik to suma z całej gry. Liczniejsza drużyna nie ma przewagi, gdy odpowiadają wszyscy, ani nie traci, gdy pytany jest jeden Gracz naraz albo gra idzie na buzzerze. Drużyny są rangowane po tym wyniku i pokazane obok rankingu indywidualnego. Gracz przeniesiony do innej drużyny zabiera ze sobą to, co jej przyniósł. Gracze są równoważeni automatycznie albo wybierają dowolną drużynę, więc składy mogą być nierówne.
