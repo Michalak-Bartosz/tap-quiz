@@ -28,9 +28,8 @@ test('error toasts are announced as alerts, stay in view while scrolled, and rep
 });
 
 test('a toast waits while hovered and then disappears on its own', async ({ page }) => {
-  await page.getByRole('button', { name: 'Create quiz' }).click();
-  await page.getByRole('button', { name: 'Add question', exact: true }).click();
-  const toast = page.locator('.toast-item').first();
+  await cardAction(page.locator('.quiz-card').first(), 'Duplicate');
+  const toast = page.locator('.toast-item').filter({ hasText: 'Quiz duplicated.' });
   await expect(toast).toBeVisible();
   await toast.hover();
   await page.waitForTimeout(6500);

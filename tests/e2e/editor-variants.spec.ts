@@ -46,6 +46,9 @@ test('choosing another type does not flag its empty answers', async ({ page }) =
 test('an unfinished part of a spoken answer is reported next to the answers', async ({ page }) => {
   await kind(page, 'Spoken answer').click();
   await page.getByRole('button', { name: 'Artist', exact: true }).click();
+  // Not while the author is only getting to it.
+  await expect(page.locator('[id^="answers-errors"]')).toHaveCount(0);
+  await page.locator('.question-editor textarea').first().click();
   await expect(page.locator('[id^="answers-errors"]')).toContainText('Every part of a spoken answer');
   await page.getByRole('textbox', { name: 'Correct answer 1' }).fill('Queen');
   await expect(page.locator('[id^="answers-errors"]')).toHaveCount(0);

@@ -4,6 +4,8 @@ import type { hostEn } from './host.en';
 export const hostPl: Record<keyof typeof hostEn, string> = {
   roomSetup: 'Konfiguracja pokoju',
   setupHeadline: 'Zagrajcie po swojemu.',
+  savedRoomHeadline: 'Najpierw poprzednia gra.',
+  savedRoomDescription: 'Ta przeglądarka prowadzi jeden pokój naraz. Wznów grę albo zamknij pokój, aby skonfigurować nowy.',
   setupDescription: 'Quiz jest gotowy. Wybierz zasady i zaproś graczy.',
   setupStepsTitle: 'Co dalej',
   setupStep1: 'Tworzysz pokój i dostajesz link oraz kod QR.',
