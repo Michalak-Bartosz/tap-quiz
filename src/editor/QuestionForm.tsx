@@ -11,6 +11,7 @@ import { InfoTip, LabelWithTip } from '../ui/InfoTip';
 import { RequiredMark } from '../ui/RequiredMark';
 import { issueCodesOf, type IssueSection } from '../quiz/issueSections';
 import { MediaPanel } from './MediaPanel';
+import type { QuestionMedia } from './useQuestionMedia';
 import { DeliveryPanel } from './DeliveryPanel';
 import { POINTS_PRESETS, TIME_PRESETS } from './questionOps';
 import { EMPTY_KIND_MEMORY, switchKind } from './kindMemory';
@@ -42,13 +43,14 @@ type Props = {
   tx: EditorText;
   onChange: OnQuestionChange;
   onUploadMedia: (file: File) => void;
+  media: QuestionMedia;
   onDuplicate: () => void;
   onDelete: () => void;
   onMove: (direction: -1 | 1) => void;
   canDelete: boolean;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, media, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
   const kind = questionKindOf(question);
   // What was typed for one type comes back when the author returns to it.
   const kindMemory = useRef(EMPTY_KIND_MEMORY);
@@ -109,7 +111,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         {errors('prompt')}
       </section>
 
-      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} startOpen={startWithMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
+      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} startOpen={startWithMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} media={media} />
 
       <section className="editor-card" aria-label={tx('sectionAnswers')} onBlur={leave('answers')}>
         <h3><Icon name="list" /> <LabelWithTip label={tx('sectionAnswers')} tip={tx(ANSWERS_TIP[kind])} /></h3>

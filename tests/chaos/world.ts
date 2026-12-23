@@ -56,7 +56,12 @@ function question(rng: Random, index: number) {
       },
     } : {}),
     ...(clip ? { audioSourceType: 'base64', audioUrl: SILENCE, audioDurationSec: rng.int(2, 4) } : {}),
-    ...(!clip && rng.chance(0.06) ? { imageUrl: PICTURE } : {}),
+    ...(!clip && rng.chance(0.15) ? {
+      imageUrl: PICTURE,
+      ...(rng.chance(0.4) ? { imageZoom: rng.int(2, 4), imageRevealZoomOut: rng.chance(0.5) } : {}),
+      // Cinema mode by itself: the Host screen then hides its buttons until the answers are shown.
+      ...(rng.chance(0.3) ? { autoCinema: true } : {}),
+    } : {}),
   };
 }
 

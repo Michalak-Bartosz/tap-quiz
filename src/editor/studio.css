@@ -44,6 +44,8 @@
 .shortcuts-dialog dt, .shortcuts-dialog dd { margin: 0; grid-row: 1; }
 .shortcuts-dialog dt { grid-column: 2; display: flex; gap: var(--space-1); white-space: nowrap; }
 .shortcuts-dialog dd { grid-column: 1; }
+/* A touch screen has no keys to press. A keyboard plugged into one still works, and "?" opens the list. */
+@media (hover: none) and (pointer: coarse) { .shortcuts-button { display: none; } }
 .shortcuts-dialog kbd { padding: var(--space-0h) var(--space-2); border: var(--hairline) solid var(--line); border-bottom-width: 0.125rem; border-radius: var(--radius-xs); background: var(--surface); font: 700 var(--fs-2xs) var(--font-mono); }
 
 @media (max-width: 73.6875rem) {

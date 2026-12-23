@@ -127,6 +127,11 @@ class Game {
     const submit = page.locator('.join-card button.button-primary.button-wide');
     // Already asked: connecting, or waiting for the Host.
     if (await page.locator('.join-card .spinner').count()) return;
+    // A removed Player is asked for the link: they open it again.
+    if (await page.locator('.join-card input[autocomplete="url"]').count()) {
+      await page.goto('about:blank');
+      await this.open(phone);
+    }
     try {
       await page.locator('.join-card input[autocomplete="nickname"]').fill(phone.name, { timeout: 5000 });
       if (!await page.locator('.join-card .team-picker').count()) await submit.click({ timeout: 5000 });
