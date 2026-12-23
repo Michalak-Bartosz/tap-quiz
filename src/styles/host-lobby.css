@@ -35,3 +35,18 @@
 @media (min-width: 93.75rem) and (min-height: 59.375rem) {
   .qr-wrap svg { width: 18rem; height: 18rem; }
 }
+
+/* On a phone the roster is below the fold, so the pinned Start button says how many have joined. */
+.lobby-start-count { display: none; margin-inline-start: var(--space-1h); }
+
+/*
+ * A phone as the Host: the code and link to show the others come first (document order), and Start game stays under the
+ * thumb. It is solid also while disabled, with a ring of the page colour, so nothing shows through or right around it.
+ */
+@media (max-width: 35rem) {
+  .host-room-page:has(.lobby-start) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .lobby-start-count { display: inline; }
+  .lobby-start { position: static; padding-bottom: 0; background: none; }
+  .lobby-start > .button-primary { position: fixed; z-index: var(--z-dropdown); right: var(--space-4); bottom: max(var(--space-3), env(safe-area-inset-bottom)); left: var(--space-4); width: auto; box-shadow: 0 0 0 var(--space-3) var(--surface); }
+  .lobby-start > .button-primary:disabled { opacity: 1; color: var(--muted); background: var(--low); }
+}

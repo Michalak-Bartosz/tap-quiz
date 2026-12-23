@@ -1,7 +1,7 @@
 name: Phones
 
-# A real game with one player on a phone browser inside a mobile OS (Chrome on an Android emulator), the Host in desktop
-# Chromium, real WebRTC between them. Runs every night, on demand, and on pull requests
+# A real game with one player on a phone browser inside a mobile OS: Chrome on an Android emulator and Safari on an iPhone
+# simulator, the Host in desktop Chromium, real WebRTC between them. Runs every night, on demand, and on pull requests
 # that change these tests. Screenshots of the phone (browser toolbars and keyboard included) are kept as artifacts.
 on:
   schedule:
@@ -73,10 +73,8 @@ jobs:
       - run: npx playwright install chromium
       - name: Boot the iPhone simulator
         run: bash scripts/devices/ios-simulator.sh
-        env:
-          IOS_MAJOR: 18
-      - name: Probe input
-        run: npm run test:e2e:devices -- probe
+      - name: Game with an iPhone
+        run: npm run test:e2e:devices
         env:
           DEVICE: ios
       - name: Upload screenshots
@@ -86,6 +84,8 @@ jobs:
           name: phone-ios
           path: |
             device-shots/
+            test-results/
+            playwright-report/
             safaridriver.log
           retention-days: 7
           if-no-files-found: ignore
