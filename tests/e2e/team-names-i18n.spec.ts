@@ -23,12 +23,12 @@ test('team names follow each device language', async ({ context }) => {
   await phone.getByLabel('Your name').fill('Ola');
   await phone.getByRole('button', { name: /Join/ }).click();
   await phone.getByRole('button', { name: /Choose your team/ }).click();
-  await expect(phone.getByRole('listbox').getByRole('option').first()).toContainText('Jade');
+  await expect(phone.getByRole('listbox').getByRole('option').first()).toContainText('Teal Dolphins');
   await phone.getByRole('listbox').getByRole('option').first().click();
   await phone.getByRole('button', { name: /Join/ }).click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  await expect(phone.locator('.team-picker .select-value')).toHaveText('Jade');
+  await expect(phone.locator('.team-picker .select-value')).toHaveText('Teal Dolphins');
 
-  await expect(host.locator('.team-tile h3').first()).toHaveText('Jadeit');
-  await expect(host.locator('.team-tile h3').first()).not.toHaveText('Jade');
+  await expect(host.locator('.team-tile h3').first()).toHaveText('Turkusowe Delfiny');
+  await expect(host.locator('.team-tile h3').first()).not.toHaveText('Teal Dolphins');
 });

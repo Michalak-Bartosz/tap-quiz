@@ -1,27 +1,34 @@
-/* Physical buttons in the Host's lobby: one quiet row, and a mark and menu on the Players who hold one. */
+/* Physical buttons in the Host's lobby: one quiet row, and on each Player a way to show the button and a menu. */
 .lobby-buttons { display: grid; gap: var(--space-1h); text-align: start; }
 .lobby-buttons:empty { display: none; }
 .lobby-buttons-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1h) var(--space-3); }
 .lobby-buttons p { margin: 0; text-align: start; }
 .lobby-buttons-row p { color: var(--muted); font-size: var(--fs-sm); }
-.roster-player > .roster-button-menu { flex: 0 0 2rem; margin-left: 0; border-color: transparent; background: transparent; color: var(--muted); opacity: .6; }
-.roster-player > .roster-button-menu.is-held { color: var(--primary); opacity: 1; }
-.roster-player > .roster-button-menu.is-troubled { color: var(--secondary); opacity: 1; }
 .lobby-buttons p.lobby-buttons-trouble { font-size: var(--fs-sm); }
 .lobby-buttons-trouble .ui-icon { color: var(--secondary); }
-.roster-player > .roster-button-menu:hover, .roster-player > .roster-button-menu:focus-visible, .roster-player > .roster-button-menu[aria-expanded='true'] { border-color: var(--line); opacity: 1; }
+.roster-actions > :is(.roster-identify, .roster-menu) { flex: 0 0 2.25rem; margin-left: 0; border-color: transparent; background: transparent; color: var(--muted); }
+.roster-actions > .roster-identify { color: var(--primary); }
+.roster-actions > .roster-identify.is-troubled { color: var(--secondary); }
+.roster-actions > :is(.roster-identify, .roster-menu):is(:hover, :focus-visible, [aria-expanded='true']) { border-color: var(--line); color: var(--ink); }
+.roster-identify > span { display: grid; place-items: center; }
+/* Plays while the button itself blinks, so the Host sees that the press went through. */
+.roster-identify > .is-blinking { animation: identify-blink var(--dur-slow) ease-in-out 8 alternate; }
+@keyframes identify-blink { 50% { transform: scale(1.35); opacity: .35; } }
 .roster-player > .roster-rename { min-width: 0; flex: 1 1 0; font-size: var(--fs-sm); }
+/* A Player who is only a button is named by the Host: the name itself opens the field. */
+.roster-name { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.roster-name > .ui-icon { flex: none; color: var(--muted); }
 
 /* A tile with a button menu has one control more: give the name its room. */
 @media (min-width: 53.8125rem) {
-  .roster-panel .player-list:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .roster-panel .player-list:has(.roster-actions.has-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
 }
 
-/* A button adds a fourth column to the tile, so the state goes under the name and the name keeps the width. */
-.roster-panel .player-list > .roster-player:has(> .roster-button-menu) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: 0; }
-.player-list > .roster-player:has(> .roster-button-menu) > * { grid-row: 1 / span 2; }
-.player-list > .roster-player:has(> .roster-button-menu) > :is(strong, .roster-rename) { grid-column: 2; grid-row: 1; align-self: end; }
-.player-list > .roster-player:has(> .roster-button-menu) > .connection-state { grid-column: 2; grid-row: 2; align-self: start; }
+/* The state goes under the name and the actions stand beside both, so the name keeps the width. */
+.roster-panel .player-list > .roster-player:has(.has-menu) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
+.player-list > .roster-player:has(.has-menu) > * { grid-row: 1 / span 2; }
+.player-list > .roster-player:has(.has-menu) > :is(strong, .roster-rename) { grid-column: 2; grid-row: 1; align-self: end; }
+.player-list > .roster-player:has(.has-menu) > .connection-state { grid-column: 2; grid-row: 2; align-self: start; }
 
-/* A team tile also moves and removes its Players: with a button menu on top of that it needs a wider tile. */
-.team-lobby:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+/* A team tile also moves its Players: with a button menu on top of that it needs a wider tile. */
+.team-lobby:has(.roster-actions.has-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }

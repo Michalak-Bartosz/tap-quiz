@@ -6,7 +6,7 @@ import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions'
 import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
-import { correctRound, overturnWrong, type Correction } from '../round/correction';
+import { correctRoundAll, overturnWrong, type Correction } from '../round/correction';
 import { pauseForRestore, pauseRound, resumeRound } from '../round/pauseRound';
 import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
@@ -101,17 +101,17 @@ export function useHostRoom(state: HostRoomState) {
   }, [saveSnapshot]);
 
   /** The Host, or the judge, turns a verdict around or cancels the question just played. */
-  const correctVerdict = useCallback((change: Correction) => {
+  const correctVerdict = useCallback((...changes: Correction[]) => {
     const runtime = hostRef.current;
     if (!runtime) return;
     if (runtime.snapshot.phase === 'QUESTION_ACTIVE') {
-      const overturned = overturnWrong(runtime.snapshot, change);
+      const overturned = changes[0] && overturnWrong(runtime.snapshot, changes[0]);
       if (!overturned) return;
       runtime.snapshot = overturned;
       finishRound(runtime);
       return;
     }
-    const scored = correctRound(runtime.snapshot, change);
+    const scored = correctRoundAll(runtime.snapshot, changes);
     if (!scored) return;
     // Every phone gets its state again: it shows a result only together with the round's messages.
     syncOf(runtime).lastSent.clear();
