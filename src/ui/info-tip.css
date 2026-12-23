@@ -17,3 +17,8 @@
   pointer-events: none;
 }
 @media (forced-colors: active) { .info-tip-bubble { border-color: CanvasText; } }
+/* On touch screens the button itself is 44px (touch-targets.css); the margins give that space back to the layout, so a label with a tip stays one text line high. */
+@media (pointer: coarse) {
+  .info-tip { margin: -0.6875rem -0.5rem; }
+  .info-tip::after { inset: 0; }
+}
