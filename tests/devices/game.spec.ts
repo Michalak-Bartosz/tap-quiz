@@ -76,6 +76,7 @@ test('a phone plays every kind of question, leaving the browser and reloading on
     q('slider', 'How many legs does a spider have?', { kind: 'SLIDER', slider: { min: 0, max: 20, step: 1, correct: 8, tolerance: 1 } }),
     q('text', 'What is the capital of Poland?', { kind: 'TEXT', acceptedAnswers: ['Warsaw'] }),
     q('order', 'Order from the smallest', { kind: 'ORDERING', options: ['Ant', 'Cat', 'Horse', 'Whale'] }),
+    q('multi', 'Which of these are planets?', { kind: 'MULTI', options: ['Mars', 'Moon', 'Venus', 'The one with the very long name that wraps onto a second line'], correctOptionIndexes: [0, 2] }),
   ]);
   const phone = await openPhone(PORTS);
   try {
@@ -125,6 +126,17 @@ test('a phone plays every kind of question, leaving the browser and reloading on
     await phone.tap('.order-actions .button-primary');
     await answered(host);
     await endQuestion(host, phone, 'en-42-ordering-result');
+
+    await host.getByRole('button', { name: /Next question/ }).click();
+    await phone.waitFor('.multi-send', { timeout: 30_000 });
+    await phone.screenshot('en-43-multi');
+    // The send button stays on screen over the tiles, however many of them fit.
+    await expectOnScreen(phone, '.multi-send');
+    await phone.tap('.answer-option', 'Mars');
+    await phone.tap('.answer-option', 'Venus');
+    await phone.tap('.multi-send');
+    await answered(host);
+    await endQuestion(host, phone, 'en-44-multi-result');
 
     await host.getByRole('button', { name: /podium/i }).click();
     await phone.waitFor('.player-podium', { timeout: 30_000 });
