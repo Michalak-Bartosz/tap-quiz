@@ -21,7 +21,7 @@ import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner, SpokenNomination } from './SingleHostBanner';
 import { namesTile, spokenHolder, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { TeamSelector } from './TeamSelector';
-import { RoundCorrections } from './RoundCorrections';
+import { OverturnVerdict, RoundCorrections } from './RoundCorrections';
 import type { Correction } from '../round/correction';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
@@ -237,7 +237,6 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             ? <>
               {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : tile(option, index))}</div>}
               <BuzzerHostPanel snapshot={snapshot} locale={locale} t={t} onJudge={onJudge} />
-              <RoundCorrections snapshot={snapshot} t={t} onCorrect={onCorrect} />
             </>
             : isFreeForm
             ? <div className="host-answer-frame">
@@ -269,10 +268,10 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             })}
           </ul>
           </div>
-          <div className="stage-footer"><span className="stage-progress" role="status">{isBuzzer ? '' : t('answeredProgress', {
+          <div className="stage-footer">{isBuzzer ? <span className="stage-progress"><OverturnVerdict snapshot={snapshot} t={t} onCorrect={onCorrect} /></span> : <span className="stage-progress" role="status">{t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             total: new Intl.NumberFormat(locale).format(answeringPlayers.length),
-          })}</span><span className="stage-actions">
+          })}</span>}<span className="stage-actions">
             {(canPause(snapshot) || paused) && <button className="button button-quiet" onClick={onPause} aria-keyshortcuts="P" title="P"><Icon name={paused ? 'playArrow' : 'pause'} /> {t(paused ? 'resumeQuestion' : 'pauseQuestion')}</button>}
             <button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></span></div>
         </>
@@ -281,8 +280,10 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {revealImage
             ? <div className="host-summary-body"><RevealImage key={snapshot.questionIndex} question={question} locale={locale} /><div className="host-summary-info">{summaryInfo}</div></div>
             : summaryInfo}
-          <RoundCorrections snapshot={snapshot} t={t} onCorrect={onCorrect} />
-          <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length || snapshot.finalPodium ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
+          <div className="summary-actions">
+            <RoundCorrections snapshot={snapshot} t={t} onCorrect={onCorrect} />
+            <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length || snapshot.finalPodium ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
+          </div>
         </>
       )}
     </div>

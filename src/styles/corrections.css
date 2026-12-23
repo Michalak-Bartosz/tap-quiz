@@ -1,6 +1,6 @@
 /*
  * Corrections of a judged answer (Host summary, judge's phone): a row per verdict, who and what on the left, the button that
- * turns it around on the right. On the Host screen the whole block stays folded until the Host asks for it.
+ * turns it around on the right. On the Host screen they live in a dialog.
  */
 .verdict-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 40vh; overflow-y: auto; }
 .verdict-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border-radius: var(--radius-md); background: var(--card); border: var(--hairline) solid var(--line); }
@@ -8,10 +8,6 @@
 .verdict-list li[data-correct='false'] > svg { color: var(--state-wrong); }
 .verdict-who { display: flex; flex-wrap: wrap; column-gap: var(--space-2); text-align: left; overflow-wrap: anywhere; }
 .verdict-who q { color: var(--muted); }
-.round-corrections { width: 100%; max-width: 40rem; margin-inline: auto; }
-.round-corrections > summary { cursor: pointer; text-align: center; color: var(--muted); padding: var(--space-2); }
-.round-corrections[open] { display: grid; gap: var(--space-3); }
-.round-void { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); text-align: center; }
-.round-void small { color: var(--muted); }
-.verdict-overturn { align-self: center; }
+.judge-fixes { display: grid; gap: var(--space-1h); }
+.judge-fixes p { margin: 0; }
 .judge-page .verdict-list { max-height: none; }

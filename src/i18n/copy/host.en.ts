@@ -246,7 +246,7 @@ export const hostEn = {
   cannotStartRoom: 'Could not start the Room.',
   missingQuestionUpload: 'Question {number} is missing its uploaded media. Add the file or explicitly skip it.',
   fixResult: 'Fix the result',
-  fixResultRejected: 'Fix the result (rejected answers: {count})',
+  fixResultRejected: 'Fix the result ({count} rejected)',
   verdictMakeCorrect: 'Count as correct',
   verdictMakeWrong: 'Count as wrong',
   verdictOverturn: '{name} was right after all',
@@ -256,4 +256,5 @@ export const hostEn = {
   questionVoided: 'Question cancelled',
   questionVoidedNote: 'No points or penalties, and it stays out of the statistics.',
   judgeFixes: 'Verdicts given',
+  closeDialog: 'Done',
 } as const;

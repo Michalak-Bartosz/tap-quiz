@@ -62,7 +62,10 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
             </div>
             : <p className="judge-note" role="status"><Icon name="bolt" size="1.2em" /> {t('judgeWaiting')}</p>}
         </>)}
-      {status === 'live' && view?.fixes && <VerdictList label={t('judgeFixes')} items={view.fixes.map((fix) => ({ ...fix, names: [fix.name] }))} t={t} onTurn={(fix) => correct(fix.key, !fix.correct)} />}
+      {status === 'live' && view?.fixes && <section className="judge-fixes">
+        <p className="eyebrow">{t('judgeFixes')}</p>
+        <VerdictList label={t('judgeFixes')} items={view.fixes.map((fix) => ({ ...fix, names: [fix.name] }))} t={t} onTurn={(fix) => correct(fix.key, !fix.correct)} />
+      </section>}
     </main>
   );
 }

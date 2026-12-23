@@ -248,7 +248,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   cannotStartRoom: 'Nie udało się uruchomić pokoju.',
   missingQuestionUpload: 'W pytaniu {number} brakuje pliku multimedialnego. Dodaj plik albo jawnie pomiń to pytanie.',
   fixResult: 'Popraw wynik',
-  fixResultRejected: 'Popraw wynik (odrzucone odpowiedzi: {count})',
+  fixResultRejected: 'Popraw wynik (odrzucone: {count})',
   verdictMakeCorrect: 'Uznaj',
   verdictMakeWrong: 'Nie uznawaj',
   verdictOverturn: '{name}: jednak poprawnie',
@@ -258,4 +258,5 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   questionVoided: 'Pytanie anulowane',
   questionVoidedNote: 'Bez punktów i kar, nie liczy się do statystyk.',
   judgeFixes: 'Wydane werdykty',
+  closeDialog: 'Gotowe',
 };

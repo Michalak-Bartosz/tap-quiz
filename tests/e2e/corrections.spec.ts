@@ -1,0 +1,83 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+async function openRoom(context: BrowserContext, question: Record<string, unknown>, names: string[]) {
+  await context.addInitScript((seeded) => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const next = { id: 'next', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'fix', quiz: { title: 'Fixable quiz', description: '', questions: [seeded, next] } }]));
+  }, question);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Fixable quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const phones: Page[] = [];
+  for (const name of names) {
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 360, height: 640 });
+    await phone.goto(link);
+    await phone.getByLabel('Your name').fill(name);
+    await phone.getByRole('button', { name: /Join/ }).click();
+    await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+    phones.push(phone);
+  }
+  return { host, phones };
+}
+
+test('a typo can be accepted, the question cancelled and brought back, and the phones follow', async ({ context }) => {
+  const { host, phones: [ola, bartek] } = await openRoom(context, { id: 'capital', text: 'Capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, acceptedAnswers: ['Warsaw'], timeLimit: 30 }, ['Ola', 'Bartek']);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  for (const [phone, text] of [[ola, 'Warsaw'], [bartek, 'Warsw']] as const) {
+    await phone.getByRole('textbox').fill(text);
+    await phone.getByRole('button', { name: /Send/ }).click();
+  }
+  await expect(bartek.locator('.result-page h1')).toHaveText('Not quite.', { timeout: 15_000 });
+
+  await host.getByRole('button', { name: 'Fix the result (1 rejected)' }).click();
+  await host.getByRole('button', { name: 'Count as correct: Bartek' }).click();
+  await expect(bartek.locator('.result-page h1')).toHaveText(/You got it/);
+  await expect(bartek.locator('.result-stats')).not.toContainText('+0');
+  // The correction can be taken back.
+  await expect(host.getByRole('button', { name: 'Count as wrong: Bartek' })).toBeVisible();
+
+  await host.getByRole('button', { name: 'Cancel this question' }).click();
+  await expect(host.locator('.correct-reveal')).toContainText('Question cancelled');
+  await expect(ola.locator('.result-page h1')).toHaveText('No points this time');
+  await expect(ola.locator('.result-answers')).toHaveCount(0);
+
+  await host.getByRole('button', { name: 'Bring the question back' }).click();
+  await host.getByRole('button', { name: 'Done' }).click();
+  await expect(ola.locator('.result-page h1')).toHaveText(/You got it/);
+  await expect(bartek.locator('.result-page h1')).toHaveText(/You got it/);
+
+  // The next question starts from the corrected standing, and the block is gone with the old one.
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(host.locator('.round-corrections')).toHaveCount(0);
+  await expect(bartek.locator('.answer-option')).toHaveCount(2);
+});
+
+test('a wrong verdict is overturned on the open buzzer question, and the judge can turn it back', async ({ context }) => {
+  const { host, phones: [ola] } = await openRoom(context, {
+    id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 20, delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }],
+  }, ['Ola', 'Bartek']);
+  const judge = await context.newPage();
+  await judge.setViewportSize({ width: 360, height: 640 });
+  await judge.goto(await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue());
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await ola.locator('.buzzer-button').click();
+  await host.getByRole('button', { name: 'Wrong', exact: true }).click();
+  await host.getByRole('button', { name: 'Ola was right after all' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
+  await expect(ola.locator('.result-page h1')).toHaveText(/You got it/, { timeout: 15_000 });
+
+  await judge.getByRole('button', { name: 'Count as wrong: Ola' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Nobody got it');
+  await expect(ola.locator('.result-page h1')).toHaveText('Answer not accepted');
+  await expect(judge.getByRole('button', { name: 'Count as correct: Ola' })).toBeVisible();
+});

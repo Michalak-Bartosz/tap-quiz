@@ -43,7 +43,9 @@
 .answer-distribution > [data-option='other'] { --bar: var(--danger); }
 
 /* The button that moves the game on keeps a gap from the standings above it. */
-.host-stage > .button.button-primary.button-wide:last-child { margin-top: var(--space-3); }
+.host-stage > .summary-actions:last-child { margin-top: var(--space-3); }
+.summary-actions > .button-wide { flex: 1; }
+.summary-actions > .button-quiet { flex: none; }
 
 /* The Host card already has its own frame, so the divider above the question was only dead space. */
 .host-stage { border-top: 0; padding-top: var(--space-1); margin-top: 0; }
