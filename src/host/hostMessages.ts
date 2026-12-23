@@ -150,7 +150,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const { snapshot: current } = runtime;
     const question = current.quiz.questions[current.questionIndex];
     const buzz = current.buzz;
-    if (playerId === undefined || !buzz || buzz.step !== 'HELD' || buzz.holder !== playerId || !question || !isAutoJudgedIn(current)) return;
+    if (playerId === undefined || !buzz || buzz.step !== 'HELD' || buzz.holder !== playerId || !question || !isAutoJudgedIn(current) || current.pausedAt !== undefined) return;
     if (message.questionIndex !== current.questionIndex || typeof message.selectedOption !== 'number') return;
     const isText = questionKindOf(question) === 'TEXT';
     const text = isText ? cleanSubmittedText(message.text) : null;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type RoomSnapshot } from '../domain';
-import { canPause, pauseRound, resumeRound, secondsLeft } from './pauseRound';
+import { readySecondsLeft } from './getReady';
+import { canPause, pauseForRestore, pauseRound, resumeRound, secondsLeft } from './pauseRound';
 import { autoEndCloseAt, deadlineCloseAt } from './roundClock';
 import { getAnswerSubmissionRejection } from '../game/scoring';
 
@@ -35,6 +36,31 @@ describe('pauseRound', () => {
     expect(resumed.pausedAt).toBeUndefined();
     expect(resumed.answers!.t1.timestamp).toBe(14_000);
     expect(secondsLeft(resumed, 16_000)).toBe(15);
+  });
+
+  it('brings a Room left mid-question back paused with the time that was left then', () => {
+    const restored = pauseForRestore(running(), 6000);
+    expect(secondsLeft(restored, 90_000)).toBe(15);
+    expect(secondsLeft(resumeRound(restored, 90_000), 90_000)).toBe(15);
+  });
+
+  it('leaves a question alone when nothing is counting down', () => {
+    for (const snapshot of [
+      { ...running(), phase: 'ROUND_SUMMARY' as const },
+      { ...running(), endsAt: undefined, clipPending: true },
+      { ...running(), buzz: { attempt: 0, step: 'HELD' as const, holder: 'p1', armedAt: 1000, claimedAt: 5000, answerBy: 9000, blocked: [], attempts: [] } },
+    ]) expect(pauseForRestore(snapshot, 6000)).toBe(snapshot);
+  });
+
+  it('holds an auction and the buzzer, and moves them by the time lost', () => {
+    const open = { ...running(), endsAt: undefined, clipPending: true, buzz: { attempt: 0, step: 'ARMED' as const, armedAt: 1000, opensAt: 2000, falseStarts: { p1: 7000 }, blocked: [], attempts: [], bid: { length: 10, endsAt: 8000 } } };
+    const resumed = resumeRound(pauseForRestore(open, 6000), 16_000);
+    expect(resumed.buzz).toMatchObject({ armedAt: 11_000, opensAt: 12_000, falseStarts: { p1: 17_000 }, bid: { endsAt: 18_000 } });
+  });
+
+  it('stands the get-ready countdown still', () => {
+    const paused = pauseForRestore({ ...running(), startTime: 9000 }, 6500);
+    expect(readySecondsLeft(paused, 90_000)).toBe(3);
   });
 
   it('does nothing to a question that is not paused', () => {

@@ -4,6 +4,7 @@ import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/
 import { disposeHostSync, flushHostSync } from './hostSync';
 import { readSavedHostSession } from '../app/storage';
 import type { AppState } from '../app/useAppState';
+import type { HostRuntime } from '../app/types';
 
 /**
  * The Host's presence across browser tabs: a second tab can take the Room over, a tab without a Room learns that another
@@ -11,8 +12,8 @@ import type { AppState } from '../app/useAppState';
  */
 export type HostPresenceState = Pick<AppState, 'locale' | 'setNotice' | 'hostRuntime' | 'hostRef' | 'hostChannelRef' | 'lastPresenceRef' | 'playerRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setScreen' | 'setHostRuntime' | 'savedHostSession' | 'setSavedHostSession' | 'setOtherTabActive'>;
 
-/** `closeRoom` ends the Room this tab hosts, telling its Players; another tab asks for it. */
-export function useHostPresence(state: HostPresenceState, closeRoom: () => void) {
+/** `closeRoom` ends the Room this tab hosts, telling its Players; another tab asks for it. `saveRoom` writes it as it is now. */
+export function useHostPresence(state: HostPresenceState, closeRoom: () => void, saveRoom: (runtime: HostRuntime) => void) {
   const { locale, setNotice, hostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, setSnapshot, setRoomKeyText, setRoomId, setScreen, setHostRuntime, savedHostSession, setSavedHostSession, setOtherTabActive } = state;
 
   useEffect(() => () => {
@@ -45,6 +46,7 @@ export function useHostPresence(state: HostPresenceState, closeRoom: () => void)
       if (event.data.type !== 'TAKEOVER') return;
       // The other tab reads the saved session next: nothing may still be waiting to be written.
       flushHostSync(activeHost);
+      saveRoom(activeHost);
       activeHost.peer.destroy();
       disposeHostSync(activeHost);
       hostRef.current = null;
@@ -87,7 +89,10 @@ export function useHostPresence(state: HostPresenceState, closeRoom: () => void)
 
   useEffect(() => {
     // Do not lose the coalesced state when the tab goes away.
-    const flush = () => flushHostSync(hostRef.current);
+    const flush = () => {
+      flushHostSync(hostRef.current);
+      if (hostRef.current) saveRoom(hostRef.current);
+    };
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', flush);
     return () => {

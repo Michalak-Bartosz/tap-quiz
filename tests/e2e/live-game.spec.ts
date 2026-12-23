@@ -80,6 +80,10 @@ test('the Host resumes a room after a reload and the Player reconnects', async (
   await host.getByRole('button', { name: /Resume Room/ }).first().click();
   await expect(host.getByRole('button', { name: /End question/ })).toBeVisible({ timeout: 15_000 });
   await expect(host.locator('.stage-progress')).toContainText('1', { timeout: 20_000 });
+  // The question waited for the Host: paused until Resume, so nobody lost time to the reload.
+  await expect(phone.locator('.answer-status')).toContainText(/paused/i, { timeout: 20_000 });
+  await host.getByRole('button', { name: 'Resume', exact: true }).click();
+  await expect(phone.locator('.answer-option').nth(1)).toBeEnabled();
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
   await expect(phone.getByText('You got it')).toBeVisible();

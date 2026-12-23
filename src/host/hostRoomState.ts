@@ -3,6 +3,7 @@ import { countRoundAnswers } from '../game/roomSnapshots';
 import { applyRoomOptionsToQuiz } from '../game/roomOptions';
 import { makeTeams } from '../app/teams';
 import type { SavedHostSession } from '../app/types';
+import { pauseForRestore } from '../round/pauseRound';
 
 type NewRoomSettings = Pick<RoomSnapshot, 'teamMode' | 'teamAssignment' | 'scoringMode' | 'options' | 'playerLanguage'> & {
   quiz: RoomSnapshot['quiz'];
@@ -10,16 +11,17 @@ type NewRoomSettings = Pick<RoomSnapshot, 'teamMode' | 'teamAssignment' | 'scori
   teamCount: number;
 };
 
-/** The Room as the Host opens it: a fresh lobby, or the saved one with every Player offline and an interrupted clip pending. */
-export function initialHostSnapshot(restored: SavedHostSession | undefined, settings: NewRoomSettings): RoomSnapshot {
+const offline = (players: RoomSnapshot['players']) => players.map((person) => ({ ...person, connected: false }));
+
+/** The Room as the Host opens it: a fresh lobby, or the saved one with every Player offline, an interrupted clip pending and a running clock paused. */
+export function initialHostSnapshot(restored: SavedHostSession | undefined, settings: NewRoomSettings, now = Date.now()): RoomSnapshot {
   if (restored) {
-    return {
-      ...restored.snapshot,
-      ...(restored.snapshot.phase === 'QUESTION_ACTIVE' && restored.snapshot.audioClipActive
-        ? { audioClipActive: false, clipPending: true }
-        : {}),
-      players: restored.snapshot.players.map((person) => ({ ...person, connected: false })),
-    };
+    const { snapshot } = restored;
+    if (snapshot.phase !== 'QUESTION_ACTIVE') return { ...snapshot, players: offline(snapshot.players) };
+    // A clip cut off by the reload has to be played again, and the clock waits for it.
+    const clipWaits = snapshot.audioClipActive === true || snapshot.clipPending === true;
+    const room = { ...snapshot, players: offline(snapshot.players), ...(clipWaits ? { audioClipActive: false, clipPending: true, endsAt: undefined } : {}) };
+    return pauseForRestore(room, Math.min(restored.lastActiveTimestamp, now));
   }
   const { quiz, roomLanguage, teamCount, ...rest } = settings;
   return {
