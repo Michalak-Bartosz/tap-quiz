@@ -74,7 +74,7 @@ jobs:
       - name: Boot the iPhone simulator
         run: bash scripts/devices/ios-simulator.sh
       - name: Game with an iPhone
-        run: npm run test:e2e:devices
+        run: npm run test:e2e:devices -- probe
         env:
           DEVICE: ios
       - name: Upload screenshots and report

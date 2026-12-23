@@ -5,12 +5,16 @@ IMAGE='system-images;android-35;google_apis;x86_64'
 TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
+# Not on PATH on every machine; the tests run adb too.
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+[ -z "${GITHUB_PATH:-}" ] || echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
 (yes || true) | "$TOOLS/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
 echo no | "$TOOLS/avdmanager" create avd --force --name ci --package "$IMAGE" --device pixel_6
 # Without a hardware keyboard the on-screen one shows, as on a phone.
 echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/ci.avd/config.ini"
 
+adb start-server
 nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
 timeout 600 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 5; done' \

@@ -28,6 +28,8 @@ async function openRoom(browser: Browser, questions: unknown[]) {
 /** Opens the Room link on a phone that remembers nothing from an earlier game, and joins with the on-screen keyboard. */
 async function join(phone: Phone, host: Page, link: string, settings: { locale: string; theme: string }) {
   await phone.open(link);
+  // Only once the app is up: it writes its own settings while starting and would overwrite these.
+  await phone.waitFor('.join-card input');
   await phone.evaluate(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tapquiz_settings_v1', JSON.stringify(${JSON.stringify(settings)})); return null;`);
   await phone.reload();
   await phone.waitFor('.join-card input');
