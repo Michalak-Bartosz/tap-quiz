@@ -33,10 +33,10 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   // How many questions a Player took part in: with lives, or one Player asked at a time, it is not the whole quiz.
   const played = new Map(finalPodium?.finalStandings.map((standing) => [standing.playerId, standing.totalQuestions]));
   const standings = teamMode
-    ? rankTeams(playedTeams(teams, players), players).map(({ team, averageScore, membersCount, rank }) => ({
+    ? rankTeams(playedTeams(teams, players), players).map(({ team, score, membersCount, rank }) => ({
       id: team.id,
       name: teamLabel(team, locale) ?? team.name,
-      score: averageScore,
+      score,
       rank,
       lives: teamLives(players, team.id),
       correctAnswers: undefined,
@@ -79,7 +79,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       {scoreless && <div className="podium-nobody" role="status"><Icon name="info" /><strong>{t('nobodyScored')}</strong><span>{t('nobodyScoredHint')}</span></div>}
       {!scoreless && <div className="podium-cards" style={columns}>{places.map((entry) => {
-        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</small></strong><LivesLeft lives={entry.lives} t={t} />{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t(teamMode || winners > 1 ? 'champions' : 'champion')}</span>}</article>;
+        return <article className={`podium-card place-${entry.rank}`} key={entry.id}><span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span><small>{entry.rank === 1 ? t('firstPlace') : entry.rank === 2 ? t('secondPlace') : t('thirdPlace')}</small><h2>{entry.name}</h2><strong>{new Intl.NumberFormat(locale).format(entry.score)} <small>{t('pointsUnit')}</small></strong><LivesLeft lives={entry.lives} t={t} />{entry.members !== entry.name && <p>{entry.members}</p>}{entry.rank === 1 && <span className="champion-ribbon">{t(teamMode || winners > 1 ? 'champions' : 'champion')}</span>}</article>;
       })}</div>}
       {!scoreless && <div className="podium-base" style={columns}>{places.map((entry) => <span key={entry.id} className={`step-${entry.rank}`}>{entry.rank}</span>)}</div>}
       <section className="final-standings">
@@ -87,7 +87,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
         {standings.map((standing) => <div className={`final-standing-row ${standing.id === (teamMode ? selfTeamId : selfId) ? 'is-you' : ''}`} key={standing.id}>
           <span className="rank-number">{rankLabel(standing.rank, scoreless)}</span>
           <strong>{standing.name}{standing.id === (teamMode ? selfTeamId : selfId) && <span className="you-tag">{t('youTag')}</span>}<LivesLeft lives={standing.lives} t={t} /></strong>
-          <span>{new Intl.NumberFormat(locale).format(standing.score)} {t(teamMode ? 'averagePerPlayerUnit' : 'pointsUnit')}</span>
+          <span>{new Intl.NumberFormat(locale).format(standing.score)} {t('pointsUnit')}</span>
           <small>{teamMode ? formatPlayerCount(standing.membersCount, locale) : `${standing.correctAnswers ?? 0}/${played.get(standing.id) ?? totalQuestions} ${t('correctCount')}`}</small>
         </div>)}
       </section>

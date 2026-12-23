@@ -30,4 +30,4 @@ For audio and video questions the clock only starts to count after the clip, so 
 
 ## Teams
 
-In team games every Player scores individually and the team standing is the **average points per Player** of its members, so a team with more Players has no advantage. Teams are ranked by that average, shown next to the individual leaderboard. Players are balanced automatically or choose any team, so teams may differ in size.
+In team games every Player scores individually. For each question a team gets the **average points of its members who played it**, and its score is the sum over the game. A bigger team has no advantage when everybody answers, and no handicap when one Player is asked at a time or on the buzzer. Teams are ranked by that score, shown next to the individual leaderboard. A Player moved to another team takes what they brought with them. Players are balanced automatically or choose any team, so teams may differ in size.

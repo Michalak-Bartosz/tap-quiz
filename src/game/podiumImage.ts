@@ -19,7 +19,7 @@ const SIZE = 1080;
 export function podiumEntries(snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'teamMode'>, locale: Locale): PodiumEntry[] {
   const entries: PodiumEntry[] = snapshot.teamMode
     ? rankTeams(playedTeams(snapshot.teams, snapshot.players), snapshot.players)
-      .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.averageScore, lives: teamLives(snapshot.players, standing.team.id),
+      .map((standing) => ({ rank: standing.rank, name: teamLabel(standing.team, locale) ?? standing.team.name, score: standing.score, lives: teamLives(snapshot.players, standing.team.id),
         detail: snapshot.players.filter((person) => person.teamId === standing.team.id).map((person) => person.nickname).join(' · ') }))
     : rankPlayers(snapshot.players).map((person) => ({ rank: person.rank, name: person.nickname, score: person.score, lives: person.lives }));
   return entries.filter((entry) => entry.rank <= 3 && earnsPlace(entry));

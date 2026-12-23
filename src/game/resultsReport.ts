@@ -77,7 +77,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
     })(),
     teams: snapshot.teamMode
       ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
-        rank: standing.rank, name: teamLabel(standing.team, locale), score: standing.averageScore, totalScore: standing.totalScore, members: standing.membersCount,
+        rank: standing.rank, name: teamLabel(standing.team, locale), score: standing.score, totalScore: standing.totalScore, members: standing.membersCount,
       }))
       : [],
     players: ranked.map((person) => ({
@@ -164,8 +164,8 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   }
   if (summary.teams.length) {
     statRows.push([], [t('statsCsvTeamSummary')],
-      [t('resultsColTeam'), t('statsCsvAvgScore'), t('statsCsvTotalScore'), t('statsCsvAccuracyPct'), t('statsCsvAvgTime')],
-      ...summary.teams.map((team) => [team.name, team.averageScore, team.totalScore, Math.round(team.accuracy * 100), team.avgCorrectTimeSec]));
+      [t('resultsColTeam'), t('resultsColScore'), t('statsCsvTotalScore'), t('statsCsvAccuracyPct'), t('statsCsvAvgTime')],
+      ...summary.teams.map((team) => [team.name, team.score, team.totalScore, Math.round(team.accuracy * 100), team.avgCorrectTimeSec]));
   }
   const body = [header, ...rows, ...statRows].map((row) => row.map((value) => cell(value, sep)).join(sep)).join('\r\n');
   return `﻿${body}\r\n`;

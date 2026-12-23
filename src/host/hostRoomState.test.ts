@@ -58,7 +58,7 @@ describe('rematchSnapshot', () => {
       finalPodium: { finalStandings: [], mvp: null },
       history: [{ questionIndex: 0, results: [] }],
       answers: { t1: { selectedOption: 1, timestamp: 1, answeredDuringAudioClip: false } },
-      players: [{ id: 'p1', token: 't1', nickname: 'Ola', score: 900, rank: 1, connected: true, teamId: 'a', correctAnswers: 2, reactionMs: 40, lives: 1, streak: 2, prevRank: 2, lastCorrect: true, roundScore: 400 }],
+      players: [{ id: 'p1', token: 't1', nickname: 'Ola', score: 900, rank: 1, connected: true, teamId: 'a', correctAnswers: 2, reactionMs: 40, lives: 1, streak: 2, prevRank: 2, lastCorrect: true, roundScore: 400, teamPoints: 450 }],
     };
     const again = rematchSnapshot(finished);
     expect(again).toMatchObject({ phase: 'LOBBY', questionIndex: 0, roundAnswers: 0, answers: {}, history: [], podiumReadyEmitted: false });
