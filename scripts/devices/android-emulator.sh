@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Creates and boots a headless Android emulator with Chrome for the device tests (CI; needs KVM and ANDROID_HOME).
+set -euo pipefail
+IMAGE='system-images;android-35;google_apis;x86_64'
+TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+
+(yes || true) | "$TOOLS/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
+echo no | "$TOOLS/avdmanager" create avd --force --name ci --package "$IMAGE" --device pixel_6
+# Without a hardware keyboard the on-screen one shows, as on a phone.
+echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/ci.avd/config.ini"
+
+nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
+  -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+timeout 600 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 5; done' \
+  || { tail -50 emulator.log; exit 1; }
+
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell svc power stayon true
+adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
+adb shell input keyevent 82
+adb shell dumpsys package com.android.chrome | grep -m1 versionName
