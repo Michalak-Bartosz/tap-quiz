@@ -1,8 +1,8 @@
 /* Post-game quiz statistics (Host podium). Large type and high contrast for projectors. */
 .quiz-stats { margin: var(--space-6) 0 var(--space-4h); text-align: left; }
 .quiz-stats h2 { display: flex; align-items: center; gap: var(--space-2h); font-size: clamp(1.5rem, 2.4vw, 2rem); margin: 0 0 var(--space-4); }
-.quiz-stats-summary { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0 0 var(--space-4h); }
-.quiz-stats-tile { flex: 1 1 9.375rem; background: var(--card); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3h) var(--space-4); }
+.quiz-stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4h); }
+.quiz-stats-tile { background: var(--card); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3h) var(--space-4); }
 .quiz-stats-tile dt { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; }
 .quiz-stats-tile dd { margin: var(--space-1) 0 0; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; color: var(--primary); }
 .quiz-stats-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
@@ -24,7 +24,7 @@
 .quiz-stats-bar { display: grid; grid-template-columns: minmax(5rem, 38%) 1fr 2.2em; align-items: center; gap: var(--space-2h); font-size: var(--fs-base); }
 .quiz-stats-bar-label { display: flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .quiz-stats-bar-track { height: 1rem; background: var(--high); border-radius: var(--radius-sm); overflow: hidden; }
-.quiz-stats-bar-track i { display: block; height: 100%; min-width: 0.125rem; background: var(--muted); border-radius: var(--radius-sm); }
+.quiz-stats-bar-track i { display: block; height: 100%; background: var(--muted); border-radius: var(--radius-sm); }
 .quiz-stats-bar.is-correct .quiz-stats-bar-label { font-weight: 700; color: var(--success); }
 .quiz-stats-bar.is-correct .quiz-stats-bar-track i { background: var(--success); }
 .quiz-stats-bar.is-muted .quiz-stats-bar-label { color: var(--muted); font-style: italic; }

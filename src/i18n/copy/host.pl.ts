@@ -130,7 +130,6 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   statsAvgTimeShort: 'śr. {seconds} s',
   statsTopWrong: 'Najczęściej wybierana zła odpowiedź',
   statsTopWrongCount: '{label} ({count})',
-  statsNoWrong: 'Brak błędnych odpowiedzi',
   statsNoAnswer: 'Brak odpowiedzi',
   statsOtherAnswers: 'Pozostałe odpowiedzi',
   statsCorrectMark: 'poprawna odpowiedź',

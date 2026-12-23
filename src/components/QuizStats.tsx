@@ -85,10 +85,10 @@ export function QuizStats({ snapshot, locale }: { snapshot: RoomSnapshot; locale
                 </li>
               ))}
             </ul>
-            <p className="quiz-stats-wrong">
+            {item.topWrong && <p className="quiz-stats-wrong">
               <span>{t('statsTopWrong')}:</span>{' '}
-              <strong>{item.topWrong ? t('statsTopWrongCount', { label: item.topWrong.label, count: item.topWrong.count }) : t('statsNoWrong')}</strong>
-            </p>
+              <strong>{t('statsTopWrongCount', { label: item.topWrong.label, count: item.topWrong.count })}</strong>
+            </p>}
           </article>
         ))}
       </div>
