@@ -87,7 +87,9 @@ export function useJudgeRoom(link: JudgeLink) {
         current.on('error', () => scheduleRetry());
         window.clearInterval(watchdog);
         watchdog = window.setInterval(() => {
-          if (Date.now() - lastSeen > SILENCE_LIMIT_MS) { connection.close(); scheduleRetry(); }
+          // Only an open link can go silent. One still being set up is bounded by the discovery timeout: counting the
+          // silence of the lost link against it would cut every attempt short after a long outage.
+          if (connection.open && Date.now() - lastSeen > SILENCE_LIMIT_MS) { connection.close(); scheduleRetry(); }
         }, 3_000);
       } catch {
         // No network or no relay yet: the link itself is fine, so keep trying.

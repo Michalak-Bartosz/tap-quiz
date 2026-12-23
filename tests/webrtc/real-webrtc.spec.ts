@@ -266,6 +266,12 @@ test('a judge phone without a network keeps trying instead of calling its link i
   const spoken = { id: 'spoken', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 30, delivery: 'buzzer', parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
   const { judgeLink } = await openSeededRoom(browser, { title: 'Tune', description: '', questions: [spoken] }, {});
   const context = await device(browser);
+  // What the relay sends the judge can be held back, to make connecting as slow as over a real network.
+  let relayDelayMs = 0;
+  await context.routeWebSocket(/127\.0\.0\.1:(?!59999)/, (socket) => {
+    const relay = socket.connectToServer();
+    relay.onMessage((message) => setTimeout(() => socket.send(message), relayDelayMs));
+  });
   const judge = await context.newPage();
   await judge.goto(judgeLink);
   await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 30_000 });
@@ -273,8 +279,10 @@ test('a judge phone without a network keeps trying instead of calling its link i
   await context.setOffline(true);
   await judge.evaluate(() => (window as unknown as { __peers: RTCPeerConnection[] }).__peers.forEach((pc) => { if (pc.connectionState === 'connected') pc.close(); }));
   await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'reconnecting', { timeout: 30_000 });
-  await judge.waitForTimeout(6_000);
+  // Longer than the silence limit, so the attempts that follow must not inherit the silence of the lost link.
+  await judge.waitForTimeout(16_000);
   await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'reconnecting');
+  relayDelayMs = 1_500;
   await context.setOffline(false);
   await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 100_000 });
 });

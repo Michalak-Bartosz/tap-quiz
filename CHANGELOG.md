@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A judge phone that was cut off for a while now gets back over a slow network too: each new attempt has the full time to connect instead of being dropped after 3 seconds.
+
 - "Close Room" pressed in a second tab now closes the Room in the tab that hosts it and tells the Players, instead of leaving it running and saved again.
 
 - Reloads and lost networks: a phone that reloads while waiting for the Host to accept it (or while picking a team) goes on waiting instead of being dropped, and waiting can now be given up with the back button. A phone that reloads on the podium follows "Play again". Ending the Room from the podium keeps the podium on the phones and tells them the Room is closed. A judge's phone that loses the network keeps trying instead of calling its link invalid, and a second Host tab that cannot connect no longer takes the Room away from the first.

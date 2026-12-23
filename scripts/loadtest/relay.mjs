@@ -1,6 +1,6 @@
 // Minimal in-process Nostr relay (NIP-01 subset) for load tests: enough for Trystero's signalling
-// (kind 2xxxx events tagged "x", REQ with kinds/since/#x filters). Events are kept in memory
-// so late subscribers get a replay, like a real relay would.
+// (kind 2xxxx events tagged "x", REQ with kinds/since/#x filters). As on a real relay, ephemeral events (kinds 20000-29999)
+// only reach who is subscribed now; other events are kept in memory and replayed to late subscribers.
 import { WebSocketServer } from 'ws';
 
 export function startRelay({ port = 0, host = '127.0.0.1' } = {}) {
@@ -38,7 +38,7 @@ export function startRelay({ port = 0, host = '127.0.0.1' } = {}) {
       if (type === 'EVENT') {
         const event = rest[0];
         stats.events += 1;
-        events.push(event);
+        if (event.kind < 20_000 || event.kind >= 30_000) events.push(event);
         if (events.length > 20_000) events.splice(0, 5_000);
         send(socket, ['OK', event.id, true, '']);
         for (const [other, bySub] of subs) {
