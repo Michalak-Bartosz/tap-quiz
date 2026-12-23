@@ -5,6 +5,8 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - Slider questions can give points for being close: turn it on in the question and set from how far off there are none. A near miss earns a share of what a hit would, is not penalised, and the phone and Practice say "Close!". It still counts as a miss for lives and streaks.
+- Quiz editor: the templates of a new quiz no longer disappear when the untouched question is switched to True / False. They do go away once you have typed an accepted answer or a spoken-answer part, or attached media, and AI "add questions" no longer drops such a question as empty.
+
 
 - Team game rules: for each question a team now scores the average of the members who played it (before: the average of all its Players' totals), so a bigger team is no longer pushed down when questions go to one Player at a time or to the buzzer. Whoever answers correctly can pick only a Player of another team to be asked next.
 - When the Host screen is reloaded (or the Room resumed or taken over) in the middle of a question, the question now comes back paused with the time that was left. The Host resumes it once the phones are back. The same holds for a bidding and for the time of whoever has the floor.

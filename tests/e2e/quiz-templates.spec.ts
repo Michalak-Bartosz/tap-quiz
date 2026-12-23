@@ -34,3 +34,14 @@ test('typing a title first hides the picker', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Quiz title' }).fill('Mine');
   await expect(page.getByRole('heading', { name: 'Start from a template' })).toHaveCount(0);
 });
+
+test('the picker stays while an untouched question goes through every type', async ({ page }) => {
+  const heading = page.getByRole('heading', { name: 'Start from a template' });
+  const types = page.getByRole('group', { name: 'Question type' });
+  for (const name of ['True / False', 'Put in order', 'Number slider', 'Short answer', 'Spoken answer', 'True / False', 'Multiple choice']) {
+    const type = types.getByRole('button', { name });
+    await type.click();
+    await expect(type).toHaveAttribute('aria-pressed', 'true');
+    await expect(heading).toBeVisible();
+  }
+});

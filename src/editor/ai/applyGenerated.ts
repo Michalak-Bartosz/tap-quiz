@@ -1,13 +1,25 @@
 /** How a quiz written by an assistant lands in the quiz being edited: replacing it, or adding questions to it. */
-import type { Question, Quiz } from '../../domain';
+import { questionKindOf, type Question, type Quiz } from '../../domain';
 import { emptyTranslation, type QuizTranslations } from '../../quiz/translations';
 import type { PromptTarget } from '../../ai/promptSettings';
 
 const MAX_LISTED = 60;
 const MAX_LISTED_LENGTH = 120;
 
-/** A question nobody has written anything into yet (what a new quiz starts with). */
-export const isBlankQuestion = (question: Question): boolean => !question.text.trim() && question.options.every((option) => !option.trim());
+/**
+ * A question nobody has written anything into yet (what a new quiz starts with). True and false are filled in by the type
+ * itself, so they are not the author's writing; answers typed elsewhere and attached media are.
+ */
+export function isBlankQuestion(question: Question): boolean {
+  const written = [
+    question.text,
+    ...(questionKindOf(question) === 'TRUE_FALSE' ? [] : question.options),
+    ...(question.acceptedAnswers ?? []),
+    ...(question.parts ?? []).flatMap((part) => [part.label, part.value]),
+    question.imageUrl, question.audioUrl, question.youtubeVideoId, question.uploadedMediaId,
+  ];
+  return written.every((value) => !value?.trim());
+}
 export const isBlankQuiz = (quiz: Quiz): boolean => !quiz.title.trim() && quiz.questions.every(isBlankQuestion);
 
 /** What the prompt says about the quiz that is being extended. */
