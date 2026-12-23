@@ -8,10 +8,11 @@
   .language-toggle { padding: var(--space-0h); }
   .brand { min-height: 2.75rem; }
   .install-button { min-height: 2.75rem; }
-  button:not(.quiz-select, .answer-option, .brand, .topbar-icon-button, .language-option, [class*='order-'], [class*='slider'], [class*='youtube'], [class*='clip'], [class*='cinema'], [class*='zoom'], [class*='image']),
+  button:not(.quiz-select, .answer-option, .brand, .topbar-icon-button, .language-option, [class*='order-'], [class*='slider'], [class*='youtube'], [class*='clip'], [class*='cinema'], [class*='zoom'], [class*='image'], .buzzer-button),
   [role='button']:not(.quiz-select) { min-height: 2.75rem; min-width: 2.75rem; }
   /* A floor, not a design: it must win over the older, more specific rules of editor and stage buttons. */
-  :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit) { min-height: 2.75rem !important; }
+  /* Verdict buttons and dialog actions are designed larger than the floor, which must not shrink them. */
+  :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit):not(.judge-verdicts *, .buzzer-verdicts *, .dialog-actions *) { min-height: 2.75rem !important; }
   :is(button.chip, button.icon-button) { min-width: 2.75rem !important; }
   :is(.chip-row > button, .ai-chip) { min-height: 2.75rem !important; }
   button.icon-button { width: 2.75rem !important; height: 2.75rem !important; }
