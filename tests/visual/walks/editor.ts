@@ -27,9 +27,11 @@ export const editor: Walk = async (stage) => {
   for (const [index, text] of ['Śniardwy', 'Mamry', 'Łebsko', 'Hańcza'].entries()) if (await answers.nth(index).isVisible()) await answers.nth(index).fill(stage.text(text));
   await stage.visit(page, 'editor-choice');
 
-  await page.locator('.studio-tools button').last().click();
-  await stage.visit(page, 'editor-shortcuts');
-  await page.keyboard.press('Escape');
+  if (!stage.profile.touch) {
+    await page.locator('.studio-tools button').last().click();
+    await stage.visit(page, 'editor-shortcuts');
+    await page.keyboard.press('Escape');
+  }
 
   await page.getByRole('button', { name: stage.tx('mediaAdd') }).click();
   await page.locator('.image-drop input[type="file"]').setInputFiles(await stage.picture(page));

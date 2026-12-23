@@ -26,6 +26,8 @@ export type State = {
   reach?: { selector: string; on: 'landscape' | 'phone'; minHeight?: number };
   /** More window sizes of a touch device to look at. */
   extra?: Array<{ width: number; height: number }>;
+  /** Offered only where there is a keyboard: a touch screen never gets to it. */
+  keyboard?: true;
   /** Content that must keep clear of a TV's edges, which many sets cut off. */
   safeArea?: boolean;
   /** A menu, tooltip or countdown that a resize would close or that is over in seconds: checked at one size only. */
@@ -64,7 +66,7 @@ export const STATES = {
   'editor-details': { no: 21, walk: 'editor', title: 'Edytor: szczegóły quizu', ready: '.appearance-picker, .studio-main', who: 'any', shows: ['editor/DetailsForm', 'components/QuizAppearancePicker', 'components/rules/RulePresets', 'ui/Select'] },
   'editor-translation': { no: 22, walk: 'editor', title: 'Edytor: tłumaczenie', ready: '.language-status', who: 'any', shows: ['editor/TranslationForm', 'editor/LanguageBar'] },
   'editor-issues': { no: 23, walk: 'editor', title: 'Edytor: błędy przy zapisie', ready: '.issue-summary', who: 'any', shows: ['editor/IssueSummary'] },
-  'editor-shortcuts': { no: 24, walk: 'editor', title: 'Edytor: skróty klawiszowe', ready: '.shortcuts-dialog', who: 'any', shows: ['editor/ShortcutsDialog'] },
+  'editor-shortcuts': { no: 24, walk: 'editor', title: 'Edytor: skróty klawiszowe', ready: '.shortcuts-dialog', who: 'any', shows: ['editor/ShortcutsDialog'], keyboard: true },
   'editor-discard': { no: 25, walk: 'editor', title: 'Edytor: porzucenie zmian', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
   'editor-draft': { no: 26, walk: 'editor', title: 'Edytor: przywracanie szkicu', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
 
@@ -146,9 +148,9 @@ export const STATES = {
   'judge-idle': { no: 89, walk: 'buzzer', title: 'Oceniający: czeka', ready: '.judge-page[data-status="live"]', who: 'player', shows: ['judge/JudgeApp'] },
   'host-buzzer': { no: 90, walk: 'buzzer', title: 'Host: buzzer otwarty', ready: '.buzzer-waiting', who: 'host', shows: ['components/BuzzerHostPanel'], tv: true },
   'player-buzzer': { no: 91, walk: 'buzzer', title: 'Gracz: buzzer', ready: '.buzzer-button', who: 'player', shows: ['components/BuzzerAnswering'], reach: { selector: '.buzzer-button', on: 'phone', minHeight: 112 }, extra: [{ width: 360, height: 640 }, { width: 375, height: 560 }, { width: 430, height: 932 }] },
-  'host-buzzer-floor': { no: 92, walk: 'buzzer', title: 'Host: ktoś ma głos', ready: '.buzzer-holder', who: 'host', shows: ['components/BuzzerHostPanel', 'components/AnswerClock'], tv: true },
-  'player-buzzer-turn': { no: 93, walk: 'buzzer', title: 'Gracz: twoja kolej', ready: '.buzzer-status', who: 'player', shows: ['components/BuzzerAnswering', 'components/AnswerClock'] },
-  'judge-verdicts': { no: 94, walk: 'buzzer', title: 'Oceniający: werdykt', ready: '.judge-verdicts', who: 'player', shows: ['judge/JudgeApp', 'components/AnswerClock'] },
+  'host-buzzer-floor': { no: 92, walk: 'buzzer', title: 'Host: ktoś ma głos', ready: '.buzzer-holder', who: 'host', shows: ['components/BuzzerHostPanel', 'components/AnswerClock', 'components/DeadlineBar'], tv: true },
+  'player-buzzer-turn': { no: 93, walk: 'buzzer', title: 'Gracz: twoja kolej', ready: '.buzzer-status', who: 'player', shows: ['components/BuzzerAnswering', 'components/AnswerClock', 'components/DeadlineBar'] },
+  'judge-verdicts': { no: 94, walk: 'buzzer', title: 'Oceniający: werdykt', ready: '.judge-verdicts', who: 'player', shows: ['judge/JudgeApp', 'components/AnswerClock', 'components/DeadlineBar'] },
   'judge-fixes': { no: 95, walk: 'buzzer', title: 'Oceniający: poprawki', ready: '.judge-fixes', who: 'player', shows: ['components/VerdictList'] },
   'player-buzzer-out': { no: 96, walk: 'buzzer', title: 'Gracz: po błędnej odpowiedzi', ready: '.buzzer-status', who: 'player', shows: ['components/BuzzerAnswering'] },
   'host-buzzer-summary': { no: 97, walk: 'buzzer', title: 'Host: wynik rundy buzzera', ready: '.buzzer-summary', who: 'host', shows: ['components/BuzzerHostPanel'], tv: true },

@@ -353,7 +353,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           <button type="button" className="icon-button" disabled={!history.canUndo} onClick={history.undo} aria-label={tx('undo')} title={`${tx('undo')} (Ctrl+Z)`}><Icon name="undo" /></button>
           <button type="button" className="icon-button" disabled={!history.canRedo} onClick={history.redo} aria-label={tx('redo')} title={`${tx('redo')} (Ctrl+Shift+Z)`}><Icon name="redo" /></button>
           <button type="button" className="icon-button" onClick={() => setAiOpen('build')} aria-label={tx('aiOpen')} title={tx('aiOpen')}><Icon name="sparkle" /></button>
-          <button type="button" className="icon-button" onClick={() => setShowShortcuts(true)} aria-label={tx('shortcuts')} title={`${tx('shortcuts')} (?)`}><Icon name="keyboard" /></button>
+          <button type="button" className="icon-button shortcuts-button" onClick={() => setShowShortcuts(true)} aria-label={tx('shortcuts')} title={`${tx('shortcuts')} (?)`}><Icon name="keyboard" /></button>
         </div>
       </header>
       {titleIssue && <p id="title-error" className="form-error field-error" role="alert">{t('issue_title')}</p>}

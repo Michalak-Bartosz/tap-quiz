@@ -11,7 +11,8 @@ export async function animationsDone(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
     const moving = () => document.getAnimations()
-      .some((animation) => animation.effect?.getTiming().iterations !== Infinity && (animation.playState === 'running' || animation.pending));
+      // A time limit draining (DeadlineBar) ends with the limit, not with the screen settling.
+      .some((animation) => animation.effect?.getTiming().iterations !== Infinity && !(animation as CSSAnimation).animationName?.startsWith('deadline-') && (animation.playState === 'running' || animation.pending));
     do await new Promise(requestAnimationFrame);
     while (moving());
   });

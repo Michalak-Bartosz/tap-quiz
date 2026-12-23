@@ -1,0 +1,19 @@
+/* Answer tiles on a phone: the tiles are big, so what is in them is too. */
+@media (max-width: 37.4375rem) and (min-height: 40.0625rem) {
+  .player-page .answer-board:not(.is-preview) .answer-option-badge { min-width: 4rem; height: 3.25rem; font-size: var(--fs-lg); }
+  .player-page .answer-board:not(.is-preview) .answer-option-text:not([data-long]) { font-size: var(--fs-xl); }
+}
+/* True or false: two half-screen tiles, so the mark and the word stand large in the middle of each. */
+.player-page .answer-board.is-true-false:not(.is-preview) .answer-option { flex-direction: column; justify-content: center; gap: var(--space-3h); text-align: center; }
+.player-page .answer-board.is-true-false:not(.is-preview) .answer-option-badge { min-width: 7rem; height: 4.5rem; gap: var(--space-2); border-radius: var(--radius-md-plus); font-size: var(--fs-2xl); }
+.player-page .answer-board.is-true-false:not(.is-preview) .answer-option-text { flex: 0 1 auto; font-size: var(--fs-40); }
+.player-page .answer-board.is-true-false:not(.is-preview) .answer-option-mark { position: absolute; top: var(--space-3); right: var(--space-3); }
+@media (max-height: 40rem) {
+  .player-page .answer-board.is-true-false:not(.is-preview) .answer-option { gap: var(--space-2); }
+  .player-page .answer-board.is-true-false:not(.is-preview) .answer-option-badge { min-width: 5rem; height: 2.75rem; font-size: var(--fs-lg); }
+  .player-page .answer-board.is-true-false:not(.is-preview) .answer-option-text { font-size: var(--fs-2xl); }
+}
+/* A phone held sideways has the two tiles side by side and little height: back to one row. */
+@media (orientation: landscape) and (max-height: 32.5rem) {
+  .player-page .answer-board.is-true-false:not(.is-preview) .answer-option { flex-direction: row; }
+}
