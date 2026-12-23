@@ -170,6 +170,7 @@ describe('quiz rules', () => {
     ], players.map((player, index) => ({
       ...player,
       teamId: ['red', 'blue', 'green'][index],
+      teamPoints: player.score,
     }))).map(({ rank }) => rank)).toEqual([1, 1, 3, 4]);
   });
 
@@ -569,7 +570,7 @@ describe('quiz rules', () => {
 
 describe('removePlayerFromPodium', () => {
   const player = (id: string, score: number, teamId: string): Player =>
-    ({ id, token: `t-${id}`, nickname: id, score, connected: true, teamId, correctAnswers: 1, reactionMs: 10 });
+    ({ id, token: `t-${id}`, nickname: id, score, teamPoints: score / 2, connected: true, teamId, correctAnswers: 1, reactionMs: 10 });
   const teams = [{ id: 'a', name: 'A', color: '#111' }, { id: 'b', name: 'B', color: '#222' }];
   it('drops the Player, re-ranks, and recomputes team standings and MVP', () => {
     const all = [player('x', 900, 'a'), player('y', 500, 'b'), player('z', 500, 'b')];
@@ -584,7 +585,7 @@ describe('removePlayerFromPodium', () => {
     };
     const next = removePlayerFromPodium(podium, 'x', all.slice(1), teams);
     expect(next.finalStandings.map((standing) => [standing.playerId, standing.rank])).toEqual([['y', 1], ['z', 1]]);
-    expect(next.teamStandings?.[0]).toMatchObject({ totalScore: 1000, averageScore: 500, rank: 1 });
+    expect(next.teamStandings?.[0]).toMatchObject({ totalScore: 1000, score: 500, rank: 1 });
     expect(next.teamStandings?.[1]).toMatchObject({ totalScore: 0, membersCount: 0 });
     expect(next.mvp).toEqual({ playerId: 'y', nickname: 'y' });
     expect(removePlayerFromPodium(podium, 'nobody', all, teams)).toBe(podium);

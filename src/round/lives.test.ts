@@ -69,6 +69,14 @@ describe('1 z 10 nominating', () => {
     expect(mayNominate({ ...summary, phase: 'QUESTION_ACTIVE' }, 'a')).toBe(false);
     expect(nominationChoices(players, 'a').map((entry) => entry.id)).toEqual(['b']);
   });
+  it('lets a team pick only a Player of another team', () => {
+    const teamed = [person('a', { teamId: 'x' }), person('b', { teamId: 'x' }), person('c', { teamId: 'y' })];
+    expect(nominationChoices(teamed, 'a').map((entry) => entry.id)).toEqual(['c']);
+    const own = { ...summary, players: teamed.map((entry) => entry.id === 'a' ? { ...entry, lives: 2, lastCorrect: true } : entry) };
+    expect(mayNominate(own, 'a')).toBe(true);
+    // Nobody left to pick: the turn just rotates.
+    expect(mayNominate({ ...own, players: own.players.filter((entry) => entry.teamId === 'x') }, 'a')).toBe(false);
+  });
   it('asks the picked Player next, and the rotation when the pick is out or gone', () => {
     const open = (nextTarget: string) => openQuestion({ ...summary, nextTarget }, 1000, false);
     expect(open('b').target).toBe('b');

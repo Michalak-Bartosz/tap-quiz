@@ -74,7 +74,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const readySeconds = useGetReadySeconds(snapshot);
   const showRanking = snapshot.options?.showRoundRanking !== false;
   const rankedTeams = rankTeams(playedTeams(snapshot.teams, snapshot.players), snapshot.players);
-  const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.averageScore, lives: teamLives(snapshot.players, entry.team.id) })));
+  const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.score, lives: teamLives(snapshot.players, entry.team.id) })));
   const playersScoreless = nobodyScored(snapshot.players);
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
@@ -160,7 +160,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankedTeams.map((standing) => (
-              <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><LivesLeft lives={teamLives(snapshot.players, standing.team.id)} t={t} /><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.averageScore)} {t('averagePerPlayerUnit')}</b></div>
+              <div key={standing.team.id}><span className="rank-number">{rankLabel(standing.rank, teamsScoreless)}</span><strong>{teamLabel(standing.team, locale)}</strong><LivesLeft lives={teamLives(snapshot.players, standing.team.id)} t={t} /><small>{formatPlayerCount(standing.membersCount, locale)}</small><b>{new Intl.NumberFormat(locale).format(standing.score)} {t('pointsUnit')}</b></div>
             ))}</div>}
             <details className="team-assignment-controls"><summary>{t('managePlayersTeams')}</summary>
               {snapshot.players.map((person) => (

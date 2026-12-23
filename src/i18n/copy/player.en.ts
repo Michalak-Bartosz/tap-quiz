@@ -52,7 +52,7 @@ export const playerEn = {
   gapBehind: '{points} pts behind {name}',
   gapAhead: 'Leading by {points} pts',
   teamStanding: 'TEAM STANDING',
-  teamStandingValue: '#{rank} · {score} pts avg / player',
+  teamStandingValue: '#{rank} · {score} pts',
   seePodium: 'See the podium',
   yourFinalScore: 'YOUR FINAL SCORE',
   reactionsLabel: 'Send a reaction',

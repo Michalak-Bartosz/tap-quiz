@@ -42,7 +42,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
               <thead><tr><th>#</th><th>{t('statsColTeam')}</th><th>{t('statsColMembers')}</th><th>{t('statsColAccuracy')}</th><th>{t('statsColAvgTime')}</th><th>{t('resultsColScore')}</th></tr></thead>
               <tbody>
                 {stats.teams.map((team) => (
-                  <tr key={team.id}><td>{team.rank}</td><th scope="row">{teamName(team.id)}</th><td>{team.members}</td><td>{percent(team.accuracy)}</td><td>{seconds(team.avgCorrectTimeSec)}</td><td>{team.averageScore}</td></tr>
+                  <tr key={team.id}><td>{team.rank}</td><th scope="row">{teamName(team.id)}</th><td>{team.members}</td><td>{percent(team.accuracy)}</td><td>{seconds(team.avgCorrectTimeSec)}</td><td>{team.score}</td></tr>
                 ))}
               </tbody>
             </table>

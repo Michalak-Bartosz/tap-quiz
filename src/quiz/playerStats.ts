@@ -25,7 +25,7 @@ export type PlayerSummary = {
 export type TeamSummary = {
   id: string;
   rank: number;
-  averageScore: number;
+  score: number;
   totalScore: number;
   members: number;
   correct: number;
@@ -87,7 +87,7 @@ export function buildPlayerStats(snapshot: Pick<RoomSnapshot, 'players' | 'teams
         return {
           id: standing.team.id,
           rank: standing.rank,
-          averageScore: standing.averageScore,
+          score: standing.score,
           totalScore: standing.totalScore,
           members: standing.membersCount,
           correct,
