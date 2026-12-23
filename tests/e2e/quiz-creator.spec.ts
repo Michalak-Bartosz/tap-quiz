@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardAction, openMedia, silentMp3, storedLibrary } from './fixtures';
+import { cardAction, mockDemoMedia, openMedia, silentMp3, storedLibrary } from './fixtures';
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -50,6 +50,7 @@ test('duplicates a built-in demo quiz as an editable user quiz', async ({ page }
 });
 
 test('built-in demo quizzes open in the editor with their kinds and linked media', async ({ page }) => {
+  await mockDemoMedia(page);
   const stored = await page.evaluate(() => localStorage.getItem('tapquiz_custom_quizzes_v1'));
   expect(stored).toBeNull();
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: 'Edit quiz' }).click();

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_DEMO_QUIZ } from '../../src/domain';
 import { mockDemoMedia } from './fixtures';
+import { stubYouTube } from './helpers/youtube';
 
 const QUESTIONS = DEFAULT_DEMO_QUIZ.questions.length;
 
@@ -161,6 +162,7 @@ test('a 300-character question is shown in full in practice on a small phone', a
 });
 
 test('practice shows the video, YouTube and image of media questions', async ({ page }) => {
+  await stubYouTube(page);
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByLabel(/Shuffle question order/).uncheck();
