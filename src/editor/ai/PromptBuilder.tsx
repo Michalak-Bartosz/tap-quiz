@@ -50,7 +50,7 @@ function Section({ title, summary, open, children }: { title: string; summary?: 
   if (open) return <section className="ai-section"><h2 className="ai-section-title">{title}</h2><div className="ai-section-body">{children}</div></section>;
   return (
     <details className="ai-section ai-fold">
-      <summary><span className="ai-section-title">{title}</span>{summary && <small>{summary}</small>}</summary>
+      <summary className="disclosure"><span className="ai-section-title">{title}</span>{summary && <small>{summary}</small>}</summary>
       <div className="ai-section-body">{children}</div>
     </details>
   );

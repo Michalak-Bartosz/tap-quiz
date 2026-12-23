@@ -24,7 +24,7 @@ export function RulesPanel({ mode, options, timed = true, onChange, t, defaultOp
     <div className="room-options">
       <RulePresets mode={mode} options={options} timed={timed} summary={summary} onChange={onChange} t={t} />
       <details className="room-advanced" open={defaultOpen || undefined}>
-        <summary>{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
+        <summary className="disclosure">{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
         <div className="room-advanced-body">
           <RuleFields mode={mode} options={options} timed={timed} onChange={onChange} t={t} />
         </div>

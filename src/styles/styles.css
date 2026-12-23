@@ -180,7 +180,7 @@ h1, h2, h3, p { margin-top: 0; }
 .team-standings > div > strong { flex: 1; }
 .team-standings small { color: var(--muted); }
 .team-assignment-controls { margin: var(--space-3) 0; border-top: var(--hairline) solid var(--line); padding-top: var(--space-2h); font-size: var(--fs-2xs); }
-.team-assignment-controls summary { margin-bottom: var(--space-2); color: var(--primary); cursor: pointer; font-weight: 700; }
+.team-assignment-controls summary { margin-bottom: var(--space-2); color: var(--primary); font-weight: 700; }
 .team-assignment-controls > div { display: flex; align-items: center; gap: var(--space-2); min-height: 2.125rem; border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); background: var(--surface); }
 .team-assignment-controls > div > strong { flex: 1; }
 
