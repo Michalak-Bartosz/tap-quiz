@@ -1,0 +1,54 @@
+/* Drop and paste over the whole editor, and the recording with its trim buttons. */
+.media-drop-hint {
+  position: fixed;
+  z-index: var(--z-sticky);
+  inset-inline: 1rem;
+  bottom: calc(var(--studio-footer-h, 0rem) + var(--space-4) + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.75rem 1.25rem;
+  border: var(--hairline) solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--elev-3);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+
+.clip-trimmer { display: grid; gap: 0.5rem; min-width: 0; }
+.clip-trimmer-embed { aspect-ratio: 16 / 9; width: 100%; max-width: 25rem; }
+.clip-trimmer-embed iframe { width: 100%; height: 100%; border: 0; border-radius: var(--radius-md); }
+
+.clip-trimmer-open {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 16rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+.clip-trimmer-open .youtube-thumb { display: block; width: 100%; margin: 0; }
+.clip-trimmer-open span {
+  position: absolute;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clip-trimmer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.clip-trimmer-now { font-variant-numeric: tabular-nums; }

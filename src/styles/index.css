@@ -127,6 +127,7 @@
 @import url('../editor/delivery.css') layer(screens);
 @import url('../editor/tip-field.css') layer(screens);
 @import url('../editor/details.css') layer(screens);
+@import url('../editor/media-intake.css') layer(screens);
 @import url('./landscape-short.css') layer(screens);
 @import url('./display-sizes.css') layer(screens);
 @import url('./practice-fit.css') layer(screens);
