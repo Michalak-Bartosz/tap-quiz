@@ -104,4 +104,16 @@ describe('results of buzzer and "1 z 10" games', () => {
     expect(resultsToCsv(data, 'en').split('\r\n')[0]).toContain('Lives left');
     expect(resultsToCsv(buildResultsExport(base, new Date(0), 'en'), 'en').split('\r\n')[0]).not.toContain('Lives left');
   });
+
+  it('puts what each Player answered on the buzzer in their answer column, and nothing for a go judged aloud', () => {
+    const base = snapshot();
+    const record = { ...base.history![0], attempts: [
+      { attempt: 0, playerId: 'b', claimedAt: 1, verdict: 'wrong' as const, answer: { option: 1 } },
+      { attempt: 1, playerId: 'a', claimedAt: 2, verdict: 'correct' as const },
+    ] };
+    const data = buildResultsExport({ ...base, history: [record] }, new Date(0), 'en');
+    const answerOf = (nickname: string) => data.players.find((person) => person.nickname === nickname)?.answers[0]?.answer;
+    expect(answerOf(base.players[1].nickname)).toBe(base.quiz.questions[0].options[1]);
+    expect(answerOf(base.players[0].nickname)).toBe('');
+  });
 });

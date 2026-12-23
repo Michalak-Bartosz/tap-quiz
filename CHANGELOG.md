@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send; switching the language on a phone mid-game now switches the questions too.
 - Editor: translated answers now come back with their answers when you look at another question type and return (before, they were lost).
 
 - Team games: teams that show the same score now share a place (before, three teams on 949 points could be ranked 1, 1, 3).
