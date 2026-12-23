@@ -55,6 +55,7 @@ Optional media (any kind), ONLY with exact links the user supplied; never invent
   "imageAlt": "..."           (optional, up to 200 chars: what the picture shows, for screen readers; never the answer)
   "imageFocus": {"x": 0.5, "y": 0.5}   (optional: where the subject is, 0-1 from the top-left corner)
   "imageZoom": 2   (optional: 1-6, picture starts zoomed in on imageFocus; omit for the whole picture)
+  "imageRevealZoomOut": false   (optional: keep the picture zoomed in after the answer; by default it zooms out to the whole frame)
   "audioSourceType": "url" with "audioUrl": "https://..."   (direct audio/video file)   OR
   "audioSourceType": "youtube" with "youtubeVideoId": "11-char id or a youtube.com / youtu.be link"
   For "youtube" you may add "youtubeMode": "both" (picture and sound, default), "audio" (sound only, picture covered) or "video"
@@ -62,6 +63,7 @@ Optional media (any kind), ONLY with exact links the user supplied; never invent
   "answerFromClipStart": true   (optional, name-that-tune: the timer runs from the start of the clip and the faster answer scores more;
   use it for "guess the song" questions, omit otherwise)
   "audioStartSec": number >= 0, and optionally ONE of "audioEndSec" (> start) or "audioDurationSec" (> 0), to play only a clip.
+  "autoCinema": true or false   (optional: the media fills the Host screen by itself; by default only films do, so omit it)
   Never use "upload" or "base64" (files cannot be supplied in chat).
 
 Translations: only if the user asked for more than one language. Keys of "translations" are the OTHER languages (never the base
