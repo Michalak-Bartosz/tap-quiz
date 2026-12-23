@@ -13,6 +13,7 @@ import {
   scoreAnswer,
   selectMvp,
   withAllAcceptedAnswers,
+  withTeamPoints,
   wrongAnswerPenalty,
   type BuzzAttempt,
   type FinalPodium,
@@ -131,7 +132,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
   // Teams play on shared lives.
   const livesShared = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers, buzz ? 'any' : 'majority') : playedPlayers;
   // A streak counts correct answers in a row; a question a Player did not play leaves it as it was.
-  const scoredPlayers = livesShared.map((person) => person.lastCorrect === undefined ? person
+  const scoredPlayers = withTeamPoints(livesShared).map((person) => person.lastCorrect === undefined ? person
     : { ...person, streak: person.lastCorrect ? (person.streak ?? 0) + 1 : 0 });
   // A game ends early when one Player is left (with lives) or somebody reaches the target score, however many questions remain.
   const target = snapshot.options?.targetScore ?? 0;

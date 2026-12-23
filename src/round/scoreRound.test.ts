@@ -82,6 +82,20 @@ describe('scoreRound', () => {
     expect(finalPodium?.mvp).toEqual({ playerId: 'ann', nickname: 'ann' });
   });
 
+  it('scores a team by those who played, over questions asked one Player at a time', () => {
+    const teams = [{ id: 'a', name: 'A', color: 'red' }, { id: 'b', name: 'B', color: 'blue' }];
+    const right = room().quiz.questions[0].correctOptionIndex;
+    const snapshot = room({
+      teamMode: true, teams, target: 'ann',
+      players: [player('ann', { teamId: 'a' }), player('bob', { teamId: 'a' }), player('cy', { teamId: 'b' })],
+      answers: { 't-ann': { selectedOption: right, timestamp: 1500, answeredDuringAudioClip: false } },
+    });
+    const { next } = scoreRound(snapshot, 21_000);
+    const ann = next.players.find((person) => person.id === 'ann')!;
+    expect(ann.teamPoints).toBe(ann.score);
+    expect(next.players.find((person) => person.id === 'bob')?.teamPoints).toBeUndefined();
+  });
+
   it('does not touch the input snapshot', () => {
     const snapshot = room();
     const copy = JSON.stringify(snapshot);

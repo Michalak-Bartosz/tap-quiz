@@ -47,7 +47,7 @@ export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): voi
         teamId: newTeam.id,
         teamName: newTeam.name,
         teamColor: newTeam.color,
-        ...(standing ? { teamScore: standing.averageScore, teamRank: standing.rank } : {}),
+        ...(standing ? { teamScore: standing.score, teamRank: standing.rank } : {}),
       });
     }
   }
@@ -82,7 +82,7 @@ export function sendRoundResults(runtime: HostRuntime, scored: ReturnType<typeof
       phase: 'ROUND_SUMMARY',
       currentScore: person.score,
       rank: person.rank,
-      ...(teamStanding ? { teamScore: teamStanding.averageScore, teamRank: teamStanding.rank } : {}),
+      ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
       isCorrect: person.lastCorrect === true,
       // Somebody else was asked, or this Player never buzzed in: neither right nor wrong.
       ...(person.lastCorrect === undefined ? { tookPart: false } : {}),

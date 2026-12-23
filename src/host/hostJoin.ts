@@ -81,7 +81,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   let team: Team | undefined;
   if (snapshot.teamMode) {
     if (snapshot.teamAssignment === 'MANUAL') {
-      // Teams may differ in size: a team's score is the average per Player, so a bigger one gains nothing by it.
+      // Teams may differ in size: a team scores each question by those who played it, so a bigger one gains nothing by it.
       team = snapshot.teams.find((candidate) => candidate.id === message.selectedTeamId);
       if (!team) return reject('TEAM_SELECTION_REQUIRED', 'Choose a team before joining.', false);
     } else {

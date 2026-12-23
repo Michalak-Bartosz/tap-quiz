@@ -10,7 +10,7 @@ const history: RoundRecord[] = [
   { questionIndex: 1, results: [result('a', true, 1000), result('b', false)] },
   { questionIndex: 2, results: [result('a', true, 1000), result('b', true, 3000)] },
 ];
-const players = [person('a', 300, 't1'), person('b', 200, 't2')];
+const players: Player[] = [{ ...person('a', 300, 't1'), teamPoints: 300 }, { ...person('b', 200, 't2'), teamPoints: 200 }];
 const teams: Team[] = [{ id: 't1', name: 'Red', color: 'red' }, { id: 't2', name: 'Blue', color: 'blue' }, { id: 't3', name: 'Empty', color: 'green' }];
 
 describe('player statistics', () => {

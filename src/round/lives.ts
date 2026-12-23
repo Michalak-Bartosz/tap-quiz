@@ -91,7 +91,8 @@ export function nextAskedPlayer(snapshot: Turns): string | undefined {
     (longest, person) => longest === undefined || askedAt(person) < askedAt(longest) ? person : longest, undefined)?.id;
 }
 
-/** Who the chooser can pick: every other Player still in the game and here. */
+/** Who the chooser can pick: every other Player still in the game and here; in a team game only those of other teams. */
 export function nominationChoices(players: Player[], chooserId: string): Player[] {
-  return players.filter((person) => person.id !== chooserId && isAlive(person) && person.connected);
+  const team = players.find((person) => person.id === chooserId)?.teamId;
+  return players.filter((person) => person.id !== chooserId && (team === undefined || person.teamId !== team) && isAlive(person) && person.connected);
 }
