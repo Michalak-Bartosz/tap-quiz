@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion, type Quiz } from '../../domain';
+import { changeQuestionKind } from '../questionOps';
 import { appendGenerated, isBlankQuiz, promptTarget, replaceWithGenerated } from './applyGenerated';
 
 const question = (id: string, text: string) => ({ ...newQuestion(), id, text, options: ['a', 'b'] });
@@ -9,6 +10,22 @@ describe('applyGenerated', () => {
   it('knows a fresh quiz is blank', () => {
     expect(isBlankQuiz(quiz({ title: '', questions: [{ ...newQuestion(), text: '', options: ['', ''] }] }))).toBe(true);
     expect(isBlankQuiz(quiz())).toBe(false);
+  });
+
+  it('stays blank whatever type the untouched question is switched to', () => {
+    const fresh = { ...newQuestion(), text: '' };
+    for (const kind of ['TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT', 'ORAL'] as const) {
+      const switched = changeQuestionKind(fresh, kind, { trueLabel: 'True', falseLabel: 'False' });
+      expect(isBlankQuiz(quiz({ title: '', questions: [switched] })), kind).toBe(true);
+    }
+  });
+
+  it('is no longer blank once an answer is typed or media attached', () => {
+    const fresh = { ...newQuestion(), text: '', options: [] };
+    for (const written of [
+      { acceptedAnswers: ['Paris'] }, { parts: [{ id: 'p1', label: '', value: 'Queen' }] },
+      { imageUrl: 'https://example.com/a.png' }, { youtubeVideoId: 'dQw4w9WgXcQ' }, { uploadedMediaId: 'm1' },
+    ]) expect(isBlankQuiz(quiz({ title: '', questions: [{ ...fresh, ...written }] })), JSON.stringify(written)).toBe(false);
   });
 
   it('replacing keeps only the id of the edited quiz', () => {
