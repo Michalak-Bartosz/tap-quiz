@@ -1,0 +1,23 @@
+/* Some controls move a little: they lift under the pointer and sink when pressed. The hit area must not move away with them.
+ * Without the strips below, a pointer resting on the bottom edge lifts the control, loses it, drops it and lifts it again
+ * on every frame (the card shook, and Playwright never saw a "stable" button), and a mouse press on the top edge ends
+ * outside the control, so the click is lost. Each strip is taller than the longest move plus the border. */
+:where(.button, .quiz-card, .quiz-icon-option, .reaction-button) { position: relative; }
+
+.button:hover::after,
+.quiz-card:hover::after,
+.quiz-icon-option:hover::after,
+.button:active::before,
+.answer-option:active::before,
+.reaction-button:active::before { content: ''; position: absolute; right: 0; left: 0; height: var(--space-1h); }
+
+.button:hover::after,
+.quiz-card:hover::after,
+.quiz-icon-option:hover::after { top: 100%; }
+
+.button:active::before,
+.answer-option:active::before,
+.reaction-button:active::before { bottom: 100%; }
+
+/* The reaction shrinks instead of sinking, so it gives way on every side. */
+.reaction-button:active::before { inset: calc(-1 * var(--space-1h)); height: auto; border-radius: var(--radius-round); }
