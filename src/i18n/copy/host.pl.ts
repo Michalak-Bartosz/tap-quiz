@@ -210,6 +210,7 @@ export const hostPl: Record<keyof typeof hostEn, string> = {
   tipPlayerLanguage: "Gracze widzą pytania we własnym języku, jeśli quiz ma takie tłumaczenie, albo w tym samym języku co ekran Hosta.",
   wrongAnswersLabel: 'Błędne',
   correctCountLabel: 'Poprawne',
+  closeCountLabel: 'Blisko',
   timeLeft: 'POZOSTAŁY CZAS',
   roundComplete: 'KONIEC RUNDY',
   skipAudio: "Pomiń klip",
