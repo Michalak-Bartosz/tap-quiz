@@ -4,7 +4,7 @@ import { DEFAULT_ROOM_OPTIONS, type RoomOptions } from '../game/roomOptions';
 import { roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from '../game/roomSnapshots';
 import { buildQuizStats } from '../quiz/quizStats';
 import { armedBuzz, judgeFloor, takeFloor } from './buzzRound';
-import { correctRound, overturnWrong, verdictsOf, type Correction, type Verdict } from './correction';
+import { correctRound, correctRoundAll, outcomeOf, overturnWrong, verdictsOf, type Correction, type Verdict } from './correction';
 import { toJudgeView } from './judgeView';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
@@ -41,17 +41,42 @@ describe('accepting a rejected text', () => {
 
   it('lists the same rejected text once and scores it by its time, like any correct answer', () => {
     const before = scored();
-    expect(verdictsOf(before)).toEqual([expect.objectContaining({ names: ['bob', 'cy'], correct: false, said: 'Warszwa', spoken: false })]);
+    // Rejected ones come first; what the app accepted can be turned around too.
+    expect(verdictsOf(before)).toEqual([
+      expect.objectContaining({ names: ['bob', 'cy'], correct: false, said: 'Warszwa', spoken: false }),
+      expect.objectContaining({ names: ['ann'], correct: true, said: 'Warszawa', spoken: false }),
+    ]);
     const after = byId(turn(before, (verdict) => !verdict.correct));
     expect(after.bob).toMatchObject({ lastCorrect: true, score: 900, correctAnswers: 1, streak: 1, reactionMs: 4000 });
     expect(after.cy.score).toBe(900);
     expect(after.ann.score).toBe(byId(before).ann.score);
   });
 
+  it('rejects a text the app accepted, and accepts it back', () => {
+    const before = scored();
+    const rejected = turn(before, (verdict) => verdict.correct);
+    expect(byId(rejected).ann).toMatchObject({ lastCorrect: false, correctAnswers: 0 });
+    const back = turn(rejected, (verdict) => verdict.names.includes('ann'));
+    expect(back.players).toEqual(before.players);
+    expect(back.answers).toEqual(before.answers);
+  });
+
+  it('applies several corrections in turn and tells whether anything is left different', () => {
+    const before = scored();
+    const [rejected] = verdictsOf(before);
+    const accept = rejected.change;
+    const after = correctRoundAll(before, [accept, { kind: 'points', playerId: 'ann', delta: 100 }])!.next;
+    expect(byId(after).bob.score).toBe(900);
+    expect(outcomeOf(after)).not.toBe(outcomeOf(before));
+    const undone = correctRoundAll(before, [{ kind: 'void', voided: true }, { kind: 'void', voided: false }])!.next;
+    expect(outcomeOf(undone)).toBe(outcomeOf(before));
+    expect(correctRoundAll(before, [{ kind: 'void', voided: false }])).toBeNull();
+  });
+
   it('can be taken back, ending exactly where it started', () => {
     const before = scored();
     const accepted = turn(before, (verdict) => !verdict.correct);
-    const back = turn(accepted, (verdict) => verdict.correct);
+    const back = turn(accepted, (verdict) => verdict.correct && verdict.names.includes('bob'));
     expect(back.players).toEqual(before.players);
     expect(back.history).toEqual(before.history);
     expect(back.answers).toEqual(before.answers);

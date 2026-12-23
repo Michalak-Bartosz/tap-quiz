@@ -11,8 +11,9 @@ export async function animationsDone(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
     const moving = () => document.getAnimations()
-      // A time limit draining (DeadlineBar) ends with the limit, not with the screen settling.
-      .some((animation) => animation.effect?.getTiming().iterations !== Infinity && !(animation as CSSAnimation).animationName?.startsWith('deadline-') && (animation.playState === 'running' || animation.pending));
+      // A time limit draining (DeadlineBar, the countdown ring) ends with the limit, not with the screen settling. The ring
+      // starts a new one second transition every second, so on a slow runner no frame may fall between two of them.
+      .some((animation) => animation.effect?.getTiming().iterations !== Infinity && !(animation as CSSAnimation).animationName?.startsWith('deadline-') && !(animation.effect as KeyframeEffect | null)?.target?.classList.contains('countdown-ring-arc') && (animation.playState === 'running' || animation.pending));
     do await new Promise(requestAnimationFrame);
     while (moving());
   });

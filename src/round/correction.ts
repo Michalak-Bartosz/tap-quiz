@@ -8,7 +8,7 @@ import { correctAnswerCode, isAnswerCorrect, normalizeAnswerText, questionKindOf
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { rankPlayers } from '../game/scoring';
 import { mayNominate } from './rules';
-import { scoreRound } from './scoreRound';
+import { scoreRound, type ScoredRound } from './scoreRound';
 
 export type Correction =
   | { kind: 'attempt'; attempt: number; correct: boolean }
@@ -46,7 +46,7 @@ function attemptVerdict(snapshot: RoomSnapshot, attempt: BuzzAttempt): Verdict[]
   }];
 }
 
-/** Said aloud by one Player at a time, and typed texts the app rejected (or the Host accepted), the same text once. */
+/** Said aloud by one Player at a time, and typed texts, the same text once: rejected ones first, any can be turned around. */
 function answerVerdicts(snapshot: RoomSnapshot): Verdict[] {
   const typed = questionKindOf(snapshot.quiz.questions[snapshot.questionIndex]) === 'TEXT';
   const spoken: Verdict[] = [];
@@ -57,7 +57,7 @@ function answerVerdicts(snapshot: RoomSnapshot): Verdict[] {
     if (!answer || correct === undefined) continue;
     if (answer.aloud !== undefined) {
       spoken.push({ key: `player:${person.id}`, names: [person.nickname], correct, spoken: true, change: { kind: 'answers', playerIds: [person.id], correct: !correct } });
-    } else if (typed && answer.text !== undefined && (!correct || answer.override !== undefined)) {
+    } else if (typed && answer.text !== undefined) {
       const key = `text:${correct}:${normalizeAnswerText(answer.text)}`;
       const group = texts.get(key);
       if (group) {
@@ -69,7 +69,7 @@ function answerVerdicts(snapshot: RoomSnapshot): Verdict[] {
       }
     }
   }
-  return [...spoken, ...[...texts.values()].map((group) => group.verdict)];
+  return [...spoken, ...[...texts.values()].map((group) => group.verdict).sort((a, b) => Number(a.correct) - Number(b.correct))];
 }
 
 /** Whether the question just scored can still be corrected (until the next one opens). */
@@ -86,6 +86,20 @@ export function verdictsOf(snapshot: RoomSnapshot): Verdict[] {
   if (!canCorrect(snapshot) || snapshot.review?.voided) return [];
   if (snapshot.buzz) return snapshot.buzz.attempts.flatMap((attempt) => attemptVerdict(snapshot, attempt));
   return answerVerdicts(snapshot);
+}
+
+/** The finished question with several corrections applied in turn, or null when none of them changes anything. */
+export function correctRoundAll(snapshot: RoomSnapshot, changes: readonly Correction[]): ScoredRound | null {
+  return changes.reduce<ScoredRound | null>((scored, change) => correctRound(scored?.next ?? snapshot, change) ?? scored, null);
+}
+
+/** What the Host can see of a finished question's result, to tell whether corrections left anything different. */
+export function outcomeOf(snapshot: RoomSnapshot): string {
+  return JSON.stringify([
+    snapshot.review?.voided === true,
+    snapshot.players.map((person) => [person.id, person.score, person.roundBonus ?? 0]),
+    verdictsOf(snapshot).map((verdict) => [verdict.key, verdict.correct]),
+  ]);
 }
 
 /** The attempt with its verdict turned: a tile named aloud follows the verdict, since the wrong one may have been tapped. */

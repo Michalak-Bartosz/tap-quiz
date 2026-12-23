@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubYouTube } from './helpers/youtube';
+import { askToRemove } from './helpers/room';
 
 async function setup(context: BrowserContext) {
   await context.addInitScript(() => {
@@ -57,7 +58,7 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
 
   // Removing a Player mid-game asks first; cancelling keeps them.
   await host.bringToFront();
-  await host.locator('.active-player-list > li').filter({ hasText: 'Bob' }).getByRole('button', { name: 'Remove player' }).click();
+  await askToRemove(host, 'Bob');
   await expect(host.getByRole('alertdialog')).toContainText('Remove Bob?');
   await host.bringToFront();
   await host.getByRole('button', { name: 'Cancel' }).click();

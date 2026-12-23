@@ -27,6 +27,8 @@ export function isAutoJudgedIn(snapshot: Parameters<typeof currentDelivery>[0]):
 /** The first bid has to come in this long after the question opens; later ones after the last bid. */
 const BID_OPENING_MS = 6000;
 const BID_AFTER_BID_MS = 4000;
+/** How long the running window of the auction lasts in all, for the bar that drains over it. */
+export const bidWindowMs = (hasBid: boolean): number => (hasBid ? BID_AFTER_BID_MS : BID_OPENING_MS);
 
 /** Whole seconds of the clip, the most a Player can bid; undefined when the question does not take bids. */
 export function bidLengthOf(question: Parameters<typeof clipSecondsOf>[0]): number | undefined {

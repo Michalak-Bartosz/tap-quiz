@@ -3,12 +3,12 @@
 export const OPTION_ICONS = ['shapeTriangle', 'shapeDiamond', 'shapeCircle', 'shapeSquare'] as const;
 export const OPTION_CLASSES = ['option-a', 'option-b', 'option-c', 'option-d'];
 export const TEAM_PALETTE = [
-  { name: 'Jade', color: '#16705e' },
-  { name: 'Coral', color: '#c84b34' },
-  { name: 'Cobalt', color: '#3567c8' },
-  { name: 'Gold', color: '#946000' },
-  { name: 'Orchid', color: '#7851a9' },
-  { name: 'Fern', color: '#4c7f3b' },
+  { name: 'teal', color: '#16705e' },
+  { name: 'red', color: '#c84b34' },
+  { name: 'blue', color: '#3567c8' },
+  { name: 'gold', color: '#946000' },
+  { name: 'purple', color: '#7851a9' },
+  { name: 'green', color: '#4c7f3b' },
 ];
 export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 /** Per-room copy of the Player session in localStorage, so a closed tab or an in-app browser can come back. */
