@@ -63,7 +63,7 @@ Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej zn
 
 ## Wskazówki
 
-- Trzymaj kartę Hosta otwartą i widoczną w trakcie gry. Jeśli Host się odświeży, pokój można wznowić z banera w bibliotece (stan jest pamiętany 24 godziny).
+- Trzymaj kartę Hosta otwartą i widoczną w trakcie gry. Jeśli Host się odświeży, pokój można wznowić z banera w bibliotece (stan jest pamiętany 24 godziny). Otwarte pytanie wraca zapauzowane z czasem, który został: naciśnij **Wznów**, gdy telefony wrócą.
 - Połączenia są peer-to-peer (WebRTC). W bardzo restrykcyjnych sieciach może być potrzebny przekaźnik TURN; zobacz [Łączność i TURN](concepts/connectivity.md).
 - Dźwięk wyciszysz przyciskiem głośnika na górnym pasku. Motyw jasny/ciemny i język interfejsu są na tym samym pasku.
 - Chcesz sprawdzić quiz przed lekcją lub imprezą? Użyj [trybu ćwiczeniowego](practice.md).

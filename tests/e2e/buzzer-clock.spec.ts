@@ -127,8 +127,12 @@ test('a tile not picked in time is a wrong answer by itself, also with a reload 
   const left = await seconds(host);
   await host.reload();
   await host.getByRole('button', { name: /Resume Room/ }).click();
-  // Ola has the floor again with a full time to answer, and loses it without anybody pressing anything.
+  // Everything waits for the Host: the question is paused and no time to answer runs.
   await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'paused');
+  await expect(host.locator('.answer-clock')).toHaveCount(0);
+  await host.getByRole('button', { name: 'Resume', exact: true }).click();
+  // Ola has the floor again with a full time to answer, and loses it without anybody pressing anything.
   await expect(host.locator('.answer-clock')).toContainText(/Time to answer: [34] s/);
   await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'blocked', { timeout: 8000 });
   expect(await seconds(host)).toBeGreaterThanOrEqual(left - 2);
