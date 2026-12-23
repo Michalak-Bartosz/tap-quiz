@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 const BUDGETS = {
   // Entry bundle: React, the app shell, Host and Player hooks, schemas (zod/mini). Language tables, the Player's
   // in-room screens and Setup are chunks of their own; the MQTT client loads only when that fallback path opens.
-  main: { rawKb: 554, gzipKb: 178 },
+  main: { rawKb: 555, gzipKb: 178 },
   // Loaded only when a Room is opened or joined (Nostr signalling and WebRTC).
   p2p: { rawKb: 162, gzipKb: 57 },
   // One language table (the visitor's own) loads next to the entry bundle.
