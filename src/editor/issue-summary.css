@@ -18,6 +18,8 @@
 
 .issue-summary .issue-summary-link {
   padding: var(--space-1) 0;
+  /* A wrapped problem keeps its bullet at the first line. */
+  vertical-align: top;
   border: 0;
   background: none;
   font: inherit;

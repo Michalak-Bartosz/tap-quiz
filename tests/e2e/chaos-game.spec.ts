@@ -81,7 +81,6 @@ test('a game survives reloads, network drops and a Host reload and everyone reac
   await host.getByRole('button', { name: /podium/i }).click();
   await expect(host.locator('.podium-card.place-1')).toBeVisible({ timeout: 10_000 });
   for (const phone of phones) {
-    await phone.getByRole('button', { name: /See the podium/ }).click({ timeout: 3000 }).catch(() => undefined);
     await expect(phone.locator('.player-podium')).toBeVisible({ timeout: 20_000 });
   }
   expect(errors).toEqual([]);

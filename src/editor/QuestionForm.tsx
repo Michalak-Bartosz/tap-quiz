@@ -11,7 +11,8 @@ import { RequiredMark } from '../ui/RequiredMark';
 import { issueCodesOf, type IssueSection } from '../quiz/issueSections';
 import { MediaPanel } from './MediaPanel';
 import { DeliveryPanel } from './DeliveryPanel';
-import { POINTS_PRESETS, TIME_PRESETS, changeQuestionKind, savedAnswersOf, withSavedAnswers, type SavedAnswers } from './questionOps';
+import { POINTS_PRESETS, TIME_PRESETS } from './questionOps';
+import { EMPTY_KIND_MEMORY, switchKind } from './kindMemory';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
@@ -33,6 +34,8 @@ type Props = {
   /** Focus left a section: show what is still missing there. */
   onTouchSection: (section: IssueSection) => void;
   pendingMedia?: PendingMediaUpload;
+  /** A picture question starts with the picture card open. */
+  startWithMedia: boolean;
   t: Translate;
   tx: EditorText;
   onChange: OnQuestionChange;
@@ -43,15 +46,15 @@ type Props = {
   canDelete: boolean;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
   const kind = questionKindOf(question);
-  // Answers typed before switching to slider / short answer come back when the author switches back.
-  const savedAnswers = useRef(new Map<string, SavedAnswers>());
-  const switchKind = (next: QuestionKind) => {
-    const saved = savedAnswersOf(question);
-    if (saved && (next === 'SLIDER' || next === 'TEXT')) savedAnswers.current.set(question.id, saved);
-    const changed = changeQuestionKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') });
-    onChange(kind === 'SLIDER' || kind === 'TEXT' ? withSavedAnswers(changed, savedAnswers.current.get(question.id)) : changed);
+  // What was typed for one type comes back when the author returns to it.
+  const kindMemory = useRef(EMPTY_KIND_MEMORY);
+  const chooseKind = (next: QuestionKind) => {
+    if (next === kind) return;
+    const switched = switchKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') }, kindMemory.current);
+    kindMemory.current = switched.memory;
+    onChange(switched.question);
   };
   const issue = (code: string) => issueCodes.has(code) ? t(`issue_${code}` as TranslationKey) : undefined;
   const messages = (section: IssueSection) => issueCodesOf(section).map(issue).filter(Boolean) as string[];
@@ -87,7 +90,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         <h3><Icon name="edit" /> <LabelWithTip label={tx('sectionQuestion')} tip={tx('sectionQuestionTip')} /></h3>
         <div className="kind-segmented" role="group" aria-label={t('questionKind')}>
           {ALL_QUESTION_KINDS.map((value) => (
-            <button key={value} type="button" aria-pressed={kind === value} title={tx(KIND_TIP[value])} onClick={() => switchKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
+            <button key={value} type="button" aria-pressed={kind === value} title={tx(KIND_TIP[value])} onClick={() => chooseKind(value)}><Icon name={KIND_ICON[value]} size="1.1em" /> {t(KIND_LABEL[value])}</button>
           ))}
         </div>
         <p className="kind-hint">{tx(KIND_TIP[kind])}</p>
@@ -99,7 +102,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         {errors('prompt')}
       </section>
 
-      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
+      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} startOpen={startWithMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} />
 
       <section className="editor-card" aria-label={tx('sectionAnswers')} onBlur={leave('answers')}>
         <h3><Icon name="list" /> <LabelWithTip label={tx('sectionAnswers')} tip={tx(ANSWERS_TIP[kind])} /></h3>

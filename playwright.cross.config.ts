@@ -24,7 +24,8 @@ const PLAIN_URL = 'http://127.0.0.1:4174/tap-quiz/';
 /**
  * WebKit on a shared runner paints in software: with the Host's running animations a page gets one or two animation frames a
  * second, and Playwright's "stable" check (two identical frames in a row) then waits for ever (seen as a 60 s click timeout on a
- * button that has not moved). Motion is not what these specs check (Chromium's run keeps it), so WebKit runs with reduced motion.
+ * button that has not moved). Motion is not what these specs check (Chromium's run keeps it), so WebKit runs with reduced motion. Firefox does too: a click aimed while
+ * the library smoothly scrolls to an imported quiz lands beside the button.
  */
 const calm = { reducedMotion: 'reduce' as const };
 
@@ -58,7 +59,7 @@ export default defineConfig({
     ...device('webkit-iphone', ['player-flow', 'player-edge', 'player-resume', 'join-edge', 'question-types', 'back-button', 'edge-flow'], { ...devices['iPhone 15'], ...calm }),
     // Safari on an iPad: the Host or a Player on a tablet, plus Practice.
     ...device('webkit-ipad', ['host-flow', 'host-reveal', 'practice', 'practice-media-slot', 'room-options', 'host-podium-edge'], { ...devices['iPad (gen 11)'], ...calm }),
-    ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'] }),
+    ...device('firefox', ['live-game', 'player-flow', 'quiz-creator', 'practice'], { ...devices['Desktop Firefox'], ...calm }),
     ...device('android', ['player-flow', 'player-edge', 'join-edge', 'question-types', 'countdown-haptics'], { ...devices['Pixel 7'], ...chromium }),
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
     ...device('tv', ['host-tv', 'host-tv-media', 'host-keyboard', 'host-reveal', 'projector-mode'], { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...chromium }),

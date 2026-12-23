@@ -31,3 +31,11 @@
 
 .section-heading h1 { margin: 0 0 var(--space-1); font: 700 var(--fs-2xl)/1.2 var(--font-display); letter-spacing: -0.03125rem; }
 @media (max-width: 35rem) { .section-heading h1 { font-size: var(--fs-21); } }
+
+/* As many columns as leave a card room for its two links and the menu in one row. */
+@media (max-width: 60rem) {
+  .quiz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 42rem) {
+  .quiz-grid { grid-template-columns: minmax(0, 1fr); }
+}

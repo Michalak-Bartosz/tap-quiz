@@ -81,3 +81,6 @@
   .studio-footer { padding-top: var(--space-2); padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0rem)); gap: var(--space-1h) var(--space-2); }
 }
 .studio-title-field .required-mark { flex: none; }
+
+/* The save bar covers the bottom of the window: a field reached with Tab (or an error jumped to) stops above it. */
+:root:has(.studio-footer) { scroll-padding-bottom: calc(var(--studio-footer-h, 0rem) + var(--space-5)); }

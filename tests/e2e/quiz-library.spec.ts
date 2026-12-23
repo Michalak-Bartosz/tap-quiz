@@ -675,7 +675,7 @@ test('shows validation errors next to the failing question and reorders question
   await page.getByRole('textbox', { name: 'Your question' }).fill('Second question?');
   await page.getByRole('textbox', { name: 'Answer A' }).fill('Yes');
   await page.getByRole('textbox', { name: 'Answer B' }).fill('No');
-  await page.locator('.question-editor input[type="number"]').first().fill('500');
+  await page.locator('.question-editor .settings-grid input').first().fill('500');
   await page.getByRole('button', { name: /Save quiz/ }).click();
   await expect(page.locator('.question-editor .field-error')).toBeVisible();
   await expect(page.locator('.sidebar-item.invalid')).toHaveCount(1);
