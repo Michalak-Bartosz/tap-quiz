@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- The Host can take a call back: count a rejected text answer as correct, turn a verdict on a spoken answer or a buzzer go around (the judge's phone can too), or cancel a whole question. The round is scored again and the phones get the corrected result. "Name that tune" is now documented with its real penalty of 50%.
+- The Host can take a call back ("Fix the result", beside "Next question"): count a rejected text answer as correct, turn a verdict on a spoken answer or a buzzer go around (the judge's phone can too), or cancel a whole question. The round is scored again and the phones get the corrected result. "Name that tune" is now documented with its real penalty of 50%.
 - Slider questions can give points for being close: turn it on in the question and set from how far off there are none. A near miss earns a share of what a hit would, is not penalised, and the phone and Practice say "Close!". It still counts as a miss for lives and streaks.
 - Quiz editor: the templates of a new quiz no longer disappear when the untouched question is switched to True / False. They do go away once you have typed an accepted answer or a spoken-answer part, or attached media, and AI "add questions" no longer drops such a question as empty.
 
