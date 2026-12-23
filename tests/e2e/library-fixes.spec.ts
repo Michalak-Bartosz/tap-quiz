@@ -149,3 +149,14 @@ test('imports a Finder-style package and cuts over-long titles to the editor lim
   await expect(page.locator('.quiz-card', { hasText: 'T'.repeat(70) })).toHaveCount(1);
   await expect(page.locator('.quiz-card', { hasText: 'T'.repeat(71) })).toHaveCount(0);
 });
+
+test('an import the search would hide ends the search and shows the new quiz', async ({ page }) => {
+  // The search box appears with a longer library only.
+  for (let copy = 0; copy < 3; copy += 1) await cardAction(page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).first(), 'Duplicate');
+  const search = page.getByRole('searchbox', { name: 'Search quizzes' });
+  await search.fill('koala');
+  const quiz = { title: 'Zebra crossing', description: '', questions: [{ id: 'z', text: 'Stripes?', options: ['Yes', 'No'], correctOptionIndex: 0, timeLimit: 20 }] };
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({ name: 'zebra.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quiz)) });
+  await expect(page.locator('.quiz-card.selected')).toContainText('Zebra crossing');
+  await expect(search).toHaveValue('');
+});

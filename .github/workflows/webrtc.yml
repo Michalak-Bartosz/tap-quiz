@@ -22,7 +22,7 @@ jobs:
     # The Playwright image ships the browsers and their system packages, so no apt install runs (the runner's apt mirror
     # stalled or held its dpkg lock often enough to fail whole jobs). Keep the tag in step with @playwright/test.
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --ipc=host
     env:
       HOME: /root

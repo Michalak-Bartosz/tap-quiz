@@ -61,7 +61,8 @@ export function InfoTip({ text, className = '' }: { text: ReactNode; className?:
         onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true); }}
         onPointerLeave={() => setHovered(false)}
         onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setFocused(true); }}
-        onBlur={() => { setFocused(false); setPinned(false); }}>
+        onBlur={() => { setFocused(false); setPinned(false); }}
+        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); setPinned(false); setHovered(false); setFocused(false); } }}>
         <Icon name="info" size="1em" />
       </button>
       {open && createPortal(
