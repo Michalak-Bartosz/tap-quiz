@@ -20,6 +20,14 @@ nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-an
 timeout 600 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 5; done' \
   || { tail -50 emulator.log; exit 1; }
 
+# The phone also comes up with a mobile network. A first join made while it was still settling between the two
+# found the Host but no route to it, so wait for Wi-Fi and leave it as the only network.
+timeout 180 bash -c 'until adb shell ip -4 addr show wlan0 2>/dev/null | grep -q "inet "; do sleep 3; done' \
+  || { adb shell ip -4 addr; exit 1; }
+adb shell svc data disable
+sleep 10
+adb shell ip -4 addr | grep 'inet '
+
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell svc power stayon true
