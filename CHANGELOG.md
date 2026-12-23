@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Quiz editor keeps what you typed: a decimal comma ("1,5") no longer turns into 15 in a browser that is not set to Polish, looking at another question type and coming back keeps the answers, the correct one and who answers, and text in an ordering row can be selected with the mouse. "Undo" in a message ends with the next edit, so it can no longer put one quiz into another. A picture question opens with the picture card, a new answer row takes the focus, and fields reached with the keyboard stop above the save bar.
+- Quiz editor keeps what you typed: a decimal comma ("1,5") no longer turns into 15 in a browser that is not set to Polish, looking at another question type and coming back keeps the answers, the correct one and who answers, and text in an ordering row can be selected with the mouse. "Undo" in a message ends with the next edit, so it can no longer put one quiz into another. A picture question opens with the picture card, a new answer row takes the focus, and fields reached with the keyboard stop above the save bar. Adding a question no longer shows a message: the new question is already on screen.
 
 - Room setup with a Room still open shows only "Resume" and "Close" instead of settings that would not apply; after closing it, the rules the quiz suggests are selected. Library cards keep their links and menu in one row on tablets.
 
