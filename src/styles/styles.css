@@ -341,7 +341,7 @@ h1, h2, h3, p { margin-top: 0; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-.lobby-start { position: sticky; bottom: 0; z-index: var(--z-dropdown); margin-top: auto; padding: var(--space-3) 0 var(--space-2); background: linear-gradient(to bottom, transparent, var(--card) 28%); }
+.lobby-start { position: sticky; bottom: 0; z-index: var(--z-dropdown); margin-top: auto; padding: var(--space-3) 0 var(--space-2); background: linear-gradient(to bottom, transparent, var(--card) var(--space-3)); }
 
 
 .quiz-badge-warning { display: inline-block; margin-top: var(--space-2h); padding: var(--space-1) var(--space-2h); border-radius:var(--radius-full); background: var(--amber-100); color: var(--amber-800); font: 700 var(--fs-2xs) var(--font-mono); }
