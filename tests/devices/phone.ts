@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { _android, expect, type BrowserContext, type Page } from '@playwright/test';
 
 /**
- * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb). Elements are addressed by CSS
- * selector and optional text.
+ * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb) or Safari on an iOS simulator
+ * (safaridriver over WebDriver; Playwright cannot drive it). Elements are addressed by CSS selector and optional text, the
+ * part both protocols share.
  */
 export type Phone = {
   open(url: string): Promise<void>;
@@ -96,4 +97,79 @@ async function androidPhone(ports: number[]): Promise<Phone> {
   };
 }
 
-export const openPhone = androidPhone;
+const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
+
+/**
+ * safaridriver's own taps and keys do not work on a simulator (iOS 18 and 26: a touch without its end, keys without
+ * input), so the page is driven by script: `click()` and the native value setter. What this leaves to Android is real
+ * touch, the on-screen keyboard and leaving for the home screen; Safari's layout, toolbars and WebRTC are real.
+ */
+async function iosPhone(): Promise<Phone> {
+  const server = process.env.WEBDRIVER_URL ?? 'http://127.0.0.1:4444';
+  const udid = process.env.IOS_UDID ?? 'booted';
+  const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const response = await fetch(`${server}${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+    const { value } = await response.json() as { value: unknown };
+    if (!response.ok) throw new Error(`WebDriver ${method} ${path}: ${JSON.stringify(value)}`);
+    return value as T;
+  };
+  const { sessionId } = await call<{ sessionId: string }>('POST', '/session', {
+    capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...(udid === 'booted' ? {} : { 'safari:deviceUDID': udid }) } },
+  });
+  const session = `/session/${sessionId}`;
+  const run = <T>(script: string, args: unknown[] = []) => call<T>('POST', `${session}/execute/sync`, { script, args });
+  const simctl = (...args: string[]) => execFileSync('xcrun', ['simctl', ...args]);
+
+  /** The first visible and enabled match, waiting for it; a page that is loading just means another round. */
+  const find = async (selector: string, text = '', timeout = DEFAULT_TIMEOUT): Promise<Record<string, string>> => {
+    const deadline = Date.now() + timeout;
+    let last: unknown;
+    while (Date.now() < deadline) {
+      try {
+        const element = await run<Record<string, string> | null>(
+          'const [selector, text] = arguments; return [...document.querySelectorAll(selector)].find((el) => el.textContent.includes(text) && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.disabled && el.getAttribute("aria-disabled") !== "true") ?? null;',
+          [selector, text],
+        );
+        if (element?.[ELEMENT_KEY]) return element;
+      } catch (error) { last = error; }
+      await sleep(250);
+    }
+    throw new Error(`Not found on the iPhone: ${selector} ${text} ${last ?? ''}`);
+  };
+  /** Sets an input's value the way typing or sliding would be seen by the page. */
+  const setValue = (element: Record<string, string>, script: string, value: unknown) => run(
+    `const [el, value] = arguments; el.scrollIntoView({ block: 'nearest' }); el.focus(); ${script} el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));`,
+    [element, value],
+  );
+  const NATIVE_SET = 'Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(';
+
+  return {
+    open: async (url) => { await call('POST', `${session}/url`, { url }); },
+    reload: async () => { await call('POST', `${session}/refresh`, {}); },
+    waitFor: async (selector, { text, timeout } = {}) => {
+      // Shown is enough here; a disabled control may be exactly what is waited for.
+      const deadline = Date.now() + (timeout ?? DEFAULT_TIMEOUT);
+      while (Date.now() < deadline) {
+        const shown = await run<boolean>('const [selector, text] = arguments; return [...document.querySelectorAll(selector)].some((el) => el.textContent.includes(text) && el.getClientRects().length);', [selector, text ?? '']).catch(() => false);
+        if (shown) return;
+        await sleep(250);
+      }
+      throw new Error(`Not found on the iPhone: ${selector} ${text ?? ''}`);
+    },
+    tap: async (selector, text) => { await run('arguments[0].scrollIntoView({ block: "nearest" }); arguments[0].click();', [await find(selector, text)]); },
+    type: async (selector, value) => { await setValue(await find(selector), `${NATIVE_SET}value));`, value); },
+    drag: async (selector, _from, to) => {
+      await setValue(await find(selector), `${NATIVE_SET}Math.round(Number(el.min) + (Number(el.max) - Number(el.min)) * value)));`, to);
+    },
+    evaluate: <T>(body: string) => run<T>(body),
+    // There is no way back to the automated window: reopening Safari shows its normal tabs. Android covers this.
+    background: async () => {},
+    screenshot: async (name) => {
+      await sleep(1_000);
+      simctl('io', udid, 'screenshot', shotPath(name));
+    },
+    close: async () => { await call('DELETE', session); },
+  };
+}
+
+export const openPhone = (ports: number[]): Promise<Phone> => (process.env.DEVICE === 'ios' ? iosPhone() : androidPhone(ports));

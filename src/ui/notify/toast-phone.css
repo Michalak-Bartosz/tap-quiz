@@ -16,3 +16,8 @@
   .toast-viewport { top: auto; left: auto; right: max(0.75rem, env(safe-area-inset-right)); bottom: calc(0.5rem + env(safe-area-inset-bottom)); width: min(23.75rem, 52vw); flex-direction: column-reverse; gap: var(--space-2); }
   .toast-item { padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); animation-name: toast-in-bottom; }
 }
+
+/* The Host's lobby keeps Start game pinned to the bottom of a phone screen: toasts sit above it. */
+@media (max-width: 35rem) {
+  body:has(.lobby-start) .toast-viewport { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+}

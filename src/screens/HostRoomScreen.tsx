@@ -157,7 +157,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             {mediaPreloadQuestions.length > 0 && mediaPreload.key === mediaPreloadKey && mediaPreload.status === 'loading' &&
               <p className="small-note">{t('preparingClips')}</p>}
             <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>
-            <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''} <Icon name="arrowForward" /></button>
+            <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''}{snapshot.players.length > 0 && <span className="lobby-start-count">· {formatPlayerCount(snapshot.players.length, locale)}</span>} <Icon name="arrowForward" /></button>
           </div> : (
             <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoEndMs={autoEndMs} autoPlay={!hostRuntime?.suppressAutoplay}
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}

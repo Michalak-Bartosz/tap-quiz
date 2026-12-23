@@ -325,7 +325,6 @@ h1, h2, h3, p { margin-top: 0; }
   .room-layout { grid-template-columns: 1fr; }
   .roster-player { gap: var(--space-1h); padding-right: var(--space-1h); padding-left: var(--space-1h); }
   .roster-player .connection-state { flex-basis: 4rem; font-size: var(--fs-2xs); }
-  .invite-panel { order: 2; }.roster-panel { order: 1; min-height: 19.375rem; }
   .qr-wrap { margin: var(--space-4) auto; }.qr-wrap svg { width: 10.9375rem; height: 10.9375rem; }
   .stage-question h2 { font-size: var(--fs-17); }
   .podium-heading h1 { font-size: var(--fs-39); }

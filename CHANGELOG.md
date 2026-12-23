@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Host lobby on a phone: the QR code and link come first, and **Start game** stays pinned to the bottom of the screen with the number of Players who joined.
 - New question type "Multiple answers": several options are correct and Players tick all of them. Part of the correct ones earns part of the points; one wrong pick earns nothing.
 - Team games: the correct order no longer breaks into single letters next to the ranking, the lobby's team buttons no longer sit on top of the teams, a phone held sideways shows the team picker beside the name, long wrong answers on a wide Host screen take more lines before being cut, and the narrowest phones keep the team's points and the podium place on one line.
 - A duplicated phone tab no longer fights with the original for the same seat: the older tab says the game is open elsewhere and offers **Play in this tab**. A judge link pasted into the join field opens the judge's page instead of joining as a player, and after a round with more than eight Players the Host's ranking takes two columns, so it fits the screen.

@@ -41,6 +41,12 @@ test('on a phone the judge link stays out of the way, names stay readable and th
   // The block that sticks to the bottom of the screen holds Start game only: with the link inside it covered the roster.
   await expect(host.locator('.judge-invite')).toBeVisible();
   await expect(host.locator('.lobby-start .judge-invite')).toHaveCount(0);
+  // The code to show others comes first, and Start game is on screen with the number of Players, before any scrolling.
+  await host.bringToFront();
+  await expect(host.locator('.qr-wrap')).toBeInViewport();
+  const start = host.getByRole('button', { name: 'Start game' });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await expect(start).toContainText('2 players');
 
   await host.getByRole('button', { name: 'Start game' }).click();
   await first.bringToFront();
