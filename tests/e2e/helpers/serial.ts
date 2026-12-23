@@ -18,6 +18,8 @@ export type FakeMaster = {
   sendRaw: (text: string) => void;
   unplug: () => void;
   plug: () => void;
+  /** "Clear the roster" chosen on the Master's own menu. */
+  clearRoster: () => void;
   /** The Master restarts without the port dropping: the round is forgotten and `ready` is sent. */
   reboot: () => void;
 };
@@ -140,6 +142,11 @@ export function fakeSerial(): FakeMaster {
       emit({ event: 'heartbeat', mac: macOf(player), player: roster.has(player) ? player : 0, battery_mv: batteryMv, usb: false, rssi: -50 });
     },
     sendRaw,
+    clearRoster() {
+      roster.clear();
+      armed = null;
+      emit({ event: 'roster_cleared' });
+    },
     unplug() {
       plugged = false;
       armed = null;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
-import { buttonRound, isButtonFalseStart, nextButtonChangeAt } from './buttonRound';
+import { buttonRound, closedButtonPress, nextButtonChangeAt } from './buttonRound';
 import { judgeFloor, markFalseStart, readingMs, takeFloor } from './buzzRound';
 import { openQuestion } from './roundTransitions';
 
@@ -35,14 +35,16 @@ describe('buttonRound', () => {
     expect(buttonRound(snapshot, 3600)).toEqual({ kind: 'off' });
     expect([1000, 2000, 3000, 3600].map((now) => nextButtonChangeAt(snapshot, now))).toEqual([2000, 3000, 3600, 4000]);
     expect(buttonRound({ ...snapshot, players: [player('cy')] }, 2000)).toEqual({ kind: 'off' });
-    expect(isButtonFalseStart(snapshot, 'ann', 2000)).toBe(false);
+    expect(closedButtonPress(snapshot, 'ann', 2000)).toBeNull();
   });
 
   it('counts a press during reading as a false start and keeps that button out for a while', () => {
     const snapshot = open();
-    expect(isButtonFalseStart(snapshot, 'ann', 1500)).toBe(true);
+    expect(closedButtonPress(snapshot, 'ann', 1500)).toBe('false-start');
+    // Within the tolerance before the buzzer opens the press is taken, as a phone tap would be.
+    expect(closedButtonPress(snapshot, 'ann', 1000 + read - 100)).toBe('claim');
     const marked = markFalseStart(snapshot, 'ann', 1500);
-    expect(isButtonFalseStart(marked, 'ann', 1600)).toBe(false);
+    expect(closedButtonPress(marked, 'ann', 1600)).toBeNull();
     expect(buttonRound(marked, 1000 + read)).toEqual({ kind: 'open', macs: ['BB'] });
     expect(nextButtonChangeAt(marked, 1000 + read)).toBe(3500);
     expect(buttonRound(marked, 3500)).toEqual({ kind: 'open', macs: ['AA', 'BB'] });
@@ -59,9 +61,9 @@ describe('buttonRound', () => {
     expect(buttonRound(again, again.endsAt! + 1)).toEqual({ kind: 'off' });
   });
 
-  it('lights nothing for a holder who pressed on a phone, and is off without a buzzer question', () => {
+  it('closes the buttons when the holder has only a phone, and is off without a buzzer question', () => {
     const at = 1000 + read;
-    expect(buttonRound(takeFloor(open(), 'cy', at, at), at)).toEqual({ kind: 'lock', mac: undefined });
+    expect(buttonRound(takeFloor(open(), 'cy', at, at), at)).toEqual({ kind: 'off' });
     expect(buttonRound({ ...open(), buzz: undefined }, at)).toEqual({ kind: 'off' });
   });
 });

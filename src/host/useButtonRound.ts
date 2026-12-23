@@ -5,7 +5,7 @@ import type { AppState } from '../app/useAppState';
 import { MAX_ANSWER_GRACE_MS } from '../game/answerGrace';
 import type { Seats } from '../hardware/buttonPlayers';
 import { skipMask, type MasterCommand, type MasterEvent } from '../hardware/protocol';
-import { buttonRound, isButtonFalseStart, nextButtonChangeAt } from '../round/buttonRound';
+import { buttonRound, closedButtonPress, nextButtonChangeAt } from '../round/buttonRound';
 import { markFalseStart } from '../round/buzzRound';
 import { submitBuzzClaim, type BuzzClaimContext } from './buzzClaim';
 
@@ -25,8 +25,13 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
   seats: RefObject<Seats>;
   send: (command: MasterCommand) => void;
 } & Pick<BuzzClaimContext, 'saveSnapshot' | 'scheduleBuzzSettle'>) {
-  /** What the last command asked for, so that only a change is sent: arming an armed Master starts its round anew. */
-  const sent = useRef('off');
+  /**
+   * What the last command asked for, so that only a change is sent: arming an armed Master starts its round anew. Null when
+   * what the Master shows is not known, so that the next sync sends it whatever it is.
+   */
+  const sent = useRef<string | null>(null);
+  /** `reset` commands the Master has not answered yet; a `reset` beyond these was pressed on the Master itself. */
+  const resets = useRef(0);
   const arming = useRef<Armed | null>(null);
   const rounds = useRef(new Map<number, Armed>());
   const [tick, setTick] = useState(0);
@@ -37,12 +42,13 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     const want = buttonRound(room, Date.now());
     const numberOf = (mac: string | undefined) => (mac === undefined ? undefined : seats.current.get(mac)?.number);
     const round = `${room.questionIndex}:${room.buzz?.attempt ?? 0}`;
-    if (want.kind === 'lock') {
-      const player = numberOf(want.mac) ?? 0;
+    // A holder whose button the Master no longer knows is closed like a holder on a phone, further down.
+    const holder = want.kind === 'lock' ? numberOf(want.mac) : undefined;
+    if (holder !== undefined) {
       const key = `lock:${round}`;
       if (sent.current === key) return;
       sent.current = key;
-      send({ cmd: 'lock', player });
+      send({ cmd: 'lock', player: holder });
       return;
     }
     if (want.kind === 'count') {
@@ -56,6 +62,7 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     if (open.size === 0) {
       if (sent.current === 'off') return;
       sent.current = 'off';
+      resets.current += 1;
       send({ cmd: 'reset' });
       return;
     }
@@ -67,9 +74,10 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     send({ cmd: 'arm', host: 1, skip });
   };
 
-  /** The Master forgot its round (it restarted, or the link broke): whatever it should do is sent anew. */
+  /** The Master forgot its round (it restarted, the link broke, its roster changed): whatever it should do is sent anew. */
   const forget = () => {
-    sent.current = 'off';
+    sent.current = null;
+    resets.current = 0;
     arming.current = null;
     rounds.current.clear();
   };
@@ -79,8 +87,14 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     if (!runtime) return;
     const room: RoomSnapshot = runtime.snapshot;
     const holderOf = (mac: string) => room.players.find((person) => person.button === mac);
-    if (event.event === 'armed') {
-      if (event.host && arming.current) rounds.current.set(event.round, arming.current);
+    if (event.event === 'reset' && resets.current > 0) {
+      resets.current -= 1;
+    } else if (event.event === 'reset' || (event.event === 'armed' && !event.host)) {
+      // RESET or START on the Master itself closed or replaced the Room's round: put it back.
+      sent.current = null;
+      sync();
+    } else if (event.event === 'armed') {
+      if (arming.current) rounds.current.set(event.round, arming.current);
     } else if (event.event === 'buzz') {
       const armed = rounds.current.get(event.round);
       const person = holderOf(event.mac);
@@ -92,7 +106,11 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     } else if (event.event === 'press') {
       const person = holderOf(event.mac);
       const now = Date.now();
-      if (person && isButtonFalseStart(room, person.id, now)) saveSnapshot(runtime, markFalseStart(room, person.id, now), true);
+      const meaning = person && closedButtonPress(room, person.id, now);
+      if (meaning === 'false-start') saveSnapshot(runtime, markFalseStart(room, person!.id, now), true);
+      else if (meaning === 'claim' && person && room.buzz) {
+        submitBuzzClaim({ runtime, saveSnapshot, scheduleBuzzSettle }, { playerId: person.id, attempt: room.buzz.attempt, receivedAt: now, travelMs: 0, graceMs: 0 });
+      }
     }
   }
 

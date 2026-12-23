@@ -4,12 +4,12 @@
  */
 import type { RoomSnapshot } from '../domain';
 import { claimRefusal, isBuzzerQuestion } from './buzzRound';
-import { READY_TOLERANCE_MS, readySecondsLeft } from './getReady';
+import { isGettingReady, READY_TOLERANCE_MS, readySecondsLeft } from './getReady';
 
 export type ButtonRound =
   | { kind: 'off' }
-  /** Somebody has the floor: their button stays lit, or none when they pressed on a phone. */
-  | { kind: 'lock'; mac?: string }
+  /** A Player with a button has the floor: it stays lit. */
+  | { kind: 'lock'; mac: string }
   /** The buzzer is open for these buttons. */
   | { kind: 'open'; macs: string[] }
   /** The "get ready" countdown of a question the buttons will answer: the digit they show. */
@@ -18,7 +18,11 @@ export type ButtonRound =
 export function buttonRound(snapshot: RoomSnapshot, now: number): ButtonRound {
   const { buzz, players } = snapshot;
   if (!buzz || (snapshot.phase !== 'QUESTION_ACTIVE' && snapshot.phase !== 'ROUND_SUMMARY') || !isBuzzerQuestion(snapshot)) return { kind: 'off' };
-  if (buzz.step === 'HELD') return { kind: 'lock', mac: players.find((person) => person.id === buzz.holder)?.button };
+  if (buzz.step === 'HELD') {
+    const mac = players.find((person) => person.id === buzz.holder)?.button;
+    // Without a button there is nothing to light, and a lock that names nobody makes every button show that time ran out.
+    return mac ? { kind: 'lock', mac } : { kind: 'off' };
+  }
   // The "get ready" countdown: nothing to answer yet, the buttons count with the screen. An auction is for phones only.
   if (snapshot.startTime !== undefined && now < snapshot.startTime) {
     const left = readySecondsLeft(snapshot, now);
@@ -42,8 +46,13 @@ export function nextButtonChangeAt(snapshot: RoomSnapshot, now: number): number 
   return ahead.length ? Math.min(...ahead) : null;
 }
 
-/** Whether a press of this Player's closed button is a false start: they pressed while the question was still being read. */
-export function isButtonFalseStart(snapshot: RoomSnapshot, playerId: string, now: number): boolean {
-  if (snapshot.startTime !== undefined && now < snapshot.startTime) return false;
-  return claimRefusal(snapshot, playerId, now) === 'reading';
+/**
+ * What a press of this Player's closed button means. During the reading it is a false start. Just before the buzzer opens
+ * it is a claim, like the same tap on a phone. During the "get ready" countdown, and otherwise, nothing.
+ */
+export function closedButtonPress(snapshot: RoomSnapshot, playerId: string, now: number): 'false-start' | 'claim' | null {
+  if (isGettingReady(snapshot, now)) return null;
+  const refusal = claimRefusal(snapshot, playerId, now);
+  if (refusal === 'reading') return 'false-start';
+  return refusal === null ? 'claim' : null;
 }
