@@ -1,0 +1,149 @@
+import { expect, test, type Page } from '@playwright/test';
+import { savedHostSession } from './fixtures';
+
+/** The editor never changes or drops what the author typed, and its messages end with the edit they are about. */
+const open = async (page: Page, locale: 'en' | 'pl') => {
+  await page.addInitScript((language) => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: language, theme: 'light', hapticsEnabled: false })), locale);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Create quiz|Utwórz quiz/ }).click();
+};
+const kind = (page: Page, name: string) => page.getByRole('group', { name: 'Question type' }).getByRole('button', { name });
+const addKind = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'More question types' }).click();
+  await page.getByRole('menuitem', { name }).click();
+};
+const toast = (page: Page, text: string) => page.locator('.toast-item').filter({ hasText: text });
+
+test('a decimal comma is a decimal comma', async ({ page }) => {
+  await open(page, 'pl');
+  const points = page.getByLabel('Mnożnik punktów', { exact: true }).and(page.getByRole('textbox'));
+  await points.click();
+  await points.press('Control+A');
+  await points.pressSequentially('1,5');
+  await expect(page.getByRole('group', { name: 'Mnożnik punktów' }).getByRole('button', { name: '×1,5' })).toHaveAttribute('aria-pressed', 'true');
+  await points.press('Tab');
+  await expect(points).toHaveValue('1,5');
+  await points.press('ArrowUp');
+  await expect(points).toHaveValue('2,5');
+  await points.pressSequentially('x');
+  await expect(points).toHaveValue('2,5');
+});
+
+test('looking at other question types costs no work', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('Paris');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('Rome');
+  await page.locator('.correct-picker').nth(1).click();
+  for (const name of ['True / False', 'Spoken answer', 'Number slider', 'Short answer', 'Put in order']) {
+    await kind(page, name).click();
+    await expect(kind(page, name)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.field-error').filter({ hasText: /answer/i })).toHaveCount(0);
+  }
+  await kind(page, 'Multiple choice').click();
+  await expect(page.getByRole('textbox', { name: 'Answer A' })).toHaveValue('Paris');
+  await expect(page.getByRole('radio', { name: /correct: B/ })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'Who answers' }).getByRole('button', { name: 'Everyone' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a picture question starts with the picture card, an added row takes the focus', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('button', { name: /Add answer option/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Answer C' })).toBeFocused();
+  await expect(page.locator('.field-error')).toHaveCount(0);
+  await addKind(page, 'Picture question');
+  await expect(page.getByText('Choose an image file')).toBeVisible();
+  await addKind(page, 'Spoken answer');
+  await page.getByRole('button', { name: 'Artist', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Correct answer 1' })).toBeFocused();
+});
+
+test('text in an ordering row can be selected with the mouse and the row can still be dragged', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await open(page, 'en');
+  await addKind(page, 'Put in order');
+  for (const [i, text] of ['Mercury', 'Venus', 'Earth'].entries()) await page.getByRole('textbox', { name: `Item ${i + 1}` }).fill(text);
+  const first = page.getByRole('textbox', { name: 'Item 1' });
+  await first.scrollIntoViewIfNeeded();
+  const box = (await first.boundingBox())!;
+  await page.mouse.move(box.x + 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  expect(await first.evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart!, input.selectionEnd!))).toBe('Mercury');
+  await page.locator('.order-grip').first().dragTo(page.locator('.order-row').nth(2));
+  await expect(page.getByRole('textbox', { name: 'Item 3' })).toHaveValue('Mercury');
+});
+
+test('a field reached with the keyboard is never under the save bar', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('textbox', { name: 'Quiz title' }).focus();
+  const hidden: string[] = [];
+  for (let i = 0; i < 50; i += 1) {
+    await page.keyboard.press('Tab');
+    const covered = await page.evaluate(() => {
+      const bar = document.querySelector('.studio-footer');
+      const field = document.activeElement;
+      if (!bar || !field || bar.contains(field)) return '';
+      const box = field.getBoundingClientRect();
+      return bar.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) ? field.outerHTML.slice(0, 80) : '';
+    });
+    if (covered) hidden.push(covered);
+  }
+  expect(hidden).toEqual([]);
+});
+
+test('the offer to undo ends with the next edit and never reaches another quiz', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('First quiz');
+  await addKind(page, 'True / False');
+  const remove = page.locator('.question-actions').getByRole('button', { name: 'Delete question' });
+  await remove.click();
+  await expect(toast(page, 'Question deleted.')).toBeVisible();
+  await page.locator('.question-editor textarea').first().fill('Another edit');
+  await expect(toast(page, 'Question deleted.')).toHaveCount(0);
+  await addKind(page, 'True / False');
+  await remove.click();
+  await expect(toast(page, 'Question deleted.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to library' }).click();
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('');
+  await expect(toast(page, 'Question deleted.')).toHaveCount(0);
+});
+
+test('the list of problems goes away with the last of them', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(toast(page, 'to fix')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Quiz');
+  await page.locator('.question-editor textarea').first().fill('Which one?');
+  await page.getByRole('textbox', { name: 'Answer A' }).fill('This');
+  await page.getByRole('textbox', { name: 'Answer B' }).fill('That');
+  await expect(toast(page, 'to fix')).toHaveCount(0);
+});
+
+test('an open Room leaves no settings that would not apply, and closing it applies the rules the quiz suggests', async ({ page }) => {
+  await page.addInitScript((session) => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('tapquiz_host_session_v1', JSON.stringify(session)); }
+  }, savedHostSession());
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Buzzer round' }).locator('.quiz-select').click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await expect(page.getByRole('heading', { name: 'Finish the last game first.' })).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close Room' }).click();
+  await expect(page.getByRole('group', { name: 'Presets' }).getByRole('button', { name: 'Name that tune' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the links and the menu of a library card share one row at any width', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
+  await page.goto('/');
+  const footer = page.locator('.quiz-card-footer').first();
+  await expect(footer).toBeVisible();
+  for (let width = 1400; width >= 320; width -= 40) {
+    await page.setViewportSize({ width, height: 800 });
+    const middles = await footer.getByRole('button').evaluateAll((buttons) => buttons.map((button) => { const box = button.getBoundingClientRect(); return box.top + box.height / 2; }));
+    expect(Math.max(...middles) - Math.min(...middles), `at ${width}`).toBeLessThan(3);
+  }
+});

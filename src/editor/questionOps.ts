@@ -12,7 +12,7 @@ export const POINTS_PRESETS = [0.5, 1, 1.5, 2, 3] as const;
 export function changeQuestionKind(question: Question, next: QuestionKind, labels: { trueLabel: string; falseLabel: string }): Question {
   const kind = questionKindOf(question);
   if (next === kind) return question;
-  const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = question;
+  const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = next === 'CHOICE' ? question : withoutTileDrop(question);
   // Spoken answers are judged by the Host: nobody can answer them without buzzing in, and the judged parts stay with the question.
   if (next === 'ORAL') return { ...withoutSingle(rest), kind: next, options: [], correctOptionIndex: 0, delivery: 'buzzer', parts: question.parts ?? [] };
   // Slider and ordering answers cannot be given by one Player holding the floor.
@@ -38,29 +38,17 @@ function withoutSingle<Q extends Question>(question: Q): Q {
   return rest as Q;
 }
 
+/** Only tiles can disappear after a wrong answer. */
+function withoutTileDrop<Q extends Question>(question: Q): Q {
+  if (!question.buzzer?.dropWrongTile) return question;
+  const { dropWrongTile: _dropped, ...buzzer } = question.buzzer;
+  return { ...question, buzzer };
+}
+
 function withoutBuzzer<Q extends Question>(question: Q): Q {
   if (question.delivery !== 'buzzer') return question;
   const { delivery: _delivery, buzzer: _buzzer, ...rest } = question;
   return rest as Q;
-}
-
-export type SavedAnswers = { options: string[]; correctOptionIndex: number };
-
-/** Answers worth keeping when the author switches to a kind without options (slider, short answer) and back. */
-export function savedAnswersOf(question: Question): SavedAnswers | undefined {
-  const kind = questionKindOf(question);
-  if (kind === 'SLIDER' || kind === 'TEXT' || kind === 'ORAL' || kind === 'TRUE_FALSE' || !question.options.some((option) => option.trim())) return undefined;
-  return { options: [...question.options], correctOptionIndex: question.correctOptionIndex };
-}
-
-/** Puts previously written answers back after a switch from slider / short answer to choice or ordering. */
-export function withSavedAnswers(question: Question, saved: SavedAnswers | undefined): Question {
-  const kind = questionKindOf(question);
-  if (!saved || (kind !== 'CHOICE' && kind !== 'ORDERING')) return question;
-  const max = kind === 'ORDERING' ? ORDERING_MAX_ITEMS : 4;
-  const options = saved.options.slice(0, max);
-  if (options.length < 2) return question;
-  return { ...question, options, correctOptionIndex: kind === 'ORDERING' ? 0 : Math.min(saved.correctOptionIndex, options.length - 1) };
 }
 
 export function createQuestion(preset: NewQuestionPreset, labels: { trueLabel: string; falseLabel: string }): Question {
@@ -102,10 +90,17 @@ export function totalSeconds(questions: readonly Question[]): number {
   return questions.reduce((sum, question) => sum + (Number.isFinite(question.timeLimit) ? question.timeLimit : 0), 0);
 }
 
+/** An answer row was just added: it is empty because nobody has had time to fill it in. */
+function addedAnswerRow(before: Question, after: Question): boolean {
+  const grew = (a: readonly unknown[] | undefined, b: readonly unknown[] | undefined) => (b?.length ?? 0) === (a?.length ?? 0) + 1;
+  return grew(before.options, after.options) || grew(before.acceptedAnswers, after.acceptedAnswers) || grew(before.parts, after.parts);
+}
+
 /** Issue codes of the sections the author just edited; only those may show a validation hint right away. */
 export function touchedIssueCodes(before: Question, after: Question): string[] {
+  const rowAdded = addedAnswerRow(before, after);
   return (Object.keys(SECTION_FIELDS) as IssueSection[]).flatMap((section) =>
-    SECTION_FIELDS[section].some((field) => JSON.stringify(before[field as keyof Question]) !== JSON.stringify(after[field as keyof Question])) ? issueCodesOf(section) : []);
+    !(section === 'answers' && rowAdded) && SECTION_FIELDS[section].some((field) => JSON.stringify(before[field as keyof Question]) !== JSON.stringify(after[field as keyof Question])) ? issueCodesOf(section) : []);
 }
 
 export const BUZZER_PENALTIES = [0, 0.25, 0.5, 1] as const;
