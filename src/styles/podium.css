@@ -2,7 +2,8 @@
 .podium-heading { text-align: center; }
 .podium-heading h1 { margin: 0; font: 800 var(--fs-52) var(--font-display); letter-spacing: -0.09375rem; }
 .podium-heading > p:last-child { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--fs-sm); }
-.podium-stage { position: relative; isolation: isolate; max-width: 50rem; margin: var(--space-5) auto var(--space-5h); }
+/* The turning light is wider than a narrow column: clipped at the sides so that it never makes the page scroll sideways. */
+.podium-stage { position: relative; isolation: isolate; overflow-x: clip; max-width: 50rem; margin: var(--space-5) auto var(--space-5h); }
 .podium-empty { max-width: 31.25rem; min-height: 7.5rem; margin: var(--space-5) auto; }
 
 /* Steps stand side by side on one floor; the figures rest on them. */
