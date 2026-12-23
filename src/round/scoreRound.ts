@@ -31,7 +31,7 @@ import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 /** A flat share of the base for an answer the Host judged: on the buzzer, or said aloud. No speed bonus: the Host's click is not the Player's reaction. */
 const JUDGED_BASE_POINTS = 1000;
 
-type ScoredRound = {
+export type ScoredRound = {
   question: Question;
   /** The correct answer code in Player coordinates, for the reveal. */
   correctOptionIndex: number;

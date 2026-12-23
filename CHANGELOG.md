@@ -5,6 +5,10 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - A new final podium: players stand on gold, silver and bronze steps, their scores count up, the winner gets turning light and confetti from both corners. Emoji reactions now also work on round results: phones show the row under the result and the emoji float over the Host screen.
+- **Fix the result** now tries corrections out first: **Save changes**, **Undo changes** or **Leave without changes**. A typed answer the app accepted can be rejected too.
+- Auctions show a draining bar with the seconds left to bid or outbid, on phones and the Host screen.
+- Physical buttons: the Host can blink a player's button and rename a button-only player by tapping the name. During a game the Host's Player list no longer carries a remove icon on every name; tap a name for its menu.
+- Teams are named by colour and animal (Red Foxes, Blue Sharks, …).
 - Editor: a picture, recording or link can be dropped or pasted anywhere on the page, a linked picture is copied into the quiz where its site allows it, and a fragment of a clip is marked by listening to it (**Start here**, **End here**). YouTube links keep the moment they point at, and times can be typed as 1:30.
 - Editor: the keyboard shortcuts button is no longer shown on touch screens.
 - Phones: true-or-false tiles show a large mark and word; the BUZZ button is a round dome that keeps its size in every state; time limits (the question's and the answering time) drain smoothly and turn red in the last seconds; the clip in cinema mode on an upright phone keeps the question at the top and its buttons at the bottom; the editor's keyboard shortcuts are easier to read.

@@ -53,36 +53,43 @@ test('buttons join as Players, can be named and removed, and hand over to a phon
 
   // Renaming: Escape keeps the old name, Enter saves and reaches the button.
   const rename = async (value: string, key: string) => {
-    await host.getByRole('button', { name: 'Button 1: button options' }).click();
+    await host.getByRole('button', { name: 'Button 1: player options' }).click();
     await host.getByRole('menuitem', { name: 'Rename player' }).click();
     await host.getByRole('textbox', { name: 'Rename player' }).fill(value);
     await host.getByRole('textbox', { name: 'Rename player' }).press(key);
   };
   await rename('Nobody', 'Escape');
   await expect(names(host)).toHaveText(['Button 1', 'Button 2']);
+  // The name itself opens the field too.
+  await host.getByRole('button', { name: /^Button 2/ }).first().click();
+  await expect(host.getByRole('textbox', { name: 'Rename player' })).toHaveValue('Button 2');
+  await host.getByRole('textbox', { name: 'Rename player' }).press('Escape');
   await rename('Babcia', 'Enter');
   await expect(names(host)).toHaveText(['Babcia', 'Button 2']);
   await expect.poll(() => commands(host)).toContainEqual({ cmd: 'set_name', player: 1, name: 'Babcia' });
 
   // A removed Player's button leaves the Master.
-  await host.getByRole('button', { name: 'Remove player: Button 2' }).click();
+  await host.getByRole('button', { name: 'Button 2: player options' }).click();
+  await host.getByRole('menuitem', { name: 'Remove player' }).click();
   await expect.poll(() => commands(host)).toContainEqual({ cmd: 'unassign', player: 2 });
 
   // The button of a button-only Player moves to a phone Player, who stays the only one of the two.
   await joinPhone(context, link, 'Ola');
   await host.bringToFront();
-  await host.getByRole('button', { name: 'Ola: button options' }).click();
+  await host.getByRole('button', { name: 'Ola: player options' }).click();
   await host.getByRole('menuitem', { name: 'Assign a button' }).click();
   await expect(host.locator('.lobby-buttons')).toContainText('Press the button for Ola.');
   await press(host, 1);
   await expect(names(host)).toHaveText(['Ola']);
-  await expect(host.locator('.roster-player .roster-button-menu.is-held')).toBeVisible();
+  // The button shows itself on demand.
+  await host.getByRole('button', { name: 'Blink the button: Ola' }).click();
+  await expect.poll(() => commands(host)).toContainEqual({ cmd: 'identify', mac: 'AA:BB:CC:00:00:01' });
   await expect(host.locator('.lobby-buttons')).toContainText('Buttons connected');
   await expect.poll(() => commands(host)).toContainEqual({ cmd: 'set_name', player: 1, name: 'Ola' });
 
-  await host.getByRole('button', { name: 'Ola: button options' }).click();
+  await host.getByRole('button', { name: 'Ola: player options' }).click();
   await host.getByRole('menuitem', { name: 'Remove button' }).click();
-  await expect(host.locator('.roster-button-menu.is-held')).toHaveCount(0);
+  await expect(host.locator('.roster-identify')).toHaveCount(0);
   await expect.poll(async () => (await commands(host)).filter((command) => command.cmd === 'unassign' && command.player === 1).length).toBe(1);
 });
 
@@ -124,7 +131,7 @@ test('the lobby says which button is low on battery or stopped answering', async
 
   await beat(2, 3500);
   await expect(trouble).toHaveText('Low button battery: Button 2.');
-  await expect(host.locator('.roster-button-menu.is-troubled')).toHaveCount(1);
+  await expect(host.locator('.roster-identify.is-troubled')).toHaveCount(1);
   await beat(2, 4000);
   await expect(trouble).toHaveCount(0);
 

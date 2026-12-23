@@ -18,6 +18,8 @@ A second person can judge from a phone: in the lobby the Host copies the link wi
 
 BuzzerButtons are connected in the lobby (**Connect buttons**; Chrome, Edge or Firefox on a computer). A button is a player of its own or an extra for a player with a phone. On buzzer questions a press works like BUZZ on a phone, including the false start while the question is still being read.
 
+The Host names a player who is only a button: tapping the name in the lobby opens a field, and the new name reaches the button's display too. The button beside the name makes that player's button blink, so it is clear who holds which.
+
 A player without a phone answers out loud, also on questions a phone would judge itself. On choice and true/false the Host taps the tile the player named and the app judges it; anything else the Host judges with **Correct** and **Wrong**. The same goes when such a player is the one asked: the question waits for the Host even after its time is up, and a right answer is worth 1000 points times the question's weight. Questions for everybody at once pass players without a phone by (they lose no life), and only phones bid in an auction.
 
 The buttons show the 3-2-1 before a buzzer question together with the screen (the Master needs firmware with the `count` command; older firmware simply skips it). The lobby warns when a button's battery is low or a button has not reported for over a minute; a silent button's player without a phone shows as offline until it is heard again. If the cable comes out during a game, the Host screen says so and the game goes on with the phones; plug the Master back in and the buttons return.
@@ -36,7 +38,7 @@ The buzzer opens only after the question has had time to be read (about a second
 
 ## Clips and the auction
 
-With a clip, **After a wrong answer** decides whether the clip starts over or goes on. **Auction before the clip** lets Players bid how few seconds of the clip they need: the lowest bid wins, hears only that much and answers for more points (up to ×2.5). A wrong answer costs more by the same multiplier. It needs a clip with a set end or length.
+With a clip, **After a wrong answer** decides whether the clip starts over or goes on. **Auction before the clip** lets Players bid how few seconds of the clip they need: the lowest bid wins, hears only that much and answers for more points (up to ×2.5). A bar on the phones and the Host screen shows how long is left to bid or outbid. A wrong answer costs more by the same multiplier. It needs a clip with a set end or length.
 
 ## Points
 
