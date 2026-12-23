@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion, questionSchema } from '../domain';
-import { changeQuestionKind, createQuestion, duplicateQuestion, moveInList, orderAfterRemoval, removeOption, totalSeconds, touchedIssueCodes, withDelivery } from './questionOps';
+import { changeQuestionKind, createQuestion, defaultCloseRange, duplicateQuestion, moveInList, orderAfterRemoval, removeOption, totalSeconds, touchedIssueCodes, withDelivery } from './questionOps';
 
 const labels = { trueLabel: 'True', falseLabel: 'False' };
 
@@ -101,5 +101,17 @@ describe('question operations: presets, delivery and edit tracking', () => {
   it('does not call a row that was just added a mistake', () => {
     expect(touchedIssueCodes(choice, { ...choice, options: [...choice.options, ''] })).toEqual([]);
     expect(touchedIssueCodes(choice, { ...choice, options: ['a', 'b', ''] })).toContain('answerText');
+  });
+});
+
+describe('the close range offered for a slider', () => {
+  const slider = { min: 0, max: 100, step: 1, correct: 50, tolerance: 0 };
+
+  it('is a quarter of the slider on a step, past the tolerance and never wider than the slider', () => {
+    expect(defaultCloseRange(slider)).toBe(25);
+    expect(defaultCloseRange({ ...slider, max: 10, step: 0.5, correct: 5 })).toBe(2.5);
+    expect(defaultCloseRange({ ...slider, tolerance: 40 })).toBe(41);
+    expect(defaultCloseRange({ ...slider, tolerance: 100 })).toBe(100);
+    expect(defaultCloseRange({ ...slider, step: 0 })).toBe(25);
   });
 });

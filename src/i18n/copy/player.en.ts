@@ -35,6 +35,7 @@ export const playerEn = {
   youtubeHidePlayer: 'Back to the clip',
   niceOne: 'NICE ONE',
   notThisTime: 'NOT THIS TIME',
+  almost: 'ALMOST',
   youGotIt: 'You got it.',
   answerWas: 'Not quite.',
   roundOver: 'Round over',

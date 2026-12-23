@@ -25,7 +25,7 @@ Kinds:
   TRUE_FALSE  options exactly two, e.g. ["True","False"]; correctOptionIndex 0 or 1.
   ORDERING    2-4 options written in the CORRECT order (the app shuffles them for players); correctOptionIndex 0.
   SLIDER      "options": [], "correctOptionIndex": 0, "slider": {"min":0,"max":100,"step":1,"correct":42,"tolerance":5}
-              correct must lie on the grid min + k*step; at most 1000 steps; tolerance >= 0 (0 = exact).
+              correct must lie on the grid min + k*step; at most 1000 steps; tolerance >= 0 (0 = exact). Optional "closeRange" (> tolerance, <= max - min): a miss closer than this still earns some points.
   TEXT        "options": [], "correctOptionIndex": 0, "acceptedAnswers": ["main answer","synonym"]  (1-10 strings, each up to 60 chars;
               matching ignores case, accents and punctuation).
   ORAL        "options": [], "correctOptionIndex": 0, "delivery": "buzzer" (required): the first player to buzz in answers aloud and the host judges.

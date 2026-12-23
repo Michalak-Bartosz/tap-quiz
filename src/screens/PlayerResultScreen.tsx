@@ -31,6 +31,8 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   const watched = currentQuestion.delivery === 'single' && snapshot.single !== undefined && snapshot.single.targetId !== snapshot.self.id;
   // On the buzzer, whoever never took the floor was neither right nor wrong.
   const satOut = watched || player?.lastCorrect === undefined;
+  // A miss that still earned points: a near answer on a slider that pays for closeness.
+  const close = !satOut && !lastCorrect && (player?.roundScore ?? 0) > 0;
   const showRanking = snapshot.showRoundRanking !== false;
   const gap = showRanking && !snapshot.teamMode ? gapAround(snapshot.players, snapshot.self.id) : null;
   const streak = player?.streak ?? 0;
@@ -43,8 +45,8 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   // Whoever only watched gets neither.
   useEffect(() => {
     if (satOut) return;
-    playSound(lastCorrect ? 'correct' : 'wrong');
-    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(lastCorrect ? [30, 40, 30] : 120);
+    playSound(lastCorrect ? 'correct' : close ? 'reveal' : 'wrong');
+    if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(lastCorrect ? [30, 40, 30] : close ? 60 : 120);
   }, [snapshot.questionIndex]);
   return (
     <main className="player-page result-page">
@@ -52,9 +54,9 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
       <PlayerConnectionBanner app={app} />
       {lastCorrect && <Confetti count={22} />}
       <div className="result-headline">
-        <div className={`result-mark ${satOut ? 'neutral' : lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : satOut ? 'bolt' : lastCorrect ? 'check' : 'close'} size="1em" label={satOut ? undefined : lastCorrect ? t('answerWasCorrect') : t('answerWasIncorrect')} /></div>
-        <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : satOut ? t(isBuzzer ? 'buzzerSatOut' : 'notInRound') : lastCorrect ? t('niceOne') : t('notThisTime')}</p>
-        <h1>{satOut ? t('roundOver') : isBuzzer ? (lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : lastCorrect ? t('youGotIt') : t('answerWas')}</h1>
+        <div className={`result-mark ${satOut || close ? 'neutral' : lastCorrect ? 'correct' : 'incorrect'}`}><Icon name={watched ? 'person' : satOut ? 'bolt' : lastCorrect ? 'check' : close ? 'tune' : 'close'} size="1em" label={satOut ? undefined : t(lastCorrect ? 'answerWasCorrect' : close ? 'closeAnswer' : 'answerWasIncorrect')} /></div>
+        <p className="eyebrow">{watched ? t('singleNotYou', { name: snapshot.single?.targetNickname ?? '' }) : satOut ? t(isBuzzer ? 'buzzerSatOut' : 'notInRound') : lastCorrect ? t('niceOne') : close ? t('almost') : t('notThisTime')}</p>
+        <h1>{satOut ? t('roundOver') : isBuzzer ? (lastCorrect ? t('buzzerYouWon') : t('buzzerYouMissed')) : lastCorrect ? t('youGotIt') : close ? t('closeTitle') : t('answerWas')}</h1>
         {snapshot.lastRoundResult?.answerTimeMs !== undefined && <p className="result-timing">{t('answeredIn', { time: formatSeconds(snapshot.lastRoundResult.answerTimeMs, locale) })}{(snapshot.lastRoundResult.speedBonus ?? 0) > 0 && <> · {t('speedBonus', { points: snapshot.lastRoundResult.speedBonus ?? 0 })}</>}</p>}
       </div>
       <div className="result-details">

@@ -25,8 +25,18 @@ W pytaniach z audio i wideo zegar zaczyna się liczyć dopiero po klipie, więc 
 
 - **Wybór i Prawda/Fałsz:** indeks opcji musi się zgadzać.
 - **Kolejność:** cała kolejność musi być poprawna.
-- **Suwak:** wybrana wartość musi mieścić się w `tolerance` od poprawnej.
+- **Suwak:** wybrana wartość musi mieścić się w `tolerance` od poprawnej. Pytanie może też dawać [punkty za bliskość](#punkty-za-bliskosc-na-suwaku).
 - **Tekst:** odpowiedź po pominięciu wielkości liter, akcentów i interpunkcji musi równać się jednej z akceptowanych (w dowolnym języku quizu).
+
+## Punkty za bliskość na suwaku
+
+Autor może włączyć w pytaniu z suwakiem **Punkty za bliskość** i ustawić odległość, od której punktów już nie ma (`closeRange`, domyślnie ćwierć suwaka). Trafienie (w granicach tolerancji) daje komplet punktów jak wyżej. Nietrafiona odpowiedź daje część tego, co w tej samej chwili dałoby trafienie:
+
+`udział = (closeRange - odległość) / (closeRange - tolerancja)`
+
+Na przykład przy poprawnej wartości 50, tolerancji 5 i `closeRange` 25 odpowiedź 65 jest o 15 od celu i daje `(25 - 15) / (25 - 5) = 50%`. Odpowiedź 75 i dalej nie daje nic.
+
+Bliska odpowiedź to nadal pudło: kosztuje życie, przerywa serię i nie liczy się jako poprawna. Dopóki daje punkty, nie dostaje kary za błąd. Practice i wyniki drużyn liczą te punkty tak samo.
 
 ## Drużyny
 

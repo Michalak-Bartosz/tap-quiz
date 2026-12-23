@@ -47,9 +47,16 @@ export const TEXT_MAX_LENGTH = 60;
 export const CORRECT_TEXT_MAX_LENGTH = 200;
 export const TEXT_MAX_ACCEPTED = 10;
 
-type SliderConfig = { min: number; max: number; step: number; correct: number; tolerance: number };
-/** The part of a slider every Player may see; the correct value and tolerance stay on the Host. */
-export type PublicSliderConfig = Pick<SliderConfig, 'min' | 'max' | 'step'>;
+type SliderConfig = {
+  min: number; max: number; step: number; correct: number; tolerance: number;
+  /** Points for closeness: a miss still earns a share that falls to nothing this far from the correct value. Left out, only a hit scores. */
+  closeRange?: number;
+};
+/** The part of a slider every Player may see; the correct value, tolerance and close range stay on the Host. */
+export type PublicSliderConfig = Pick<SliderConfig, 'min' | 'max' | 'step'> & {
+  /** Set when closer answers earn more, so the question can say so. */
+  closeness?: boolean;
+};
 
 type QuestionLike = {
   id: string;
@@ -226,6 +233,19 @@ export function isAnswerCorrect(question: QuestionLike, selectedOption: number, 
     return Math.abs(selectedOption - correctAnswerCode(question)) * question.slider.step <= question.slider.tolerance + 1e-9;
   }
   return selectedOption === correctAnswerCode(question);
+}
+
+/**
+ * The share (0 to 1) of a question's points an answer earns: all of them when it is correct. On a slider with a close range
+ * a miss earns less the further it is from the correct value: nearly everything just outside the tolerance, nothing at
+ * `closeRange` and beyond.
+ */
+export function answerCredit(question: QuestionLike, selectedOption: number, text?: string): number {
+  if (isAnswerCorrect(question, selectedOption, text)) return 1;
+  const slider = questionKindOf(question) === 'SLIDER' ? question.slider : undefined;
+  if (!slider?.closeRange || slider.closeRange <= slider.tolerance) return 0;
+  const distance = Math.abs(selectedOption - correctAnswerCode(question)) * slider.step;
+  return Math.max(0, (slider.closeRange - distance) / (slider.closeRange - slider.tolerance));
 }
 
 /** The correct answer as text for reveals (slider value, first accepted text, the parts of a spoken answer); null for choice kinds. */

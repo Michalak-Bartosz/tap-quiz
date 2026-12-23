@@ -7,7 +7,8 @@ import { NumberInput } from './NumberInput';
 import { useFocusNewRow } from './useFocusNewRow';
 import { TipField } from './TipField';
 import { LabelWithTip } from '../ui/InfoTip';
-import { DEFAULT_SLIDER, moveInList, orderAfterRemoval, removeOption } from './questionOps';
+import { CheckRow } from '../ui/CheckRow';
+import { DEFAULT_SLIDER, defaultCloseRange, moveInList, orderAfterRemoval, removeOption } from './questionOps';
 import { ORAL_MAX_PARTS, PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH, type AnswerPart } from '../domain';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -111,7 +112,7 @@ function NumberField({ id, label, tip, value, min, onCommit }: { id: string; lab
 
 function SliderEditor({ question, tx, onChange }: FreeProps) {
   const slider = question.slider ?? { ...DEFAULT_SLIDER };
-  const field = (name: keyof typeof slider, label: string, tip: string, min?: number) => (
+  const field = (name: 'min' | 'max' | 'step' | 'correct' | 'tolerance', label: string, tip: string, min?: number) => (
     <NumberField id={`slider-${name}-${question.id}`} label={label} tip={tip} value={slider[name]} min={min} onCommit={(value) => onChange({ ...question, slider: { ...slider, [name]: value } })} />
   );
   return (
@@ -122,7 +123,10 @@ function SliderEditor({ question, tx, onChange }: FreeProps) {
         {field('step', tx('sliderStep'), tx('sliderStepTip'), 0)}
         {field('correct', tx('sliderCorrect'), tx('sliderCorrectTip'))}
         {field('tolerance', tx('sliderTolerance'), tx('sliderToleranceTip'), 0)}
+        {slider.closeRange !== undefined && <NumberField id={`slider-closeRange-${question.id}`} label={tx('sliderCloseRange')} tip={tx('sliderCloseRangeTip')} value={slider.closeRange} min={0} onCommit={(value) => onChange({ ...question, slider: { ...slider, closeRange: value } })} />}
       </div>
+      <CheckRow checked={slider.closeRange !== undefined} label={tx('sliderCloseness')} tip={tx('sliderClosenessTip')}
+        onChange={(checked) => { const { closeRange: _range, ...rest } = slider; onChange({ ...question, slider: checked ? { ...rest, closeRange: defaultCloseRange(slider) } : rest }); }} />
     </div>
   );
 }

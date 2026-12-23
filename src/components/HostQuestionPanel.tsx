@@ -234,7 +234,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             : isFreeForm
             ? <div className="host-answer-frame">
               {question.slider && <p className="host-slider-range" aria-label={t('sliderRange', { min: question.slider.min, max: question.slider.max })}><b>{question.slider.min}</b><span aria-hidden="true" /><b>{question.slider.max}</b></p>}
-              {!spokenBy && <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>}
+              {!spokenBy && <p className="host-free-answer-hint">{kind === 'SLIDER' ? t(question.slider?.closeRange ? 'tapSliderClose' : 'tapSlider') : t('typeAnswer')}</p>}
             </div>
             : isOrdering
             ? <div className="host-answer-frame">
