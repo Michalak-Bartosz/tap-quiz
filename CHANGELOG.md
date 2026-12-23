@@ -5,9 +5,17 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - Keyboard and Safari: Escape closes an open list or tip inside the AI helper without closing the helper, focus returns to the button that opened a dialog, the shortcut list keeps Tab inside, in Safari a field reached with Tab no longer stays under the editor's save bar, an imported quiz is shown even while a library search would hide it, and on an iPhone or iPad Host a linked clip is no longer reported as failed to load just because Safari waits for playback before buffering it.
+- A judge phone that was cut off for a while now gets back over a slow network too: each new attempt has the full time to connect instead of being dropped after 3 seconds.
+
+- "Close Room" pressed in a second tab now closes the Room in the tab that hosts it and tells the Players, instead of leaving it running and saved again.
+
+- Reloads and lost networks: a phone that reloads while waiting for the Host to accept it (or while picking a team) goes on waiting instead of being dropped, and waiting can now be given up with the back button. A phone that reloads on the podium follows "Play again". Ending the Room from the podium keeps the podium on the phones and tells them the Room is closed. A judge's phone that loses the network keeps trying instead of calling its link invalid, and a second Host tab that cannot connect no longer takes the Room away from the first.
+
 - Teams on screen: long nicknames stay inside their team's tile in the lobby, a team nobody joined is left out of the round standings, and the Host and phones show the team of whoever is asked, has the floor or can be picked. The judge's phone keeps the answering Player next to the verdict buttons, however long the answer is.
+
 - The judge's phone now also shows the answer and takes the verdict when a Player without a phone is asked a short-answer, slider or ordering question alone. It also works on questions the Room's rules turn into buzzer questions, where it showed nothing before.
 - Post-game statistics: the summary tiles stay in even rows, an answer nobody chose has an empty bar, the "most common wrong answer" line is left out when there was none, and ordering answers use arrows like the rest of the app. In the round ranking the points of the round stand apart from the lives. The Practice setup lost its double spacing. The Player lobby on a sideways phone centres its two columns, so the waiting dots no longer sit on the text.
+
 - Teams may now differ in size: a Player can pick any team when joining, not only one that keeps them balanced. So a bigger team is not punished for it, a team on shared lives loses one only when more than half of those who played were wrong (on the buzzer one wrong answer still costs it), and with one Player asked at a time the teams take turns.
 - Looks and comfort: a small Room's nicknames are shown whole during a question, a podium with one or two places no longer stretches them across the screen, on touch screens a label with an "i" tip no longer opens a gap above its field, and Practice writes the score's maximum as "of 4000 pts". Putting items in order on a phone no longer moves the list while you tap, and the editor's preview is centred on a phone.
 - Removing the last Player who could still buzz in now ends the round instead of waiting for nobody. In the lobby, a Player with a button keeps a readable name. Long answers on the Host screen all use one size, so they fit a 720p TV together.

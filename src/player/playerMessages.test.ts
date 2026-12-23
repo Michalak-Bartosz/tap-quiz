@@ -9,6 +9,7 @@ import type { SavedPlayerSession, WireMessage } from '../app/types';
 vi.mock('../app/storage', () => ({
   clearPlayerSession: vi.fn(),
   persistPlayerSnapshot: vi.fn(),
+  readSavedFinalSnapshot: vi.fn(() => null),
   readSavedPlayer: vi.fn(() => null),
   rememberNickname: vi.fn(),
   writePlayerSession: vi.fn(),
@@ -57,6 +58,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.mocked(storage.readSavedPlayer).mockReturnValue(null);
+  vi.mocked(storage.readSavedFinalSnapshot).mockReturnValue(null);
+});
+
+describe('a join the Host still holds', () => {
+  const pending = { roomId: 'room-1', token: '', pendingJoin: true };
+  it.each([
+    ['the approval queue', { type: 'JOIN_PENDING' }],
+    ['the team choice', { type: 'JOIN_ACK', success: false, errorCode: 'TEAM_SELECTION_REQUIRED', roomConfig: { teams: [{ id: 't1', name: 'Red', color: '#f00' }] } }],
+  ])('is marked so a reload goes on waiting: %s', (_name, message) => {
+    vi.mocked(storage.readSavedPlayer).mockReturnValue(pending);
+    send(setup().context, message);
+    expect(storage.writePlayerSession).toHaveBeenCalledWith({ ...pending, awaitingHost: true });
+  });
+  it('is unmarked when the Host refuses it', () => {
+    vi.mocked(storage.readSavedPlayer).mockReturnValue({ ...pending, awaitingHost: true });
+    send(setup().context, { type: 'JOIN_ACK', success: false, errorCode: 'JOIN_REJECTED' });
+    expect(storage.writePlayerSession).toHaveBeenCalledWith({ ...pending, awaitingHost: false });
+  });
 });
 
 describe('join handshake', () => {
@@ -330,6 +349,20 @@ describe('answers and connection housekeeping', () => {
     expect(storage.clearPlayerSession).toHaveBeenCalled();
     expect(calls.setPlayerError).toHaveBeenCalledWith({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
     expect(calls.setScreen).toHaveBeenCalledWith('join');
+    expect(context.playerReconnectEnabledRef.current).toBe(false);
+    expect(peerDestroy).toHaveBeenCalled();
+  });
+  it('keeps the podium of a finished game when the Host closes the Room, without a token to reconnect with', () => {
+    const finished = snapshotFor('FINAL_PODIUM');
+    vi.mocked(storage.readSavedPlayer).mockReturnValue({ roomId: 'room-1', token: 'tok', playerSnapshot: finished });
+    vi.mocked(storage.readSavedFinalSnapshot).mockReturnValue(finished);
+    const { context, calls, peerDestroy } = setup();
+    send(context, { type: 'SESSION_ENDED', reason: 'HOST_ENDED_EARLY' });
+    expect(storage.clearPlayerSession).not.toHaveBeenCalled();
+    expect(storage.writePlayerSession).toHaveBeenCalledWith(expect.objectContaining({ token: '', finalPodiumSnapshot: finished }));
+    expect(calls.setPlayerToken).toHaveBeenCalledWith('');
+    expect(calls.setScreen).toHaveBeenCalledWith('playerPodium');
+    expect(calls.setPlayerError).not.toHaveBeenCalled();
     expect(context.playerReconnectEnabledRef.current).toBe(false);
     expect(peerDestroy).toHaveBeenCalled();
   });

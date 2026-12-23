@@ -56,6 +56,8 @@ export type SavedPlayerSession = {
   sessionKey?: string | null;
   nickname?: string;
   pendingJoin?: boolean;
+  /** The Host has the join request (approval queue) or asks for a team: a reload goes on waiting instead of losing it. */
+  awaitingHost?: boolean;
   playerSnapshot?: PlayerRoomSnapshot;
   finalPodiumSnapshot?: PlayerRoomSnapshot;
 };

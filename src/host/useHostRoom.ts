@@ -36,7 +36,7 @@ export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | '
 
 export function useHostRoom(state: HostRoomState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
-  useHostPresence(state);
+  useHostPresence(state, () => endHostRoom(true));
   useHostCountdown(state);
   const { reactions, showReaction } = useReactionFeed();
 
@@ -150,9 +150,13 @@ export function useHostRoom(state: HostRoomState) {
         ? restored?.roomKey || await generateRoomKey()
         : '';
       const key = payloadEncryptionEnabled ? await importRoomKey(keyText) : null;
-      hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
+      // Only a tab that can host takes the Room over: offline, or without the connection code, the other tab keeps running it.
       assertOnline();
-      peer = await (await import('../net/p2p')).createHostPeerReady(id, keyText);
+      const p2p = await import('../net/p2p');
+      hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
+      peer = await p2p.createHostPeerReady(id, keyText);
+      // The tab that was hosting saved its last changes on the way out.
+      if (restored) restored = readSavedHostSession() ?? restored;
       setPeerConnectionState('connected');
       setHostBusy(false);
       const initialSnapshot = renewAnswerTime(initialHostSnapshot(restored, {
@@ -389,6 +393,8 @@ export function useHostRoom(state: HostRoomState) {
 
   const closeSavedHostRoom = () => {
     const returnToSetup = screen === 'setup';
+    const saved = readSavedHostSession();
+    if (saved && !hostRef.current) hostChannelRef.current?.postMessage({ type: 'CLOSE', roomId: saved.roomId });
     endHostRoom(true);
     setPeerError(null);
     if (returnToSetup) setScreen('setup');

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { translate } from '../i18n/index';
+import { localizeError, translate } from '../i18n/index';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
 import { disposeHostSync, flushHostSync } from './hostSync';
 import { readSavedHostSession } from '../app/storage';
@@ -11,7 +11,8 @@ import type { AppState } from '../app/useAppState';
  */
 export type HostPresenceState = Pick<AppState, 'locale' | 'setNotice' | 'hostRuntime' | 'hostRef' | 'hostChannelRef' | 'lastPresenceRef' | 'playerRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setScreen' | 'setHostRuntime' | 'savedHostSession' | 'setSavedHostSession' | 'setOtherTabActive'>;
 
-export function useHostPresence(state: HostPresenceState) {
+/** `closeRoom` ends the Room this tab hosts, telling its Players; another tab asks for it. */
+export function useHostPresence(state: HostPresenceState, closeRoom: () => void) {
   const { locale, setNotice, hostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, setSnapshot, setRoomKeyText, setRoomId, setScreen, setHostRuntime, savedHostSession, setSavedHostSession, setOtherTabActive } = state;
 
   useEffect(() => () => {
@@ -34,7 +35,16 @@ export function useHostPresence(state: HostPresenceState) {
         channel.postMessage({ type: 'PRESENCE_ACTIVE', roomId: activeHost.roomId });
         return;
       }
-      if (!activeHost || event.data?.type !== 'TAKEOVER' || activeHost.roomId !== event.data.roomId) return;
+      if (!activeHost || activeHost.roomId !== event.data?.roomId) return;
+      // "Close Room" pressed in another tab: only this one can tell the Players, and it would save the Room again.
+      if (event.data.type === 'CLOSE') {
+        closeRoom();
+        setNotice(localizeError(locale, { kind: 'protocol', code: 'HOST_ENDED_EARLY' }), 'warning');
+        return;
+      }
+      if (event.data.type !== 'TAKEOVER') return;
+      // The other tab reads the saved session next: nothing may still be waiting to be written.
+      flushHostSync(activeHost);
       activeHost.peer.destroy();
       disposeHostSync(activeHost);
       hostRef.current = null;

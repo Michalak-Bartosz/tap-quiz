@@ -36,9 +36,23 @@ export function useJudgeRoom(link: JudgeLink) {
     let watchdog: number | undefined;
     let lastSeen = Date.now();
 
+    const tryAgain = () => {
+      if (stopped || retry !== undefined) return;
+      window.clearInterval(watchdog);
+      live.current = null;
+      setStatus('reconnecting');
+      retry = window.setTimeout(() => { retry = undefined; void connect(); }, RETRY_MS);
+    };
+
     const connect = async () => {
+      let key: CryptoKey;
       try {
-        const key = await importRoomKey(link.key);
+        key = await importRoomKey(link.key);
+      } catch {
+        setStatus('invalid');
+        return;
+      }
+      try {
         const p2p = await import('../net/p2p');
         peer = await p2p.createPlayerPeerReady(link.roomId, link.key);
         if (stopped) { peer.destroy(); return; }
@@ -46,10 +60,8 @@ export function useJudgeRoom(link: JudgeLink) {
         const connection = current.connect();
         const scheduleRetry = () => {
           if (stopped || retry !== undefined) return;
-          live.current = null;
-          setStatus((now) => now === 'invalid' ? now : 'reconnecting');
+          tryAgain();
           current.destroy();
-          retry = window.setTimeout(() => { retry = undefined; void connect(); }, RETRY_MS);
         };
         const receive = createOrderedReceiver<JudgeMessage>(key, (message) => {
           lastSeen = Date.now();
@@ -75,11 +87,13 @@ export function useJudgeRoom(link: JudgeLink) {
         current.on('error', () => scheduleRetry());
         window.clearInterval(watchdog);
         watchdog = window.setInterval(() => {
-          if (Date.now() - lastSeen > SILENCE_LIMIT_MS) { connection.close(); scheduleRetry(); }
+          // Only an open link can go silent. One still being set up is bounded by the discovery timeout: counting the
+          // silence of the lost link against it would cut every attempt short after a long outage.
+          if (connection.open && Date.now() - lastSeen > SILENCE_LIMIT_MS) { connection.close(); scheduleRetry(); }
         }, 3_000);
       } catch {
-        if (stopped) return;
-        setStatus('invalid');
+        // No network or no relay yet: the link itself is fine, so keep trying.
+        tryAgain();
       }
     };
     void connect();

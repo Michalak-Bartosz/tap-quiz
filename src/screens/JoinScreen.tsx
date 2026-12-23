@@ -1,4 +1,4 @@
-import { clearPlayerSession, readSavedPlayer } from '../app/storage';
+import { readSavedPlayer } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
@@ -8,14 +8,16 @@ import { hasConnectionHelp } from '../net/connectionHelp';
 import { TeamSelector } from '../components/TeamSelector';
 
 export function JoinScreen({ app }: { app: AppModel }) {
-  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
+  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
   // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
   return (
     <main className="player-page join-page">
-      <BackLink label={t('backToLibrary')} disabled={playerBusy} onClick={() => {
+      {/* Waiting for the Host's approval can be given up; a connection attempt cannot be left half-way. */}
+      <BackLink label={t('backToLibrary')} disabled={playerBusy && !joinPending} onClick={() => {
         clearRoomAccessFromUrl();
-        if (savedPlayerAtStart && !savedPlayerAtStart.token) { clearPlayerSession(savedPlayerAtStart.roomId); setSavedPlayerAtStart(null); }
+        // A join that never got a token is withdrawn; a saved game stays for the resume card.
+        if (savedPlayerAtStart && !savedPlayerAtStart.token) return leaveRoom('library');
         setJoinError(null);
         setScreen('library');
       }} />
