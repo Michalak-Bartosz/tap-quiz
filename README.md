@@ -146,7 +146,7 @@ npm run test:e2e   # runs against an in-browser Trystero stub (tests/e2e/mocks/t
 npm run build
 ```
 
-The e2e suite starts two dev servers itself; the second one sets `TAPQUIZ_E2E_MOCK_TRANSPORT=true` to swap `trystero` for the stub.
+The e2e suite builds the app twice and previews both builds itself; the second build sets `TAPQUIZ_E2E_MOCK_TRANSPORT=true` to swap `trystero` for the stub.
 
 Two more suites run in CI next to it:
 

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { APP_URL, appServer, expectOptions, MOCK_URL, mockServer, recording } from './playwright.shared';
 
 /**
  * Cross-browser and device emulation: the engines and screens that Chromium on a desktop does not cover (iOS Safari,
@@ -11,15 +12,13 @@ import { defineConfig, devices } from '@playwright/test';
 const chromiumPath = process.env.PW_CHROMIUM_PATH;
 const chromium = chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {};
 
-/** Specs that need a working Room run against the in-browser transport stub, as in the main config; the rest use the real dev server. */
+/** Specs that need a working Room run against the in-browser transport stub, as in the main config; the rest use the app as it ships. */
 const mockTransportSpecs = new Set([
   'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'host-flow', 'demo-quizzes', 'free-answers',
   'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
   'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'practice-media-slot', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
   'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button',
 ]);
-const MOCK_URL = 'http://127.0.0.1:4175/tap-quiz/';
-const PLAIN_URL = 'http://127.0.0.1:4174/tap-quiz/';
 
 /**
  * WebKit on a shared runner paints in software: with the Host's running animations a page gets one or two animation frames a
@@ -37,7 +36,7 @@ function device(name: string, specs: string[], use: Record<string, unknown>) {
   const plain = specs.filter((spec) => !mockTransportSpecs.has(spec));
   return [
     ...(mock.length ? [{ name, testMatch: only(mock), use: { ...use, baseURL: MOCK_URL } }] : []),
-    ...(plain.length ? [{ name: `${name}-plain`, testMatch: only(plain), use: { ...use, baseURL: PLAIN_URL } }] : []),
+    ...(plain.length ? [{ name: `${name}-plain`, testMatch: only(plain), use: { ...use, baseURL: APP_URL } }] : []),
   ];
 }
 
@@ -49,9 +48,8 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  // Default expect timeout is 5 s; WebKit on a shared runner needs longer for P2P-style waits (host-flow, live-game resume).
-  expect: { timeout: 10_000 },
-  use: { trace: 'retain-on-failure' },
+  expect: expectOptions,
+  use: { ...recording, serviceWorkers: 'block' },
   projects: [
     // Safari on a Mac: IndexedDB, storage quotas, media and the editor.
     ...device('webkit-desktop', ['live-game', 'quiz-creator', 'quiz-library', 'library-storage', 'image-storage', 'practice', 'translations-play', 'host-flow'], { ...devices['Desktop Safari'], ...calm }),
@@ -64,19 +62,5 @@ export default defineConfig({
     // A TV or projector: Chromium on a 1080p screen with no touch and no pointer hover.
     ...device('tv', ['host-tv', 'host-tv-media', 'host-keyboard', 'host-reveal', 'projector-mode'], { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, ...chromium }),
   ],
-  webServer: [
-    {
-      command: 'npm run dev -- --host 127.0.0.1 --port 4175 --strictPort',
-      env: { TAPQUIZ_E2E_MOCK_TRANSPORT: 'true', VITE_HOST_DISCOVERY_TIMEOUT_MS: '1500', VITE_E2E_GET_READY: 'off' },
-      url: MOCK_URL,
-      reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
-    },
-    {
-      command: 'npm run dev -- --host 127.0.0.1 --port 4174 --strictPort',
-      url: PLAIN_URL,
-      reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
-    },
-  ],
+  webServer: [appServer, mockServer],
 });

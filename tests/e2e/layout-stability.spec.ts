@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { animationsDone } from './helpers/settle';
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
@@ -40,8 +41,15 @@ function diff(before: Record<string, Rect>, after: Record<string, Rect>, toleran
 
 async function settle(page: Page) {
   await page.mouse.move(0, 0); // a pointer resting on a button lifts it (hover), which is not a layout shift
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(350); // let colour/background transitions finish
+  // A lazy screen shows a skeleton first, and its parts keep arriving for a while on a busy runner: a snapshot taken then is stale.
+  await expect(page.locator('.screen-skeleton')).toHaveCount(0);
+  let last = '';
+  await expect.poll(async () => {
+    await animationsDone(page); // also the colour and background transitions
+    const previous = last;
+    last = JSON.stringify(await snapshot(page, '.app-shell'));
+    return last === previous;
+  }, { intervals: [250] }).toBe(true);
 }
 
 async function setLocale(page: Page, locale: 'en' | 'pl') {

@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { animationsDone } from './helpers/settle';
 
 async function joinPlayer(context: BrowserContext, link: string, name: string, team?: number): Promise<Page> {
   const phone = await context.newPage();
@@ -59,7 +60,7 @@ for (const [width, height] of SIZES) {
       await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
       await expect(ola.locator('.result-page')).toContainText(/team/i);
       await expect(host.locator('.answer-distribution > div').first()).toBeVisible();
-      await host.waitForTimeout(1500); // the reveal animation settles
+      await animationsDone(host); // the reveal animation settles
       const { height: scrollHeight, viewport } = await host.evaluate(() => ({ height: document.documentElement.scrollHeight, viewport: window.innerHeight }));
       expect(scrollHeight, 'the page does not scroll').toBeLessThanOrEqual(viewport);
       // The pinned next button must not cover the last team row.
