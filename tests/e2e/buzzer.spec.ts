@@ -517,3 +517,26 @@ test('removing the Player who has the floor arms the buzzer again for the others
   await bartek.locator('.buzzer-button').click();
   await expect(host.locator('.buzzer-holder')).toContainText('Bartek has the floor');
 });
+
+test('removing the only Player who could still buzz in ends the round', async ({ context }) => {
+  await seed(context);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await ola.locator('.buzzer-button').click();
+  await host.getByRole('button', { name: 'Wrong' }).click();
+  await expect(host.locator('.buzzer-shut-out')).toContainText('Ola');
+  await host.locator('.active-player-list li').filter({ hasText: 'Bartek' }).hover();
+  await host.getByRole('button', { name: 'Remove player: Bartek' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
+
+  await expect(host.getByRole('button', { name: 'Next question' })).toBeVisible();
+});

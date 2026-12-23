@@ -15,8 +15,13 @@
 /* A tile with a button menu has one control more: give the name its room. */
 @media (min-width: 53.8125rem) {
   .roster-panel .player-list:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-  .roster-panel .player-list:has(.roster-button-menu) .connection-state { flex-basis: auto; }
 }
+
+/* A button adds a fourth column to the tile, so the state goes under the name and the name keeps the width. */
+.roster-panel .player-list > .roster-player:has(> .roster-button-menu) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: 0; }
+.player-list > .roster-player:has(> .roster-button-menu) > * { grid-row: 1 / span 2; }
+.player-list > .roster-player:has(> .roster-button-menu) > :is(strong, .roster-rename) { grid-column: 2; grid-row: 1; align-self: end; }
+.player-list > .roster-player:has(> .roster-button-menu) > .connection-state { grid-column: 2; grid-row: 2; align-self: start; }
 
 /* A team tile also moves and removes its Players, so a row with a button menu wraps rather than squeeze the name away. */
 .team-lobby:has(.roster-button-menu) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }

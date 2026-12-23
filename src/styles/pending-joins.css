@@ -10,3 +10,7 @@
   .room-heading:has(.pending-joins) { flex-wrap: wrap; }
   .room-heading .pending-joins[data-compact] { order: 1; flex-basis: 100%; }
 }
+/* Where there is room beside the title, the queue wraps within itself and the title stays on one line. */
+@media (min-width: 62.5rem) {
+  .room-heading:has(.pending-joins) > div:first-child { flex: none; }
+}

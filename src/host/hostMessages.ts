@@ -16,7 +16,6 @@ import { halfRttMs, parseBuzzClaim, BUZZ_CLAIM } from '../game/buzzer';
 import { answerTimeoutAt, bidRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
-import { releaseDeparted } from '../round/departure';
 import { toJudgeView } from '../round/judgeView';
 import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
@@ -30,6 +29,8 @@ export type HostMessageContext = {
   key: CryptoKey | null;
   saveSnapshot: (runtime: HostRuntime, next: RoomSnapshot, deferred?: boolean) => void;
   updatePlayerConnections: (runtime: HostRuntime, players: Player[]) => void;
+  /** Saves the Room without a Player who left, releasing what they held in the open question. */
+  dropPlayer: (runtime: HostRuntime, remaining: RoomSnapshot, playerId: string, deferred: boolean) => void;
   sendJoinFailure: (connection: RoomConnection, errorCode: string, errorMessage: string, closeAfterSend?: boolean) => void;
   queueJoin: (connection: RoomConnection, message: WireMessage, player: Player) => void;
   completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
@@ -49,7 +50,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, showReaction } = context;
+  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, showReaction } = context;
   if (message.type === 'JUDGE_JOIN') {
     if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
       sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
@@ -258,7 +259,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (!activePlayer || message.sessionToken !== activePlayer.token) return;
     runtime.connections.delete(playerId);
     runtime.lastPong.delete(playerId);
-    saveSnapshot(runtime, releaseDeparted(removeRoomPlayer(runtime.snapshot, playerId), playerId, Date.now()), true);
+    dropPlayer(runtime, removeRoomPlayer(runtime.snapshot, playerId), playerId, true);
     connection.close();
   }
 }
