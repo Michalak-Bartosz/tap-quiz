@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Phones: names in the Host's ranking and the final standings are no longer broken letter by letter, the waiting BUZZ button keeps its size (verdict buttons too), answer words no longer split on 320px screens, and a phone used as the Host has a smaller buzzer panel and, held sideways, no headline.
+- Host lobby: the judge's link moved under Start game (its explanation behind "i", with "Copied" feedback), so the lobby fits a TV screen again; long nicknames are shown whole.
 - Editor and AI helper: the browser or Android Back button closes an open dialog instead of leaving the editor (on the offer to restore a draft it used to delete that draft); a pasted reply and a hand-edited prompt are kept when you switch tabs or close the helper; a found draft is offered before the helper opens; every quiz of a reply that holds several is used; typed counts replace the old number; two copies of one quiz get different titles.
 - Game screens fit better: at 720p the Host's buzzer screen keeps the whole Player list in view, and after a round with four or more Players the ranking sits beside the answer. On phones "Send order" stays on screen and the round result needs less scrolling.
 - Fixes: the post-game summary counts everybody who played (not just one when players are asked one at a time), a team is no longer shown as #1 while nobody has scored, a paused countdown says so on phones, the time of a spoken answer survives a Host reload, and the results CSV drops the language column when everybody played in one language.
