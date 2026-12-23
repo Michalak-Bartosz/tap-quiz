@@ -26,6 +26,7 @@
 
 /* Media */
 .media-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: var(--space-4); }
+.media-grid > .media-cinema { grid-column: 1 / -1; }
 .media-card input[type=url], .media-card input:not([type=file]) { margin-top: 0; }
 .image-drop { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 0.125rem dashed var(--line); border-radius: var(--radius-md-plus); color: var(--muted); background: var(--surface); text-align: center; font-size: var(--fs-xs); font-weight: 600; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .image-drop.over, .image-drop:focus-visible { border-color: var(--primary); background: var(--primary-soft); outline: 0; }

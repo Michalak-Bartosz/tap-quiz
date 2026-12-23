@@ -11,7 +11,7 @@ import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from '../components/RevealImage';
-import { hasCinemaMedia } from '../media/mediaKind';
+import { hasCinemaMedia, hasStageMedia, startsInCinema } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
@@ -167,12 +167,14 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
   const questionRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { questionRef.current?.focus({ preventScroll: true }); }, []);
   const options = playerOptions(question);
-  // Cinema mode like on the Host: once a clip plays it goes big and the answers come back when it ends (or on F).
-  // A clip that never starts (blocked autoplay, offline, broken link) therefore never hides the answers.
+  // Cinema mode like on the Host: a clip goes big once it plays and the answers come back when it ends (or on F);
+  // a still picture set to open in cinema mode does so from the start. A clip that never starts (blocked autoplay,
+  // offline, broken link) therefore never hides the answers.
   const hasClip = hasCinemaMedia(question);
-  const hasStageMedia = hasClip || Boolean(question.imageUrl);
+  const stageMedia = hasStageMedia(question);
   const [clipPlaying, setClipPlaying] = useState(false);
-  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: hasStageMedia, questionKey: question.id, defaultValue: clipPlaying });
+  const cinemaByItself = startsInCinema(question) && (question.audioSourceType ? clipPlaying : true);
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: stageMedia, questionKey: question.id, defaultValue: cinemaByItself });
   return (
     <main className={`player-page answering-page practice-play ${question.imageUrl || question.audioSourceType ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
       <Header index={index} total={total} score={score} hearts={hearts} locale={locale} t={t} onExit={onExit}>
@@ -181,7 +183,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
       {timed && <div className="player-progress"><span style={{ width: `${Math.max(0, Math.min(100, remaining / limitSec * 100))}%` }} /></div>}
       {(question.imageUrl || question.audioSourceType) && <div className="practice-media">
         <HostMediaPlayer key={question.id} question={question} locale={locale} onClipStarted={() => setClipPlaying(true)} onAdChange={setAdPlaying} onReplay={replayCinema} onPlaybackEnd={() => { setClipPlaying(false); endReplay(); }} cinemaKey={hasClip} onImageActivate={() => setCinema(!cinema)} imageWheelZoom={cinema} />
-        {hasStageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
+        {stageMedia && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
       </div>}
       <h1 ref={questionRef} tabIndex={-1} className="player-question-text">{question.text}</h1>
       {kind === 'ORAL'

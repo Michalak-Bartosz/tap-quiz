@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
 
 type Mode = 'both' | 'audio' | 'video';
@@ -30,6 +30,12 @@ async function expectMode(page: Page, mode: Mode) {
   await expect(page.locator('.youtube-controls')).toHaveClass(/is-playing/);
 }
 
+/** Only a film takes the stage by itself: with the sound alone the answers stay on screen. */
+async function expectCinema(stage: Locator, mode: Mode) {
+  if (mode === 'audio') await expect(stage).not.toHaveClass(/is-cinema/);
+  else await expect(stage).toHaveClass(/is-cinema/);
+}
+
 for (const mode of MODES) {
   test(`Practice plays a YouTube clip in ${mode} mode with cinema mode and shortcuts`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -40,7 +46,7 @@ for (const mode of MODES) {
     await page.getByRole('button', { name: /Start practice/ }).click();
     await expect(page.locator('.youtube-player')).toBeVisible();
     await expectMode(page, mode);
-    await expect(page.locator('.practice-play')).toHaveClass(/is-cinema/);
+    await expectCinema(page.locator('.practice-play'), mode);
     await youtube(page).end();
     await expect(page.locator('.practice-play')).not.toHaveClass(/is-cinema/);
     await expect(page.locator('.youtube-controls')).toHaveClass(/is-ended/);
@@ -68,7 +74,7 @@ for (const mode of MODES) {
     await page.getByRole('button', { name: /Start game/ }).click();
     await expect(page.locator('.youtube-player')).toBeVisible();
     await expectMode(page, mode);
-    await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);
+    await expectCinema(page.locator('.host-question-body'), mode);
     await youtube(page).end();
     await expect(page.locator('.answer-board')).toBeVisible();
     await expect(page.locator('.youtube-controls')).toHaveClass(/is-ended/);
