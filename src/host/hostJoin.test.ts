@@ -57,6 +57,9 @@ describe('admitPlayer', () => {
     const teams = [{ id: 'a', name: 'A', color: '#000' }, { id: 'b', name: 'B', color: '#111' }];
     const manual = lobby({ teamMode: true, teams, teamAssignment: 'MANUAL' });
     expect(admitPlayer(manual, { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ errorCode: 'TEAM_SELECTION_REQUIRED', closeAfterSend: false });
+    // Any team may be picked: sizes may differ, the team score is the average per Player.
+    const crowded = { ...manual, players: [person('1', 'Ada', { teamId: 'a' }), person('2', 'Cy', { teamId: 'a' })] };
+    expect(admitPlayer(crowded, { type: 'JOIN', nickname: 'Bob', selectedTeamId: 'a' })).toMatchObject({ ok: true, player: { teamId: 'a' } });
     const auto = lobby({ teamMode: true, teams, players: [person('1', 'Ada', { teamId: 'a' })] });
     expect(admitPlayer(auto, { type: 'JOIN', nickname: 'Bob' })).toMatchObject({ ok: true, player: { teamId: 'b' } });
   });

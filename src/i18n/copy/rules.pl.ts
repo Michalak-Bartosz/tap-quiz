@@ -71,7 +71,7 @@ export const rulesPl: Record<keyof typeof rulesEn, string> = {
   turnHint: "Zastępuje ustawienie pytania. Pytania ustne zawsze idą na buzzer; układanie i suwak nie mogą, więc trafiają do jednego gracza po kolei.",
   optionLives: 'Życia na gracza',
   livesOff: 'Bez żyć',
-  livesHint: 'Zła lub brakująca odpowiedź kosztuje życie; gracz bez żyć ogląda, a gra kończy się, gdy został jeden.',
+  livesHint: 'Zła lub brakująca odpowiedź kosztuje życie; gracz bez żyć ogląda, a gra kończy się, gdy został jeden. Drużyna ma wspólne życia i traci jedno, gdy myli się ponad połowa.',
   optionBuzzerFrom: 'Finał na buzzerze',
   buzzerFromNever: 'Nigdy',
   buzzerFromValue: 'Gdy zostaje {count} graczy',

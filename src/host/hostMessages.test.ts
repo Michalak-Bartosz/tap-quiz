@@ -41,17 +41,8 @@ describe('handleHostMessage join handling', () => {
     expect(context.queueJoin).not.toHaveBeenCalled();
     expect(context.completeJoin).not.toHaveBeenCalled();
   });
-  it('admits a JOIN resubmitted by a connection the Host already approved without asking again', () => {
-    const connection = {} as RoomConnection;
-    const { runtime, context } = setup({ approvedJoins: new WeakSet([connection]) });
-    runtime.snapshot = { ...snapshot, options: { manualApproval: true } as never };
-    handleHostMessage(context, connection, { type: 'JOIN', nickname: 'Bea' } as never);
-    expect(context.queueJoin).not.toHaveBeenCalled();
-    expect(context.completeJoin).toHaveBeenCalledTimes(1);
-    expect(runtime.approvedJoins?.has(connection)).toBe(false);
-  });
   it('still queues a first JOIN for approval', () => {
-    const { runtime, context } = setup({ approvedJoins: new WeakSet() });
+    const { runtime, context } = setup();
     runtime.snapshot = { ...snapshot, options: { manualApproval: true } as never };
     handleHostMessage(context, {} as RoomConnection, { type: 'JOIN', nickname: 'Bea' } as never);
     expect(context.queueJoin).toHaveBeenCalledTimes(1);

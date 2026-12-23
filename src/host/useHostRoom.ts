@@ -173,7 +173,6 @@ export function useHostRoom(state: HostRoomState) {
         // the click on "Resume Room" already lets the browser play it once the bidding closes.
         suppressAutoplay: Boolean(restored && initialSnapshot.phase === 'QUESTION_ACTIVE' && !isAuctionOpen(initialSnapshot.buzz)),
         pendingJoins: new Map(),
-        approvedJoins: new WeakSet(),
         teamWatchers: new Map(),
         approveJoin: () => undefined,
         rejectJoin: () => undefined,

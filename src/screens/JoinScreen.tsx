@@ -8,7 +8,7 @@ import { hasConnectionHelp } from '../net/connectionHelp';
 import { TeamSelector } from '../components/TeamSelector';
 
 export function JoinScreen({ app }: { app: AppModel }) {
-  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, minimumTeamSize, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
+  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setSavedPlayerAtStart, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
   // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
   return (
@@ -47,7 +47,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
             <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
           {joinTeams.length > 0 && <>
             <div className="field-group"><span id="join-team-label">{t('chooseTeam')}</span><TeamSelector labelledBy="join-team-label" required locale={locale} teams={joinTeams} value={selectedTeamId} label={t('chooseTeam')}
-              counts={joinTeamCounts} maxMembers={minimumTeamSize} onChange={setSelectedTeamId} /></div>
+              counts={joinTeamCounts} onChange={setSelectedTeamId} /></div>
             <small className="small-note">{t('chooseTeamPrompt')}</small>
           </>}
           {joinTeams.length === 0 && joinInfo.teamMode === true && <small className="small-note">{t('teamPickNext')}</small>}

@@ -34,7 +34,7 @@ function setup(snapshot: RoomSnapshot = base) {
   const lastSent = new Map<string, string>();
   const runtime = {
     snapshot, key: null, peer: { id: 'host' }, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(),
-    teamWatchers: new Map(), approvedJoins: new Set(),
+    teamWatchers: new Map(),
   } as unknown as HostRuntime;
   const saveSnapshot = vi.fn((target: HostRuntime, next: RoomSnapshot) => { target.snapshot = next; });
   const updatePlayerConnections = vi.fn((target: HostRuntime, players: Player[]) => { target.snapshot = { ...target.snapshot, players }; });

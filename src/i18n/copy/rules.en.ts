@@ -69,7 +69,7 @@ export const rulesEn = {
   turnHint: "Overrides each question's own setting. Spoken questions always use the buzzer. Ordering and slider questions can't, so they go to one Player at a time.",
   optionLives: 'Lives per Player',
   livesOff: 'No lives',
-  livesHint: 'A wrong or missing answer costs a life; a Player without lives watches, and the game ends when one is left.',
+  livesHint: 'A wrong or missing answer costs a life; a Player without lives watches, and the game ends when one is left. A team shares its lives and loses one when more than half of it misses.',
   optionBuzzerFrom: 'Buzzer showdown',
   buzzerFromNever: 'Never',
   buzzerFromValue: 'When {count} Players are left',
