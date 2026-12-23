@@ -147,3 +147,18 @@ test('on a 1024x600 Host the floor panel still says to tap the named option', as
   await expect(host.locator('.buzzer-hint')).toBeVisible();
   await expect(host.locator('.buzzer-hint')).toBeInViewport({ ratio: 1 });
 });
+
+test('the buttons count down with the screen, and a lost cable is reported during the game', async ({ context }) => {
+  await context.addInitScript(() => localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ getReady: true })));
+  const { host } = await play(context, [{ text: 'Fruit?', delivery: 'buzzer' }], 1);
+  const counted = async () => (await commands(host)).filter((command) => ['count', 'arm', 'reset'].includes(command.cmd as string));
+  await expect.poll(counted, { timeout: 10_000 }).toEqual([
+    { cmd: 'count', n: 3 }, { cmd: 'count', n: 2 }, { cmd: 'count', n: 1 }, { cmd: 'reset' }, { cmd: 'arm', host: 1, skip: 0 },
+  ]);
+
+  await host.evaluate(() => (window as unknown as MasterWindow).__master.unplug());
+  const toast = host.locator('.toast-item').filter({ hasText: 'Buttons disconnected.' });
+  await expect(toast).toContainText('Players without one cannot buzz in until the buttons are back.');
+  await host.evaluate(() => (window as unknown as MasterWindow).__master.plug());
+  await expect(toast).toHaveCount(0);
+});

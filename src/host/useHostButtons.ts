@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RoomSnapshot } from '../domain';
 import type { AppState } from '../app/useAppState';
+import { buttonTrouble, observeButtons, type ButtonHealth, type ButtonTrouble } from '../hardware/buttonHealth';
 import { releaseStrays, rosterCommands, withButtonName, withButtonsOnline, withoutButton, withPress, type Pairing, type Seats } from '../hardware/buttonPlayers';
 import type { MasterCommand, MasterEvent } from '../hardware/protocol';
 import { useBuzzerHardware } from '../hardware/useBuzzerHardware';
@@ -18,6 +19,11 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
   /** The roster arrived since the link came up: before that, nothing is known to change. */
   const synced = useRef(false);
   const held = useRef(new Set<string>());
+  const health = useRef<ButtonHealth>(new Map());
+  /** When the link came up, for buttons that have not reported since. */
+  const readyAt = useRef(0);
+  /** Buttons of Players with something to tell the Host about, by MAC. */
+  const [troubles, setTroubles] = useState<ReadonlyMap<string, ButtonTrouble>>(new Map());
 
   const hardware = useBuzzerHardware(Boolean(hostRuntime), (event) => onEvent(event));
   const ready = hardware.status === 'ready';
@@ -57,7 +63,30 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
     if (pairing.kind === 'assign') stopPairing();
   }
 
+  /** Brings `troubles` and the presence of button-only Players up to date with what was heard. */
+  function checkButtons() {
+    const runtime = hostRef.current;
+    if (!runtime) return;
+    const now = Date.now();
+    const next = new Map<string, ButtonTrouble>();
+    if (ready) {
+      for (const { button } of runtime.snapshot.players) {
+        const trouble = button && buttonTrouble(health.current, button, readyAt.current, now);
+        if (button && trouble) next.set(button, trouble);
+      }
+    }
+    setTroubles((current) => current.size === next.size && [...next].every(([mac, trouble]) => current.get(mac) === trouble) ? current : next);
+    const room = withButtonsOnline(runtime.snapshot, (mac) => ready && next.get(mac) !== 'silent');
+    if (room !== runtime.snapshot) saveSnapshot(runtime, room);
+  }
+  // Silence is noticed by time alone; the timer and the port call the latest version.
+  const check = useRef(checkButtons);
+  check.current = checkButtons;
+
   function onEvent(event: MasterEvent) {
+    const heard = observeButtons(health.current, event, Date.now());
+    const news = heard !== health.current;
+    health.current = heard;
     switch (event.event) {
       case 'roster':
         seats.current = new Map(event.players.map((entry) => [entry.mac, { number: entry.player, name: entry.name }]));
@@ -80,25 +109,31 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
       // Joining was ended on the Master itself.
       case 'join': if (!event.on) setPairing(null); break;
     }
+    if (news) check.current();
   }
 
   useEffect(() => {
     synced.current = false;
     if (ready) {
+      health.current = new Map();
+      readyAt.current = Date.now();
       // A reloaded Host may have left joining open.
       hardware.send({ cmd: 'join', on: false });
       hardware.send({ cmd: 'roster' });
+      // Batteries and buzzers that are already quiet, without waiting for their next report.
+      hardware.send({ cmd: 'list' });
     } else {
       setPairing(null);
     }
   }, [ready]);
 
+  useEffect(() => check.current(), [ready, hostRuntime, snapshot?.players]);
+
   useEffect(() => {
-    const runtime = hostRef.current;
-    if (!runtime) return;
-    const next = withButtonsOnline(runtime.snapshot, ready);
-    if (next !== runtime.snapshot) saveSnapshot(runtime, next);
-  }, [ready, hostRuntime, snapshot?.players]);
+    if (!ready) return;
+    const timer = window.setInterval(() => check.current(), 5000);
+    return () => window.clearInterval(timer);
+  }, [ready]);
 
   // Names, removed Players and released buttons reach the Master whatever changed them.
   useEffect(syncRoster, [snapshot?.players]);
@@ -124,6 +159,9 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
   return {
     supported: hardware.supported && hardware.available,
     status: hardware.status,
+    /** A broken or missing link while Players hold buttons: the Host needs to hear of it during the game. */
+    down: hardware.supported && hardware.settled && hardware.status !== 'ready' && hardware.status !== 'connecting',
+    troubles,
     pairing,
     connect: hardware.connect,
     disconnect: hardware.disconnect,

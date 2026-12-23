@@ -20,6 +20,8 @@ Guziki BuzzerButtons podłączasz w poczekalni (**Podłącz guziki**, Chrome, Ed
 
 Gracz bez telefonu odpowiada na głos, również na pytaniach, które telefon ocenia sam. Przy wyborze i prawda/fałsz Host klika kafelek, który gracz wskazał, a aplikacja ocenia go sama; inne odpowiedzi Host ocenia przyciskami **Poprawnie** i **Błędnie**. Tak samo jest, gdy taki gracz odpowiada jako jedyny wskazany: pytanie czeka na Hosta nawet po upływie czasu, a dobra odpowiedź to 1000 punktów razy mnożnik pytania. Pytania dla wszystkich naraz omijają graczy bez telefonu (nie tracą życia), a w licytacji biorą udział tylko telefony.
 
+Przed pytaniem na buzzerze guziki odliczają 3-2-1 razem z ekranem (Master potrzebuje firmware z komendą `count`; starszy po prostu ją pomija). Poczekalnia ostrzega, gdy guzik ma słabą baterię albo nie odzywa się od ponad minuty; gracz bez telefonu z milczącym guzikiem widnieje jako poza siecią, dopóki guzik się nie odezwie. Gdy w trakcie gry wypadnie kabel, ekran Hosta o tym mówi, a gra toczy się dalej na telefonach; po ponownym podłączeniu Mastera guziki wracają.
+
 ## Czas pytania i czas na odpowiedź
 
 Gdy gracz dostaje głos, limit czasu pytania staje. Od tej chwili gracz ma własny czas na odpowiedź (ustawiany w pytaniu, puste pole to 15 s), widoczny na ekranie Hosta, na jego telefonie i na telefonie oceniającego. Po upływie słychać sygnał. Kafelek lub tekst niewysłany do tej chwili jest automatycznie błędny; odpowiedź ustna nadal czeka na Hosta lub oceniającego, a spóźnioną warto uznać za błędną.

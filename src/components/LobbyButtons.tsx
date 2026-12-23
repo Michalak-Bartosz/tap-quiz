@@ -16,6 +16,10 @@ export function LobbyButtons({ buttons, snapshot, t }: { buttons: HostButtons; s
   const needsPhone = buttonOnly && snapshot.quiz.questions.some((_, index) => deliveryAt(snapshot, index) === 'all');
   const target = pairing?.kind === 'assign' ? snapshot.players.find((person) => person.id === pairing.playerId) : undefined;
   if (!buttons.supported && !buttonOnly) return null;
+  const troubled = (['silent', 'low'] as const).flatMap((trouble) => {
+    const names = snapshot.players.filter((person) => person.button && buttons.troubles.get(person.button) === trouble).map((person) => person.nickname);
+    return names.length ? [{ trouble, names: names.join(', ') }] : [];
+  });
   const problem = status in PROBLEMS ? PROBLEMS[status as keyof typeof PROBLEMS] : undefined;
   return (
     <div className="lobby-buttons">
@@ -37,6 +41,9 @@ export function LobbyButtons({ buttons, snapshot, t }: { buttons: HostButtons; s
             </>}
         </>}
       </div>}
+      {troubled.map(({ trouble, names }) => <p key={trouble} className="lobby-buttons-trouble" role="status">
+        <Icon name="warning" /> {t(trouble === 'low' ? 'buttonsLowBattery' : 'buttonsSilent', { names })}
+      </p>)}
       {needsPhone && <p className="small-note">{t('buttonsOnlyNote')}</p>}
     </div>
   );
