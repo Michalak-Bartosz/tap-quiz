@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# Boots an iPhone simulator and starts safaridriver for the device tests (CI, macOS).
+# Boots an iPhone simulator and starts Appium (XCUITest) for the device tests (CI, macOS).
 set -euo pipefail
+APPIUM=4.1.0
+XCUITEST=13.13.0
+npm install --global --no-fund --no-audit "appium@$APPIUM"
+appium driver install "xcuitest@$XCUITEST"
+# The agent Appium drives the phone with, as released for this driver: building it takes several minutes.
+appium driver run xcuitest download-wda -- --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios
+
 UDID=$(xcrun simctl list devices available --json | node -e '
   const { devices } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
   const version = (key) => (key.match(/iOS-(\d+)-(\d+)/) ?? []).slice(1).map(Number);
@@ -13,11 +20,17 @@ UDID=$(xcrun simctl list devices available --json | node -e '
 ')
 xcrun simctl boot "$UDID"
 xcrun simctl bootstatus "$UDID" -b
+# The first keyboard of a new phone covers itself with a lesson on swipe typing.
+xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 # A first visit puts a tip about the toolbar over the bottom of the page: have it before the tests, not in their pictures.
 # Cosmetic, and a simulator that has just booted can refuse: the tests go on either way.
 xcrun simctl launch "$UDID" com.apple.mobilesafari || true
 sleep 20
 xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
-sudo safaridriver --enable
-nohup safaridriver --port 4444 > safaridriver.log 2>&1 &
-echo "IOS_UDID=$UDID" >> "$GITHUB_ENV"
+
+nohup appium --port 4723 --log-timestamp --log-no-colors > appium.log 2>&1 &
+timeout 120 bash -c 'until curl -sf http://127.0.0.1:4723/status > /dev/null; do sleep 2; done' || { cat appium.log; exit 1; }
+{
+  echo "IOS_UDID=$UDID"
+  echo "WDA_APP=$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
+} >> "$GITHUB_ENV"

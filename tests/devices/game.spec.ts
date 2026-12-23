@@ -81,8 +81,10 @@ test('a phone plays every kind of question, leaving the browser and reloading on
     await phone.waitFor('.answer-option', { timeout: 30_000 });
     await phone.screenshot('en-10-choice');
     await expectOnScreen(phone, '.answer-option');
+    await phone.evaluate('window.timesHidden = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) window.timesHidden += 1; }); return null;');
     await phone.background(5_000);
     await phone.waitFor('.answer-option', { timeout: 30_000 });
+    expect.soft(await phone.evaluate<number>('return window.timesHidden;'), 'the page was left for the home screen').toBeGreaterThan(0);
     await phone.tap('.answer-option', 'Jupiter');
     await answered(host);
     await endQuestion(host, phone, 'en-11-choice-result');

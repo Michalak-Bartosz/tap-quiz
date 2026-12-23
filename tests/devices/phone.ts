@@ -5,8 +5,8 @@ import { _android, expect, type BrowserContext, type Page } from '@playwright/te
 
 /**
  * A phone browser the specs can drive: Chrome on an Android emulator (Playwright over adb) or Safari on an iOS simulator
- * (safaridriver over WebDriver; Playwright cannot drive it). Elements are addressed by CSS selector and optional text, the
- * part both protocols share.
+ * (Appium with XCUITest; Playwright cannot drive it). Elements are addressed by CSS selector and optional text, the part
+ * both protocols share. Touches and keys go through the phone's own input on both, at the place a finger would use.
  */
 export type Phone = {
   open(url: string): Promise<void>;
@@ -33,6 +33,26 @@ const shotPath = (name: string) => {
   return join(SHOTS, `${name}.png`);
 };
 const adb = (...args: string[]) => execFileSync('adb', args, { maxBuffer: 32 * 1024 * 1024 });
+/** From and to fractions of an element's width, as the steps of one finger stroke. */
+const stroke = (from: number, to: number) => Array.from({ length: 9 }, (_, step) => from + ((to - from) * step) / 8);
+
+type Point = { x: number; y: number };
+/**
+ * Runs in the page: scrolls the element into view and returns where a finger would touch it, as client coordinates, and
+ * what is in the way (empty when nothing is).
+ */
+function touchTarget(element: Element, fractions: number[]): { covered: string; points: Point[] } {
+  const view = window.visualViewport!;
+  const visible = (box: DOMRect) => box.top >= view.offsetTop && box.bottom <= view.offsetTop + view.height;
+  element.scrollIntoView({ block: 'nearest' });
+  // The on-screen keyboard of an iPhone lies over the page without shrinking it, so "nearest" can stop underneath it.
+  if (!visible(element.getBoundingClientRect())) element.scrollIntoView({ block: 'center' });
+  const box = element.getBoundingClientRect();
+  const points = fractions.map((fraction) => ({ x: box.x + box.width * fraction, y: box.y + box.height / 2 }));
+  const covering = document.elementFromPoint(points[0].x, points[0].y);
+  const inView = points[0].y >= view.offsetTop && points[0].y <= view.offsetTop + view.height;
+  return { covered: element.contains(covering) && inView ? '' : covering?.outerHTML.slice(0, 120) ?? 'off screen', points };
+}
 
 async function androidPhone(ports: number[]): Promise<Phone> {
   // The emulator reaches the servers on this machine as its own localhost, which keeps the page a secure context.
@@ -51,19 +71,11 @@ async function androidPhone(ports: number[]): Promise<Phone> {
   const touch = async (selector: string, text: string | undefined, path: number[]) => {
     const target = find(selector, text);
     await expect(target).toBeEnabled();
-    let points: { x: number; y: number }[] = [];
+    let points: Point[] = [];
     await expect.poll(async () => {
-      const hit = await target.evaluate((element, fractions) => {
-        element.scrollIntoView({ block: 'nearest' });
-        const box = element.getBoundingClientRect();
-        const view = window.visualViewport!;
-        const covering = document.elementFromPoint(box.x + box.width * fractions[0], box.y + box.height / 2);
-        return {
-          covered: element.contains(covering) ? '' : covering?.outerHTML.slice(0, 120) ?? 'off screen',
-          points: fractions.map((fraction) => ({ x: box.x + box.width * fraction - view.offsetLeft, y: box.y + box.height / 2 - view.offsetTop })),
-        };
-      }, path);
-      points = hit.points;
+      const hit = await target.evaluate(touchTarget, path);
+      const offset = await page.evaluate(() => ({ x: window.visualViewport!.offsetLeft, y: window.visualViewport!.offsetTop }));
+      points = hit.points.map((point) => ({ x: point.x - offset.x, y: point.y - offset.y }));
       return hit.covered;
     }, { message: `${selector} can be touched` }).toBe('');
     const session = await context.newCDPSession(page);
@@ -81,7 +93,7 @@ async function androidPhone(ports: number[]): Promise<Phone> {
       await touch(selector, undefined, [0.5]);
       await find(selector).pressSequentially(value);
     },
-    drag: (selector, from, to) => touch(selector, undefined, Array.from({ length: 9 }, (_, step) => from + ((to - from) * step) / 8)),
+    drag: (selector, from, to) => touch(selector, undefined, stroke(from, to)),
     evaluate: <T>(body: string) => page.evaluate(`(() => { ${body} })()`) as Promise<T>,
     background: async (ms) => {
       adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
@@ -98,72 +110,105 @@ async function androidPhone(ports: number[]): Promise<Phone> {
 }
 
 const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
+type ElementRef = Record<typeof ELEMENT_KEY, string>;
+type Calibration = { offsetX: number; offsetY: number; pixelRatioX: number; pixelRatioY: number };
 
 /**
- * safaridriver's own taps and keys do not work on a simulator (iOS 18 and 26: a touch without its end, keys without
- * input), so the page is driven by script: `click()` and the native value setter. What this leaves to Android is real
- * touch, the on-screen keyboard and leaving for the home screen; Safari's layout, toolbars and WebRTC are real.
+ * Appium's own context for the web page reads and finds; its native context does what a finger does: touches, keys from
+ * the on-screen keyboard and leaving for the home screen (see scripts/devices/ios-simulator.sh).
  */
 async function iosPhone(): Promise<Phone> {
-  const server = process.env.WEBDRIVER_URL ?? 'http://127.0.0.1:4444';
+  const server = process.env.APPIUM_URL ?? 'http://127.0.0.1:4723';
   const udid = process.env.IOS_UDID ?? 'booted';
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const response = await fetch(`${server}${path}`, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'content-type': 'application/json' } });
     const { value } = await response.json() as { value: unknown };
-    if (!response.ok) throw new Error(`WebDriver ${method} ${path}: ${JSON.stringify(value)}`);
+    if (!response.ok) throw new Error(`Appium ${method} ${path}: ${JSON.stringify(value)}`);
     return value as T;
   };
   const { sessionId } = await call<{ sessionId: string }>('POST', '/session', {
-    capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, ...(udid === 'booted' ? {} : { 'safari:deviceUDID': udid }) } },
+    capabilities: {
+      alwaysMatch: {
+        platformName: 'iOS',
+        browserName: 'Safari',
+        'appium:automationName': 'XCUITest',
+        'appium:udid': udid,
+        ...(process.env.WDA_APP ? { 'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': process.env.WDA_APP } : {}),
+        // With a hardware keyboard attached the on-screen one stays away.
+        'appium:connectHardwareKeyboard': false,
+        'appium:wdaLaunchTimeout': 180_000,
+        'appium:webviewConnectTimeout': 30_000,
+        'appium:newCommandTimeout': 300,
+      },
+    },
   });
   const session = `/session/${sessionId}`;
   const run = <T>(script: string, args: unknown[] = []) => call<T>('POST', `${session}/execute/sync`, { script, args });
   const simctl = (...args: string[]) => execFileSync('xcrun', ['simctl', ...args]);
-
-  /** The first visible and enabled match, waiting for it; a page that is loading just means another round. */
-  const find = async (selector: string, text = '', timeout = DEFAULT_TIMEOUT): Promise<Record<string, string>> => {
+  const webContext = await call<string>('GET', `${session}/context`);
+  const inNative = async <T>(action: () => Promise<T>) => {
+    await call('POST', `${session}/context`, { name: 'NATIVE_APP' });
+    try {
+      return await action();
+    } finally {
+      await call('POST', `${session}/context`, { name: webContext });
+    }
+  };
+  /** Repeats until the step returns something; an error, as from a page that is loading, just means another round. */
+  const until = async <T>(what: string, step: () => Promise<T | null | undefined | false>, timeout = DEFAULT_TIMEOUT): Promise<T> => {
     const deadline = Date.now() + timeout;
-    let last: unknown;
+    let last: unknown = '';
     while (Date.now() < deadline) {
       try {
-        const element = await run<Record<string, string> | null>(
-          'const [selector, text] = arguments; return [...document.querySelectorAll(selector)].find((el) => el.textContent.includes(text) && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.disabled && el.getAttribute("aria-disabled") !== "true") ?? null;',
-          [selector, text],
-        );
-        if (element?.[ELEMENT_KEY]) return element;
+        const result = await step();
+        if (result) return result;
       } catch (error) { last = error; }
       await sleep(250);
     }
-    throw new Error(`Not found on the iPhone: ${selector} ${text} ${last ?? ''}`);
+    throw new Error(`Not found on the iPhone: ${what} ${last}`);
   };
-  /** Sets an input's value the way typing or sliding would be seen by the page. */
-  const setValue = (element: Record<string, string>, script: string, value: unknown) => run(
-    `const [el, value] = arguments; el.scrollIntoView({ block: 'nearest' }); el.focus(); ${script} el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));`,
-    [element, value],
-  );
-  const NATIVE_SET = 'Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(';
+  /** The first visible match, waiting for it; an enabled one when it is about to be touched. */
+  const find = (selector: string, { text = '', enabled = false, timeout = DEFAULT_TIMEOUT } = {}) => until(`${selector} ${text}`, () => run<ElementRef | null>(
+    'const [selector, text, enabled] = arguments; return [...document.querySelectorAll(selector)].find((el) => el.textContent.includes(text) && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !(enabled && (el.disabled || el.getAttribute("aria-disabled") === "true"))) ?? null;',
+    [selector, text, enabled],
+  ), timeout);
+
+  const touch = async (selector: string, text: string | undefined, path: number[]) => {
+    const element = await find(selector, { text, enabled: true });
+    // Fitted anew for every touch: Safari's toolbars and the keyboard move the page on the screen.
+    const to = await run<Calibration>('mobile: calibrateWebToRealCoordinatesTranslation');
+    const points = await until(`a way to touch ${selector}`, async () => {
+      const hit = await run<ReturnType<typeof touchTarget>>(`return (${touchTarget})(arguments[0], arguments[1]);`, [element, path]);
+      return hit.covered ? Promise.reject(new Error(`covered by ${hit.covered}`)) : hit.points;
+    });
+    const [first, ...rest] = points.map((point) => ({ x: Math.round(to.offsetX + point.x * to.pixelRatioX), y: Math.round(to.offsetY + point.y * to.pixelRatioY) }));
+    const move = (point: Point, duration: number) => ({ type: 'pointerMove', duration, origin: 'viewport', ...point });
+    await inNative(() => call('POST', `${session}/actions`, {
+      actions: [{
+        type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' },
+        actions: [move(first, 0), { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 80 }, ...rest.map((point) => move(point, 60)), { type: 'pointerUp', button: 0 }],
+      }],
+    }));
+  };
 
   return {
     open: async (url) => { await call('POST', `${session}/url`, { url }); },
     reload: async () => { await call('POST', `${session}/refresh`, {}); },
-    waitFor: async (selector, { text, timeout } = {}) => {
-      // Shown is enough here; a disabled control may be exactly what is waited for.
-      const deadline = Date.now() + (timeout ?? DEFAULT_TIMEOUT);
-      while (Date.now() < deadline) {
-        const shown = await run<boolean>('const [selector, text] = arguments; return [...document.querySelectorAll(selector)].some((el) => el.textContent.includes(text) && el.getClientRects().length);', [selector, text ?? '']).catch(() => false);
-        if (shown) return;
-        await sleep(250);
-      }
-      throw new Error(`Not found on the iPhone: ${selector} ${text ?? ''}`);
+    waitFor: async (selector, { text, timeout } = {}) => { await find(selector, { text, timeout }); },
+    tap: (selector, text) => touch(selector, text, [0.5]),
+    type: async (selector, value) => {
+      await touch(selector, undefined, [0.5]);
+      await inNative(async () => {
+        await until('the on-screen keyboard', () => call('POST', `${session}/element`, { using: 'class name', value: 'XCUIElementTypeKeyboard' }));
+        await call('POST', `${session}/keys`, { value: [...value] });
+      });
     },
-    tap: async (selector, text) => { await run('arguments[0].scrollIntoView({ block: "nearest" }); arguments[0].click();', [await find(selector, text)]); },
-    type: async (selector, value) => { await setValue(await find(selector), `${NATIVE_SET}value));`, value); },
-    drag: async (selector, _from, to) => {
-      await setValue(await find(selector), `${NATIVE_SET}Math.round(Number(el.min) + (Number(el.max) - Number(el.min)) * value)));`, to);
-    },
+    drag: (selector, from, to) => touch(selector, undefined, stroke(from, to)),
     evaluate: <T>(body: string) => run<T>(body),
-    // There is no way back to the automated window: reopening Safari shows its normal tabs. Android covers this.
-    background: async () => {},
+    background: async (ms) => {
+      await inNative(() => run('mobile: backgroundApp', [{ seconds: ms / 1000 }]));
+      await sleep(1_000);
+    },
     screenshot: async (name) => {
       await sleep(1_000);
       simctl('io', udid, 'screenshot', shotPath(name));
