@@ -41,4 +41,4 @@
 .text-answer-warning b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* Where the rows still do not fit, Send and Start over stay pinned to the bottom of the window. */
-.answering-page .order-actions { position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--surface) 30%); }
+.answering-page:not(.practice-play) .order-actions { position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--surface) 30%); }
