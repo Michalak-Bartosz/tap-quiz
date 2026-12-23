@@ -11,6 +11,14 @@ import { MAX_ANSWER_GRACE_MS } from './answerGrace';
 const BUZZ_TIE_WINDOW_MS = 30;
 /** After the first claim of an attempt the Host waits this long for claims that were tapped earlier but travel slower. */
 export const BUZZ_COLLECT_WINDOW_MS = 60;
+/** The same window while physical buttons play: their radio may retry a press for about 120 ms. */
+export const BUTTON_COLLECT_WINDOW_MS = 150;
+
+/** Whether a physical button can claim the floor in this Room. */
+export function buttonsInPlay(players: ReadonlyArray<{ button?: string; noPhone?: boolean; connected: boolean }>): boolean {
+  return players.some((person) => person.button !== undefined && (!person.noPhone || person.connected));
+}
+
 /** Ping interval (ms) the Host uses while a buzzer round is open, so round-trip estimates stay fresh; otherwise the normal one. */
 export const BUZZER_PING_INTERVAL_MS = 1000;
 

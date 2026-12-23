@@ -26,8 +26,8 @@ import { bidMultiplier, winningAttempt } from './buzzRound';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 
-/** Points of a buzzer question: a flat share of the base for the Player the Host judged right. */
-const BUZZER_BASE_POINTS = 1000;
+/** A flat share of the base for an answer the Host judged: on the buzzer, or said aloud. No speed bonus: the Host's click is not the Player's reaction. */
+const JUDGED_BASE_POINTS = 1000;
 
 type ScoredRound = {
   question: Question;
@@ -69,6 +69,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     }
     // With lives, Players already out did not play.
     if (withLives && !isAlive(person)) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
+    // A question everybody answers on their phone passes by a Player who is only a button.
+    if (!buzz && !snapshot.target && person.noPhone) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     if (buzz) {
       // Buzzer: the Host's verdicts decide. The winner scores the base, every wrong answer costs a share of it (never below zero).
       const mine = buzz.attempts.filter((attempt) => attempt.playerId === person.id);
@@ -76,7 +78,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       // The answer that won the auction is worth more, right or wrong, the fewer seconds of the clip were bid.
       const best = buzz.bid?.best;
       const stake = (attempt: BuzzAttempt) => buzz.bid && best && attempt.attempt === 0 && attempt.playerId === best.playerId ? bidMultiplier(buzz.bid.length, best.seconds) : 1;
-      const base = wins ? Math.round(BUZZER_BASE_POINTS * question.pointsWeight * stake(winner)) : 0;
+      const base = wins ? Math.round(JUDGED_BASE_POINTS * question.pointsWeight * stake(winner)) : 0;
       const penalty = mine.filter((attempt) => attempt.verdict === 'wrong')
         .reduce((sum, attempt) => sum + Math.round(wrongAnswerPenalty(question.pointsWeight, penaltyShare) * stake(attempt)), 0);
       const gained = Math.max(-person.score, base - penalty);
@@ -95,7 +97,8 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       };
     }
     const answer = answers[person.token];
-    const isCorrect = Boolean(answer && isAnswerCorrect(withAllAcceptedAnswers(snapshot.quiz, question), answer.selectedOption, answer.text));
+    const isCorrect = answer?.aloud ?? Boolean(answer?.selectedOption !== undefined &&
+      isAnswerCorrect(withAllAcceptedAnswers(snapshot.quiz, question), answer.selectedOption, answer.text));
     const reactionMs = answer && isCorrect && !answer.answeredDuringAudioClip
       ? Math.max(0, answer.timestamp - (windowStart ?? answer.timestamp))
       : 0;
@@ -104,7 +107,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
       : 0;
     const wrongCost = answer && !isCorrect ? Math.min(person.score, wrongAnswerPenalty(question.pointsWeight, penaltyShare)) : 0;
     const pointsGained = answer
-      ? scoreAnswer(
+      ? answer.aloud !== undefined ? (isCorrect ? Math.round(JUDGED_BASE_POINTS * question.pointsWeight) : 0) : scoreAnswer(
         isCorrect,
         elapsedMs,
         scoringLimit,
@@ -139,7 +142,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number): ScoredRound {
     const before = questionIndex > 0 ? rankBefore.get(person.id) : undefined;
     return { ...person, ...(before !== undefined ? { prevRank: before } : { prevRank: undefined }) };
   });
-  const participants = rankedPlayers.filter((person) => (snapshot.target ? person.id === snapshot.target : true)
+  const participants = rankedPlayers.filter((person) => (snapshot.target ? person.id === snapshot.target : Boolean(buzz) || !person.noPhone)
     && (!withLives || isAlive(snapshot.players.find((before) => before.id === person.id) ?? person)));
   const history: RoundRecord[] = [
     ...(snapshot.history ?? []).filter((record) => record.questionIndex !== questionIndex),

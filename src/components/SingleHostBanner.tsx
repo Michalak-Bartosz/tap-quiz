@@ -2,6 +2,9 @@ import { Icon } from '../ui/Icon';
 import type { RoomSnapshot } from '../domain';
 import type { TranslationKey } from '../i18n';
 import { canRetarget } from '../round/singleRound';
+import { namesTile, type SpokenAnswer } from '../round/spoken';
+import { mayNominate } from '../round/rules';
+import { nominationChoices } from '../round/lives';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
@@ -13,7 +16,7 @@ export function NextTargetNote({ snapshot, t }: { snapshot: RoomSnapshot; t: Tra
 }
 
 /** Who answers a single-delivery question; with "Host picks" the Host can hand it to somebody else until an answer arrives. */
-export function SingleHostBanner({ snapshot, t, onRetarget }: { snapshot: RoomSnapshot; t: Translate; onRetarget: (playerId: string) => void }) {
+export function SingleHostBanner({ snapshot, t, onRetarget, onSpoken }: { snapshot: RoomSnapshot; t: Translate; onRetarget: (playerId: string) => void; onSpoken: (answer: SpokenAnswer) => void }) {
   const target = snapshot.players.find((person) => person.id === snapshot.target);
   if (!target) return null;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
@@ -21,11 +24,34 @@ export function SingleHostBanner({ snapshot, t, onRetarget }: { snapshot: RoomSn
   return (
     <div className="single-host" role="status">
       <p className="single-target"><Icon name="person" size="1.2em" /> {t('singleAnswers', { name: target.nickname })}</p>
+      {target.noPhone && (namesTile(snapshot)
+        ? <p className="spoken-hint">{t('spokenTileHint')}</p>
+        : <>
+          <p className="spoken-hint">{t('buzzerJudgeHint')}</p>
+          <div className="buzzer-verdicts">
+            <button type="button" className="button button-primary button-large" onClick={() => onSpoken({ correct: true })}><Icon name="check" /> {t('buzzerCorrect')}</button>
+            <button type="button" className="button button-quiet button-danger button-large" onClick={() => onSpoken({ correct: false })}><Icon name="close" /> {t('buzzerWrong')}</button>
+          </div>
+        </>)}
       {choices.length > 0 && (
         <div className="chip-row" role="group" aria-label={t('singleHostPick')}>
           {choices.map((person) => <button key={person.id} type="button" className="chip" onClick={() => onRetarget(person.id)}>{person.nickname}</button>)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** After a correct answer said aloud there is no phone to pick who is next, so the Host taps the name they call out. */
+export function SpokenNomination({ snapshot, t, onNominate }: { snapshot: RoomSnapshot; t: Translate; onNominate: (playerId: string) => void }) {
+  const chooser = snapshot.players.find((person) => person.id === snapshot.target && person.noPhone);
+  if (!chooser || !mayNominate(snapshot, chooser.id)) return null;
+  return (
+    <div className="single-host spoken-nomination">
+      <p className="spoken-hint">{t('nominateFor', { name: chooser.nickname })}</p>
+      <div className="chip-row" role="group" aria-label={t('nominateFor', { name: chooser.nickname })}>
+        {nominationChoices(snapshot.players, chooser.id).map((person) => <button key={person.id} type="button" className="chip" aria-pressed={snapshot.nextTarget === person.id} onClick={() => onNominate(person.id)}>{person.nickname}</button>)}
+      </div>
     </div>
   );
 }

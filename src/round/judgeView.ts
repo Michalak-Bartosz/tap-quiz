@@ -3,9 +3,10 @@
  * is the only place the Host-only `parts[].value` leaves the Host. It is built for judge connections alone and never for Players.
  */
 import { z } from '../quiz/zod';
-import { questionKindOf } from '../quiz/questionTypes';
+import { correctAnswerCode, correctAnswerText, questionKindOf } from '../quiz/questionTypes';
 import { deliveryOf, type RoomSnapshot } from '../domain';
 import { isBuzzerQuestion } from './buzzRound';
+import { spokenHolder } from './spoken';
 
 export const judgeViewSchema = z.object({
   /** Where the game is: nothing to judge outside an open buzzer question, and DONE once the podium is up. */
@@ -32,14 +33,18 @@ export function toJudgeView(snapshot: RoomSnapshot, now = Date.now()): JudgeView
   }
   const nameOf = (id: string) => snapshot.players.find((person) => person.id === id)?.nickname;
   const holder = snapshot.buzz.holder ? nameOf(snapshot.buzz.holder) : undefined;
+  const oral = questionKindOf(question) === 'ORAL';
+  // A Player without a phone says the answer to a question the app would otherwise judge: the judge needs it to decide.
+  const spoken = !oral && spokenHolder(snapshot) !== undefined;
+  const expected = spoken ? correctAnswerText(question) ?? question.options[correctAnswerCode(question)] : undefined;
   return {
     ...base,
     state: snapshot.buzz.step === 'HELD' ? 'HELD' : 'WAITING',
-    manual: questionKindOf(question) === 'ORAL',
+    manual: oral || spoken,
     questionText: question.text.slice(0, 400),
     ...(holder ? { holder } : {}),
     ...(snapshot.buzz.answerBy !== undefined ? { answerLeftMs: Math.max(0, snapshot.buzz.answerBy - now) } : {}),
-    parts: (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value })),
+    parts: expected !== undefined ? [{ id: 'answer', label: '', value: expected }] : (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value })),
     shutOut: snapshot.buzz.blocked.map(nameOf).filter((name): name is string => Boolean(name)),
   };
 }

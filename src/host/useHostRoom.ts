@@ -20,6 +20,9 @@ import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick,
 import { createJoinFlow } from './hostJoinFlow';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
+import { isSpokenCorrect, spokenHolder, withSpokenAnswer, type SpokenAnswer } from '../round/spoken';
+import { mayNominate } from '../round/rules';
+import { nominationChoices } from '../round/lives';
 import type { AppState } from '../app/useAppState';
 import { useWakeLock } from '../app/useWakeLock';
 import { useReactionFeed } from './useReactionFeed';
@@ -99,7 +102,8 @@ export function useHostRoom(state: HostRoomState) {
     saveSnapshot(runtime, { ...runtime.snapshot, players: nextPlayers, roundAnswers }, true);
   }, [saveSnapshot]);
 
-  const buttons = useHostButtons(state, saveSnapshot);
+  // Presses become claims like a phone's; the timer that settles them is this hook's.
+  const buttons = useHostButtons(state, saveSnapshot, (runtime, delayMs) => scheduleBuzzSettle(runtime, delayMs));
   const autoEndMs = useRoundClock(state, finishRound);
   useHostHeartbeat(state, updatePlayerConnections, saveSnapshot);
 
@@ -260,6 +264,28 @@ export function useHostRoom(state: HostRoomState) {
 
   useAnswerTimeout(state, () => judgeBuzz('wrong'));
 
+  /** A Player without a phone said their answer: on the buzzer it is the verdict, asked alone it closes the question. */
+  const answerAloud = (answer: SpokenAnswer) => {
+    const runtime = hostRef.current;
+    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE') return;
+    if (spokenHolder(runtime.snapshot)) {
+      judgeBuzz(isSpokenCorrect(runtime.snapshot, answer) ? 'correct' : 'wrong', 'option' in answer ? { option: answer.option } : undefined);
+      return;
+    }
+    const next = withSpokenAnswer(runtime.snapshot, answer, Date.now());
+    if (!next) return;
+    saveSnapshot(runtime, next);
+    finishRound(runtime);
+  };
+
+  /** Picks who is asked next for a correct answerer who has no phone to do it. */
+  const nominateFor = (playerId: string) => {
+    const runtime = hostRef.current;
+    const chooser = runtime?.snapshot.target;
+    if (!runtime || !chooser || !mayNominate(runtime.snapshot, chooser) || !nominationChoices(runtime.snapshot.players, chooser).some((person) => person.id === playerId)) return;
+    saveSnapshot(runtime, { ...runtime.snapshot, nextTarget: playerId });
+  };
+
   /** "Host picks": hands the open single-delivery question to another Player, until somebody has answered. */
   const retargetSingle = (playerId: string) => {
     const runtime = hostRef.current;
@@ -419,6 +445,6 @@ export function useHostRoom(state: HostRoomState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { buttons, reactions, autoEndMs, judgeBuzz, retargetSingle, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
+  return { buttons, reactions, autoEndMs, judgeBuzz, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams, copyRoomLink, shareRoomLink };
 }
 

@@ -6,6 +6,7 @@
 import { clipSecondsOf } from '../media/mediaClip';
 import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
 import { currentDelivery, isAutoJudgedKind } from './rules';
+import { spokenHolder } from './spoken';
 import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
 import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
 
@@ -151,11 +152,11 @@ export function takeFloor(snapshot: RoomSnapshot, playerId: string, claimedAt: n
 
 /**
  * When the answer of the Player who has the floor becomes wrong by itself: their time to answer plus `graceMs` for the trip
- * from their phone. Only on questions the app judges; a spoken answer waits for the Host. Null while nothing is running.
+ * from their phone. Only on answers the app judges from a phone; a spoken one waits for the Host. Null while nothing is running.
  */
 export function answerTimeoutAt(snapshot: RoomSnapshot, graceMs = 0): number | null {
   const { buzz } = snapshot;
-  if (snapshot.phase !== 'QUESTION_ACTIVE' || buzz?.step !== 'HELD' || buzz.answerBy === undefined || !isAutoJudgedIn(snapshot)) return null;
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || buzz?.step !== 'HELD' || buzz.answerBy === undefined || !isAutoJudgedIn(snapshot) || spokenHolder(snapshot)) return null;
   return buzz.answerBy + Math.max(0, graceMs);
 }
 
@@ -169,7 +170,8 @@ export function renewAnswerTime(snapshot: RoomSnapshot, now: number): RoomSnapsh
 /** Players who could still buzz in after the current attempt. */
 export function eligibleBuzzers(snapshot: Pick<RoomSnapshot, 'players' | 'buzz'>): Player[] {
   const blocked = snapshot.buzz?.blocked ?? [];
-  return snapshot.players.filter((person) => person.connected && isAlive(person) && !blocked.includes(person.id));
+  // A Player with a phone and a button can still press while their phone is away.
+  return snapshot.players.filter((person) => (person.connected || (!person.noPhone && person.button !== undefined)) && isAlive(person) && !blocked.includes(person.id));
 }
 
 /**

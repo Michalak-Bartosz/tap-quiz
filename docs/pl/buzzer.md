@@ -12,7 +12,13 @@ Każde pytanie ma ustawienie **Kto odpowiada**. Ustawiasz to przy pytaniu w edyt
 
 Dodaj pytanie **Odpowiedź ustna (buzzer)**, gdy odpowiedź mówi się na głos, np. „Jaka to melodia". Rozstrzyga prowadzący: gracz z głosem mówi, a prowadzący wciska **Poprawnie** lub **Błędnie**. Dodajesz części do oceny (wykonawca, tytuł, …). Widzisz je tylko Ty i oceniający, gracze nigdy; poprawne odpowiedzi pojawiają się na ekranie Hosta po zakończeniu rundy.
 
-Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje link przyciskiem **Kopiuj link oceniającego** (jest, gdy quiz ma pytanie ustne). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
+Oceniać może też druga osoba z telefonu: w poczekalni prowadzący kopiuje link przyciskiem **Kopiuj link oceniającego** (jest, gdy quiz ma pytanie ustne albo gra gracz bez telefonu). Oceniający na telefonie widzi poprawną odpowiedź i wydaje werdykt; TV jej nigdy nie pokazuje.
+
+## Fizyczne guziki
+
+Guziki BuzzerButtons podłączasz w poczekalni (**Podłącz guziki**, Chrome, Edge lub Firefox na komputerze). Guzik to osobny gracz albo dodatek do gracza z telefonem. W pytaniach na buzzerze naciśnięcie guzika działa jak BUZZ na telefonie, także jako falstart, gdy pytanie jest jeszcze czytane.
+
+Gracz bez telefonu odpowiada na głos, również na pytaniach, które telefon ocenia sam. Przy wyborze i prawda/fałsz Host klika kafelek, który gracz wskazał, a aplikacja ocenia go sama; inne odpowiedzi Host ocenia przyciskami **Poprawnie** i **Błędnie**. Tak samo jest, gdy taki gracz odpowiada jako jedyny wskazany: pytanie czeka na Hosta nawet po upływie czasu, a dobra odpowiedź to 1000 punktów razy mnożnik pytania. Pytania dla wszystkich naraz omijają graczy bez telefonu (nie tracą życia), a w licytacji biorą udział tylko telefony.
 
 ## Czas pytania i czas na odpowiedź
 

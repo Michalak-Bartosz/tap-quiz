@@ -24,12 +24,12 @@ export function buildRoundRecord(input: {
       return {
         playerId: person.id,
         answered: true,
-        selectedOption: answer.selectedOption,
+        ...(answer.selectedOption !== undefined ? { selectedOption: answer.selectedOption } : {}),
         ...(answer.text !== undefined ? { text: answer.text } : {}),
         correct,
         elapsedMs: Math.max(0, answer.timestamp - (answerWindowStart ?? answer.timestamp)),
         points,
-        speedBonus: correct ? speedBonusFor(points, scoringMode, question.pointsWeight) : 0,
+        speedBonus: correct && answer.aloud === undefined ? speedBonusFor(points, scoringMode, question.pointsWeight) : 0,
         ...(answer.answeredDuringAudioClip ? { answeredDuringAudioClip: true } : {}),
       };
     }),

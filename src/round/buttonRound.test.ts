@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
+import { buttonRound, isButtonFalseStart, nextButtonChangeAt } from './buttonRound';
+import { judgeFloor, markFalseStart, readingMs, takeFloor } from './buzzRound';
+import { openQuestion } from './roundTransitions';
+
+const player = (id: string, extra: Partial<Player> = {}): Player =>
+  ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
+
+const question: Question = { ...DEFAULT_DEMO_QUIZ.questions[0], id: 'q', kind: undefined, options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20, delivery: 'buzzer' };
+const read = readingMs(question);
+
+function open(getReady = false): RoomSnapshot {
+  const room: RoomSnapshot = {
+    phase: 'LOBBY', quiz: { ...DEFAULT_DEMO_QUIZ, questions: [question] }, questionIndex: 0,
+    players: [player('ann', { button: 'AA' }), player('bob', { button: 'BB', noPhone: true }), player('cy')],
+    teams: [], teamMode: false, roundAnswers: 0, options: { ...DEFAULT_ROOM_OPTIONS, getReady },
+  };
+  return openQuestion(room, 1000, false);
+}
+
+describe('buttonRound', () => {
+  it('stays off while the question is read, then opens for the buttons in the game', () => {
+    const snapshot = open();
+    expect(buttonRound(snapshot, 1000)).toEqual({ kind: 'off' });
+    expect(nextButtonChangeAt(snapshot, 1000)).toBe(1000 + read);
+    expect(buttonRound(snapshot, 1000 + read)).toEqual({ kind: 'open', macs: ['AA', 'BB'] });
+  });
+
+  it('stays off during the get-ready countdown', () => {
+    const snapshot = open(true);
+    expect(buttonRound(snapshot, 2000)).toEqual({ kind: 'off' });
+    expect(isButtonFalseStart(snapshot, 'ann', 2000)).toBe(false);
+  });
+
+  it('counts a press during reading as a false start and keeps that button out for a while', () => {
+    const snapshot = open();
+    expect(isButtonFalseStart(snapshot, 'ann', 1500)).toBe(true);
+    const marked = markFalseStart(snapshot, 'ann', 1500);
+    expect(isButtonFalseStart(marked, 'ann', 1600)).toBe(false);
+    expect(buttonRound(marked, 1000 + read)).toEqual({ kind: 'open', macs: ['BB'] });
+    expect(nextButtonChangeAt(marked, 1000 + read)).toBe(3500);
+    expect(buttonRound(marked, 3500)).toEqual({ kind: 'open', macs: ['AA', 'BB'] });
+  });
+
+  it('lights the holder, opens again without them after a wrong answer, and closes at the deadline', () => {
+    const at = 1000 + read;
+    const held = takeFloor(open(), 'bob', at, at);
+    expect(buttonRound(held, at)).toEqual({ kind: 'lock', mac: 'BB' });
+    expect(nextButtonChangeAt(held, at)).toBeNull();
+    const again = judgeFloor(held, 'wrong', at + 100);
+    expect(buttonRound(again, at + 100)).toEqual({ kind: 'open', macs: ['AA'] });
+    expect(nextButtonChangeAt(again, at + 100)).toBe(again.endsAt! + 1);
+    expect(buttonRound(again, again.endsAt! + 1)).toEqual({ kind: 'off' });
+  });
+
+  it('lights nothing for a holder who pressed on a phone, and is off without a buzzer question', () => {
+    const at = 1000 + read;
+    expect(buttonRound(takeFloor(open(), 'cy', at, at), at)).toEqual({ kind: 'lock', mac: undefined });
+    expect(buttonRound({ ...open(), buzz: undefined }, at)).toEqual({ kind: 'off' });
+  });
+});

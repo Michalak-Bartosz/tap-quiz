@@ -47,7 +47,7 @@ test('buttons join as Players, can be named and removed, and hand over to a phon
   await press(host, 2);
   await expect(names(host)).toHaveText(['Button 1', 'Button 2']);
   await host.getByRole('button', { name: 'Done adding' }).click();
-  await expect(host.locator('.lobby-buttons')).toContainText('Players without a phone can only answer buzzer questions.');
+  await expect(host.locator('.lobby-buttons')).toContainText('Players without a phone answer out loud.');
   await expect.poll(() => commands(host)).toContainEqual({ cmd: 'set_name', player: 1, name: 'Button 1' });
 
   // Renaming: Escape keeps the old name, Enter saves and reaches the button.

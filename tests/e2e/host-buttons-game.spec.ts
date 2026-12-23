@@ -1,0 +1,149 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { fakeSerial, type FakeMaster } from './helpers/serial';
+import { stubYouTube } from './helpers/youtube';
+
+// A game with a Player who is only a physical button, next to a phone Player, against a fake Master.
+type MasterWindow = { __master: FakeMaster };
+
+const press = (host: Page, number: number, reactionMs?: number) =>
+  host.evaluate(([n, ms]) => (window as unknown as MasterWindow).__master.press(n!, ms), [number, reactionMs] as const);
+const commands = (host: Page) => host.evaluate(() => (window as unknown as MasterWindow).__master.commands);
+/** The latest command that opens, locks or resets the Master's round. */
+const roundCommand = async (host: Page) => (await commands(host)).filter((command) => ['arm', 'lock', 'reset'].includes(command.cmd as string)).at(-1);
+
+/** Seeds the quiz, opens a Room, adds `buttons` Players by button and one phone Player, and starts the game. */
+async function play(context: BrowserContext, questions: Array<Record<string, unknown>>, buttons: number) {
+  await context.addInitScript((list) => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    const base = { options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'q', quiz: { title: 'Button quiz', description: '', questions: list.map((question, index) => ({ id: `q${index}`, ...base, ...question })) } }]));
+  }, questions);
+  await context.addInitScript(fakeSerial);
+  const host = await context.newPage();
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Button quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await host.getByRole('button', { name: 'Connect buttons' }).click();
+  await host.getByRole('button', { name: 'Add players by button' }).click();
+  for (let number = 1; number <= buttons; number += 1) await press(host, number);
+  await expect(host.locator('.roster-player')).toHaveCount(buttons);
+  await host.getByRole('button', { name: 'Done adding' }).click();
+  const phone = await context.newPage();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ola');
+  await phone.getByRole('button', { name: /Join/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.bringToFront();
+  await expect(host.locator('.roster-player')).toHaveCount(buttons + 1);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  return { host, phone };
+}
+
+const next = (host: Page) => host.getByRole('button', { name: /Next question|See final podium/ }).click();
+
+test('a button takes the floor, the Host taps the named tile, and questions for everybody pass the button by', async ({ context }) => {
+  const { host, phone } = await play(context, [
+    { text: 'Fruit?', delivery: 'buzzer' },
+    { text: 'Which one do you sit on?', correctOptionIndex: 1 },
+  ], 2);
+
+  // Pressed while the question is still read: a false start, and the button stays closed for a moment.
+  await press(host, 1);
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'arm', host: 1, skip: 1 });
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'arm', host: 1, skip: 0 });
+
+  await press(host, 1);
+  await expect(host.locator('.buzzer-holder')).toContainText('Button 1 has the floor');
+  await expect(host.locator('.buzzer-hint')).toHaveText('Answering out loud. Tap the option they name.');
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'lock', player: 1 });
+  await expect(phone.locator('.buzzer-status')).toContainText('Button 1 has the floor');
+
+  // A wrong tile shuts the button out and opens the buzzer for the others.
+  await host.getByRole('button', { name: /Chair/ }).click();
+  await expect(host.locator('.buzzer-shut-out')).toContainText('Button 1');
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'arm', host: 1, skip: 1 });
+  await phone.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await expect(host.locator('.is-spoken-pick')).toHaveCount(0);
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'lock', player: 0 });
+  await phone.locator('.answer-option').filter({ hasText: 'Apple' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
+
+  await next(host);
+  await expect(host.locator('.stage-progress')).toHaveText(/0 (of|\/) ?1/);
+  await phone.locator('.answer-option').filter({ hasText: 'Chair' }).click();
+  await expect(host.locator('.correct-reveal')).toBeVisible({ timeout: 15_000 });
+});
+
+test('two buttons: the earlier press wins, even when it arrives second', async ({ context }) => {
+  const { host } = await play(context, [{ text: 'Name this song', kind: 'ORAL', options: [], delivery: 'buzzer' }], 2);
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'arm', host: 1, skip: 0 });
+  await host.waitForTimeout(600);
+  await host.evaluate(() => {
+    const master = (window as unknown as MasterWindow).__master;
+    master.press(2, 500);
+    master.press(1, 450);
+  });
+  await expect(host.locator('.buzzer-holder')).toContainText('Button 1 has the floor');
+  await host.getByRole('button', { name: 'Correct' }).click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Button 1 took the round');
+});
+
+test('asked alone, a button answers aloud: the question waits for the Host and the Host judges', async ({ context }) => {
+  const { host } = await play(context, [
+    { text: 'Which is a fruit?', delivery: 'single', single: { pick: 'host' } },
+    { text: 'Capital of Poland?', kind: 'TEXT', options: [], acceptedAnswers: ['Warsaw'], delivery: 'single', single: { pick: 'host' }, timeLimit: 5 },
+  ], 1);
+  const asked = async () => {
+    await expect(host.locator('.single-target')).toBeVisible();
+    const pick = host.locator('.single-host .chip').filter({ hasText: 'Button 1' });
+    if (await pick.count()) await pick.click();
+    await expect(host.locator('.single-target')).toContainText('Button 1 answers');
+  };
+
+  await asked();
+  await host.getByRole('button', { name: /Apple/ }).click();
+  await expect(host.locator('.stage-scores > div').filter({ hasText: 'Button 1' }).locator('.round-delta')).toContainText('+1,000');
+
+  await next(host);
+  await asked();
+  // Past its time the question stays open: the answer is being said, not typed.
+  await host.waitForTimeout(6000);
+  await expect(host.locator('.single-target')).toBeVisible();
+  await expect(host.locator('.stage-question .eyebrow')).toHaveText('Time to answer is up');
+  await host.getByRole('button', { name: 'Correct' }).click();
+  await expect(host.locator('.stage-scores > div').filter({ hasText: 'Button 1' }).locator('.total-score')).toContainText('2,000');
+});
+
+// A Player without a phone has only the Host screen: what they read and what the Host taps must be on it.
+test('a button asked alone keeps the answers on screen, also next to a clip', async ({ context }) => {
+  await stubYouTube(context);
+  const options = ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'];
+  const text = 'Which of these famous landmarks is the song in this clip about, and in which city is it located?';
+  const clip = { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10 };
+  const { host } = await play(context, [{ text, options, delivery: 'single', single: { pick: 'host' }, ...clip }], 1);
+  const pick = host.locator('.single-host .chip').filter({ hasText: 'Button 1' });
+  await expect(host.locator('.single-target')).toBeVisible();
+  if (await pick.count()) await pick.click();
+  await expect(host.locator('.single-target')).toContainText('Button 1 answers');
+  // Cinema mode, the default while a clip plays, would hide the answers.
+  await expect(host.locator('.host-question-body')).not.toHaveClass(/is-cinema/);
+  for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]] as const) {
+    await host.setViewportSize({ width, height });
+    await expect(host.locator('.is-spoken-pick').last(), `${width}x${height}`).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('on a 1024x600 Host the floor panel still says to tap the named option', async ({ context }) => {
+  const { host } = await play(context, [{ text: 'Fruit?', delivery: 'buzzer' }], 1);
+  await host.setViewportSize({ width: 1024, height: 600 });
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'arm', host: 1, skip: 0 });
+  await press(host, 1);
+  await expect(host.locator('.buzzer-hint')).toBeVisible();
+  await expect(host.locator('.buzzer-hint')).toBeInViewport({ ratio: 1 });
+});
