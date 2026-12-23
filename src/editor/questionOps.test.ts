@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion, questionSchema } from '../domain';
-import { savedAnswersOf, withSavedAnswers, changeQuestionKind, createQuestion, duplicateQuestion, moveInList, orderAfterRemoval, removeOption, totalSeconds, touchedIssueCodes, withDelivery } from './questionOps';
+import { changeQuestionKind, createQuestion, duplicateQuestion, moveInList, orderAfterRemoval, removeOption, totalSeconds, touchedIssueCodes, withDelivery } from './questionOps';
 
 const labels = { trueLabel: 'True', falseLabel: 'False' };
 
@@ -60,20 +60,6 @@ describe('editor text', () => {
   });
 });
 
-describe('saved answers across slider / short answer', () => {
-  const labels = { trueLabel: 'True', falseLabel: 'False' };
-  it('restores typed answers when switching back to choice or ordering', () => {
-    const choice = { ...newQuestion(), options: ['a', 'b', 'c'], correctOptionIndex: 2 };
-    const saved = savedAnswersOf(choice);
-    const slider = changeQuestionKind(choice, 'SLIDER', labels);
-    const back = withSavedAnswers(changeQuestionKind(slider, 'CHOICE', labels), saved);
-    expect(back.options).toEqual(['a', 'b', 'c']);
-    expect(back.correctOptionIndex).toBe(2);
-    expect(withSavedAnswers(changeQuestionKind(slider, 'TRUE_FALSE', labels), saved).options).toEqual(['True', 'False']);
-    expect(savedAnswersOf(newQuestion())).toBeUndefined();
-  });
-});
-
 describe('question operations: presets, delivery and edit tracking', () => {
   const choice = { ...newQuestion(), text: 'Q?', options: ['a', 'b', 'c'], correctOptionIndex: 1 };
   it('creates every preset', () => {
@@ -112,10 +98,8 @@ describe('question operations: presets, delivery and edit tracking', () => {
     expect(all).toMatchObject({ answerFromClipStart: true });
     expect(withDelivery({ ...choice, single: { x: 1 } } as never, 'single')).toMatchObject({ single: { x: 1 } });
   });
-  it('keeps and restores the answers of a question while another kind is chosen', () => {
-    const saved = savedAnswersOf(choice);
-    expect(saved).toEqual({ options: ['a', 'b', 'c'], correctOptionIndex: 1 });
-    const slider = createQuestion('SLIDER', labels);
-    expect(withSavedAnswers(slider, undefined)).toBe(slider);
+  it('does not call a row that was just added a mistake', () => {
+    expect(touchedIssueCodes(choice, { ...choice, options: [...choice.options, ''] })).toEqual([]);
+    expect(touchedIssueCodes(choice, { ...choice, options: ['a', 'b', ''] })).toContain('answerText');
   });
 });

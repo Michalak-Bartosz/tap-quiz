@@ -16,7 +16,7 @@ export function promptTarget(quiz: Quiz, translations: Quiz['language'][]): Prom
     title: quiz.title,
     language: quiz.language ?? 'en',
     translations: translations.filter((language): language is NonNullable<Quiz['language']> => !!language),
-    questions: quiz.questions.filter((question) => !isBlankQuestion(question)).slice(0, MAX_LISTED).map((question) => question.text.trim().slice(0, MAX_LISTED_LENGTH)),
+    questions: quiz.questions.filter((question) => question.text.trim()).slice(0, MAX_LISTED).map((question) => question.text.trim().slice(0, MAX_LISTED_LENGTH)),
   };
 }
 

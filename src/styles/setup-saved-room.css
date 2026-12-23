@@ -1,0 +1,4 @@
+/* Setup while an earlier Room is still open: one card with the two ways out, instead of settings that would not apply. */
+.setup-saved-room { display: grid; gap: var(--space-4); max-width: 35rem; margin: var(--space-5) auto 0; padding: var(--space-5); }
+.setup-saved-room :is(.eyebrow, h1, .lede, .resume-banner) { margin: 0; }
+.setup-saved-room h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
