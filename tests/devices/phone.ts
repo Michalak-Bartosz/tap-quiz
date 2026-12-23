@@ -28,14 +28,16 @@ export type Phone = {
 };
 
 type Point = { x: number; y: number };
+/** Where to touch: client coordinates of the page, and how far what is seen is shifted against it. */
+type Aim = { points: Point[]; view: Point };
 /** What differs between the two systems; `openPhone` builds the rest on top. */
 type Driver = {
   open(url: string): Promise<void>;
   reload(): Promise<void>;
   /** Runs a function body in the page; `args` arrive as `arguments`. */
   run<T>(body: string, args?: unknown[]): Promise<T>;
-  /** One finger stroke through the points of the page (client coordinates) that `measure` reads. */
-  finger(measure: () => Promise<Point[]>): Promise<void>;
+  /** One finger stroke through the points that `measure` reads. */
+  finger(measure: () => Promise<Aim>): Promise<void>;
   /** Types into the field the finger has just focused. */
   keys(value: string): Promise<void>;
   background(ms: number): Promise<void>;
@@ -63,15 +65,15 @@ async function until<T>(what: string, step: () => Promise<T | null | undefined |
 
 /**
  * Runs in the page. The first visible element matching the selector and text, or null. With `fractions` of its width it
- * must be enabled, is scrolled into view, and comes with where a finger would touch it (client coordinates) and what is in
- * the way (empty when nothing is).
+ * must be enabled, is scrolled into view, and comes with where a finger would touch it and what is in the way (empty when
+ * nothing is).
  */
-function probe(selector: string, text: string, fractions: number[] | null): { covered: string; points: Point[] } | null {
+function probe(selector: string, text: string, fractions: number[] | null): (Aim & { covered: string }) | null {
   const element = [...document.querySelectorAll(selector)].find((el) => el.textContent!.includes(text) && el.getClientRects().length
     && getComputedStyle(el).visibility !== 'hidden' && !(fractions && (el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true')));
   if (!element) return null;
-  if (!fractions) return { covered: '', points: [] };
   const view = window.visualViewport!;
+  if (!fractions) return { covered: '', points: [], view: { x: 0, y: 0 } };
   const visible = (box: DOMRect) => box.top >= view.offsetTop && box.bottom <= view.offsetTop + view.height;
   element.scrollIntoView({ block: 'nearest' });
   // The on-screen keyboard of an iPhone lies over the page without shrinking it, so "nearest" can stop underneath it.
@@ -81,9 +83,10 @@ function probe(selector: string, text: string, fractions: number[] | null): { co
   const covering = document.elementFromPoint(points[0].x, points[0].y);
   // Only the bottom edge is checked: iOS with its keyboard up has reported a panned view below a point that was on screen.
   const reachable = points[0].y >= 0 && points[0].y <= view.offsetTop + view.height;
-  if (element.contains(covering) && reachable) return { covered: '', points };
+  const shift = { x: view.offsetLeft, y: view.offsetTop };
+  if (element.contains(covering) && reachable) return { covered: '', points, view: shift };
   const where = `at ${Math.round(points[0].y)}, view ${Math.round(view.offsetTop)}+${Math.round(view.height)} of ${window.innerHeight}`;
-  return { covered: `${covering?.outerHTML.slice(0, 80) ?? 'nothing'} ${where}`, points };
+  return { covered: `${covering?.outerHTML.slice(0, 80) ?? 'nothing'} ${where}`, points, view: shift };
 }
 
 /**
@@ -174,14 +177,20 @@ async function androidPhone(ports: number[]): Promise<Driver> {
     reload: () => load('Page.reload'),
     run,
     finger: async (measure) => {
-      const points = await measure();
       // Touches are placed on what is seen, which the on-screen keyboard shifts against the page.
-      const view = await run<Point>('return { x: visualViewport.offsetLeft, y: visualViewport.offsetTop };');
+      const { points, view } = await measure();
       const [first, ...rest] = points.map((point) => ({ x: point.x - view.x, y: point.y - view.y }));
       const touch = (type: string, touchPoints: Point[]) => page.send('Input.dispatchTouchEvent', { type, touchPoints });
-      // Sent without waiting for each: a busy emulator answers slowly, and a finger held down that long is a long press,
-      // which clicks nothing.
-      await Promise.all([touch('touchStart', [first]), ...rest.map((point) => touch('touchMove', [point])), touch('touchEnd', [])]);
+      // A tap is sent without waiting in between: a busy emulator answers slowly, and a finger held down that long is a long
+      // press, which clicks nothing. A drag waits for each step: moves all at once are a flick, and the fling after it
+      // swallows the next tap.
+      if (!rest.length) {
+        await Promise.all([touch('touchStart', [first]), touch('touchEnd', [])]);
+        return;
+      }
+      await touch('touchStart', [first]);
+      for (const point of rest) await touch('touchMove', [point]);
+      await touch('touchEnd', []);
     },
     keys: async (value) => {
       for (const text of value) await page.send('Input.insertText', { text });
@@ -253,7 +262,7 @@ async function iosPhone(): Promise<Driver> {
       // The driver's own two test taps are now and then not seen yet; it is asked again. One failing call alone takes
       // over 20 s, so the usual wait would be spent before the second.
       const to = await until('how the page lies on the screen', () => run<Calibration>('mobile: calibrateWebToRealCoordinatesTranslation'), 90_000);
-      const [first, ...rest] = (await measure()).map((point) => ({ x: Math.round(to.offsetX + point.x * to.pixelRatioX), y: Math.round(to.offsetY + point.y * to.pixelRatioY) }));
+      const [first, ...rest] = (await measure()).points.map((point) => ({ x: Math.round(to.offsetX + point.x * to.pixelRatioX), y: Math.round(to.offsetY + point.y * to.pixelRatioY) }));
       const move = (point: Point, duration: number) => ({ type: 'pointerMove', duration, origin: 'viewport', ...point });
       await inNative(() => call('POST', `${session}/actions`, {
         actions: [{
@@ -280,12 +289,12 @@ export async function openPhone(ports: number[]): Promise<Phone> {
     return until(`a way to touch ${selector} ${text}`, async () => {
       const hit = await look(selector, text, fractions);
       if (hit?.covered) throw new Error(`covered by ${hit.covered}`);
-      // A target still sliding in, or under a keyboard still opening, is gone by the time the finger lands: two looks a
-      // moment apart must agree.
-      const now = JSON.stringify(hit?.points.map(({ x, y }) => [Math.round(x), Math.round(y)]));
+      // A target still sliding in, or a page still moving under a keyboard that opens, is elsewhere by the time the finger
+      // lands: two looks a moment apart must agree.
+      const now = JSON.stringify(hit && [...hit.points, hit.view].map(({ x, y }) => [Math.round(x), Math.round(y)]));
       const still = now === before;
       before = now;
-      return still && hit?.points;
+      return still && hit;
     });
   });
   return {
