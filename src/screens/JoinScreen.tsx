@@ -3,24 +3,28 @@ import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
+import { BackAction } from '../ui/overlayStack';
 import { ConnectionHelp } from '../components/ConnectionHelp';
 import { hasConnectionHelp } from '../net/connectionHelp';
 import { TeamSelector } from '../components/TeamSelector';
 
 export function JoinScreen({ app }: { app: AppModel }) {
-  const { connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
+  const { cancelConnect, connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
   // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
+  // Connecting and waiting for the Host can both be given up. A join that never got a token is withdrawn; a saved game stays
+  // for the resume card.
+  const back = () => {
+    clearRoomAccessFromUrl();
+    if (savedPlayerAtStart && !savedPlayerAtStart.token) return leaveRoom('library');
+    cancelConnect();
+    setScreen('library');
+  };
   return (
     <main className="player-page join-page">
-      {/* Waiting for the Host's approval can be given up; a connection attempt cannot be left half-way. */}
-      <BackLink label={t('backToLibrary')} disabled={playerBusy && !joinPending} onClick={() => {
-        clearRoomAccessFromUrl();
-        // A join that never got a token is withdrawn; a saved game stays for the resume card.
-        if (savedPlayerAtStart && !savedPlayerAtStart.token) return leaveRoom('library');
-        setJoinError(null);
-        setScreen('library');
-      }} />
+      {/* The browser's Back does the same, so a connection cannot go on behind the library and pull the Player back in. */}
+      <BackAction onBack={back} />
+      <BackLink label={t('backToLibrary')} onClick={back} />
       <div className="join-card panel">
         <span className="player-illustration" aria-hidden="true"><Icon name="sparkle" size="1em" /></span>
         <header className="join-head">
