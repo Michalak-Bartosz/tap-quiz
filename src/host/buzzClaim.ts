@@ -4,7 +4,7 @@
  */
 import type { RoomSnapshot } from '../domain';
 import type { HostRuntime } from '../app/types';
-import { addClaim, openBuzzRound, settleAt } from '../game/buzzer';
+import { addClaim, buttonsInPlay, openBuzzRound, settleAt, BUTTON_COLLECT_WINDOW_MS, BUZZ_COLLECT_WINDOW_MS } from '../game/buzzer';
 import { claimRefusal, markFalseStart } from '../round/buzzRound';
 
 export type BuzzClaimContext = {
@@ -40,6 +40,6 @@ export function submitBuzzClaim(
   const added = addClaim(round, { playerId, attempt, receivedAt, travelMs, score: person.score });
   if ('refused' in added) return;
   runtime.buzzRound = { ...added.round, questionIndex: snapshot.questionIndex };
-  const at = settleAt(runtime.buzzRound);
+  const at = settleAt(runtime.buzzRound, buttonsInPlay(snapshot.players) ? BUTTON_COLLECT_WINDOW_MS : BUZZ_COLLECT_WINDOW_MS);
   if (at !== null) scheduleBuzzSettle(runtime, Math.max(0, at - receivedAt));
 }

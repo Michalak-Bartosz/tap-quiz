@@ -18,7 +18,8 @@ import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
 import { Lives, LivesLeft, livesTotal } from './Lives';
 import { isAlive, teamLives } from '../round/lives';
 import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
-import { NextTargetNote, SingleHostBanner } from './SingleHostBanner';
+import { NextTargetNote, SingleHostBanner, SpokenNomination } from './SingleHostBanner';
+import { namesTile, spokenHolder, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { TeamSelector } from './TeamSelector';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
@@ -31,7 +32,7 @@ function SummaryGroup({ name, on, children }: { name: string; on: boolean; child
   return on ? <div className={name}>{children}</div> : <>{children}</>;
 }
 
-export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, locale }: {
+export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, locale }: {
   snapshot: RoomSnapshot;
   locale: Locale;
   countdown: number;
@@ -51,6 +52,9 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   onSkipAudio: () => void;
   onJudge: (verdict: 'correct' | 'wrong') => void;
   onRetarget: (playerId: string) => void;
+  /** What a Player without a phone said, as the Host heard it. */
+  onSpoken: (answer: SpokenAnswer) => void;
+  onNominate: (playerId: string) => void;
 }) {
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   const question = snapshot.quiz.questions[snapshot.questionIndex];
@@ -62,7 +66,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const bidSeconds = bidSecondsToPlay(snapshot.buzz);
   // Everyone who can answer, online or not: right after a Host reload no phone is back yet, which is not "0 of 0".
   // With one Player asked, the round waits for them alone.
-  const answeringPlayers = snapshot.players.filter((person) => snapshot.target !== undefined ? person.id === snapshot.target : person.lastAnswer !== undefined || isAlive(person));
+  // A question for everybody passes by a Player who is only a button.
+  const answeringPlayers = snapshot.players.filter((person) => snapshot.target !== undefined ? person.id === snapshot.target : !person.noPhone && (person.lastAnswer !== undefined || isAlive(person)));
   const answeredPlayers = answeringPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
   const isBuzzer = snapshot.buzz !== undefined;
@@ -76,7 +81,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const correctVersusOther = isOrdering || isFreeForm;
   const answerCounts = correctVersusOther
     ? [snapshot.players.filter((person) => person.lastCorrect === true).length,
-      snapshot.players.filter((person) => person.lastAnswer !== undefined && person.lastCorrect !== true).length]
+      snapshot.players.filter((person) => (person.lastAnswer !== undefined || snapshot.answers?.[person.token]?.aloud === false) && person.lastCorrect !== true).length]
     : question.options.map((_, optionIndex) =>
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
@@ -94,6 +99,11 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && hasStageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: clipRunning && !floorHeld && !auctionOpen });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
+  // Somebody without a phone is answering: on a question with tiles, the Host taps the one they name.
+  const spokenBy = spokenTarget(snapshot) ?? spokenHolder(snapshot);
+  const tile = (option: string, index: number) => spokenBy && namesTile(snapshot)
+    ? <AnswerOption key={index} index={index} text={option} className="is-spoken-pick" onClick={() => onSpoken({ option: index })} />
+    : <AnswerOption key={index} as="div" index={index} text={option} />;
   const timed = active && snapshot.endsAt !== undefined;
   // Somebody has the floor, or their wrong answer restarted the clip: the question's clock stands still.
   const stopped = active ? stoppedSeconds(snapshot) : undefined;
@@ -182,6 +192,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     <div className="host-stage">
       {!active && stageHeader}
       <NextTargetNote snapshot={snapshot} t={t} />
+      <SpokenNomination snapshot={snapshot} t={t} onNominate={onNominate} />
       {active ? (
         <>
           <div className={`host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
@@ -210,23 +221,23 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {hasStageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
             <div className="host-question-answers">
-          {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} t={t} onRetarget={onRetarget} />}
+          {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} t={t} onRetarget={onRetarget} onSpoken={onSpoken} />}
           {isBuzzer
             ? <>
-              {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : <AnswerOption key={index} as="div" index={index} text={option} />)}</div>}
+              {(kind === 'CHOICE' || kind === 'TRUE_FALSE') && <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>{question.options.map((option, index) => snapshot.buzz?.attempts.some((attempt) => attempt.verdict === 'wrong' && attempt.answer?.option === index) && question.buzzer?.dropWrongTile ? null : tile(option, index))}</div>}
               <BuzzerHostPanel snapshot={snapshot} t={t} onJudge={onJudge} />
             </>
             : isFreeForm
             ? <div className="host-answer-frame">
               {question.slider && <p className="host-slider-range" aria-label={t('sliderRange', { min: question.slider.min, max: question.slider.max })}><b>{question.slider.min}</b><span aria-hidden="true" /><b>{question.slider.max}</b></p>}
-              <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>
+              {!spokenBy && <p className="host-free-answer-hint">{kind === 'SLIDER' ? t('tapSlider') : t('typeAnswer')}</p>}
             </div>
             : isOrdering
             ? <div className="host-answer-frame">
               <ul className="host-order-pool">{playerOptions(question).map((option, index) => <li key={index} data-long={option.length > 60 || undefined}>{option}</li>)}</ul>
-              <p className="order-hint">{t('tapInOrder')}</p>
+              {!spokenBy && <p className="order-hint">{t('tapInOrder')}</p>}
             </div>
-            : <div className="answer-board">{question.options.map((option, index) => <AnswerOption key={index} as="div" index={index} text={option} />)}</div>}
+            : <div className="answer-board">{question.options.map(tile)}</div>}
             </div>
           <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => (

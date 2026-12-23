@@ -157,10 +157,13 @@ export type RoundRecord = {
   results: RoundPlayerResult[]; attempts?: BuzzAttempt[];
 };
 export type RoundAnswerEntry = {
-  selectedOption: number;
+  /** Missing for a spoken answer the Host judged without naming a tile. */
+  selectedOption?: number;
   text?: string;
   timestamp: number;
   answeredDuringAudioClip: boolean;
+  /** Said aloud by a Player without a phone: the Host's verdict. */
+  aloud?: boolean;
 };
 export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs'> & {
   lastAnswer?: number;
@@ -307,10 +310,11 @@ const playerStateSchema = z.object({
 });
 const teamSchema = z.object({ id: z.string().check(z.minLength(1)), name: z.string().check(z.minLength(1)), color: z.string().check(z.minLength(1)) });
 const roundAnswerSchema = z.object({
-  selectedOption: z.int().check(z.nonnegative()),
+  selectedOption: z.optional(z.int().check(z.nonnegative())),
   text: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))),
   timestamp: z.number(),
   answeredDuringAudioClip: z.boolean(),
+  aloud: z.optional(z.boolean()),
 });
 const teamStandingSchema = z.object({
   team: teamSchema,
@@ -385,7 +389,7 @@ export const hostStateSchema = z.object({
   }
   if (question) {
     for (const [token, answer] of Object.entries(state.roundAnswers)) {
-      if (answer.selectedOption >= answerCount(question)) {
+      if (answer.selectedOption !== undefined && answer.selectedOption >= answerCount(question)) {
         context.addIssue({
           code: 'custom',
           path: ['roundAnswers', token, 'selectedOption'],

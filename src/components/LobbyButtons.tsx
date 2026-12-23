@@ -12,8 +12,8 @@ const PROBLEMS = { outdated: 'buttonsOutdated', unresponsive: 'buttonsUnresponsi
 export function LobbyButtons({ buttons, snapshot, t }: { buttons: HostButtons; snapshot: RoomSnapshot; t: Translate }) {
   const { status, pairing } = buttons;
   const buttonOnly = snapshot.players.some((person) => person.noPhone);
-  // A button alone can only answer where the answer starts with a press.
-  const needsPhone = buttonOnly && snapshot.quiz.questions.some((_, index) => deliveryAt(snapshot, index) !== 'buzzer');
+  // A question everybody answers on their phone passes by a button alone.
+  const needsPhone = buttonOnly && snapshot.quiz.questions.some((_, index) => deliveryAt(snapshot, index) === 'all');
   const target = pairing?.kind === 'assign' ? snapshot.players.find((person) => person.id === pairing.playerId) : undefined;
   if (!buttons.supported && !buttonOnly) return null;
   const problem = status in PROBLEMS ? PROBLEMS[status as keyof typeof PROBLEMS] : undefined;

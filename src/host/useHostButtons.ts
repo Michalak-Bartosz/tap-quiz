@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RoomSnapshot } from '../domain';
-import type { HostRuntime } from '../app/types';
 import type { AppState } from '../app/useAppState';
 import { releaseStrays, rosterCommands, withButtonName, withButtonsOnline, withoutButton, withPress, type Pairing, type Seats } from '../hardware/buttonPlayers';
 import type { MasterCommand, MasterEvent } from '../hardware/protocol';
 import { useBuzzerHardware } from '../hardware/useBuzzerHardware';
+import type { BuzzClaimContext } from './buzzClaim';
+import { useButtonRound } from './useButtonRound';
 
 export type HostButtonsState = Pick<AppState, 'hostRef' | 'hostRuntime' | 'snapshot' | 't'>;
 export type HostButtons = ReturnType<typeof useHostButtons>;
 
 /** The Room's physical buttons: the link to the Master, pairing in the lobby and the Master's roster. */
-export function useHostButtons(state: HostButtonsState, saveSnapshot: (runtime: HostRuntime, next: RoomSnapshot) => void) {
+export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimContext['saveSnapshot'], scheduleBuzzSettle: BuzzClaimContext['scheduleBuzzSettle']) {
   const { hostRef, hostRuntime, snapshot, t } = state;
   const [pairing, setPairing] = useState<Pairing | null>(null);
   const seats = useRef<Seats>(new Map());
@@ -22,6 +23,7 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: (runtime: 
   const ready = hardware.status === 'ready';
 
   const sendAll = (commands: MasterCommand[]) => { for (const command of commands) hardware.send(command); };
+  const round = useButtonRound({ hostRef, snapshot, ready, synced, seats, send: hardware.send, saveSnapshot, scheduleBuzzSettle });
 
   const syncRoster = () => {
     const players = hostRef.current?.snapshot.players;
@@ -61,16 +63,20 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: (runtime: 
         seats.current = new Map(event.players.map((entry) => [entry.mac, { number: entry.player, name: entry.name }]));
         synced.current = true;
         syncRoster();
+        round.sync();
         break;
-      case 'assigned': seats.current.set(event.mac, { number: event.player, name: event.name }); break;
+      case 'assigned': seats.current.set(event.mac, { number: event.player, name: event.name }); round.sync(); break;
       case 'joined':
       case 'press':
+        if (!pairing) { round.onEvent(event); break; }
         pressed(event.mac);
         // The new Player's name goes to the button at once, before the Room renders.
         syncRoster();
         break;
+      case 'armed':
+      case 'buzz': round.onEvent(event); break;
       // The Master restarted: ask what it still knows.
-      case 'ready': synced.current = false; hardware.send({ cmd: 'roster' }); break;
+      case 'ready': synced.current = false; round.forget(); hardware.send({ cmd: 'roster' }); break;
       // Joining was ended on the Master itself.
       case 'join': if (!event.on) setPairing(null); break;
     }

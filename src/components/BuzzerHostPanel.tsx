@@ -3,6 +3,7 @@ import { AnswerClock } from './AnswerClock';
 import { CorrectAnswer } from './CorrectAnswer';
 import { correctAnswerText, type RoomSnapshot } from '../domain';
 import { bidSecondsToPlay, isAuctionOpen, isAutoJudgedIn, winningAttempt } from '../round/buzzRound';
+import { namesTile, spokenHolder } from '../round/spoken';
 import type { TranslationKey } from '../i18n';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -14,6 +15,9 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
   const auto = isAutoJudgedIn(snapshot);
   const typed = snapshot.quiz.questions[snapshot.questionIndex]?.kind === 'TEXT';
   const holder = buzz?.holder ? snapshot.players.find((person) => person.id === buzz.holder) : undefined;
+  // A holder without a phone says the answer: the Host taps the tile they name, or judges anything else.
+  const spoken = auto && spokenHolder(snapshot) !== undefined;
+  const byTile = spoken && namesTile(snapshot);
   const shutOut = (buzz?.blocked ?? []).map((id) => snapshot.players.find((person) => person.id === id)?.nickname).filter(Boolean);
   const bid = buzz?.bid;
   const bidder = bid?.best ? snapshot.players.find((person) => person.id === bid.best?.playerId) : undefined;
@@ -25,9 +29,9 @@ export function BuzzerHostPanel({ snapshot, t, onJudge }: { snapshot: RoomSnapsh
           <span className="buzzer-avatar" aria-hidden="true">{[...holder.nickname][0]?.toUpperCase()}</span>
           <p className="buzzer-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t('buzzerHolds', { name: holder.nickname })}</p>
           {buzz?.answerBy !== undefined && <AnswerClock deadline={buzz.answerBy} t={t} sound />}
-          <p className="buzzer-hint">{t(!auto ? 'buzzerJudgeHint' : typed ? 'buzzerTypeHint' : 'buzzerPickHint')}</p>
+          <p className="buzzer-hint">{t(byTile ? 'spokenTileHint' : !auto || spoken ? 'buzzerJudgeHint' : typed ? 'buzzerTypeHint' : 'buzzerPickHint')}</p>
           <div className="buzzer-verdicts">
-            {!auto && <button type="button" className="button button-primary button-large" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}
+            {(!auto || (spoken && !byTile)) && <button type="button" className="button button-primary button-large" onClick={() => onJudge('correct')}><Icon name="check" /> {t('buzzerCorrect')}</button>}
             <button type="button" className="button button-quiet button-danger button-large" onClick={() => onJudge('wrong')}><Icon name="close" /> {t('buzzerWrong')}</button>
           </div>
         </>

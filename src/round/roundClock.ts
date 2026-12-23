@@ -5,15 +5,18 @@
  */
 import type { RoomSnapshot } from '../domain';
 import { AUTO_END_DELAY_MS, autoEndDelayMs, everyActivePlayerAnswered } from '../game/roomSnapshots';
+import { spokenTarget } from './spoken';
 
 /**
  * The time (ms) at which the question closes because its time ran out: the deadline plus `graceMs`, so a late-arriving
  * answer can still be recorded. Null while there is no deadline yet or a clip still plays (the deadline is then only a forecast).
  */
-export function deadlineCloseAt(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' | 'audioClipActive' | 'buzz' | 'pausedAt'>, graceMs: number): number | null {
+export function deadlineCloseAt(snapshot: Pick<RoomSnapshot, 'phase' | 'endsAt' | 'audioClipActive' | 'buzz' | 'pausedAt'> & Partial<Pick<RoomSnapshot, 'target' | 'players'>>, graceMs: number): number | null {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.endsAt === undefined || snapshot.audioClipActive || snapshot.pausedAt !== undefined) return null;
   // Somebody has the floor: the question waits for the Host's verdict instead of running out under them.
   if (snapshot.buzz?.step === 'HELD') return null;
+  // The same for a Player asked aloud: the time running out is a signal, the Host's verdict decides.
+  if (spokenTarget(snapshot)) return null;
   return snapshot.endsAt + Math.max(0, graceMs);
 }
 

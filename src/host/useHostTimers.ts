@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BUZZER_PING_INTERVAL_MS } from '../game/buzzer';
+import { buttonsInPlay, BUTTON_COLLECT_WINDOW_MS, BUZZ_COLLECT_WINDOW_MS, BUZZER_PING_INTERVAL_MS } from '../game/buzzer';
 import { answerGraceMs, pendingGraceMs } from '../game/answerGrace';
 import { answerTimeoutAt, closeBidding, isBuzzerQuestion } from '../round/buzzRound';
 import { autoEndCloseAt, deadlineCloseAt } from '../round/roundClock';
@@ -58,8 +58,15 @@ export function useRoundClock(state: RoundClockState, finishRound: (runtime: Hos
     let timer: number | undefined;
     const tick = () => {
       if (hostRef.current !== runtime) return;
+      // Claims still being collected settle first: one of them may take the floor and keep the question open.
+      if (runtime.buzzTimer !== undefined) {
+        timer = window.setTimeout(tick, BUZZ_COLLECT_WINDOW_MS);
+        return;
+      }
       const now = Date.now();
-      const deadlineAt = deadlineCloseAt(runtime.snapshot, pendingGraceMs(runtime));
+      // A press made in time still needs a moment to arrive from the button.
+      const buttonGrace = runtime.snapshot.buzz && buttonsInPlay(runtime.snapshot.players) ? BUTTON_COLLECT_WINDOW_MS : 0;
+      const deadlineAt = deadlineCloseAt(runtime.snapshot, Math.max(pendingGraceMs(runtime), buttonGrace));
       const due = Math.min(deadlineAt ?? Infinity, autoEndAt === null ? Infinity : autoEndAt - clockOffsetRef.current);
       if (due === Infinity) return;
       if (now >= due) {
@@ -71,7 +78,7 @@ export function useRoundClock(state: RoundClockState, finishRound: (runtime: Hos
     };
     tick();
     return () => window.clearTimeout(timer);
-  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, snapshot?.pausedAt, (snapshot as RoomSnapshot | null)?.clipPending]);
+  }, [snapshot?.players, snapshot?.answers, snapshot?.phase, snapshot?.endsAt, snapshot?.audioClipActive, snapshot?.pausedAt, (snapshot as RoomSnapshot | null)?.target, (snapshot as RoomSnapshot | null)?.clipPending]);
   return autoEndMs;
 }
 
