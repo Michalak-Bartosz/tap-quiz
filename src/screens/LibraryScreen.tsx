@@ -48,10 +48,12 @@ export function LibraryScreen({ app }: { app: AppModel }) {
   const shownSelection = useRef(selectedQuizId);
   useEffect(() => {
     if (shownSelection.current === selectedQuizId) return;
-    shownSelection.current = selectedQuizId;
     const card = gridRef.current?.querySelector<HTMLElement>('.quiz-card.selected');
+    // The search hides the new selection (an imported quiz with another title): end the search, then show the card.
+    if (!card && needle) { setQuery(''); return; }
+    shownSelection.current = selectedQuizId;
     card?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [selectedQuizId]);
+  }, [selectedQuizId, needle]);
   const restoring = pendingRemoval !== null && isDemoQuizId(pendingRemoval.id);
   return (
     <main className="page library-page">
