@@ -1,0 +1,132 @@
+/* Final podium on the Host screen and the phones: heading, the three steps with whoever stands on them, the standings. */
+.podium-heading { text-align: center; }
+.podium-heading h1 { margin: 0; font: 800 var(--fs-52) var(--font-display); letter-spacing: -0.09375rem; }
+.podium-heading > p:last-child { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.podium-stage { position: relative; isolation: isolate; max-width: 50rem; margin: var(--space-5) auto var(--space-5h); }
+.podium-empty { max-width: 31.25rem; min-height: 7.5rem; margin: var(--space-5) auto; }
+
+/* Steps stand side by side on one floor; the figures rest on them. */
+.podium-cards { display: grid; grid-template-columns: repeat(3, 1fr); justify-content: center; align-items: end; gap: var(--space-1h); border-bottom: 0.25rem solid var(--line); }
+.podium-card { min-width: 0; display: flex; flex-direction: column; text-align: center; }
+.podium-card.place-1 { --medal: var(--medal-gold); --step-h: 8.5rem; --avatar-size: 6rem; --reveal-delay: 2.2s; }
+.podium-card.place-2 { --medal: var(--medal-silver); --step-h: 6rem; --avatar-size: 4.75rem; --reveal-delay: .9s; }
+.podium-card.place-3 { --medal: var(--medal-bronze); --step-h: 4.25rem; --avatar-size: 4.75rem; --reveal-delay: .2s; }
+.podium-figure { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: 0 var(--space-1) var(--space-3); }
+.podium-step {
+  position: relative; overflow: hidden; height: var(--step-h); padding-top: var(--space-2);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: linear-gradient(to bottom, var(--medal), color-mix(in srgb, var(--medal) 60%, var(--black)));
+  box-shadow: inset 0 0.25rem 0 var(--white-a35);
+  color: var(--white); font: 800 var(--fs-38) var(--font-display); text-shadow: 0 0.125rem 0.25rem var(--black-a35);
+}
+.podium-avatar {
+  position: relative; display: grid; place-items: center; flex: none; width: var(--avatar-size); height: var(--avatar-size); margin-bottom: var(--space-2);
+  border: 0.25rem solid var(--medal); border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--avatar-color, var(--medal)) 70%, var(--black)); box-shadow: var(--elev-2);
+  color: var(--white); font: 800 var(--fs-32) var(--font-display);
+}
+.place-1 .podium-avatar { font-size: var(--fs-39); }
+.podium-medal {
+  position: absolute; right: -0.5rem; bottom: -0.375rem; display: grid; place-items: center; width: 2rem; height: 2rem;
+  border: 0.125rem solid var(--surface); border-radius: var(--radius-round); background: var(--medal); color: var(--white); font-size: var(--fs-md);
+}
+.podium-figure h2 { max-width: 100%; overflow-wrap: anywhere; margin: 0; font: 700 var(--fs-xl)/1.15 var(--font-display); }
+.place-1 .podium-figure h2 { font-size: var(--fs-27); }
+.podium-figure > strong { color: var(--primary); font: 700 var(--fs-17) var(--font-mono); font-variant-numeric: tabular-nums; }
+.place-1 .podium-figure > strong { font-size: var(--fs-22); }
+.podium-figure > strong small { font-size: var(--fs-2xs); }
+.podium-figure > p { max-width: 100%; margin: 0; overflow-wrap: anywhere; color: var(--muted); font-size: var(--fs-xs); }
+.champion-ribbon {
+  margin-bottom: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: var(--radius-full);
+  background: var(--primary); box-shadow: var(--elev-1); color: var(--white);
+  font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.0625rem; text-transform: uppercase; white-space: nowrap;
+}
+:root[data-theme='dark'] .champion-ribbon { color: var(--jade-950); }
+
+/* The winner stands in slowly turning light. */
+.podium-card.place-1 .podium-avatar::before {
+  content: ''; position: absolute; z-index: var(--z-below); width: 17rem; height: 17rem; top: calc(50% - 8.5rem); left: calc(50% - 8.5rem);
+  border-radius: var(--radius-round); pointer-events: none;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--medal-gold) 30%, transparent) 0 9deg, transparent 9deg 24deg);
+  mask-image: radial-gradient(closest-side, var(--black) 20%, transparent);
+}
+
+.mvp-callout { display: flex; justify-content: center; gap: var(--space-2h); margin: 0 0 var(--space-4); color: var(--primary); font-size: var(--fs-sm); }
+.mvp-callout strong { font: 700 var(--fs-2xs) var(--font-mono); }
+
+/* Nobody scored: a neutral note instead of medals for a shared 0. */
+.podium-nobody { display: grid; justify-items: center; gap: var(--space-2); max-width: 31.25rem; margin: var(--space-5) auto; padding: var(--space-5); text-align: center; border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--muted); }
+.podium-nobody .ui-icon { width: 2rem; height: 2rem; }
+.podium-nobody strong { color: var(--ink); font-family: var(--font-display); font-size: var(--fs-xl); }
+
+/* Standings under the podium, with the viewing Player's own row marked. */
+.final-standings { margin-top: var(--space-5); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); padding: var(--space-4); background: var(--card); }
+.final-standings h2 { margin: 0 0 var(--space-3); font: 700 var(--fs-xl) var(--font-display); }
+.final-standing-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2h); min-height: 2.375rem; border-top: var(--hairline) solid var(--line); font-size: var(--fs-xs); }
+.final-standing-row > strong { overflow-wrap: anywhere; }
+.final-standing-row > span:nth-last-child(2) { font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.final-standing-row > small { color: var(--muted); font-size: var(--fs-2xs); }
+.final-standing-row .lives-compact { margin-inline-start: var(--space-2); vertical-align: middle; }
+.final-standing-row.is-you { padding-inline: var(--space-2); margin-inline: calc(var(--space-2) * -1); border-radius: var(--radius-sm); background: var(--primary-soft); }
+.you-tag { margin-inline-start: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-full); color: var(--primary); background: var(--surface); font: 700 var(--fs-2xs) var(--font-mono); text-transform: uppercase; vertical-align: middle; white-space: nowrap; }
+
+/* The Host screen is read from across a room. */
+.podium-page .final-standing-row { font-size: var(--fs-base); min-height: 2.875rem; }
+.podium-page .final-standing-row > span:nth-last-child(2) { font-size: var(--fs-md); }
+.podium-page .final-standing-row > small { font-size: var(--fs-sm); }
+.podium-page > .quiz-stats { max-width: 50rem; margin-inline: auto; }
+@media (max-width: 35rem) { .podium-page .final-standing-row { font-size: var(--fs-md); } }
+.podium-actions { display: flex; justify-content: center; align-items: center; gap: var(--space-2h); margin: var(--space-4) 0; }
+
+/* Phone */
+.player-podium { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-4); }
+.player-podium-intro { text-align: center; }
+.player-podium-intro .trophy { display: block; margin: var(--space-2h) auto; color: var(--trophy-gold); font-size: var(--fs-38); }
+.player-podium-intro h1 { margin: 0; font: 800 var(--fs-30)/1.05 var(--font-display); letter-spacing: -0.0625rem; }
+.player-podium-intro > p:last-child { margin: var(--space-2h) 0; color: var(--muted); font-size: var(--fs-sm); }
+.player-podium .podium-stage { width: 100%; margin: var(--space-1) auto; }
+.player-self-score { display: flex; flex-direction: column; gap: var(--space-1h); align-items: center; border-radius: var(--radius-md); padding: var(--space-3); background: var(--primary-soft); }
+.player-self-score strong { color: var(--primary); font: 700 var(--fs-lg) var(--font-mono); }
+.player-self-score small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: var(--fs-xs); }
+
+/* Narrow screens (and every phone): smaller steps and type, so three places fit side by side. */
+@media (max-width: 50rem) {
+  .podium-heading h1 { font-size: var(--fs-39); }
+  .podium-card.place-1 { --step-h: 5.5rem; --avatar-size: 4.5rem; }
+  .podium-card.place-2 { --step-h: 4rem; --avatar-size: 3.5rem; }
+  .podium-card.place-3 { --step-h: 3rem; --avatar-size: 3.5rem; }
+  .podium-figure { padding-inline: 0; }
+  .podium-avatar, .place-1 .podium-avatar { font-size: var(--fs-xl); }
+  .podium-figure h2, .place-1 .podium-figure h2 { font-size: var(--fs-15); }
+  .podium-figure > strong, .place-1 .podium-figure > strong { font-size: var(--fs-xs); }
+  .podium-figure > p { font-size: var(--fs-2xs); }
+  .podium-step { font-size: var(--fs-27); }
+  .podium-medal { width: 1.625rem; height: 1.625rem; font-size: var(--fs-xs); }
+  .podium-card.place-1 .podium-avatar::before { width: 11rem; height: 11rem; top: calc(50% - 5.5rem); left: calc(50% - 5.5rem); }
+  .podium-actions { flex-direction: column; align-items: stretch; }
+}
+
+/* Reveal: the step rises, its owner drops onto it; 3rd, 2nd, then the winner with light and confetti. */
+.podium-step { transform-origin: bottom; animation: podium-grow var(--dur-600) ease-out var(--reveal-delay) both; }
+.podium-figure { animation: podium-drop var(--dur-700) var(--ease-spring) calc(var(--reveal-delay) + var(--dur-300)) both; }
+.champion-ribbon { animation: podium-pop var(--dur-500) var(--ease-spring) calc(var(--reveal-delay) + var(--dur-1000)) both; }
+.podium-medal { animation: podium-pop var(--dur-500) var(--ease-spring) calc(var(--reveal-delay) + var(--dur-700)) both; }
+.podium-card.place-1 .podium-avatar::before { animation: podium-light var(--dur-600) ease-out calc(var(--reveal-delay) + var(--dur-500)) both, podium-rays var(--dur-rays) linear infinite; }
+.podium-card.place-1 .podium-step::after {
+  content: ''; position: absolute; inset: 0; translate: -100% 0;
+  background: linear-gradient(105deg, transparent 35%, var(--white-a35) 50%, transparent 65%);
+  animation: podium-shine var(--dur-shine) ease-in-out calc(var(--reveal-delay) + var(--dur-1000)) infinite;
+}
+.final-standings { animation: rise-in var(--dur-600) ease-out var(--dur-2800) both; }
+@keyframes podium-grow { from { transform: scaleY(0); } }
+@keyframes podium-drop { from { opacity: 0; transform: translateY(-3rem) scale(.8); } }
+@keyframes podium-pop { from { opacity: 0; scale: .3; } }
+@keyframes podium-light { from { opacity: 0; } }
+@keyframes podium-rays { to { rotate: 1turn; } }
+@keyframes podium-shine { 45%, 100% { translate: 100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .podium-step, .podium-figure, .champion-ribbon, .podium-medal, .final-standings,
+  .podium-card.place-1 .podium-avatar::before { animation: none; }
+  .podium-card.place-1 .podium-step::after { display: none; }
+}

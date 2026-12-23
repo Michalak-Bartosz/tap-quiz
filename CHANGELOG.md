@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A new final podium: players stand on gold, silver and bronze steps, their scores count up, the winner gets turning light and confetti from both corners. Emoji reactions now also work on round results: phones show the row under the result and the emoji float over the Host screen.
 - Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send; switching the language on a phone mid-game now switches the questions too.
 - Editor: translated answers now come back with their answers when you look at another question type and return (before, they were lost).
 

@@ -236,7 +236,7 @@ export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correc
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
   answerLocked?: boolean;
-  /** True while the Room takes emoji reactions from this Player (lobby and podium, unless the Host turned them off). */
+  /** True while the Room takes emoji reactions from this Player (lobby, round results and podium, unless the Host turned them off). */
   reactionsOpen?: boolean;
   quiz: Pick<Quiz, 'id' | 'title' | 'description'> & { questions: PublicQuestion[] };
   players: PublicPlayer[];

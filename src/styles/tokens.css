@@ -39,8 +39,6 @@
   --medal-gold: #c18833;
   --medal-silver: #8a9693;
   --medal-bronze: #b97c58;
-  --podium-bronze: #a06a4d;
-  --podium-silver: #66756f;
   --order-badge: #0f766e;
   --result-wrong: #d97957;
 
@@ -167,6 +165,7 @@
   --space-7: 3rem;
 
   /* Stacking order. */
+  --z-below: -1; /* decoration behind its own element, inside an isolated stacking context */
   --z-raised: 1;
   --z-dropdown: 5;
   --z-sticky: 20;
@@ -239,6 +238,8 @@
   --dur-1600: 1600ms;
   --dur-2400: 2400ms;
   --dur-2800: 2800ms;
+  --dur-shine: 3600ms; /* the light sweeping over the winner's step */
+  --dur-rays: 24s; /* one turn of the light behind the winner */
   --dur-zoom-out: 1300ms; /* the summary picture zooming out to the whole frame */
   --ease-zoom-out: cubic-bezier(.4, 0, .15, 1);
 

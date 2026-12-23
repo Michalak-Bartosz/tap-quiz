@@ -90,6 +90,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           confirmLabel={pendingAction.type === 'close' ? t('closeRoom') : t('kickPlayer')}
           onCancel={() => setPendingAction(null)} onConfirm={runPendingAction} />
       )}
+      {snapshot.phase === 'ROUND_SUMMARY' && <ReactionLayer reactions={reactions} />}
       <div className={`room-layout ${snapshot.phase === 'LOBBY' ? '' : 'room-layout-playing'}`}>
         {snapshot.phase === 'LOBBY' && <section className="panel invite-panel">
           <div className="panel-title">

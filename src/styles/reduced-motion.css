@@ -2,6 +2,5 @@
 @media (prefers-reduced-motion: reduce) {
   .correct-reveal,
   .host-stage .answer-distribution > div,
-  .stage-scores > div,
-  .champion-ribbon { animation: none; }
+  .stage-scores > div { animation: none; }
 }
