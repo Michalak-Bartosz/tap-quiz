@@ -1,7 +1,20 @@
 /* Side by side with the invite panel the lobby roster fills the panel's height instead of stopping at a fixed cap. */
 @media (min-width: 35.0625rem) {
   .roster-panel .player-list { flex: 1 1 0; min-height: 16.25rem; max-height: none; }
+  /* The judge's link takes its place from the list, so a 720p screen still shows the lobby whole. */
+  .roster-panel:has(> .judge-invite) .player-list { min-height: 9rem; }
 }
+
+/* The lobby shows nicknames whole: a long one takes a second line instead of being cut. */
+.roster-panel .roster-player > strong { white-space: normal; overflow-wrap: anywhere; }
+
+/* The judge's link sits under Start game, in the column with room to spare, so the invite side keeps to one screen. */
+.judge-invite { display: grid; gap: var(--space-1); margin-top: var(--space-3); border-top: var(--hairline) solid var(--line); padding-top: var(--space-3); }
+.judge-invite-title { display: flex; align-items: center; justify-content: center; gap: var(--space-1h); }
+.judge-invite h3 { margin: 0; font-size: var(--fs-md); }
+.judge-invite-link { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.judge-invite-link .link-field { flex: 1 1 10rem; min-width: 0; }
+.judge-invite-link .button { flex: 1 0 auto; min-height: 2.75rem; }
 
 /* A QR code must stay dark on light in every theme: scanners often fail on an inverted (light on dark) code. */
 .qr-wrap { border-color: var(--sage-200); color: var(--black); background: var(--white); }

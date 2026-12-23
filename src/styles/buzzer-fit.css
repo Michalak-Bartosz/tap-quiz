@@ -24,3 +24,8 @@
   .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .player-topline { grid-column: 1 / -1; }
   .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .buzzer-button { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.5rem); min-height: 10rem; max-height: 20rem; }
 }
+/* The narrowest phones: the shape stands over the letter, so an ordinary word still fits beside them in one piece. */
+@media (max-width: 22.5rem) {
+  .buzzer-page .answer-board.is-preview .answer-option { padding-inline: var(--space-1h); gap: var(--space-1h); }
+  .buzzer-page .answer-board.is-preview .answer-option-badge { flex-direction: column; gap: 0; min-width: 1.75rem; height: 2.25rem; padding: 0 var(--space-1); font-size: var(--fs-2xs); line-height: 1.1; }
+}

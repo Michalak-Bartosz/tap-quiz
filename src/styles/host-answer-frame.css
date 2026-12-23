@@ -23,3 +23,7 @@
 /* A buzzer round nobody won is not a success. */
 .buzzer-summary[data-winner='no'] { color: var(--ink); background: var(--low); }
 .buzzer-summary small { margin-top: var(--space-1); }
+/* A phone as the Host: half its width holds a smaller word, not a broken one. */
+@container (max-width: 22rem) {
+  .host-order-pool li { padding-inline: var(--space-2); font-size: var(--fs-base); }
+}

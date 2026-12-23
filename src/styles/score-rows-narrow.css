@@ -1,6 +1,16 @@
-/* Host: a ranking row of the answer summary on a narrow window. A long name breaks instead of pushing the page sideways. */
+/* Host: a ranking row of the answer summary. A long name breaks instead of pushing the page sideways. */
 .stage-scores > div > strong { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 22.5rem) {
-  /* The smallest phones: the points column gives its spare room to the name. */
-  .stage-scores > div > .total-score { min-width: 4rem; }
+/* In a narrow column (a phone as the Host, or half of a split summary) the name has the first line to itself and the points
+   move under it: beside them a phone's name was a single letter wide. */
+.stage-scores { container-type: inline-size; }
+@container (max-width: 24rem) {
+  .stage-scores > div { flex-wrap: wrap; row-gap: 0; }
+  .stage-scores > div > strong { flex-basis: calc(100% - var(--space-7)); }
+}
+
+/* Final standings on a phone: the count of correct answers goes under the name, which gets its column back. */
+.final-standings { container-type: inline-size; }
+@container (max-width: 24rem) {
+  .final-standing-row { grid-template-columns: 1.5rem minmax(0, 1fr) auto; row-gap: 0; padding-block: var(--space-1); }
+  .final-standing-row > small { grid-column: 2 / -1; }
 }
