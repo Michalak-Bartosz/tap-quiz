@@ -272,11 +272,19 @@ async function iosPhone(): Promise<Driver> {
 export async function openPhone(ports: number[]): Promise<Phone> {
   const driver = await (process.env.DEVICE === 'ios' ? iosPhone() : androidPhone(ports));
   const look = (selector: string, text: string, fractions: number[] | null) => driver.run<ReturnType<typeof probe>>(`return (${probe}).apply(null, arguments);`, [selector, text, fractions]);
-  const touch = (selector: string, text: string, fractions: number[]) => driver.finger(() => until(`a way to touch ${selector} ${text}`, async () => {
-    const hit = await look(selector, text, fractions);
-    if (hit?.covered) throw new Error(`covered by ${hit.covered}`);
-    return hit?.points;
-  }));
+  const touch = (selector: string, text: string, fractions: number[]) => driver.finger(() => {
+    let before = '';
+    return until(`a way to touch ${selector} ${text}`, async () => {
+      const hit = await look(selector, text, fractions);
+      if (hit?.covered) throw new Error(`covered by ${hit.covered}`);
+      // A target still sliding in, or under a keyboard still opening, is gone by the time the finger lands: two looks a
+      // moment apart must agree.
+      const now = JSON.stringify(hit?.points.map(({ x, y }) => [Math.round(x), Math.round(y)]));
+      const still = now === before;
+      before = now;
+      return still && hit?.points;
+    });
+  });
   return {
     open: driver.open,
     // Safari answers before the old page is gone, and what is found on it then vanishes under the test.
@@ -300,8 +308,8 @@ export async function openPhone(ports: number[]): Promise<Phone> {
     },
     screenshot: async (name) => {
       // A slow emulator or simulator can still be fading a screen in a second after it is there, and the picture comes out
-      // blank: the animations that end are waited out first.
-      await until(`${name} to stop moving`, () => driver.run<boolean>('return document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().endTime === Infinity);'), 10_000)
+      // blank: short animations are waited out first (not the question's time bar or what loops for ever).
+      await until(`${name} to stop moving`, () => driver.run<boolean>('return document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().endTime > 5000);'), 10_000)
         .catch((error: unknown) => console.log(String(error)));
       await sleep(1_000);
       mkdirSync(SHOTS, { recursive: true });
