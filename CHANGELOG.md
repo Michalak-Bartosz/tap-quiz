@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A phone used as the Host screen no longer cuts off "Next question" after a round; the Host's points list shows full names and orders "Player 2" before "Player 10"; Practice says when a slider pays for being close; the pause note on the Host screen is shorter.
+- After a slider question that pays for closeness, the Host screen shows near misses as their own "Close" bar, between "Correct" and "Wrong".
 - Host's own points: in **Fix the result** the Host can add or take points from a Player, 100 at a time. They count for the ranking, the team and the target score, survive other corrections, and the results export lists them.
 - The Host can take a call back ("Fix the result", beside "Next question"): count a rejected text answer as correct, turn a verdict on a spoken answer or a buzzer go around (the judge's phone can too), or cancel a whole question. The round is scored again and the phones get the corrected result. "Name that tune" is now documented with its real penalty of 50%.
 - Slider questions can give points for being close: turn it on in the question and set from how far off there are none. A near miss earns a share of what a hit would, is not penalised, and the phone and Practice say "Close!". It still counts as a miss for lives and streaks.

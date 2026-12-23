@@ -83,11 +83,21 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const isOrdering = kind === 'ORDERING';
   const isFreeForm = kind === 'SLIDER' || kind === 'TEXT';
   const correctVersusOther = isOrdering || isFreeForm;
+  // A slider that pays for closeness has a third group: a miss that earned points.
+  const closeness = question.slider?.closeRange !== undefined;
+  const nearMiss = (person: RoomSnapshot['players'][number]) => closeness && person.lastCorrect === false && (person.roundScore ?? 0) > 0;
   const answerCounts = correctVersusOther
     ? [snapshot.players.filter((person) => person.lastCorrect === true).length,
-      snapshot.players.filter((person) => (person.lastAnswer !== undefined || snapshot.answers?.[person.token]?.aloud === false) && person.lastCorrect !== true).length]
+      ...(closeness ? [snapshot.players.filter(nearMiss).length] : []),
+      snapshot.players.filter((person) => (person.lastAnswer !== undefined || snapshot.answers?.[person.token]?.aloud === false) && person.lastCorrect !== true && !nearMiss(person)).length]
     : question.options.map((_, optionIndex) =>
       snapshot.players.filter((person) => person.lastAnswer === optionIndex).length);
+  // The groups of a typed, slider or ordering question, with the name each one's bar is styled by.
+  const groups: Array<[string, string]> = [
+    ['right', t('correctCountLabel')],
+    ...(closeness ? [['close', t('closeCountLabel')] as [string, string]] : []),
+    ['other', isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')],
+  ];
   const answeredCount = answerCounts.reduce((total, count) => total + count, 0);
   const hasMedia = Boolean(question.imageUrl || question.audioSourceType);
   const revealImage = !active && hasRevealImage(question);
@@ -150,11 +160,11 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {voided ? <div className="correct-reveal"><Icon name="info" size="1.6em" /><div><strong>{t('questionVoided')}</strong><small>{t('questionVoidedNote')}</small></div></div>
           : isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></div></div>
-          <div className="answer-distribution" aria-label={t('answerDistribution')}>
-            {(correctVersusOther ? [t('correctCountLabel'), isOrdering ? t('otherAnswersLabel') : t('wrongAnswersLabel')] : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
+          <div className="answer-distribution" data-close={closeness || undefined} aria-label={t('answerDistribution')}>
+            {(correctVersusOther ? groups.map(([, label]) => label) : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
               const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
               const isRight = correctVersusOther ? index === 0 : index === question.correctOptionIndex;
-              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? (index === 0 ? 'right' : 'other') : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
+              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? groups[index][0] : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
             })}
           </div></>}
           </SummaryGroup>

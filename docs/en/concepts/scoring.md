@@ -36,7 +36,7 @@ The author can turn on **Points for being close** in a Slider question and set t
 
 For example, with the correct value 50, tolerance 5 and `closeRange` 25, an answer of 65 is 15 away and earns `(25 - 15) / (25 - 5) = 50%`. An answer of 75 or more earns nothing.
 
-A near miss is still a miss: it costs a life, ends a streak and does not count as a correct answer. It does not take the wrong-answer penalty as long as it earns points. Practice and team standings count these points the same way.
+A near miss is still a miss: it costs a life, ends a streak and does not count as a correct answer. It does not take the wrong-answer penalty as long as it earns points. Practice and team standings count these points the same way. After the round the Host screen counts such answers apart, in the **Close** bar.
 
 ## Correcting a result
 

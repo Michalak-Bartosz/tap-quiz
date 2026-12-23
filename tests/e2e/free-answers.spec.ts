@@ -61,6 +61,8 @@ test('Players answer slider and short text questions', async ({ context }) => {
   await phone.getByRole('button', { name: 'Send value' }).click();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByRole('heading', { name: 'Close!' })).toBeVisible();
+  // The Host counts the near miss apart from the hits and the misses.
+  await expect(host.locator('.answer-distribution > [data-option="close"]')).toContainText('1 (100%)');
   await expect(phone.locator('.result-stats > div').first()).toContainText(/\+[2-5]\d\d/);
 });
 
