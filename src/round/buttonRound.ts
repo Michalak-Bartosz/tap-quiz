@@ -8,8 +8,8 @@ import { READY_TOLERANCE_MS, readySecondsLeft } from './getReady';
 
 export type ButtonRound =
   | { kind: 'off' }
-  /** Somebody has the floor: their button stays lit, or none when they pressed on a phone. */
-  | { kind: 'lock'; mac?: string }
+  /** A Player with a button has the floor: it stays lit. */
+  | { kind: 'lock'; mac: string }
   /** The buzzer is open for these buttons. */
   | { kind: 'open'; macs: string[] }
   /** The "get ready" countdown of a question the buttons will answer: the digit they show. */
@@ -18,7 +18,11 @@ export type ButtonRound =
 export function buttonRound(snapshot: RoomSnapshot, now: number): ButtonRound {
   const { buzz, players } = snapshot;
   if (!buzz || (snapshot.phase !== 'QUESTION_ACTIVE' && snapshot.phase !== 'ROUND_SUMMARY') || !isBuzzerQuestion(snapshot)) return { kind: 'off' };
-  if (buzz.step === 'HELD') return { kind: 'lock', mac: players.find((person) => person.id === buzz.holder)?.button };
+  if (buzz.step === 'HELD') {
+    const mac = players.find((person) => person.id === buzz.holder)?.button;
+    // Without a button there is nothing to light, and a lock that names nobody makes every button show that time ran out.
+    return mac ? { kind: 'lock', mac } : { kind: 'off' };
+  }
   // The "get ready" countdown: nothing to answer yet, the buttons count with the screen. An auction is for phones only.
   if (snapshot.startTime !== undefined && now < snapshot.startTime) {
     const left = readySecondsLeft(snapshot, now);

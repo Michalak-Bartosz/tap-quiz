@@ -37,12 +37,13 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     const want = buttonRound(room, Date.now());
     const numberOf = (mac: string | undefined) => (mac === undefined ? undefined : seats.current.get(mac)?.number);
     const round = `${room.questionIndex}:${room.buzz?.attempt ?? 0}`;
-    if (want.kind === 'lock') {
-      const player = numberOf(want.mac) ?? 0;
+    // A holder whose button the Master no longer knows is closed like a holder on a phone, further down.
+    const holder = want.kind === 'lock' ? numberOf(want.mac) : undefined;
+    if (holder !== undefined) {
       const key = `lock:${round}`;
       if (sent.current === key) return;
       sent.current = key;
-      send({ cmd: 'lock', player });
+      send({ cmd: 'lock', player: holder });
       return;
     }
     if (want.kind === 'count') {

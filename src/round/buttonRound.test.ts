@@ -59,9 +59,9 @@ describe('buttonRound', () => {
     expect(buttonRound(again, again.endsAt! + 1)).toEqual({ kind: 'off' });
   });
 
-  it('lights nothing for a holder who pressed on a phone, and is off without a buzzer question', () => {
+  it('closes the buttons when the holder has only a phone, and is off without a buzzer question', () => {
     const at = 1000 + read;
-    expect(buttonRound(takeFloor(open(), 'cy', at, at), at)).toEqual({ kind: 'lock', mac: undefined });
+    expect(buttonRound(takeFloor(open(), 'cy', at, at), at)).toEqual({ kind: 'off' });
     expect(buttonRound({ ...open(), buzz: undefined }, at)).toEqual({ kind: 'off' });
   });
 });

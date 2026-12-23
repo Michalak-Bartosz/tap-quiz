@@ -15,7 +15,7 @@ export type MasterCommand =
    * players who may not press (see `skipMask`). Sent during such a round, it starts the round anew.
    */
   | { cmd: 'arm'; host: 1; skip: number }
-  /** Ends the round and lights the winner's button; player 0 means nobody. */
+  /** Ends the round and lights the winner's button. Player 0 means time ran out: every button shows it. */
   | { cmd: 'lock'; player: number }
   | { cmd: 'unassign'; player: number }
   | { cmd: 'join'; on: boolean }

@@ -71,7 +71,8 @@ test('a button takes the floor, the Host taps the named tile, and questions for 
   await phone.locator('.buzzer-button').click();
   await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
   await expect(host.locator('.is-spoken-pick')).toHaveCount(0);
-  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'lock', player: 0 });
+  // The buttons close quietly: a lock that names nobody would show them that time ran out.
+  await expect.poll(() => roundCommand(host)).toEqual({ cmd: 'reset' });
   await phone.locator('.answer-option').filter({ hasText: 'Apple' }).click();
   await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
 
