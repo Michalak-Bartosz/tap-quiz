@@ -4,6 +4,7 @@ import { REACTION_EMOJI } from '../game/reactions';
 import { judgeViewSchema } from '../round/judgeView';
 import { CORRECT_TEXT_MAX_LENGTH } from '../quiz/questionTypes';
 import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from '../domain';
+import { QUIZ_LANGUAGES } from '../quiz/translations';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
 const MAX_DECOMPRESSED_BYTES = 1_048_576;
@@ -99,6 +100,7 @@ export const wireMessageSchema = z.union([
   z.looseObject({ type: z.literal('BID'), questionIndex: z.int().check(z.nonnegative()), seconds: z.int().check(z.gte(1)).check(z.lte(3600)) }),
   z.looseObject({ type: z.literal('NOMINATE'), questionIndex: z.int().check(z.nonnegative()), targetId: z.string().check(z.minLength(1)).check(z.maxLength(100)) }),
   z.looseObject({ type: z.literal('REACT'), emoji: z.enum(REACTION_EMOJI) }),
+  z.looseObject({ type: z.literal('LANGUAGE'), language: z.enum(QUIZ_LANGUAGES) }),
   z.looseObject({ type: z.literal('JUDGE_JOIN'), judgeToken: z.string().check(z.minLength(1)).check(z.maxLength(100)) }),
   z.looseObject({ type: z.literal('JUDGE_STATE'), view: judgeViewSchema }),
   z.looseObject({

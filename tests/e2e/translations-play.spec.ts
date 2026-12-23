@@ -32,6 +32,11 @@ test('a Polish Player sees the translated quiz while the Host stays in English',
   await expect(phone.locator('.answering-page')).toContainText('Gdzie żyją dzikie koale?');
   await expect(phone.locator('.answer-option').filter({ hasText: 'We wschodniej i południowo-wschodniej Australii' })).toHaveCount(1);
   await expect(host.locator('body')).toContainText('Where do wild koalas live?');
+  // Switching the phone's language mid-game switches the question too, and back.
+  await phone.getByRole('button', { name: /English/ }).click();
+  await expect(phone.locator('.answering-page')).toContainText('Where do wild koalas live?');
+  await phone.getByRole('button', { name: /Polski/ }).click();
+  await expect(phone.locator('.answering-page')).toContainText('Gdzie żyją dzikie koale?');
   // Answer codes are language independent: the same tile is correct in both languages (the Koala quiz shuffles the tiles).
   await phone.locator('.answer-option').filter({ hasText: 'We wschodniej i południowo-wschodniej Australii' }).click();
   await host.getByRole('button', { name: /End question/ }).click();

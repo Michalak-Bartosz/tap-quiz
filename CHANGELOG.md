@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send.
+- Exported results now show what was answered on buzzer questions; a Player asked alone sees that their answer was sent; the send button of a multiple-answer question is dimmed when there is nothing to send; switching the language on a phone mid-game now switches the questions too.
 - Team games: teams that show the same score now share a place (before, three teams on 949 points could be ranked 1, 1, 3).
 - Host lobby on a phone: the QR code and link come first, and **Start game** stays pinned to the bottom of the screen with the number of Players who joined.
 - New question type "Multiple answers": several options are correct and Players tick all of them. Part of the correct ones earns part of the points; one wrong pick earns nothing.
