@@ -25,3 +25,9 @@ export function useOverlay(dismiss: (() => void) | undefined) {
   latest.current = dismiss;
   useEffect(() => registerOverlay({ dismiss: () => latest.current?.() }), []);
 }
+
+/** Gives the browser's Back an action of its own while mounted, for a step that is not a dialog but must not just drop to the library. */
+export function BackAction({ onBack }: { onBack: () => void }) {
+  useOverlay(onBack);
+  return null;
+}

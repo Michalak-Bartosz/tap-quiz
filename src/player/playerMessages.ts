@@ -18,7 +18,6 @@ export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlaye
   key: CryptoKey | null;
   keyText: string;
   id: string;
-  cleanName: string;
   commitPendingRound: () => void;
   retryPlayerConnection: () => void;
   clearHandshakeTimer: () => void;
@@ -26,7 +25,7 @@ export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlaye
 
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
-  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, snapshot, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, cleanName, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, snapshot, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
   // While the Host holds the request, a reload of this tab must not lose it.
   const setAwaitingHost = (awaitingHost: boolean) => {
     const saved = readSavedPlayer();
@@ -99,7 +98,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       roomId: id,
       token,
       sessionKey: keyText || null,
-      nickname: cleanName || existingSession?.nickname || '',
+      // The Host's answer, not the name typed first: it can change while the Player picks a team on the same connection.
+      nickname: parsedSnapshot.data.self.nickname,
       pendingJoin: false,
       playerSnapshot: parsedSnapshot.data,
       ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
@@ -295,9 +295,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     for (const entry of message.teamCounts as Array<{ teamId: string; count: number }>) counts[entry.teamId] = entry.count;
     setJoinTeams(teams);
     setJoinTeamCounts(counts);
-    const minimum = Math.min(...teams.map((team) => counts[team.id] ?? 0));
-    setSelectedTeamId((current) =>
-      teams.some((team) => team.id === current && (counts[team.id] ?? 0) + 1 <= minimum + 1) ? current : '');
+    // Teams may differ in size, so a choice stays for as long as its team exists.
+    setSelectedTeamId((current) => teams.some((team) => team.id === current) ? current : '');
     return;
   }
   if (message.type === 'TEAM_CHANGE_ACK' && typeof message.success === 'boolean') {

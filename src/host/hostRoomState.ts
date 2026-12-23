@@ -16,7 +16,8 @@ const offline = (players: RoomSnapshot['players']) => players.map((person) => ({
 /** The Room as the Host opens it: a fresh lobby, or the saved one with every Player offline, an interrupted clip pending and a running clock paused. */
 export function initialHostSnapshot(restored: SavedHostSession | undefined, settings: NewRoomSettings, now = Date.now()): RoomSnapshot {
   if (restored) {
-    const { snapshot } = restored;
+    // Requests to join belong to connections that are gone: the phones ask again by themselves, under the same names.
+    const snapshot: RoomSnapshot = { ...restored.snapshot, ...(restored.snapshot.pendingJoins ? { pendingJoins: [] } : {}) };
     if (snapshot.phase !== 'QUESTION_ACTIVE') return { ...snapshot, players: offline(snapshot.players) };
     // A clip cut off by the reload has to be played again, and the clock waits for it.
     const clipWaits = snapshot.audioClipActive === true || snapshot.clipPending === true;

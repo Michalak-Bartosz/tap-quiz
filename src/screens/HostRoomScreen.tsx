@@ -1,4 +1,5 @@
 import { PendingJoins } from '../components/PendingJoins';
+import { JudgeInvite } from '../components/JudgeInvite';
 import { nicknameInitial } from '../game/nicknameFilter';
 import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useState } from 'react';
@@ -98,12 +99,6 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             {canShareLink && <button className="button button-quiet" onClick={() => void shareRoomLink()}><Icon name="share" /> {t('shareLink')}</button>}
           </div>
           <p className="small-note">{t('roomLinkHint')}</p>
-          {hasSpokenQuestions && hostRuntime && <div className="judge-invite">
-            <h3>{t('judgeLinkTitle')}</h3>
-            <p className="small-note">{t('judgeLinkHint')}</p>
-            <input className="link-field" readOnly aria-label={t('judgeLinkTitle')} value={getJudgeUrl(roomUrl, hostRuntime.judgeToken)} onFocus={(event) => event.target.select()} />
-            <button className="button button-quiet button-wide" onClick={() => void navigator.clipboard?.writeText(getJudgeUrl(roomUrl, hostRuntime.judgeToken)).catch(() => undefined)}><Icon name="copy" /> {t('judgeCopyLink')}</button>
-          </div>}
         </section>}
         <section className="panel roster-panel">
           {/* Floats over the roster only, so it never covers the QR code or the room link. */}
@@ -161,6 +156,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
               onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}
               onClipEnded={endAudioClip} onSkipAudio={endAudioClip} onJudge={judgeBuzz} onRetarget={retargetSingle} onSpoken={answerAloud} onNominate={nominateFor} onCorrect={correctVerdict} locale={locale} />
           )}
+          {/* Outside the start block, which sticks to the bottom of a phone screen: the link must not cover the roster. */}
+          {snapshot.phase === 'LOBBY' && hasSpokenQuestions && hostRuntime && <JudgeInvite url={getJudgeUrl(roomUrl, hostRuntime.judgeToken)} t={t} />}
         </section>
       </div>
     </main>
