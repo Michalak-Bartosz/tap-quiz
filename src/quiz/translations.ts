@@ -110,6 +110,10 @@ export function translationProgress(quiz: TranslatableQuiz, language: QuizLangua
     } else {
       question.options.forEach((_option, index) => count(filled(entry?.options[index])));
     }
+    for (const part of question.parts ?? []) {
+      count(filled(entry?.parts?.[part.id]?.label));
+      count(filled(entry?.parts?.[part.id]?.value));
+    }
   }
   return { done, total };
 }

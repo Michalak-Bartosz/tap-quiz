@@ -26,3 +26,4 @@
   .language-add > span:not(.language-add-code) { display: none; }
   .language-add > .language-add-code { display: inline; }
 }
+.translation-part { display: grid; gap: var(--space-2h); }

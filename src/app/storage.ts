@@ -4,6 +4,7 @@ import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../net
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
 import { TEAM_PALETTE, PLAYER_SESSION_KEY, PLAYER_SESSION_LOCAL_PREFIX, PLAYER_SESSION_TTL_MS, LAST_NICKNAME_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
 import { externalizeImages, imageStoreUsable, isImageRef, markImageStoreUnusable, pendingRefs, reportImageStoreProblem, resolveRef, restoreImages, storeImagesInBackground } from './imageStore';
+import { isKeyVolatile } from './resilientStorage';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../game/roomOptions';
 
 /** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
@@ -149,7 +150,7 @@ export function persistHostSession(session: SavedHostSession): boolean {
     };
     const images = write(imageStoreUsable());
     // Pictures go to IndexedDB after the session is written; if that fails, write the session again with them inline.
-    storeImagesInBackground(images, () => { markImageStoreUnusable(); try { write(false); reportImageStoreProblem('inline'); } catch { reportImageStoreProblem('unsaved'); /* storage full: the session stays without pictures */ } });
+    storeImagesInBackground(images, () => { markImageStoreUnusable(); try { write(false); reportImageStoreProblem(isKeyVolatile(localStorage, HOST_SESSION_KEY) ? 'unsaved' : 'inline'); } catch { reportImageStoreProblem('unsaved'); /* storage full: the session stays without pictures */ } });
     return true;
   } catch (error) {
     console.warn('Could not save the Host session.', error);

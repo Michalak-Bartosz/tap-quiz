@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
 import { collectQuizIssues, pruneTranslations, resolvePendingUploads, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
+import { matchPendingFiles } from './pendingMedia';
 import { saveUploadedMedia } from '../../media/media';
 import { clearEditorDraft } from '../../editor/draftStorage';
 import { formatMediaFilesAdded } from '../../i18n';
@@ -120,31 +121,23 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  /** Fills the clips a imported quiz still misses, matching file names like `q3-song.mp3` to question 3. */
+  /** Fills the clips an imported quiz still misses from the files picked together. */
   const uploadPendingMediaFiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    const pending = resolvePendingUploads(editingQuiz);
-    const assigned = new Set<string>();
+    const { matches, unused } = matchPendingFiles(Array.from(event.target.files ?? []), resolvePendingUploads(editingQuiz));
+    const names = unused.join(', ');
     let uploaded = 0;
     try {
-      for (const file of files) {
-        const namedIndex = /(?:q|question)[-_ ]?(\d+)/i.exec(file.name);
-        const target = namedIndex
-          ? pending.find((item) => item.questionIndex + 1 === Number(namedIndex[1]) && !assigned.has(item.questionId))
-          : files.length === 1 && pending.length === 1 && !assigned.has(pending[0].questionId)
-            ? pending[0]
-            : undefined;
-        if (!target) continue;
+      for (const [file, questionIds] of matches) {
         const stored = await saveUploadedMedia(file);
-        assigned.add(target.questionId);
-        attachUpload(target.questionId, stored);
+        for (const questionId of questionIds) attachUpload(questionId, stored);
         uploaded += 1;
       }
       if (uploaded === 0) {
-        setEditorError(t('mediaFilenameHint'));
+        setEditorError(t('mediaFilenameHint', { names }));
       } else {
+        const added = formatMediaFilesAdded(uploaded, locale);
         setEditorError('');
-        setNotice(formatMediaFilesAdded(uploaded, locale), 'success');
+        setNotice(unused.length ? `${added} ${t('mediaFilesUnused', { names })}` : added, unused.length ? 'warning' : 'success');
       }
     } catch (error) {
       setEditorError(mediaErrorMessage(error, t));
