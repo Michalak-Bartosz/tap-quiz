@@ -1,7 +1,7 @@
 name: Phones retry
 
 # GitHub is often short of macOS machines: the iPhone job of "Phones" then waits and is cancelled without ever starting.
-# Such a run is started again, twice at most. Any other outcome is left alone.
+# GitHub reports such a run as failed or cancelled; either way only a job that got no machine is started again, twice at most.
 on:
   workflow_run:
     workflows: [Phones]
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   rerun:
-    if: github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.run_attempt < 3
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
