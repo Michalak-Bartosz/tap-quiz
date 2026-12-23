@@ -79,7 +79,16 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setJoinError({ kind: 'protocol', code: errorCode });
     setPlayerBusy(false);
     setPlayerConnectionState('disconnected');
+    const saved = readSavedPlayer();
     clearRejectedPlayerSession(errorCode, message.retryable === true);
+    // The Host no longer knows this Player (removed while the phone was away): the game screens lead nowhere now. A finished
+    // game keeps its podium. (`screen` here is the one the connection was opened on, so it cannot be asked.)
+    if (errorCode === 'SESSION_NOT_FOUND' && !saved?.finalPodiumSnapshot && !saved?.playerSnapshot?.finalPodium) {
+      playerReconnectEnabledRef.current = false;
+      setPlayerToken('');
+      setSnapshot(null);
+      setScreen('join');
+    }
     playerRef.current = null;
     connection.close();
     peer?.destroy();

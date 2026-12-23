@@ -243,3 +243,16 @@ test('an unsent text draft warns in the last seconds and the warning goes away o
   await phone.getByRole('button', { name: 'Send answer' }).click();
   await expect(warning).toHaveCount(0);
 });
+
+test('a Player removed while their phone was offline comes back to the join form, not to a dead lobby', async ({ context }) => {
+  const { host, link } = await startRoom(context);
+  const phone = await phoneAt(context, link, 'Kuba');
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  type MockNet = { __tapquizMockNet?: Array<{ drop: () => void; restore: () => void }> };
+  await phone.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.drop()));
+  await host.getByRole('button', { name: 'Remove player' }).click();
+  await phone.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.restore()));
+  await expect(phone.locator('.join-page')).toBeVisible({ timeout: 30_000 });
+  await expect(phone.getByRole('alert').first()).toContainText('This player session has expired.');
+  await expect(phone.locator('.player-waiting')).toHaveCount(0);
+});

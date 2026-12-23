@@ -37,3 +37,20 @@ test('the shortcut list keeps Tab inside and gives the focus back', async ({ pag
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+test('Escape and Tab still work after a click on the text of a dialog', async ({ page }) => {
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await shortcuts.getByRole('heading').click();
+  await page.keyboard.press('Escape');
+  await expect(shortcuts).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Lost focus');
+  await page.getByRole('button', { name: /Back to library/ }).click();
+  const confirm = page.getByRole('alertdialog');
+  await confirm.getByRole('heading').click();
+  await page.keyboard.press('Tab');
+  await expect(confirm.getByRole('button').first()).toBeFocused();
+  await confirm.getByRole('heading').click();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+});
