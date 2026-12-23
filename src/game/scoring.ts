@@ -133,32 +133,31 @@ export function withTeamPoints<T extends Pick<Player, 'teamId' | 'lastCorrect' |
 }
 
 /**
- * Teams by their score (see `withTeamPoints`), rounded for display and never below zero; ties are decided on the exact value,
- * then by name. A team with no Players scores 0 and ranks last.
+ * Teams by their score (see `withTeamPoints`), rounded and never below zero. Teams that show the same score share a place and
+ * are listed by name. A team with no Players scores 0 and ranks last.
  */
 export function rankTeams(teams: Team[], players: Array<Pick<Player, 'teamId' | 'score' | 'teamPoints'> & { lives?: number }>): TeamStanding[] {
   const standings = teams.map((team) => {
     const members = players.filter((player) => player.teamId === team.id);
     const totalScore = members.reduce((total, player) => total + player.score, 0);
-    // Shares such as thirds do not add up to whole numbers: equal teams must stay equal.
-    const exactScore = Math.max(0, Math.round(members.reduce((total, player) => total + (player.teamPoints ?? 0), 0) * 1000) / 1000);
+    // Shares such as thirds do not add up to whole numbers: the noise of adding them must not move a half across the rounding.
+    const shares = Math.round(members.reduce((total, player) => total + (player.teamPoints ?? 0), 0) * 1000) / 1000;
     // With lives a team that still has some stands above one that is out.
     const lives = Math.max(0, ...members.map((player) => player.lives ?? 0));
     return {
       lives,
       team,
       totalScore,
-      score: Math.round(exactScore),
+      score: Math.max(0, Math.round(shares)),
       membersCount: members.length,
       rank: 0,
-      exactScore,
     };
-  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.lives - a.lives || b.exactScore - a.exactScore || compareNames(a.team.name, b.team.name));
+  }).sort((a, b) => Number(b.membersCount > 0) - Number(a.membersCount > 0) || b.lives - a.lives || b.score - a.score || compareNames(a.team.name, b.team.name));
   let rank = 0;
   let previousKey: string | undefined;
-  return standings.map(({ exactScore, lives, ...standing }, index) => {
+  return standings.map(({ lives, ...standing }, index) => {
     // Empty teams never tie with teams that have Players, even at 0 points.
-    const key = `${standing.membersCount > 0}:${lives}:${exactScore}`;
+    const key = `${standing.membersCount > 0}:${lives}:${standing.score}`;
     if (key !== previousKey) rank = index + 1;
     previousKey = key;
     return { ...standing, rank };
