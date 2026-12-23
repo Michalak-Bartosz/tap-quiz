@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TapQuiz: galeria ekranów</title>
+<meta name="claude:search" content="Galeria zrzutów wszystkich ekranów i stanów aplikacji quizowej TapQuiz na telefonie, komputerze i TV. Każdy zrzut ma numer i nazwę, stuknięcie powiększa.">
+<style>
+  :root { color-scheme: light dark; --bg: #f4f4f2; --card: #fff; --ink: #191c1b; --mute: #5c635f; --line: #d8dbd8; --accent: #00584a; --on-accent: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121413; --card: #1c1f1e; --ink: #e8ebe9; --mute: #a3aaa6; --line: #343836; --accent: #86d6c2; --on-accent: #00281f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: .6rem .75rem; }
+  h1 { font-size: 1.05rem; margin: 0 0 .4rem; }
+  h1 small { font-weight: 400; color: var(--mute); }
+  .bar { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+  button, select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: .45rem .8rem; min-height: 2.75rem; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  main { padding: .75rem; max-width: 90rem; margin: 0 auto; }
+  h2 { font-size: 1rem; margin: 1.2rem 0 .6rem; scroll-margin-top: 8rem; }
+  .grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; display: flex; flex-direction: column; }
+  figure button { border: 0; border-radius: 0; padding: 0; background: none; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: .45rem .6rem; font-size: .85rem; }
+  figcaption b { color: var(--accent); margin-right: .25rem; }
+  figcaption span { color: var(--mute); }
+  dialog { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); }
+  .shown { display: flex; flex-direction: column; height: 100%; }
+  .shown .bar { padding: .5rem .75rem; border-bottom: 1px solid var(--line); }
+  .shown .name { flex: 1 1 100%; font-weight: 600; }
+  .scroll { flex: 1; overflow: auto; text-align: center; }
+  .scroll img { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TapQuiz: galeria ekranów <small>__DATE__</small></h1>
+  <div class="bar">
+    <span id="devices" class="bar"></span>
+    <select id="jump" aria-label="Przejdź do działu"></select>
+  </div>
+</header>
+<main id="main"></main>
+<dialog id="viewer">
+  <div class="shown">
+    <div class="bar">
+      <span class="name" id="name"></span>
+      <button type="button" id="prev">← Poprzedni</button>
+      <button type="button" id="next">Następny →</button>
+      <button type="button" id="whole" aria-pressed="false">Cała strona</button>
+      <button type="button" id="close">Zamknij</button>
+    </div>
+    <div class="scroll" id="scroll"><img id="big" alt=""></div>
+  </div>
+</dialog>
+<script>
+  const DATA = __DATA__;
+  const SECTIONS = { library: 'Biblioteka, AI i błędy', editor: 'Edytor', entry: 'Dołączanie', practice: 'Ćwiczenie', room: 'Gra: Host i gracz', recovery: 'Akceptacja, rozłączenia, powroty', kinds: 'Rodzaje pytań', teams: 'Drużyny', buzzer: 'Buzzer, Oceniający, licytacja', turns: 'Jeden odpowiada i życia', media: 'Obrazy i klipy', buttons: 'Fizyczne guziki' };
+  const DEVICES = { phone: 'Telefon', desktop: 'Komputer (ciemny)', tv: 'TV' };
+  const CELL = { phone: '9.5rem', desktop: '18rem', tv: '18rem' };
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+  let device = DEVICES[location.hash.slice(1)] ? location.hash.slice(1) : 'phone';
+  let list = [], at = 0;
+
+  // The pictures of a device come as one file, fetched when its tab is first opened.
+  const asked = {};
+  const load = (key) => asked[key] ||= new Promise((done, failed) => document.head.append(el('script', { src: `pictures-${key}.js`, onload: done, onerror: failed })));
+
+  function draw() {
+    const wanted = device;
+    for (const button of $('devices').children) button.setAttribute('aria-pressed', String(button.value === wanted));
+    $('main').replaceChildren(el('p', { textContent: 'Wczytuję zrzuty…' }));
+    load(wanted).then(() => { if (wanted === device) fill(); }, () => {
+      delete asked[wanted];
+      $('main').textContent = 'Nie udało się wczytać zrzutów. Wybierz urządzenie jeszcze raz.';
+    });
+  }
+
+  function fill() {
+    list = DATA.filter((state) => state.devices[device]);
+    $('main').replaceChildren();
+    $('main').style.setProperty('--cell', CELL[device]);
+    $('jump').replaceChildren(el('option', { value: '', textContent: 'Dział…' }));
+    for (const [walk, title] of Object.entries(SECTIONS)) {
+      const states = list.filter((state) => state.walk === walk);
+      if (!states.length) continue;
+      $('jump').append(el('option', { value: walk, textContent: title }));
+      const grid = el('div', { className: 'grid' });
+      for (const state of states) {
+        const open = el('button', { type: 'button', ariaLabel: `Powiększ: ${state.no}. ${state.title}` }, el('img', { src: window.PICTURES[state.devices[device].view], loading: 'lazy', alt: '' }));
+        open.onclick = () => show(list.indexOf(state));
+        grid.append(el('figure', {}, open, el('figcaption', {}, el('b', { textContent: `#${state.no}` }), state.title)));
+      }
+      $('main').append(el('h2', { id: `s-${walk}`, textContent: title }), grid);
+    }
+  }
+
+  function picture() {
+    const state = list[at], files = state.devices[device];
+    const whole = Boolean(files.full) && $('whole').getAttribute('aria-pressed') === 'true';
+    $('name').textContent = `#${state.no} ${state.title} · ${DEVICES[device]}`;
+    $('whole').hidden = !files.full;
+    $('big').src = window.PICTURES[whole ? files.full : files.view];
+    $('big').alt = state.title;
+    $('scroll').scrollTop = 0;
+  }
+  function show(index) { at = (index + list.length) % list.length; picture(); if (!$('viewer').open) $('viewer').showModal(); }
+
+  for (const [key, label] of Object.entries(DEVICES)) {
+    const button = el('button', { type: 'button', value: key, textContent: label });
+    button.onclick = () => { device = key; history.replaceState(null, '', `#${key}`); draw(); };
+    $('devices').append(button);
+  }
+  $('jump').onchange = () => { if ($('jump').value) $(`s-${$('jump').value}`).scrollIntoView(); $('jump').value = ''; };
+  $('prev').onclick = () => show(at - 1);
+  $('next').onclick = () => show(at + 1);
+  $('whole').onclick = () => { $('whole').setAttribute('aria-pressed', String($('whole').getAttribute('aria-pressed') !== 'true')); picture(); };
+  $('close').onclick = () => $('viewer').close();
+  addEventListener('keydown', (event) => { if (!$('viewer').open) return; if (event.key === 'ArrowLeft') show(at - 1); if (event.key === 'ArrowRight') show(at + 1); });
+  addEventListener('hashchange', () => { const next = location.hash.slice(1); if (DEVICES[next]) { device = next; draw(); } });
+  draw();
+</script>
+</body>
+</html>

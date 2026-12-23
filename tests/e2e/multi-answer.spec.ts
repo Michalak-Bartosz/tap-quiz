@@ -106,7 +106,7 @@ test('Practice ticks with the number keys and Enter, and gives part of the point
   await expect(page.locator('.multi-answer')).toBeVisible();
   await page.keyboard.press('1');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'Partly right!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Partly right!' })).toBeVisible();
   await expect(page.locator('.result-answers')).toContainText('Mars + Venus');
 });
 
