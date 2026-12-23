@@ -67,3 +67,32 @@ test('a phone held sideways joins, waits and orders without scrolling', async ({
   await expect(phone.locator('.order-pool button').last()).toBeInViewport({ ratio: 1 });
   await expect(phone.locator('.order-actions .button').last()).toBeInViewport({ ratio: 1 });
 });
+
+test('a phone held sideways has the buzz button on screen without scrolling', async ({ context }) => {
+  const { host, link } = await openRoom(context, {}, [{ ...choice('a'), delivery: 'buzzer' }]);
+  const phone = await join(context, link, 'Ola');
+  await phone.setViewportSize(SIDEWAYS);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.buzzer-button')).toBeInViewport({ ratio: 1 });
+  await expect(phone.locator('.answer-board .answer-option').last()).toBeInViewport({ ratio: 1 });
+});
+
+test('the longest question and answers stay on the Host screen together', async ({ context }) => {
+  const long = (length: number) => 'A long sentence pasted by the author without any shortening. '.repeat(6).slice(0, length).trim();
+  const { host, link } = await openRoom(context, {}, [{ ...choice('a'), text: long(300), options: [long(150), long(149), long(148), long(147)] }]);
+  await host.setViewportSize({ width: 1440, height: 900 });
+  await join(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.answer-board .answer-option').last()).toBeInViewport({ ratio: 1 });
+});
+
+test('a game that ends early keeps the number of the round on the phone', async ({ context }) => {
+  const { host, link } = await openRoom(context, { lives: 1 }, ['a', 'b', 'c'].map(choice));
+  const ola = await join(context, link, 'Ola');
+  const kuba = await join(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.answer-option').nth(1).click();
+  await kuba.locator('.answer-option').nth(0).click();
+  await expect(ola.getByRole('button', { name: /See the podium/ })).toBeVisible({ timeout: 10_000 });
+  await expect(ola.locator('.result-page .player-topline')).toContainText('Round 1');
+});

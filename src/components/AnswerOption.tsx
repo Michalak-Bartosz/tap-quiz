@@ -20,7 +20,7 @@ export function AnswerOption({ index, text, as = 'button', state, badge, classNa
   const body = (
     <>
       <span className="answer-option-badge"><Icon name={OPTION_ICONS[index] ?? 'dot'} size="1em" /><b>{String.fromCharCode(65 + index)}</b></span>
-      <strong className="answer-option-text">{text}</strong>
+      <strong className="answer-option-text" data-long={text.length > 60 || undefined}>{text}</strong>
       {state === 'selected' && <i className="answer-option-mark"><Icon name="check" size="1.2em" /></i>}
       {state === 'correct' && <i className="answer-option-mark"><Icon name="checkCircle" size="1.2em" /></i>}
       {state === 'wrong' && <i className="answer-option-mark"><Icon name="close" size="1.2em" /></i>}

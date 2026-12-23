@@ -36,3 +36,9 @@
   }
   .toast-item { animation-name: toast-in-bottom; }
 }
+
+/* Slider on a phone held sideways: a smaller value and less air keep "Send" above the fold. */
+@media (orientation: landscape) and (max-height: 32.5rem) {
+  .player-page .slider-answer, .practice-play .slider-answer { gap: var(--space-1); }
+  .player-page .slider-value, .practice-play .slider-value { font-size: var(--fs-2xl); line-height: 1.1; }
+}

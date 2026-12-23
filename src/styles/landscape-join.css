@@ -7,6 +7,9 @@
   .join-card > :is(.player-resume, .inline-alert) { grid-column: 1 / -1; }
   .join-card:has(> :is(.player-resume, .inline-alert)) > form { grid-row: auto / span 8; }
   .join-card .player-illustration { display: none; }
+  /* A team room adds the team picker: the button that joins stays on screen while the form scrolls under it. */
+  .join-card { overflow: visible; }
+  .join-card > form > .button-primary { position: sticky; bottom: var(--space-2); z-index: var(--z-sticky); }
   .join-head { padding-right: 0; }
   .join-head h1 { font-size: var(--fs-2xl); }
 
