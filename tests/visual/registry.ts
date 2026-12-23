@@ -152,11 +152,11 @@ export const STATES = {
   'judge-fixes': { no: 95, walk: 'buzzer', title: 'Oceniający: poprawki', ready: '.judge-fixes', who: 'player', shows: ['components/VerdictList'] },
   'player-buzzer-out': { no: 96, walk: 'buzzer', title: 'Gracz: po błędnej odpowiedzi', ready: '.buzzer-status', who: 'player', shows: ['components/BuzzerAnswering'] },
   'host-buzzer-summary': { no: 97, walk: 'buzzer', title: 'Host: wynik rundy buzzera', ready: '.buzzer-summary', who: 'host', shows: ['components/BuzzerHostPanel'], tv: true },
-  'host-auction': { no: 98, walk: 'buzzer', title: 'Host: licytacja', ready: '.host-stage', who: 'host', shows: ['components/BidPanel', 'components/HostQuestionPanel'], tv: true },
-  'player-auction': { no: 99, walk: 'buzzer', title: 'Gracz: licytacja', ready: '.bid-panel', who: 'player', shows: ['components/BidPanel'] },
+  'host-auction': { no: 98, walk: 'buzzer', title: 'Host: licytacja', ready: '.host-stage', who: 'host', shows: ['components/BuzzerHostPanel', 'components/HostQuestionPanel', 'components/BidClock', 'components/DeadlineBar'], tv: true },
+  'player-auction': { no: 99, walk: 'buzzer', title: 'Gracz: licytacja', ready: '.bid-panel', who: 'player', shows: ['components/BidPanel', 'components/BidClock', 'components/DeadlineBar'] },
 
   // One Player at a time, lives, watching
-  'host-single': { no: 100, walk: 'turns', title: 'Host: odpowiada jedna osoba', ready: '.single-target', who: 'host', shows: ['components/SingleHostBanner', 'components/Lives'], tv: true },
+  'host-single': { no: 100, walk: 'turns', title: 'Host: odpowiada jedna osoba', ready: '.single-target', who: 'host', shows: ['components/SingleHostBanner', 'components/Lives', 'components/PlayerMenu'], tv: true },
   'player-watching': { no: 101, walk: 'turns', title: 'Gracz: ogląda cudzą turę', ready: '.watching-card', who: 'player', shows: ['screens/WatchingScreen', 'components/Lives'] },
   'player-out-of-lives': { no: 102, walk: 'turns', title: 'Gracz: bez żyć', ready: '.result-page .lives', who: 'player', shows: ['screens/PlayerResultScreen', 'components/Lives'] },
 
