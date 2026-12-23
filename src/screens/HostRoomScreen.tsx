@@ -1,3 +1,4 @@
+import { PendingJoins } from '../components/PendingJoins';
 import { nicknameInitial } from '../game/nicknameFilter';
 import { EmptyState } from '../ui/Skeleton';
 import { useEffect, useState } from 'react';
@@ -59,11 +60,13 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   }, [manyPlayers, notify]);
   // Only the lobby gates the start on preloading; mid-game the upcoming clips are preloaded quietly and a failed one reports itself when its question comes.
   const preloadFailed = snapshot.phase === 'LOBBY' && mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
+  const pendingJoins = (compact: boolean) => <PendingJoins joins={snapshot.pendingJoins ?? []} compact={compact} onApprove={approveJoin} onReject={rejectJoin} t={t} />;
   const canShareLink = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
+        {snapshot.phase !== 'LOBBY' && pendingJoins(true)}
         <button className="button button-quiet button-quiet-danger" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
       </div>
       {pendingAction && (pendingAction.type === 'close' || kickTarget) && (
@@ -99,15 +102,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
         <section className="panel roster-panel">
           {/* Floats over the roster only, so it never covers the QR code or the room link. */}
           {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} contained />}
-          {(snapshot.pendingJoins?.length ?? 0) > 0 && <div className="pending-joins" role="region" aria-label={t('pendingJoinsTitle')}>
-            <div className="pending-joins-head"><h3>{t('pendingJoinsTitle')} ({snapshot.pendingJoins?.length})</h3>
-              {(snapshot.pendingJoins?.length ?? 0) > 1 && <button className="text-button" onClick={() => snapshot.pendingJoins?.forEach((person) => approveJoin(person.id))}>{t('approveAllJoins')}</button>}</div>
-            {snapshot.pendingJoins?.map((person) => <div className="pending-join" key={person.id}>
-              <strong>{person.nickname}</strong>
-              <button className="button button-quiet" onClick={() => rejectJoin(person.id)}>{t('rejectJoin')}</button>
-              <button className="button button-primary" onClick={() => approveJoin(person.id)}>{t('approveJoin')}</button>
-            </div>)}
-          </div>}
+          {snapshot.phase === 'LOBBY' && pendingJoins(false)}
           {snapshot.options && snapshot.players.length >= snapshot.options.maxPlayers && <p className="limit-note" role="status">{t('playerLimitReached', { count: snapshot.options.maxPlayers })}</p>}
           {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
             aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}

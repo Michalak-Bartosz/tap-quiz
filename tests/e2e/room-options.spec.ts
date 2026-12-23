@@ -52,6 +52,28 @@ test('manual approval holds a Player until the Host accepts them', async ({ cont
   await expect(bob.getByText('The Host did not accept your request to join.')).toBeVisible({ timeout: 10_000 });
 });
 
+test('somebody asking to join during a question does not push the answers off the Host screen', async ({ context }) => {
+  const host = await openSetup(context);
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.locator('.room-advanced > summary').click();
+  await host.getByLabel('Approve each Player manually').check();
+  await host.getByLabel('Lock joining after the game starts').uncheck();
+  const link = await createRoom(host);
+  await phoneAt(context, link, 'Ola');
+  await host.locator('.pending-join').getByRole('button', { name: 'Accept' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.answer-board .answer-option')).toHaveCount(4);
+
+  await phoneAt(context, link, 'Bob');
+  await phoneAt(context, link, 'Cela');
+  await expect(host.locator('.room-heading .pending-joins')).toContainText('Waiting for approval (2)', { timeout: 10_000 });
+  await host.bringToFront();
+  await expect(host.locator('.stage-footer .button-primary')).toBeInViewport({ ratio: 1 });
+  await expect(host.locator('.answer-board .answer-option').last()).toBeInViewport({ ratio: 1 });
+  await host.locator('.room-heading').getByRole('button', { name: 'Accept all' }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(3);
+});
+
 test('player limit, nickname filter and late joining follow the Host rules, and settings are remembered', async ({ context }) => {
   const host = await openSetup(context);
   await host.locator('.room-advanced > summary').click();

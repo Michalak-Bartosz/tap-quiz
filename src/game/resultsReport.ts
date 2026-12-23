@@ -44,7 +44,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       ...(recordFor(index)?.attempts?.length ? {
         attempts: recordFor(index)!.attempts!.map((attempt, order) => ({
           order: order + 1,
-          player: snapshot.players.find((person) => person.id === attempt.playerId)?.nickname ?? attempt.playerId,
+          player: snapshot.players.find((person) => person.id === attempt.playerId)?.nickname ?? translate(locale, 'departedPlayer'),
           verdict: attempt.verdict,
           ...(attempt.answer ? { answer: describeAnswer(question, attempt.answer.option, attempt.answer.text) } : {}),
         })),

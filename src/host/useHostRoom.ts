@@ -20,6 +20,7 @@ import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick,
 import { createJoinFlow } from './hostJoinFlow';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
+import { releaseDeparted } from '../round/departure';
 import { isSpokenCorrect, spokenHolder, withSpokenAnswer, type SpokenAnswer } from '../round/spoken';
 import { mayNominate } from '../round/rules';
 import { nominationChoices } from '../round/lives';
@@ -244,7 +245,8 @@ export function useHostRoom(state: HostRoomState) {
       round.questionIndex !== current.questionIndex) return;
     const winner = pickWinner(round);
     runtime.buzzRound = undefined;
-    if (!winner) return;
+    // Somebody who was kicked while their claim was being collected does not take the floor.
+    if (!winner || !current.players.some((person) => person.id === winner.playerId)) return;
     const question = current.quiz.questions[current.questionIndex];
     saveSnapshot(runtime, takeFloor(current, winner.playerId, tappedAt(winner), Date.now(), question.buzzer?.answerSec));
   };
@@ -392,7 +394,7 @@ export function useHostRoom(state: HostRoomState) {
     runtime.connections.delete(id);
     runtime.lastPong.delete(id);
     runtime.rttSamples.delete(id);
-    saveSnapshot(runtime, snapshotWithoutPlayer(runtime.snapshot, id));
+    saveSnapshot(runtime, releaseDeparted(snapshotWithoutPlayer(runtime.snapshot, id), id, Date.now()));
     if (connection) {
       void sendKick(runtime, connection).finally(() => connection.close());
     }

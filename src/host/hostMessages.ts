@@ -16,6 +16,7 @@ import { halfRttMs, parseBuzzClaim, BUZZ_CLAIM } from '../game/buzzer';
 import { answerTimeoutAt, bidRefusal, isAutoJudgedIn, placeBid } from '../round/buzzRound';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { removeRoomPlayer } from '../game/roomSnapshots';
+import { releaseDeparted } from '../round/departure';
 import { toJudgeView } from '../round/judgeView';
 import { admitReaction, isReactionEmoji, newReactionLimiter, reactionsOpen, type ReactionEmoji } from '../game/reactions';
 import { sendSecure } from '../net/transport';
@@ -257,7 +258,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     if (!activePlayer || message.sessionToken !== activePlayer.token) return;
     runtime.connections.delete(playerId);
     runtime.lastPong.delete(playerId);
-    saveSnapshot(runtime, removeRoomPlayer(runtime.snapshot, playerId), true);
+    saveSnapshot(runtime, releaseDeparted(removeRoomPlayer(runtime.snapshot, playerId), playerId, Date.now()), true);
     connection.close();
   }
 }

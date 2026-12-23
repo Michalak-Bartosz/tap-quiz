@@ -91,6 +91,11 @@
   .host-stage .answer-distribution > div, .host-stage .stage-scores > div { padding-block: var(--space-1h); }
 }
 
+/* Where the stage fills the height (above 620px), a question of two lines and more must not push the players and the buttons off a 720p screen. */
+@media (min-width: 62.5rem) and (min-height: 38.75rem) and (max-height: 48.75rem) {
+  .host-room-page .host-question-body:not(.has-media) .host-question-answers .answer-board { grid-auto-rows: minmax(6rem, 1fr); }
+}
+
 /* A portrait tablet (700-899 px) read the Host results at phone sizes; it gets the desktop sizes from 700 px up. */
 @media (min-width: 43.75rem) and (max-width: 56.1875rem) {
   .host-stage .correct-reveal { padding: var(--space-4) var(--space-5); gap: var(--space-4); }

@@ -491,3 +491,29 @@ test('a buzz-in leaves cinema mode, the phone asks for a tile, and a phone witho
   await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
   await expect(ola.locator('.buzzer-status')).not.toContainText('answers are locked', { timeout: 20_000 });
 });
+
+test('removing the Player who has the floor arms the buzzer again for the others', async ({ context }) => {
+  await seed(context);
+  const host = await context.newPage();
+  await host.goto('/');
+  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const ola = await joinPhone(context, link, 'Ola');
+  const bartek = await joinPhone(context, link, 'Bartek');
+  await host.bringToFront();
+  await expect(host.locator('.roster-player')).toHaveCount(2);
+  await host.getByRole('button', { name: /Start game/ }).click();
+
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  await host.getByRole('button', { name: 'Remove player: Ola' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
+
+  await expect(host.locator('.buzzer-waiting')).toBeVisible();
+  await expect(host.locator('.buzzer-shut-out')).toHaveCount(0);
+  await expect(bartek.locator('.buzzer-button')).toBeEnabled();
+  await bartek.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Bartek has the floor');
+});

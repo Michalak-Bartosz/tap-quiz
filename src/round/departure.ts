@@ -1,0 +1,28 @@
+/**
+ * What a Player who is gone (kicked, or left) takes with them from the open question, as a pure function: the floor, the
+ * winning bid or being the one asked. Without this the question waits for somebody who can no longer answer.
+ */
+import type { RoomSnapshot } from '../domain';
+import { releaseFloor, withdrawBid } from './buzzRound';
+import { isGettingReady } from './getReady';
+import { pickTarget } from './singleRound';
+
+/** `snapshot` is the Room already without the Player `playerId`. */
+export function releaseDeparted(snapshot: RoomSnapshot, playerId: string, now: number): RoomSnapshot {
+  if (snapshot.phase !== 'QUESTION_ACTIVE') return snapshot;
+  if (snapshot.buzz?.holder === playerId) return releaseFloor(snapshot, now);
+  if (snapshot.buzz) return withdrawBid(snapshot, playerId, now);
+  return snapshot.target === playerId ? askSomebodyElse(snapshot, now) : snapshot;
+}
+
+/** The one asked is gone: the next in turn answers, with the whole time limit. With nobody left the question just runs out. */
+function askSomebodyElse(snapshot: RoomSnapshot, now: number): RoomSnapshot {
+  const target = pickTarget(snapshot);
+  if (!target) return snapshot;
+  const next = { ...snapshot, target };
+  // Before the clock runs (a clip, or "get ready") there is no time to give back.
+  if (snapshot.endsAt === undefined || snapshot.audioClipActive || isGettingReady(snapshot, now)) return next;
+  // A paused clock is read from the moment of the pause.
+  const from = snapshot.pausedAt ?? now;
+  return { ...next, answerWindowStartTime: from, endsAt: from + snapshot.quiz.questions[snapshot.questionIndex].timeLimit * 1000 };
+}

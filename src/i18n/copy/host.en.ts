@@ -179,6 +179,7 @@ export const hostEn = {
   buzzerCorrect: 'Correct',
   buzzerWrong: 'Wrong',
   buzzerWinner: '{name} took the round',
+  departedPlayer: 'Player who left',
   buzzerNoWinner: 'Nobody got it',
   buzzerShutOut: 'Out this round: {names}',
   questionClockStopped: 'Question clock stopped',
