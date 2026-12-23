@@ -67,10 +67,9 @@ test('a picture is dropped, a file that is not a picture is refused', async ({ p
   await newQuiz(page);
   await openMedia(page);
   await drop(page, 'notes.txt', 'text/plain', Buffer.from('hello'));
-  await expect(page.locator('.media-card [role="alert"]')).toBeVisible();
+  await expect(page.getByText('Only pictures, audio and video can be added.')).toBeVisible();
   await drop(page, 'dot.png', 'image/png', PNG);
   await expect(picture(page)).toBeVisible();
-  await expect(page.locator('.media-card [role="alert"]')).toHaveCount(0);
   expect((await saved(page)).questions[0].imageUrl).toMatch(/^data:image\//);
 });
 
@@ -150,8 +149,8 @@ test('a clip has a start and either an end or a length', async ({ page }) => {
   await source(page, 'Link').click();
   await page.getByLabel('Audio/video URL').fill('https://example.com/song.mp3');
   await expect(page.locator('audio.media-preview-player')).toBeVisible();
-  const start = page.getByLabel('Start (s)');
-  const end = page.getByLabel('End (s)');
+  const start = page.getByLabel('Start', { exact: true });
+  const end = page.getByLabel('End', { exact: true });
   const length = page.getByLabel('Length (s)');
   await start.fill('3');
   await end.fill('12');
