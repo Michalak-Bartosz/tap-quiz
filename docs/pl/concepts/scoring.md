@@ -36,7 +36,7 @@ Autor może włączyć w pytaniu z suwakiem **Punkty za bliskość** i ustawić 
 
 Na przykład przy poprawnej wartości 50, tolerancji 5 i `closeRange` 25 odpowiedź 65 jest o 15 od celu i daje `(25 - 15) / (25 - 5) = 50%`. Odpowiedź 75 i dalej nie daje nic.
 
-Bliska odpowiedź to nadal pudło: kosztuje życie, przerywa serię i nie liczy się jako poprawna. Dopóki daje punkty, nie dostaje kary za błąd. Practice i wyniki drużyn liczą te punkty tak samo.
+Bliska odpowiedź to nadal pudło: kosztuje życie, przerywa serię i nie liczy się jako poprawna. Dopóki daje punkty, nie dostaje kary za błąd. Practice i wyniki drużyn liczą te punkty tak samo. Po rundzie ekran Hosta pokazuje takie odpowiedzi osobno, na pasku „Blisko”.
 
 ## Poprawianie wyniku
 

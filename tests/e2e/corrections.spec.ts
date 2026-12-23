@@ -36,6 +36,11 @@ test('a typo can be accepted, the question cancelled and brought back, and the p
   }
   await expect(bartek.locator('.result-page h1')).toHaveText('Not quite.', { timeout: 15_000 });
 
+  // A phone as the Host screen: the button that opens the corrections and the one that moves on both stay on screen.
+  const size = host.viewportSize()!;
+  await host.setViewportSize({ width: 360, height: 640 });
+  await expect.poll(() => host.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await host.setViewportSize(size);
   await host.getByRole('button', { name: 'Fix the result (1 rejected)' }).click();
   await host.getByRole('button', { name: 'Count as correct: Bartek' }).click();
   await expect(bartek.locator('.result-page h1')).toHaveText(/You got it/);

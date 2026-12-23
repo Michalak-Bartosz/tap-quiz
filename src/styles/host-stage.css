@@ -41,11 +41,19 @@
 .answer-distribution > [data-option='3'] { --bar: var(--option-d); }
 .answer-distribution > [data-option='right'] { --bar: var(--success); }
 .answer-distribution > [data-option='other'] { --bar: var(--danger); }
+.answer-distribution > [data-option='close'] { --bar: var(--option-c); }
+/* Three groups stay in one row at every width. */
+.answer-distribution[data-close] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Where the bars are narrow (a phone, beside the teams) every count goes under its label, not only the longest one's. */
+.summary-answer .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; }
+@media (max-width: 40rem) { .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; } }
 
 /* The button that moves the game on keeps a gap from the standings above it. */
 .host-stage > .summary-actions:last-child { margin-top: var(--space-3); }
-.summary-actions > .button-wide { flex: 1; }
-.summary-actions > .button-quiet { flex: none; }
+/* Where a phone as the Host screen is too narrow for both, each button takes its own line. */
+.summary-actions { flex-wrap: wrap; }
+.summary-actions > .button-wide { flex: 999 1 12rem; }
+.summary-actions > .button-quiet { flex: 1 0 auto; }
 
 /* The Host card already has its own frame, so the divider above the question was only dead space. */
 .host-stage { border-top: 0; padding-top: var(--space-1); margin-top: 0; }
