@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A new final podium: players stand on gold, silver and bronze steps, their scores count up, the winner gets turning light and confetti from both corners. Emoji reactions now also work on round results: phones show the row under the result and the emoji float over the Host screen.
 - **Fix the result** now tries corrections out first: **Save changes**, **Undo changes** or **Leave without changes**. A typed answer the app accepted can be rejected too.
 - Auctions show a draining bar with the seconds left to bid or outbid, on phones and the Host screen.
 - Physical buttons: the Host can blink a player's button and rename a button-only player by tapping the name. During a game the Host's Player list no longer carries a remove icon on every name; tap a name for its menu.

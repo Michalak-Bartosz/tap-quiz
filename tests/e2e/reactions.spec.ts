@@ -55,7 +55,7 @@ test('with reactions turned off the phone offers none', async ({ context }) => {
   await expect(ola.locator('.reaction-bar')).toHaveCount(0);
 });
 
-test('reactions are not offered while a question is open, and return on the podium', async ({ context }) => {
+test('reactions are not offered while a question is open, and return on the results and the podium', async ({ context }) => {
   const { host, link } = await openRoom(context, { autoEndWhenAllAnswered: false });
   const ola = await joinPlayer(context, link, 'Ola');
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
@@ -64,8 +64,15 @@ test('reactions are not offered while a question is open, and return on the podi
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await expect(ola.locator('.reaction-bar')).toHaveCount(0);
   await host.getByRole('button', { name: /End question/ }).click();
+  // Round results take reactions too: the row sits on the phone's result screen and the emoji float over the Host's.
+  await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await ola.getByRole('button', { name: 'Laugh' }).click();
+  await expect(host.locator('.host-room-page .reaction-float')).toContainText('😂', { timeout: 10_000 });
+  await expect(ola.getByRole('button', { name: 'Laugh' })).toBeInViewport();
   await host.getByRole('button', { name: /See final podium/ }).click();
   await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 10_000 });
+  // The Host takes one reaction per Player in a while: the earlier one has floated away by then.
+  await expect(host.locator('.reaction-float')).toHaveCount(0, { timeout: 6_000 });
   await ola.getByRole('button', { name: 'Party' }).click();
   await expect(host.locator('.podium-page .reaction-float')).toContainText('🎉', { timeout: 10_000 });
   // Sharing the podium picture sits with the main actions, in the first screenful.

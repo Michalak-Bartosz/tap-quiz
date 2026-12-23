@@ -52,7 +52,7 @@ h1, h2, h3, p { margin-top: 0; }
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4h); margin: 2.5rem 0 var(--space-4h); }
 .section-heading h2, .roster-head h2, .panel h2 { margin: 0 0 var(--space-1); font: 700 var(--fs-2xl)/1.2 var(--font-display); letter-spacing: -0.03125rem; }
 .section-heading p, .roster-head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.button-row, .podium-actions { display: flex; gap: var(--space-2h); align-items: center; }
+.button-row { display: flex; gap: var(--space-2h); align-items: center; }
 .button { min-height: 2.875rem; display: inline-flex; justify-content: center; align-items: center; gap: var(--space-3); border: var(--hairline) solid transparent; border-radius: var(--radius-md); padding: 0 var(--space-4); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; transition: transform var(--dur-press) ease-out, background var(--dur-130) ease, box-shadow var(--dur-130) ease; }
 .button:hover { transform: translateY(-0.0625rem); }
 .button:active { transform: translateY(0.125rem); }
@@ -186,35 +186,6 @@ h1, h2, h3, p { margin-top: 0; }
 .team-assignment-controls > div > strong { flex: 1; }
 
 /* Podium */
-.podium-page { max-width: 62.5rem; padding-top: var(--space-7); }
-.podium-heading { text-align: center; }
-.podium-heading h1 { margin: 0; font: 800 var(--fs-52) var(--font-display); letter-spacing: -0.09375rem; }
-.podium-heading > p:last-child { margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--fs-sm); }
-.podium-stage { max-width: 50rem; margin: 2.25rem auto var(--space-5h); }
-.podium-cards { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: var(--space-3h); }
-.podium-card { min-width: 0; min-height: 14.375rem; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-sm); padding: var(--space-4h) var(--space-3); text-align: center; background: var(--card); }
-.podium-card.place-1 { min-height: 17.1875rem; border: 0.125rem solid var(--primary); padding-top: var(--space-6); }
-.podium-card.place-2 { min-height: 13.4375rem; }
-.podium-medal { width: 2.8125rem; height: 2.8125rem; display: grid; place-items: center; border-radius:var(--radius-round); color: var(--white); background: var(--medal-gold); font-size: var(--fs-2xl); }
-.place-2 .podium-medal { background: var(--medal-silver); }.place-3 .podium-medal { background: var(--medal-bronze); }
-.podium-card > small { color: var(--primary); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.05rem; }
-.podium-card h2 { max-width: 100%; overflow-wrap: anywhere; margin: 0; font: 700 var(--fs-xl) var(--font-display); }
-.podium-card > strong { color: var(--primary); font: 700 var(--fs-17) var(--font-mono); }
-.podium-card > strong small { font-size: var(--fs-2xs); }
-.podium-card > p { max-width: 100%; margin: 0; color: var(--muted); font-size: var(--fs-2xs); }
-.champion-ribbon { position: absolute; top: -0.6875rem; border-radius:var(--radius-full); padding: var(--space-1h) var(--space-3); color: var(--white); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.04375rem; }
-.podium-base { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3h); text-align: center; color: var(--white-a9); font: 700 var(--fs-27) var(--font-display); }
-.podium-base span { height: 4.125rem; padding-top: var(--space-3); background: var(--sage-400); }.podium-base span.step-1 { height: 5.6875rem; background: var(--jade-900); }.podium-base span.step-3 { background: var(--podium-bronze); }
-.mvp-callout { display: flex; justify-content: center; gap: var(--space-2h); margin: 0 0 var(--space-4); color: var(--primary); font-size: var(--fs-sm); }
-.mvp-callout strong { font: 700 var(--fs-2xs) var(--font-mono); }
-.final-standings { margin-top: var(--space-5); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); padding: var(--space-4); background: var(--card); }
-.final-standings h2 { margin: 0 0 var(--space-3); font: 700 var(--fs-xl) var(--font-display); }
-.final-standing-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2h); min-height: 2.375rem; border-top: var(--hairline) solid var(--line); font-size: var(--fs-xs); }
-.final-standing-row > strong { overflow-wrap: anywhere; }
-.final-standing-row > span:nth-last-child(2) { font-family: var(--font-mono); font-size: var(--fs-2xs); }
-.final-standing-row > small { color: var(--muted); font-size: var(--fs-2xs); }
-.podium-actions { justify-content: center; }
-.podium-empty { max-width: 31.25rem; min-height: 7.5rem; margin: var(--space-5) auto; }
 
 /* Player controller */
 .player-shell .player-page { min-height: calc(100svh - 4.75rem); }
@@ -240,8 +211,8 @@ h1, h2, h3, p { margin-top: 0; }
 /* The pale tint is for the icon variant only: a player's avatar keeps its own colour behind the white initial. */
 .waiting-spark:not(.avatar) { color: var(--primary); background: var(--primary-soft); }
 @keyframes float { 50% { transform: translateY(-0.4375rem) rotate(5deg); } }
-.waiting-content h1, .player-podium-intro h1 { margin: 0; font: 800 var(--fs-38)/1.05 var(--font-display); letter-spacing: -0.0625rem; }
-.waiting-group > p:not(.eyebrow), .player-podium-intro > p:last-child { margin: var(--space-2h) 0; color: var(--muted); font-size: var(--fs-xs); }
+.waiting-content h1 { margin: 0; font: 800 var(--fs-38)/1.05 var(--font-display); letter-spacing: -0.0625rem; }
+.waiting-group > p:not(.eyebrow) { margin: var(--space-2h) 0; color: var(--muted); font-size: var(--fs-xs); }
 .waiting-dots { display: flex; gap: var(--space-1h); margin: var(--space-5) 0; }
 .waiting-dots i { width: 0.4375rem; height: 0.4375rem; border-radius:var(--radius-round); background: var(--primary); opacity: .3; animation: pulse var(--dur-1000) ease-in-out infinite; }
 .waiting-dots i:nth-child(2) { animation-delay: var(--dur-base); }.waiting-dots i:nth-child(3) { animation-delay: var(--dur-300); }
@@ -271,24 +242,10 @@ h1, h2, h3, p { margin-top: 0; }
 .correct-answer strong { font: 700 var(--fs-lg) var(--font-display); }
 .result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2h); margin: var(--space-3) 0 var(--space-4); }
 .result-stats > div { display: flex; flex-direction: column; gap: var(--space-1h); border-radius: var(--radius-md); padding: var(--space-3); background: var(--low); }
+.podium-page { max-width: 62.5rem; padding-top: var(--space-7); }
 .result-stats strong { color: var(--primary); font: 700 var(--fs-xl) var(--font-mono); }
 .result-waiting { display: flex; flex-direction: column; align-items: center; gap: var(--space-0h); margin-top: auto; padding: var(--space-4h) 0; color: var(--muted); text-align: center; font-size: var(--fs-2xs); }
 .result-waiting .waiting-dots { margin: 0 0 var(--space-2h); }
-.player-podium { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-4); }
-.player-podium-intro { text-align: center; }
-.player-podium-intro .trophy { display: block; margin: var(--space-2h) auto; color: var(--trophy-gold); font-size: var(--fs-38); }
-.player-podium-intro h1 { font-size: var(--fs-30); }
-.player-podium .podium-stage { width: 100%; margin: var(--space-1) auto; }
-.player-podium .podium-cards { gap: var(--space-1h); }
-.player-podium .podium-card { min-height: 10.3125rem; gap: var(--space-1h); padding: var(--space-3) var(--space-1h); }
-.player-podium .podium-card.place-1 { min-height: 12.5rem; }
-.player-podium .podium-medal { width: 2.0625rem; height: 2.0625rem; font-size: var(--fs-17); }
-.player-podium .podium-card h2 { font-size: var(--fs-sm); }
-.player-podium .podium-card > strong { font-size: var(--fs-2xs); }
-.player-podium .podium-card > p { font-size: var(--fs-2xs); }
-.player-podium .podium-base { gap: var(--space-1h); }.player-podium .podium-base span { height: 2.4375rem; padding-top: var(--space-1h); font-size: var(--fs-19); }.player-podium .podium-base span.step-1 { height: 3.3125rem; }
-.player-self-score { display: flex; flex-direction: column; gap: var(--space-1h); align-items: center; border-radius: var(--radius-md); padding: var(--space-3); background: var(--primary-soft); }
-.player-self-score strong { color: var(--primary); font: 700 var(--fs-lg) var(--font-mono); }
 
 @media (max-width: 50rem) {
   .page { padding: var(--space-6) var(--space-4h) var(--space-5); }
@@ -331,13 +288,7 @@ h1, h2, h3, p { margin-top: 0; }
   .roster-player .connection-state { flex-basis: 4rem; font-size: var(--fs-2xs); }
   .qr-wrap { margin: var(--space-4) auto; }.qr-wrap svg { width: 10.9375rem; height: 10.9375rem; }
   .stage-question h2 { font-size: var(--fs-17); }
-  .podium-heading h1 { font-size: var(--fs-39); }
-  .podium-stage { margin-top: var(--space-5h); }.podium-cards { gap: var(--space-1h); }.podium-card { min-height: 11.25rem; padding: var(--space-4) var(--space-1h); }.podium-card.place-1 { min-height: 13.75rem; }
-  .podium-card h2 { font-size: var(--fs-15); }.podium-card > strong { font-size: var(--fs-xs); }.podium-card > p { font-size: var(--fs-2xs); }
-  .podium-medal { width: 2.25rem; height: 2.25rem; font-size: var(--fs-19); }.podium-base { gap: var(--space-1h); }.podium-base span { height: 2.8125rem; font-size: var(--fs-21); }.podium-base span.step-1 { height: 4rem; }
-  .podium-actions { align-items: stretch; flex-direction: column; }
   .player-page { padding-right: var(--space-4); padding-left: var(--space-4); }
-  .player-podium .champion-ribbon { font-size: var(--fs-2xs); padding: var(--space-1) var(--space-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -361,7 +312,5 @@ h1, h2, h3, p { margin-top: 0; }
   .host-stage .stage-scores > div { min-height: 3rem; padding: var(--space-2) var(--space-3h); font-size: var(--fs-lg); }
   .host-stage .stage-scores > div > span:not(.rank-number) { font-size: var(--fs-15); }
   .host-stage .stage-footer { font-size: var(--fs-15); }
-  .podium-card > small { font-size: var(--fs-xs); }.podium-card > strong { font-size: var(--fs-26); }.podium-card h2 { font-size: var(--fs-28); }
-  .podium-card > p { font-size: var(--fs-sm); }
 }
 .room-warning { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin: -0.5rem 0 var(--space-4); border: var(--hairline) solid var(--danger); border-radius: var(--radius-base); padding: var(--space-2h) var(--space-3); color: var(--danger); background: var(--secondary-soft); font-size: var(--fs-2xs); }

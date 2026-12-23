@@ -14,6 +14,7 @@ import { formatRoundPoints, formatSeconds } from '../i18n/format';
 import { teamLabel } from '../i18n/teamNames';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
+import { ReactionBar } from '../components/ReactionBar';
 
 export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const formatAnswer = (code: number | null | undefined, text?: string | null) => {
@@ -24,7 +25,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
     if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
     return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');
   };
-  const { hapticsEnabled, locale, player, playerTeam, setScreen, setSnapshot, t } = app;
+  const { hapticsEnabled, locale, player, playerTeam, sendReaction, setScreen, setSnapshot, t } = app;
   const lastCorrect = player?.lastCorrect === true;
   // What was said or picked on the buzzer stays on the Host; the phone shows only the correct answer.
   const isBuzzer = currentQuestion.delivery === 'buzzer';
@@ -108,6 +109,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           }}>{t('seePodium')} <Icon name="arrowForward" /></button>
           : <div className="result-waiting"><span className="waiting-dots"><i /><i /><i /></span><span>{t('waitingForHost')}</span></div>}
       </div>
+      {snapshot.reactionsOpen && app.playerConnectionState === 'connected' && <ReactionBar onReact={sendReaction} t={t} />}
     </main>
   );
 }
