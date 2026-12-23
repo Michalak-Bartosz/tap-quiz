@@ -239,6 +239,8 @@ class Game {
   private async closeDialogs() {
     for (const page of [this.host]) {
       for (let attempt = 0; attempt < 3 && await page.locator('.dialog-card, [role=listbox]').count(); attempt += 1) await page.keyboard.press('Escape');
+      // A menu left open can lie over the next button: a person clicks beside it.
+      if (await page.locator('.action-menu').count()) await page.mouse.click(2, 2);
     }
   }
 
