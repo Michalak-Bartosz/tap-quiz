@@ -21,7 +21,7 @@ export function initialHostSnapshot(restored: SavedHostSession | undefined, sett
     // A clip cut off by the reload has to be played again, and the clock waits for it.
     const clipWaits = snapshot.audioClipActive === true || snapshot.clipPending === true;
     const room = { ...snapshot, players: offline(snapshot.players), ...(clipWaits ? { audioClipActive: false, clipPending: true, endsAt: undefined } : {}) };
-    return pauseForRestore(room, Math.min(restored.lastActiveTimestamp, now));
+    return pauseForRestore(room, Math.min(restored.lastActiveTimestamp, now), now);
   }
   const { quiz, roomLanguage, teamCount, ...rest } = settings;
   return {

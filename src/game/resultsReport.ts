@@ -141,7 +141,9 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   const played = data.questions.filter((question) => question.played);
   const withLives = data.players.some((person) => 'lives' in person);
   const withHostPoints = data.players.some((person) => 'hostPoints' in person);
-  const header = [t('resultsColRank'), t('resultsColPlayer'), t('resultsColLanguage'), ...(data.teamMode ? [t('resultsColTeam')] : []),
+  // Everybody playing in one language makes the column noise.
+  const withLanguage = new Set(data.players.map((person) => person.language)).size > 1;
+  const header = [t('resultsColRank'), t('resultsColPlayer'), ...(withLanguage ? [t('resultsColLanguage')] : []), ...(data.teamMode ? [t('resultsColTeam')] : []),
     t('resultsColScore'), t('resultsColCorrect'), ...(withLives ? [t('resultsColLives')] : []), ...(withHostPoints ? [t('resultsColHostPoints')] : [])];
   for (const question of played) {
     const prefix = `Q${question.number}`;
@@ -149,7 +151,7 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
       `${prefix} ${t('resultsColPoints')}`, `${prefix} ${t('resultsColTime')}`);
   }
   const rows = data.players.map((person) => {
-    const row: Array<string | number | null> = [person.rank ?? '', person.nickname, person.language.toUpperCase(),
+    const row: Array<string | number | null> = [person.rank ?? '', person.nickname, ...(withLanguage ? [person.language.toUpperCase()] : []),
       ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers, ...(withLives ? [('lives' in person ? person.lives : '') ?? ''] : []),
       ...(withHostPoints ? [person.hostPoints ?? 0] : [])];
     for (const question of played) {

@@ -48,8 +48,14 @@ describe('pauseRound', () => {
     for (const snapshot of [
       { ...running(), phase: 'ROUND_SUMMARY' as const },
       { ...running(), endsAt: undefined, clipPending: true },
-      { ...running(), buzz: { attempt: 0, step: 'HELD' as const, holder: 'p1', armedAt: 1000, claimedAt: 5000, answerBy: 9000, blocked: [], attempts: [] } },
     ]) expect(pauseForRestore(snapshot, 6000)).toBe(snapshot);
+  });
+
+  it('gives a spoken answer its shown time back without pausing the Host\'s verdict', () => {
+    const held = { ...running(), buzz: { attempt: 0, step: 'HELD' as const, holder: 'p1', armedAt: 1000, claimedAt: 5000, answerBy: 9000, blocked: [], attempts: [] } };
+    const restored = pauseForRestore(held, 6000, 20_000);
+    expect(restored.pausedAt).toBeUndefined();
+    expect(restored.buzz?.answerBy).toBe(23_000);
   });
 
   it('holds an auction and the buzzer, and moves them by the time lost', () => {

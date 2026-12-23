@@ -20,13 +20,16 @@ export function pauseRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
 /**
  * The Room coming back after the Host screen went away at `leftAt`: whatever was counting down (the question, an auction,
  * the time of whoever has the floor) comes back paused with what was left then, so phones can reconnect before the Host
- * resumes it. A question whose clip has yet to play already waits for the Host.
+ * resumes it. A question whose clip has yet to play already waits for the Host. The time of a spoken answer is only shown (the
+ * Host's verdict closes it), so it needs no pause: it goes on with what was left.
  */
-export function pauseForRestore(snapshot: RoomSnapshot, leftAt: number): RoomSnapshot {
+export function pauseForRestore(snapshot: RoomSnapshot, leftAt: number, now = Date.now()): RoomSnapshot {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.pausedAt !== undefined) return snapshot;
   const questionRuns = snapshot.endsAt !== undefined && !snapshot.clipPending && snapshot.buzz?.step !== 'HELD';
-  if (!questionRuns && !isAuctionOpen(snapshot.buzz) && answerTimeoutAt(snapshot) === null) return snapshot;
-  return { ...snapshot, pausedAt: leftAt };
+  if (questionRuns || isAuctionOpen(snapshot.buzz) || answerTimeoutAt(snapshot) !== null) return { ...snapshot, pausedAt: leftAt };
+  const { buzz } = snapshot;
+  if (buzz?.step !== 'HELD' || buzz.answerBy === undefined) return snapshot;
+  return { ...snapshot, buzz: { ...buzz, answerBy: buzz.answerBy + Math.max(0, now - leftAt) } };
 }
 
 export function resumeRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
