@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { askToRemove } from './helpers/room';
 
 async function startRoom(context: BrowserContext, autoEnd?: boolean) {
   await context.addInitScript((enabled) => {
@@ -59,7 +60,7 @@ test('removing the last Player who had not answered closes the question', async 
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await ola.locator('.answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toContainText('1 / 2', { timeout: 10_000 });
-  await host.getByRole('button', { name: /Remove player: Kuba/ }).click();
+  await askToRemove(host, 'Kuba');
   await host.getByRole('button', { name: /Remove|Kick/ }).last().click();
   await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
 });

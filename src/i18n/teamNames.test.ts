@@ -11,9 +11,9 @@ describe('teamLabel', () => {
       expect(teamLabel(entry, 'en')).toBeTruthy();
       expect(teamLabel(entry, 'pl')).toBeTruthy();
     }
-    const [jade] = makeTeams(1);
-    expect(teamLabel(jade, 'en')).toBe('Jade');
-    expect(teamLabel(jade, 'pl')).toBe('Jadeit');
+    const [first] = makeTeams(1);
+    expect(teamLabel(first, 'en')).toBe('Teal Dolphins');
+    expect(teamLabel(first, 'pl')).toBe('Turkusowe Delfiny');
   });
   it('falls back to the stored name for unknown teams', () => {
     expect(teamLabel({ name: 'Custom' }, 'pl')).toBe('Custom');
@@ -24,8 +24,8 @@ describe('teamLabel', () => {
     const snapshot = { phase: 'FINAL_PODIUM', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, teamMode: true, teams,
       players: [{ id: 'a', token: 't', nickname: 'Ala', score: 1, connected: true, correctAnswers: 1, reactionMs: 0, teamId: teams[1].id }] } as unknown as RoomSnapshot;
     const pl = buildResultsExport(snapshot, new Date(0), 'pl');
-    expect(pl.players[0].team).toBe('Koral');
-    expect(pl.teams.map((team) => team.name)).toContain('Jadeit');
-    expect(buildResultsExport(snapshot, new Date(0), 'en').players[0].team).toBe('Coral');
+    expect(pl.players[0].team).toBe('Czerwone Lisy');
+    expect(pl.teams.map((team) => team.name)).toContain('Turkusowe Delfiny');
+    expect(buildResultsExport(snapshot, new Date(0), 'en').players[0].team).toBe('Red Foxes');
   });
 });

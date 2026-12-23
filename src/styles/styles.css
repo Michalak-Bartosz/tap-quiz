@@ -141,7 +141,8 @@ h1, h2, h3, p { margin-top: 0; }
 .roster-player { display: flex; align-items: center; gap: var(--space-2h); min-height: 2.6875rem; border-radius: var(--radius-base); padding: var(--space-1h) var(--space-2); background: var(--surface); }
 .roster-player > strong { min-width: 0; flex: 1 1 0; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .roster-player .connection-state { flex: 0 0 4.5rem; white-space: nowrap; }
-.roster-player > .icon-button { flex: 0 0 1.875rem; margin-left: 0; }
+.roster-actions { display: flex; flex: none; gap: var(--space-1h); }
+.roster-actions > .icon-button { flex: 0 0 1.875rem; margin-left: 0; }
 .avatar { width: 1.8125rem; height: 1.8125rem; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--avatar-default); font: 700 var(--fs-xs) var(--font-display); }
 .avatar-1 { background: var(--avatar-1); }.avatar-2 { background: var(--avatar-2); }.avatar-3 { background: var(--avatar-3); }.avatar-4 { background: var(--avatar-4); }
 .connection-state { color: var(--muted); font-size: var(--fs-2xs); }

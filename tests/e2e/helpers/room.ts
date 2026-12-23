@@ -43,3 +43,9 @@ export async function joinPhone(context: BrowserContext, link: string, name: str
   await expect(phone.locator('.player-waiting')).toBeVisible();
   return phone;
 }
+
+/** During a game a Player is removed from the menu of their tile; this opens it and picks the item, leaving the confirmation. */
+export async function askToRemove(host: Page, name: string): Promise<void> {
+  await host.getByRole('button', { name: `${name}: player options` }).click();
+  await host.getByRole('menuitem', { name: 'Remove player' }).click();
+}

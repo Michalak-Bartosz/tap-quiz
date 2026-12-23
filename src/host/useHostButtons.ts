@@ -182,6 +182,11 @@ export function useHostButtons(state: HostButtonsState, saveSnapshot: BuzzClaimC
     startPairing,
     stopPairing,
     remove: (playerId: string) => { change((current) => withoutButton(current, playerId)); },
+    /** The Player's button blinks, so that whoever holds it can be told apart. */
+    identify: (playerId: string) => {
+      const mac = hostRef.current?.snapshot.players.find((person) => person.id === playerId)?.button;
+      if (mac) hardware.send({ cmd: 'identify', mac });
+    },
     rename: (playerId: string, name: string) => change((current) => withButtonName(current, playerId, name)),
   };
 }

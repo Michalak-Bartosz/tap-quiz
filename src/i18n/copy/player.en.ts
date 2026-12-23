@@ -97,6 +97,8 @@ export const playerEn = {
   bidYours: 'Your bid: {seconds} s',
   bidBest: '{name} bid {seconds} s',
   bidHint: 'Lower bids win and pay more. It ends a moment after the last bid.',
+  bidTimeLeft: 'Time to bid: {seconds} s',
+  bidOutbidLeft: 'Time to outbid: {seconds} s',
   buzzerReady: 'Know it? Hit the button!',
   buzzerSent: 'You buzzed in. Waiting for the Host…',
   buzzerYours: 'Your turn: answer out loud!',
