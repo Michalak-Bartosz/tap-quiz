@@ -55,4 +55,4 @@ Na klasyczny klimat „1 z 10" wybierz *Jeden gracz naraz*, 3 życia, włączone
 
 ## Drużyny
 
-Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają dowolną drużynę przy dołączaniu; składy mogą być nierówne. Podium pokazuje ranking indywidualny i drużynowy; wynik drużyny to suma średnich z kolejnych pytań, liczonych z tych, którzy na nie grali.
+Wybierz **Gra drużynowa**, potem liczbę drużyn i to, czy Gracze są równoważeni automatycznie, czy wybierają dowolną drużynę przy dołączaniu; składy mogą być nierówne. Podium pokazuje ranking indywidualny i drużynowy; wynik drużyny to suma średnich z kolejnych pytań, liczonych z tych, którzy na nie grali. Drużyny, które mają na ekranie tyle samo punktów, zajmują to samo miejsce.
