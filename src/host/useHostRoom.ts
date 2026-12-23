@@ -36,7 +36,7 @@ export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | '
 
 export function useHostRoom(state: HostRoomState) {
   const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, setCopyState, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, roomUrl } = state;
-  useHostPresence(state);
+  useHostPresence(state, () => endHostRoom(true));
   useHostCountdown(state);
   const { reactions, showReaction } = useReactionFeed();
 
@@ -393,6 +393,8 @@ export function useHostRoom(state: HostRoomState) {
 
   const closeSavedHostRoom = () => {
     const returnToSetup = screen === 'setup';
+    const saved = readSavedHostSession();
+    if (saved && !hostRef.current) hostChannelRef.current?.postMessage({ type: 'CLOSE', roomId: saved.roomId });
     endHostRoom(true);
     setPeerError(null);
     if (returnToSetup) setScreen('setup');

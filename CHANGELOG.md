@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- "Close Room" pressed in a second tab now closes the Room in the tab that hosts it and tells the Players, instead of leaving it running and saved again.
+
 - Reloads and lost networks: a phone that reloads while waiting for the Host to accept it (or while picking a team) goes on waiting instead of being dropped, and waiting can now be given up with the back button. A phone that reloads on the podium follows "Play again". Ending the Room from the podium keeps the podium on the phones and tells them the Room is closed. A judge's phone that loses the network keeps trying instead of calling its link invalid, and a second Host tab that cannot connect no longer takes the Room away from the first.
 
 - Teams on screen: long nicknames stay inside their team's tile in the lobby, a team nobody joined is left out of the round standings, and the Host and phones show the team of whoever is asked, has the floor or can be picked. The judge's phone keeps the answering Player next to the verdict buttons, however long the answer is.
