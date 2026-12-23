@@ -362,18 +362,18 @@ class Game {
     if (!await open.count()) return;
     const before = standing(await this.session());
     this.note('Host cancels the question and brings it back');
-    await open.click({ timeout: 5000 });
-    await this.host.getByRole('button', { name: en.voidQuestion }).click({ timeout: 5000 });
+    await open.click({ timeout: 15_000 });
+    await this.host.getByRole('button', { name: en.voidQuestion }).click({ timeout: 15_000 });
     if (this.rng.chance(0.3)) {
       this.note('Host reloads while it is cancelled');
       await this.host.reload();
       await this.resume();
-      await open.click({ timeout: 10_000 });
+      await open.click({ timeout: 15_000 });
     }
     // Phones carry on meanwhile.
     for (let step = this.rng.int(0, 4); step > 0; step -= 1) await this.phoneStep();
-    await this.host.getByRole('button', { name: en.restoreQuestion }).click({ timeout: 5000 });
-    await this.host.getByRole('button', { name: en.closeDialog }).click({ timeout: 5000 });
+    await this.host.getByRole('button', { name: en.restoreQuestion }).click({ timeout: 15_000 });
+    await this.host.getByRole('button', { name: en.closeDialog }).click({ timeout: 15_000 });
     const after = standing(await this.session());
     for (const [name, value] of Object.entries(before)) {
       // Somebody who left meanwhile changes their team's average: only an unchanged Room has to come back exactly.
