@@ -272,6 +272,8 @@ test('a Player who closed the tab comes back as the same Player, and leaving for
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await phone.locator('.answer-option').nth(1).click();
+  // Closing the tab takes its unsent messages with it: the Host has to have the answer first.
+  await expect(host.locator('.stage-progress')).toContainText('1 / 1');
 
   await phone.close();
   const reopened = await context.newPage();

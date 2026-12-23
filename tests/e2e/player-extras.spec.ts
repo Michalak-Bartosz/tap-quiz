@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { createRoom, joinPhone, openSetup, question } from './helpers/room';
 
+// The tab's own copy of the Player session (PLAYER_SESSION_KEY in src/app/constants.ts).
+const SESSION_KEY = 'tapquiz_player_session_v1';
+
 test('a game decided before the last question sends the phone to the podium with its own button', async ({ context }) => {
   const host = await openSetup(context, [question('2 + 2?')]);
   const link = await createRoom(host);
@@ -12,9 +15,17 @@ test('a game decided before the last question sends the phone to the podium with
   await host.getByRole('button', { name: /End question/ }).click();
   await ann.bringToFront();
   await ann.getByRole('button', { name: /podium/i }).click();
-  await expect(ann.locator('.player-podium-page, .podium-stage').first()).toBeVisible();
+  await expect(ann.locator('.player-podium')).toBeVisible();
+  // The Host still shows the last result, and the phone stays on the podium after it has rejoined. Only the rejoin writes the
+  // Player's state back into the session emptied here, so waiting for it checks the screen after the Host's answer, not before.
+  await ann.evaluate((key) => {
+    const { playerSnapshot: _dropped, ...session } = JSON.parse(sessionStorage.getItem(key)!);
+    sessionStorage.setItem(key, JSON.stringify(session));
+  }, SESSION_KEY);
   await ann.reload();
-  await expect(ann.locator('.player-podium-page, .podium-stage').first()).toBeVisible();
+  await expect.poll(() => ann.evaluate((key) => Boolean(JSON.parse(sessionStorage.getItem(key)!).playerSnapshot), SESSION_KEY)).toBe(true);
+  await expect(ann.locator('.player-podium')).toBeVisible();
+  await expect(ann.getByRole('button', { name: /See the podium/ })).toHaveCount(0);
 });
 
 test('a saved game in the library can be left without going back to the Room', async ({ context }) => {

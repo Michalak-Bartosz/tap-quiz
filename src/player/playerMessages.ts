@@ -1,5 +1,5 @@
 import type { RoomPeer } from '../net/p2p';
-import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type Team } from '../domain';
+import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type PlayerRoomSnapshot, type Team } from '../domain';
 import { applyFinalPodiumToPlayerSnapshot } from '../game/roomSnapshots';
 import { sendSecure } from '../net/transport';
 import { screenForPlayerPhase } from '../app/screens';
@@ -22,6 +22,11 @@ export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlaye
   retryPlayerConnection: () => void;
   clearHandshakeTimer: () => void;
 };
+
+/** The podium, or the last result that already carries it. */
+const gameIsOver = (state: PlayerRoomSnapshot) => state.phase === 'FINAL_PODIUM' || (state.phase === 'ROUND_SUMMARY' && Boolean(state.finalPodium));
+
+const atPodium = (state: PlayerRoomSnapshot): PlayerRoomSnapshot => ({ ...state, phase: 'FINAL_PODIUM', uiPhase: 'FINAL_PODIUM' });
 
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
@@ -103,6 +108,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     clearHandshakeTimer();
     reconnectAttemptsRef.current = 0;
     const token = String(message.sessionToken ?? existingSession?.token ?? '');
+    // The Host stays on the last result after the game; a Player who has opened the podium stays on it.
+    const openedPodium = Boolean(existingSession?.finalPodiumSnapshot) && gameIsOver(parsedSnapshot.data);
+    const received = openedPodium ? atPodium(parsedSnapshot.data) : parsedSnapshot.data;
     const session: SavedPlayerSession = {
       roomId: id,
       token,
@@ -110,15 +118,15 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       // The Host's answer, not the name typed first: it can change while the Player picks a team on the same connection.
       nickname: parsedSnapshot.data.self.nickname,
       pendingJoin: false,
-      playerSnapshot: parsedSnapshot.data,
-      ...(existingSession?.finalPodiumSnapshot ? { finalPodiumSnapshot: existingSession.finalPodiumSnapshot } : {}),
+      playerSnapshot: received,
+      ...(openedPodium ? { finalPodiumSnapshot: received } : {}),
     };
     writePlayerSession(session);
     rememberNickname(session.nickname ?? '');
     setSavedPlayerAtStart(session);
     clearRoomAccessFromUrl();
     setPlayerToken(token);
-    let next = parsedSnapshot.data;
+    let next = received;
     if (next.phase === 'FINAL_PODIUM' && existingSession?.playerSnapshot?.finalPodium &&
       existingSession.playerSnapshot.uiPhase !== 'FINAL_PODIUM' && !existingSession.finalPodiumSnapshot) {
       next = { ...next, phase: 'ROUND_SUMMARY', uiPhase: 'ROUND_RESULT' };
@@ -155,7 +163,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     let savedSession = readSavedPlayer();
     // The Host started another game with the same Players, or a correction reopened this one: the podium saved earlier is no
     // longer this Player's place to return to.
-    if ((next.phase === 'LOBBY' || (next.phase === 'ROUND_SUMMARY' && !next.finalPodium)) && savedSession?.finalPodiumSnapshot) {
+    if (!gameIsOver(next) && savedSession?.finalPodiumSnapshot) {
       const { finalPodiumSnapshot: _finished, ...rest } = savedSession;
       savedSession = rest;
       writePlayerSession(rest);
@@ -165,7 +173,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     const keepFinalResult = next.phase === 'FINAL_PODIUM' && screen === 'playerResult' &&
       !savedSession?.finalPodiumSnapshot && Boolean(savedSession?.playerSnapshot?.finalPodium);
     if (keepFinalResult) next = { ...next, phase: 'ROUND_SUMMARY', uiPhase: 'ROUND_RESULT' };
-    persistPlayerSnapshot(next);
+    const openedPodium = Boolean(savedSession?.finalPodiumSnapshot);
+    if (openedPodium) next = atPodium(next);
+    persistPlayerSnapshot(next, openedPodium);
     if (keepFinalResult) {
       setSnapshot(next);
       setScreen('playerResult');

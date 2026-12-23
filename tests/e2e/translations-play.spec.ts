@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { mockDemoMedia } from './fixtures';
 import { keepQuestionsOpen } from './helpers/rules';
+import { stubYouTube } from './helpers/youtube';
 
 test('a Polish Player sees the translated quiz while the Host stays in English', async ({ context }) => {
   await mockDemoMedia(context);
+  // The Room preloads the quiz's YouTube clips before it lets the game start: a stand-in keeps that off the network.
+  await stubYouTube(context);
   await context.addInitScript(() => {
     if (!localStorage.getItem('tapquiz_settings_v1')) {
       localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
