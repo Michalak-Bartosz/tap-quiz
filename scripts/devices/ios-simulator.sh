@@ -29,7 +29,8 @@ sleep 20
 xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
 nohup appium --port 4723 --log-timestamp --log-no-colors > appium.log 2>&1 &
-timeout 120 bash -c 'until curl -sf http://127.0.0.1:4723/status > /dev/null; do sleep 2; done' || { cat appium.log; exit 1; }
+# macOS has no `timeout`: curl's own retries stand in for a waiting loop.
+curl -sf --retry 60 --retry-delay 2 --retry-connrefused http://127.0.0.1:4723/status > /dev/null || { cat appium.log; exit 1; }
 {
   echo "IOS_UDID=$UDID"
   echo "WDA_APP=$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"

@@ -88,8 +88,10 @@ export function recordRoutes(): void {
  */
 async function openChrome(device: AndroidDevice): Promise<Browser> {
   await device.shell('am force-stop com.android.chrome');
-  // No first-run screens, and no "Translate this page?" sheet over a page in a language other than the system's.
-  await device.shell("echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-features=Translate' > /data/local/tmp/chrome-command-line");
+  // The switches of Playwright's own launch that do not touch how a page lives in the background: no first-run screens,
+  // no updates or field trials in the middle of a game, and no "Translate this page?" sheet.
+  const switches = '--disable-fre --no-first-run --no-default-browser-check --disable-field-trial-config --disable-background-networking --disable-component-update --disable-default-apps --disable-extensions --disable-features=Translate,OptimizationHints,MediaRouter,NetworkTimeServiceQuerying';
+  await device.shell(`echo 'chrome ${switches}' > /data/local/tmp/chrome-command-line`);
   await device.shell('am start -a android.intent.action.VIEW -d about:blank com.android.chrome');
   adb('forward', `tcp:${DEVTOOLS_PORT}`, 'localabstract:chrome_devtools_remote');
   let last: unknown;
