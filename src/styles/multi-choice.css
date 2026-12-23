@@ -14,4 +14,6 @@
 
 /* The send button stays in reach while long answers scroll under it. */
 .multi-answer .multi-send { position: sticky; bottom: var(--space-2); z-index: var(--z-raised); box-shadow: var(--elev-2); }
+/* Nothing to send: not picked yet, already sent, locked or paused. Solid, so tiles scrolling under do not show through. */
+.multi-answer .multi-send[aria-disabled='true'] { cursor: default; color: var(--muted); background: var(--low); }
 .host-multi-list li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }

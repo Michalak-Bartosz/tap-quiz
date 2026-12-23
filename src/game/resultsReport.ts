@@ -96,10 +96,13 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
         if (!record || record.voided) return [];
         const result = record.results.find((item) => item.playerId === person.id);
         if (!result) return [];
+        // On the buzzer the answer travels with the go at the floor, not with the Player's result.
+        const said = (record.attempts ?? []).flatMap((attempt) => attempt.playerId === person.id && attempt.answer
+          ? [describeAnswer(question, attempt.answer.option, attempt.answer.text)] : []).join(' / ');
         return [{
           question: index + 1,
           answered: result.answered,
-          answer: describeAnswer(question, result.selectedOption, result.text),
+          answer: record.attempts ? said : describeAnswer(question, result.selectedOption, result.text),
           correct: result.correct,
           timeSec: result.elapsedMs === undefined ? null : Math.round(result.elapsedMs) / 1000,
           points: result.points,
