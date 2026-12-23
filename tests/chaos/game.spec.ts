@@ -57,6 +57,8 @@ class Game {
    */
   private async prepare(page: Page, device: number) {
     await page.addInitScript(({ device, seed }) => {
+      // A blank page between two visits has no storage to set up.
+      if (location.protocol === 'about:') return;
       if (device) {
         const own = (key: string) => key.startsWith('tapquiz_') ? `phone${device}:${key}` : key;
         // The app later puts its own wrapper in front of `window.localStorage`, so hold on to the real one.
