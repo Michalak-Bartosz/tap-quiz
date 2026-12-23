@@ -11,3 +11,13 @@
 .judge-fixes { display: grid; gap: var(--space-1h); }
 .judge-fixes p { margin: 0; }
 .judge-page .verdict-list { max-height: none; }
+
+/* The Host's own points: folded away until wanted, one row per Player. */
+/* `list-item` keeps the browser's own triangle, which says that it opens. */
+.manual-points summary { display: list-item; line-height: 2.75rem; cursor: pointer; font-weight: 600; text-align: left; }
+.manual-points ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 30vh; overflow-y: auto; }
+.manual-points li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-2); }
+.manual-points-who { text-align: left; overflow-wrap: anywhere; }
+.manual-points output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.manual-points output small { color: var(--muted); }
+.manual-points .button { min-width: 4rem; min-height: 2.75rem; padding-inline: var(--space-2); }

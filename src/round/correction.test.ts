@@ -181,3 +181,61 @@ describe('turning a spoken answer of one Player', () => {
     expect(after.answers?.['t-ann']).toMatchObject({ aloud: true, selectedOption: 0 });
   });
 });
+
+describe('the Host\'s own points', () => {
+  const scored = (extra: Partial<RoomSnapshot> = {}) => scoreRound(room(base, { scoringMode: 'FIXED', answers: {
+    't-ann': { selectedOption: 0, timestamp: 3000, answeredDuringAudioClip: false },
+  }, ...extra }), 21_000).next;
+  const give = (snapshot: RoomSnapshot, playerId: string, delta: number) => apply(snapshot, { kind: 'points', playerId, delta });
+
+  it('adds up on top of the question, ranks again and is remembered in the record', () => {
+    const after = give(give(scored(), 'bob', 100), 'bob', 100);
+    expect(byId(after).bob).toMatchObject({ score: 200, roundScore: 0, roundBonus: 200, rank: 2, lastCorrect: false });
+    expect(byId(after).ann.score).toBe(1000);
+    expect(after.history?.[0].adjustments).toEqual({ bob: 200 });
+    expect(after.history?.[0].results.find((entry) => entry.playerId === 'bob')?.points).toBe(0);
+  });
+
+  it('never takes a Player below zero, and taking it all back leaves no trace', () => {
+    const before = scored();
+    expect(correctRound(before, { kind: 'points', playerId: 'bob', delta: -100 })).toBeNull();
+    const taken = give(before, 'ann', -100);
+    expect(byId(taken).ann).toMatchObject({ score: 900, roundBonus: -100 });
+    const back = give(taken, 'ann', 100);
+    expect(back.players).toEqual(before.players);
+    expect(back.review).toEqual(before.review);
+    expect(back.history).toEqual(before.history);
+  });
+
+  it('survives a cancelled question, clamped to what the Player then has', () => {
+    const given = give(give(scored(), 'bob', 100), 'ann', -200);
+    const voided = apply(given, { kind: 'void', voided: true });
+    expect(byId(voided).bob.score).toBe(100);
+    expect(byId(voided).ann).toMatchObject({ score: 0, roundBonus: undefined });
+    // The wish is kept: restoring the question gives the points to take back to.
+    expect(byId(apply(voided, { kind: 'void', voided: false })).ann.score).toBe(800);
+    expect(byId(give(voided, 'bob', 100)).bob.score).toBe(200);
+  });
+
+  it('counts in full for the team and can reach the target score', () => {
+    const teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }];
+    const before = scored({
+      teamMode: true, teams, options: { ...DEFAULT_ROOM_OPTIONS, targetScore: 1100 },
+      players: [player('ann', { teamId: 'red' }), player('bob', { teamId: 'blue' }), player('cy', { teamId: 'blue' })],
+    });
+    expect(before.finalPodium).toBeUndefined();
+    const after = give(before, 'ann', 100);
+    expect(byId(after).ann.teamPoints).toBe(1100);
+    expect(after.finalPodium?.teamStandings?.[0]).toMatchObject({ team: { id: 'red' }, score: 1100 });
+    expect(give(after, 'ann', -100).finalPodium).toBeUndefined();
+  });
+
+  it('stays through a reload and never reaches the other phones as somebody\'s bonus', () => {
+    const given = give(scored(), 'bob', 100);
+    const restored = roomSnapshotFromHostState({ roomId: 'r', roomKey: '', ...toPersistedHostState(given, 1) })!;
+    expect(give(restored, 'bob', 100).players.find((person) => person.id === 'bob')?.score).toBe(200);
+    const phone = toPlayerSnapshot(given, 't-bob')!;
+    expect(phone.self.roundBonus).toBe(100);
+    expect(phone.players.every((person) => !('roundBonus' in person))).toBe(true);
+  });
+});

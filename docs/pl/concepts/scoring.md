@@ -45,6 +45,7 @@ Błędne rozstrzygnięcie można cofnąć, dopóki nie zacznie się następne py
 - **Uznać** odrzucony tekst (np. literówkę). Punktuje jak każda poprawna odpowiedź, według czasu wysłania; wszyscy, którzy wpisali to samo, są poprawiani razem.
 - Odwrócić werdykt o odpowiedzi ustnej albo o zgłoszeniu na buzzerze. Zgłoszenie uznane po namyśle kończy na nim pytanie, więc późniejsze przestają się liczyć; cofnięcie je przywraca.
 - **Anulować pytanie**: nikt nie zyskuje ani nie traci punktów, życia ani serii, a pytanie nie liczy się do statystyk. Można je przywrócić.
+- **Dodać lub odjąć punkty**: po 100, każdemu, kto był w grze przy tym pytaniu (premia, kara za ściąganie). Nikt nie spadnie poniżej zera. Punkty liczą się do rankingu, progu punktowego i w całości do drużyny Gracza; zostają po poprawieniu lub anulowaniu pytania, a eksport wyników je wymienia.
 
 Runda jest przeliczana w całości, więc ranking, wyniki drużyn i koniec gry idą za poprawką, a telefony dostają poprawiony wynik. Gdy pytanie na buzzerze wciąż trwa, **…: jednak poprawnie** cofa ostatni werdykt „Błędnie”. Oceniający może zmienić werdykty o odpowiedziach ustnych także ze swojego telefonu. Kafelek stuknięty na telefonie ocenia sam quiz: jeśli to quiz się myli, anuluj pytanie.
 

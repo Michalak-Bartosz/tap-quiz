@@ -14,7 +14,7 @@ import { playerOptions, questionKindOf, playedTeams, rankTeams, rankPlayers, typ
 import { AnswerOption } from './AnswerOption';
 import { CorrectAnswer } from './CorrectAnswer';
 import { RankMove } from './RankMove';
-import { nobodyScored, rankLabel, rankMovement } from '../game/standings';
+import { nobodyScored, rankLabel, rankMovement, roundTotal } from '../game/standings';
 import { Lives, LivesLeft, livesTotal } from './Lives';
 import { isAlive, teamLives } from '../round/lives';
 import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
@@ -187,7 +187,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
-              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(person.roundScore ?? 0)}>{formatRoundPoints(person.roundScore ?? 0, locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
+              .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(roundTotal(person))}>{formatRoundPoints(roundTotal(person), locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
           </SummaryGroup>
     </>
   );
@@ -281,7 +281,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             ? <div className="host-summary-body"><RevealImage key={snapshot.questionIndex} question={question} locale={locale} /><div className="host-summary-info">{summaryInfo}</div></div>
             : summaryInfo}
           <div className="summary-actions">
-            <RoundCorrections snapshot={snapshot} t={t} onCorrect={onCorrect} />
+            <RoundCorrections snapshot={snapshot} locale={locale} t={t} onCorrect={onCorrect} />
             <button className="button button-primary button-wide" onClick={() => onAdvance(nextQuestionMissingMedia)}>{snapshot.questionIndex + 1 >= snapshot.quiz.questions.length || snapshot.finalPodium ? t('seeFinalPodium') : nextQuestionMissingMedia ? t('nextQuestionSkipMedia') : t('nextQuestion')} <Icon name="arrowForward" /></button>
           </div>
         </>

@@ -1,5 +1,6 @@
 /**
  * The Host's corrections of a judged question: a verdict turned around, a typed answer accepted, a whole question cancelled.
+ * The Host's own points (±) are a correction too, kept beside the question's result.
  * A finished round is not patched: it is scored again from how the Room stood before it (`review`), so points, lives, streaks,
  * ranks, the history record and the end of the game always agree with each other.
  */
@@ -12,7 +13,8 @@ import { scoreRound } from './scoreRound';
 export type Correction =
   | { kind: 'attempt'; attempt: number; correct: boolean }
   | { kind: 'answers'; playerIds: string[]; correct: boolean }
-  | { kind: 'void'; voided: boolean };
+  | { kind: 'void'; voided: boolean }
+  | { kind: 'points'; playerId: string; delta: number };
 
 /** One judged answer the Host can turn around. */
 export type Verdict = {
@@ -145,7 +147,16 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
   const question = snapshot.quiz.questions[snapshot.questionIndex];
   let { buzz, answers } = snapshot;
   let voided = review.voided === true;
-  if (change.kind === 'void') {
+  const adjustments = { ...review.adjustments };
+  if (change.kind === 'points') {
+    const person = snapshot.players.find((candidate) => candidate.id === change.playerId);
+    if (!person || !review.before[person.id]) return null;
+    // Counted from what was really given, and never more taken than the Player has.
+    const points = (person.roundBonus ?? 0) + Math.max(-person.score, change.delta);
+    if (points === (person.roundBonus ?? 0)) return null;
+    if (points) adjustments[person.id] = points;
+    else delete adjustments[person.id];
+  } else if (change.kind === 'void') {
     if (change.voided === voided) return null;
     voided = change.voided;
   } else if (voided) {
@@ -176,14 +187,14 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
     answerWindowStartTime: review.answerWindowStartTime,
     endsAt: review.endsAt,
     podiumReadyEmitted: false,
-  }, review.scoredAt, { voided });
+  }, review.scoredAt, { voided, adjustments });
   const teamNow = new Map(playing.map((person) => [person.id, person.teamId]));
   const players = scored.next.players.map((person) => person.teamId === teamNow.get(person.id) ? person : { ...person, teamId: teamNow.get(person.id) });
-  const { voided: _was, ...kept } = review;
+  const { voided: _was, adjustments: _given, ...kept } = review;
   const next: RoomSnapshot = {
     ...scored.next,
     players: joinedLater.length ? rankPlayers([...players, ...joinedLater]) : players,
-    review: { ...kept, ...(voided ? { voided } : {}) },
+    review: { ...kept, ...(voided ? { voided } : {}), ...(Object.keys(adjustments).length ? { adjustments } : {}) },
   };
   // Who was picked to be asked next stays picked only while the one who picked may still pick.
   if (nextTarget && next.target && mayNominate(next, next.target)) next.nextTarget = nextTarget;

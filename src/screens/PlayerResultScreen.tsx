@@ -8,7 +8,7 @@ import { playSound } from '../audio/sfx';
 import { Confetti } from '../components/Confetti';
 import { Icon } from '../ui/Icon';
 import { Lives, livesTotal } from '../components/Lives';
-import { gapAround, nobodyScored, rankMovement } from '../game/standings';
+import { gapAround, nobodyScored, rankMovement, roundTotal } from '../game/standings';
 import { RankMove } from '../components/RankMove';
 import { formatRoundPoints, formatSeconds } from '../i18n/format';
 import { teamLabel } from '../i18n/teamNames';
@@ -84,7 +84,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
           </section>
         )}
         <Lives lives={snapshot.self.lives} total={livesTotal(snapshot.players, snapshot.self.lives)} label={t('livesLeft', { count: snapshot.self.lives ?? 0 })} />
-        <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(player?.roundScore ?? 0, locale)}</strong></div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
+        <div className="result-stats"><div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(roundTotal(player), locale)}</strong>{Boolean(player?.roundBonus) && <small>{t('hostPointsNote', { points: formatRoundPoints(player?.roundBonus ?? 0, locale) })}</small>}</div><div><span>{t('yourTotal')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)}</strong></div>
           {snapshot.showRoundRanking !== false && player?.rank !== undefined && <div><span>{t('yourRank')}</span><strong>{nobodyScored(snapshot.players) ? t('rankTiedAll') : t('rankOf', { rank: player.rank, total: snapshot.players.length })}<RankMove t={t} change={rankMovement(player)} /></strong></div>}
           {snapshot.showRoundRanking !== false && snapshot.teamMode && playerTeam && snapshot.teamRank !== undefined && <div><span>{t('teamStanding')}</span><strong>{t('teamStandingValue', { rank: snapshot.teamRank, score: new Intl.NumberFormat(locale).format(snapshot.teamScore ?? 0) })}</strong><small>{teamLabel(playerTeam, locale)}</small></div>}
       </div>

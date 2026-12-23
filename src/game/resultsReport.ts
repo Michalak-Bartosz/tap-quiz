@@ -82,6 +82,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       }))
       : [],
     players: ranked.map((person) => ({
+      ...handGiven(history, person.id),
       rank: person.rank,
       nickname: person.nickname,
       language: baseLanguageOf(quizForPlayer(snapshot, person)),
@@ -109,6 +110,12 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
   };
 }
 
+/** Points the Host gave or took by hand over the whole game; left out for a Player who got none. */
+function handGiven(history: NonNullable<RoomSnapshot['history']>, playerId: string): { hostPoints?: number } {
+  const hostPoints = history.reduce((total, record) => total + (record.adjustments?.[playerId] ?? 0), 0);
+  return hostPoints ? { hostPoints } : {};
+}
+
 /** A plain number (a slider value such as -5) cannot run as a formula, so it stays a number. */
 const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
 
@@ -133,8 +140,9 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   const t = (key: TranslationKey) => translate(locale, key);
   const played = data.questions.filter((question) => question.played);
   const withLives = data.players.some((person) => 'lives' in person);
+  const withHostPoints = data.players.some((person) => 'hostPoints' in person);
   const header = [t('resultsColRank'), t('resultsColPlayer'), t('resultsColLanguage'), ...(data.teamMode ? [t('resultsColTeam')] : []),
-    t('resultsColScore'), t('resultsColCorrect'), ...(withLives ? [t('resultsColLives')] : [])];
+    t('resultsColScore'), t('resultsColCorrect'), ...(withLives ? [t('resultsColLives')] : []), ...(withHostPoints ? [t('resultsColHostPoints')] : [])];
   for (const question of played) {
     const prefix = `Q${question.number}`;
     header.push(`${prefix} ${t('resultsColAnswer')}`, `${prefix} ${t('resultsColIsCorrect')}`,
@@ -142,7 +150,8 @@ export function resultsToCsv(data: ResultsExport, locale: Locale): string {
   }
   const rows = data.players.map((person) => {
     const row: Array<string | number | null> = [person.rank ?? '', person.nickname, person.language.toUpperCase(),
-      ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers, ...(withLives ? [('lives' in person ? person.lives : '') ?? ''] : [])];
+      ...(data.teamMode ? [person.team ?? ''] : []), person.score, person.correctAnswers, ...(withLives ? [('lives' in person ? person.lives : '') ?? ''] : []),
+      ...(withHostPoints ? [person.hostPoints ?? 0] : [])];
     for (const question of played) {
       const result = person.answers.find((item) => item.question === question.number);
       row.push(result?.answer ?? '', result ? (result.correct ? t('resultsYes') : t('resultsNo')) : '',
