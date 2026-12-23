@@ -36,9 +36,11 @@ test('the crop window keeps the chosen aspect ratio for tall pictures', async ({
   await page.locator('.image-drop input[type=file]').setInputFiles({ name: 'tall.png', mimeType: 'image/png', buffer: Buffer.from(PORTRAIT_PNG, 'base64') });
   await page.getByRole('button', { name: /Crop/ }).click();
   await page.getByRole('button', { name: '1:1', exact: true }).click();
-  const box = await page.locator('.crop-viewport').boundingBox();
-  expect(box).not.toBeNull();
-  expect(Math.abs(box!.width - box!.height)).toBeLessThan(2);
+  // Polled: the window takes the new shape a render or two after the click.
+  await expect.poll(async () => {
+    const box = await page.locator('.crop-viewport').boundingBox();
+    return box ? Math.abs(box.width - box.height) : Infinity;
+  }).toBeLessThan(2);
 });
 
 test.describe('system theme', () => {
