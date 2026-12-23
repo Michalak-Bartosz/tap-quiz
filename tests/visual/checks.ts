@@ -10,7 +10,11 @@ export async function accessibilityProblems(page: Page, popup = false): Promise<
   // An open menu or listbox is portalled to <body>, outside every landmark by design.
   if (popup) axe.exclude('[role="menu"]').exclude('.select-menu');
   const { violations } = await axe.analyze();
-  return violations.map((violation) => `${violation.id}: ${violation.help} -> ${violation.nodes.slice(0, 3).map((node) => node.target.join(' ')).join(' | ')}`);
+  return violations.map((violation) => {
+    // For contrast the measured colours say more than the rule's title.
+    const measured = violation.id === 'color-contrast' ? ` (${violation.nodes[0]?.any[0]?.message ?? ''})` : '';
+    return `${violation.id}: ${violation.help} -> ${violation.nodes.slice(0, 3).map((node) => node.target.join(' ')).join(' | ')}${measured}`;
+  });
 }
 
 /**
@@ -22,7 +26,7 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
   const phone = touch && Math.min(size.width, size.height) <= 430 && size.width < size.height;
   const rules = {
     touch,
-    tv: Boolean(state.tv) && !touch && [720, 1080, 2160].includes(size.height),
+    tv: Boolean(state.tv) && !touch && [720, 768, 1080, 2160].includes(size.height),
     reach: state.reach && (state.reach.on === 'landscape' ? landscape : phone) ? state.reach : null,
     safeArea: Boolean(state.safeArea) && !touch && size.width >= 1700,
   };
@@ -37,7 +41,7 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
     if (brand && actions && brand.right > actions.left + 1) out.push('top bar: the brand overlaps the controls');
     for (const el of Array.from(document.body.querySelectorAll('*'))) {
       const style = getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden' || el.closest('svg, [aria-hidden="true"], .sr-only, [hidden]')) continue;
+      if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('svg, [aria-hidden="true"], .sr-only, [hidden]')) continue;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
       // A zoomed picture is deliberately larger than its clipped stage.
@@ -51,11 +55,13 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
       if (inScroller) continue;
       if (rect.right > vw + 1 || rect.left < -1) out.push(`outside viewport: ${describe(el)} [${Math.round(rect.left)}..${Math.round(rect.right)} of ${vw}]`);
       const ownText = Array.from(el.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim());
-      if (ownText && style.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && style.textOverflow !== 'ellipsis') out.push(`text clipped: ${describe(el)} (${el.scrollWidth} > ${el.clientWidth})`);
-      // The content of a closed <details> is not shown, so it cannot be tapped. Checkboxes, radios, sliders and file
-      // inputs are operated through their label or track.
+      if (ownText && el.clientWidth > 1 && style.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && style.textOverflow !== 'ellipsis') out.push(`text clipped: ${describe(el)} (${el.scrollWidth} > ${el.clientWidth})`);
+      // Checkboxes, radios, sliders and file inputs are operated through their label or track. A small button may widen its
+      // hit area with a pseudo element reaching past its edges.
       const tappable = el.matches('button, a[href], [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])');
-      if (coarse && tappable && !(el.closest('details:not([open])') && !el.closest('summary')) && (rect.width < 43.5 || rect.height < 43.5)) {
+      const reachOut = getComputedStyle(el, '::after');
+      const grow = reachOut.content !== 'none' && reachOut.position === 'absolute' ? Math.max(0, -parseFloat(reachOut.top) || 0) * 2 : 0;
+      if (coarse && tappable && (rect.width + grow < 43.5 || rect.height + grow < 43.5)) {
         out.push(`touch target ${Math.round(rect.width)}x${Math.round(rect.height)}: ${describe(el)}`);
       }
     }

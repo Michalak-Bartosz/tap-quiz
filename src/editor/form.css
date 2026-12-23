@@ -106,3 +106,10 @@
 .media-collapsed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .media-collapsed h3 { margin: 0 0 var(--space-0h); }
 .media-collapsed .field-hint { margin: 0; }
+/* A small phone: the text gets the row, its move and remove buttons go under it. */
+@media (max-width: 26rem) {
+  .order-row { flex-wrap: wrap; }
+  .order-row .order-grip { display: none; }
+  .order-row input:not([type=radio]) { flex: 1 1 calc(100% - 4rem); }
+  .order-row .order-move { margin-left: auto; }
+}

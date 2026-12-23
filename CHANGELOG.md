@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Fixed by checking every screen: on a 720p TV the team lobby and a revealed picture fit without scrolling; dialogs are easier to read; long names no longer push the team lobby or the order rows off a small phone; an answer is no longer cut to "B · Czt…" on the Host's phone; a Player's initial is visible on the waiting screen; touch targets are at least 44px; screen readers get a heading on the countdown and names that match what is written on the buttons.
 - Team games: teams that show the same score now share a place (before, three teams on 949 points could be ranked 1, 1, 3).
 - Host lobby on a phone: the QR code and link come first, and **Start game** stays pinned to the bottom of the screen with the number of Players who joined.
 - New question type "Multiple answers": several options are correct and Players tick all of them. Part of the correct ones earns part of the points; one wrong pick earns nothing.

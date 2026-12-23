@@ -100,4 +100,4 @@ Ekrany edytora, quizu AI i ćwiczenia oraz biblioteka P2P to osobne paczki łado
 
 - `npm test`: testy jednostkowe (Vitest) dla domeny, transportu, snapshotów i storage.
 - `npm run test:e2e`: Playwright z transportem próbnym, więc Host i Gracze działają w jednej przeglądarce bez sieci.
-- `npm run test:visual` i `test:a11y`: wzorce zrzutów, axe i kontrola przepełnień (zob. `tests/visual/README.md`).
+- `npm run test:visual`: każdy ekran i stan w rozmiarach telefonu, komputera i TV (reguły układu i dostępności) oraz zrzuty wzorcowe kluczowych ekranów. Wymagane na PR-ach zmieniających wygląd (zob. `tests/visual/README.md`).
