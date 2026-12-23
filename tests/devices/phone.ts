@@ -247,7 +247,8 @@ async function iosPhone(): Promise<Driver> {
     run,
     finger: async (measure) => {
       // Fitted anew for every stroke: Safari's toolbars and the keyboard move the page on the screen.
-      const to = await run<Calibration>('mobile: calibrateWebToRealCoordinatesTranslation');
+      // The driver's own two test taps are now and then not seen yet; it is asked again.
+      const to = await until('how the page lies on the screen', () => run<Calibration>('mobile: calibrateWebToRealCoordinatesTranslation'));
       const [first, ...rest] = (await measure()).map((point) => ({ x: Math.round(to.offsetX + point.x * to.pixelRatioX), y: Math.round(to.offsetY + point.y * to.pixelRatioY) }));
       const move = (point: Point, duration: number) => ({ type: 'pointerMove', duration, origin: 'viewport', ...point });
       await inNative(() => call('POST', `${session}/actions`, {
@@ -277,7 +278,12 @@ export async function openPhone(ports: number[]): Promise<Phone> {
   }));
   return {
     open: driver.open,
-    reload: driver.reload,
+    // Safari answers before the old page is gone, and what is found on it then vanishes under the test.
+    reload: async () => {
+      await driver.run('window.beforeReload = true;');
+      await driver.reload();
+      await until('the reloaded page', () => driver.run<boolean>('return !window.beforeReload && document.readyState === "complete";'));
+    },
     // Shown is enough here; a disabled control may be exactly what is waited for.
     waitFor: async (selector, { text = '', timeout } = {}) => { await until(`${selector} ${text}`, () => look(selector, text, null), timeout); },
     tap: (selector, text = '') => touch(selector, text, [0.5]),
