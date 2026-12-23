@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { RoomSnapshot } from '../domain';
-import { translate, type Locale, type TranslationKey } from '../i18n';
+import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { teamLabel } from '../i18n/teamNames';
 import { buildPlayerStats, type PlayerSummary } from '../quiz/playerStats';
 
@@ -26,7 +26,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
 
   return (
     <details className="stats-section">
-      <summary><span>{t('statsPlayersSection')}</span><span className="stats-section-hint">{t('statsPlayersHint', { count: stats.players.length })}</span></summary>
+      <summary><span>{t('statsPlayersSection')}</span><span className="stats-section-hint">{formatPlayerCount(stats.players.length, locale)}</span></summary>
       {shown.length > 0 && (
         <ul className="player-stats-highlights">
           {shown.map(([label, person, value]) => (

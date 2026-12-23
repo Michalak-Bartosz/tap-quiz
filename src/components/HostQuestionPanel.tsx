@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { hasCinemaMedia } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
@@ -28,11 +28,6 @@ import { teamLabel } from '../i18n/teamNames';
 import { canPause, stoppedSeconds } from '../round/pauseRound';
 import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { GetReady, useGetReadySeconds } from './GetReady';
-
-/** In team mode the round summary has two groups (answer, then teams) that the TV layout puts side by side; elsewhere they stay flat. */
-function SummaryGroup({ name, on, children }: { name: string; on: boolean; children: ReactNode }) {
-  return on ? <div className={name}>{children}</div> : <>{children}</>;
-}
 
 export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, onCorrect, locale }: {
   snapshot: RoomSnapshot;
@@ -156,7 +151,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   );
   const summaryInfo = (
     <>
-          <SummaryGroup name="summary-answer" on={snapshot.teamMode}>
+          <div className="summary-answer">
           {voided ? <div className="correct-reveal"><Icon name="info" size="1.6em" /><div><strong>{t('questionVoided')}</strong><small>{t('questionVoidedNote')}</small></div></div>
           : isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></div></div>
@@ -167,8 +162,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? groups[index][0] : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} ({share}%)</strong></div>;
             })}
           </div></>}
-          </SummaryGroup>
-          <SummaryGroup name="summary-teams" on={snapshot.teamMode}>
+          </div>
+          <div className="summary-ranking">
           {snapshot.teamMode && <>
             <div className="team-control-row">
               <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
@@ -198,7 +193,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             <div className="stage-scores">{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
               .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(roundTotal(person))}>{formatRoundPoints(roundTotal(person), locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <details className="row-menu"><summary aria-label={t('kickPlayer')}>⋯</summary><button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button></details>}</div>)}</div>}
-          </SummaryGroup>
+          </div>
     </>
   );
   if (gettingReady) {
@@ -210,7 +205,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     );
   }
   return (
-    <div className="host-stage">
+    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && snapshot.players.length >= 4)) ? 'is-split' : ''}`}>
       {!active && stageHeader}
       <NextTargetNote snapshot={snapshot} t={t} />
       <SpokenNomination snapshot={snapshot} locale={locale} t={t} onNominate={onNominate} />

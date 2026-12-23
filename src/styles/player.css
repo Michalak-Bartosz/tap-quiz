@@ -18,7 +18,12 @@
 
 /* Odd last stat tile spans the full row instead of leaving a gap. */
 .result-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-@media (max-height: 43.75rem) {
+/* A phone with browser bars: the result and what follows it (waiting note or podium button) stay on screen. */
+@media (max-height: 50rem) {
+  .result-page h1 { margin-bottom: var(--space-3); }
+  .result-page .correct-answer { gap: var(--space-1); padding: var(--space-2h) var(--space-3); }
+  .result-page .result-stats { margin-bottom: var(--space-2); }
+  .result-page .result-waiting { padding: var(--space-2) 0; }
   .result-mark { width: 3.75rem; height: 3.75rem; margin: var(--space-4) auto var(--space-2h); font-size: var(--fs-36); }
   .result-page h1 { font-size: var(--fs-30); }
 }
@@ -40,7 +45,8 @@
 .order-slot-item svg { flex: none; opacity: .6; }
 @media (max-width: 22.5rem) { .player-question-text { font-size: var(--fs-base); } }
 @media (max-height: 40rem) { .player-question-text { -webkit-line-clamp: 2; line-clamp: 2; margin-bottom: var(--space-1h); } }
-@media (max-height: 40rem) {
+/* Slots and items together are eight rows: slimmed on a phone with browser bars, so Send stays on screen. */
+@media (max-height: 50rem) {
   .order-slot { min-height: 2.5rem; padding: var(--space-1) var(--space-2h); }
   .order-slot-item { min-height: 2rem; }
   .order-pool button { min-height: 2.75rem; padding: var(--space-2) var(--space-3); }
