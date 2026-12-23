@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useOverlay } from '../overlayStack';
-import { trapTab } from '../useModalFocus';
+import { trapTab, useLostFocusKeys } from '../useModalFocus';
 
 type ModalProps = {
   labelledBy: string;
@@ -21,6 +21,7 @@ type ModalProps = {
 export function Modal({ labelledBy, describedBy, role = 'dialog', tone = 'default', className, initialFocus, onDismiss, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useOverlay(onDismiss);
+  useLostFocusKeys(dialogRef, onDismiss);
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;

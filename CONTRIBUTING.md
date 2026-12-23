@@ -27,6 +27,8 @@ npm run build
 
 In CI the end-to-end suite is split into four shards (`npm run test:e2e -- --shard=1/4`); the required `check` job is green when the static gate (`verify`) and every shard passed. CI also runs `npm run test:e2e:cross` (WebKit, Firefox, Android and TV subsets, one job per device) and `npm run test:e2e:webrtc` (real WebRTC, local relay); see the README. Every night (and on demand) a game is also played with Chrome on an Android emulator and Safari on an iPhone simulator (`npm run test:e2e:devices`, `DEVICE=android|ios`, with the emulator or simulator already running; see `.github/workflows/devices.yml`). When you add a spec that exercises an engine-specific risk (storage, layout units, touch, media), list it in `playwright.cross.config.ts`.
 
+**Chaos games** (`npm run test:chaos`, nightly in `.github/workflows/chaos.yml`, not a required check) play whole games with a Host and up to 14 phone tabs on the transport stub. The quiz, the Room rules and everything the bots do (answers, double taps, reloads, leaving, lost networks, Host corrections) come from one seed; after every question the Room's points, every screen and the console are checked. `CHAOS_SEED=123 npm run test:chaos` plays a seed again (the game log lands in `test-results/chaos-logs/`); `CHAOS_GAMES=50 CHAOS_FROM=500` picks a range. The bots use ordinary clicks, so a new control is exercised without changing them.
+
 Guidelines:
 
 - Keep pull requests focused: one topic per PR, one PR per branch.
