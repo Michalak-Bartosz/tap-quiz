@@ -8,12 +8,12 @@ describe('reactions', () => {
     expect(isReactionEmoji(5)).toBe(false);
   });
 
-  it('is open in the lobby and on the podium unless the Host turned it off', () => {
+  it('is open between questions unless the Host turned it off', () => {
     expect(reactionsOpen({ phase: 'LOBBY' })).toBe(true);
+    expect(reactionsOpen({ phase: 'ROUND_SUMMARY' })).toBe(true);
     expect(reactionsOpen({ phase: 'FINAL_PODIUM', options: { reactions: true } })).toBe(true);
     expect(reactionsOpen({ phase: 'LOBBY', options: { reactions: false } })).toBe(false);
     expect(reactionsOpen({ phase: 'QUESTION_ACTIVE' })).toBe(false);
-    expect(reactionsOpen({ phase: 'ROUND_SUMMARY' })).toBe(false);
   });
 
   it('limits one Player to one reaction per cooldown', () => {

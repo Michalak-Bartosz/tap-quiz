@@ -1,15 +1,25 @@
-/* Player reactions: a tap row on the phone (lobby, podium) and emoji floating over the Host screen. */
+/* Player reactions: a tap row on the phone (lobby, round result, podium) and emoji floating over the Host screen. */
 .reaction-bar {
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2);
-  transition: opacity var(--dur-base);
 }
 .waiting-content .reaction-bar { margin-top: var(--space-4); }
-.reaction-bar[data-resting] { opacity: 0.55; }
+/* Result and podium: the row stays in reach at the bottom edge while the rest of the screen scrolls. */
+.result-page > .reaction-bar, .player-podium > .reaction-bar { padding: var(--space-2) 0; }
+/* Only where there is height to spare: on a short screen a pinned row would hide the result itself. */
+@media (min-height: 42rem) {
+  .result-page > .reaction-bar, .player-podium > .reaction-bar {
+    position: sticky; bottom: 0; z-index: var(--z-sticky);
+    background: linear-gradient(to top, var(--surface) 82%, transparent);
+  }
+}
+.reaction-bar[data-resting] .reaction-button { opacity: 0.55; }
+/* The narrowest phones: all six stay in one row. */
+@media (max-width: 22.5rem) { .reaction-bar { gap: var(--space-1); } .reaction-bar .reaction-button { padding: 0; } }
 .reaction-button {
   display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: var(--space-1);
   border: 0; border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--elev-1);
   font-size: var(--fs-xl); line-height: 1; cursor: pointer;
-  transition: scale var(--dur-press);
+  transition: scale var(--dur-press), opacity var(--dur-base);
 }
 .reaction-button:active:not([aria-disabled='true']) { scale: 0.88; }
 .reaction-button[aria-disabled='true'] { cursor: default; }
