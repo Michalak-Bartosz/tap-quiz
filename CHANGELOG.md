@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Physical buttons: when a Player takes the floor on a phone, the buttons now just close instead of all showing that time ran out.
+- Physical buttons: they keep working after a Player is released or the roster is cleared on the Master, and after RESET or START on the Master during a question. They are reset when the Host reloads, disconnects them or closes the Room, and a press just before the buzzer opens counts like the same tap on a phone.
 - A phone used as the Host screen no longer cuts off "Next question" after a round; the Host's points list shows full names and orders "Player 2" before "Player 10"; Practice says when a slider pays for being close; the pause note on the Host screen is shorter.
 - After a slider question that pays for closeness, the Host screen shows near misses as their own "Close" bar, between "Correct" and "Wrong".
 - Host's own points: in **Fix the result** the Host can add or take points from a Player, 100 at a time. They count for the ranking, the team and the target score, survive other corrections, and the results export lists them.
