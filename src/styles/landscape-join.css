@@ -13,10 +13,12 @@
   .join-head { padding-right: 0; }
   .join-head h1 { font-size: var(--fs-2xl); }
 
-  .player-waiting .waiting-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; justify-items: center; align-content: center; gap: var(--space-1) var(--space-5); }
-  .player-waiting .waiting-content > * { grid-column: 2; margin-block: 0; }
-  .player-waiting .waiting-content > :is(.waiting-spark, .eyebrow, h1, .waiting-dots, p) { grid-column: 1; }
-  .player-waiting .waiting-content > .waiting-spark { width: 3rem; height: 3rem; font-size: var(--fs-2xl); }
+  /* The lobby: what to do on the left, the Room and the buttons on the right, each column centred on its own. */
+  .player-waiting .waiting-content { flex-direction: row; align-items: center; gap: var(--space-5); }
+  .player-waiting .waiting-group { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; gap: var(--space-1); }
+  .player-waiting .waiting-group > * { margin-block: 0; }
+  .player-waiting .waiting-dots { margin-top: var(--space-2h); }
+  .player-waiting .waiting-content .waiting-spark { width: 3rem; height: 3rem; font-size: var(--fs-2xl); }
   .player-waiting .waiting-content h1 { font-size: var(--fs-2xl); }
 
   /* Ordering: the slots, the items to tap and the buttons side by side. */

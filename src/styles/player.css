@@ -31,7 +31,7 @@
 .player-page .small-note, .result-stats > div small { font-size: var(--fs-xs); }
 .player-score-line { font-size: var(--fs-xs); }
 .player-score-line strong { font-size: var(--fs-sm); }
-.waiting-content > p:not(.eyebrow) { font-size: var(--fs-md); }
+.waiting-group > p:not(.eyebrow) { font-size: var(--fs-md); }
 .player-question-text { margin: 0 0 var(--space-2h); font: 700 var(--fs-lg)/1.25 var(--font-display); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .invite-link-note { flex-direction: column; align-items: flex-start; }
 /* The item uses the slot's own padding, so a filled slot is as tall as an empty one and the pool below does not move while tapping. */

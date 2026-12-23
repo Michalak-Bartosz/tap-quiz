@@ -3,7 +3,7 @@
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2);
   transition: opacity var(--dur-base);
 }
-.waiting-content > .reaction-bar { margin-top: var(--space-4); }
+.waiting-content .reaction-bar { margin-top: var(--space-4); }
 .reaction-bar[data-resting] { opacity: 0.55; }
 .reaction-button {
   display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: var(--space-1);

@@ -12,7 +12,7 @@ const commands = (host: Page) => host.evaluate(() => (window as unknown as Maste
 const roundCommand = async (host: Page) => (await commands(host)).filter((command) => ['arm', 'lock', 'reset'].includes(command.cmd as string)).at(-1);
 
 /** Seeds the quiz, opens a Room, adds `buttons` Players by button and one phone Player, and starts the game. */
-async function play(context: BrowserContext, questions: Array<Record<string, unknown>>, buttons: number) {
+async function play(context: BrowserContext, questions: Array<Record<string, unknown>>, buttons: number, inLobby?: (host: Page) => Promise<void>) {
   await context.addInitScript((list) => {
     if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
     localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
@@ -40,6 +40,7 @@ async function play(context: BrowserContext, questions: Array<Record<string, unk
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
   await host.bringToFront();
   await expect(host.locator('.roster-player')).toHaveCount(buttons + 1);
+  await inLobby?.(host);
   await host.getByRole('button', { name: /Start game/ }).click();
   return { host, phone };
 }
@@ -161,4 +162,23 @@ test('the buttons count down with the screen, and a lost cable is reported durin
   await expect(toast).toContainText('Players without one cannot buzz in until the buttons are back.');
   await host.evaluate(() => (window as unknown as MasterWindow).__master.plug());
   await expect(toast).toHaveCount(0);
+});
+
+// The Host screen must not show the answer, so without the judge only somebody who knows the quiz could decide.
+test('the judge sees the answer and decides when a button is asked alone', async ({ context }) => {
+  const judge = await context.newPage();
+  const { host } = await play(context, [
+    { text: 'Put these in order', kind: 'ORDERING', options: ['Egg', 'Larva', 'Adult'], delivery: 'single', single: { pick: 'host' } },
+  ], 1, async (lobby) => {
+    await judge.goto(await lobby.getByRole('textbox', { name: 'Judge on a phone' }).inputValue());
+    await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live');
+  });
+  const pick = host.locator('.single-host .chip').filter({ hasText: 'Button 1' });
+  await expect(host.locator('.single-target')).toBeVisible();
+  if (await pick.count()) await pick.click();
+  await expect(judge.locator('.judge-holder')).toContainText('Button 1 answers');
+  await expect(judge.locator('.judge-answers li')).toHaveText(['1.Egg', '2.Larva', '3.Adult']);
+  await judge.getByRole('button', { name: 'Correct' }).click();
+  await expect(host.locator('.stage-scores > div').filter({ hasText: 'Button 1' }).locator('.round-delta')).toContainText('+1,000');
+  await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
 });
