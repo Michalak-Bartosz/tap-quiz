@@ -2,7 +2,7 @@
  * Per-question round records and answer descriptions, used while the game runs.
  * The end-of-game report lives in resultsReport.ts, which loads on demand.
  */
-import { decodeSequence, sliderValueAt, playerOptions, questionKindOf, speedBonusFor, type Player, type Question, type RoomSnapshot, type RoundRecord } from '../domain';
+import { decodeChoices, decodeSequence, sliderValueAt, playerOptions, questionKindOf, speedBonusFor, type Player, type Question, type RoomSnapshot, type RoundRecord } from '../domain';
 
 /** Builds the record of one finished question from the scored Players. */
 export function buildRoundRecord(input: {
@@ -47,7 +47,8 @@ export function describeAnswer(question: Question, code: number | undefined, tex
     const value = sliderValueAt(question.slider, code);
     return locale ? new Intl.NumberFormat(locale, { maximumFractionDigits: 6, useGrouping: false }).format(value) : String(value);
   }
-  if (questionKindOf(question) === 'ORDERING') {
+  if (kind === 'MULTI') return decodeChoices(code).map((index) => question.options[index]).join(' + ');
+  if (kind === 'ORDERING') {
     const shown = playerOptions(question);
     return decodeSequence(code, shown.length).map((index) => shown[index]).join(' → ');
   }

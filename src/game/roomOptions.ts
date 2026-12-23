@@ -1,5 +1,5 @@
 import { z } from '../quiz/zod';
-import { questionKindOf } from '../quiz/questionTypes';
+import { correctOptions, questionKindOf } from '../quiz/questionTypes';
 import type { Quiz } from '../domain';
 
 export const MAX_ROOM_PLAYERS = 60;
@@ -75,12 +75,15 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
 export function applyRoomOptionsToQuiz(quiz: Quiz, options: RoomOptions, random: () => number = Math.random): Quiz {
   let questions = quiz.questions.map((question) => {
     let next = question;
-    if (options.shuffleAnswers && questionKindOf(question) === 'CHOICE' && question.options.length > 1) {
+    const kind = questionKindOf(question);
+    if (options.shuffleAnswers && (kind === 'CHOICE' || kind === 'MULTI') && question.options.length > 1) {
       const order = shuffled(question.options.map((_, index) => index), random);
       next = {
         ...next,
         options: order.map((index) => question.options[index]),
-        correctOptionIndex: order.indexOf(question.correctOptionIndex),
+        ...(kind === 'MULTI'
+          ? { correctOptionIndexes: correctOptions(question).map((index) => order.indexOf(index)).sort((a, b) => a - b) }
+          : { correctOptionIndex: order.indexOf(question.correctOptionIndex) }),
       };
     }
     if (options.timeLimitOverride !== null) next = { ...next, timeLimit: options.timeLimitOverride };

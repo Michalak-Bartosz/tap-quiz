@@ -1,7 +1,7 @@
 import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind } from '../domain';
 import { SECTION_FIELDS, issueCodesOf, type IssueSection } from '../quiz/issueSections';
 
-export type NewQuestionPreset = 'CHOICE' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
+export type NewQuestionPreset = 'CHOICE' | 'MULTI' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
 
 export const DEFAULT_SLIDER = { min: 0, max: 100, step: 1, correct: 50, tolerance: 0 } as const;
 
@@ -20,7 +20,7 @@ export const POINTS_PRESETS = [0.5, 1, 1.5, 2, 3] as const;
 export function changeQuestionKind(question: Question, next: QuestionKind, labels: { trueLabel: string; falseLabel: string }): Question {
   const kind = questionKindOf(question);
   if (next === kind) return question;
-  const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, ...rest } = next === 'CHOICE' ? question : withoutTileDrop(question);
+  const { slider: _slider, acceptedAnswers: _accepted, parts: _parts, correctOptionIndexes: marked, ...rest } = next === 'CHOICE' ? question : withoutTileDrop(question);
   // Spoken answers are judged by the Host: nobody can answer them without buzzing in, and the judged parts stay with the question.
   if (next === 'ORAL') return { ...withoutSingle(rest), kind: next, options: [], correctOptionIndex: 0, delivery: 'buzzer', parts: question.parts ?? [] };
   // Slider and ordering answers cannot be given by one Player holding the floor.
@@ -33,12 +33,18 @@ export function changeQuestionKind(question: Question, next: QuestionKind, label
   if (next === 'TRUE_FALSE') {
     return { ...rest, kind: next, options: [labels.trueLabel, labels.falseLabel], correctOptionIndex: 0 };
   }
+  // The answer marked so far stays marked; the author adds the others.
+  if (next === 'MULTI') {
+    const options = kind === 'TRUE_FALSE' ? ['', '', ''] : question.options;
+    return { ...rest, kind: next, options, correctOptionIndex: 0, correctOptionIndexes: kind === 'CHOICE' ? [question.correctOptionIndex] : [] };
+  }
   const base = kind === 'TRUE_FALSE' ? ['', ''] : question.options;
   if (next === 'ORDERING') {
-    const options = kind === 'CHOICE' ? base : ['', '', ''];
+    const options = kind === 'CHOICE' || kind === 'MULTI' ? base : ['', '', ''];
     return { ...withoutBuzzer(rest), kind: next, options: options.length < 2 ? ['', ''] : options.slice(0, ORDERING_MAX_ITEMS), correctOptionIndex: 0 };
   }
-  return { ...rest, kind: next, options: base.length < 2 ? ['', ''] : base, correctOptionIndex: Math.min(question.correctOptionIndex, Math.max(0, base.length - 1)) };
+  const correct = marked?.length ? Math.min(...marked) : question.correctOptionIndex;
+  return { ...rest, kind: next, options: base.length < 2 ? ['', ''] : base, correctOptionIndex: Math.min(correct, Math.max(0, base.length - 1)) };
 }
 
 function withoutSingle<Q extends Question>(question: Q): Q {
@@ -62,6 +68,7 @@ function withoutBuzzer<Q extends Question>(question: Q): Q {
 export function createQuestion(preset: NewQuestionPreset, labels: { trueLabel: string; falseLabel: string }): Question {
   const blank = newQuestion();
   if (preset === 'TRUE_FALSE') return changeQuestionKind(blank, 'TRUE_FALSE', labels);
+  if (preset === 'MULTI') return { ...blank, kind: 'MULTI', options: ['', '', ''], correctOptionIndexes: [] };
   if (preset === 'SLIDER' || preset === 'TEXT' || preset === 'ORAL') return changeQuestionKind(blank, preset, labels);
   if (preset === 'ORDERING') return { ...blank, kind: 'ORDERING', options: ['', '', ''] };
   if (preset === 'MEDIA') return { ...blank, audioSourceType: 'url' };
@@ -90,7 +97,8 @@ export function removeOption(question: Question, index: number): Question {
   const options = question.options.filter((_, i) => i !== index);
   const correct = question.correctOptionIndex;
   const correctOptionIndex = correct === index ? 0 : correct > index ? correct - 1 : correct;
-  return { ...question, options, correctOptionIndex: Math.min(correctOptionIndex, options.length - 1) };
+  const marked = question.correctOptionIndexes?.filter((item) => item !== index).map((item) => item > index ? item - 1 : item);
+  return { ...question, options, correctOptionIndex: Math.min(correctOptionIndex, options.length - 1), ...(marked ? { correctOptionIndexes: marked } : {}) };
 }
 
 /** Seconds a whole quiz takes if every question runs its full time. */

@@ -23,7 +23,7 @@ export function issueCodesOf(section: IssueSection): QuizIssueCode[] {
 export const SECTION_FIELDS: Readonly<Record<IssueSection, readonly string[]>> = {
   prompt: ['text'],
   media: ['imageUrl', 'imageAlt', 'imageFocus', 'imageZoom', 'audioSourceType', 'audioUrl', 'youtubeVideoId', 'youtubeMode', 'answerFromClipStart', 'uploadedMediaId', 'audioStartSec', 'audioEndSec', 'audioDurationSec'],
-  answers: ['options', 'correctOptionIndex', 'kind', 'slider', 'acceptedAnswers', 'parts'],
+  answers: ['options', 'correctOptionIndex', 'correctOptionIndexes', 'kind', 'slider', 'acceptedAnswers', 'parts'],
   delivery: ['delivery', 'buzzer', 'single'],
   settings: ['timeLimit', 'pointsWeight'],
 };

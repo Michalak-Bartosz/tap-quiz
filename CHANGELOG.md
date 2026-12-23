@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- New question type "Multiple answers": several options are correct and Players tick all of them. Part of the correct ones earns part of the points; one wrong pick earns nothing.
 - A phone or tablet used as the Host screen now pauses the open question when you leave the app or lock it (a call comes in), instead of letting the clock run while Players cannot answer.
 - Found by playing on phones: the app follows the system's light or dark mode until you pick a theme; the "new version" offer waits until a game is over instead of covering "Leave Room".
 - Editor and settings: a YouTube ID that never existed is now reported; files for a quiz's missing clips are matched by the names it asks for (not only `q1-`, `q2-`), and the ones left over are named; spoken-answer parts can be translated; asking one Player keeps "Answer from the start of the clip"; the arrows of an item to order keep the focus on the moved item and have their own labels; AI links without `https://` are left out of the prompt, and "Set per type" with no numbers says what will be asked. A browser with full storage no longer reports a draft or a picture as saved when it only lives in memory.

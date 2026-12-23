@@ -98,6 +98,8 @@ export const commonPl: Record<keyof typeof commonEn, string> = {
   tapSliderClose: 'Ustaw suwak i wyślij: im bliżej, tym więcej punktów',
   closeAnswer: 'Blisko poprawnej odpowiedzi',
   closeTitle: 'Blisko!',
+  partlyAnswer: 'Część poprawnych odpowiedzi',
+  partlyTitle: 'Częściowo dobrze!',
   typeAnswer: 'Wpisz odpowiedź i wyślij',
   textInputPlaceholder: 'Wpisz krótką odpowiedź',
   moreInfo: "Więcej informacji",

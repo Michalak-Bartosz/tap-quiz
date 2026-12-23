@@ -198,6 +198,7 @@
           "type": "string",
           "enum": [
             "CHOICE",
+            "MULTI",
             "TRUE_FALSE",
             "ORDERING",
             "SLIDER",
@@ -219,13 +220,25 @@
             "minLength": 1,
             "maxLength": 150
           },
-          "description": "CHOICE 2-4 answers; TRUE_FALSE exactly 2; ORDERING 2-4 items in the CORRECT order; SLIDER, TEXT and ORAL: []."
+          "description": "CHOICE and MULTI 2-4 answers; TRUE_FALSE exactly 2; ORDERING 2-4 items in the CORRECT order; SLIDER, TEXT and ORAL: []."
         },
         "correctOptionIndex": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
-          "description": "Index of the correct option for CHOICE/TRUE_FALSE; 0 for ORDERING, SLIDER, TEXT, ORAL."
+          "description": "Index of the correct option for CHOICE/TRUE_FALSE; 0 for MULTI, ORDERING, SLIDER, TEXT, ORAL."
+        },
+        "correctOptionIndexes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "minItems": 2,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "description": "MULTI only: the indexes of every correct option."
         },
         "slider": {
           "type": "object",
@@ -468,6 +481,25 @@
             "properties": {
               "kind": {
                 "enum": [
+                  "MULTI"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "correctOptionIndexes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
                   "SLIDER"
                 ]
               }
@@ -539,6 +571,7 @@
               "kind": {
                 "enum": [
                   "CHOICE",
+                  "MULTI",
                   "ORDERING"
                 ]
               }

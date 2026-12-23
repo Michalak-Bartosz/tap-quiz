@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfig } from '../quiz/questionTypes';
 import type { TranslationKey } from '../i18n';
 
-/** Seconds before the deadline at which an unsent text draft starts to warn. */
-const TEXT_UNSENT_WARNING_SEC = 5;
+/** Seconds before the deadline at which an answer not yet sent starts to warn. */
+export const UNSENT_WARNING_SEC = 5;
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
@@ -54,7 +54,7 @@ export function TextAnswer({ sentText, locked, secondsLeft = null, onSubmit, t }
   const trimmed = text.trim();
   const sent = sentText !== null && sentText === trimmed;
   const unsent = !locked && trimmed !== '' && !sent;
-  const warn = unsent && secondsLeft !== null && secondsLeft > 0 && secondsLeft <= TEXT_UNSENT_WARNING_SEC;
+  const warn = unsent && secondsLeft !== null && secondsLeft > 0 && secondsLeft <= UNSENT_WARNING_SEC;
   return (
     <form className="free-answer text-answer" onSubmit={(event) => { event.preventDefault(); if (!locked && trimmed && !sent) onSubmit(trimmed); }}>
       <label>

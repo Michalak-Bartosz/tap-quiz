@@ -22,21 +22,23 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 | Pole | Typ | Uwagi |
 | --- | --- | --- |
 | `id` | tekst | Wymagane, unikalne w quizie, np. `q1`. |
-| `kind` | tekst | `CHOICE` (domyślnie), `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
+| `kind` | tekst | `CHOICE` (domyślnie), `MULTI`, `TRUE_FALSE`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL`. |
 | `text` | tekst | Wymagane, 3-300 znaków. |
 | `options` | tablica tekstów | Odpowiedzi po 1-150 znaków; zasady zależą od `kind`. |
-| `correctOptionIndex` | liczba całkowita | Indeks poprawnej opcji liczony od zera. Dla `ORDERING`, `SLIDER`, `TEXT`, `ORAL` musi być `0`. |
+| `correctOptionIndex` | liczba całkowita | Indeks poprawnej opcji liczony od zera. Dla `MULTI`, `ORDERING`, `SLIDER`, `TEXT`, `ORAL` musi być `0`. |
+| `correctOptionIndexes` | tablica liczb | Tylko `MULTI`: indeksy (od zera) wszystkich poprawnych opcji, co najmniej 2. |
 | `timeLimit` | liczba całkowita | Sekundy, 5-120. Domyślnie 20. |
 | `pointsWeight` | liczba | Większa od 0. Domyślnie 1. 0.5 dla łatwych, 2-3 dla trudnych pytań. |
 
 ### Typy
 
 - **`CHOICE`**: 2-4 `options`; poprawna jest `options[correctOptionIndex]`. Zmieniaj pozycję poprawnej odpowiedzi.
+- **`MULTI`**: 2-4 `options`, co najmniej dwie poprawne wypisane w `correctOptionIndexes`; `correctOptionIndex` to `0`. Gracze zaznaczają wszystkie: trafienie części bez błędu daje część punktów, jedna błędna zeruje.
 - **`TRUE_FALSE`**: dokładnie 2 `options`, np. `["Prawda", "Fałsz"]`; `correctOptionIndex` to `0` lub `1`.
 - **`ORDERING`**: 2-4 `options` zapisane w **poprawnej kolejności**. Gracze widzą je pomieszane. `correctOptionIndex` to `0`.
 - **`SLIDER`**: `options` to `[]`, `correctOptionIndex` to `0`, wymagany obiekt `slider`: `{ "min": 0, "max": 100, "step": 5, "correct": 70, "tolerance": 5 }`. `correct` musi leżeć na siatce `min + k * step`, kroków może być najwyżej 1000, `tolerance` to 0 lub więcej (0 oznacza dokładną wartość). Opcjonalne `closeRange` (większe niż `tolerance`, najwyżej `max - min`) włącza punkty za bliskość: nietrafiona odpowiedź też daje punkty, które maleją równomiernie do zera w tej odległości od `correct`.
 - **`TEXT`**: `options` to `[]`, `correctOptionIndex` to `0`, a `acceptedAnswers` zawiera 1-10 akceptowanych tekstów (do 60 znaków). Porównanie ignoruje wielkość liter, akcenty i interpunkcję, więc wypisz synonimy i inne nazwy, nie warianty pisowni.
-- **`ORAL`**: odpowiedź ustna, np. „Jaka to melodia”. `options` to `[]`, `correctOptionIndex` to `0`, `delivery` musi być `"buzzer"` (pierwszy gracz, który naciśnie buzzer, odpowiada głosem, a prowadzący ocenia). Opcjonalne `parts` (do 6) to to, co ocenia prowadzący: `{ "id": "p1", "label": "Artysta", "value": "Queen" }`. Opcjonalne `buzzer`: `{ "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 }`. `CHOICE`, `TRUE_FALSE` i `TEXT` też mogą mieć `"delivery": "buzzer"`: gracz, który się zgłosi, odpowiada na telefonie, a aplikacja sama ocenia (`buzzer.bid: true` włącza licytację przed nagraniem z `audioEndSec` lub `audioDurationSec`: gracze licytują, ile sekund potrzebują, wygrywa najniższa oferta, słyszy tylko tyle i dostaje do x2,5 punktów; `buzzer.dropWrongTile: true` usuwa błędny kafelek `CHOICE` pozostałym). `ORDERING` i `SLIDER` nie mogą używać buzzera. `"delivery": "single"` (każdy rodzaj poza `ORAL`) pozwala odpowiadać jednemu wskazanemu graczowi, reszta patrzy; opcjonalnie `"single": { "pick": "rotate" | "random" | "host" }`, domyślnie po kolei.
+- **`ORAL`**: odpowiedź ustna, np. „Jaka to melodia”. `options` to `[]`, `correctOptionIndex` to `0`, `delivery` musi być `"buzzer"` (pierwszy gracz, który naciśnie buzzer, odpowiada głosem, a prowadzący ocenia). Opcjonalne `parts` (do 6) to to, co ocenia prowadzący: `{ "id": "p1", "label": "Artysta", "value": "Queen" }`. Opcjonalne `buzzer`: `{ "answerSec": 15, "afterWrong": "restart", "wrongPenalty": 0.25 }`. `CHOICE`, `MULTI`, `TRUE_FALSE` i `TEXT` też mogą mieć `"delivery": "buzzer"`: gracz, który się zgłosi, odpowiada na telefonie, a aplikacja sama ocenia (`buzzer.bid: true` włącza licytację przed nagraniem z `audioEndSec` lub `audioDurationSec`: gracze licytują, ile sekund potrzebują, wygrywa najniższa oferta, słyszy tylko tyle i dostaje do x2,5 punktów; `buzzer.dropWrongTile: true` usuwa błędny kafelek `CHOICE` pozostałym). `ORDERING` i `SLIDER` nie mogą używać buzzera. `"delivery": "single"` (każdy rodzaj poza `ORAL`) pozwala odpowiadać jednemu wskazanemu graczowi, reszta patrzy; opcjonalnie `"single": { "pick": "rotate" | "random" | "host" }`, domyślnie po kolei.
 
 ### Opcjonalne media
 
@@ -84,7 +86,7 @@ Klucze w `questions` to identyfikatory oryginalnych pytań. `options` musi mieć
 ## Częste błędy
 
 - Brak lub powtórzone `id`.
-- `correctOptionIndex` poza zakresem opcji albo różny od zera dla `ORDERING`, `SLIDER`, `TEXT`.
+- `correctOptionIndex` poza zakresem opcji albo różny od zera dla `MULTI`, `ORDERING`, `SLIDER`, `TEXT`.
 - Opcje w pytaniu `SLIDER` lub `TEXT`.
 - Poprawna wartość suwaka poza siatką `step`.
 - Formatowanie Markdown, komentarze lub końcowe przecinki w JSON-ie.

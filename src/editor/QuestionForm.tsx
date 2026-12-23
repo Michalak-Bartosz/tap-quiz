@@ -16,12 +16,12 @@ import { EMPTY_KIND_MEMORY, switchKind } from './kindMemory';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
-const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit', ORAL: 'volumeUp' };
+const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
+const KIND_ICON: Record<QuestionKind, IconName> = { CHOICE: 'list', MULTI: 'checklist', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit', ORAL: 'volumeUp' };
 
-const KIND_TIP = { CHOICE: 'kindTipChoice', TRUE_FALSE: 'kindTipTrueFalse', ORDERING: 'kindTipOrdering', SLIDER: 'kindTipSlider', TEXT: 'kindTipText', ORAL: 'kindTipOral' } as const;
+const KIND_TIP = { CHOICE: 'kindTipChoice', MULTI: 'kindTipMulti', TRUE_FALSE: 'kindTipTrueFalse', ORDERING: 'kindTipOrdering', SLIDER: 'kindTipSlider', TEXT: 'kindTipText', ORAL: 'kindTipOral' } as const;
 
-const ANSWERS_TIP = { CHOICE: 'correctTip', TRUE_FALSE: 'tfHint', ORDERING: 'orderTip', SLIDER: 'sliderHint', TEXT: 'acceptedTip', ORAL: 'partsHint' } as const;
+const ANSWERS_TIP = { CHOICE: 'correctTip', MULTI: 'multiTip', TRUE_FALSE: 'tfHint', ORDERING: 'orderTip', SLIDER: 'sliderHint', TEXT: 'acceptedTip', ORAL: 'partsHint' } as const;
 
 
 type Props = {

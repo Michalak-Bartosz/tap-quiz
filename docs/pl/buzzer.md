@@ -30,7 +30,7 @@ Po złej odpowiedzi czas pytania leci dalej od miejsca, w którym stanął (co n
 
 ## Wybór, prawda/fałsz i tekst na buzzerze
 
-Te pytania też mogą działać na buzzerze. Gracz z głosem wybiera kafelek lub wpisuje odpowiedź, a aplikacja ocenia ją sama. Przy wyborze **Błędny kafelek znika** usuwa zły kafelek pozostałym. Pytania o kolejność i suwak nie mogą używać buzzera.
+Te pytania też mogą działać na buzzerze. Gracz z głosem wybiera kafelek lub wpisuje odpowiedź, a aplikacja ocenia ją sama. Przy kilku poprawnych zaznacza je i wysyła; wygrywa tylko komplet. Przy wyborze **Błędny kafelek znika** usuwa zły kafelek pozostałym. Pytania o kolejność i suwak nie mogą używać buzzera.
 
 Buzzer otwiera się dopiero, gdy pytanie zdąży zostać przeczytane (ok. sekunda plus 45 ms na znak, najwyżej 9 sekund, doliczone do limitu czasu). Gracz, który wciśnie BUZZ za wcześnie, robi falstart i przez 2 sekundy nie może się zgłosić. Pytania z nagraniem i pytania ustne otwierają się od razu.
 

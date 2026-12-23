@@ -36,12 +36,18 @@ function withAnswersBack(question: Question, left: KindMemory['left']): Question
     case 'ORAL': return own?.parts ? { ...question, parts: own.parts } : question;
     case 'TRUE_FALSE': return own ? { ...question, correctOptionIndex: own.correctOptionIndex } : question;
     default: {
-      // Choice and ordering share their list. Texts that just came along win; otherwise the last written list returns.
-      const source = written(question) ? question : [own, left.CHOICE, left.ORDERING].find(written);
+      // Choice, multi-answer and ordering share their list. Texts that just came along win; otherwise the last written list returns.
+      const source = written(question) ? question : [own, left.CHOICE, left.MULTI, left.ORDERING].find(written);
       if (!source) return question;
       const options = kind === 'ORDERING' ? source.options.slice(0, ORDERING_MAX_ITEMS) : source.options;
-      const marked = left.CHOICE && sameTexts(left.CHOICE.options, options) ? left.CHOICE.correctOptionIndex : 0;
-      return { ...question, options: [...options], correctOptionIndex: kind === 'CHOICE' ? marked : 0 };
+      if (kind === 'MULTI') {
+        const marked = left.MULTI && sameTexts(left.MULTI.options, options) ? left.MULTI.correctOptionIndexes
+          : question.correctOptionIndexes;
+        return { ...question, options: [...options], correctOptionIndexes: [...marked ?? []].filter((index) => index < options.length) };
+      }
+      if (kind !== 'CHOICE') return { ...question, options: [...options], correctOptionIndex: 0 };
+      const marked = left.CHOICE && sameTexts(left.CHOICE.options, options) ? left.CHOICE.correctOptionIndex : question.correctOptionIndex;
+      return { ...question, options: [...options], correctOptionIndex: Math.min(marked, options.length - 1) };
     }
   }
 }

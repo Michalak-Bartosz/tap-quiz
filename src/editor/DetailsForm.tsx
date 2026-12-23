@@ -24,7 +24,7 @@ type Props = {
   onBaseLanguage: (language: QuizLanguage) => void;
 };
 
-const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
+const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 const hasMedia = (question: Question) => Boolean(question.imageUrl || question.audioSourceType);
 
 /** The quiz-level page of the editor: description, language, the rules the quiz suggests, icon and colour, and what is in it. */

@@ -25,8 +25,13 @@ For audio and video questions the clock only starts to count after the clip, so 
 
 - **Choice and True/False:** the option index must match.
 - **Ordering:** the whole order must be right.
+- **Multiple answers:** the picked set must be exactly the correct one. Part of it can earn [part of the points](#several-correct-answers).
 - **Slider:** the chosen value must be within `tolerance` of the correct one. A question can also give [points for closeness](#points-for-closeness-on-a-slider).
 - **Text:** the answer, after ignoring case, accents and punctuation, must equal one of the accepted answers (in any language of the quiz).
+
+## Several correct answers
+
+On a **Multiple answers** question the complete set of correct answers, and nothing else, is a correct answer and earns the points as above. Some of the correct ones and no wrong one earns their share of what the complete set would have earned at the same moment (2 of 3 gives two thirds). One wrong pick earns nothing, so ticking everything does not pay. A partial answer still counts as a miss for lives, streaks and the number of correct answers, and takes no penalty when it earned points. On the buzzer only the complete set wins.
 
 ## Points for closeness on a slider
 

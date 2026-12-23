@@ -414,7 +414,7 @@ describe('who answers and time per type', () => {
     expect(prompt).not.toContain('SLIDER 25 s');
   });
   it('only buzzer-capable kinds are allowed for a buzzer-only quiz, no spoken answers for a picked player', () => {
-    expect(allowedKinds('buzzer')).toEqual(['CHOICE', 'TRUE_FALSE', 'TEXT', 'ORAL']);
+    expect(allowedKinds('buzzer')).toEqual(['CHOICE', 'MULTI', 'TRUE_FALSE', 'TEXT', 'ORAL']);
     expect(allowedKinds('single')).not.toContain('ORAL');
     expect(allowedKinds('everyone')).toContain('ORDERING');
     expect(sanitizeSettings({ deliveries: ['buzzer'] }, 'en').answering).toBe('mix');

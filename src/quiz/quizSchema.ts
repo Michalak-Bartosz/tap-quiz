@@ -5,6 +5,7 @@ import {
   ORDERING_MAX_ITEMS,
   ORDERING_MIN_ITEMS,
   ALL_QUESTION_KINDS,
+  MULTI_MIN_CORRECT,
   DELIVERIES,
   ORAL_MAX_PARTS,
   PART_LABEL_MAX_LENGTH,
@@ -192,6 +193,8 @@ export const questionSchema = z.object({
   audioDurationSec: z.optional(z.number().check(z.positive())),
   options: z.array(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(150))).check(z.maxLength(4)),
   correctOptionIndex: z.int().check(z.gte(0)),
+  /** MULTI: every correct option. */
+  correctOptionIndexes: z.optional(z.array(z.int().check(z.gte(0))).check(z.maxLength(4))),
   slider: z.optional(sliderSchema),
   acceptedAnswers: z.optional(z.array(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(TEXT_MAX_LENGTH))).check(z.maxLength(TEXT_MAX_ACCEPTED))),
   timeLimit: z._default(z.int().check(z.gte(5)).check(z.lte(120)), DEFAULT_TIME_LIMIT_SEC),
@@ -242,11 +245,11 @@ export const questionSchema = z.object({
     (question.options.length < ORDERING_MIN_ITEMS || question.options.length > ORDERING_MAX_ITEMS)) {
     context.addIssue({ code: 'custom', path: ['options'], params: { code: 'orderingCount' }, message: 'Ordering questions need 2 to 4 items.' });
   }
-  if ((kind === 'ORDERING' || answerless) && question.correctOptionIndex !== 0) {
+  if ((kind === 'MULTI' || kind === 'ORDERING' || answerless) && question.correctOptionIndex !== 0) {
     context.addIssue({
       code: 'custom',
       path: ['correctOptionIndex'],
-      params: { code: 'correctIndexZero' }, message: 'Ordering, slider, text and spoken-answer questions keep correctOptionIndex at 0.',
+      params: { code: 'correctIndexZero' }, message: 'Multi-answer, ordering, slider, text and spoken-answer questions keep correctOptionIndex at 0.',
     });
   }
   if (!answerless && question.correctOptionIndex >= question.options.length) {
@@ -255,6 +258,14 @@ export const questionSchema = z.object({
       path: ['correctOptionIndex'],
       params: { code: 'correctAnswer' }, message: 'Choose a correct answer from the available options.',
     });
+  }
+  if (kind === 'MULTI') {
+    const marked = question.correctOptionIndexes ?? [];
+    if (marked.length < MULTI_MIN_CORRECT || new Set(marked).size !== marked.length || marked.some((index) => index >= question.options.length)) {
+      context.addIssue({ code: 'custom', path: ['correctOptionIndexes'], params: { code: 'multiCorrect' }, message: 'Mark at least two correct answers.' });
+    }
+  } else if (question.correctOptionIndexes) {
+    context.addIssue({ code: 'custom', path: ['correctOptionIndexes'], params: { code: 'strayField' }, message: 'Only multi-answer questions have several correct answers.' });
   }
   if (kind === 'SLIDER') {
     const { slider } = question;
@@ -422,7 +433,7 @@ export interface QuizIssue { questionIndex?: number; code: QuizIssueCode }
 
 export type QuizIssueCode =
   | 'title' | 'questionsMin' | 'questionText' | 'imageUrl' | 'answerCount' | 'answerText'
-  | 'correctAnswer' | 'timeLimit' | 'pointsWeight' | 'pointsWeightType' | 'audioUrl' | 'audioBase64' | 'audioStart'
+  | 'correctAnswer' | 'multiCorrect' | 'timeLimit' | 'pointsWeight' | 'pointsWeightType' | 'audioUrl' | 'audioBase64' | 'audioStart'
   | 'audioEnd' | 'audioBoth' | 'youtube' | 'slider' | 'sliderCorrect' | 'sliderTolerance' | 'sliderCloseRange' | 'acceptedAnswers'
   | 'trueFalseCount' | 'orderingCount' | 'noOptions' | 'correctIndexZero' | 'strayField'
   | 'oralNeedsBuzzer' | 'buzzerKind' | 'buzzerSettings' | 'singleSettings' | 'bidNeedsBuzzer' | 'bidNeedsClip'
@@ -449,6 +460,7 @@ export function issueCodeFor(issue: RawIssue): QuizIssueCode {
     case 'imageUrl': return 'imageUrl';
     case 'options': return sub !== undefined ? 'answerText' : 'answerCount';
     case 'correctOptionIndex': return 'correctAnswer';
+    case 'correctOptionIndexes': return 'multiCorrect';
     case 'slider': return sub === 'correct' ? 'sliderCorrect' : sub === 'tolerance' ? 'sliderTolerance' : sub === 'closeRange' ? 'sliderCloseRange' : 'slider';
     case 'acceptedAnswers': return 'acceptedAnswers';
     case 'parts': return 'answerParts';

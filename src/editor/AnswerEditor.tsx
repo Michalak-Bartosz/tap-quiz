@@ -1,6 +1,6 @@
 import { useState, type DragEvent, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ORDERING_MAX_ITEMS, questionKindOf, type Question } from '../domain';
+import { ORDERING_MAX_ITEMS, correctOptions, questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
@@ -53,17 +53,23 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
 
   if (kind === 'ORDERING') return <OrderingEditor question={question} index={index} t={t} tx={tx} onChange={onChange} setOption={setOption} />;
 
+  const multi = kind === 'MULTI';
+  const marked = correctOptions(question);
+  const mark = (i: number) => onChange(multi
+    ? { ...question, correctOptionIndexes: marked.includes(i) ? marked.filter((item) => item !== i) : [...marked, i].sort((a, b) => a - b) }
+    : { ...question, correctOptionIndex: i });
+
   return (
     <div className="answers-editor" ref={rowsRef}>
       <div className="editor-options">
         {question.options.map((option, i) => {
-          const correct = question.correctOptionIndex === i;
+          const correct = marked.includes(i);
           return (
             <div key={i} data-answer-row className={`editor-option option-editor-${i}${correct ? ' correct' : ''}`}>
               <span className="option-letter">{letter(i)}</span>
               <input value={option} maxLength={150} aria-label={`${t('answerLabel')} ${letter(i)}`} onChange={(event) => setOption(i, event.target.value)} placeholder={`${t('answerLabel')} ${letter(i)}`} required />
               <label className="correct-picker" title={tx('answerCorrect')}>
-                <input type="radio" name={`correct-${index}`} checked={correct} aria-label={`${tx('answerCorrect')}: ${letter(i)}`} onChange={() => onChange({ ...question, correctOptionIndex: i })} />
+                <input type={multi ? 'checkbox' : 'radio'} name={`correct-${index}`} checked={correct} aria-label={`${tx('answerCorrect')}: ${letter(i)}`} onChange={() => mark(i)} />
                 <Icon name="check" />
               </label>
               {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i), orderAfterRemoval(question.options.length, i))}><Icon name="close" /></button>}

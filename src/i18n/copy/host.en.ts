@@ -147,6 +147,7 @@ export const hostEn = {
   podiumImageMore: '+{count} more',
   sharePodiumImageFailed: 'Could not create the image',
   correctOrderLabel: 'Correct order',
+  multiHostHint: 'several are correct',
   judgeTitle: 'Judge',
   judgeConnecting: 'Connecting to the room…',
   judgeReconnecting: 'Connection lost. Trying again…',

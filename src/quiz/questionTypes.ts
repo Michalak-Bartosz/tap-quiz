@@ -3,6 +3,7 @@
  *
  * Every answer travels as a single non-negative integer (`selectedOption`):
  *  - CHOICE / TRUE_FALSE: the index of the picked option.
+ *  - MULTI: the picked options as a bit mask minus one (see `encodeChoices`).
  *  - ORDERING: the rank of the permutation the Player built, over the options
  *    exactly as the Player saw them (a deterministic shuffle of the authored
  *    order, so the correct order is never sent to Players).
@@ -11,7 +12,7 @@
  */
 
 /** Kinds an author can pick and a Player answers in the app; each is scored automatically. */
-export const QUESTION_KINDS = ['CHOICE', 'TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT'] as const;
+export const QUESTION_KINDS = ['CHOICE', 'MULTI', 'TRUE_FALSE', 'ORDERING', 'SLIDER', 'TEXT'] as const;
 export type AutoKind = typeof QUESTION_KINDS[number];
 /**
  * ORAL: the answer is said aloud and judged by the Host, so there is nothing to send or score automatically (answer code
@@ -36,6 +37,8 @@ export function deliveryOf(question: { delivery?: Delivery }): Delivery {
   return question.delivery ?? 'all';
 }
 
+/** MULTI questions have at least this many correct answers; with one it is an ordinary choice. */
+export const MULTI_MIN_CORRECT = 2;
 export const ORDERING_MIN_ITEMS = 2;
 export const ORDERING_MAX_ITEMS = 4;
 
@@ -64,6 +67,7 @@ type QuestionLike = {
   kind?: QuestionKind;
   options: string[];
   correctOptionIndex: number;
+  correctOptionIndexes?: number[];
   slider?: SliderConfig;
   acceptedAnswers?: string[];
   parts?: Array<{ value: string }>;
@@ -71,6 +75,34 @@ type QuestionLike = {
 
 export function questionKindOf(question: { kind?: QuestionKind }): QuestionKind {
   return question.kind ?? 'CHOICE';
+}
+
+/** Kinds answered on the answer tiles. */
+export function hasAnswerTiles(kind: QuestionKind): boolean {
+  return kind === 'CHOICE' || kind === 'MULTI' || kind === 'TRUE_FALSE';
+}
+
+/** The answer code of a set of picked options (MULTI). Picking nothing is not an answer and gives -1. */
+export function encodeChoices(indexes: readonly number[]): number {
+  return indexes.reduce((mask, index) => mask | (1 << index), 0) - 1;
+}
+
+/** Inverse of {@link encodeChoices}: the picked option indexes in ascending order. */
+export function decodeChoices(code: number): number[] {
+  const mask = code + 1;
+  const indexes: number[] = [];
+  for (let index = 0; mask >> index > 0; index += 1) if (mask & (1 << index)) indexes.push(index);
+  return indexes;
+}
+
+/** The options an answer code picks, on a question answered on the tiles. */
+export function pickedOptions(kind: QuestionKind, code: number): number[] {
+  return kind === 'MULTI' ? decodeChoices(code) : [code];
+}
+
+/** The options marked correct, on a question answered on the tiles. */
+export function correctOptions(question: Pick<QuestionLike, 'kind' | 'correctOptionIndex' | 'correctOptionIndexes'>): number[] {
+  return questionKindOf(question) === 'MULTI' ? question.correctOptionIndexes ?? [] : [question.correctOptionIndex];
 }
 
 function factorial(n: number): number {
@@ -142,6 +174,7 @@ export function playerOptions(question: QuestionLike): string[] {
 export function answerCount(question: Pick<QuestionLike, 'kind' | 'options'> & { slider?: PublicSliderConfig }): number {
   switch (questionKindOf(question)) {
     case 'ORDERING': return factorial(question.options.length);
+    case 'MULTI': return 2 ** question.options.length - 1;
     case 'SLIDER': return question.slider ? sliderStepCount(question.slider) + 1 : 1;
     case 'TEXT':
     case 'ORAL': return 1;
@@ -218,6 +251,7 @@ export function correctAnswerCode(question: QuestionLike): number {
   const kind = questionKindOf(question);
   if (kind === 'SLIDER') return question.slider ? sliderIndexOf(question.slider, question.slider.correct) : 0;
   if (kind === 'TEXT' || kind === 'ORAL') return 0;
+  if (kind === 'MULTI') return encodeChoices(question.correctOptionIndexes ?? []);
   if (kind !== 'ORDERING') return question.correctOptionIndex;
   // Player must pick display positions in the order that restores 0..n-1.
   const display = orderingDisplayOrder(question);
@@ -236,12 +270,18 @@ export function isAnswerCorrect(question: QuestionLike, selectedOption: number, 
 }
 
 /**
- * The share (0 to 1) of a question's points an answer earns: all of them when it is correct. On a slider with a close range
- * a miss earns less the further it is from the correct value: nearly everything just outside the tolerance, nothing at
- * `closeRange` and beyond.
+ * The share (0 to 1) of a question's points an answer earns: all of them when it is correct. With several correct answers,
+ * some of them and nothing else earns their share; one wrong pick earns nothing, so ticking everything does not pay. On a
+ * slider with a close range a miss earns less the further it is from the correct value: nearly everything just outside the
+ * tolerance, nothing at `closeRange` and beyond.
  */
 export function answerCredit(question: QuestionLike, selectedOption: number, text?: string): number {
   if (isAnswerCorrect(question, selectedOption, text)) return 1;
+  if (questionKindOf(question) === 'MULTI') {
+    const correct = question.correctOptionIndexes ?? [];
+    const picked = decodeChoices(selectedOption);
+    return picked.length > 0 && picked.every((index) => correct.includes(index)) ? picked.length / correct.length : 0;
+  }
   const slider = questionKindOf(question) === 'SLIDER' ? question.slider : undefined;
   if (!slider?.closeRange || slider.closeRange <= slider.tolerance) return 0;
   const distance = Math.abs(selectedOption - correctAnswerCode(question)) * slider.step;

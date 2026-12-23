@@ -1,7 +1,7 @@
 import { ImageStage } from '../media/ImageStage';
 import { formatWeight } from './weightFormat';
 import { useState } from 'react';
-import { questionKindOf, type Question } from '../domain';
+import { correctOptions, questionKindOf, type Question } from '../domain';
 import { Icon } from '../ui/Icon';
 import { AnswerOption } from '../components/AnswerOption';
 import type { TranslationKey } from '../i18n';
@@ -45,7 +45,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
               ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${slider.min} – ${slider.max}` : tx('previewTextHint')}</p>
               : kind === 'ORDERING'
               ? <ol className="host-order-list preview-order">{options.map((option, i) => <li key={i}>{option}</li>)}</ol>
-              : <div className="answer-board">{options.map((option, i) => <AnswerOption key={i} as="div" index={i} text={option} state={i === question.correctOptionIndex ? 'correct' : undefined} />)}</div>}
+              : <div className="answer-board">{options.map((option, i) => <AnswerOption key={i} as="div" index={i} text={option} state={correctOptions(question).includes(i) ? 'correct' : undefined} />)}</div>}
           </div>
         </div>
       ) : (
@@ -65,7 +65,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
               <ul className="order-pool">{options.map((option, i) => <li key={i}><button type="button" tabIndex={-1}>{option}</button></li>)}</ul>
             ) : (
               <div className={`answer-board ${kind === 'TRUE_FALSE' ? 'is-true-false' : ''}`}>
-                {options.map((option, i) => <AnswerOption key={i} index={i} text={option} tabIndex={-1} />)}
+                {options.map((option, i) => <AnswerOption key={i} index={i} text={option} tabIndex={-1} className={kind === 'MULTI' ? 'is-multi' : undefined} />)}
               </div>
             )}
           </div>
@@ -74,7 +74,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
       <ul className="preview-facts">
         <li><Icon name="timer" size="1em" /> {question.timeLimit}{tx('seconds')}</li>
         <li><Icon name="bolt" size="1em" /> {formatWeight(question.pointsWeight, locale)}</li>
-        <li>{t(({ CHOICE: 'kindChoice', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' } as const)[kind])}</li>
+        <li>{t(({ CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' } as const)[kind])}</li>
         {image && <li><Icon name="image" size="1em" /> {tx('previewMediaImage')}</li>}
       </ul>
     </aside>
