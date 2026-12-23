@@ -32,6 +32,6 @@
   .player-page .order-actions { flex-direction: column; }
   .player-page .order-actions .button { flex: 0 0 auto; padding-inline: var(--space-2); }
   .player-page .order-slot { min-height: 2.5rem; padding-block: var(--space-1); }
-  .player-page .order-pool button { min-height: 2.5rem; padding-block: var(--space-1); }
+  .player-page .order-pool button { min-height: 2.75rem; padding-block: var(--space-1); }
   .player-page:has(.order-answer) > .player-round-label { display: none; }
 }

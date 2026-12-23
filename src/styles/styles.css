@@ -236,7 +236,9 @@ h1, h2, h3, p { margin-top: 0; }
 .waiting-actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; margin-top: var(--space-4); }
 .player-team-change { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-top: var(--space-3h); }
 .player-team-change > p { margin: 0; color: var(--muted); font-size: var(--fs-2xs); }
-.waiting-spark { width: 5rem; height: 5rem; display: grid; place-items: center; margin-bottom: var(--space-5); border-radius: var(--radius-xl); color: var(--primary); background: var(--primary-soft); font-size: var(--fs-43); animation: float var(--dur-2400) ease-in-out infinite; }
+.waiting-spark { width: 5rem; height: 5rem; display: grid; place-items: center; margin-bottom: var(--space-5); border-radius: var(--radius-xl); font-size: var(--fs-43); animation: float var(--dur-2400) ease-in-out infinite; }
+/* The pale tint is for the icon variant only: a player's avatar keeps its own colour behind the white initial. */
+.waiting-spark:not(.avatar) { color: var(--primary); background: var(--primary-soft); }
 @keyframes float { 50% { transform: translateY(-0.4375rem) rotate(5deg); } }
 .waiting-content h1, .player-podium-intro h1 { margin: 0; font: 800 var(--fs-38)/1.05 var(--font-display); letter-spacing: -0.0625rem; }
 .waiting-group > p:not(.eyebrow), .player-podium-intro > p:last-child { margin: var(--space-2h) 0; color: var(--muted); font-size: var(--fs-xs); }

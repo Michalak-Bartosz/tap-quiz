@@ -225,3 +225,28 @@ test('missing files are picked all at once and matched by name or question numbe
   const quiz = await saved(page);
   expect(quiz.questions.map((entry) => (entry as { uploadedMediaName?: string }).uploadedMediaName)).toEqual(['intro.wav', 'q2-new-bell.wav', 'Outro.WAV']);
 });
+
+test('cinema mode is on by default for a film only, and the zoom-out after the answer can be switched off', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  const cinema = page.getByRole('checkbox', { name: 'Open in cinema mode' });
+  await expect(cinema).toHaveCount(0); // nothing to show yet
+  await drop(page, 'large.png', 'image/png', await largePicture(page));
+  await expect(cinema).not.toBeChecked();
+
+  const zoomOut = page.getByRole('checkbox', { name: 'Zoom out after the answer' });
+  await expect(zoomOut).toHaveCount(0); // only a zoomed picture has something to zoom out of
+  await page.getByRole('slider', { name: 'Starting zoom' }).fill('2');
+  await expect(zoomOut).toBeChecked();
+  await zoomOut.uncheck();
+  await cinema.check();
+
+  await source(page, 'YouTube').click();
+  await expect(cinema).toBeChecked(); // a film follows its own default again
+  await page.getByRole('group', { name: 'What the players get' }).getByRole('button', { name: 'Sound only' }).click();
+  await expect(cinema).not.toBeChecked();
+  await source(page, 'None').click();
+  await cinema.check();
+  const question = (await saved(page)).questions[0];
+  expect(question).toMatchObject({ autoCinema: true, imageRevealZoomOut: false, imageZoom: 2 });
+});

@@ -31,14 +31,14 @@ export class ChunkErrorBoundary extends Component<Props, { error: unknown }> {
     if (this.props.quiet) return null;
     const loadFailure = isChunkLoadError(this.state.error);
     return (
-      <main className="page chunk-error" role="alert">
+      <main><div className="page chunk-error" role="alert">
         <h1>{builtinCopy(loadFailure ? 'screenTitle' : 'crashTitle')}</h1>
         <p>{builtinCopy(loadFailure ? 'screenHint' : 'crashHint')}</p>
         <div className="chunk-error-actions">
           <button type="button" className="button button-primary" onClick={this.retry}>{builtinCopy('retry')}</button>
           <button type="button" className="button button-quiet" onClick={() => window.location.reload()}>{builtinCopy('reload')}</button>
         </div>
-      </main>
+      </div></main>
     );
   }
 }

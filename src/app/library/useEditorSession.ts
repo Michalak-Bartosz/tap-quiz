@@ -102,6 +102,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
         audioUrl: undefined,
         youtubeVideoId: undefined,
         youtubeMode: undefined,
+        autoCinema: undefined,
         uploadedMediaId: stored.id,
         uploadedMediaName: stored.fileName,
         uploadedMediaMimeType: stored.mimeType,

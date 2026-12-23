@@ -92,16 +92,79 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  changes:
+    # The look of the app is checked only when something that draws it, or the check itself, changed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      visual: ${{ steps.diff.outputs.visual }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        run: |
+          visual=true
+          # On a pull request HEAD is the merge commit, so its first parent is the base branch.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files="$(git diff --name-only HEAD^1 HEAD)"
+            echo "$files" | grep -qE '^(src/|public/|tests/visual/|tests/e2e/(helpers|mocks)/|(index|404)\.html$|vite\.config\.ts$|playwright\.(shared|visual\.config)\.ts$|package(-lock)?\.json$|\.github/workflows/ci\.yml$)' || visual=false
+          fi
+          echo "visual=$visual" >> "$GITHUB_OUTPUT"
+
+  visual:
+    # Every screen and state at the sizes it is used at (layout and accessibility rules), plus reference pictures of the
+    # key screens. See tests/visual/README.md.
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    name: visual (${{ matrix.shard }})
+    # Same image as the e2e shards; the reference pictures are recorded in it too.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Layout, accessibility and reference pictures
+        run: npm run test:visual -- --shard=${{ matrix.shard }}
+      - name: Upload the report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-report-${{ strategy.job-index }}
+          path: |
+            playwright-report
+            test-results/
+          retention-days: 7
+
   check:
-    # The single required status check: green only when the static gate and every e2e shard passed.
-    needs: [verify, e2e]
+    # The single required status check: green only when the static gate, every e2e shard and, where the look changed,
+    # every visual shard passed.
+    needs: [verify, e2e, changes, visual]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - run: |
-          echo "verify: ${{ needs.verify.result }}, e2e: ${{ needs.e2e.result }}"
-          [ "${{ needs.verify.result }}" = success ] && [ "${{ needs.e2e.result }}" = success ]
+          echo "verify: ${{ needs.verify.result }}, e2e: ${{ needs.e2e.result }}, changes: ${{ needs.changes.result }}, visual: ${{ needs.visual.result }}"
+          [ "${{ needs.verify.result }}" = success ] && [ "${{ needs.e2e.result }}" = success ] && [ "${{ needs.changes.result }}" = success ]
+          [ "${{ needs.visual.result }}" = success ] || [ "${{ needs.visual.result }}" = skipped ]
 
   cross-browser:
     # Engines and screens that Chromium on a desktop does not cover (iOS Safari, iPad, Firefox, Android, TV): one job per
