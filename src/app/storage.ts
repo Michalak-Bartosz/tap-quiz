@@ -201,15 +201,16 @@ const TAB_ID = Math.random().toString(36).slice(2);
 const OWNER_BEAT_MS = 5_000;
 const OWNER_STALE_MS = 15_000;
 let beatTimer: number | null = null;
-const ownedRooms = new Set<string>();
+/** Rooms this tab holds the Player of; `true` once it is in the game with it, `false` while it is only offered from the library. */
+const ownedRooms = new Map<string, boolean>();
 
 function touchOwnedEntries(released: boolean): void {
   try {
-    for (const roomId of ownedRooms) {
+    for (const [roomId, inGame] of ownedRooms) {
       const key = PLAYER_SESSION_LOCAL_PREFIX + roomId;
       const entry: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
       if (!entry || typeof entry !== 'object' || (entry as LocalPlayerEntry).owner !== TAB_ID) { ownedRooms.delete(roomId); continue; }
-      localStorage.setItem(key, JSON.stringify({ ...entry, beat: released ? 0 : Date.now(), seenAt: Date.now() }));
+      localStorage.setItem(key, JSON.stringify({ ...entry, beat: released ? 0 : Date.now(), ...(inGame ? { seenAt: Date.now() } : {}) }));
     }
   } catch { /* storage unavailable */ }
 }
@@ -258,17 +259,20 @@ function newestLocalPlayerSession(): SavedPlayerSession | null {
   return best?.session ?? null;
 }
 
-function mirrorPlayerSession(session: SavedPlayerSession): void {
+/** `recovered` takes over a closed tab's copy without counting it as play: that would make an old game look just left. */
+function mirrorPlayerSession(session: SavedPlayerSession, recovered = false): void {
   try {
     if (!session.token || session.finalPodiumSnapshot) {
       localStorage.removeItem(PLAYER_SESSION_LOCAL_PREFIX + session.roomId);
       return;
     }
     const { playerSnapshot: _snapshot, finalPodiumSnapshot: _final, ...minimal } = session;
-    const entry: LocalPlayerEntry = { expiresAt: Date.now() + PLAYER_SESSION_TTL_MS, session: { ...minimal, pendingJoin: false }, owner: TAB_ID, beat: Date.now(), seenAt: Date.now() };
-    ownedRooms.add(session.roomId);
+    const key = PLAYER_SESSION_LOCAL_PREFIX + session.roomId;
+    const seenAt = recovered ? (JSON.parse(localStorage.getItem(key) ?? '{}') as LocalPlayerEntry).seenAt : Date.now();
+    const entry: LocalPlayerEntry = { expiresAt: Date.now() + PLAYER_SESSION_TTL_MS, session: { ...minimal, pendingJoin: false }, owner: TAB_ID, beat: Date.now(), seenAt };
+    ownedRooms.set(session.roomId, !recovered);
     startOwnerBeat();
-    localStorage.setItem(PLAYER_SESSION_LOCAL_PREFIX + session.roomId, JSON.stringify(entry));
+    localStorage.setItem(key, JSON.stringify(entry));
   } catch { /* a full or blocked localStorage only loses the closed-tab recovery */ }
 }
 
@@ -326,7 +330,7 @@ export function readSavedPlayer(): SavedPlayerSession | null {
     (linkRoom ? null : newestLocalPlayerSession());
   if (!recovered) return own;
   try { sessionStorage.setItem(PLAYER_SESSION_KEY, JSON.stringify(recovered)); } catch { /* tab storage blocked: still resume */ }
-  mirrorPlayerSession(recovered); // this tab owns the Player from now on
+  mirrorPlayerSession(recovered, true); // this tab owns the Player from now on
   return recovered;
 }
 

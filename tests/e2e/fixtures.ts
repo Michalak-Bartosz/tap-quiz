@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 
-const GREEN_PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAUUlEQVR4nO3PMQ0AIADAMEA1StCLCI6GZFWwzX32+NnSAa8a0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQLg7mAeYd7uHQAAAAAElFTkSuQmCC', 'base64');
+export const GREEN_PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAUUlEQVR4nO3PMQ0AIADAMEA1StCLCI6GZFWwzX32+NnSAa8a0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQLg7mAeYd7uHQAAAAAElFTkSuQmCC', 'base64');
 const SHORT_CLIP = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
 
 /**

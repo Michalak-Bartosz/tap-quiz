@@ -17,10 +17,19 @@ import { ReactionLayer } from '../components/ReactionLayer';
 import { Icon } from '../ui/Icon';
 import { deliveryAt } from '../round/rules';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
+import { useCopyLink } from '../ui/useCopyLink';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, copyRoomLink, shareRoomLink, copyState, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
+  const invite = useCopyLink(roomUrl);
+  const shareInvite = async () => {
+    try {
+      await navigator.share({ title: snapshot.quiz.title, url: roomUrl });
+    } catch (error) {
+      if ((error as { name?: string }).name !== 'AbortError') void invite.copy();
+    }
+  };
   // The judge helps with spoken questions, and with the answers Players without a phone say instead of tapping or typing.
   const buttonOnly = snapshot.players.some((person) => person.noPhone);
   const hasSpokenQuestions = snapshot.quiz.questions.some((question, index) => {
@@ -93,10 +102,10 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           <h2>{t('scanToJoin')}</h2>
           <p>{t('cameraInstruction')}</p>
           <div className="qr-wrap">{roomUrl && <QRCodeSVG role="img" aria-label={t('qrAlt')} value={roomUrl} size={196} bgColor="transparent" fgColor="currentColor" level="H" includeMargin />}</div>
-          <label className="share-link">{t('roomLink')}<input className="link-field" readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
+          <label className="share-link">{t('roomLink')}<input ref={invite.field} className="link-field" readOnly value={roomUrl} onFocus={(event) => event.target.select()} /></label>
           <div className="invite-actions">
-            <button className="button button-quiet" onClick={() => void copyRoomLink()}><Icon name="copy" /> {t(copyState === 'copy' ? 'copyLink' : copyState === 'copied' ? 'copied' : 'selectCopyLink')}</button>
-            {canShareLink && <button className="button button-quiet" onClick={() => void shareRoomLink()}><Icon name="share" /> {t('shareLink')}</button>}
+            <button className="button button-quiet" onClick={() => void invite.copy()}><Icon name={invite.copied ? 'check' : 'copy'} /> {t(invite.copied ? 'copied' : 'copyLink')}</button>
+            {canShareLink && <button className="button button-quiet" onClick={() => void shareInvite()}><Icon name="share" /> {t('shareLink')}</button>}
           </div>
           <p className="small-note">{t('roomLinkHint')}</p>
         </section>}

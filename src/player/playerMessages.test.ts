@@ -41,7 +41,7 @@ function setup(extra: Partial<PlayerMessageContext> = {}) {
     screen: 'join', snapshot: null,
     pendingRoundRef: { current: null }, playerRef: { current: runtime }, teamChangeTimerRef: { current: null },
     clockOffsetRef: { current: 0 }, playerReconnectEnabledRef: { current: true }, reconnectAttemptsRef: { current: 3 },
-    existingSession: null, connection, peer: runtime.peer, runtime, key: null, keyText: 'key', id: 'room-1', cleanName: 'Ada',
+    existingSession: null, connection, peer: runtime.peer, runtime, key: null, keyText: 'key', id: 'room-1' ,
     t: (key: string) => key,
     ...extra,
   } as unknown as PlayerMessageContext;
@@ -265,13 +265,14 @@ describe('teams', () => {
     send(context, { type: 'TEAM_ASSIGNMENT_UPDATE', teamId: 't1', teamName: 'N', teamColor: '#222' });
     expect(calls.setSnapshot).not.toHaveBeenCalled();
   });
-  it('refreshes the team counts and clears a selection that is no longer among the smallest teams', () => {
+  it('refreshes the team counts and keeps the selection while its team exists, however big it grew', () => {
     const { context, calls } = setup();
     send(context, { type: 'TEAM_COUNTS', teams: [{ id: 'a', name: 'A', color: '#1' }, { id: 'b', name: 'B', color: '#2' }], teamCounts: [{ teamId: 'a', count: 0 }, { teamId: 'b', count: 5 }] });
     expect(calls.setJoinTeamCounts).toHaveBeenCalledWith({ a: 0, b: 5 });
     const updater = calls.setSelectedTeamId.mock.calls[0][0] as (current: string) => string;
     expect(updater('a')).toBe('a');
-    expect(updater('b')).toBe('');
+    expect(updater('b')).toBe('b');
+    expect(updater('gone')).toBe('');
   });
   it('shows the right error when a team change is refused', () => {
     const timer = { current: 12 as number | null };
