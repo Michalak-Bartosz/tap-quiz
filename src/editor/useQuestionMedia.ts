@@ -55,11 +55,11 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     return data;
   };
 
-  const embedLinkedImage = async (id: string, url: string) => {
+  const copyIntoQuestion = async (id: string, url: string) => {
     if (!/^https?:\/\//i.test(url) || keptLinks.has(url)) return;
     const data = await copyOf(url);
     // The copy replaces the link only while the question still shows it.
-    if (!data || find(id)?.imageUrl !== url) return;
+    if (!alive.current || !data || find(id)?.imageUrl !== url) return;
     breakHistoryGroup();
     change(id, (question) => question.imageUrl === url ? { ...question, imageUrl: data } : question);
   };
@@ -80,6 +80,17 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     put(id, (question) => withImage(question, copy ?? url), 'intakeImageAdded');
   };
 
+  /** A picture file into the question as it is by then; resolves with why it was refused. */
+  const placeImageFile = async (file: File, done: (data: string) => void): Promise<TranslationKey | null> => {
+    try {
+      done(await imageFileToDataUrl(file));
+      return null;
+    } catch (error) {
+      const code = error instanceof ImageFileError ? error.code : 'read';
+      return code === 'type' ? 'imageNotImage' : code === 'tooLarge' ? 'imageTooLarge' : 'imageReadError';
+    }
+  };
+
   const addOne = async (id: string, item: Intake) => {
     if (item.kind === 'link') return addLink(id, item.url);
     if (item.kind === 'clipFile') {
@@ -87,13 +98,8 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
       if (await uploadClip(id, item.file, true)) offerUndo(tx('intakeClipAdded'), 'success');
       return;
     }
-    try {
-      const data = await imageFileToDataUrl(item.file);
-      put(id, (question) => withImage(question, data), 'intakeImageAdded');
-    } catch (error) {
-      const code = error instanceof ImageFileError ? error.code : 'read';
-      fail(t(code === 'type' ? 'imageNotImage' : code === 'tooLarge' ? 'imageTooLarge' : 'imageReadError'));
-    }
+    const refused = await placeImageFile(item.file, (data) => put(id, (question) => withImage(question, data), 'intakeImageAdded'));
+    if (refused) fail(t(refused));
   };
 
   const addAll = async (id: string, result: IntakeResult) => {
@@ -101,15 +107,29 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     for (const item of result) await addOne(id, item);
   };
 
-  const add = (id: string, result: IntakeResult): Promise<void> => {
-    const job = addAll(id, result);
+  /**
+   * Work that ends later and fills a question (a picked file, a checked link): a save waits for it. Every new way of
+   * filling a field asynchronously goes through here.
+   */
+  const track = <T,>(job: Promise<T>): Promise<T> => {
     running.current.add(job);
     void job.finally(() => running.current.delete(job));
     return job;
   };
 
+  const add = (id: string, result: IntakeResult): Promise<void> => track(addAll(id, result));
+
+  const embedLinkedImage = (id: string, url: string) => track(copyIntoQuestion(id, url));
+
+  /** A picture chosen in the question's picture box, which shows the refusal itself. */
+  const pickImage = (id: string, file: File) => track(placeImageFile(file, (data) => {
+    if (!alive.current || !find(id)) return;
+    breakHistoryGroup();
+    change(id, (question) => withImage(question, data));
+  }));
+
   /** Resolves once every file and link handed over so far is in its question, or has been refused. */
   const settled = async () => { await Promise.allSettled([...running.current]); };
 
-  return { add, settled, embedLinkedImage, keptLinks };
+  return { add, track, settled, pickImage, embedLinkedImage, keptLinks };
 }
