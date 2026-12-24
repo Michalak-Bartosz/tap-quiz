@@ -51,6 +51,10 @@ describe('joining a team game with lives', () => {
     const alive = admitPlayer(game('MANUAL'), { type: 'JOIN', nickname: 'Gil', selectedTeamId: teams[1].id });
     expect(alive.ok && alive.player.lives).toBeUndefined();
   });
+  it('leaves the lives unset between questions, where a correction can still give the team one back', () => {
+    const decision = admitPlayer({ ...game('MANUAL'), phase: 'ROUND_SUMMARY' }, { type: 'JOIN', nickname: 'Fay', selectedTeamId: teams[0].id });
+    expect(decision.ok && decision.player.lives).toBeUndefined();
+  });
   it('puts a newcomer into the smallest team that still plays', () => {
     const decision = admitPlayer(game('AUTO'), { type: 'JOIN', nickname: 'Fay' });
     expect(decision.ok && decision.player.teamId).toBe(teams[1].id);

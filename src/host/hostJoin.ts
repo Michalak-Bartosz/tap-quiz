@@ -80,7 +80,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
     return reject('NICK_DUPLICATE', 'That name is already in this Room.');
   }
   let team: Team | undefined;
-  // A team that has lost all its lives is out: whoever joins it only watches, from the question that is open now.
+  // A team that has lost all its lives is out: whoever joins it only watches, already during the question that is open.
   const isOut = (candidate: Team) => hasLives(snapshot) && teamLives(snapshot.players, candidate.id) === 0;
   if (snapshot.teamMode) {
     if (snapshot.teamAssignment === 'MANUAL') {
@@ -101,7 +101,9 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
       score: 0,
       connected: true,
       teamId: team?.id,
-      ...(team && isOut(team) ? { lives: 0 } : {}),
+      // Between questions the lives stay unset, as for anybody new: the next question gives what the team has by then,
+      // which a correction of the last result may still change.
+      ...(team && isOut(team) && snapshot.phase === 'QUESTION_ACTIVE' ? { lives: 0 } : {}),
       correctAnswers: 0,
       reactionMs: 0,
       ...(languageOf(message.language) ? { language: languageOf(message.language) } : {}),
