@@ -57,12 +57,16 @@ export function AiSheet({ quiz, locale, t, initialTab, draft, onDraft, onApply, 
       onCopyFailed('aiCopyFailed');
     }
   };
+  // The buttons that switch the step go away with their panel: the focus moves to the tab of the step shown.
+  const show = (next: AiTab) => {
+    setTab(next);
+    document.getElementById(`ai-tab-${next}`)?.focus();
+  };
   const move = (event: KeyboardEvent, current: AiTab) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
     const next = event.key === 'Home' ? 'build' : event.key === 'End' ? 'paste' : current === 'build' ? 'paste' : 'build';
-    setTab(next);
-    document.getElementById(`ai-tab-${next}`)?.focus();
+    show(next);
   };
 
   return (
@@ -96,12 +100,12 @@ export function AiSheet({ quiz, locale, t, initialTab, draft, onDraft, onApply, 
         <p className="small-note ai-scope-note">{scope === 'add' ? t('aiScopeAddNote') : blank ? t('aiScopeQuizBlankNote') : t('aiScopeQuizNote')}</p>
         {tab === 'build' && (
           <section role="tabpanel" id="ai-panel-build" aria-labelledby="ai-tab-build">
-            <PromptBuilder locale={locale} t={t} scope={scope} target={target} edited={draft.prompt} onEdited={(prompt) => onDraft({ prompt })} onCopy={(text) => void copy(text, 'aiPromptCopied')} onNext={() => setTab('paste')} />
+            <PromptBuilder locale={locale} t={t} scope={scope} target={target} edited={draft.prompt} onEdited={(prompt) => onDraft({ prompt })} onCopy={(text) => void copy(text, 'aiPromptCopied')} onNext={() => show('paste')} />
           </section>
         )}
         {tab === 'paste' && (
           <PasteStep locale={locale} t={t} scope={scope} pasted={draft.pasted} onPasted={(pasted) => onDraft({ pasted })} onApply={(generated) => onApply(scope, generated)} onCopy={(text, success) => void copy(text, success)}
-            onClipboardFailed={() => onCopyFailed('aiClipboardFailed')} onBack={() => setTab('build')} />
+            onClipboardFailed={() => onCopyFailed('aiClipboardFailed')} onBack={() => show('build')} />
         )}
       </div>
     </div>
