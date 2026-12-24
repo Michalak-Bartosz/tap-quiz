@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { collectQuizIssues, pruneTranslations, resolvePendingUploads, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
+import { collectQuizIssues, pruneTranslations, resolvePendingUploads, toQuizPackage, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
 import { matchPendingFiles } from './pendingMedia';
 import { saveUploadedMedia } from '../../media/media';
 import { createHold, createMediaHold } from '../../media/mediaHold';
@@ -9,14 +9,15 @@ import { quizColorFor, quizIconFor } from '../quizVisuals';
 import { libraryIsVolatile } from '../libraryStore';
 import type { AppState } from '../useAppState';
 import type { LibraryPersistence } from './useLibraryPersistence';
+import { buildQuizCopy } from './quizDuplicate';
 import { mediaErrorMessage } from './quizExport';
 
 export type EditorSessionState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setSelectedQuizId' | 'editingQuiz' | 'setEditingQuiz' | 'setEditorError' | 'setEditorIssues' | 'editorBaseline' | 'setEditorBaseline' | 'setConfirmDiscard' | 'setNotice' | 't' | 'editingQuizIcon' | 'editingQuizColor'>;
 
 /** One editing session: unsaved-changes tracking, open/leave/discard/save, and the clips uploaded meanwhile. */
-export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'releaseMedia' | 'latestLibraryRef'>) {
+export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'withFreeTitles' | 'releaseMedia' | 'latestLibraryRef'>) {
   const { screen, setScreen, locale, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, t, editingQuizIcon, editingQuizColor } = state;
-  const { enqueue, persistQuizzes, releaseMedia, latestLibraryRef } = library;
+  const { enqueue, persistQuizzes, withFreeTitles, releaseMedia, latestLibraryRef } = library;
   /**
    * Every upload the current editor session has seen or stored. Other tabs cannot delete them meanwhile, and when the
    * session ends, those nothing saved uses are deleted.
@@ -31,6 +32,8 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     open.keep([editingQuiz.id]);
     return () => void open.drop();
   }, [screen, editingQuiz.id]);
+  /** A save that found a newer version in the library waits here for the author to choose what happens to it. */
+  const [saveConflict, setSaveConflict] = useState<{ thenSetup: boolean } | null>(null);
   /** Counts editing sessions, so a file that finishes storing after its session ended is not kept. */
   const sessionRef = useRef(0);
   const endMediaSession = (replaced: string[] = []) => {
@@ -73,39 +76,56 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     setEditingQuiz(structuredClone(quiz));
     setEditorBaseline(JSON.stringify({ q: quiz, i: quizIconFor(quiz), c: quizColorFor(quiz) }));
     setConfirmDiscard(false);
+    setSaveConflict(null);
     setEditorError('');
     setEditorIssues([]);
     setScreen('editor');
   };
 
-  const saveEditedQuiz = (thenSetup = false) => enqueue(async () => {
-    const draft = pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor });
-    const validation = validateQuiz(draft);
-    if (!validation.quiz) {
-      const issues = collectQuizIssues(draft);
-      setEditorIssues(issues);
-      setEditorError(issues.length ? '' : t('invalidQuizDetails'));
-      return;
-    }
-    setEditorIssues([]);
-    const { pendingMediaUploads: _stale, ...validated } = validation.quiz;
-    const pending = resolvePendingUploads(validation.quiz);
-    const quiz: Quiz = { ...validated, ...(pending.length ? { pendingMediaUploads: pending } : {}) };
-    const current = latestLibraryRef.current;
-    const previous = current.find((item) => item.id === quiz.id);
-    const next = previous
-      ? current.map((item) => item.id === quiz.id ? quiz : item)
-      : [...current, quiz];
-    if (!await persistQuizzes(next, [quiz.id])) { setEditorError(t('storageFull')); return; }
-    // What the library held under this id may differ from what was opened here (another tab saved it meanwhile).
-    endMediaSession(previous ? uploadedMediaIdsOf(previous) : []);
-    clearEditorDraft(quiz.id);
-    setSelectedQuizId(quiz.id);
-    setConfirmDiscard(false);
-    setScreen(thenSetup ? 'setup' : 'library');
-    if (libraryIsVolatile()) setNotice(t('libraryNotPersisted'), 'warning');
-    else setNotice(t('quizSavedNotice'), 'success');
-  });
+  /** `choice` answers the question asked when the library holds a newer version of this quiz. */
+  const saveEditedQuiz = (thenSetup = false, choice?: 'overwrite' | 'copy') => {
+    const session = sessionRef.current;
+    return enqueue(async () => {
+      // Pressed again while the first save was still being written.
+      if (session !== sessionRef.current) return;
+      setSaveConflict(null);
+      const draft = pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor });
+      const validation = validateQuiz(draft);
+      if (!validation.quiz) {
+        const issues = collectQuizIssues(draft);
+        setEditorIssues(issues);
+        setEditorError(issues.length ? '' : t('invalidQuizDetails'));
+        return;
+      }
+      setEditorIssues([]);
+      const { pendingMediaUploads: _stale, ...validated } = validation.quiz;
+      const pending = resolvePendingUploads(validation.quiz);
+      const quiz: Quiz = { ...validated, ...(pending.length ? { pendingMediaUploads: pending } : {}) };
+      const current = latestLibraryRef.current;
+      const previous = current.find((item) => item.id === quiz.id);
+      // Saved elsewhere since the version that was edited here (a restored draft remembers its own).
+      const newer = previous !== undefined && previous.updatedAt !== editingQuiz.updatedAt
+        && JSON.stringify(toQuizPackage(previous)) !== JSON.stringify(toQuizPackage(quiz));
+      // Nothing was changed here, so there is nothing to put over the newer version.
+      const keepNewer = newer && !editorDirty;
+      if (newer && !keepNewer && !choice) { setSaveConflict({ thenSetup }); return; }
+      const saved = keepNewer ? previous : choice === 'copy' && newer ? withFreeTitles([buildQuizCopy(quiz, t)])[0] : quiz;
+      if (!keepNewer) {
+        const next = previous && saved.id === previous.id
+          ? current.map((item) => item.id === saved.id ? saved : item)
+          : [...current, saved];
+        if (!await persistQuizzes(next, [saved.id])) { setEditorError(t('storageFull')); return; }
+      }
+      // What the library held under this id may differ from what was opened here (another tab saved it meanwhile).
+      endMediaSession(previous ? uploadedMediaIdsOf(previous) : []);
+      clearEditorDraft(quiz.id);
+      setSelectedQuizId(saved.id);
+      setConfirmDiscard(false);
+      setScreen(thenSetup ? 'setup' : 'library');
+      if (libraryIsVolatile()) setNotice(t('libraryNotPersisted'), 'warning');
+      else if (!keepNewer) setNotice(t('quizSavedNotice'), 'success');
+    });
+  };
 
   const editorLiveIssueCount = screen === 'editor'
     ? collectQuizIssues(pruneTranslations({ ...editingQuiz, icon: editingQuizIcon, color: editingQuizColor })).length
@@ -183,5 +203,5 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  return { editorDirty, leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
+  return { editorDirty, saveConflict, dismissSaveConflict: () => setSaveConflict(null), leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
 }

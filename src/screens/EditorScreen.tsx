@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
@@ -38,7 +39,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, dropDraft, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, discardEditor, dismissSaveConflict, dropDraft, saveConflict, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -181,10 +182,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
     void media.add(intakeQuestion.id, result);
   });
 
-  /** A link typed into its field has not reached the question yet: leaving the field hands it over. */
+  /** A link typed into its field has not reached the question (or been copied into it) yet: leaving the field does that. */
   const handOverTypedLink = () => {
     const field = document.activeElement;
-    if (field instanceof HTMLElement && field.closest('.quick-link')) field.blur();
+    if (field instanceof HTMLElement && field.closest('.quick-link, .image-url')) field.blur();
   };
   // Saved from an effect, so that what arrived meanwhile is in the quiz the save reads.
   const [saveRequest, setSaveRequest] = useState<{ thenSetup: boolean } | null>(null);
@@ -326,13 +327,14 @@ export function EditorScreen({ app }: { app: AppModel }) {
         if (event.key === 'Escape') setShowShortcuts(false);
         return;
       }
-      // The shortcuts below save the quiz or open another question, taking a typed link's field with them.
-      if (event.ctrlKey || event.metaKey || event.altKey) latest.current.handOverTypedLink();
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      // These shortcuts save the quiz or open another question, taking a typed link's field with them. Only they leave it:
+      // the field keeps its own Ctrl+A, Ctrl+C or Ctrl+V.
+      if ((mod && ['s', 'd', 'enter'].includes(key)) || (event.altKey && ['delete', 'arrowup', 'arrowdown'].includes(key))) flushSync(() => latest.current.handOverTypedLink());
       const { selected: id, selectedIndex: index, quiz: q, history: h } = latest.current;
       const target = event.target as HTMLElement | null;
       const inText = Boolean(target?.closest('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), textarea, select'));
-      const mod = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
       if (mod && key === 's') { event.preventDefault(); void latest.current.save(false); return; }
       if (mod && key === 'enter') { event.preventDefault(); actions.current.addQuestion('CHOICE'); return; }
       if (mod && key === 'd' && index >= 0) { event.preventDefault(); actions.current.duplicate(id); return; }
@@ -343,7 +345,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
         event.preventDefault();
         const step = event.key === 'ArrowUp' ? -1 : 1;
         if (event.shiftKey) { if (index >= 0) actions.current.reorder(index, index + step); return; }
-        const next = q.questions[(index < 0 ? 0 : index) + step];
+        // On the details page the index is -1, so "next" is the first question.
+        const next = q.questions[index + step];
         if (next) actions.current.select(next.id);
         return;
       }
@@ -382,6 +385,13 @@ export function EditorScreen({ app }: { app: AppModel }) {
       {confirmDiscard && (
         <ConfirmDialog tone="danger" title={t('discardChangesTitle')} body={t('discardChangesBody')}
           confirmLabel={t('discardChanges')} cancelLabel={t('keepEditing')} onCancel={() => setConfirmDiscard(false)} onConfirm={discardEditor} />
+      )}
+
+      {saveConflict && (
+        // The library holds a newer version: overwriting it must be a choice, never a side effect of Save.
+        <ConfirmDialog title={tx('conflictTitle')} body={tx('conflictBody')} cancelLabel={tx('conflictBack')} onCancel={dismissSaveConflict}
+          other={{ label: tx('conflictOverwrite'), onSelect: () => void saveEditedQuiz(saveConflict.thenSetup, 'overwrite') }}
+          confirmLabel={tx('conflictCopy')} onConfirm={() => void saveEditedQuiz(saveConflict.thenSetup, 'copy')} />
       )}
 
       <header className="studio-bar">

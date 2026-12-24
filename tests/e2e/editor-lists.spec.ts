@@ -136,3 +136,14 @@ test('the parts of a spoken answer are added and removed', async ({ page }) => {
   expect(parts.map((part) => [part.label, part.value])).toEqual([['Artist', 'Queen'], ['Year', '1991'], ['Album', 'Innuendo']]);
   expect(new Set(parts.map((part) => part.id)).size).toBe(3);
 });
+
+test('Alt and an arrow walk the questions, starting with the first one from the quiz details', async ({ page }) => {
+  await threeQuestions(page);
+  await page.locator('.sidebar-details').click();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(prompt(page)).toHaveValue('Alpha?');
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(prompt(page)).toHaveValue('Beta?');
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect(prompt(page)).toHaveValue('Alpha?');
+});

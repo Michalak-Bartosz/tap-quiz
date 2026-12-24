@@ -1,6 +1,6 @@
 import { formatWeight } from './weightFormat';
 import { focusPosition } from '../media/imageZoom';
-import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
 import { ActionMenu } from '../ui/ActionMenu';
 import { Icon } from '../ui/Icon';
@@ -78,6 +78,21 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
     if (dragFrom !== null && dragFrom !== index) onReorder(dragFrom, index);
     finishDrag();
   };
+
+  // The arrows above a question and Alt with an arrow select rows the list may have scrolled past. Only the list scrolls:
+  // scrolling the page would move those arrows from under the next tap.
+  useEffect(() => {
+    const row = listRef.current?.querySelector<HTMLElement>('.sidebar-item.active');
+    const list = row?.closest<HTMLElement>('.studio-sidebar');
+    if (!row || !list || list.scrollHeight <= list.clientHeight) return;
+    const at = row.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    // At the top of the page the list reaches under the save bar.
+    const bottom = Math.min(box.bottom, document.querySelector('.studio-footer')?.getBoundingClientRect().top ?? box.bottom);
+    const gap = parseFloat(getComputedStyle(list).paddingTop);
+    if (at.top < box.top + gap) list.scrollTop -= box.top + gap - at.top;
+    else if (at.bottom > bottom - gap) list.scrollTop += at.bottom - bottom + gap;
+  }, [selected, questions.length]);
 
   // Moving a row down takes its DOM node, and the keyboard focus with it.
   const move = (button: HTMLButtonElement, from: number, to: number) => {

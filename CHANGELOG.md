@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Editor: saving a quiz that was saved meanwhile, for example in another tab, asks whether to overwrite it or keep a copy instead of silently replacing it. A picture link saved from the keyboard is copied into the quiz, **Ctrl+A** and **Ctrl+C** work in the link field, and **Alt+↓** on the quiz details opens the first question. The question list follows the question picked above it, keeps its text readable on a tablet, and the question counter stays on one line on the narrowest phones.
+
 - A clip question answered from the start of the clip keeps everybody's answer time when the Host reloads and the clip plays again, and an answer still on its way at that moment is sent once the clip runs, not refused as too late. Practice now also warns about a typed answer that is not sent before the time runs out.
 - In the editor the arrows above a question now open the previous and the next question instead of moving it, and two quick taps count as two. The order is changed in the question list, where every question has its own up and down arrows.
 

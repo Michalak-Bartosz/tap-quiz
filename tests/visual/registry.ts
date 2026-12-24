@@ -72,6 +72,7 @@ export const STATES = {
   'editor-shortcuts': { no: 24, walk: 'editor', title: 'Edytor: skróty klawiszowe', ready: '.shortcuts-dialog', who: 'any', shows: ['editor/ShortcutsDialog'], keyboard: true },
   'editor-discard': { no: 25, walk: 'editor', title: 'Edytor: porzucenie zmian', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
   'editor-draft': { no: 26, walk: 'editor', title: 'Edytor: przywracanie szkicu', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
+  'editor-conflict': { no: 114, walk: 'editor', title: 'Edytor: quiz zapisany w innej karcie', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
 
   // Joining
   'join': { no: 27, walk: 'entry', title: 'Dołączanie z zaproszenia', ready: '.join-page .invite-link-note', who: 'player', shows: ['screens/JoinScreen'] },
@@ -218,7 +219,7 @@ export const NOT_SCREENS: Record<string, string> = {
 /** One entry per dialog a file opens (ConfirmDialog, Modal or its own role="dialog"): the states that show them. */
 export const DIALOGS: Record<string, StateId[]> = {
   'screens/LibraryScreen': ['library-delete'],
-  'screens/EditorScreen': ['editor-draft', 'editor-discard'],
+  'screens/EditorScreen': ['editor-draft', 'editor-discard', 'editor-conflict'],
   'screens/HostRoomScreen': ['host-close-confirm'],
   'practice/PracticeScreen': ['practice-exit'],
   'components/RoundCorrections': ['host-corrections'],

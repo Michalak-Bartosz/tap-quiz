@@ -34,10 +34,11 @@ export function promptTarget(quiz: Quiz, translations: Quiz['language'][]): Prom
 
 /**
  * The assistant's quiz becomes the edited one; its place in the library stays (the id, so saving updates the same entry,
- * and the date the cards are ordered by).
+ * the date the cards are ordered by, and the version it was made from, so a save notices a newer one).
  */
 export function replaceWithGenerated(quiz: Quiz, generated: Quiz): Quiz {
-  return { ...generated, id: quiz.id, ...(quiz.createdAt === undefined ? {} : { createdAt: quiz.createdAt }) };
+  const { id, createdAt, updatedAt } = quiz;
+  return { ...generated, id, ...(createdAt === undefined ? {} : { createdAt }), ...(updatedAt === undefined ? {} : { updatedAt }) };
 }
 
 /**

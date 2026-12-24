@@ -13,7 +13,7 @@ flowchart LR
     E --> F[Ćwicz solo albo skonfiguruj pokój]
 ```
 
-Studio ma listę pytań po lewej, edytor pośrodku i podgląd na żywo po prawej (przełączany między ekranem Hosta a telefonem Gracza). Edytor ostrzega o wszystkim, co uniemożliwiłoby grę, a Twoja praca jest zachowywana jako wersja robocza w trakcie pisania.
+Studio ma listę pytań po lewej, edytor pośrodku i podgląd na żywo po prawej (przełączany między ekranem Hosta a telefonem Gracza). Edytor ostrzega o wszystkim, co uniemożliwiłoby grę, a Twoja praca jest zachowywana jako wersja robocza w trakcie pisania. Jeśli ten sam quiz zapisano w międzyczasie (np. w drugiej karcie), zapis najpierw pyta: nadpisać tamtą wersję, zapisać swoją jako kopię czy edytować dalej.
 
 {{shot:editor-choice|Studio quizów podczas edycji pytania wyboru}}
 
