@@ -472,6 +472,17 @@ describe('pictures, films and music the assistant finds itself', () => {
     expect(sanitizeSettings({}, 'en').media).toBe('find');
     expect(sanitizeSettings({ media: 'none' }, 'en').media).toBe('none');
   });
+  it('keeps a year in a spoken answer as text, however it was written', () => {
+    const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'en', questions: [{ id: 'q1', kind: 'ORAL', text: 'Which song?', parts: [
+      { id: 1, label: 'Year', value: '1978' }, { id: 'p2', label: 'Number', value: 7 }] }] }));
+    expect(result.quiz?.questions[0].parts?.map((part) => [part.id, part.value])).toEqual([['1', '1978'], ['p2', '7']]);
+  });
+  it('reads answers written as bare numbers', () => {
+    const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'en', questions: [
+      { id: 'q1', text: 'Which year?', options: [1989, 1990], correctOptionIndex: 0 },
+      { id: 'q2', kind: 'TEXT', text: 'How many?', acceptedAnswers: [7] }] }));
+    expect(result.quiz?.questions.map((question) => [question.options, question.acceptedAnswers])).toEqual([[['1989', '1990'], undefined], [[], ['7']]]);
+  });
   it('reads links the chat wrapped in Markdown or angle brackets', () => {
     const question = { text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 };
     const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'en', questions: [

@@ -38,6 +38,8 @@ type Hints = {
   appearance: (icon: string, color: string) => string;
   avoid: (text: string) => string;
   counts: (list: string) => string;
+  /** Said first when the assistant searches: assistants that meet it only further down write a text quiz. */
+  searchFirst: string;
   /** Headed block on where the media comes from. */
   media: Record<PromptMedia, string>;
   /** Headed block on songs: how to pick the fragment and what to ask. */
@@ -93,24 +95,26 @@ const EN: Hints = {
   appearance: (icon, color) => `${icon ? `Set "icon":"${icon}". ` : ''}${color ? `Set "color":"${color}". ` : ''}${icon && color ? '' : `Also choose ${icon ? 'a "color"' : color ? 'an "icon"' : 'an "icon" and a "color"'} that suit the topic.`}`.trim(),
   avoid: (text) => `Avoid: ${text}`,
   counts: (list) => `Question types and how many of each: ${list}. Mix them in the order of the quiz.`,
+  searchFirst: 'SEARCH THE WEB FIRST. This quiz plays and shows things: before you write any question, search for the recordings and pictures, then build the questions around what you found. For a topic about music or film, EVERY question has a "youtubeVideoId" from your search. A music quiz made of text alone is wrong.',
   media: {
     find: `Pictures, videos and music: find them yourself
 - Search the web for the pictures, videos and music that make the questions better, and attach them. Do not wait for me to send links. Every question about a song, a sound, a film scene, a painting, a place, an animal or a face has its clip or picture.
 - Use a link only when you got it from a search result or a page you opened in this conversation, and check that its title is the thing you mean. Never type a link or a video id from memory and never make one up: a wrong link leaves the question empty on the screen.
 - Video and music: YouTube ("audioSourceType":"youtube", "youtubeVideoId" set to the full watch link). Prefer official uploads (the channel of the artist or studio, or the "- Topic" audio): they stay online and allow playing outside YouTube.
-- Pictures: "imageUrl" with a direct HTTPS link to the image file, best from Wikimedia Commons (https://commons.wikimedia.org/wiki/Special:FilePath/FILE_NAME?width=1280 with the exact file name you found). The picture must not show the answer in a caption or a sign; add an "imageAlt" that does not give it away.
-- If you cannot search the web and the quiz is built on clips or pictures, do not write it: tell me in one sentence to turn on web search. Otherwise write the quiz without media.`,
+- Pictures: "imageUrl" with a direct HTTPS link to the image file, best from Wikimedia Commons (https://commons.wikimedia.org/wiki/Special:FilePath/FILE_NAME?width=1280 with the exact file name you found). Never a thumbnail from a search engine (gstatic, bing). Only pictures the question is about, none for decoration, and no album covers, posters or anything else with the title or the name written on it. Add an "imageAlt" that does not give it away.
+- Searching is part of this task: if you are able to search, just do it, without asking me first. Only if you have tried and have no way at all to search, and the quiz is built on clips or pictures, do not write it: tell me in one sentence to turn on web search. Otherwise write the quiz without media.`,
     mine: `Pictures, videos and music: only my links
 - Attach the links I give (in the list of links or in the extra notes) to the matching questions: "imageUrl" with a short "imageAlt", "audioUrl" or "youtubeVideoId", optionally "audioStartSec" with "audioDurationSec".
 - Use ONLY links I supplied; never invent or change one.`,
     none: 'Text questions only: no "imageUrl", "audioUrl" or "youtubeVideoId".',
   },
   music: `Songs
-- Every question about a song plays it: "audioSourceType":"youtube", "youtubeMode":"audio" (the covered picture does not give the answer away), "audioStartSec" with "audioDurationSec" of 8-20 seconds and "answerFromClipStart":true.
-- Choose the part people recognise: the hook, the signature riff, a famous intro or the chorus. Never silence, a long build-up, applause or a spoken opening. Set "audioStartSec" to where that part begins in the very upload you link; you cannot hear it, so take the time from timed lyrics (for example lrclib.net) or the structure of the song.
+- Every question about a song plays it: "audioSourceType":"youtube", "youtubeMode":"audio" (the covered picture does not give the answer away), "audioStartSec" with "audioDurationSec" of 8-20 seconds. When the players are to name the song or who performs it, add "answerFromClipStart":true.
+- Choose the part people recognise: the hook, the signature riff, a famous intro or the chorus. Never silence, a long build-up, applause or a spoken opening. Set "audioStartSec" to where that part begins in the very upload you link; you cannot hear it, so take the time from timed lyrics (for example lrclib.net) or the structure of the song. Start at 0 only when the recording opens straight with that part.
 - When the question asks for the title, pick a fragment before the title is sung (intro, riff or verse).
 - Never quote lyrics instead of a clip, never describe a song in words instead of playing it and never ask which song some words come from. Ask about what is playing: title, artist, year or the film it comes from, in the question types listed above. If there is no working link for a song, take another song.
-- Each song and, where the topic allows, each artist appears once; spread the years and styles.`,
+- Each song and, where the topic allows, each artist appears once; spread the years and styles.
+- A song question looks like this (in the kind you were asked for): {"id":"q1","kind":"ORAL","delivery":"buzzer","text":"What is playing?","options":[],"correctOptionIndex":0,"parts":[{"id":"p1","label":"…","value":"…"}],"audioSourceType":"youtube","youtubeVideoId":"LINK_FROM_SEARCH","youtubeMode":"audio","audioStartSec":48,"audioDurationSec":15,"answerFromClipStart":true}`,
   quality: `Make it a polished quiz, not a list of trivia
 - First decide what each question is about, so that the quiz covers different sides of the topic and no two questions test the same thing.
 - Write questions that are fun to answer: concrete, unambiguous, one idea each.
@@ -118,7 +122,7 @@ const EN: Hints = {
 - Neither the question, its options nor its picture gives the answer away, and no question answers another.
 - Do not quote song lyrics or other copyrighted text.`,
   searchException: 'The only exception: the one sentence asking me to turn on web search.',
-  checkMedia: 'Every link comes from a search result or a page you opened (or from me) and shows or plays exactly what its question is about; every question about a song has its clip.',
+  checkMedia: 'Every link comes from a search result or a page you opened (or from me) and shows or plays exactly what its question is about; every question about a song has its clip, and in a quiz about music or film every question has a "youtubeVideoId". If one is missing, search for it now.',
 };
 
 const PL: Hints = {
@@ -165,24 +169,26 @@ const PL: Hints = {
   appearance: (icon, color) => `${icon ? `Ustaw "icon":"${icon}". ` : ''}${color ? `Ustaw "color":"${color}". ` : ''}${icon && color ? '' : `Wybierz też ${icon ? '"color"' : color ? '"icon"' : '"icon" i "color"'} pasujące do tematu.`}`.trim(),
   avoid: (text) => `Unikaj: ${text}`,
   counts: (list) => `Typy pytań i ich liczba: ${list}. Wymieszaj je w kolejności quizu.`,
+  searchFirst: 'NAJPIERW WYSZUKAJ W SIECI. To quiz, który gra i pokazuje: zanim napiszesz pytania, znajdź w wyszukiwarce nagrania i zdjęcia, a pytania ułóż wokół tego, co znalazłeś. Przy temacie muzycznym lub filmowym KAŻDE pytanie ma "youtubeVideoId" z wyniku wyszukiwania. Quiz muzyczny z samym tekstem jest błędny.',
   media: {
     find: `Zdjęcia, filmy i muzyka: znajdź je sam
 - Wyszukaj w sieci zdjęcia, filmy i muzykę, dzięki którym pytania będą lepsze, i dołącz je. Nie czekaj, aż przyślę linki. Każde pytanie o piosenkę, dźwięk, scenę z filmu, obraz, miejsce, zwierzę albo twarz ma swój klip lub zdjęcie.
 - Użyj linku tylko wtedy, gdy masz go z wyniku wyszukiwania albo strony otwartej w tej rozmowie, i sprawdź, czy jej tytuł to właśnie to, o co chodzi. Nigdy nie wpisuj linku ani id filmu z pamięci i niczego nie zmyślaj: błędny link zostawia na ekranie puste pytanie.
 - Filmy i muzyka: YouTube ("audioSourceType":"youtube", w "youtubeVideoId" pełny link do filmu). Wybieraj oficjalne publikacje (kanał wykonawcy lub studia albo nagranie „- Topic”): nie znikają i pozwalają się odtwarzać poza YouTube.
-- Zdjęcia: "imageUrl" z bezpośrednim linkiem HTTPS do pliku, najlepiej z Wikimedia Commons (https://commons.wikimedia.org/wiki/Special:FilePath/NAZWA_PLIKU?width=1280 z dokładną nazwą znalezionego pliku). Zdjęcie nie może pokazywać odpowiedzi w podpisie ani na tablicy; dodaj "imageAlt", który jej nie zdradza.
-- Jeśli nie możesz przeszukiwać sieci, a quiz opiera się na klipach lub zdjęciach, nie pisz go: napisz mi jednym zdaniem, żebym włączył wyszukiwanie w sieci. W innym przypadku napisz quiz bez mediów.`,
+- Zdjęcia: "imageUrl" z bezpośrednim linkiem HTTPS do pliku, najlepiej z Wikimedia Commons (https://commons.wikimedia.org/wiki/Special:FilePath/NAZWA_PLIKU?width=1280 z dokładną nazwą znalezionego pliku). Nigdy miniatura z wyszukiwarki (gstatic, bing). Tylko zdjęcia, o które chodzi w pytaniu, żadnych dla ozdoby, i żadnych okładek płyt, plakatów ani niczego z napisanym tytułem lub nazwiskiem. Dodaj "imageAlt", który jej nie zdradza.
+- Wyszukiwanie to część zadania: jeśli możesz szukać w sieci, po prostu szukaj, bez pytania mnie o zgodę. Tylko gdy po próbie okaże się, że w ogóle nie masz jak szukać, a quiz opiera się na klipach lub zdjęciach, nie pisz go: napisz mi jednym zdaniem, żebym włączył wyszukiwanie w sieci. W innym przypadku napisz quiz bez mediów.`,
     mine: `Zdjęcia, filmy i muzyka: tylko moje linki
 - Dołącz do pasujących pytań linki, które podaję (na liście linków lub w dodatkowych życzeniach): "imageUrl" z krótkim "imageAlt", "audioUrl" albo "youtubeVideoId", opcjonalnie "audioStartSec" z "audioDurationSec".
 - Używaj WYŁĄCZNIE linków podanych przeze mnie; niczego nie wymyślaj ani nie zmieniaj.`,
     none: 'Tylko pytania tekstowe: bez "imageUrl", "audioUrl" i "youtubeVideoId".',
   },
   music: `Piosenki
-- Każde pytanie o piosenkę ją odtwarza: "audioSourceType":"youtube", "youtubeMode":"audio" (zasłonięty obraz nie zdradza odpowiedzi), "audioStartSec" z "audioDurationSec" 8-20 sekund oraz "answerFromClipStart":true.
-- Wybieraj fragment, po którym ludzie poznają utwór: hook, charakterystyczny riff, słynne intro albo refren. Nigdy ciszy, długiego wstępu, oklasków czy mówionego początku. W "audioStartSec" wpisz moment, w którym ten fragment zaczyna się w dokładnie tym nagraniu, które linkujesz; nie słyszysz go, więc weź czas z tekstu z czasami (np. lrclib.net) albo z budowy utworu.
+- Każde pytanie o piosenkę ją odtwarza: "audioSourceType":"youtube", "youtubeMode":"audio" (zasłonięty obraz nie zdradza odpowiedzi), "audioStartSec" z "audioDurationSec" 8-20 sekund. Gdy gracze mają nazwać utwór albo wykonawcę, dodaj "answerFromClipStart":true.
+- Wybieraj fragment, po którym ludzie poznają utwór: hook, charakterystyczny riff, słynne intro albo refren. Nigdy ciszy, długiego wstępu, oklasków czy mówionego początku. W "audioStartSec" wpisz moment, w którym ten fragment zaczyna się w dokładnie tym nagraniu, które linkujesz; nie słyszysz go, więc weź czas z tekstu z czasami (np. lrclib.net) albo z budowy utworu. Od 0 zaczynaj tylko wtedy, gdy nagranie otwiera się od razu tym fragmentem.
 - Gdy pytanie dotyczy tytułu, wybierz fragment, zanim tytuł zostanie zaśpiewany (intro, riff albo zwrotka).
 - Nigdy nie cytuj tekstu piosenki zamiast klipu, nie opisuj jej słowami zamiast ją odtworzyć i nie pytaj, z jakiej piosenki są słowa. Pytaj o to, co gra: tytuł, wykonawcę, rok albo film, z którego pochodzi, w typach pytań wypisanych wyżej. Gdy dla piosenki nie ma działającego linku, wybierz inną.
-- Każdy utwór, a jeśli temat pozwala także każdy wykonawca, pojawia się raz; różnicuj lata i style.`,
+- Każdy utwór, a jeśli temat pozwala także każdy wykonawca, pojawia się raz; różnicuj lata i style.
+- Pytanie o piosenkę wygląda tak (w typie, o który proszę): {"id":"q1","kind":"ORAL","delivery":"buzzer","text":"Co teraz gra?","options":[],"correctOptionIndex":0,"parts":[{"id":"p1","label":"…","value":"…"}],"audioSourceType":"youtube","youtubeVideoId":"LINK_FROM_SEARCH","youtubeMode":"audio","audioStartSec":48,"audioDurationSec":15,"answerFromClipStart":true}`,
   quality: `Zrób dopracowany quiz, a nie listę ciekawostek
 - Najpierw ustal, o czym będzie każde pytanie, tak żeby quiz pokazywał różne strony tematu i żadne dwa pytania nie sprawdzały tego samego.
 - Pisz pytania, na które przyjemnie się odpowiada: konkretne, jednoznaczne, po jednej myśli.
@@ -190,7 +196,7 @@ const PL: Hints = {
 - Ani pytanie, ani odpowiedzi, ani zdjęcie nie zdradzają rozwiązania, a żadne pytanie nie odpowiada na inne.
 - Nie cytuj tekstów piosenek ani innych utworów chronionych prawem autorskim.`,
   searchException: 'Jedyny wyjątek: to jedno zdanie z prośbą o włączenie wyszukiwania w sieci.',
-  checkMedia: 'Każdy link pochodzi z wyniku wyszukiwania albo otwartej strony (lub ode mnie) i pokazuje lub odtwarza dokładnie to, o co chodzi w pytaniu; każde pytanie o piosenkę ma swój klip.',
+  checkMedia: 'Każdy link pochodzi z wyniku wyszukiwania albo otwartej strony (lub ode mnie) i pokazuje lub odtwarza dokładnie to, o co chodzi w pytaniu; każde pytanie o piosenkę ma swój klip, a w quizie o muzyce lub filmie każde pytanie ma "youtubeVideoId". Jeśli któregoś brakuje, wyszukaj go teraz.',
 };
 
 export const PROMPT_HINTS: Record<Locale, Hints> = { en: EN, pl: PL };

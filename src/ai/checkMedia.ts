@@ -60,10 +60,25 @@ export async function checkMediaLinks(links: MediaLink[], onResult: (key: string
 
 export const isBroken = (result: MediaResult | undefined): boolean => result?.state === 'missing' || result?.state === 'blocked';
 
+/** Questions of a music quiz that play nothing: an assistant that did not search writes the songs out in words. */
+export function silentQuestions(quizzes: Quiz[]): { question: number; questionId: string; text: string }[] {
+  let number = 0;
+  return quizzes.flatMap((quiz) => {
+    const musical = quiz.suggestedRules === 'MELODY' || quiz.icon === 'music';
+    return quiz.questions.flatMap((question) => {
+      number += 1;
+      return musical && !question.audioSourceType ? [{ question: number, questionId: question.id, text: question.text }] : [];
+    });
+  });
+}
+
 const KIND_NAME: Record<MediaLink['kind'], string> = { youtube: 'youtubeVideoId', file: 'audioUrl', image: 'imageUrl' };
 
-/** The request that sends the assistant back to find the links that do not work. */
-export function mediaFixRequest(broken: (MediaLink & { state: MediaResult['state'] })[], docsUrl: string): string {
-  const lines = broken.map((item) => `- question ${item.questionId} ("${item.text}"): ${KIND_NAME[item.kind]} "${item.link}" ${item.state === 'blocked' ? 'does not allow playing outside YouTube' : 'does not exist or does not load'}`);
-  return `Some links in the quiz you gave me for TapQuiz do not work:\n${lines.join('\n')}\n\nSearch the web again and replace each with a working link copied from a page you actually found (never from memory), keeping the question and checking the start and length of the clip. If there is none for a question, change the question. Reply with the complete corrected quiz as one JSON object in a single \`\`\`json code block, as described at ${docsUrl}format/`;
+/** The request that sends the assistant back for the links that do not work and the clips that are not there. */
+export function mediaFixRequest(broken: (MediaLink & { state: MediaResult['state'] })[], silent: { questionId: string; text: string }[], docsUrl: string): string {
+  const lines = [
+    ...broken.map((item) => `- question ${item.questionId} ("${item.text}"): ${KIND_NAME[item.kind]} "${item.link}" ${item.state === 'blocked' ? 'does not allow playing outside YouTube' : 'does not exist or does not load'}`),
+    ...silent.map((item) => `- question ${item.questionId} ("${item.text}"): no recording, so the players hear nothing`),
+  ];
+  return `The quiz you gave me for TapQuiz needs working media:\n${lines.join('\n')}\n\nSearch the web and give each of these questions a link copied from a result you actually found (never from memory): for a song "audioSourceType":"youtube" with "youtubeVideoId", "youtubeMode":"audio", "audioStartSec" at the recognisable part and "audioDurationSec" of 8-20. Keep the other questions; if there is no working link for a question, change the question. Reply with the complete corrected quiz as one JSON object in a single \`\`\`json code block, as described at ${docsUrl}format/`;
 }

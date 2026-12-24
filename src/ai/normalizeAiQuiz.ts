@@ -41,8 +41,9 @@ function normalizeBuzzer(raw: Record_): Record_ {
 
 function normalizePart(raw: unknown, index: number): unknown {
   if (!isRecord(raw)) return raw;
-  const part = numbers(raw);
-  if (typeof part.id === 'number') part.id = String(part.id);
+  // Every field of a part is text: a year or a number the assistant wrote bare is still what the host reads out.
+  const part: Record_ = {};
+  for (const [key, value] of Object.entries(raw)) if (value !== null) part[key] = typeof value === 'number' ? String(value) : value;
   if (typeof part.id !== 'string' || !part.id.trim()) part.id = `p${index + 1}`;
   return part;
 }
@@ -93,6 +94,11 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (typeof question.id !== 'string' || !question.id.trim()) question.id = `q${index + 1}`;
   normalizeKind(question);
   normalizeCorrectList(question);
+  // Years and numbers come unquoted; an answer is text.
+  for (const key of ['options', 'acceptedAnswers']) {
+    const list = question[key];
+    if (Array.isArray(list)) question[key] = list.map((entry) => typeof entry === 'number' ? String(entry) : entry);
+  }
   for (const key of ['timeLimit', 'pointsWeight', 'correctOptionIndex', 'audioStartSec', 'audioEndSec', 'audioDurationSec', 'imageZoom']) {
     question[key] = toNumber(question[key]);
   }

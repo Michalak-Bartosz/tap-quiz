@@ -163,6 +163,7 @@ export function buildPrompt(options: PromptOptions): string {
   const existingList = (adding?.questions ?? []).map((text, index) => `${index + 1}. ${text}`).join('\n');
   const lines = [
     adding ? copy.addIntro(topic, adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.intro(topic),
+    ...(media === 'find' ? ['', hints.searchFirst, ''] : []),
     ...(adding && existingList ? [copy.existing(existingList)] : []),
     copy.language(language[options.language], translations.map((extra) => language[extra])),
     ...(title && !adding ? [hints.title(title)] : []),

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateQuiz } from '../domain';
 import { checkVideo } from '../media/youtubeCheck';
-import { checkMediaLinks, mediaFixRequest, mediaLinks, type MediaResult } from './checkMedia';
+import { checkMediaLinks, mediaFixRequest, mediaLinks, silentQuestions, type MediaResult } from './checkMedia';
 
 const question = { text: 'Name it', options: ['a', 'b'], correctOptionIndex: 0 };
 const quiz = validateQuiz({ title: 'T', language: 'en', questions: [
@@ -38,9 +38,16 @@ describe('links of a pasted quiz', () => {
     await checkMediaLinks(videos, none, () => true);
     expect(none).not.toHaveBeenCalled();
   });
+  it('names the questions of a music quiz that play nothing', () => {
+    expect(silentQuestions([quiz])).toEqual([]);
+    const silent = silentQuestions([{ ...quiz, suggestedRules: 'MELODY' }]);
+    expect(silent.map((item) => [item.question, item.questionId])).toEqual([[2, 'q2']]);
+    expect(silentQuestions([{ ...quiz, icon: 'music' }])).toHaveLength(1);
+    expect(mediaFixRequest([], silent, 'https://x/')).toContain('question q2 ("Name it"): no recording');
+  });
   it('asks the assistant to replace what does not work, by question id', () => {
     const [first] = mediaLinks([quiz]);
-    const request = mediaFixRequest([{ ...first, state: 'missing' }], 'https://x/');
+    const request = mediaFixRequest([{ ...first, state: 'missing' }], [], 'https://x/');
     expect(request).toContain('question q1 ("Name it"): youtubeVideoId "dQw4w9WgXcQ" does not exist');
     expect(request).toContain('never from memory');
   });

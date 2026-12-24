@@ -50,7 +50,7 @@ Who answers (the "delivery" field) and the quiz's "suggestedRules": a question w
 question themselves. Match them: MELODY/DUEL = ORAL or buzzer questions, ELIMINATION = many short questions one player can answer alone, SPRINT = short
 questions with timeLimit 10, LESSON = calm CHOICE/TEXT/ORDERING questions. Mixing delivery kinds in one quiz is fine; leave "suggestedRules" out when unsure.
 
-Optional media (any kind). Only real links: ones the user supplied, or ones you found by searching the web and saw in the results. Never invent
+Media fields, on any kind (the request says when to search for them). Only real links: ones the user supplied, or ones you found by searching the web and saw in the results. Never invent
 or guess a link or a video id, and never quote lyrics instead of playing a clip. The request says whether to look for media yourself:
   "imageUrl": "https://..."   (HTTPS image shown with the question)
   "imageAlt": "..."           (optional, up to 200 chars: what the picture shows, for screen readers; never the answer)

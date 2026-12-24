@@ -10,8 +10,8 @@ const KIND_LABELS: Record<MediaLink['kind'], TranslationKey> = { youtube: 'aiMed
 const PROBLEMS: Record<Exclude<MediaResult['state'], 'ok'>, TranslationKey> = { missing: 'aiMediaMissing', blocked: 'aiMediaBlocked', unknown: 'aiMediaUnknown' };
 
 /** What became of the links in a pasted quiz: what does not work, then the titles of the videos found. */
-export function MediaReport({ check: { links, results }, t, onCopy }: { check: MediaCheck; t: Translate; onCopy: (text: string, success: TranslationKey) => void }) {
-  if (!links.length) return null;
+export function MediaReport({ check: { links, results, silent }, t, onCopy }: { check: MediaCheck; t: Translate; onCopy: (text: string, success: TranslationKey) => void }) {
+  if (!links.length && !silent.length) return null;
 
   const done = Object.keys(results).length;
   const broken = links.flatMap((link) => isBroken(results[link.key]) ? [{ ...link, state: results[link.key].state }] : []);
@@ -24,8 +24,9 @@ export function MediaReport({ check: { links, results }, t, onCopy }: { check: M
   const listed = [...links.filter((link) => isBroken(results[link.key])), ...unchecked, ...links.filter((link) => results[link.key]?.title)];
 
   return (
-    <div className={`ai-media ${broken.length ? 'ai-media-bad' : ''}`}>
-      <p className="ai-media-summary" role="status">{summary}</p>
+    <div className={`ai-media ${broken.length || silent.length ? 'ai-media-bad' : ''}`}>
+      {silent.length > 0 && <p className="ai-media-summary" role="status">{t('aiMediaSilent', { count: silent.length })} {silent.map((item) => item.question).join(', ')}</p>}
+      {links.length > 0 && <p className="ai-media-summary" role="status">{summary}</p>}
       {listed.length > 0 && <ul>
         {listed.map((link) => {
           const { state, title } = results[link.key];
@@ -39,9 +40,9 @@ export function MediaReport({ check: { links, results }, t, onCopy }: { check: M
         })}
       </ul>}
       {links.some((link) => link.kind === 'youtube') && <small>{t('aiMediaListen')}</small>}
-      {broken.length > 0 && (
+      {(broken.length > 0 || silent.length > 0) && (
         <div className="button-row">
-          <button type="button" className="button button-primary" onClick={() => onCopy(mediaFixRequest(broken, docsUrl()), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
+          <button type="button" className="button button-primary" onClick={() => onCopy(mediaFixRequest(broken, silent, docsUrl()), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
         </div>
       )}
     </div>

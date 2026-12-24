@@ -46,7 +46,7 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
   const problemsFor = inspection.state === 'invalid' ? inspection : undefined;
   const media = useMediaCheck(inspection.state === 'ready' ? inspection.quizzes : problemsFor?.salvage?.quizzes);
   // With links to fix, asking for new ones is the main action.
-  const brokenLinks = Object.values(media.results).some(isBroken);
+  const brokenLinks = media.silent.length > 0 || Object.values(media.results).some(isBroken);
   const fixRequest = inspection.state === 'invalid' || inspection.state === 'broken' ? inspection.fixRequest : '';
 
   return (
