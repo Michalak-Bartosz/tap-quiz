@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { eventBelongsToOtherControl } from './mediaClip';
+import { pressWithoutFocus } from './useClipShortcuts';
 import { Icon } from '../ui/Icon';
 
 /**
@@ -37,7 +38,7 @@ export function useCinemaMode({ enabled, questionKey, defaultValue }: { enabled:
 
 export function CinemaToggle({ cinema, onChange, cinemaLabel, answersLabel }: { cinema: boolean; onChange: (value: boolean) => void; cinemaLabel: string; answersLabel: string }) {
   return (
-    <button type="button" className="button button-quiet cinema-toggle" aria-pressed={cinema} onClick={() => onChange(!cinema)}>
+    <button type="button" className="button button-quiet cinema-toggle" aria-pressed={cinema} onMouseDown={pressWithoutFocus} onClick={() => onChange(!cinema)}>
       <Icon name={cinema ? 'fullscreenExit' : 'fullscreen'} /> {cinema ? answersLabel : cinemaLabel} <kbd>F</kbd>
     </button>
   );

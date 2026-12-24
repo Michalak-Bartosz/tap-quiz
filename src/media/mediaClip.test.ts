@@ -48,6 +48,13 @@ describe('eventBelongsToOtherControl', () => {
     expect(eventBelongsToOtherControl(event(new FakeElement(['input'])), true)).toBe(true);
     expect(eventBelongsToOtherControl(event(new FakeElement(['[role="dialog"]'])), true)).toBe(true);
   });
+  it('leaves a slider only the keys that move it', () => {
+    setup(false);
+    const slider = new FakeElement(['input', 'input[type="range"]']);
+    const press = (key: string) => eventBelongsToOtherControl({ target: slider, key } as unknown as KeyboardEvent, false);
+    expect(['ArrowLeft', 'ArrowUp', 'Home', 'PageDown'].map(press)).toEqual([true, true, true, true]);
+    expect([' ', 'f', 'r', 'm', 'Escape'].map(press)).toEqual([false, false, false, false, false]);
+  });
   it('lets the clip handle buttons only when allowed', () => {
     setup(false);
     const button = event(new FakeElement(['button']));

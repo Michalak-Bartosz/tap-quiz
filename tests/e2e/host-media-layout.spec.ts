@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { png, wav } from './helpers/media';
 import { animationsDone } from './helpers/settle';
 import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
@@ -199,3 +200,23 @@ test('a video file stays stopped and hidden while the auction is open', async ({
   await expect(clip).not.toHaveClass(/is-held/, { timeout: 15_000 });
   await context.close();
 });
+
+// A picture and a clip on one question share the height: the player used to end up a screen below the picture.
+for (const [name, clip] of Object.entries({
+  'an online video': { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', autoCinema: false },
+  'an online video heard only': { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', youtubeMode: 'audio' },
+  'a sound file': { audioSourceType: 'base64', audioUrl: `data:audio/wav;base64,${wav(20).toString('base64')}` },
+})) {
+  test(`a tall picture with ${name} fits a 720p Host screen`, async ({ context }) => {
+    await stubYouTube(context);
+    const both = { id: 'a', text: 'Which song goes with the picture shown on the screen?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 60, imageUrl: png(900, 1600), audioStartSec: 0, audioDurationSec: 18, ...clip };
+    await seedQuiz(context, [both], { title: 'Both quiz', rules: null });
+    const host = await openQuiz(context, 'Both quiz', (page) => page.setViewportSize({ width: 1280, height: 720 }));
+    await joinPhone(context, await createRoom(host), 'Ola');
+    await host.bringToFront();
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await expect(host.locator('.image-stage img')).toBeVisible();
+    await expect.poll(() => host.evaluate(() => Math.max(...[...document.querySelectorAll('.host-media-player > *')].map((part) => part.getBoundingClientRect().bottom)) - innerHeight)).toBeLessThanOrEqual(0);
+    await expect.poll(async () => (await host.locator('.image-stage').boundingBox())!.height).toBeGreaterThan(150);
+  });
+}
