@@ -582,6 +582,16 @@ describe('removePlayerFromPodium', () => {
     expect(next.mvp).toEqual({ playerId: 'y', nickname: 'y' });
     expect(removePlayerFromPodium(podium, 'nobody', all, teams)).toBe(podium);
   });
+  it('keeps the places lives decided, not only the points', () => {
+    const all = [{ ...player('x', 900, 'a'), lives: 3 }, { ...player('y', 500, 'a'), lives: 2 }, { ...player('z', 500, 'b'), lives: 0 }];
+    const podium: FinalPodium = {
+      finalStandings: all.map((person, index) => (
+        { playerId: person.id, nickname: person.id, score: person.score, rank: index + 1, correctAnswersCount: 1, totalQuestions: 1 })),
+      mvp: null,
+    };
+    const next = removePlayerFromPodium(podium, 'x', all.slice(1), teams);
+    expect(next.finalStandings.map((standing) => [standing.playerId, standing.rank])).toEqual([['y', 1], ['z', 2]]);
+  });
 });
 
 describe('speedBonusFor', () => {

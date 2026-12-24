@@ -188,13 +188,10 @@ export function removePlayerFromPodium(
 ): FinalPodium {
   if (!podium.finalStandings.some((standing) => standing.playerId === playerId)) return podium;
   const kept = podium.finalStandings.filter((standing) => standing.playerId !== playerId);
-  let rank = 0;
-  let previousScore: number | undefined;
-  const finalStandings = kept.map((standing, index) => {
-    if (standing.score !== previousScore) rank = index + 1;
-    previousScore = standing.score;
-    return { ...standing, rank };
-  });
+  // The standings carry no lives, so the places come from the Players, by the same rule that made them.
+  const keptIds = new Set(kept.map((standing) => standing.playerId));
+  const ranks = new Map(rankPlayers(remainingPlayers.filter((player) => keptIds.has(player.id))).map((player) => [player.id, player.rank]));
+  const finalStandings = kept.map((standing) => ({ ...standing, rank: ranks.get(standing.playerId) ?? standing.rank }));
   const mvp = podium.mvp?.playerId === playerId
     ? (() => {
       const winner = selectMvp(remainingPlayers);
