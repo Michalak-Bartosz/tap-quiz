@@ -87,7 +87,11 @@ test('Practice ticks with the number keys and Enter, and gives part of the point
   await page.locator('.quiz-card').filter({ hasText: 'Planets quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();
   await expect(page.locator('.multi-answer')).toBeVisible();
-  await page.keyboard.press('1');
+  // A held key repeats: the tick must not flip back and forth.
+  await page.keyboard.down('1');
+  await page.keyboard.down('1');
+  await page.keyboard.up('1');
+  await expect(page.locator('.answer-option[aria-pressed="true"]')).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Partly right!' })).toBeVisible();
   await expect(page.locator('.result-answers')).toContainText('Mars + Venus');

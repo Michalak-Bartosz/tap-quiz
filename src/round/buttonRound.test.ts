@@ -3,7 +3,9 @@ import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { buttonRound, closedButtonPress, nextButtonChangeAt } from './buttonRound';
 import { judgeFloor, markFalseStart, readingMs, takeFloor } from './buzzRound';
+import { correctRound, overturnWrong } from './correction';
 import { openQuestion } from './roundTransitions';
+import { scoreRound } from './scoreRound';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
@@ -59,6 +61,20 @@ describe('buttonRound', () => {
     expect(buttonRound(again, at + 100)).toEqual({ kind: 'open', macs: ['AA'] });
     expect(nextButtonChangeAt(again, at + 100)).toBe(again.endsAt! + 1);
     expect(buttonRound(again, again.endsAt! + 1)).toEqual({ kind: 'off' });
+  });
+
+  it('lights whoever won the question once it is over, also after the Host turns the verdicts around', () => {
+    const at = 1000 + read;
+    const annWrong = judgeFloor(takeFloor(open(), 'ann', at, at), 'wrong', at + 100);
+    const bobHolds = takeFloor(annWrong, 'bob', at + 200, at + 200);
+    // "Actually correct" for Ann while Bob has the floor: the question is Ann's.
+    const overturned = scoreRound(overturnWrong(bobHolds, { kind: 'attempt', attempt: 0, correct: true })!, at + 300).next;
+    expect(buttonRound(overturned, at + 300)).toEqual({ kind: 'lock', mac: 'AA' });
+    const wrongAfterAll = correctRound(overturned, { kind: 'attempt', attempt: 0, correct: false })!.next;
+    expect(buttonRound(wrongAfterAll, at + 400)).toEqual({ kind: 'off' });
+    expect(buttonRound(correctRound(overturned, { kind: 'void', voided: true })!.next, at + 400)).toEqual({ kind: 'off' });
+    // Ended by the Host before a verdict: nobody won.
+    expect(buttonRound(scoreRound(bobHolds, at + 300).next, at + 300)).toEqual({ kind: 'off' });
   });
 
   it('closes the buttons when the holder has only a phone, and is off without a buzzer question', () => {

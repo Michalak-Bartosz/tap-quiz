@@ -36,6 +36,13 @@ test('the Host can pause a question: the clock stands, answers wait, and resumin
   await host.keyboard.press('p');
   await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible();
 
+  // A dialog over the screen owns the keyboard: P must not pause the question behind it.
+  await host.getByRole('button', { name: /Close Room/ }).click();
+  await expect(host.getByRole('alertdialog')).toBeVisible();
+  await host.keyboard.press('p');
+  await host.getByRole('button', { name: /Cancel|Keep/ }).click();
+  await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible();
+
   // A key held down repeats: the pause must not flip with every repeat.
   await host.keyboard.down('p');
   await host.keyboard.down('p');

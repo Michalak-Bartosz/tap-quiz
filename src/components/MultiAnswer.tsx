@@ -32,7 +32,7 @@ export function MultiAnswer({ options, sentCode, locked, secondsLeft = null, hot
   useEffect(() => {
     if (!hotkeys) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return;
       const number = Number(event.key);
       if (Number.isInteger(number) && number >= 1 && number <= options.length) keys.current.toggle(number - 1);
       // On a focused button Enter already presses it.
