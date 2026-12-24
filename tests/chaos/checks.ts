@@ -32,11 +32,13 @@ export function roomProblems(session: Session, fresh: boolean): string[] {
   }
   if (!fresh || !review || review.questionIndex !== state.currentQuestionIndex) return problems;
   if (lives && state.roomConfig.gameMode !== 'TEAMS') {
-    // Somebody who joined while the question was open and did not answer it has lost nothing.
+    // Somebody new who joined while the question was open got what the weakest still in the game had, and lost nothing for not answering it.
+    const stillIn = Object.values(review.before).flatMap((before) => before.lives ? [before.lives] : []);
+    const given = stillIn.length ? Math.min(...stillIn) : lives;
     for (const person of players) {
       const before = review.before[person.id];
       const played = state.roundAnswers[person.token] !== undefined || session.target === person.id || session.buzz?.attempts?.some((attempt) => attempt.playerId === person.id);
-      if (before && before.lives === undefined && !played && person.returningLives === undefined && person.lives !== lives) problems.push(`${person.nickname} joined during the question and has ${person.lives} of ${lives} lives`);
+      if (before && before.lives === undefined && !played && person.returningLives === undefined && person.lives !== given) problems.push(`${person.nickname} joined during the question and has ${person.lives} lives instead of ${given}`);
     }
   }
   if (state.roomConfig.gameMode !== 'TEAMS') return problems;

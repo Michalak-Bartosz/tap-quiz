@@ -5,6 +5,7 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - A phone reloaded on the result of the last round follows the Host to the final podium again.
+- Games with lives: somebody new who joins a game under way gets as many lives as the weakest Player still in it, instead of a full set.
 - Once a game is decided it stays decided: a correction after the other side has left no longer reopens it, teams can no longer be changed, and a Player who left at the podium is not carried into **Play again**. The judge's phone says when the Room is closed, the Host's notices about another tab follow the chosen language, and a held **P** no longer flips the pause. With reduced motion turned on, the answers no longer jump for a moment when a picture arrives.
 - Games with lives: leaving and joining again no longer brings a full set back. A Player (recognised by phone or name) has the lives they left with, and a team that everybody left keeps its own.
 - Games with lives: a question keeps the way it was opened (one Player asked, or the buzzer) when somebody joins or is removed; a Player who joins an eliminated team only watches, and new Players are no longer seated in one; **Balance teams** leaves eliminated teams alone, and **Host picks** no longer offers Players without lives.
