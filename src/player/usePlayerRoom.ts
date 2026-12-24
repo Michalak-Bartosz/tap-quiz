@@ -24,7 +24,7 @@ export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialI
   Pick<AppState, 'setJoinPending'>;
 
 export function usePlayerRoom(state: PlayerRoomState) {
-  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, playerConnectionState, setPlayerConnectionState, notify, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
+  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, playerConnectionState, setPlayerConnectionState, notify, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, t } = state;
   /** Connection handlers live longer than the render that made them: they read the dictionary of the language now picked. */
   const tRef = useRef(t);
   tRef.current = t;
@@ -249,40 +249,6 @@ export function usePlayerRoom(state: PlayerRoomState) {
           retryPlayerConnection();
         }, 8000);
       };
-      // Only a Player who typed or opened an invite sees the Join screen with the error; a silent resume goes back to the library.
-      const explicitJoin = Boolean(event || roomAccess || joinRoomId);
-      let roomUnavailableHandled = false;
-      const handleRoomUnavailable = () => {
-        if (roomUnavailableHandled) return;
-        roomUnavailableHandled = true;
-        window.clearTimeout(handshakeTimer);
-        if (reconnectTimerRef.current !== null) window.clearTimeout(reconnectTimerRef.current);
-        reconnectTimerRef.current = null;
-        reconnectAttemptsRef.current = 0;
-        playerReconnectEnabledRef.current = false;
-        const savedSession = readSavedPlayer();
-        clearRejectedPlayerSession('ROOM_NOT_FOUND');
-        if (explicitJoin) setJoinError({ kind: 'protocol', code: 'ROOM_NOT_FOUND' });
-        else setJoinError(null);
-        setPlayerBusy(false);
-        setPlayerConnectionState('disconnected');
-        setJoinTeams([]);
-        setSelectedTeamId('');
-        playerRef.current = null;
-        connection.close();
-        peer?.destroy();
-        if (!savedSession?.finalPodiumSnapshot) {
-          setSnapshot(null);
-          setPlayerToken('');
-          if (explicitJoin) {
-            setShowRoomCodeInput(true);
-            setScreen('join');
-          } else {
-            setScreen('library');
-            setNotice(tRef.current('roomEnded'), 'info');
-          }
-        }
-      };
       connection.on('open', () => {
         lastHostSeenRef.current = Date.now();
         startHandshakeTimer();
@@ -320,10 +286,6 @@ export function usePlayerRoom(state: PlayerRoomState) {
         window.clearTimeout(handshakeTimer);
         const errorType = error.type || 'network';
         const action = peerFailureAction(errorType, playerRef.current === runtime, reconnectTimerRef.current !== null);
-        if (action === 'room-unavailable') {
-          handleRoomUnavailable();
-          return;
-        }
         if (playerRef.current === runtime) setJoinError({ kind: 'peer', code: errorType });
         if (action === 'show-and-stop') {
           // The discovery timeout already waited long enough and knows the cause; automatic

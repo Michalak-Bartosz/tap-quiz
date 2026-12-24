@@ -50,9 +50,6 @@ describe('pendingPlayerSession and handshakeMessage', () => {
 });
 
 describe('failure actions', () => {
-  it('ends the session when the Room is gone', () => {
-    expect(peerFailureAction('peer-unavailable', true, false)).toBe('room-unavailable');
-  });
   it('shows diagnosed errors without retrying and retries the rest', () => {
     expect(peerFailureAction('host-not-found', true, false)).toBe('show-and-stop');
     expect(peerFailureAction('network', true, false)).toBe('retry');
