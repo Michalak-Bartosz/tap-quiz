@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- In the editor the arrows above a question now open the previous and the next question instead of moving it, and two quick taps count as two. The order is changed in the question list, where every question has its own up and down arrows.
+
 - Cinema mode no longer covers a picture question: the picture starts under the bar with the question (Host) or the top line (Practice), and the switch back to the answers keeps clear of it.
 
 - A phone whose clock is set wrong now shows the buzzer shut, open and locked after a false start at the same moments as everybody else, and a phone that only watches a question says when the Host has paused it.
