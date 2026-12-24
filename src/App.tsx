@@ -17,6 +17,7 @@ import { ScreenSkeleton } from './ui/Skeleton';
 import { useLiveAnnouncements } from './a11y/useLiveAnnouncements';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
+import { dismissTopOverlay } from './ui/overlayStack';
 import { focusScreenHeading, useKeepFocus } from './a11y/keepFocus';
 
 const EditorScreen = lazyScreen(() => import('./screens/EditorScreen'), 'EditorScreen');
@@ -154,6 +155,8 @@ function App() {
         <button className="brand" onClick={() => {
           // From the editor it is "Back to library": unsaved changes are asked about, never just left behind.
           if (screen === 'editor') leaveEditor();
+          // In the middle of a Practice run it asks, as Back does; there is nothing to ask before or after one.
+          else if (screen === 'practice' && dismissTopOverlay()) return;
           else if (!hostRuntime && (!isPlayerScreen || screen === 'join')) setScreen(joinRoomId ? 'join' : 'library');
         }} title={t('tapquizHome')}>
           <span className="brand-mark" aria-hidden="true">T</span>
