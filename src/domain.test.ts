@@ -659,6 +659,9 @@ describe('image alt text and focus point', () => {
   });
   it('treats an empty description as none and rejects out-of-range input', () => {
     expect(withImage({ imageAlt: '' }).quiz?.questions[0].imageAlt).toBeUndefined();
+    const spaces = withImage({ imageAlt: '   ' }).quiz;
+    expect(spaces).toBeDefined();
+    expect(spaces?.questions[0].imageAlt).toBeUndefined();
     expect(withImage({ imageAlt: 'x'.repeat(201) }).quiz).toBeUndefined();
     expect(withImage({ imageFocus: { x: 1.2, y: 0.5 } }).quiz).toBeUndefined();
     expect(withImage({ imageFocus: { x: 0.5 } }).quiz).toBeUndefined();

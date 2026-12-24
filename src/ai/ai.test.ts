@@ -404,11 +404,11 @@ describe('prompt controls', () => {
     expect(prompt).toContain('ONLY links I supplied');
   });
   it('keeps the settings valid whatever was stored', () => {
-    const settings = sanitizeSettings({ countText: '999', tone: 'rude', kinds: ['XX'], links: [{ url: 5 }], promptLanguage: 'en', rules: 'MELODY' }, 'pl');
-    expect(settings).toMatchObject({ countText: '40', tone: 'neutral', promptLanguage: 'en', rules: 'MELODY', language: 'pl' });
+    const settings = sanitizeSettings({ countText: '999', tone: 'rude', kinds: ['XX'], links: [{ url: 5 }], promptLanguage: 'en', rules: 'MELODY' });
+    expect(settings).toMatchObject({ countText: '40', tone: 'neutral', promptLanguage: 'en', rules: 'MELODY', language: '' });
     expect(settings.kinds.length).toBeGreaterThan(0);
     expect(settings.links).toEqual([{ url: '', note: '' }]);
-    expect(sanitizeSettings('junk', 'en').topic).toBe('');
+    expect(sanitizeSettings('junk').topic).toBe('');
   });
 });
 
@@ -429,16 +429,31 @@ describe('who answers and time per type', () => {
     expect(allowedKinds('buzzer')).toEqual(['CHOICE', 'MULTI', 'TRUE_FALSE', 'TEXT', 'ORAL']);
     expect(allowedKinds('single')).not.toContain('ORAL');
     expect(allowedKinds('everyone')).toContain('ORDERING');
-    expect(sanitizeSettings({ deliveries: ['buzzer'] }, 'en').answering).toBe('mix');
+    expect(sanitizeSettings({ deliveries: ['buzzer'] }).answering).toBe('mix');
+  });
+});
+
+describe('the language of the quiz to generate', () => {
+  const source = { docsUrl: 'https://x/', formatText: '', icons: [], colors: [] };
+  it('follows the app until it is chosen', () => {
+    const stored = sanitizeSettings(JSON.parse(JSON.stringify(defaultSettings())));
+    expect(settingsToOptions(stored, 'en', source).language).toBe('en');
+    expect(settingsToOptions(stored, 'pl', source).language).toBe('pl');
+    expect(settingsToOptions({ ...stored, language: 'en' }, 'pl', source).language).toBe('en');
+  });
+  it('never asks for a translation into itself', () => {
+    const settings = { ...defaultSettings(), translateTo: 'pl' as const };
+    expect(settingsToOptions(settings, 'en', source).extraLanguages).toEqual(['pl']);
+    expect(settingsToOptions(settings, 'pl', source).extraLanguages).toEqual([]);
   });
 });
 
 describe('saved prompt settings with an unknown icon or colour', () => {
   it('fall back to the defaults instead of breaking the picker', () => {
-    const settings = sanitizeSettings({ customLook: true, icon: 'removed-icon', color: 'mauve' }, 'en');
+    const settings = sanitizeSettings({ customLook: true, icon: 'removed-icon', color: 'mauve' });
     expect(settings.icon).toBe('sparkle');
     expect(settings.color).toBe('teal');
-    expect(sanitizeSettings({ icon: 'trophy', color: 'coral' }, 'en')).toMatchObject({ icon: 'trophy', color: 'coral' });
+    expect(sanitizeSettings({ icon: 'trophy', color: 'coral' })).toMatchObject({ icon: 'trophy', color: 'coral' });
   });
 });
 
@@ -454,7 +469,7 @@ describe('pictures, films and music the assistant finds itself', () => {
     notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
   it('is what a fresh builder asks for, in both languages, with no links given', () => {
     for (const locale of ['en', 'pl'] as const) {
-      const options = settingsToOptions(defaultSettings(locale), locale, { docsUrl: 'https://x/', formatText: '', icons: [], colors: [] });
+      const options = settingsToOptions(defaultSettings(), locale, { docsUrl: 'https://x/', formatText: '', icons: [], colors: [] });
       const prompt = buildPrompt(options);
       expect(prompt).toContain(locale === 'en' ? 'Search the web for the pictures' : 'Wyszukaj w sieci zdjęcia');
       expect(prompt).toContain(locale === 'en' ? 'Never quote lyrics instead of a clip' : 'Nigdy nie cytuj tekstu piosenki');
@@ -478,8 +493,8 @@ describe('pictures, films and music the assistant finds itself', () => {
     expect(own).toContain('https://a.b/c.mp3');
   });
   it('is remembered, and on for settings from before it existed', () => {
-    expect(sanitizeSettings({}, 'en').media).toBe('find');
-    expect(sanitizeSettings({ media: 'none' }, 'en').media).toBe('none');
+    expect(sanitizeSettings({}).media).toBe('find');
+    expect(sanitizeSettings({ media: 'none' }).media).toBe('none');
   });
   it('keeps a year in a spoken answer as text, however it was written', () => {
     const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'en', questions: [{ id: 'q1', kind: 'ORAL', text: 'Which song?', parts: [

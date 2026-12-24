@@ -29,7 +29,8 @@ export type PromptSettings = {
   topic: string;
   audience: string;
   tone: PromptTone;
-  language: QuizLanguage;
+  /** Left empty until chosen: the quiz is written in the language of the app. */
+  language: QuizLanguage | '';
   translateTo: QuizLanguage | '';
   /** Raw text of the number field, so typing "25" does not snap to the minimum after the first digit. */
   countText: string;
@@ -67,9 +68,9 @@ export type PromptSettings = {
 
 const emptyKindCounts = (): Record<PromptKind, number> => ({ CHOICE: 3, MULTI: 1, TRUE_FALSE: 2, ORDERING: 1, SLIDER: 1, TEXT: 2, ORAL: 0 });
 
-export function defaultSettings(locale: Locale): PromptSettings {
+export function defaultSettings(): PromptSettings {
   return {
-    topic: '', audience: '', tone: 'neutral', language: locale, translateTo: '', countText: '10', addCountText: '3', difficulty: 'mixed', ramp: false,
+    topic: '', audience: '', tone: 'neutral', language: '', translateTo: '', countText: '10', addCountText: '3', difficulty: 'mixed', ramp: false,
     kinds: [...QUESTION_KINDS], mix: 'even', kindCounts: emptyKindCounts(), choiceOptions: 'auto', timeMode: 'auto', timeLimit: 20, timeLimits: { ...DEFAULT_TIME_LIMITS }, answering: 'everyone',
     rules: 'auto', deliveries: [], deliveryShare: 25, media: 'find', links: [], musicClips: false, title: '', customLook: false, icon: 'sparkle', color: 'teal', avoid: '', notes: '',
     includeFormat: true, promptLanguage: 'app',
@@ -85,8 +86,8 @@ const text = (value: unknown, fallback: string, max = 600): string => typeof val
 const oneOf = <T,>(value: unknown, allowed: readonly T[], fallback: T): T => allowed.includes(value as T) ? value as T : fallback;
 
 /** Reads what was stored, keeping only what is still valid (the stored shape is never trusted). */
-export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
-  const base = defaultSettings(locale);
+export function sanitizeSettings(raw: unknown): PromptSettings {
+  const base = defaultSettings();
   if (!isRecord(raw)) return base;
   const kinds = Array.isArray(raw.kinds) ? PROMPT_KINDS.filter((kind) => (raw.kinds as unknown[]).includes(kind)) : base.kinds;
   const counts = isRecord(raw.kindCounts) ? raw.kindCounts : {};
@@ -95,7 +96,7 @@ export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
     : [];
   return {
     topic: text(raw.topic, '', 160), audience: text(raw.audience, '', 120), tone: oneOf(raw.tone, PROMPT_TONES, 'neutral'),
-    language: oneOf(raw.language, QUIZ_LANGUAGES, base.language), translateTo: oneOf(raw.translateTo, ['', ...QUIZ_LANGUAGES] as const, ''),
+    language: oneOf(raw.language, ['', ...QUIZ_LANGUAGES] as const, ''), translateTo: oneOf(raw.translateTo, ['', ...QUIZ_LANGUAGES] as const, ''),
     countText: String(clampCount(text(raw.countText, '10', 3))), addCountText: String(clampAddCount(text(raw.addCountText, '3', 3))), difficulty: oneOf(raw.difficulty, DIFFICULTIES, 'mixed'), ramp: raw.ramp === true,
     kinds: kinds.length ? kinds : base.kinds, mix: raw.mix === 'exact' ? 'exact' : 'even',
     kindCounts: Object.fromEntries(PROMPT_KINDS.map((kind) => [kind, Math.min(COUNT_MAX, Math.max(0, Math.round(Number(counts[kind])) || 0))])) as Record<PromptKind, number>,
@@ -109,13 +110,19 @@ export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
   };
 }
 
-export function loadPromptSettings(locale: Locale): PromptSettings {
+export function loadPromptSettings(): PromptSettings {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? sanitizeSettings(JSON.parse(stored), locale) : defaultSettings(locale);
+    return stored ? sanitizeSettings(JSON.parse(stored)) : defaultSettings();
   } catch {
-    return defaultSettings(locale);
+    return defaultSettings();
   }
+}
+
+/** The language of a new quiz and of its translation; a translation into the quiz's own language is none. */
+export function promptLanguages(settings: PromptSettings, appLocale: Locale): { language: QuizLanguage; translateTo: QuizLanguage | '' } {
+  const language = settings.language || appLocale;
+  return { language, translateTo: settings.translateTo === language ? '' : settings.translateTo };
 }
 
 export function savePromptSettings(settings: PromptSettings): void {
@@ -135,8 +142,9 @@ export const isPromptLink = (url: string): boolean => /^https:\/\/\S+$/i.test(ur
 export function settingsToOptions(settings: PromptSettings, appLocale: Locale, source: { docsUrl: string; formatText: string; icons: readonly string[]; colors: readonly string[]; target?: PromptTarget }): PromptOptions {
   const exact = settings.mix === 'exact' && exactTotal(settings) > 0;
   const { target } = source;
+  const { language, translateTo } = promptLanguages(settings, appLocale);
   return {
-    topic: settings.topic, language: target?.language ?? settings.language, extraLanguages: target ? target.translations : settings.translateTo ? [settings.translateTo] : [],
+    topic: settings.topic, language: target?.language ?? language, extraLanguages: target ? target.translations : translateTo ? [translateTo] : [],
     count: target ? clampAddCount(settings.addCountText) : clampCount(settings.countText),
     ...(target ? { addTo: { title: target.title, questions: target.questions } } : {}), difficulty: settings.difficulty, kinds: settings.kinds,
     ...(exact ? { kindCounts: settings.kindCounts } : {}),

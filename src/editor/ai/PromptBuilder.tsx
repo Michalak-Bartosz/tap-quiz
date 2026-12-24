@@ -4,7 +4,7 @@ import type { Locale, TranslationKey } from '../../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../../ai/buildPrompt';
 import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_MEDIA, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptMedia, type PromptRules, type PromptTone } from '../../ai/promptHints';
 import { PROMPT_SCENARIOS, matchingScenario, type PromptScenario } from '../../ai/scenarios';
-import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, isPromptLink, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
+import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, isPromptLink, loadPromptSettings, promptLanguages, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../../ai/quizFormat';
 import { QUIZ_COLOR_IDS, QUIZ_ICON_IDS } from '../../quiz/quizIconCatalog';
 import { QuizAppearancePicker } from '../../components/QuizAppearancePicker';
@@ -59,7 +59,8 @@ function Section({ title, summary, open, children }: { title: string; summary?: 
 
 export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCopy, onNext }: { locale: Locale; t: Translate; scope: PromptScope; target: PromptTarget; edited: string | null; onEdited: (prompt: string | null) => void; onCopy: (text: string, success: TranslationKey) => void; onNext: () => void }) {
   const adding = scope === 'add';
-  const [settings, setSettings] = useState<PromptSettings>(() => loadPromptSettings(locale));
+  const [settings, setSettings] = useState<PromptSettings>(loadPromptSettings);
+  const languages = promptLanguages(settings, locale);
   const update = (patch: Partial<PromptSettings>) => setSettings((current) => ({ ...current, ...patch }));
   useEffect(() => savePromptSettings(settings), [settings]);
 
@@ -73,7 +74,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
   const hasChoice = exact ? settings.kindCounts.CHOICE > 0 : settings.kinds.includes('CHOICE');
 
   const applyScenario = (next: PromptScenario | undefined) => {
-    const base = defaultSettings(locale);
+    const base = defaultSettings();
     update(next
       ? { kinds: next.kinds, rules: next.rules, deliveries: next.deliveries, answering: next.answering, musicClips: next.musicClips, countText: String(next.count), mix: 'even', ...(next.musicClips && settings.media === 'none' ? { media: 'find' as const } : {}) }
       : { kinds: base.kinds, rules: base.rules, deliveries: base.deliveries, answering: base.answering, musicClips: false });
@@ -120,12 +121,12 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
               <input value={settings.audience} maxLength={120} onChange={(event) => update({ audience: event.target.value })} placeholder={t('aiAudiencePlaceholder')} />
             </label>
             {!adding && <><div className="field-group"><span id="ai-lang-label">{t('aiQuizLanguage')}</span>
-              <Select labelledBy="ai-lang-label" value={settings.language} onChange={(language) => update({ language, translateTo: settings.translateTo === language ? '' : settings.translateTo })}
+              <Select labelledBy="ai-lang-label" value={languages.language} onChange={(language) => update({ language, translateTo: settings.translateTo === language ? '' : settings.translateTo })}
                 options={QUIZ_LANGUAGES.map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))} /></div>
             <div className="field-group"><span id="ai-trans-label">{t('aiTranslateTo')}</span>
-              <Select labelledBy="ai-trans-label" value={settings.translateTo} onChange={(translateTo) => update({ translateTo })}
+              <Select labelledBy="ai-trans-label" value={languages.translateTo} onChange={(translateTo) => update({ translateTo })}
                 options={[{ value: '', label: t('aiTranslateNone') } as { value: QuizLanguage | ''; label: string },
-                  ...QUIZ_LANGUAGES.filter((entry) => entry !== settings.language).map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))]} /></div></>}
+                  ...QUIZ_LANGUAGES.filter((entry) => entry !== languages.language).map((entry) => ({ value: entry, label: LANGUAGE_NAMES[entry] }))]} /></div></>}
           </div>
         </Section>
 
@@ -263,7 +264,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
             options={[{ value: 'app', label: t('aiPromptLangApp') }, { value: 'en', label: 'English' }, { value: 'pl', label: 'Polski' }]} onChange={(promptLanguage) => update({ promptLanguage })} />
           <CheckRow card checked={settings.includeFormat} onChange={(includeFormat) => update({ includeFormat })} label={t('aiIncludeFormat')} tip={t('aiIncludeFormatHint')} />
           <div className="button-row">
-            <button type="button" className="button button-quiet" onClick={() => { setSettings(defaultSettings(locale)); onEdited(null); }}><Icon name="undo" /> {t('aiResetAll')}</button>
+            <button type="button" className="button button-quiet" onClick={() => { setSettings(defaultSettings()); onEdited(null); }}><Icon name="undo" /> {t('aiResetAll')}</button>
           </div>
         </Section>
       </div>
