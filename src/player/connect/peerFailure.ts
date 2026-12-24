@@ -1,11 +1,7 @@
-import { roomErrorForPeerError } from '../../net/reconnect';
-
 /** Peer errors whose cause is already known (the discovery timeout waited long enough): shown, not retried. */
 const DIAGNOSED_PEER_ERRORS = new Set(['peer-connect', 'peer-connect-no-turn', 'host-not-found', 'host-not-found-relays', 'offline']);
 
 export type PeerFailureAction =
-  /** The Room is gone: end the session. */
-  | 'room-unavailable'
   /** Show the diagnosed error and let the Player retry by hand. */
   | 'show-and-stop'
   /** Reconnect in the background. */
@@ -17,7 +13,6 @@ export type PeerFailureAction =
 
 /** What to do when the Player's peer reports an error; `current` says it is still the active connection. */
 export function peerFailureAction(errorType: string, current: boolean, retryScheduled: boolean): PeerFailureAction {
-  if (current && roomErrorForPeerError(errorType)) return 'room-unavailable';
   if (current) return DIAGNOSED_PEER_ERRORS.has(errorType) ? 'show-and-stop' : 'retry';
   return retryScheduled ? 'ignore' : 'settle';
 }

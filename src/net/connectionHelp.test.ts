@@ -8,7 +8,7 @@ describe('connection help', () => {
     expect(hasConnectionHelp({ kind: 'peer', code: 'offline' })).toBe(true);
     expect(hasConnectionHelp({ kind: 'peer', code: 'peer-connect-no-turn' })).toBe(true);
     expect(hasConnectionHelp({ kind: 'peer', code: 'invalid-id' })).toBe(false);
-    expect(hasConnectionHelp({ kind: 'protocol', code: 'ROOM_NOT_FOUND' })).toBe(false);
+    expect(hasConnectionHelp({ kind: 'protocol', code: 'ROOM_FULL' })).toBe(false);
     expect(hasConnectionHelp(null)).toBe(false);
   });
   it('links the guide in the Player language', () => {

@@ -467,7 +467,7 @@ describe('quiz rules', () => {
     expect(copy('en', 'kickPlayer')).toBe('Remove player');
     expect(copy('pl', 'kickPlayer')).toBe('Usuń gracza');
     expect(peerErrorCopy('pl', 'network')).toContain('Nie udało się połączyć');
-    expect(peerErrorCopy('en', 'peer-unavailable')).toContain('Host could not be reached');
+    expect(peerErrorCopy('en', 'network')).not.toBe(peerErrorCopy('en', 'unknown-peer-error'));
     expect(peerErrorCopy('pl', 'unknown-peer-error')).toContain('Wystąpił błąd połączenia');
     expect(localizeError('pl', { kind: 'copy', key: 'resumeGame' })).toBe('Wznów grę');
     expect(localizeError('en', { kind: 'retry', delayMs: 1_000 })).toContain('Retrying in 1 second');

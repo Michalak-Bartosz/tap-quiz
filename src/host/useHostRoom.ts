@@ -229,11 +229,6 @@ export function useHostRoom(state: HostRoomState) {
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });
-      peer.on('error', (error) => {
-        setPeerConnectionState('error');
-        setPeerError({ kind: 'peer', code: (error as { type?: string }).type || 'network' });
-        setHostBusy(false);
-      });
     } catch (error) {
       peer?.destroy();
       const code = error && typeof error === 'object' && 'type' in error && typeof error.type === 'string'
