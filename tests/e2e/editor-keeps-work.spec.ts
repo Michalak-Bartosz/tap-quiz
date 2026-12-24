@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardAction, openMedia, savedHostSession, silentMp3 } from './fixtures';
+import { cardAction, openMedia, savedHostSession, silentMp3, storedClips } from './fixtures';
 
 /** The editor never changes or drops what the author typed, and its messages end with the edit they are about. */
 const open = async (page: Page, locale: 'en' | 'pl') => {
@@ -197,17 +197,6 @@ test('two copies of one quiz get two titles, and a typed count replaces the old 
   await count.pressSequentially('2');
   await expect(count).toHaveValue('2');
 });
-
-/** How many uploaded files the browser keeps. */
-const storedClips = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
-  const request = indexedDB.open('tapquiz_media_db_v1');
-  request.onerror = () => reject(request.error);
-  request.onsuccess = () => {
-    const count = request.result.transaction('media').objectStore('media').count();
-    count.onsuccess = () => { request.result.close(); resolve(count.result); };
-    count.onerror = () => reject(count.error);
-  };
-}));
 
 const uploadClip = async (page: Page, variant: number) => {
   const file = page.locator('input[type="file"][accept*=".mp3"]');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { collectQuizIssues, pruneTranslations, resolvePendingUploads, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
 import { matchPendingFiles } from './pendingMedia';
 import { saveUploadedMedia } from '../../media/media';
@@ -31,7 +31,10 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     open.keep([editingQuiz.id]);
     return () => void open.drop();
   }, [screen, editingQuiz.id]);
+  /** Counts editing sessions, so a file that finishes storing after its session ended is not kept. */
+  const sessionRef = useRef(0);
   const endMediaSession = (replaced: string[] = []) => {
+    sessionRef.current += 1;
     void mediaHold.drop().then((held) => releaseMedia([...held, ...replaced], latestLibraryRef.current));
   };
 
@@ -66,6 +69,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
   const editQuiz = (quiz: Quiz) => {
     // A session left without closing the editor keeps its draft, so its uploads are only let go, not deleted.
     void mediaHold.drop();
+    sessionRef.current += 1;
     setEditingQuiz(structuredClone(quiz));
     setEditorBaseline(JSON.stringify({ q: quiz, i: quizIconFor(quiz), c: quizColorFor(quiz) }));
     setConfirmDiscard(false);
@@ -129,10 +133,20 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }));
   };
 
+  /** Stores a file for the open editor; `null` when the editor was left meanwhile, and the copy is deleted again. */
+  const storeForSession = async (file: File) => {
+    const session = sessionRef.current;
+    const stored = await saveUploadedMedia(file);
+    if (session === sessionRef.current) return stored;
+    releaseMedia([stored.id], latestLibraryRef.current);
+    return null;
+  };
+
   /** `quiet`: the caller announces the new clip itself. Returns whether the file was kept. */
   const uploadQuestionMedia = async (questionId: string, file: File, { newClip = false, quiet = false } = {}) => {
     try {
-      const stored = await saveUploadedMedia(file);
+      const stored = await storeForSession(file);
+      if (!stored) return false;
       attachUpload(questionId, stored, newClip);
       setEditorError('');
       if (!quiet) setNotice(t('mediaSavedToBrowser', { name: stored.fileName }), 'success');
@@ -150,7 +164,8 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     let uploaded = 0;
     try {
       for (const [file, questionIds] of matches) {
-        const stored = await saveUploadedMedia(file);
+        const stored = await storeForSession(file);
+        if (!stored) return;
         for (const questionId of questionIds) attachUpload(questionId, stored);
         uploaded += 1;
       }

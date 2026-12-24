@@ -426,7 +426,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
         />
 
         <section className="studio-main" aria-live="off">
-          {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={uploadPendingMediaFiles} /></label> : null}
+          {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={(event) => void media.track(uploadPendingMediaFiles(event))} /></label> : null}
           {!translating && !draftOffer && isBlankQuiz(quiz) && <TemplateStrip locale={locale} tx={tx} onPick={applyTemplate} />}
           {translating ? (
             <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
@@ -452,7 +452,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
               t={t}
               tx={tx}
               onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
-              onUploadMedia={(file) => void uploadQuestionMedia(current.id, file)}
+              onUploadMedia={(file) => void media.track(uploadQuestionMedia(current.id, file))}
               media={media}
               onDuplicate={() => duplicate(current.id)}
               onDelete={() => remove(current.id)}

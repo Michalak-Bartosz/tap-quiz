@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
-import { openMedia, storedLibrary } from './fixtures';
+import { openMedia, storedClips, storedLibrary } from './fixtures';
 import { wav } from './helpers/media';
 
 // An 8x4 picture, wide enough for the crop window to have somewhere to move.
@@ -131,7 +131,8 @@ test('a picture from a link, and a link that does not load', async ({ page }) =>
   await field.fill('https://pictures.test/good.png');
   await expect(picture(page)).toBeVisible();
   await expect(page.locator('.media-card .form-error')).toHaveCount(0);
-  expect((await saved(page)).questions[0].imageUrl).toBe('https://pictures.test/good.png');
+  // Saved straight from the field: the copy that starts on leaving it is waited for.
+  expect((await saved(page)).questions[0].imageUrl).toMatch(/^data:image\/png/);
 });
 
 test('a clip has a start and either an end or a length', async ({ page }) => {
@@ -297,4 +298,54 @@ test('what is written while a picture is being prepared stays', async ({ page })
   await page.getByRole('textbox', { name: 'Your question' }).fill('Written meanwhile?');
   await expect(picture(page)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('Written meanwhile?');
+});
+
+test('a picture and a clip still being stored are part of the quiz that gets saved', async ({ page }) => {
+  // A big photo on a slow phone, and a browser database that takes its time.
+  await page.addInitScript(() => {
+    const read = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (blob) { window.setTimeout(() => read.call(this, blob), 1500); };
+    const done = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete')!;
+    Object.defineProperty(IDBTransaction.prototype, 'oncomplete', {
+      configurable: true,
+      set(handler: (event: Event) => void) {
+        done.set!.call(this, this.mode === 'readwrite' ? (event: Event) => window.setTimeout(() => handler.call(this, event), 1500) : handler);
+      },
+    });
+  });
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  await page.locator('.image-drop input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  await source(page, 'File').click();
+  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(1) });
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
+  const [question] = (await storedLibrary(page))[0].quiz.questions;
+  expect(question).toMatchObject({ audioSourceType: 'upload', uploadedMediaName: 'song.wav' });
+  expect(question.imageUrl).toMatch(/^data:image\/png/);
+});
+
+test('a clip still being stored when the editor is left is not kept in the browser', async ({ page }) => {
+  await page.addInitScript(() => {
+    const done = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete')!;
+    Object.defineProperty(IDBTransaction.prototype, 'oncomplete', {
+      configurable: true,
+      set(handler: (event: Event) => void) {
+        done.set!.call(this, this.mode === 'readwrite' ? (event: Event) => window.setTimeout(() => handler.call(this, event), 1000) : handler);
+      },
+    });
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await openMedia(page);
+  await source(page, 'File').click();
+  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(1) });
+  await page.getByRole('button', { name: 'Back' }).first().click();
+  const discard = page.getByRole('button', { name: /Discard/ });
+  if (await discard.isVisible()) await discard.click();
+  await expect(page.getByRole('button', { name: /Create quiz/ })).toBeVisible();
+  // Past the moment the copy lands.
+  await page.waitForTimeout(2500);
+  expect(await storedClips(page)).toBe(0);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { setSoundEnabled as setSfxEnabled } from '../../audio/sfx';
 import { getBrowserLocale, isLocaleLoaded, loadLocale, translate, type Locale, type TranslationKey } from '../../i18n';
 import { SETTINGS_KEY } from '../constants';
@@ -23,11 +23,17 @@ export function useSettingsState() {
   };
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
 
+  /** What this tab last stored: only what it changed since is written, so another tab's choices stay. */
+  const stored = useRef<Record<string, unknown> | null>(null);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#121413' : '#faf9f7');
     document.documentElement.lang = locale;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), theme: chosenTheme, locale, hapticsEnabled, soundEnabled, projectorMode }));
+    const mine = { theme: chosenTheme, locale, hapticsEnabled, soundEnabled, projectorMode };
+    const before = stored.current;
+    const changed = before ? Object.fromEntries(Object.entries(mine).filter(([key, value]) => before[key] !== value)) : mine;
+    stored.current = mine;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), ...changed }));
     setSfxEnabled(soundEnabled);
   }, [theme, chosenTheme, locale, hapticsEnabled, soundEnabled, projectorMode]);
 

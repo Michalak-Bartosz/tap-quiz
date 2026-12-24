@@ -1,7 +1,6 @@
 import { useRef, useState, type FocusEventHandler } from 'react';
 import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
-import { ImageFileError, imageFileToDataUrl } from '../media/imageFile';
 import { IMAGE_ALT_MAX_LENGTH, type Question } from '../domain';
 import { IMAGE_MAX_SCALE, IMAGE_START_ZOOM_MIN, IMAGE_START_ZOOM_STEP, startViewFractions } from '../media/imageZoom';
 import type { TranslationKey } from '../i18n';
@@ -21,11 +20,13 @@ type Props = {
   t: (key: TranslationKey) => string;
   tx: EditorText;
   onChange: (question: Question) => void;
+  /** A file was chosen; resolves with why it was refused. */
+  onPickFile: (file: File) => Promise<TranslationKey | null>;
   /** A link was typed in: the picture is copied into the quiz where its site allows it. */
   onLinked: (url: string) => void;
 };
 
-export function ImageCard({ onBlur, question, index, issue, kept, t, tx, onChange, onLinked }: Props) {
+export function ImageCard({ onBlur, question, index, issue, kept, t, tx, onChange, onPickFile, onLinked }: Props) {
   const [brokenImage, setBrokenImage] = useState('');
   const [imageError, setImageError] = useState('');
   const [cropping, setCropping] = useState(false);
@@ -39,20 +40,10 @@ export function ImageCard({ onBlur, question, index, issue, kept, t, tx, onChang
   const start = startViewFractions(startZoom, question.imageFocus);
   const validImage = Boolean(image && /^(https?:|data:image\/)/i.test(image));
 
-  // A big photo takes a moment to shrink, and the author goes on writing: the picture joins the question as it is then.
-  const latest = useRef({ question, onChange });
-  latest.current = { question, onChange };
-
   const pickImage = async (file: File | undefined) => {
     if (!file) return;
-    try {
-      const data = await imageFileToDataUrl(file);
-      latest.current.onChange(withImage(latest.current.question, data));
-      setImageError('');
-    } catch (error) {
-      const code = error instanceof ImageFileError ? error.code : 'read';
-      setImageError(t(code === 'type' ? 'imageNotImage' : code === 'tooLarge' ? 'imageTooLarge' : 'imageReadError'));
-    }
+    const refused = await onPickFile(file);
+    setImageError(refused ? t(refused) : '');
   };
 
   return (

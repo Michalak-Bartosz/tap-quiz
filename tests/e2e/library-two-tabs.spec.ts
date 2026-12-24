@@ -1,23 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
-import { cardAction, openMedia, silentMp3 } from './fixtures';
+import { cardAction, openMedia, silentMp3, storedClips } from './fixtures';
 
 // The library and its clips are shared by every tab of the browser: what one tab deletes, another may still be editing.
 
 const title = 'Two tabs quiz';
 
 const card = (page: Page) => page.locator('.quiz-card').filter({ hasText: title });
-
-/** How many uploaded files the browser keeps. */
-const storedClips = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
-  const open = indexedDB.open('tapquiz_media_db_v1');
-  open.onerror = () => reject(open.error);
-  open.onsuccess = () => {
-    const count = open.result.transaction('media').objectStore('media').count();
-    count.onsuccess = () => { open.result.close(); resolve(count.result); };
-    count.onerror = () => reject(count.error);
-  };
-}));
 
 /** Saves a quiz with a clip in one tab, opens it in that tab's editor and deletes it in a second tab. */
 async function deleteWhileEdited(editing: Page): Promise<Page> {
@@ -96,4 +85,32 @@ test('a second tab does not take over the new quiz the first one is still writin
   for (const name of ['From the first tab', 'From the second tab']) {
     await expect(page.locator('.quiz-card').filter({ hasText: name })).toBeVisible();
   }
+});
+
+test('a choice made in one tab is not taken back by another one changing something else', async ({ page, context }) => {
+  await page.goto('/');
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await page.getByRole('button', { name: 'Sound', exact: true }).click();
+  await other.reload();
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(other.getByRole('button', { name: 'Sound', exact: true })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('setting up a Room for a quiz that another tab deletes goes back to the library', async ({ page, context }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill(title);
+  await page.getByLabel('Your question').fill('Which?');
+  await page.getByPlaceholder('Answer A').fill('This');
+  await page.getByPlaceholder('Answer B').fill('That');
+  await page.getByRole('button', { name: 'Save & use in Room' }).click();
+  await expect(page.locator('.setup-quiz-card')).toContainText(title);
+
+  const other = await context.newPage();
+  await other.goto('/');
+  await cardAction(card(other), 'Delete');
+  await other.getByRole('button', { name: 'Delete quiz', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Quiz library' })).toBeVisible();
 });

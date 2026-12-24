@@ -92,3 +92,14 @@ export function silentMp3(variant = 0): Buffer {
   frames[0][200] = variant;
   return Buffer.concat(frames);
 }
+
+/** How many uploaded files the browser keeps. */
+export const storedClips = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
+  const request = indexedDB.open('tapquiz_media_db_v1');
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const count = request.result.transaction('media').objectStore('media').count();
+    count.onsuccess = () => { request.result.close(); resolve(count.result); };
+    count.onerror = () => reject(count.error);
+  };
+}));

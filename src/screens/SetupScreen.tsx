@@ -20,6 +20,11 @@ export function SetupScreen({ app }: { app: AppModel }) {
   // A quiz can recommend a set of rules: it is selected when the Host sets up a Room with it (and they can still change it).
   const suggested = selectedQuiz.suggestedRules;
   const roomInProgress = Boolean(savedHostSession);
+  // The picked quiz was deleted in another tab: a Room opened now would quietly play a demo instead.
+  const quizGone = !roomInProgress && !app.allQuizzes.some((quiz) => quiz.id === app.selectedQuizId);
+  useEffect(() => {
+    if (quizGone) setScreen('library');
+  }, [quizGone]);
   useEffect(() => {
     if (suggested && !roomInProgress) setRoomOptions(ROOM_PRESETS[suggested]);
   }, [selectedQuiz.id, suggested, roomInProgress]);
