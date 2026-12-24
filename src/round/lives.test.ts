@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, rankPlayers, type Player, type RoomSnapshot } from '../domain';
 import { isGameOver, nominationChoices, nextAskedPlayer, shareTeamLives, withStartingLives } from './lives';
 import { inBuzzPhase, mayNominate } from './rules';
+import { isBuzzRoundDecided } from './buzzRound';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
@@ -150,5 +151,49 @@ describe('teams on shared lives', () => {
     expect(targets).toEqual(['a', 'd', 'b', 'd', 'c', 'd']);
     // A team that is out, or has nobody here, is passed over.
     expect(nextAskedPlayer({ players: players.map((entry) => entry.teamId === 'y' ? { ...entry, lives: 0 } : entry), teamMode: true, history: asked('a', 'd') })).toBe('b');
+  });
+});
+
+describe('joining a game with lives while a question is open', () => {
+  const everybody = { options: { ...DEFAULT_ROOM_OPTIONS, turn: 'all' as const, lives: 2 } };
+  const buzzer = { options: { ...DEFAULT_ROOM_OPTIONS, turn: 'buzzer' as const, lives: 1 } };
+  /** The question as it opened, with `late` joining afterwards: no lives yet. */
+  const withLateJoiner = (opened: RoomSnapshot, late = person('late')) => ({ ...opened, endsAt: 21_000, players: [...opened.players, late] });
+  const livesOf = (snapshot: RoomSnapshot, id: string) => snapshot.players.find((entry) => entry.id === id)?.lives;
+
+  it('costs the newcomer nothing when they did not answer', () => {
+    const opened = openQuestion(room([person('a'), person('b')], everybody), 1000, false);
+    const { next } = scoreRound(withLateJoiner(opened), 21_000);
+    expect(livesOf(next, 'late')).toBe(2);
+    expect(next.players.find((entry) => entry.id === 'late')?.lastCorrect).toBeUndefined();
+  });
+
+  it('costs one of the starting lives when the newcomer answered wrong', () => {
+    const opened = openQuestion(room([person('a'), person('b')], everybody), 1000, false);
+    const wrong = (opened.quiz.questions[0].correctOptionIndex + 1) % opened.quiz.questions[0].options.length;
+    const { next } = scoreRound({ ...withLateJoiner(opened), answers: { 't-late': { selectedOption: wrong, timestamp: 2000, answeredDuringAudioClip: false } } }, 21_000);
+    expect(livesOf(next, 'late')).toBe(1);
+  });
+
+  it('keeps the newcomer in the game after a buzzer question they never buzzed on', () => {
+    const opened = openQuestion(room([person('a'), person('b')], buzzer), 1000, false);
+    const { next, finalPodium } = scoreRound(withLateJoiner(opened), 21_000);
+    expect(livesOf(next, 'late')).toBe(1);
+    expect(finalPodium).toBeUndefined();
+  });
+
+  it('gives a newcomer of a team the lives the team has left', () => {
+    const teams = { ...everybody, teamMode: true, teams: [{ id: 'x', name: 'X', color: '#111111' }, { id: 'y', name: 'Y', color: '#222222' }] };
+    const opened = openQuestion(room([person('a', { teamId: 'x', lives: 1 }), person('b', { teamId: 'y' })], teams), 1000, false);
+    const { next } = scoreRound(withLateJoiner(opened, person('late', { teamId: 'x' })), 21_000);
+    // The team missed the question (a did not answer), so both its members are out.
+    expect([livesOf(next, 'a'), livesOf(next, 'late')]).toEqual([0, 0]);
+  });
+
+  it('still counts the newcomer as somebody who can win the open buzzer question', () => {
+    const opened = openQuestion(room([person('a'), person('b')], buzzer), 1000, false);
+    const open = withLateJoiner(opened);
+    const afterMiss = { ...open, buzz: { ...open.buzz!, blocked: ['a'], attempts: [{ attempt: 0, playerId: 'a', claimedAt: 2000, verdict: 'wrong' as const }] } };
+    expect(isBuzzRoundDecided(afterMiss)).toBe(false);
   });
 });

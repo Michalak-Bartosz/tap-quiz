@@ -461,7 +461,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
     setSelectedOption(option);
     if (text !== undefined) setSelectedText(text);
     const message = { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, ...(text !== undefined ? { text } : {}), clientTimestamp: Date.now() };
-    rememberUnconfirmedAnswer({ game: snapshot.game, questionIndex: snapshot.questionIndex, option, ...(text !== undefined ? { text } : {}) });
+    rememberUnconfirmedAnswer({ playerId: snapshot.self.id, game: snapshot.game, questionIndex: snapshot.questionIndex, option, ...(text !== undefined ? { text } : {}) });
     void sendSecure(runtime.connection, message, runtime.key, runtime.peer.id);
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };

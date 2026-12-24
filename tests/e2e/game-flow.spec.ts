@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { askToRemove, joinPhone, openRoom } from './helpers/room';
+import { askToRemove, joinPhone, openPhone, openRoom } from './helpers/room';
 
 const SIDEWAYS = { width: 844, height: 390 };
 
@@ -92,4 +92,23 @@ test('removing the Player who is asked hands the question to the next one', asyn
   await expect(host.locator('.stage-progress')).toHaveText('Answered: 0 / 1');
   await phones[other].locator('.answer-option').nth(1).click();
   await expect(phones[other].locator('.result-mark')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a Player who joins a game with lives during a question is not out of it before playing', async ({ context }) => {
+  const { host, link } = await startRoom(context, { lives: 1, lockJoinAfterStart: false }, ['a', 'b'].map(choice));
+  const ola = await join(context, link, 'Ola');
+  const kuba = await join(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  const late = await openPhone(context, link, 'Ewa', { viewport: { width: 390, height: 844 } });
+  await expect(late.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await ola.locator('.answer-option').nth(1).click();
+  await kuba.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  // Ewa did not answer the question they walked into: they sat it out and play the next one with a life.
+  await expect(late.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(host.locator('.stage-progress')).toHaveText(/0 (of|\/) ?3/);
+  await late.locator('.answering-page .answer-option').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText(/1 (of|\/) ?3/);
 });

@@ -204,6 +204,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     }
     setSnapshot(next);
     setSelectedOption(next.self.lastAnswer ?? null);
+    setSelectedText(next.self.lastAnswerText ?? '');
     setScreen(screenForPlayerPhase(next.phase));
     return;
   }

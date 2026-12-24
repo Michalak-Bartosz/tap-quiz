@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { createRoom, halfMinute, joinPhone, openPhone, openSetup } from './helpers/room';
+import { askToRemove, createRoom, halfMinute, joinPhone, openPhone, openSetup } from './helpers/room';
 
 async function startRoom(context: BrowserContext, configure?: (host: Page) => Promise<void>) {
   const host = await openSetup(context, halfMinute('2 + 2?', '1 + 3?'), { title: 'Edge quiz', rules: null });
@@ -117,4 +117,24 @@ test('a duplicated phone tab takes the seat, and the first one waits to be asked
   await first.getByRole('button', { name: 'Play in this tab' }).first().click();
   await expect(first.locator('.player-connection-status')).toHaveAttribute('data-status', 'connected');
   await expect(second.locator('.player-connection-status')).toHaveAttribute('data-status', 'replaced');
+});
+
+test('a removed Player who joins again during the same question has not answered it yet', async ({ context }) => {
+  // A Room that lets people in during the game.
+  const host = await openSetup(context, halfMinute('2 + 2?', '1 + 3?'), { title: 'Edge quiz', rules: { lockJoinAfterStart: false } });
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Bob', { viewport: null });
+  await joinPhone(context, link, 'Ann', { viewport: null });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.answer-option').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText(/1 (of|\/) ?2/);
+  await askToRemove(host, 'Bob');
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
+  await expect(phone.getByText('The Host removed you from this Room.')).toBeVisible();
+  await phone.getByLabel(/Invitation link/).fill(link);
+  await phone.getByRole('button', { name: /Join Room/ }).click();
+  await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await phone.waitForTimeout(1500);
+  await expect(host.locator('.stage-progress')).toHaveText(/0 (of|\/) ?2/);
+  await expect(phone.locator('.answer-option[aria-pressed="true"]')).toHaveCount(0);
 });

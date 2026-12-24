@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Games with lives: somebody who joins while a question is open is no longer out before playing, and a Player moved to another team takes that team's lives, so a move cannot bring an eliminated team back. Somebody removed or moved to another Room no longer has their last answer sent for them, and after a typed answer the next question's countdown vibrates again.
 - Windows High Contrast now shows which option is chosen: toggles, tabs, the correct answer in the editor, the game mode and the highlighted row of a list; rows pinned to the bottom of a phone no longer let the page show through. A phone browser with a larger default font no longer scrolls sideways.
 - Editor: judged parts of a spoken answer keep their own translations after parts are removed and added again, and a type change no longer brings back the vanishing wrong tile where there are no tiles. A ZIP export says when a clip the quiz still waits for is not in it.
 - After **Play again** (or in another Room) a phone's buzzer no longer looks already pressed on the same question number, and an answer the Host never received is not sent into the new game. A buzz, or the pick of the Player who has the floor, lost with a dead connection can be given again once the phone is back.

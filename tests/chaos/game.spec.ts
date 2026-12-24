@@ -364,6 +364,15 @@ class Game {
     return problems;
   }
 
+  /** Nobody has pressed yet: a button shown as pressed is left over from an earlier question or game. */
+  private async buzzerProblems(): Promise<string[]> {
+    const problems: string[] = [];
+    for (const phone of this.phones) {
+      if (phone.page && !phone.cut && await phone.page.locator('.buzzer-page[data-buzzer-state="sent"]').count()) problems.push(`${phone.name}'s buzzer is already pressed`);
+    }
+    return problems;
+  }
+
   /** What a phone showed as sent has reached the Host. */
   private async sentProblems(): Promise<string[]> {
     const session = await this.session();
@@ -476,6 +485,7 @@ class Game {
     for (let round = 1; round <= this.world.quiz.questions.length && !this.problems.length; round += 1) {
       await expect.poll(async () => (await this.session()).hostState.status, { timeout: 15_000, message: `question ${round} opens` }).toBe('QUESTION_ACTIVE');
       this.note(`question ${round} opens`);
+      await this.settle(`question ${round} opens`, () => this.buzzerProblems(), 8_000);
       await this.actions(this.rng.int(this.phones.length, this.phones.length * 4 + 4), 'QUESTION_ACTIVE');
       await this.closeQuestion(round);
       if (this.problems.length) return;

@@ -10,6 +10,16 @@ const crop = (page: Page, selector: string) => page.locator(selector).evaluate((
   return { x: (box.left - picture.left) / picture.width, y: (box.top - picture.top) / picture.height, w: box.width / picture.width, ratio: box.width / box.height };
 });
 
+/**
+ * Waits for the picture to show the reference detail, all of it at once: the zoom and its origin move in a transition, so
+ * one of the numbers can arrive before the others.
+ */
+const expectSameDetail = (page: Page, selector: string, reference: Awaited<ReturnType<typeof crop>>, ratio: number) =>
+  expect.poll(async () => {
+    const shown = await crop(page, selector);
+    return Math.max(Math.abs(shown.w - reference.w), Math.abs(shown.x - reference.x), Math.abs(shown.y - reference.y), Math.abs(shown.ratio - ratio));
+  }, { timeout: 5000 }).toBeLessThan(0.05);
+
 const PICTURES = [
   { name: 'wide', width: 600, height: 200, focus: { x: 0.8, y: 0.3 }, zoom: 2.5 },
   { name: 'tall', width: 200, height: 500, focus: { x: 0.3, y: 0.85 }, zoom: 3 },
@@ -34,11 +44,7 @@ for (const picture of PICTURES) {
     const reference = await crop(page, '[data-testid="start-zoom-preview"] img');
     const hostPreview = page.locator('.preview-host .image-stage img');
     await expect(hostPreview).toBeVisible();
-    await expect.poll(async () => (await crop(page, '.preview-host .image-stage img')).w).toBeCloseTo(reference.w, 1);
-    const preview = await crop(page, '.preview-host .image-stage img');
-    expect(preview.x).toBeCloseTo(reference.x, 1);
-    expect(preview.y).toBeCloseTo(reference.y, 1);
-    expect(preview.ratio).toBeCloseTo(picture.width / picture.height, 1);
+    await expectSameDetail(page, '.preview-host .image-stage img', reference, picture.width / picture.height);
 
     // Practice on three screen sizes: the box has the picture's proportions and shows the same detail.
     for (const shape of SHAPES) {
@@ -47,11 +53,7 @@ for (const picture of PICTURES) {
       await card.getByRole('button', { name: /Practice solo/ }).click();
       await page.getByRole('button', { name: /Start practice/ }).click();
       await expect(page.locator('.image-stage.is-fitted img')).toBeVisible();
-      await expect.poll(async () => (await crop(page, '.image-stage img')).w, { timeout: 5000 }).toBeCloseTo(reference.w, 1);
-      const played = await crop(page, '.image-stage img');
-      expect(played.x).toBeCloseTo(reference.x, 1);
-      expect(played.y).toBeCloseTo(reference.y, 1);
-      expect(played.ratio).toBeCloseTo(picture.width / picture.height, 1);
+      await expectSameDetail(page, '.image-stage img', reference, picture.width / picture.height);
     }
 
     // Host on the same sizes (a phone joins, the question opens).
@@ -67,11 +69,7 @@ for (const picture of PICTURES) {
     for (const shape of SHAPES) {
       await page.setViewportSize(shape);
       await expect(page.locator('.image-stage.is-fitted img')).toBeVisible();
-      await expect.poll(async () => (await crop(page, '.image-stage img')).w, { timeout: 5000 }).toBeCloseTo(reference.w, 1);
-      const hosted = await crop(page, '.image-stage img');
-      expect(hosted.x).toBeCloseTo(reference.x, 1);
-      expect(hosted.y).toBeCloseTo(reference.y, 1);
-      expect(hosted.ratio).toBeCloseTo(picture.width / picture.height, 1);
+      await expectSameDetail(page, '.image-stage img', reference, picture.width / picture.height);
     }
     await context.close();
   });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Player } from '../domain';
 import { TEAM_PALETTE } from './constants';
-import { balancedTeamAssignments, makeTeams } from './teams';
+import { assignTeams, balancedTeamAssignments, makeTeams } from './teams';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -54,5 +54,23 @@ describe('balancedTeamAssignments', () => {
   });
   it('handles an empty player list', () => {
     expect(balancedTeamAssignments([], teams).size).toBe(0);
+  });
+});
+
+describe('assignTeams in a game with lives', () => {
+  const teams = makeTeams(2);
+  const member = (id: string, teamId: string, lives: number) => ({ id, token: id, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, teamId, lives });
+  const players = [member('a', 'team-1', 2), member('b', 'team-1', 2), member('c', 'team-2', 0)];
+  const room = { teamMode: true, teams, players } as unknown as Parameters<typeof assignTeams>[0];
+
+  it('gives whoever moves the lives of the new team, so a move cannot bring an eliminated team back', () => {
+    const moved = assignTeams(room, new Map([['b', 'team-2']]))!;
+    expect(moved.map((person) => [person.id, person.teamId, person.lives])).toEqual([['a', 'team-1', 2], ['b', 'team-2', 0], ['c', 'team-2', 0]]);
+    expect(assignTeams(room, new Map([['c', 'team-1']]))!.find((person) => person.id === 'c')?.lives).toBe(2);
+  });
+
+  it('keeps the lives of both teams when everybody changes places', () => {
+    const swapped = assignTeams(room, new Map([['a', 'team-2'], ['b', 'team-2'], ['c', 'team-1']]))!;
+    expect(swapped.map((person) => person.lives)).toEqual([0, 0, 2]);
   });
 });
