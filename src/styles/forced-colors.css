@@ -18,6 +18,10 @@
   :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true']) * { color: HighlightText; }
   /* Rows pinned over scrolling content fade in with a gradient; without it they need a plain fill. */
   .result-page > .reaction-bar, .player-podium > .reaction-bar, .lobby-start, .answering-page .order-actions { background: Canvas; }
+  /* Time left, progress and "now playing" are bars drawn by a background, which high contrast paints over. */
+  :is(.deadline-bar > span, .auto-end-bar, .player-progress span, .quiz-stats-bar-track i, .youtube-wave i) { forced-color-adjust: none; background: CanvasText; }
+  .youtube-controls-seek::-webkit-slider-runnable-track { background: linear-gradient(to right, CanvasText var(--seek-progress, 0%), GrayText var(--seek-progress, 0%)); }
+  .youtube-controls-seek::-webkit-slider-thumb { background: CanvasText; }
   /* The correct answer is a filled tick next to empty ones. */
   .correct-picker:has(input:checked) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
   .correct-picker:not(:has(input:checked)) .ui-icon { visibility: hidden; }

@@ -89,3 +89,12 @@ test('the plate behind the countdown number does not cut the title above it', as
   await host.addStyleTag({ content: '.get-ready-count { visibility: hidden }' });
   expect(whole.equals(await title.screenshot({ animations: 'disabled' }))).toBe(true);
 });
+
+test('the time bar of the phone is still drawn in high contrast', async ({ context }) => {
+  const { host, link } = await openRoom(context);
+  const phone = await openPhone(context, link, 'Ola', { viewport: TALL_PHONE });
+  await host.locator('.lobby-start .button-primary').click();
+  const bar = phone.locator('.player-progress span');
+  await expect(bar).toBeVisible();
+  await expect.poll(async () => await edgeColor(bar, 4)).not.toBe('255,255,255,255');
+});
