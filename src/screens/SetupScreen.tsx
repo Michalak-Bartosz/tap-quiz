@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { formatQuestionCount, formatTeamCount } from '../i18n';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
-import { SavedRoomInfo } from '../components/SavedRoomBanner';
+import { CloseSavedRoomButton, SavedRoomInfo } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
@@ -16,7 +16,7 @@ import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../game/rulePr
 import { LabelWithTip } from '../ui/InfoTip';
 
 export function SetupScreen({ app }: { app: AppModel }) {
-  const { beginHostRoom, closeSavedHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, roomOptions, setRoomOptions, savedHostSession, scoringMode, selectedQuiz, setScoringMode, roomLanguage, setRoomLanguage, playerLanguage, setPlayerLanguage, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
+  const { beginHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, roomOptions, setRoomOptions, savedHostSession, scoringMode, selectedQuiz, setScoringMode, roomLanguage, setRoomLanguage, playerLanguage, setPlayerLanguage, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
   // A quiz can recommend a set of rules: it is selected when the Host sets up a Room with it (and they can still change it).
   const suggested = selectedQuiz.suggestedRules;
   const roomInProgress = Boolean(savedHostSession);
@@ -44,7 +44,7 @@ export function SetupScreen({ app }: { app: AppModel }) {
             <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom(savedHostSession)}>
               {hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : t(peerError ? 'retryHosting' : otherTabActive ? 'takeOverControl' : 'resumeRoom')}
             </button>
-            <button className="button button-quiet" disabled={hostBusy} onClick={closeSavedHostRoom}>{t('closeRoom')}</button>
+            <CloseSavedRoomButton app={app} className="button button-quiet" />
           </div>
         </section>
       </main>

@@ -70,13 +70,15 @@ function groupedAnswers(question: Question, record: RoundRecord, locale?: string
   const kind = questionKindOf(question);
   const groups = new Map<string, Group>();
   for (const given of givenAnswers(record)) {
-    const key = kind === 'TEXT' ? normalizeAnswerText(given.text ?? '') : String(given.option);
+    const label = describeAnswer(question, given.option, given.text, locale);
+    // Orderings that differ only in which of two equal items went where are one answer.
+    const key = kind === 'TEXT' ? normalizeAnswerText(given.text ?? '') : kind === 'ORDERING' ? label : String(given.option);
     const existing = groups.get(key);
     if (existing) {
       existing.count += 1;
       existing.correct ||= given.correct;
     } else {
-      groups.set(key, { label: describeAnswer(question, given.option, given.text, locale), count: 1, correct: given.correct });
+      groups.set(key, { label, count: 1, correct: given.correct });
     }
   }
   return [...groups.values()].sort((a, b) => b.count - a.count);

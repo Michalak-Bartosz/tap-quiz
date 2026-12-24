@@ -40,3 +40,19 @@ test('a small Room shows whole nicknames and a lone winner keeps the width of on
   expect(await host.locator('.podium-card').evaluate((el) => (el as HTMLElement).offsetWidth)).toBeLessThanOrEqual(272);
   await context.close();
 });
+
+// Regression: the standings wrote "9,950" while the statistics table of the same screen wrote "9950".
+test('the statistics table writes points like the standings do', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'q', text: '2 + 2?', options: ['3', '4'], correctOptionIndex: 1, timeLimit: 60, pointsWeight: 10 }], { title: 'Big points', rules: { autoEndWhenAllAnswered: false } });
+  const host = await openQuiz(context, 'Big points');
+  const link = await createRoom(host);
+  const phone = await openPhone(context, link, 'Ola');
+  await expect(host.locator('.roster-player')).toHaveCount(1);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.answer-option').nth(1).click();
+  await expect(host.locator('.active-player-list > li.answered')).toHaveCount(1);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /podium|finish|results/i }).first().click();
+  await host.locator('.stats-section > summary').filter({ hasText: 'Players and teams' }).click();
+  await expect(host.locator('.player-stats-table tbody tr td').last()).toHaveText(/^(10|9),\d{3}$/);
+});

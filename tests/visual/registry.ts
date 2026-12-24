@@ -49,7 +49,7 @@ export const STATES = {
   'library-delete': { no: 4, walk: 'library', title: 'Biblioteka: potwierdzenie usunięcia', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog', 'ui/notify/Modal'] },
   'ai-build': { no: 5, walk: 'library', title: 'Generator AI: budowanie polecenia', ready: '.ai-sheet .ai-builder', who: 'any', shows: ['editor/ai/AiSheet', 'editor/ai/PromptBuilder'] },
   'ai-paste': { no: 6, walk: 'library', title: 'Generator AI: wklejanie odpowiedzi', ready: '.ai-sheet textarea', who: 'any', shows: ['editor/ai/AiSheet', 'editor/ai/PasteStep'] },
-  'ai-paste-links': { no: 115, walk: 'library', title: 'Generator AI: sprawdzone linki z odpowiedzi', ready: '.ai-sheet .ai-media-bad', who: 'any', shows: ['editor/ai/PasteStep', 'editor/ai/MediaReport'] },
+  'ai-paste-links': { no: 116, walk: 'library', title: 'Generator AI: sprawdzone linki z odpowiedzi', ready: '.ai-sheet .ai-media-bad', who: 'any', shows: ['editor/ai/PasteStep', 'editor/ai/MediaReport'] },
   'not-found': { no: 7, walk: 'library', title: 'Strona 404', ready: '.not-found', who: 'any', shows: [] },
   'chunk-error': { no: 8, walk: 'library', title: 'Błąd wczytania ekranu', ready: '.chunk-error', who: 'any', shows: ['chunks/ChunkErrorBoundary'] },
 
@@ -116,6 +116,7 @@ export const STATES = {
   'player-offline-game': { no: 58, walk: 'recovery', title: 'Gracz: utracone połączenie w grze', ready: '.toast-item', who: 'player', shows: ['components/PlayerConnectionBanner'] },
   'player-room-closed': { no: 59, walk: 'recovery', title: 'Gracz: pokój zamknięty', ready: '.join-page [role="alert"]', who: 'player', shows: ['screens/JoinScreen'] },
   'library-saved-room': { no: 60, walk: 'recovery', title: 'Biblioteka: przerwany pokój Hosta', ready: '.resume-banner', who: 'host', shows: ['components/SavedRoomBanner'] },
+  'library-close-room': { no: 115, walk: 'recovery', title: 'Biblioteka: zamykanie przerwanego pokoju', ready: '[role="alertdialog"]', who: 'host', shows: ['ui/notify/ConfirmDialog'] },
   'setup-saved-room': { no: 61, walk: 'recovery', title: 'Host: powrót do pokoju', ready: '.setup-saved-room', who: 'host', shows: ['screens/SetupScreen', 'components/SavedRoomBanner'] },
   'library-resume': { no: 62, walk: 'recovery', title: 'Biblioteka: powrót do gry', ready: '.player-resume-card', who: 'player', shows: ['components/PlayerResumeCard'] },
 
@@ -222,6 +223,7 @@ export const DIALOGS: Record<string, StateId[]> = {
   'screens/LibraryScreen': ['library-delete'],
   'screens/EditorScreen': ['editor-draft', 'editor-discard', 'editor-conflict'],
   'screens/HostRoomScreen': ['host-close-confirm'],
+  'components/SavedRoomBanner': ['library-close-room'],
   'practice/PracticeScreen': ['practice-exit'],
   'components/RoundCorrections': ['host-corrections'],
   'editor/ImageCropper': ['editor-crop'],

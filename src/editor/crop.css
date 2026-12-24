@@ -1,1 +1,25 @@
+/* The crop dialog: the shell is the shared Modal. */
+.crop-dialog { width: min(35rem, 100%); }
+.crop-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+/* On a short window the picture gives way first and the dialog scrolls: its rows never squeeze into each other. */
+.crop-dialog { grid-auto-rows: max-content; }
+/* The picture takes what the dialog's height (92vh) leaves beside the rest of it, so the title and buttons stay in view. */
+.crop-viewport { --crop-height: min(52vh, 92vh - 17.5rem); position: relative; width: min(100%, calc(max(8rem, var(--crop-height)) * var(--crop-ratio, 1))); margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); background: var(--black-soft); cursor: grab; touch-action: none; user-select: none; }
+.crop-viewport:active { cursor: grabbing; }
+.crop-viewport img { position: absolute; max-width: none; pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.crop-zoom input { flex: 1; }
 .crop-viewport:focus-visible { outline: 0.1875rem solid var(--primary); outline-offset: 0.125rem; }
+/* A phone: the buttons stack, one under the other. */
+@media (max-width: 30rem) {
+  .crop-viewport { --crop-height: min(52vh, 92vh - 22rem); }
+}
+/* A short window (a phone held sideways): the hint goes (the picture still names it) and the rows close up. */
+@media (max-height: 40rem) {
+  .crop-dialog { gap: var(--space-2); padding-block: var(--space-3); }
+  .crop-hint { display: none; }
+  .crop-viewport { --crop-height: min(52vh, 92vh - 13.5rem); width: min(100%, calc(max(4rem, var(--crop-height)) * var(--crop-ratio, 1))); }
+}
+@media (max-height: 40rem) and (max-width: 30rem) {
+  .crop-viewport { --crop-height: min(52vh, 92vh - 17.5rem); }
+}

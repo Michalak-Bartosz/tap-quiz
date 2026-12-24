@@ -34,9 +34,14 @@ test('the Setup screen offers a Room left in another visit, to take back or to c
   await again.close();
 
   const third = await openQuiz(context, 'Room quiz');
-  await third.getByRole('button', { name: /Close Room/ }).click();
+  // Ann is in the saved Room: one tap on "Close Room" asks first, and "Cancel" keeps the Room.
   const confirm = third.getByRole('alertdialog');
-  if (await confirm.isVisible()) await confirm.getByRole('button', { name: /Close Room/ }).click();
+  await third.getByRole('button', { name: /Close Room/ }).click();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(third.getByRole('button', { name: /Resume Room/ })).toBeVisible();
+  expect(await third.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).not.toBeNull();
+  await third.getByRole('button', { name: /Close Room/ }).click();
+  await confirm.getByRole('button', { name: /Close Room/ }).click();
   await expect(third.getByRole('button', { name: /Create Room/ })).toBeVisible();
   await expect.poll(() => third.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).toBeNull();
   await ann.close();

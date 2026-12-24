@@ -118,6 +118,39 @@ test('a picture from disk gets a focus point by click and arrows and is cropped'
   expect([removed.imageUrl, removed.imageAlt]).toEqual([undefined, undefined]);
 });
 
+test('a crop window pushed past an edge does not save the push up, and an untouched picture keeps its framing', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  await page.locator('.image-drop input[type="file"]').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: await largePicture(page) });
+  await page.getByRole('slider', { name: 'Starting zoom' }).fill('2');
+  const before = await picture(page).getAttribute('src');
+
+  // Applied without a choice, the whole picture stays as it was.
+  await page.getByRole('button', { name: 'Crop & resize' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.crop-viewport img')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(picture(page)).toHaveAttribute('src', before!);
+  await expect(page.getByRole('slider', { name: 'Starting zoom' })).toHaveValue('2');
+
+  await page.getByRole('button', { name: 'Crop & resize' }).click();
+  const shown = dialog.locator('.crop-viewport img');
+  const left = () => shown.evaluate((image: HTMLElement) => Math.round(parseFloat(image.style.left)));
+  const view = dialog.locator('.crop-viewport');
+  await view.focus();
+  // Nothing to move at first, and a later zoom still opens in the middle.
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('Shift+ArrowRight');
+  await dialog.getByRole('slider', { name: 'Zoom' }).fill('2');
+  await expect.poll(left).toBe(-50);
+  // Pushed well past the right edge, one press back moves the window at once.
+  await view.focus();
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(left).toBe(-100);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(left).toBe(-95);
+});
+
 test('a picture from a link, and a link that does not load', async ({ page }) => {
   await page.route('https://pictures.test/**', (route) => route.request().url().endsWith('good.png')
     ? route.fulfill({ body: PNG, contentType: 'image/png' })

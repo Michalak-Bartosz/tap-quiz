@@ -38,6 +38,7 @@ test('closing the Room from a second tab closes it in the tab that hosts it', as
   await passive.goto('/');
   await expect(passive.getByText(/Another tab is controlling this Room/)).toBeVisible({ timeout: 10_000 });
   await passive.getByRole('button', { name: 'Close Room' }).click();
+  await passive.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
 
   await expect(active.getByText('The Host has closed this Room.')).toBeVisible();
   await expect(active.getByRole('button', { name: /Resume Room|Take over control/ })).toHaveCount(0);
