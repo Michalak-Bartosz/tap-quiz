@@ -147,3 +147,21 @@ test('Alt and an arrow walk the questions, starting with the first one from the 
   await page.keyboard.press('Alt+ArrowUp');
   await expect(prompt(page)).toHaveValue('Alpha?');
 });
+
+test('a row of the question list keeps its height when its buttons show under the pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const list = page.getByRole('navigation', { name: 'Questions' });
+  await list.getByRole('button', { name: 'Add question' }).click();
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Which planet of the solar system has the most moons known today?');
+  await list.getByRole('button', { name: 'Add question' }).click();
+  const rows = list.getByRole('listitem');
+  const heights = () => rows.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().height)));
+  await page.mouse.move(0, 0);
+  const before = await heights();
+  // The first two rows are not selected: their buttons only show under the pointer.
+  for (const row of [0, 1]) {
+    await rows.nth(row).hover();
+    await expect(rows.nth(row).getByRole('button', { name: /Duplicate/ })).toBeVisible();
+    expect(await heights()).toEqual(before);
+  }
+});

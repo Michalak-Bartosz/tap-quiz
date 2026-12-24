@@ -109,3 +109,20 @@ test('a ZIP of a quiz that still waits for its clip says the clip is not in it',
   await exportAs(page, 'Waiting quiz', /^Export ZIP/);
   await expect(page.getByText('not included (missing: 1)')).toBeVisible();
 });
+
+test('a file that is still being read does not change the quiz a room is being set up for', async ({ page }) => {
+  await page.evaluate(() => {
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = function () {
+      return new Promise<void>((resolve) => Object.assign(window, { finishReading: resolve })).then(() => read.call(this));
+    };
+  });
+  const title = await page.locator('.quiz-card.selected strong').innerText();
+  const quiz = { title: 'Late arrival', questions: [{ id: 'q1', text: 'Early?', options: ['Yes', 'No'], correctOptionIndex: 0, timeLimit: 20 }] };
+  await fileInput(page).setInputFiles({ name: 'late.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(quiz)) });
+  await page.getByRole('button', { name: 'Set up a Room' }).click();
+  await expect(page.locator('.setup-quiz-card strong')).toHaveText(title);
+  await page.evaluate(() => (window as unknown as { finishReading: () => void }).finishReading());
+  await expect(page.locator('.toast-item').filter({ hasText: /import/i })).toBeVisible();
+  await expect(page.locator('.setup-quiz-card strong')).toHaveText(title);
+});
