@@ -144,8 +144,9 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
 
 const TITLE_MAX = 70;
 const DESCRIPTION_MAX = 180;
+// Never cut an emoji in half: a lone first half shows as a broken character.
 const clamp = (value: unknown, max: number): unknown => typeof value === 'string' && value.trim().length > max
-  ? value.trim().slice(0, max).trimEnd()
+  ? value.trim().slice(0, max).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
   : value;
 
 /**

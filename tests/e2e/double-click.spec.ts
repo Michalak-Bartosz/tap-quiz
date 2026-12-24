@@ -168,3 +168,26 @@ test('a phone still tapping BUZZ does not answer with the tile that arrives unde
   await ola.locator('.answer-option', { hasText: 'Apple' }).click();
   await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
 });
+
+// The message above the buzzer changes after a false start and moves the button: the taps that follow are still meant for it.
+test.describe('a small phone hammering the buzzer', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
+
+  test('gets the floor although the button shifted under the thumb', async ({ context }) => {
+    const text = 'Which of these very different things from the kitchen table is in fact a fruit that grows on a tree?';
+    const question = { id: 'fruit', text, options: ['Apple', 'Chair', 'Table', 'Window'], correctOptionIndex: 0, timeLimit: 30, delivery: 'buzzer' };
+    const host = await openSetup(context, [question], { rules: null });
+    const link = await createRoom(host);
+    const ola = await joinPhone(context, link, 'Ola');
+    await host.bringToFront();
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await ola.bringToFront();
+
+    const box = (await ola.locator('.buzzer-button').boundingBox())!;
+    // Without a pause long enough to start a new series of taps, from the reading time until the floor is theirs.
+    await expect(async () => {
+      await ola.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(ola.locator('[data-buzzer-state="mine"]')).toBeVisible({ timeout: 100 });
+    }).toPass({ intervals: [100], timeout: 20_000 });
+  });
+});

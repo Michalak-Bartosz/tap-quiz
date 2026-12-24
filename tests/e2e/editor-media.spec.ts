@@ -240,3 +240,61 @@ test('cinema mode is on by default for a film only, and the zoom-out after the a
   const question = (await saved(page)).questions[0];
   expect(question).toMatchObject({ autoCinema: true, imageRevealZoomOut: false, imageZoom: 2 });
 });
+
+test('a link still in its field, or still being checked, is part of the quiz that gets saved', async ({ page }) => {
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  const field = page.getByRole('textbox', { name: 'Or paste a link' });
+
+  // Typed, never confirmed with Enter, and saved from the keyboard: the field was never left.
+  await field.pressSequentially('https://youtu.be/dQw4w9WgXcQ');
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
+  expect((await storedLibrary(page))[0].quiz.questions[0]).toMatchObject({ audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ' });
+
+  // A slow site: Save is pressed before anybody knows what the link holds.
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('https://slow.test/**', async (route) => {
+    await asked;
+    await route.fulfill({ body: wav(1), contentType: 'audio/wav' });
+  });
+  await page.getByRole('button', { name: /Edit.*Media quiz/ }).click();
+  await source(page, 'None').click();
+  await openMedia(page);
+  await field.fill('https://slow.test/song.wav');
+  await field.press('Enter');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
+  answer();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
+  await expect.poll(async () => (await storedLibrary(page))[0].quiz.questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: 'https://slow.test/song.wav' });
+});
+
+test('a typed link stays with its question when a shortcut adds the next one', async ({ page }) => {
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  await page.getByRole('textbox', { name: 'Or paste a link' }).pressSequentially('https://youtu.be/dQw4w9WgXcQ');
+  await page.keyboard.press('Control+d');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
+  const { questions } = (await storedLibrary(page))[0].quiz;
+  expect(questions.map((question) => question.youtubeVideoId)).toEqual(['dQw4w9WgXcQ', 'dQw4w9WgXcQ']);
+});
+
+test('what is written while a picture is being prepared stays', async ({ page }) => {
+  // A big photo on a slow phone.
+  await page.addInitScript(() => {
+    const read = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (blob) { window.setTimeout(() => read.call(this, blob), 1500); };
+  });
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  await page.locator('.image-drop input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Written meanwhile?');
+  await expect(picture(page)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('Written meanwhile?');
+});

@@ -66,3 +66,34 @@ test('deletes the clip once the tab that was editing the deleted quiz leaves the
   await expect(page.getByRole('button', { name: 'Create quiz' })).toBeVisible();
   await expect.poll(() => storedClips(other)).toBe(0);
 });
+
+test('a second tab does not take over the new quiz the first one is still writing', async ({ page }) => {
+  const write = async (tab: Page, name: string) => {
+    await tab.getByLabel('Quiz title').fill(name);
+    await tab.getByLabel('Your question').fill(`${name}?`);
+    await tab.getByPlaceholder('Answer A').fill('A bell');
+    await tab.getByPlaceholder('Answer B').fill('A drum');
+  };
+  const save = async (tab: Page) => {
+    await tab.getByRole('button', { name: 'Save quiz' }).click();
+    await expect(tab.getByRole('button', { name: 'Create quiz' })).toBeVisible();
+  };
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await write(page, 'From the first tab');
+  await expect(page.locator('.schema-status')).toContainText('Draft saved');
+
+  const other = await page.context().newPage();
+  await other.goto('/');
+  await other.getByRole('button', { name: 'Create quiz' }).click();
+  // A blank quiz of its own, not the draft of the other tab.
+  await expect(other.getByLabel('Quiz title')).toHaveValue('');
+  await expect(other.getByRole('alertdialog')).toHaveCount(0);
+  await write(other, 'From the second tab');
+  await save(other);
+  await save(page);
+
+  for (const name of ['From the first tab', 'From the second tab']) {
+    await expect(page.locator('.quiz-card').filter({ hasText: name })).toBeVisible();
+  }
+});

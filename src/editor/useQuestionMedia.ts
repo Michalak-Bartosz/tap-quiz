@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Question } from '../domain';
 import type { TranslationKey } from '../i18n';
 import { ImageFileError, imageFileToDataUrl } from '../media/imageFile';
@@ -28,11 +28,20 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
   /** Linked pictures whose site would not let them be copied into the quiz. */
   const [keptLinks, setKeptLinks] = useState<ReadonlySet<string>>(new Set());
 
+  // A link can be checked for seconds: the author may save meanwhile (`settled`), or leave the editor.
+  const running = useRef(new Set<Promise<unknown>>());
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
   const find = (id: string) => latestQuiz().questions.find((question) => question.id === id);
   const change = (id: string, update: (question: Question) => Question) =>
     setQuiz((quiz) => ({ ...quiz, questions: quiz.questions.map((question) => question.id === id ? update(question) : question) }));
   const put = (id: string, update: (question: Question) => Question, message: EditorTextKey) => {
-    if (!find(id)) return;
+    // After the editor is closed, the quiz being edited and its history are somebody else's.
+    if (!alive.current || !find(id)) return;
     breakHistoryGroup();
     change(id, update);
     offerUndo(tx(message), 'success');
@@ -64,6 +73,7 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     notify.show({ id: 'media-intake', message: tx('intakeChecking') });
     const kind = await probeLink(url, guess);
     const copy = kind === 'image' ? await copyOf(url) : null;
+    if (!alive.current) return;
     notify.dismiss('media-intake');
     if (!kind) return fail(tx('intakeNotMedia'));
     if (kind === 'clip') return put(id, (question) => ({ ...withNewClip(question, 'url'), audioUrl: url }), 'intakeClipAdded');
@@ -86,10 +96,20 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     }
   };
 
-  const add = async (id: string, result: IntakeResult) => {
+  const addAll = async (id: string, result: IntakeResult) => {
     if (!result) { fail(tx('intakeWrongFile')); return; }
     for (const item of result) await addOne(id, item);
   };
 
-  return { add, embedLinkedImage, keptLinks };
+  const add = (id: string, result: IntakeResult): Promise<void> => {
+    const job = addAll(id, result);
+    running.current.add(job);
+    void job.finally(() => running.current.delete(job));
+    return job;
+  };
+
+  /** Resolves once every file and link handed over so far is in its question, or has been refused. */
+  const settled = async () => { await Promise.allSettled([...running.current]); };
+
+  return { add, settled, embedLinkedImage, keptLinks };
 }
