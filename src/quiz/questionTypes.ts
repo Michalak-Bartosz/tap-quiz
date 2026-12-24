@@ -182,7 +182,7 @@ export function answerCount(question: Pick<QuestionLike, 'kind' | 'options'> & {
   }
 }
 
-/** Size reported in QUESTION_START: the option count, or the number of answer codes for option-less kinds. */
+/** Size of the answer set: the option count, or the number of answer codes for option-less kinds. */
 export function questionSlotCount(question: Pick<QuestionLike, 'kind' | 'options'> & { slider?: PublicSliderConfig }): number {
   return question.options.length > 0 ? question.options.length : answerCount(question);
 }

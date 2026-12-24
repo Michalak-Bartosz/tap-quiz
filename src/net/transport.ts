@@ -2,8 +2,7 @@ import { deflateSync, Inflate } from 'fflate';
 import { z } from '../quiz/zod';
 import { REACTION_EMOJI } from '../game/reactions';
 import { judgeViewSchema } from '../round/judgeView';
-import { CORRECT_TEXT_MAX_LENGTH } from '../quiz/questionTypes';
-import { finalPodiumSchema, playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from '../domain';
+import { playerRoomSnapshotSchema, TEXT_MAX_LENGTH } from '../domain';
 import { QUIZ_LANGUAGES } from '../quiz/translations';
 
 export const MAX_ENVELOPE_PAYLOAD_CHARS = 700_000;
@@ -70,21 +69,6 @@ export const wireMessageSchema = z.union([
   }),
   z.looseObject({ type: z.literal('STATE'), snapshot: playerRoomSnapshotSchema }),
   z.looseObject({
-    type: z.literal('QUESTION_START'),
-    questionIndex: z.int().check(z.nonnegative()),
-    timeLimit: z.number().check(z.positive()),
-    optionsCount: z.int().check(z.positive()),
-    startTime: z.number(),
-    audioClipDurationSec: z.optional(z.number().check(z.positive())),
-  }),
-  z.looseObject({
-    type: z.literal('AUDIO_CLIP_ENDED'),
-    questionIndex: z.int().check(z.nonnegative()),
-    answerWindowStartTime: z.number(),
-    timeLimit: z.number().check(z.positive()),
-    endsAt: z.optional(z.number()),
-  }),
-  z.looseObject({
     type: z.literal('SUBMIT_ANSWER'),
     questionIndex: z.int().check(z.nonnegative()),
     selectedOption: z.int().check(z.nonnegative()),
@@ -113,39 +97,11 @@ export const wireMessageSchema = z.union([
   }),
   z.looseObject({ type: z.literal('JUDGE_CORRECT'), questionIndex: z.int().check(z.nonnegative()), key: z.string().check(z.maxLength(120)), correct: z.boolean() }),
   z.looseObject({ type: z.literal('ANSWER_REJECTED'), questionIndex: z.int().check(z.nonnegative()), reason: z.literal('TOO_LATE') }),
-  z.looseObject({ type: z.literal('TIME_UP'), correctOption: z.int().check(z.nonnegative()), correctText: z.optional(z.string().check(z.maxLength(CORRECT_TEXT_MAX_LENGTH))) }),
-  z.looseObject({
-    type: z.literal('SCORE_UPDATE'),
-    phase: z.literal('ROUND_SUMMARY'),
-    currentScore: z.number(),
-    rank: z.int().check(z.positive()),
-    teamScore: z.optional(z.number()),
-    teamRank: z.optional(z.int().check(z.positive())),
-    isCorrect: z.boolean(),
-    tookPart: z.optional(z.boolean()),
-    scoreGained: z.number(),
-    bonus: z.optional(z.number()),
-    answerTimeMs: z.optional(z.number().check(z.nonnegative())),
-    speedBonus: z.optional(z.number().check(z.nonnegative())),
-    correctAnswersCount: z.int().check(z.nonnegative()),
-    totalQuestions: z.int().check(z.positive()),
-    streak: z.optional(z.int().check(z.nonnegative())),
-    prevRank: z.optional(z.int().check(z.positive())),
-  }),
-  z.looseObject({ type: z.literal('PODIUM_READY'), ...finalPodiumSchema.shape }),
   z.looseObject({ type: z.literal('LEAVE'), sessionToken: z.string().check(z.minLength(1)) }),
   z.looseObject({ type: z.literal('SESSION_ENDED'), reason: z.literal('HOST_ENDED_EARLY') }),
   z.looseObject({ type: z.literal('JOIN_PENDING') }),
   z.looseObject({ type: z.literal('PING'), timestamp: z.number() }),
   z.looseObject({ type: z.literal('PONG'), timestamp: z.number() }),
-  z.looseObject({
-    type: z.literal('TEAM_ASSIGNMENT_UPDATE'),
-    teamId: z.string().check(z.minLength(1)),
-    teamName: z.string().check(z.minLength(1)),
-    teamColor: z.string().check(z.minLength(1)),
-    teamScore: z.optional(z.number()),
-    teamRank: z.optional(z.int().check(z.positive())),
-  }),
   z.looseObject({ type: z.literal('KICK') }),
   z.looseObject({ type: z.literal('SESSION_REPLACED') }),
   z.looseObject({ type: z.literal('ERROR'), code: z.string(), message: z.string() }),
@@ -332,7 +288,7 @@ export function sendSecure(
 
 /**
  * Decrypts incoming envelopes concurrently but hands the messages to `handle` strictly in arrival order.
- * WebCrypto may finish a small message before an earlier large one (e.g. a quiz STATE followed by TIME_UP), and
+ * WebCrypto may finish a small message before an earlier large one (e.g. a quiz STATE followed by a PING), and
  * handling them out of order showed stale state. A message that fails to decode never blocks the ones after it.
  */
 export type OrderedReceiver = ((data: unknown, expectedSenderId?: string) => void) & {

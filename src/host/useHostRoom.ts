@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
@@ -17,7 +17,7 @@ import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../a
 import { balancedTeamAssignments, canEditTeams, withTeamAssignments } from '../app/teams';
 import { createCoalescer, disposeHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { handleHostMessage } from './hostMessages';
-import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick, sendQuestionStart, sendRoundResults } from './hostBroadcast';
+import { announceRoomEnded, broadcastPlayerStates, sendKick } from './hostBroadcast';
 import { createJoinFlow } from './hostJoinFlow';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
@@ -42,6 +42,8 @@ export function useHostRoom(state: HostRoomState) {
   useHostPresence(state, () => endHostRoom(true), (runtime) => persistNow(runtime));
   useHostCountdown(state);
   const { reactions, showReaction } = useReactionFeed();
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
 
   const persistNow = useCallback((runtime: HostRuntime) => {
     const persisted = {
@@ -73,9 +75,9 @@ export function useHostRoom(state: HostRoomState) {
    * Applies a new Room snapshot. Phase changes are applied at once; high-frequency changes (answers, joins,
    * presence) pass `deferred` so a burst is rendered, persisted and broadcast once instead of once per event.
    */
-  const saveSnapshot = useCallback((runtime: HostRuntime, next: RoomSnapshot, deferred = false) => {
+  const saveSnapshot = useCallback((runtime: HostRuntime, changed: RoomSnapshot, deferred = false) => {
     const sync = syncOf(runtime);
-    sync.base ??= runtime.snapshot;
+    const next = runtime.turnAwayClosed(changed);
     runtime.snapshot = next;
     if (deferred) {
       sync.ui.schedule();
@@ -96,9 +98,7 @@ export function useHostRoom(state: HostRoomState) {
     if (runtime.buzzTimer !== undefined) window.clearTimeout(runtime.buzzTimer);
     runtime.buzzTimer = undefined;
     runtime.buzzRound = undefined;
-    const scored = scoreRound(runtime.snapshot, Date.now());
-    saveSnapshot(runtime, scored.next);
-    sendRoundResults(runtime, scored);
+    saveSnapshot(runtime, scoreRound(runtime.snapshot, Date.now()).next);
   }, [saveSnapshot]);
 
   /** The Host, or the judge, turns a verdict around or cancels the question just played. */
@@ -114,10 +114,7 @@ export function useHostRoom(state: HostRoomState) {
     }
     const scored = correctRoundAll(runtime.snapshot, changes);
     if (!scored) return;
-    // Every phone gets its state again: it shows a result only together with the round's messages.
-    syncOf(runtime).lastSent.clear();
     saveSnapshot(runtime, scored.next);
-    sendRoundResults(runtime, scored);
   }, [saveSnapshot, finishRound]);
 
   const updatePlayerConnections = useCallback((runtime: HostRuntime, nextPlayers: Player[]) => {
@@ -141,6 +138,16 @@ export function useHostRoom(state: HostRoomState) {
   useHostHeartbeat(state, updatePlayerConnections, saveSnapshot);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {
+    // Connecting takes a while, and the Host may have gone to another screen meanwhile: then no Room opens over it.
+    const from = screenRef.current;
+    const left = () => {
+      const now = screenRef.current;
+      // A retry starts inside a Room and passes through the library.
+      if (now === from || (from !== 'setup' && now === 'library')) return false;
+      setPeerConnectionState('disconnected');
+      setHostBusy(false);
+      return true;
+    };
     // The Host's clock is the reference: an offset left over from an earlier Player session would skew every timer.
     clockOffsetRef.current = 0;
     setHostBusy(true);
@@ -177,8 +184,11 @@ export function useHostRoom(state: HostRoomState) {
       // Only a tab that can host takes the Room over: offline, or without the connection code, the other tab keeps running it.
       assertOnline();
       const p2p = await import('../net/p2p');
+      // Another tab keeps running the Room it has when nobody is waiting to take it over here any more.
+      if (left()) return;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
       peer = await p2p.createHostPeerReady(id, keyText);
+      if (left()) { peer.destroy(); return; }
       // The tab that was hosting saved its last changes on the way out.
       if (restored) restored = readSavedHostSession() ?? restored;
       setPeerConnectionState('connected');
@@ -204,6 +214,7 @@ export function useHostRoom(state: HostRoomState) {
         teamWatchers: new Map(),
         approveJoin: () => undefined,
         rejectJoin: () => undefined,
+        turnAwayClosed: (next) => next,
       };
       hostRef.current = runtime;
       setHostRuntime(runtime);
@@ -221,11 +232,11 @@ export function useHostRoom(state: HostRoomState) {
       persistHostSession(persistedSession);
       setSavedHostSession(persistedSession);
 
-      const { sendJoinFailure, completeJoin, queueJoin } = createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf });
+      const { sendJoinFailure, completeJoin, queueJoin, replaceRequest } = createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf });
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
-          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, answerAloud, correctVerdict, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
+          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, replaceRequest, completeJoin, scheduleBuzzSettle, judgeBuzz, answerAloud, correctVerdict, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });
@@ -276,7 +287,6 @@ export function useHostRoom(state: HostRoomState) {
     const next = clipEnded(runtime.snapshot, Date.now());
     if (!next) return;
     saveSnapshot(runtime, next);
-    sendAudioClipEnded(runtime, next);
   }, [saveSnapshot]);
 
   // The collected claims of a buzzer attempt are settled a moment after the first one, so a tap that travelled slower but was
@@ -358,7 +368,6 @@ export function useHostRoom(state: HostRoomState) {
     const next = openQuestion(runtime.snapshot, startTime, hasAudioClip);
     saveSnapshot(runtime, next);
     setCountdown(0);
-    sendQuestionStart(runtime, questionIndex, next.startTime ?? startTime, hasAudioClip);
     setScreen('question');
   };
 

@@ -75,7 +75,15 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     setPhase('playing');
   };
 
-  useEffect(() => { if (phase === 'playing' || phase === 'feedback') preloadImage(questions[index + 1]?.imageUrl); }, [phase, index, questions]);
+  const running = phase === 'playing' || phase === 'feedback';
+  useEffect(() => { if (running) preloadImage(questions[index + 1]?.imageUrl); }, [running, index, questions]);
+  // A reload or a closed tab would lose the run: the browser asks first, as Back and the quit button do.
+  useEffect(() => {
+    if (!running) return undefined;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [running]);
   if (phase === 'options') {
     const matchesSuggestion = suggested !== null && quiz.suggestedRules !== undefined && matchingPracticePreset(options) === quiz.suggestedRules;
     return <PracticeOptionsView quiz={quiz} locale={locale} options={options} setOptions={setOptions} onStart={start} onExit={exit} t={t}

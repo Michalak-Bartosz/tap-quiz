@@ -18,8 +18,14 @@ export function useSettingsState() {
   const [hapticsEnabled, setHapticsEnabled] = useState(() => readSettings().hapticsEnabled !== false);
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false);
   /** Switches language once its table has loaded, so the screen never shows the old language's keys half-translated. */
+  const wantedLocale = useRef<Locale>(locale);
   const setLocale = (next: Locale) => {
-    loadLocale(next).then(() => setLocaleNow(next), () => setLocaleFailure((previous) => ({ attempt: (previous?.attempt ?? 0) + 1 })));
+    wantedLocale.current = next;
+    // Another language may have been chosen while this table was on its way: the last choice counts.
+    loadLocale(next).then(
+      () => { if (wantedLocale.current === next) setLocaleNow(next); },
+      () => { if (wantedLocale.current === next) setLocaleFailure((previous) => ({ attempt: (previous?.attempt ?? 0) + 1 })); },
+    );
   };
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
 

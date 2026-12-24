@@ -7,7 +7,6 @@ import { buildRoundRecord } from '../game/gameResults';
 import {
   answerCredit,
   correctAnswerCode,
-  correctAnswerText,
   rankPlayers,
   rankTeams,
   scoreAnswer,
@@ -18,7 +17,6 @@ import {
   type BuzzAttempt,
   type FinalPodium,
   type PlayerBefore,
-  type Question,
   type RoomSnapshot,
   type RoundRecord,
 } from '../domain';
@@ -32,11 +30,8 @@ import { hasLives, isAlive, isGameOver, shareTeamLives, withStartingLives } from
 const JUDGED_BASE_POINTS = 1000;
 
 export type ScoredRound = {
-  question: Question;
   /** The correct answer code in Player coordinates, for the reveal. */
   correctOptionIndex: number;
-  /** The correct answer as text (slider value, first accepted text), or null for choice kinds. */
-  correctText: string | null;
   /** Present only after the last question. */
   finalPodium?: FinalPodium;
   /** The Room in its ROUND_SUMMARY state, players scored and ranked, history extended. */
@@ -52,7 +47,6 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
   const questionIndex = snapshot.questionIndex;
   const question = snapshot.quiz.questions[questionIndex];
   const correctOptionIndex = correctAnswerCode(question);
-  const correctText = correctAnswerText(question);
   const lastQuestion = questionIndex === snapshot.quiz.questions.length - 1;
   const withLives = hasLives(snapshot);
   const answers = snapshot.answers ?? {};
@@ -232,7 +226,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
       before: Object.fromEntries(snapshot.players.map((person) => [person.id, standingOf(person)])),
     },
   };
-  return { question, correctOptionIndex, correctText, ...(finalPodium ? { finalPodium } : {}), next };
+  return { correctOptionIndex, ...(finalPodium ? { finalPodium } : {}), next };
 }
 
 function standingOf({ score, lives, correctAnswers, reactionMs, streak, rank, prevRank, teamPoints, teamId }: PlayerBefore): PlayerBefore {

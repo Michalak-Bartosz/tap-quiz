@@ -12,7 +12,7 @@ export const rulesEn = {
   sumTurnAll: "Everyone answers at once",
   sumTurnSingle: 'One Player at a time',
   sumTurnBuzzer: 'The first to buzz in answers',
-  sumLives: '{count} lives each, the last Player standing wins',
+  sumLives: 'lives: {count}, the last Player standing wins',
   sumNominate: 'a correct answer picks the next Player',
   sumFinale: 'buzzer showdown from {count} Players left',
   sumPenalty: 'a wrong answer costs {percent}% of the points',

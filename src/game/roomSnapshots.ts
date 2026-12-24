@@ -4,7 +4,6 @@ import {
   toQuizPackage,
   validateQuiz,
   type BuzzState,
-  type FinalPodium,
   type HostState,
   type HostStatePersistence,
   type Player,
@@ -19,6 +18,7 @@ import {
 } from '../domain';
 import { correctAnswerText, playerOptions, questionSlotCount } from '../quiz/questionTypes';
 import { hasLives, isAlive, nominationChoices, withStartingLives } from '../round/lives';
+import { answerTimeMs, questionClockSeconds } from '../round/buzzRound';
 import { deliveryAt, mayNominate } from '../round/rules';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 import { localizeQuiz, resolveQuizLanguage } from '../quiz/translations';
@@ -30,7 +30,7 @@ export function quizForPlayer(snapshot: Pick<RoomSnapshot, 'quiz' | 'playerLangu
 }
 
 /** What a Player is told about the buzzer: who holds the floor and whether they themselves are shut out. */
-function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWrongTile: boolean, out = false): PublicBuzz {
+function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, answerMs: number, dropWrongTile: boolean, out = false): PublicBuzz {
   const holder = buzz.holder ? players.find((person) => person.id === buzz.holder) : undefined;
   const bidder = buzz.bid?.best ? players.find((person) => person.id === buzz.bid?.best?.playerId) : undefined;
   return {
@@ -41,7 +41,7 @@ function publicBuzz(buzz: BuzzState, players: Player[], selfId: string, dropWron
     attempt: buzz.attempt,
     step: buzz.step,
     ...(holder ? { holderId: holder.id, holderNickname: holder.nickname } : {}),
-    ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy } : {}),
+    ...(buzz.step === 'HELD' && buzz.answerBy !== undefined ? { answerBy: buzz.answerBy, answerMs } : {}),
     ...(buzz.pausedMs !== undefined ? { pausedMs: buzz.pausedMs } : {}),
     blocked: out || buzz.blocked.includes(selfId),
     ...(buzz.opensAt !== undefined ? { opensAt: buzz.opensAt } : {}),
@@ -118,13 +118,15 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
     ...(mayNominate(snapshot, self.id)
       ? { nominate: { choices: nominationChoices(withStartingLives(snapshot.players, snapshot.options?.lives ?? 0), self.id).map((person) => ({ id: person.id, nickname: person.nickname, lives: person.lives ?? 0 })), ...(snapshot.nextTarget ? { chosenId: snapshot.nextTarget } : {}) } }
       : {}),
-    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true, hasLives(snapshot) && !isAlive(self)) } : {}),
+    ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, answerTimeMs(snapshot), question?.buzzer?.dropWrongTile === true, hasLives(snapshot) && !isAlive(self)) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question
       ? {
         currentQuestion: {
           questionIndex: snapshot.questionIndex,
           startTime: snapshot.startTime,
           timeLimit: question.timeLimit,
+          // From the Host's own quiz: a translation may take another time to read.
+          clockSeconds: questionClockSeconds(roomSnapshot),
           optionsCount: questionSlotCount(question),
           audioClipActive: snapshot.audioClipActive,
           ...(audioClipDurationSec ? { audioClipDurationSec } : {}),
@@ -187,43 +189,6 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       roundBonus: self.roundBonus,
       lastCorrect: self.lastCorrect,
     },
-  };
-}
-
-export function applyFinalPodiumToPlayerSnapshot(
-  snapshot: PlayerRoomSnapshot,
-  finalPodium: FinalPodium,
-): PlayerRoomSnapshot {
-  const standingsById = new Map(finalPodium.finalStandings.map((standing) => [standing.playerId, standing]));
-  const players = snapshot.players.map((player) => {
-    const standing = standingsById.get(player.id);
-    return standing
-      ? {
-        ...player,
-        score: standing.score,
-        rank: standing.rank,
-        correctAnswers: standing.correctAnswersCount,
-      }
-      : player;
-  });
-  const selfStanding = standingsById.get(snapshot.self.id);
-  const self = selfStanding
-    ? {
-      ...snapshot.self,
-      score: selfStanding.score,
-      rank: selfStanding.rank,
-      correctAnswers: selfStanding.correctAnswersCount,
-    }
-    : snapshot.self;
-  return {
-    ...snapshot,
-    phase: 'ROUND_SUMMARY',
-    uiPhase: 'ROUND_RESULT',
-    endsAt: undefined,
-    podiumReadyEmitted: true,
-    players,
-    self,
-    finalPodium,
   };
 }
 

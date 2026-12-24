@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TranslationKey } from '../i18n';
+import { stoppedSeconds } from '../round/pauseRound';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 type Snapshot = {
@@ -7,6 +8,7 @@ type Snapshot = {
   questionIndex: number;
   pausedAt?: number;
   endsAt?: number;
+  buzz?: { step: 'ARMED' | 'HELD'; pausedMs?: number };
   quiz: { questions: unknown[] };
   players: Array<{ id: string; nickname: string; connected?: boolean }>;
 } | null;
@@ -54,7 +56,8 @@ export function useLiveAnnouncements(snapshot: Snapshot, isHost: boolean, t: Tra
 
   // The last seconds of a timed question, said once per question.
   useEffect(() => {
-    if (!snapshot || snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.endsAt === undefined || snapshot.pausedAt) return;
+    // Nor while the buzzer has stopped the clock: it is not running low while somebody has the floor.
+    if (!snapshot || snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.endsAt === undefined || snapshot.pausedAt || stoppedSeconds(snapshot) !== undefined) return;
     if (urgentFor.current === snapshot.questionIndex) return;
     const wait = snapshot.endsAt - Date.now() - clockOffset.current - URGENT_SECONDS * 1000;
     const announce = () => {

@@ -55,6 +55,12 @@ export function withJoinedPlayer(snapshot: RoomSnapshot, joined: Player): Player
   return [...snapshot.players.filter((person) => !replaced(person)), button ? { ...joined, button } : joined];
 }
 
+/** Whether nobody new can enter: the podium is fixed once the last question is scored, and a Room may lock at its start. */
+export function joinsClosed(snapshot: Pick<RoomSnapshot, 'phase' | 'finalPodium' | 'options'>): boolean {
+  return snapshot.phase === 'FINAL_PODIUM' || Boolean(snapshot.finalPodium) ||
+    (snapshot.phase !== 'LOBBY' && (snapshot.options ?? DEFAULT_ROOM_OPTIONS).lockJoinAfterStart);
+}
+
 /** Decides whether a JOIN or RECONNECT request is admitted to the Room, without side effects. */
 export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId: () => string = () => crypto.randomUUID()): JoinDecision {
   if (message.type === 'RECONNECT') {
@@ -64,10 +70,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
     return existing ? { ok: true, player: { ...existing, connected: true, ...(language ? { language } : {}) } } : reject('SESSION_NOT_FOUND', 'This player session has expired.');
   }
   const options = snapshot.options ?? DEFAULT_ROOM_OPTIONS;
-  // Once the last question is scored the podium is fixed, so nobody can enter any more.
-  const closed = snapshot.phase === 'FINAL_PODIUM' || Boolean(snapshot.finalPodium) ||
-    (snapshot.phase !== 'LOBBY' && options.lockJoinAfterStart);
-  if (closed) return reject('LOBBY_LOCKED', 'This Room has already started.');
+  if (joinsClosed(snapshot)) return reject('LOBBY_LOCKED', 'This Room has already started.');
   const pending = snapshot.pendingJoins ?? [];
   const cleanName = sanitizeNickname(typeof message.nickname === 'string' ? message.nickname : '');
   // A lobby ghost with the same name is replaced by the newcomer, so it must not count towards the limit.

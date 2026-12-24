@@ -1,6 +1,6 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
-import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, seedQuiz, skewedClock } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, openRoom, seedQuiz, skewedClock } from './helpers/room';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
@@ -250,6 +250,14 @@ test('1 z 10: whoever answers correctly picks the next Player to be asked', asyn
   // The rotation would ask Bartek; Ola picks Zosia instead.
   await ola.locator('.nominate .chip').filter({ hasText: 'Zosia' }).click();
   await expect(host.locator('.single-target')).toContainText('Zosia was picked');
+  // The phone marks who was picked, also after changing the mind.
+  const chip = (name: string) => ola.locator('.nominate .chip').filter({ hasText: name });
+  await expect(chip('Zosia')).toHaveAttribute('aria-pressed', 'true');
+  await chip('Bartek').click();
+  await expect(chip('Bartek')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip('Zosia')).toHaveAttribute('aria-pressed', 'false');
+  await chip('Zosia').click();
+  await expect(chip('Zosia')).toHaveAttribute('aria-pressed', 'true');
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(host.locator('.single-target')).toContainText('Zosia answers');
   await expect(zosia.locator('.answer-status')).toContainText('Your turn');
@@ -392,6 +400,70 @@ for (const [wrong, skew] of [['ahead of', 90_000], ['behind', -90_000]] as const
     await expect(page).toHaveAttribute('data-buzzer-state', 'ready', { timeout: 12_000 });
   });
 }
+
+// The judge's phone hears from the Host every second: a bar that took its length from what was left refilled each time.
+test('the answer bars on the phone and the judge drain from the whole time to answer, as the Host\'s does', async ({ context }) => {
+  const q = { id: 'o', text: 'Name a Beatles song', options: [], correctOptionIndex: 0, kind: 'ORAL', delivery: 'buzzer', timeLimit: 30, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }], buzzer: { answerSec: 20 } };
+  const { host, link } = await openRoom(context, [q]);
+  const judge = await context.newPage();
+  await judge.goto(await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue());
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.buzzer-button').click();
+  // `left` is what is seen: the share of the bar still filled. The style alone does not tell, as it changes only when the deadline does.
+  const bar = async (page: Page) => page.locator('.answer-clock .deadline-bar').evaluate((element: HTMLElement) => ({
+    total: element.style.getPropertyValue('--deadline-total'),
+    left: element.firstElementChild!.getBoundingClientRect().width / element.getBoundingClientRect().width,
+  }));
+  await expect(judge.locator('.answer-clock')).toBeVisible();
+  await expect(ola.locator('.answer-clock')).toBeVisible();
+  // A few of the Host's heartbeats later.
+  await host.waitForTimeout(3000);
+  for (const page of [host, ola, judge]) expect((await bar(page)).total).toBe('20000ms');
+  // Over two of the twenty seconds are gone: a bar that had refilled would be nearly full.
+  await judge.bringToFront();
+  expect((await bar(judge)).left).toBeLessThanOrEqual(0.9);
+});
+
+test('the time-low announcement waits while somebody has the floor and the clock stands still', async ({ context }) => {
+  const q = { id: 'o', text: 'Name a Beatles song', options: [], correctOptionIndex: 0, kind: 'ORAL', delivery: 'buzzer', timeLimit: 9, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
+  const { host, link } = await openRoom(context, [q]);
+  const ola = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Jan');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  // Past the moment the question would have had 5 seconds left, had its clock run.
+  await host.waitForTimeout(5500);
+  const timeLow = (page: Page) => page.locator('[aria-live="polite"][aria-atomic="true"]').filter({ hasText: '5 seconds left' });
+  for (const page of [host, ola]) await expect(timeLow(page)).toHaveCount(0);
+  // The clock runs on for the others, and is announced when it really is low.
+  await host.getByRole('button', { name: 'Wrong' }).click();
+  await expect(timeLow(host)).toHaveCount(1);
+});
+
+// The Host adds the time it takes to read a buzzer question to its limit: the phone's clock must count the same seconds.
+test('the phone counts the same seconds as the Host on a buzzer question that takes a while to read', async ({ context }) => {
+  const q = { id: 'r', text: `Which of these cities is the capital of France? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 10, delivery: 'buzzer' };
+  const { host, link } = await openRoom(context, [q]);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'reading');
+
+  const seconds = async () => ({
+    host: Number(await host.locator('.timer-orb span').textContent()),
+    phone: Number.parseInt(await ola.locator('.player-clock').textContent() ?? '', 10),
+  });
+  // Time for every message about the new question to have arrived.
+  await host.waitForTimeout(1500);
+  const shown = await seconds();
+  expect(shown.host).toBeGreaterThan(q.timeLimit);
+  expect(Math.abs(shown.host - shown.phone)).toBeLessThanOrEqual(1);
+});
 
 // A valid 1×1 picture, so the question has a stage that can go full screen.
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

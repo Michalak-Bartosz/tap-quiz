@@ -52,3 +52,19 @@ test('the Host screens fit a 360px phone with a larger default font', async ({ c
   await expect(again.locator('.setup-saved-room')).toBeVisible();
   await expect.poll(() => overflow(again)).toBeLessThanOrEqual(0);
 });
+
+// Polish has the longest word of the welcome heading, which the banner used to cut off.
+for (const width of [375, 360, 320]) test(`the Polish welcome heading is whole on a ${width}px phone with a larger default font`, async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The default font size is set through the Chrome DevTools Protocol.');
+  await largeText(page, width);
+  await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false })));
+  await page.goto('./');
+  const heading = page.locator('.welcome-row h1');
+  await expect(heading).toContainText('wspomnienia');
+  await expect.poll(() => heading.evaluate((element) => {
+    const banner = element.closest('.welcome-row')!;
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    return Math.round(words.getBoundingClientRect().right - (banner.getBoundingClientRect().right - parseFloat(getComputedStyle(banner).paddingRight)));
+  })).toBeLessThanOrEqual(0);
+});

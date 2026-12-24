@@ -8,7 +8,7 @@ import { sendSecure } from '../net/transport';
 import type { Player, RoomSnapshot } from '../domain';
 import type { HostRuntime } from '../app/types';
 import type { AppState } from '../app/useAppState';
-import { pushJudgeState } from './hostBroadcast';
+import { pingWaiting, pushJudgeState } from './hostBroadcast';
 
 /** The countdown the Host shows while a question is open (closing the question is the job of `useRoundClock`). */
 export type HostCountdownState = Pick<AppState, 'snapshot' | 'setCountdown' | 'clockOffsetRef' | 'hostRef' | 'hostRuntime'>;
@@ -130,6 +130,7 @@ export function useHostHeartbeat(
         }
         void sendSecure(connection, { type: 'PING', timestamp: now }, runtime.key, runtime.peer.id);
       }
+      pingWaiting(runtime, now);
       // Doubles as the judge's heartbeat: a phone that hears nothing for a while knows the link is dead.
       pushJudgeState(runtime);
     }, 1_000);

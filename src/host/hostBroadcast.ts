@@ -1,7 +1,5 @@
-import { questionSlotCount, rankPlayers, rankTeams, type RoomSnapshot } from '../domain';
-import { roundSpeedBonus, toPlayerSnapshot } from '../game/roomSnapshots';
+import { toPlayerSnapshot } from '../game/roomSnapshots';
 import { toJudgeView } from '../round/judgeView';
-import type { scoreRound } from '../round/scoreRound';
 import { sendSecure } from '../net/transport';
 import { teamCountsOf } from './hostJoin';
 import type { HostSync } from './hostSync';
@@ -23,8 +21,6 @@ export function pushJudgeState(runtime: HostRuntime): void {
 
 /** Sends each connected Player their own snapshot, skipping Players whose view did not change. */
 export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): void {
-  const previous = sync.base ?? runtime.snapshot;
-  sync.base = undefined;
   const next = runtime.snapshot;
   pushJudgeState(runtime);
   for (const [playerId, connection] of runtime.connections) {
@@ -34,21 +30,7 @@ export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): voi
     const serialized = JSON.stringify(playerSnapshot);
     if (sync.lastSent.get(playerId) !== serialized) {
       sync.lastSent.set(playerId, serialized);
-      void send(runtime, connection, { type: 'STATE', snapshot: playerSnapshot });
-    }
-    const oldPlayer = previous.players.find((person) => person.id === playerId);
-    const oldTeam = previous.teams.find((team) => team.id === oldPlayer?.teamId);
-    const newTeam = next.teams.find((team) => team.id === connectedPlayer.teamId);
-    if (next.teamMode && connectedPlayer.teamId && newTeam &&
-      (oldPlayer?.teamId !== connectedPlayer.teamId || oldTeam?.name !== newTeam.name || oldTeam?.color !== newTeam.color)) {
-      const standing = rankTeams(next.teams, next.players).find((item) => item.team.id === newTeam.id);
-      void send(runtime, connection, {
-        type: 'TEAM_ASSIGNMENT_UPDATE',
-        teamId: newTeam.id,
-        teamName: newTeam.name,
-        teamColor: newTeam.color,
-        ...(standing ? { teamScore: standing.score, teamRank: standing.rank } : {}),
-      });
+      void send(runtime, connection, { type: 'STATE', snapshot: playerSnapshot, sentAt: Date.now() });
     }
   }
   if (runtime.teamWatchers?.size) {
@@ -59,71 +41,6 @@ export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): voi
       runtime.teamWatchers.set(connection, serialized);
       void send(runtime, connection, { type: 'TEAM_COUNTS', teams: next.teams, teamCounts: counts });
     }
-  }
-}
-
-/** After a round is scored: each Player hears the answer, their own result and, after the last question, the podium. */
-export function sendRoundResults(runtime: HostRuntime, scored: ReturnType<typeof scoreRound>): void {
-  const { correctOptionIndex, correctText, finalPodium, next } = scored;
-  const rankedUpdatedPlayers = rankPlayers(next.players);
-  for (const [playerId, connection] of runtime.connections) {
-    const person = rankedUpdatedPlayers.find((candidate) => candidate.id === playerId);
-    if (!person) continue;
-    void send(runtime, connection, {
-      type: 'TIME_UP',
-      correctOption: correctOptionIndex,
-      ...(correctText !== null ? { correctText } : {}),
-    });
-    const teamStanding = runtime.snapshot.teamMode
-      ? rankTeams(runtime.snapshot.teams, rankedUpdatedPlayers).find((standing) => standing.team.id === person.teamId)
-      : undefined;
-    void send(runtime, connection, {
-      type: 'SCORE_UPDATE',
-      phase: 'ROUND_SUMMARY',
-      currentScore: person.score,
-      rank: person.rank,
-      ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
-      isCorrect: person.lastCorrect === true,
-      // Somebody else was asked, or this Player never buzzed in: neither right nor wrong.
-      ...(person.lastCorrect === undefined ? { tookPart: false } : {}),
-      scoreGained: person.roundScore ?? 0,
-      ...(person.roundBonus ? { bonus: person.roundBonus } : {}),
-      ...(person.lastCorrect === true && (person.roundReactionMs ?? 0) > 0 ? { answerTimeMs: person.roundReactionMs } : {}),
-      ...(person.lastCorrect === true ? { speedBonus: roundSpeedBonus(runtime.snapshot, person) } : {}),
-      correctAnswersCount: person.correctAnswers,
-      totalQuestions: runtime.snapshot.quiz.questions.length,
-      ...(person.streak !== undefined ? { streak: person.streak } : {}),
-      ...(person.prevRank !== undefined ? { prevRank: person.prevRank } : {}),
-    });
-    if (finalPodium) void send(runtime, connection, { type: 'PODIUM_READY', ...finalPodium });
-  }
-}
-
-export function sendQuestionStart(runtime: HostRuntime, questionIndex: number, startTime: number, hasAudioClip: boolean): void {
-  const question = runtime.snapshot.quiz.questions[questionIndex];
-  for (const connection of runtime.connections.values()) {
-    void send(runtime, connection, {
-      type: 'QUESTION_START',
-      questionIndex,
-      timeLimit: question.timeLimit,
-      optionsCount: questionSlotCount(question),
-      startTime,
-      ...(hasAudioClip ? { audioClipDurationSec: question.audioDurationSec ??
-        (question.audioEndSec !== undefined ? question.audioEndSec - question.audioStartSec : undefined) } : {}),
-    });
-  }
-}
-
-export function sendAudioClipEnded(runtime: HostRuntime, next: RoomSnapshot): void {
-  const question = next.quiz.questions[next.questionIndex];
-  for (const connection of runtime.connections.values()) {
-    void send(runtime, connection, {
-      type: 'AUDIO_CLIP_ENDED',
-      questionIndex: next.questionIndex,
-      answerWindowStartTime: next.answerWindowStartTime,
-      timeLimit: question.timeLimit,
-      endsAt: next.endsAt,
-    });
   }
 }
 
@@ -140,4 +57,15 @@ export function sendReplaced(runtime: HostRuntime, connection: Parameters<typeof
 
 export function sendKick(runtime: HostRuntime, connection: Parameters<typeof sendSecure>[0]): Promise<void> {
   return send(runtime, connection, { type: 'KICK' });
+}
+
+/**
+ * Phones waiting for approval or choosing a team have nothing else from the Host to hear: the ping tells them the link is
+ * alive, and its absence that they have to connect again.
+ */
+export function pingWaiting(runtime: HostRuntime, now: number): void {
+  const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
+  for (const connection of [...waiting, ...(runtime.teamWatchers?.keys() ?? [])]) {
+    if (connection.open) void send(runtime, connection, { type: 'PING', timestamp: now });
+  }
 }

@@ -3,6 +3,7 @@ import type { RoomConnection, RoomPeer } from '../net/p2p';
 import { type Locale } from '../i18n';
 import { type PlayerRoomSnapshot, type RoomSnapshot } from '../domain';
 import type { BuzzRound } from '../game/buzzer';
+import type { ClockSample } from '../player/hostClock';
 
 
 export type Screen =
@@ -48,9 +49,20 @@ export type HostRuntime = {
   reactionLimiter?: ReactionLimiter;
   approveJoin: (id: string) => void;
   rejectJoin: (id: string) => void;
+  /** Refuses the waiting requests the Room in `next` can no longer take, and returns it without them. */
+  turnAwayClosed: (next: RoomSnapshot) => RoomSnapshot;
 };
 
-export type PlayerRuntime = { peer: RoomPeer; connection: RoomConnection; key: CryptoKey | null; roomId: string };
+export type PlayerRuntime = {
+  peer: RoomPeer;
+  connection: RoomConnection;
+  key: CryptoKey | null;
+  roomId: string;
+  /** Gives up on this connection and makes a new one unless the Host replies soon. */
+  awaitReply?: () => void;
+  /** The Host's times seen on this connection, see `player/hostClock.ts`. */
+  clockSamples?: ClockSample[];
+};
 export type SavedPlayerSession = {
   roomId: string;
   token: string;

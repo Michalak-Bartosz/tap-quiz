@@ -33,7 +33,7 @@ export function promptTarget(quiz: Quiz, translations: Quiz['language'][]): Prom
 }
 
 /**
- * The assistant's quiz becomes the edited one; its place in the library stays (the id, so saving updates the same entry,
+ * The quiz of an assistant or of a template becomes the edited one; its place in the library stays (the id, so saving updates the same entry,
  * the date the cards are ordered by, and the version it was made from, so a save notices a newer one).
  */
 export function replaceWithGenerated(quiz: Quiz, generated: Quiz): Quiz {

@@ -48,9 +48,18 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
     const step = rect.width * (event.shiftKey ? 0.25 : 0.05);
     setCenter({ x: center.x + move[0] * step, y: center.y + move[1] * (step * rect.height / rect.width) });
   };
+  // Cropping a large picture takes a moment, in which the dialog can still be closed: nothing is applied then.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => { open.current = false; };
+  }, []);
   const apply = async () => {
     if (!rect) return;
-    try { onApply(await cropImageDataUrl(src, rect)); } catch { setFailed(true); }
+    try {
+      const cropped = await cropImageDataUrl(src, rect);
+      if (open.current) onApply(cropped);
+    } catch { setFailed(true); }
   };
 
   return (

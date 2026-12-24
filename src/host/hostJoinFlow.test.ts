@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import type { RoomConnection } from '../net/p2p';
 import * as transport from '../net/transport';
 import type { HostRuntime } from '../app/types';
@@ -142,6 +143,18 @@ describe('createJoinFlow', () => {
     expect(runtime.snapshot.pendingJoins).toEqual([]);
   });
 
+  it('lets a phone that asks again replace its own waiting request, and nobody else\'s', () => {
+    const { runtime, flow } = setup();
+    const [old, other] = [fakeConnection(), fakeConnection()];
+    flow.queueJoin(asConnection(old), { type: 'JOIN', nickname: 'Ada', device: 'phone-1' }, { ...ada, id: 'w1' });
+    flow.queueJoin(asConnection(other), { type: 'JOIN', nickname: 'Bea', device: 'phone-1' }, { ...ada, id: 'w2', nickname: 'Bea' });
+    flow.replaceRequest({ type: 'JOIN', nickname: 'Ada', device: 'phone-1' });
+    expect([...runtime.pendingJoins.keys()]).toEqual(['w2']);
+    expect(runtime.snapshot.pendingJoins?.map((person) => person.id)).toEqual(['w2']);
+    expect(old.close).toHaveBeenCalled();
+    expect(other.close).not.toHaveBeenCalled();
+  });
+
   it('keeps counts fresh for a Player who stays connected while choosing a team', () => {
     const teams = [{ id: 'a', name: 'Jade', color: '#0a0' }, { id: 'b', name: 'Plum', color: '#a0a' }];
     const { runtime, flow, sent } = setup({ ...base, teamMode: true, teams, teamAssignment: 'MANUAL' });
@@ -152,4 +165,19 @@ describe('createJoinFlow', () => {
     connection.fire('close');
     expect(runtime.teamWatchers?.has(asConnection(connection))).toBe(false);
   });
+
+  it('refuses the waiting requests once the Room closes to newcomers, and keeps them while it takes them', () => {
+    const { runtime, flow, sent } = setup();
+    const connection = fakeConnection();
+    flow.queueJoin(asConnection(connection), { type: 'JOIN', nickname: 'Ada' }, ada);
+    // Still in the lobby, and a started game that stays open.
+    expect(runtime.turnAwayClosed(runtime.snapshot)).toBe(runtime.snapshot);
+    const open: RoomSnapshot = { ...runtime.snapshot, phase: 'QUESTION_ACTIVE', options: { ...DEFAULT_ROOM_OPTIONS, lockJoinAfterStart: false } };
+    expect(runtime.turnAwayClosed(open)).toBe(open);
+    const locked = runtime.turnAwayClosed({ ...open, options: DEFAULT_ROOM_OPTIONS });
+    expect(locked.pendingJoins).toEqual([]);
+    expect(runtime.pendingJoins.size).toBe(0);
+    expect(sent[sent.length - 1]).toMatchObject({ type: 'JOIN_ACK', success: false, errorCode: 'LOBBY_LOCKED' });
+  });
+
 });

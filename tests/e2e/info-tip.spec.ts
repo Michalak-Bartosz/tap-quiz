@@ -53,3 +53,17 @@ test('a Select option has its tip too, and the tip fits a narrow phone', async (
   await page.mouse.click(5, 5);
   await expect(tooltip).toHaveCount(0);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('an open tip highlights only its icon, not a finger-sized circle over the words beside it', async ({ page }) => {
+    await openSetup(page);
+    const tip = page.locator('.check-row', { hasText: 'Lock joining after the game starts' }).getByRole('button', { name: /More info/ });
+    await tip.tap();
+    await expect(tip).toHaveAttribute('aria-expanded', 'true');
+    // The button stays finger-sized; what is painted over its whole area must stay see-through.
+    await expect(tip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(tip).toHaveCSS('background-image', /radial-gradient\(closest-side/);
+  });
+});

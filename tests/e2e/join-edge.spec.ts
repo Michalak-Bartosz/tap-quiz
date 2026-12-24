@@ -138,3 +138,61 @@ test('a removed Player who joins again during the same question has not answered
   await expect(host.locator('.stage-progress')).toHaveText(/0 (of|\/) ?2/);
   await expect(phone.locator('.answer-option[aria-pressed="true"]')).toHaveCount(0);
 });
+
+test('a team picked over a connection that silently died connects again instead of joining forever', async ({ context }) => {
+  const { host, link } = await startRoom(context, async (host) => { await host.locator('.radio-card').nth(1).click(); });
+  const phone = await openPhone(context, link, 'Ann', { viewport: null });
+  const pickTeam = async () => {
+    await phone.getByRole('button', { name: /Choose your team/ }).click();
+    await phone.getByRole('listbox').getByRole('option').first().click();
+    await phone.getByRole('button', { name: /Join/ }).click();
+  };
+  await expect(phone.getByRole('button', { name: /Choose your team/ })).toBeVisible();
+  // The Host's network blips while the Player is choosing: the phone's end of the link still looks open.
+  type Net = { __tapquizMockNet: Array<{ drop: () => void; restore: () => void }> };
+  await host.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.drop()));
+  await pickTeam();
+  await host.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  // No reply: the phone asks again on a new connection, and the Host asks for the team once more.
+  await expect(phone.locator('.team-picker button')).toContainText('Choose your team', { timeout: 20_000 });
+  await pickTeam();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a phone waiting for approval notices its connection silently died and asks again', async ({ context }) => {
+  const { host, link } = await startRoom(context, async (host) => {
+    await host.locator('.room-advanced > summary').click();
+    await host.getByLabel('Approve each Player manually').check();
+  });
+  const phone = await openPhone(context, link, 'Ann', { viewport: null });
+  const approve = host.locator('.pending-join').getByRole('button', { name: 'Accept' });
+  await expect(approve).toHaveCount(1);
+  // The Host's network blips: it forgets the request, while the phone's end of the link still looks open.
+  type Net = { __tapquizMockNet: Array<{ drop: () => void; restore: () => void }> };
+  await host.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.drop()));
+  await expect(approve).toHaveCount(0);
+  await host.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(approve).toHaveCount(1, { timeout: 40_000 });
+  await approve.click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+});
+
+for (const [when, lockJoinAfterStart, questions] of [['the game starts', true, 2], ['the last question is scored', false, 1]] as const) {
+  test(`a request still waiting for approval is refused once ${when}`, async ({ context }) => {
+    const host = await openSetup(context, halfMinute('2 + 2?', '1 + 3?').slice(0, questions), { rules: { manualApproval: true, lockJoinAfterStart } });
+    const link = await createRoom(host);
+    const phone = await openPhone(context, link, 'Ola');
+    await host.locator('.pending-join').getByRole('button', { name: 'Accept' }).click();
+    await expect(phone.locator('.player-waiting')).toBeVisible();
+    const late = await openPhone(context, link, 'Ela');
+    await expect(host.locator('.pending-joins')).toContainText('Ela');
+    await host.getByRole('button', { name: /Start game/ }).click();
+    if (!lockJoinAfterStart) {
+      await expect(host.locator('.pending-joins')).toContainText('Ela');
+      await phone.locator('.answer-board button').first().click();
+      await host.getByRole('button', { name: /End question/ }).click();
+    }
+    await expect(late.getByText('This Room has already started.')).toBeVisible();
+    await expect(host.locator('.pending-joins')).toHaveCount(0);
+  });
+}

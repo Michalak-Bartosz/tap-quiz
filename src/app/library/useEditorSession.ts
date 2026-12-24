@@ -14,6 +14,9 @@ import { mediaErrorMessage } from './quizExport';
 
 export type EditorSessionState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setSelectedQuizId' | 'editingQuiz' | 'setEditingQuiz' | 'setEditorError' | 'setEditorIssues' | 'editorBaseline' | 'setEditorBaseline' | 'setConfirmDiscard' | 'setNotice' | 't' | 'editingQuizIcon' | 'editingQuizColor'>;
 
+/** What the open editor has that is not in the quiz yet: a link typed into its field, files and links still being prepared. */
+export type EditorPageWork = { handOver: () => void; busy: () => boolean };
+
 /** One editing session: unsaved-changes tracking, open/leave/discard/save, and the clips uploaded meanwhile. */
 export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'withFreeTitles' | 'releaseMedia' | 'latestLibraryRef'>) {
   const { screen, setScreen, locale, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, t, editingQuizIcon, editingQuizColor } = state;
@@ -47,15 +50,21 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     [screen, editingQuiz, editingQuizIcon, editingQuizColor, editorBaseline],
   );
 
+  const pageWorkRef = useRef<EditorPageWork | null>(null);
+  const dirtyRef = useRef(editorDirty);
+  dirtyRef.current = editorDirty;
+  const hasUnsavedWork = () => dirtyRef.current || Boolean(pageWorkRef.current?.busy());
+
   useEffect(() => {
-    if (!editorDirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    if (screen !== 'editor') return;
+    const warn = (event: BeforeUnloadEvent) => { if (hasUnsavedWork()) event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [editorDirty]);
+  }, [screen]);
 
   const closeEditor = () => {
-    clearEditorDraft(editingQuiz.id);
+    // Left before the editor showed (its code still loading, or failed to): a draft it never offered stays.
+    if (pageWorkRef.current) clearEditorDraft(editingQuiz.id);
     setConfirmDiscard(false);
     endMediaSession();
     setScreen('library');
@@ -66,7 +75,9 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     releaseMedia(uploadedMediaIdsOf(draft), latestLibraryRef.current);
   };
   const leaveEditor = () => {
-    if (editorDirty) { setConfirmDiscard(true); return; }
+    // Back from the browser or the phone leaves the field focused: its link goes to the question first.
+    pageWorkRef.current?.handOver();
+    if (hasUnsavedWork()) { setConfirmDiscard(true); return; }
     closeEditor();
   };
   const editQuiz = (quiz: Quiz) => {
@@ -132,11 +143,13 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     : 0;
 
   /** `newClip`: another recording, so the fragment marked in the old one is dropped. */
-  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }, newClip = false) => {
+  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }, { newClip = false, onlyMissing = false } = {}) => {
     mediaHold.keep([stored.id]);
     setEditingQuiz((current) => ({
       ...current,
-      questions: current.questions.map((question) => question.id === questionId ? {
+      questions: current.questions.map((question) => question.id === questionId
+        // A missing file that was replaced by hand while this one was being stored stays replaced.
+        && (!onlyMissing || (question.audioSourceType === 'upload' && !question.uploadedMediaId)) ? {
         ...question,
         ...(newClip ? { audioStartSec: 0, audioEndSec: undefined, audioDurationSec: undefined } : {}),
         audioSourceType: 'upload',
@@ -162,12 +175,13 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     return null;
   };
 
-  /** `quiet`: the caller announces the new clip itself. Returns whether the file was kept. */
-  const uploadQuestionMedia = async (questionId: string, file: File, { newClip = false, quiet = false } = {}) => {
+  /** `quiet`: the caller announces the new clip itself. `wanted`: asked once the file is stored. Returns whether the file was kept. */
+  const uploadQuestionMedia = async (questionId: string, file: File, { newClip = false, quiet = false, wanted = (_storedId: string): boolean => true } = {}) => {
     try {
       const stored = await storeForSession(file);
       if (!stored) return false;
-      attachUpload(questionId, stored, newClip);
+      if (!wanted(stored.id)) { releaseMedia([stored.id], latestLibraryRef.current); return false; }
+      attachUpload(questionId, stored, { newClip });
       setEditorError('');
       if (!quiet) setNotice(t('mediaSavedToBrowser', { name: stored.fileName }), 'success');
       return true;
@@ -186,7 +200,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
       for (const [file, questionIds] of matches) {
         const stored = await storeForSession(file);
         if (!stored) return;
-        for (const questionId of questionIds) attachUpload(questionId, stored);
+        for (const questionId of questionIds) attachUpload(questionId, stored, { onlyMissing: true });
         uploaded += 1;
       }
       if (uploaded === 0) {
@@ -203,5 +217,5 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  return { editorDirty, saveConflict, dismissSaveConflict: () => setSaveConflict(null), leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
+  return { editorDirty, pageWorkRef, saveConflict, dismissSaveConflict: () => setSaveConflict(null), leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
 }

@@ -1,5 +1,4 @@
 import type { HostRuntime } from '../app/types';
-import type { RoomSnapshot } from '../domain';
 
 // The Host used to rebuild and send every Player's snapshot, re-validate and persist the whole Room, and re-render
 // after every single answer, join or heartbeat: with N Players one burst of answers cost O(N^2) encrypted messages.
@@ -40,8 +39,6 @@ export function createCoalescer(work: () => void, delay: number): Coalescer {
 export type HostSync = {
   /** Serialized snapshot last delivered to each Player (by player id), so unchanged snapshots are not resent. */
   lastSent: Map<string, string>;
-  /** The Room as it was before the oldest not-yet-broadcast change (used to detect team changes). */
-  base?: RoomSnapshot;
   ui: Coalescer;
   persist: Coalescer;
   broadcast: Coalescer;

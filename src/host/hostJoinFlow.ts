@@ -3,7 +3,7 @@ import { sendSecure } from '../net/transport';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
 import type { PendingJoin, Player, RoomSnapshot } from '../domain';
 import { withoutDepartedRecord } from '../round/departedLives';
-import { admitPlayer, connectionTabs, teamCountsOf, withJoinedPlayer } from './hostJoin';
+import { admitPlayer, connectionTabs, joinsClosed, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { sendReplaced } from './hostBroadcast';
 import type { HostSync } from './hostSync';
 import type { HostRuntime, WireMessage } from '../app/types';
@@ -17,7 +17,7 @@ type JoinFlowDeps = {
 
 /**
  * How a Player gets into the Room: the refusal, the approval queue and the admission itself. Installs
- * `approveJoin` / `rejectJoin` on the runtime and returns the three steps the message handler needs.
+ * `approveJoin` / `rejectJoin` / `turnAwayClosed` on the runtime and returns the three steps the message handler needs.
  */
 export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf }: JoinFlowDeps) {
   const { key } = runtime;
@@ -91,13 +91,29 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
         teamAssignment: next.teamAssignment,
       },
       playerSnapshot,
+      sentAt: Date.now(),
     }, key, runtime.peer.id);
-    // Right away, not at the next heartbeat: a phone whose clock is off needs this one's to show the open question as it is.
+    // Right away, not at the next heartbeat: the answer gives the first round trip, which late answers and buzzes need.
     void sendSecure(connection, { type: 'PING', timestamp: Date.now() }, key, runtime.peer.id);
   };
 
   const setPendingJoins = (pendingJoins: PendingJoin[]) => {
     saveSnapshot(runtime, { ...runtime.snapshot, pendingJoins });
+  };
+
+  /**
+   * A phone that asks again while its earlier request still waits (its connection died without the Host noticing) takes the
+   * old request's place, or its own name would be refused as already taken.
+   */
+  const replaceRequest = (message: WireMessage) => {
+    const { device, nickname } = message;
+    if (typeof device !== 'string' || !device || typeof nickname !== 'string') return;
+    for (const [id, entry] of runtime.pendingJoins) {
+      if (entry.message.device !== device || entry.message.nickname !== nickname) continue;
+      runtime.pendingJoins.delete(id);
+      runtime.snapshot = { ...runtime.snapshot, pendingJoins: (runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id) };
+      entry.connection.close();
+    }
   };
 
   runtime.approveJoin = (id) => {
@@ -123,6 +139,16 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     sendJoinFailure(entry.connection, 'JOIN_REJECTED', 'The Host declined your request to join.', true);
   };
 
+  // A request still waiting when the Room closes to newcomers could only ever be refused, and the podium shows no
+  // queue to decide it in: the phone hears it right away.
+  runtime.turnAwayClosed = (next) => {
+    if (runtime.pendingJoins.size === 0 || !joinsClosed(next)) return next;
+    const waiting = [...runtime.pendingJoins.values()];
+    runtime.pendingJoins.clear();
+    for (const { connection } of waiting) sendJoinFailure(connection, 'LOBBY_LOCKED', 'This Room has already started.', true);
+    return { ...next, pendingJoins: [] };
+  };
+
   const queueJoin = (connection: RoomConnection, message: WireMessage, player: Player) => {
     const entry = { id: player.id, nickname: player.nickname, ...(player.teamId ? { teamId: player.teamId } : {}) };
     runtime.pendingJoins.set(entry.id, { connection, message });
@@ -134,5 +160,5 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     void sendSecure(connection, { type: 'JOIN_PENDING' }, key, runtime.peer.id);
   };
 
-  return { sendJoinFailure, completeJoin, queueJoin };
+  return { sendJoinFailure, completeJoin, queueJoin, replaceRequest };
 }
