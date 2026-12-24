@@ -287,14 +287,19 @@ describe('answers and connection housekeeping', () => {
     expect(calls.setSelectedOption).toHaveBeenCalledWith(null);
     expect(calls.setNotice).toHaveBeenCalledWith('answerTooLate', 'error');
   });
-  it('answers a ping and smooths the clock offset', () => {
+  it('answers a ping and takes the Host clock from it', () => {
     vi.spyOn(Date, 'now').mockReturnValue(1000);
     const { context } = setup();
     send(context, { type: 'PING', timestamp: 1400 });
     expect(context.clockOffsetRef.current).toBe(400);
     expect(transport.sendSecure).toHaveBeenCalledWith(context.connection, { type: 'PONG', timestamp: 1400 }, null, 'peer-1');
-    send(context, { type: 'PING', timestamp: 1000 });
-    expect(context.clockOffsetRef.current).toBe(300);
+  });
+  it('reads the Host clock from a state before showing it, so no countdown starts off a wrong clock', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const { context, calls } = setup();
+    calls.setSnapshot.mockImplementation(() => expect(context.clockOffsetRef.current).toBe(60_000));
+    send(context, { type: 'STATE', snapshot: snapshotFor('QUESTION_ACTIVE'), sentAt: 61_000 });
+    expect(calls.setSnapshot).toHaveBeenCalledOnce();
   });
   it('forgets the session and returns to the join screen when the Host ends the game early', () => {
     const { context, calls, peerDestroy } = setup();
