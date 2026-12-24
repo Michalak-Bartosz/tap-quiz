@@ -31,6 +31,11 @@ type Hints = {
   deliveryOnly: Record<PromptDelivery, string>;
   everyone: string;
   links: (list: string) => string;
+  /** The same list when the assistant also searches on its own. */
+  ownLinks: (list: string) => string;
+  findMedia: string[];
+  checkMedia: string;
+  noMedia: string;
   title: (title: string) => string;
   appearance: (icon: string, color: string) => string;
   avoid: (text: string) => string;
@@ -79,12 +84,23 @@ const EN: Hints = {
   },
   everyone: 'Everybody answers every question at once: do not set "delivery", "buzzer" or "single" (only ORAL questions need "delivery":"buzzer").',
   links: (list) => `Links I supply (use ONLY these, exactly as written; never invent or change a link):\n${list}`,
+  ownLinks: (list) => `Links I supply (use these first, exactly as written, on the questions they belong to):\n${list}`,
+  findMedia: [
+    'Media: find them YOURSELF with web search, do not wait for me to send links. Add a clip or a picture wherever it makes a question better; a question about a song, a film, a series or what something looks like needs one (unless the rules above rule clips out).',
+    '- Never invent, guess or rebuild a link or a video id from memory: copy it from a search result or a page you actually opened, and check that its title is the thing you mean.',
+    '- Songs, films and series (YouTube, the full link goes in "youtubeVideoId"): prefer the official video or audio from the channel of the artist, label or studio. Pick the most recognisable 5-20 seconds (an intro riff, a chorus, a famous scene) and skip silent or talking openings: set "audioStartSec" and "audioDurationSec" from the structure of the song or from timed lyrics (for example lrclib.net). If the players are to name it, the clip must not contain its sung or spoken title; use "youtubeMode":"audio" and "answerFromClipStart":true for songs.',
+    '- Pictures (Wikimedia Commons): "imageUrl":"https://commons.wikimedia.org/wiki/Special:FilePath/FILE_NAME?width=1280", with FILE_NAME copied exactly from the file\'s Commons page. The picture must not show the answer in a caption or a sign, and "imageAlt" must not name it.',
+    '- Music: the players HEAR the song. Never quote or paraphrase lyrics and ask which song it is, and never describe a song in words instead of playing it. If you cannot find a working link for a song, take another song.',
+    '- If you cannot search the web at all, never make links up. For a quiz that depends on clips or pictures, reply with one sentence asking me to turn web search on, instead of the JSON; any other quiz may be written without media.',
+  ],
+  checkMedia: 'Every link was supplied by me or copied from a page you found (none written from memory), every question about a song has its clip, and none quotes its lyrics.',
+  noMedia: 'No media: do not add pictures, audio or video, and never quote song lyrics to ask which song it is.',
   title: (title) => `Use exactly this quiz title: "${title}".`,
   appearance: (icon, color) => `${icon ? `Set "icon":"${icon}". ` : ''}${color ? `Set "color":"${color}". ` : ''}${icon && color ? '' : `Also choose ${icon ? 'a "color"' : color ? 'an "icon"' : 'an "icon" and a "color"'} that suit the topic.`}`.trim(),
   avoid: (text) => `Avoid: ${text}`,
   counts: (list) => `Question types and how many of each: ${list}. Mix them in the order of the quiz.`,
   media: 'Media: attach the links I give (in the list of links or in the extra notes) to the matching questions (imageUrl with a short imageAlt, audioUrl or youtubeVideoId; optionally audioStartSec and audioEndSec or audioDurationSec). Use ONLY links I supplied; never invent any.',
-  music: 'Music: for a clip of a song use "audioSourceType":"youtube" with "youtubeMode":"audio" (so the picture does not give the answer away), a clip of 5-20 seconds ("audioStartSec" and "audioDurationSec") and "answerFromClipStart":true. Ask for the title or artist as TEXT, or as ORAL with "parts".',
+  music: 'Name that tune: the players hear the song and name it, so never ask about quoted lyrics. For a clip of a song use "audioSourceType":"youtube" with "youtubeMode":"audio" (so the picture does not give the answer away), a clip of 5-20 seconds ("audioStartSec" and "audioDurationSec") and "answerFromClipStart":true. Ask for the title or artist as TEXT, or as ORAL with "parts".',
 };
 
 const PL: Hints = {
@@ -127,12 +143,23 @@ const PL: Hints = {
   },
   everyone: 'Wszyscy odpowiadają na każde pytanie jednocześnie: nie ustawiaj "delivery", "buzzer" ani "single" (tylko pytania ORAL wymagają "delivery":"buzzer").',
   links: (list) => `Linki, które podaję (używaj WYŁĄCZNIE ich, dokładnie tak, jak są zapisane; niczego nie wymyślaj ani nie zmieniaj):\n${list}`,
+  ownLinks: (list) => `Linki, które podaję (użyj ich w pierwszej kolejności, dokładnie tak, jak są zapisane, przy pytaniach, których dotyczą):\n${list}`,
+  findMedia: [
+    'Media: znajdź je SAM, wyszukując w sieci, nie czekaj, aż przyślę linki. Dodaj klip albo obraz wszędzie, gdzie pytanie na tym zyska; pytanie o piosenkę, film, serial albo o to, jak coś wygląda, musi je mieć (chyba że zasady wyżej wykluczają klipy).',
+    '- Nigdy nie wymyślaj, nie zgaduj i nie odtwarzaj z pamięci linku ani id filmu: skopiuj go z wyniku wyszukiwania lub strony, którą naprawdę otworzyłeś, i sprawdź, czy jej tytuł to właśnie to, o co chodzi.',
+    '- Piosenki, filmy i seriale (YouTube, cały link wstaw w "youtubeVideoId"): wybieraj oficjalny teledysk lub nagranie z kanału wykonawcy, wytwórni albo studia. Weź najbardziej rozpoznawalne 5-20 sekund (riff z intro, refren, słynną scenę) i pomiń ciszę i gadane wstępy: ustaw "audioStartSec" i "audioDurationSec" na podstawie budowy utworu albo tekstu z czasami (np. lrclib.net). Gdy gracze mają go nazwać, fragment nie może zawierać zaśpiewanego ani wypowiedzianego tytułu; dla piosenek ustaw "youtubeMode":"audio" i "answerFromClipStart":true.',
+    '- Obrazy (Wikimedia Commons): "imageUrl":"https://commons.wikimedia.org/wiki/Special:FilePath/NAZWA_PLIKU?width=1280", gdzie NAZWA_PLIKU jest skopiowana dokładnie ze strony pliku w Commons. Obraz nie może pokazywać odpowiedzi w podpisie ani na tablicy, a "imageAlt" nie może jej nazywać.',
+    '- Muzyka: gracze SŁYSZĄ piosenkę. Nigdy nie cytuj ani nie streszczaj tekstu, żeby pytać, co to za utwór, i nie opisuj piosenki słowami zamiast ją odtworzyć. Jeśli nie możesz znaleźć działającego linku, wybierz inną piosenkę.',
+    '- Jeśli w ogóle nie możesz wyszukiwać w sieci, nigdy nie wymyślaj linków. Gdy quiz opiera się na klipach lub obrazach, zamiast JSON odpisz jednym zdaniem, żebym włączył wyszukiwanie; każdy inny quiz możesz napisać bez mediów.',
+  ],
+  checkMedia: 'Każdy link podałem ja albo skopiowałeś go ze znalezionej strony (żaden z pamięci), każde pytanie o piosenkę ma swój klip i żadne nie cytuje jej tekstu.',
+  noMedia: 'Bez mediów: nie dodawaj obrazów, dźwięku ani filmów i nigdy nie cytuj tekstów piosenek, żeby pytać, co to za utwór.',
   title: (title) => `Użyj dokładnie takiego tytułu quizu: "${title}".`,
   appearance: (icon, color) => `${icon ? `Ustaw "icon":"${icon}". ` : ''}${color ? `Ustaw "color":"${color}". ` : ''}${icon && color ? '' : `Wybierz też ${icon ? '"color"' : color ? '"icon"' : '"icon" i "color"'} pasujące do tematu.`}`.trim(),
   avoid: (text) => `Unikaj: ${text}`,
   counts: (list) => `Typy pytań i ich liczba: ${list}. Wymieszaj je w kolejności quizu.`,
   media: 'Media: do pytań dołącz linki, które podaję (na liście linków lub w dodatkowych życzeniach) (imageUrl z krótkim imageAlt, audioUrl albo youtubeVideoId; opcjonalnie audioStartSec i audioEndSec albo audioDurationSec). Używaj WYŁĄCZNIE linków podanych przeze mnie, niczego nie wymyślaj.',
-  music: 'Muzyka: dla fragmentu piosenki użyj "audioSourceType":"youtube" z "youtubeMode":"audio" (obraz nie zdradzi odpowiedzi), fragmentu 5-20 sekund ("audioStartSec" i "audioDurationSec") oraz "answerFromClipStart":true. Pytaj o tytuł lub wykonawcę jako TEXT albo ORAL z "parts".',
+  music: 'Jaka to melodia: gracze słyszą piosenkę i ją nazywają, więc nigdy nie pytaj o zacytowany tekst. Dla fragmentu piosenki użyj "audioSourceType":"youtube" z "youtubeMode":"audio" (obraz nie zdradzi odpowiedzi), fragmentu 5-20 sekund ("audioStartSec" i "audioDurationSec") oraz "answerFromClipStart":true. Pytaj o tytuł lub wykonawcę jako TEXT albo ORAL z "parts".',
 };
 
 export const PROMPT_HINTS: Record<Locale, Hints> = { en: EN, pl: PL };

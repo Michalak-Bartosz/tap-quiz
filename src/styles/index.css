@@ -104,6 +104,7 @@
 @import url('../editor/ai/ai-quiz.css') layer(screens);
 @import url('../editor/ai/ai-builder.css') layer(screens);
 @import url('../editor/ai/ai-sheet.css') layer(screens);
+@import url('../editor/ai/ai-media.css') layer(screens);
 @import url('../ui/notify/notify.css') layer(components);
 @import url('../ui/notify/toast-phone.css') layer(components);
 @import url('../ui/notify/toast-host.css') layer(components);

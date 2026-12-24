@@ -4,7 +4,7 @@ import { copy } from '../i18n';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { buildPrompt } from './buildPrompt';
 import { inspectReply } from './inspectReply';
-import { allowedKinds, sanitizeSettings } from './promptSettings';
+import { allowedKinds, defaultSettings, sanitizeSettings, settingsToOptions } from './promptSettings';
 import { PROMPT_SCENARIOS, matchingScenario } from './scenarios';
 import { extractQuizJson, repairJson } from './extractQuizJson';
 import { clampQuizText, normalizeAiQuiz } from './normalizeAiQuiz';
@@ -434,5 +434,38 @@ describe('clampQuizText', () => {
   it('never leaves half an emoji at the end of a shortened title', () => {
     expect(clampQuizText({ title: `${'a'.repeat(69)}🎉 party` })).toEqual({ title: 'a'.repeat(69) });
     expect(clampQuizText({ title: `${'a'.repeat(68)}🎉 party` })).toEqual({ title: `${'a'.repeat(68)}🎉` });
+  });
+});
+
+describe('pictures, films and music the assistant finds itself', () => {
+  const base = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 10, difficulty: 'mixed' as const, kinds: ['CHOICE' as const],
+    notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
+  it('is what a fresh builder asks for, in both languages, with no links given', () => {
+    for (const locale of ['en', 'pl'] as const) {
+      const options = settingsToOptions(defaultSettings(locale), locale, { docsUrl: 'https://x/', formatText: '', icons: [], colors: [] });
+      const prompt = buildPrompt(options);
+      expect(prompt).toContain(locale === 'en' ? 'find them YOURSELF with web search' : 'znajdź je SAM');
+      expect(prompt).toContain(locale === 'en' ? 'Never quote or paraphrase lyrics' : 'Nigdy nie cytuj ani nie streszczaj tekstu');
+      expect(prompt).toContain('Special:FilePath');
+      expect(prompt).not.toContain(locale === 'en' ? 'ONLY links I supplied' : 'WYŁĄCZNIE linków podanych');
+    }
+  });
+  it('uses the given links first and still searches for the rest', () => {
+    const prompt = buildPrompt({ ...base, findMedia: true, musicClips: true, links: [{ url: 'https://youtu.be/dQw4w9WgXcQ', note: 'song 1' }] });
+    expect(prompt).toContain('use these first');
+    expect(prompt).not.toContain('use ONLY these');
+    expect(prompt).toContain('https://youtu.be/dQw4w9WgXcQ (song 1)');
+  });
+  it('switched off asks for no media, or only for the links that were given', () => {
+    const off = buildPrompt({ ...base, findMedia: false });
+    expect(off).toContain('do not add pictures, audio or video');
+    expect(off).not.toContain('YOURSELF');
+    const own = buildPrompt({ ...base, findMedia: false, links: [{ url: 'https://a.b/c.mp3', note: '' }] });
+    expect(own).toContain('ONLY links I supplied');
+    expect(own).not.toContain('do not add pictures');
+  });
+  it('stays on for settings remembered from before it existed', () => {
+    expect(sanitizeSettings({}, 'en').findMedia).toBe(true);
+    expect(sanitizeSettings({ findMedia: false }, 'en').findMedia).toBe(false);
   });
 });

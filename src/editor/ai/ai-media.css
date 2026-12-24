@@ -1,0 +1,9 @@
+/* The link check of a pasted quiz, and the note to turn web search on. */
+.ai-media { display: grid; gap: var(--space-2h); padding: var(--space-3) var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); background: var(--surface); }
+.ai-media-bad { border-color: color-mix(in srgb, var(--red-700) 40%, var(--line)); }
+.ai-media-summary { margin: 0; font-weight: 700; }
+.ai-media ul { display: grid; gap: var(--space-1h); max-height: 14rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.ai-media li { display: flex; gap: var(--space-2); align-items: baseline; overflow-wrap: anywhere; }
+.ai-media li > :first-child { flex: none; color: var(--jade-700); }
+.ai-media li.ai-media-item-bad > :first-child { color: var(--red-700); }
+.ai-media small, .ai-search-note { color: var(--muted); }

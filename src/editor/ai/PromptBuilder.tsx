@@ -212,7 +212,8 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
           </div>
         </Section>
 
-        <Section title={t('aiSectionMedia')} summary={settings.links.length || settings.musicClips ? [settings.musicClips ? t('aiMusicClips') : '', settings.links.length ? t('aiLinksCount', { count: settings.links.length }) : ''].filter(Boolean).join(' · ') : t('aiNone')}>
+        <Section title={t('aiSectionMedia')} summary={[settings.findMedia ? t('aiFindMediaShort') : '', settings.musicClips ? t('aiMusicClips') : '', settings.links.length ? t('aiLinksCount', { count: settings.links.length }) : ''].filter(Boolean).join(' · ') || t('aiNone')}>
+          <CheckRow card checked={settings.findMedia} onChange={(findMedia) => update({ findMedia })} label={t('aiFindMedia')} tip={t('aiFindMediaHint')} />
           <CheckRow card checked={settings.musicClips} onChange={(musicClips) => update({ musicClips })} label={t('aiMusicClips')} tip={t('aiMusicClipsHint')} />
           <div className="ai-links field-group">
             <LabelWithTip id="ai-links-label" label={t('aiLinks')} tip={t('aiLinksHint')} />
@@ -275,6 +276,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
           <button className="button button-primary" onClick={() => onCopy(prompt)}><Icon name="contentCopy" /> {t('aiCopyPrompt')}</button>
           <button className="button button-quiet" onClick={onNext}>{t('aiNextStep')} <Icon name="arrowForward" /></button>
         </div>
+        {settings.findMedia && <small className="ai-search-note">{t('aiTurnSearchOn')}</small>}
         <div className="ai-assistants">
           <small>{t('aiOpenIn')}</small>
           {ASSISTANTS.map((assistant) => (

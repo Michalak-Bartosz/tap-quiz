@@ -1,0 +1,47 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { validateQuiz } from '../domain';
+import { checkVideo } from '../media/youtubeCheck';
+import { checkMediaLinks, mediaFixRequest, mediaLinks, type MediaResult } from './checkMedia';
+
+const question = { text: 'Name it', options: ['a', 'b'], correctOptionIndex: 0 };
+const quiz = validateQuiz({ title: 'T', language: 'en', questions: [
+  { id: 'q1', ...question, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ' },
+  { id: 'q2', ...question },
+  { id: 'q3', ...question, imageUrl: 'https://example.com/a.png', audioSourceType: 'youtube', youtubeVideoId: 'aaaaaaaaaaa' },
+] }).quiz!;
+
+const answer = (status: number, body: unknown = {}) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('links of a pasted quiz', () => {
+  it('lists them by question', () => {
+    expect(mediaLinks([quiz]).map(({ question: number, kind }) => [number, kind])).toEqual([[1, 'youtube'], [3, 'youtube'], [3, 'image']]);
+  });
+  it('reads what YouTube says about a video', async () => {
+    vi.stubGlobal('fetch', answer(200, { title: 'Song' }));
+    expect(await checkVideo('dQw4w9WgXcQ')).toEqual({ state: 'ok', title: 'Song' });
+    for (const [status, state] of [[400, 'missing'], [404, 'missing'], [401, 'blocked'], [403, 'blocked'], [500, 'unknown']] as const) {
+      vi.stubGlobal('fetch', answer(status));
+      expect(await checkVideo('dQw4w9WgXcQ')).toEqual({ state });
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    expect(await checkVideo('dQw4w9WgXcQ')).toEqual({ state: 'unknown' });
+  });
+  it('reports each video and stops when cancelled', async () => {
+    vi.stubGlobal('fetch', answer(400));
+    const videos = mediaLinks([quiz]).filter((link) => link.kind === 'youtube');
+    const results: Record<string, MediaResult> = {};
+    await checkMediaLinks(videos, (key, result) => { results[key] = result; }, () => false);
+    expect(Object.keys(results)).toEqual(videos.map((link) => link.key));
+    const none = vi.fn();
+    await checkMediaLinks(videos, none, () => true);
+    expect(none).not.toHaveBeenCalled();
+  });
+  it('asks the assistant to replace what does not work, by question id', () => {
+    const [first] = mediaLinks([quiz]);
+    const request = mediaFixRequest([{ ...first, state: 'missing' }], 'https://x/');
+    expect(request).toContain('question q1 ("Name it"): youtubeVideoId "dQw4w9WgXcQ" does not exist');
+    expect(request).toContain('never from memory');
+  });
+});

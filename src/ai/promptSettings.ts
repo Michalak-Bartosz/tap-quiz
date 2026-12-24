@@ -51,6 +51,8 @@ export type PromptSettings = {
   deliveries: PromptDelivery[];
   deliveryShare: number;
   links: PromptLink[];
+  /** The assistant searches for pictures, clips and songs itself. */
+  findMedia: boolean;
   musicClips: boolean;
   title: string;
   /** Pick the icon and colour here instead of leaving them to the assistant. */
@@ -70,7 +72,7 @@ export function defaultSettings(locale: Locale): PromptSettings {
   return {
     topic: '', audience: '', tone: 'neutral', language: locale, translateTo: '', countText: '10', addCountText: '3', difficulty: 'mixed', ramp: false,
     kinds: [...QUESTION_KINDS], mix: 'even', kindCounts: emptyKindCounts(), choiceOptions: 'auto', timeMode: 'auto', timeLimit: 20, timeLimits: { ...DEFAULT_TIME_LIMITS }, answering: 'everyone',
-    rules: 'auto', deliveries: [], deliveryShare: 25, links: [], musicClips: false, title: '', customLook: false, icon: 'sparkle', color: 'teal', avoid: '', notes: '',
+    rules: 'auto', deliveries: [], deliveryShare: 25, links: [], findMedia: true, musicClips: false, title: '', customLook: false, icon: 'sparkle', color: 'teal', avoid: '', notes: '',
     includeFormat: true, promptLanguage: 'app',
   };
 }
@@ -102,7 +104,7 @@ export function sanitizeSettings(raw: unknown, locale: Locale): PromptSettings {
     timeLimits: Object.fromEntries(PROMPT_KINDS.map((kind) => [kind, oneOf((isRecord(raw.timeLimits) ? raw.timeLimits : {})[kind], TIME_LIMITS, DEFAULT_TIME_LIMITS[kind])])) as Record<PromptKind, number>,
     answering: raw.answering === undefined && Array.isArray(raw.deliveries) && raw.deliveries.length ? 'mix' : oneOf(raw.answering, PROMPT_ANSWERING, 'everyone'),
     rules: oneOf(raw.rules, ['auto', 'none', ...ROOM_PRESET_IDS] as const, 'auto'), deliveries: PROMPT_DELIVERIES.filter((entry) => Array.isArray(raw.deliveries) && raw.deliveries.includes(entry)),
-    deliveryShare: oneOf(raw.deliveryShare, DELIVERY_SHARES, 25), links, musicClips: raw.musicClips === true,
+    deliveryShare: oneOf(raw.deliveryShare, DELIVERY_SHARES, 25), links, findMedia: raw.findMedia !== false, musicClips: raw.musicClips === true,
     title: text(raw.title, '', 70), customLook: raw.customLook === true, icon: oneOf(raw.icon, QUIZ_ICON_IDS, 'sparkle'), color: oneOf(raw.color, QUIZ_COLOR_IDS, 'teal'), avoid: text(raw.avoid, '', 300), notes: text(raw.notes, '', 1000),
     includeFormat: raw.includeFormat !== false, promptLanguage: oneOf(raw.promptLanguage, ['app', 'en', 'pl'] as const, 'app'),
   };
@@ -144,7 +146,7 @@ export function settingsToOptions(settings: PromptSettings, appLocale: Locale, s
     ...(settings.timeMode === 'fixed' ? { timeLimit: settings.timeLimit } : settings.timeMode === 'perType' ? { timeLimits: settings.timeLimits } : {}),
     rules: settings.rules, deliveries: settings.answering === 'mix' ? settings.deliveries : [], deliveryShare: settings.deliveryShare,
     deliveryOnly: settings.answering === 'everyone' ? 'everyone' : settings.answering === 'mix' ? undefined : settings.answering,
-    links: settings.links.filter((link) => isPromptLink(link.url)), musicClips: settings.musicClips, title: target ? '' : settings.title,
+    links: settings.links.filter((link) => isPromptLink(link.url)), findMedia: settings.findMedia, musicClips: settings.musicClips, title: target ? '' : settings.title,
     icon: !target && settings.customLook && source.icons.includes(settings.icon) ? settings.icon : '', color: !target && settings.customLook && source.colors.includes(settings.color) ? settings.color : '',
     avoid: settings.avoid, notes: settings.notes, includeFormat: settings.includeFormat, docsUrl: source.docsUrl, formatText: source.formatText,
     locale: settings.promptLanguage === 'app' ? appLocale : settings.promptLanguage,

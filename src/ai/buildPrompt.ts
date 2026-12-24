@@ -43,7 +43,9 @@ export type PromptOptions = {
   /** Things to leave out. */
   avoid?: string;
   notes: string;
-  /** The user will supply image/audio/YouTube links in the notes, and the assistant should attach them to questions. */
+  /** The assistant searches the web for pictures, clips and songs itself (and may not use any it did not find). */
+  findMedia?: boolean;
+  /** The user supplies links in the notes and the assistant attaches them to questions (used when it does not search). */
   useMedia?: boolean;
   /** Adding to an existing quiz instead of writing a new one: its title and the texts of the questions it already has. */
   addTo?: { title: string; questions: string[] };
@@ -150,7 +152,8 @@ export function buildPrompt(options: PromptOptions): string {
   const timeLimits = PROMPT_KINDS.filter((kind) => kindList.includes(kind)).flatMap((kind) => options.timeLimits?.[kind] ? [[kind, options.timeLimits[kind]] as const] : []);
   const links = (options.links ?? []).filter((link) => link.url.trim());
   const music = options.musicClips === true;
-  const media = options.useMedia === true || music || links.length > 0;
+  const find = options.findMedia === true;
+  const supplied = !find && (options.useMedia === true || music || links.length > 0);
   const translations = options.extraLanguages.filter((extra) => extra !== options.language);
   const notes = options.notes.trim();
   const audience = options.audience?.trim();
@@ -175,9 +178,9 @@ export function buildPrompt(options: PromptOptions): string {
     ...(timeLimits.length ? [hints.timeLimits(timeLimits.map(([kind, seconds]) => `${kind} ${seconds} s`).join(', '))] : []),
     ...(adding ? [] : [hints.rules[options.rules ?? 'auto']]),
     ...(options.deliveryOnly === 'everyone' ? [hints.everyone] : options.deliveryOnly ? [hints.deliveryOnly[options.deliveryOnly]] : (options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share))),
-    ...(media ? [hints.media] : []),
+    ...(find ? hints.findMedia : supplied ? [hints.media] : options.findMedia === false ? [hints.noMedia] : []),
     ...(music ? [hints.music] : []),
-    ...(links.length ? [hints.links(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
+    ...(links.length ? [(find ? hints.ownLinks : hints.links)(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
     ...(adding ? [] : [hints.appearance(options.icon ?? '', options.color ?? '')]),
     ...(avoid ? [hints.avoid(avoid)] : []),
     ...(notes ? [copy.notes(notes)] : []),
@@ -186,6 +189,6 @@ export function buildPrompt(options: PromptOptions): string {
   ];
   // The format goes before the checklist and the output rule, so the last thing the assistant reads is what to return.
   if (options.includeFormat) lines.push('', copy.formatStart, options.formatText.trim(), copy.formatEnd);
-  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(kindList.includes('MULTI') ? [copy.checkMulti] : []), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output);
+  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(kindList.includes('MULTI') ? [copy.checkMulti] : []), ...(find ? [hints.checkMedia] : []), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output);
   return lines.join('\n');
 }

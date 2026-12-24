@@ -43,7 +43,7 @@ Icons: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Optional media
 
-Media works on every question kind. Leave it out unless the user supplied exact links; never invent links. In the AI screen, add them under "Links to attach".
+Media works on every question kind. Use only links that really exist: ones the user supplied, or ones found by searching the web and copied exactly. Never invent a link or a video id. In the AI screen the prompt asks the assistant to find media itself (switch it off under "Pictures, films and music"), and your own links go under "Links to attach".
 
 | Field | Notes |
 | --- | --- |
