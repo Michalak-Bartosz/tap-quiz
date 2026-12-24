@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { RoomPeer } from '../net/p2p';
 import { assertOnline } from '../net/reconnect';
 import { teamLabel } from '../i18n/teamNames';
@@ -42,6 +42,8 @@ export function useHostRoom(state: HostRoomState) {
   useHostPresence(state, () => endHostRoom(true), (runtime) => persistNow(runtime));
   useHostCountdown(state);
   const { reactions, showReaction } = useReactionFeed();
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
 
   const persistNow = useCallback((runtime: HostRuntime) => {
     const persisted = {
@@ -135,6 +137,16 @@ export function useHostRoom(state: HostRoomState) {
   useHostHeartbeat(state, updatePlayerConnections, saveSnapshot);
 
   const beginHostRoom = async (restored?: SavedHostSession) => {
+    // Connecting takes a while, and the Host may have gone to another screen meanwhile: then no Room opens over it.
+    const from = screenRef.current;
+    const left = () => {
+      const now = screenRef.current;
+      // A retry starts inside a Room and passes through the library.
+      if (now === from || (from !== 'setup' && now === 'library')) return false;
+      setPeerConnectionState('disconnected');
+      setHostBusy(false);
+      return true;
+    };
     // The Host's clock is the reference: an offset left over from an earlier Player session would skew every timer.
     clockOffsetRef.current = 0;
     setHostBusy(true);
@@ -171,8 +183,11 @@ export function useHostRoom(state: HostRoomState) {
       // Only a tab that can host takes the Room over: offline, or without the connection code, the other tab keeps running it.
       assertOnline();
       const p2p = await import('../net/p2p');
+      // Another tab keeps running the Room it has when nobody is waiting to take it over here any more.
+      if (left()) return;
       hostChannelRef.current?.postMessage({ type: 'TAKEOVER', roomId: id });
       peer = await p2p.createHostPeerReady(id, keyText);
+      if (left()) { peer.destroy(); return; }
       // The tab that was hosting saved its last changes on the way out.
       if (restored) restored = readSavedHostSession() ?? restored;
       setPeerConnectionState('connected');

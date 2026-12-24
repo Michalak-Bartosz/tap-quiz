@@ -43,11 +43,10 @@ type Props = {
   t: Translate;
   tx: EditorText;
   onChange: OnQuestionChange;
-  onUploadMedia: (file: File) => void;
   media: QuestionMedia;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, media, language }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, media, language }, promptRef) {
   const kind = questionKindOf(question);
   // What was typed for one type comes back when the author returns to it.
   const kindMemory = useRef(EMPTY_KIND_MEMORY);
@@ -96,7 +95,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         {errors('prompt')}
       </section>
 
-      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} startOpen={startWithMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} media={media} />
+      <MediaPanel onBlur={leave('media')} question={question} index={index} pendingMedia={pendingMedia} startOpen={startWithMedia} imageIssue={issue('imageUrl')} mediaIssues={mediaIssues} t={t} tx={tx} onChange={onChange} media={media} />
 
       <section className="editor-card" aria-label={tx('sectionAnswers')} onBlur={leave('answers')}>
         <h3><Icon name="list" /> <LabelWithTip label={tx('sectionAnswers')} tip={tx(ANSWERS_TIP[kind])} /></h3>

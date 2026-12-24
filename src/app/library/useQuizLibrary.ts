@@ -7,7 +7,7 @@ import { useEditorSession, type EditorSessionState } from './useEditorSession';
 import { exportQuiz, exportQuizWithMedia, mediaErrorMessage } from './quizExport';
 import { ImportError, readQuizFile } from './quizImport';
 
-export type QuizLibraryState = LibraryPersistenceState & EditorSessionState & Pick<AppState, 'setSelectedQuizId'>;
+export type QuizLibraryState = LibraryPersistenceState & EditorSessionState & Pick<AppState, 'selectedQuizId' | 'setSelectedQuizId'>;
 
 /**
  * The library controller the UI uses: persistence (save, delete, duplicate), the editor session, and
@@ -17,19 +17,21 @@ export function useQuizLibrary(state: QuizLibraryState) {
   const { locale, customQuizzes, setSelectedQuizId, setNotice, t } = state;
   const persistence = useLibraryPersistence(state);
   const editor = useEditorSession(state, persistence);
-  const screenRef = useRef(state.screen);
-  screenRef.current = state.screen;
+  const latest = useRef(state);
+  latest.current = state;
 
   const importQuiz = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     const storedIds: string[] = [];
+    const selectedAtStart = latest.current.selectedQuizId;
     try {
       const { valid, skipped, firstProblem } = await readQuizFile(file, t, storedIds);
       const imported = await persistence.addImportedQuizzes(valid);
       if (!imported) throw new Error(t('storageFull'));
-      // A large file is read for a while: a room set up meanwhile keeps the quiz it was opened for.
-      if (screenRef.current === 'library') setSelectedQuizId(valid[0].id);
+      // A large file is read for a while: a card picked meanwhile, or a room set up, keeps its quiz.
+      const { screen, selectedQuizId } = latest.current;
+      if (screen === 'library' && selectedQuizId === selectedAtStart) setSelectedQuizId(valid[0].id);
       storedIds.length = 0;
       const hasEmbeddedMedia = valid.some((quiz) => quiz.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));

@@ -63,7 +63,8 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
   }, [screen]);
 
   const closeEditor = () => {
-    clearEditorDraft(editingQuiz.id);
+    // Left before the editor showed (its code still loading, or failed to): a draft it never offered stays.
+    if (pageWorkRef.current) clearEditorDraft(editingQuiz.id);
     setConfirmDiscard(false);
     endMediaSession();
     setScreen('library');
@@ -142,11 +143,13 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     : 0;
 
   /** `newClip`: another recording, so the fragment marked in the old one is dropped. */
-  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }, newClip = false) => {
+  const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }, { newClip = false, onlyMissing = false } = {}) => {
     mediaHold.keep([stored.id]);
     setEditingQuiz((current) => ({
       ...current,
-      questions: current.questions.map((question) => question.id === questionId ? {
+      questions: current.questions.map((question) => question.id === questionId
+        // A missing file that was replaced by hand while this one was being stored stays replaced.
+        && (!onlyMissing || (question.audioSourceType === 'upload' && !question.uploadedMediaId)) ? {
         ...question,
         ...(newClip ? { audioStartSec: 0, audioEndSec: undefined, audioDurationSec: undefined } : {}),
         audioSourceType: 'upload',
@@ -172,12 +175,13 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     return null;
   };
 
-  /** `quiet`: the caller announces the new clip itself. Returns whether the file was kept. */
-  const uploadQuestionMedia = async (questionId: string, file: File, { newClip = false, quiet = false } = {}) => {
+  /** `quiet`: the caller announces the new clip itself. `wanted`: asked once the file is stored. Returns whether the file was kept. */
+  const uploadQuestionMedia = async (questionId: string, file: File, { newClip = false, quiet = false, wanted = (_storedId: string): boolean => true } = {}) => {
     try {
       const stored = await storeForSession(file);
       if (!stored) return false;
-      attachUpload(questionId, stored, newClip);
+      if (!wanted(stored.id)) { releaseMedia([stored.id], latestLibraryRef.current); return false; }
+      attachUpload(questionId, stored, { newClip });
       setEditorError('');
       if (!quiet) setNotice(t('mediaSavedToBrowser', { name: stored.fileName }), 'success');
       return true;
@@ -196,7 +200,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
       for (const [file, questionIds] of matches) {
         const stored = await storeForSession(file);
         if (!stored) return;
-        for (const questionId of questionIds) attachUpload(questionId, stored);
+        for (const questionId of questionIds) attachUpload(questionId, stored, { onlyMissing: true });
         uploaded += 1;
       }
       if (uploaded === 0) {

@@ -22,11 +22,10 @@ type Props = {
   t: (key: TranslationKey, values?: Record<string, string | number>) => string;
   tx: EditorText;
   onChange: (question: Question) => void;
-  onUploadMedia: (file: File) => void;
   media: QuestionMedia;
 };
 
-export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, imageIssue, mediaIssues, t, tx, onChange, onUploadMedia, media }: Props) {
+export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, imageIssue, mediaIssues, t, tx, onChange, media }: Props) {
   const [expanded, setExpanded] = useState(startOpen);
   const nothingYet = !question.imageUrl && !question.audioSourceType && !pendingMedia && !imageIssue && mediaIssues.length === 0;
   if (nothingYet && !expanded) {
@@ -41,7 +40,7 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
   return (
     <div className="media-grid">
       <ImageCard onBlur={onBlur} question={question} index={index} issue={imageIssue} kept={Boolean(question.imageUrl && media.keptLinks.has(question.imageUrl))} t={t} tx={tx} onChange={onChange} onPickFile={(file) => media.pickImage(question.id, file)} onLinked={(url) => void media.embedLinkedImage(question.id, url)} />
-      <ClipCard onBlur={onBlur} question={question} index={index} pendingMedia={pendingMedia} issues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={onUploadMedia} onLink={(url) => void media.add(question.id, [{ kind: 'link', url }])} />
+      <ClipCard onBlur={onBlur} question={question} index={index} pendingMedia={pendingMedia} issues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={(file) => void media.pickClip(question.id, file)} onLink={(url) => void media.add(question.id, [{ kind: 'link', url }])} />
       {hasStageMedia(question) && <CheckRow card className="media-cinema" checked={startsInCinema(question)}
         // Only a choice that differs from the default is stored, so the question keeps following its media.
         onChange={(checked) => onChange({ ...question, autoCinema: checked === isFilm(question) ? undefined : checked })}

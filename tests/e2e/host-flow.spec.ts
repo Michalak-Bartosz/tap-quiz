@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { stubYouTube } from './helpers/youtube';
-import { askToRemove, createRoom, halfMinute, joinPhone, openQuiz, openRoom, seedQuiz } from './helpers/room';
+import { askToRemove, createRoom, halfMinute, joinPhone, openQuiz, openRoom, openSetup, seedQuiz } from './helpers/room';
 
 function startRoom(context: BrowserContext) {
   return openRoom(context, halfMinute('2 + 2?'), { title: 'Host quiz' });
@@ -213,4 +213,23 @@ test('a polite live region announces joins, the question and the pause; the skip
   await expect(status).toHaveText('Question paused');
   await host.keyboard.press('p');
   await expect(status).toHaveText('Question resumed');
+});
+
+test('leaving the Setup screen while the Room is connecting opens no Room', async ({ context }) => {
+  const host = await openSetup(context);
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  await host.route('**/assets/p2p-*.js', async (route) => { await released; await route.continue(); });
+  await host.getByRole('button', { name: /Create Room/ }).click();
+  await host.getByRole('button', { name: 'Back to library' }).click();
+  const arrived = host.waitForResponse(/\/assets\/p2p-/);
+  release();
+  await arrived;
+  // Time for the Room to open over the library, if it were going to.
+  await host.waitForTimeout(500);
+  await expect(host.locator('.library-page')).toBeVisible();
+  await expect(host.getByRole('textbox', { name: 'Your room link' })).toHaveCount(0);
+  // Setting up again starts afresh, and that Room opens.
+  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await createRoom(host);
 });
