@@ -17,6 +17,11 @@
 }
 :is(.host-room-page, .practice-play) .media-frame:not(.is-audio) { width: min(100%, calc(var(--media-h) * 16 / 9)); max-height: var(--media-h); }
 .media-frame.is-audio { aspect-ratio: auto; min-height: 3.375rem; padding-block: var(--space-2); }
+.media-frame:has(.button) { place-content: center; gap: var(--space-2); }
+.media-frame .media-error { margin: 0; }
+.media-frame.is-audio:has(.button) { grid-auto-flow: column; align-items: center; }
+.is-cinema .media-frame .button { border-color: transparent; color: var(--white); background: var(--black-a62); }
+.is-cinema .media-frame .button:hover { background: var(--black-a70); }
 
 /* A picture's proportions are unknown until it arrives (or never do): hold a 16:9 place for it meanwhile. */
 :is(.host-room-page, .practice-play) .host-media-player { container-type: inline-size; }

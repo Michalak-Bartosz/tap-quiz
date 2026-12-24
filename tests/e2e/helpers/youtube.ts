@@ -7,8 +7,8 @@ type Options = {
   manual?: boolean;
   /** The visible embed never reports ready (a slow connection), so it has no methods yet. */
   neverReady?: boolean;
-  /** The video cannot be loaded. */
-  broken?: boolean;
+  /** The video cannot be loaded; `'once'` fails only the first embed. */
+  broken?: boolean | 'once';
 };
 
 /** What the fake records about the visible embed; the hidden preloader is left out. */
@@ -43,6 +43,7 @@ export async function stubYouTube(target: BrowserContext | Page, options: Option
         const preloader = element.style.left === '-10000px';
         let state = UNSTARTED;
         let destroyed = false;
+        const fails = broken === true || (broken === 'once' && probe.created === 0);
         const enter = (next: number) => {
           if (destroyed || state === next) return;
           state = next;
@@ -51,7 +52,7 @@ export async function stubYouTube(target: BrowserContext | Page, options: Option
         };
         const play = () => {
           probe.playRequests += 1;
-          if (!manual && !broken) enter(PLAYING);
+          if (!manual && !fails) enter(PLAYING);
         };
         if (!preloader && neverReady) return;
         this.destroy = () => { destroyed = true; };
@@ -80,7 +81,7 @@ export async function stubYouTube(target: BrowserContext | Page, options: Option
         }
         setTimeout(() => {
           config.events.onReady();
-          if (broken) config.events.onError();
+          if (fails) config.events.onError();
         }, 0);
       },
     };

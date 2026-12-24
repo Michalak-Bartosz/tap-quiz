@@ -49,3 +49,15 @@ test('A YouTube link that cannot load shows a plain message, no dead player cont
   await expect(page.getByRole('button', { name: 'Enable sound' })).toHaveCount(0);
   await page.getByRole('button', { name: /^B/ }).first().click();
 });
+
+test('A YouTube clip that failed to load can be loaded again', async ({ page }) => {
+  const question = { id: 'a', text: 'Which film?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 60, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30 };
+  await seedQuiz(page.context(), [question], { title: 'Flaky clip quiz', rules: null });
+  await stubYouTube(page, { broken: 'once' });
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Flaky clip quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('The YouTube video could not be loaded.')).toHaveCount(0);
+  await expect(page.locator('.youtube-controls')).toHaveClass(/is-playing/);
+});

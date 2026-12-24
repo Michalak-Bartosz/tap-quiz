@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { GREEN_PICTURE } from './fixtures';
 import { TALL_PHONE, createRoom, joinPhone, openSetup, question } from './helpers/room';
 import { wav } from './helpers/media';
+import { stubYouTube } from './helpers/youtube';
 
 /** Puts a file where the editor keeps uploads. */
 const storeUpload = (page: Page, id: string, base64: string) => page.evaluate(([key, data]) => new Promise<void>((resolve, reject) => {
@@ -60,26 +61,30 @@ test('an uploaded clip plays on the Host and answers to the keyboard', async ({ 
   }).toPass();
 });
 
-test('after a click on the cinema switch Space still pauses the clip and keeps the view', async ({ context }) => {
-  const host = await openSetup(context, [question('Watch this', { audioSourceType: 'upload', uploadedMediaId: 'clip-1', uploadedMediaName: 'cut.mp4', autoCinema: false })]);
-  await storeUpload(host, 'clip-1', wav(40).toString('base64'));
+test('after clicks on Start and the cinema switch Space still pauses the clip and keeps the view', async ({ context }) => {
+  await stubYouTube(context);
+  const host = await openSetup(context, [question('Watch this', { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30 })]);
   await startGame(host);
-  const paused = () => host.locator('.host-media-player video').evaluate((element: HTMLVideoElement) => element.paused);
-  await expect.poll(paused).toBe(false);
+  const controls = host.locator('.youtube-controls');
   const toggle = host.locator('.cinema-toggle');
-  for (const cinema of ['true', 'false']) {
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', cinema);
+  await expect(controls).toHaveClass(/is-playing/);
+  // A film starts on the stage by itself.
+  for (const cinema of [null, 'false', 'true']) {
+    if (cinema) await toggle.click();
+    const view = cinema ?? 'true';
     await host.keyboard.press('Space');
-    await expect.poll(paused).toBe(true);
+    await expect(controls).not.toHaveClass(/is-playing/);
+    // The focus must not jump to a button that would then take the next Space.
+    await host.waitForTimeout(200);
+    await expect(host.locator('main :focus')).toHaveCount(0);
     await host.keyboard.press('Space');
-    await expect.poll(paused).toBe(false);
-    await expect(toggle).toHaveAttribute('aria-pressed', cinema);
+    await expect(controls).toHaveClass(/is-playing/);
+    await expect(toggle).toHaveAttribute('aria-pressed', view);
   }
   // From the keyboard the switch is still an ordinary button.
   await toggle.focus();
   await host.keyboard.press('Space');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a video clip starts and stops at its cut points, and a broken one says so', async ({ context }) => {
