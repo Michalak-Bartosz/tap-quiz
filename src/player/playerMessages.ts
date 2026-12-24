@@ -10,7 +10,7 @@ import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/type
 import type { AppState } from '../app/useAppState';
 
 /** The connection-specific values a Player message handler needs on top of the app state. */
-export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
+export type PlayerMessageContext = Pick<AppState, 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
   existingSession: SavedPlayerSession | null;
   connection: PlayerRuntime['connection'];
   peer: RoomPeer;
@@ -30,7 +30,7 @@ const atPodium = (state: PlayerRoomSnapshot): PlayerRoomSnapshot => ({ ...state,
 
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
-  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  const { clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
   // While the Host holds the request, a reload of this tab must not lose it.
   const setAwaitingHost = (awaitingHost: boolean) => {
     const saved = readSavedPlayer();
@@ -95,7 +95,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     const saved = readSavedPlayer();
     clearRejectedPlayerSession(errorCode, message.retryable === true);
     // The Host no longer knows this Player (removed while the phone was away): the game screens lead nowhere now. A finished
-    // game keeps its podium. (`screen` here is the one the connection was opened on, so it cannot be asked.)
+    // game keeps its podium.
     if (errorCode === 'SESSION_NOT_FOUND' && !saved?.finalPodiumSnapshot && !saved?.playerSnapshot?.finalPodium) {
       playerReconnectEnabledRef.current = false;
       setPlayerToken('');
@@ -134,19 +134,14 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setSavedPlayerAtStart(session);
     clearRoomAccessFromUrl();
     setPlayerToken(token);
-    let next = received;
-    if (next.phase === 'FINAL_PODIUM' && existingSession?.playerSnapshot?.finalPodium &&
-      existingSession.playerSnapshot.uiPhase !== 'FINAL_PODIUM' && !existingSession.finalPodiumSnapshot) {
-      next = { ...next, phase: 'ROUND_SUMMARY', uiPhase: 'ROUND_RESULT' };
-    }
-    setSnapshot(next);
+    setSnapshot(received);
     setPlayerConnectionState('connected');
     pendingRoundRef.current = null;
-    const target = screenForPlayerPhase(next.phase);
+    const target = screenForPlayerPhase(received.phase);
     setScreen(target);
     setPlayerBusy(false);
     // An answer tapped while the old connection was already dead never reached the Host: send it again.
-    const owed = answerToResend(next);
+    const owed = answerToResend(received);
     if (owed) {
       void sendSecure(connection, {
         type: 'SUBMIT_ANSWER',
@@ -156,8 +151,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
         clientTimestamp: Date.now(),
       }, key, peer.id);
     }
-    setSelectedOption(owed ? owed.option : next.self.lastAnswer ?? null);
-    setSelectedText(owed ? owed.text ?? '' : next.self.lastAnswerText ?? '');
+    setSelectedOption(owed ? owed.option : received.self.lastAnswer ?? null);
+    setSelectedText(owed ? owed.text ?? '' : received.self.lastAnswerText ?? '');
     return;
   }
   if (message.type === 'STATE' && message.snapshot) {
@@ -178,17 +173,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       sessionStorage.removeItem('tapquiz_final_podium_snapshot');
       pendingRoundRef.current = null;
     }
-    const keepFinalResult = next.phase === 'FINAL_PODIUM' && screen === 'playerResult' &&
-      !savedSession?.finalPodiumSnapshot && Boolean(savedSession?.playerSnapshot?.finalPodium);
-    if (keepFinalResult) next = { ...next, phase: 'ROUND_SUMMARY', uiPhase: 'ROUND_RESULT' };
     const openedPodium = Boolean(savedSession?.finalPodiumSnapshot);
     if (openedPodium) next = atPodium(next);
     persistPlayerSnapshot(next, openedPodium);
-    if (keepFinalResult) {
-      setSnapshot(next);
-      setScreen('playerResult');
-      return;
-    }
     if (next.phase === 'QUESTION_ACTIVE' &&
       pendingRoundRef.current?.questionIndex !== next.questionIndex) {
       pendingRoundRef.current = null;
