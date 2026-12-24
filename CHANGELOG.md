@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Editor: the fixed **True** / **False** answers are written in the quiz's language, not the app's, and follow a change of the quiz language. Duplicating a quiz keeps the room rules it suggests, a duplicated question still asks for its missing file, a quiz replaced by the AI helper keeps its place in the library, and questions it adds land in the quiz's own language when the reply has it.
+- A 360px phone with a larger default font fits the screen. In Windows High Contrast the time and progress bars stay visible, and the countdown title and the language badges can be read.
 - The shared podium picture of a game with lives now shows each entry's lives, which decide the places before points do.
 - In a game with lives, removing a Player from the final podium no longer gives two Players with the same points a shared place on phones when their lives differ.
 - Games with lives: somebody who joins while a question is open is no longer out before playing, and a Player moved to another team takes that team's lives, so a move cannot bring an eliminated team back. Somebody removed or moved to another Room no longer has their last answer sent for them, and after a typed answer the next question's countdown vibrates again.
