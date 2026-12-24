@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Games with lives: a question keeps the way it was opened (one Player asked, or the buzzer) when somebody joins or is removed; a Player who joins an eliminated team only watches, and new Players are no longer seated in one; **Balance teams** leaves eliminated teams alone, and **Host picks** no longer offers Players without lives.
+- A pause now gives back exactly the time that was left, also after a Player is removed or a clip ends during it. A phone says when an answer arrived too late.
 - The shared podium picture of a game with lives now shows each entry's lives, which decide the places before points do.
 - In a game with lives, removing a Player from the final podium no longer gives two Players with the same points a shared place on phones when their lives differ.
 - Games with lives: somebody who joins while a question is open is no longer out before playing, and a Player moved to another team takes that team's lives, so a move cannot bring an eliminated team back. Somebody removed or moved to another Room no longer has their last answer sent for them, and after a typed answer the next question's countdown vibrates again.
