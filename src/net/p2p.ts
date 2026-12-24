@@ -335,8 +335,14 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
   connect(): RoomConnection {
     const connection = new RoomConnection('', this);
     this.hostConnection = connection;
-    this.discoveryTimer = window.setTimeout(() => {
+    const giveUp = (mayWait: boolean) => {
       if (!connection.open && !this.destroyed) {
+        // The Host has already answered over a data channel, so the Room exists and the network lets it through. A join is
+        // two WebRTC handshakes through the relays: on a slow link the second one needs more time, not an error.
+        if (mayWait && this.hostSeen) {
+          this.discoveryTimer = window.setTimeout(() => giveUp(false), HOST_DISCOVERY_TIMEOUT_MS);
+          return;
+        }
         // A peer was found but no data channel opened: a NAT/firewall problem (needs TURN).
         // Otherwise either the relays were unreachable or the Host is not in the Room.
         const type = this.connectFailure
@@ -346,7 +352,8 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
             : 'host-not-found';
         this.emit('error', peerError(type, 'No Host answered in this Room.'));
       }
-    }, HOST_DISCOVERY_TIMEOUT_MS);
+    };
+    this.discoveryTimer = window.setTimeout(() => giveUp(true), HOST_DISCOVERY_TIMEOUT_MS);
     this.bindHost();
     // A Host that joined before us already announced itself to every peer in the Room;
     // ask again so a late joiner always gets an answer.

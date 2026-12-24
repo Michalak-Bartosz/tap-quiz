@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a very slow network a phone that has already reached the Host waits longer for its own connection to open, instead of giving up with “No Host answered in this Room”.
+
 - Cinema mode no longer covers a picture question: the picture starts under the bar with the question (Host) or the top line (Practice), and the switch back to the answers keeps clear of it.
 
 - A phone whose clock is set wrong now shows the buzzer shut, open and locked after a false start at the same moments as everybody else, and a phone that only watches a question says when the Host has paused it.
