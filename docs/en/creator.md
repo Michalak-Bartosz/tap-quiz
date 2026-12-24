@@ -23,7 +23,7 @@ Give the quiz a **Quiz title**, an optional **Short description**, a base **Quiz
 
 ## Questions
 
-Add questions with the **Add question** button (more types are under **More question types**); reorder or duplicate them in the sidebar. Every question has a text, a **Time limit** (5-120 s) and a **Points multiplier** (a factor applied to the base points).
+Add questions with the **Add question** button (more types are under **More question types**); reorder or duplicate them in the question list (on a phone, the **Questions** tab). The ← and → arrows above a question open the previous and the next one. Every question has a text, a **Time limit** (5-120 s) and a **Points multiplier** (a factor applied to the base points).
 
 | Kind | Description |
 | --- | --- |

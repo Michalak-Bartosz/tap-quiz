@@ -6,6 +6,7 @@
 .question-actions { flex: none; display: flex; align-items: center; gap: var(--space-1h); }
 .question-actions .icon-button { margin: 0; width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem; }
 .question-actions .icon-button:disabled { opacity: .35; cursor: not-allowed; }
+.question-pager { display: flex; gap: var(--space-1h); margin-right: var(--space-2); }
 .question-editor.has-issues .editor-head h2 { color: var(--danger); }
 
 .editor-card { display: grid; gap: var(--space-2h); align-content: start; padding: var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg-plus); background: var(--card); }
@@ -112,4 +113,12 @@
   .order-row .order-grip { display: none; }
   .order-row input:not([type=radio]) { flex: 1 1 calc(100% - 4rem); }
   .order-row .order-move { margin-left: auto; }
+}
+/* A phone: the arrows keep the top line, where a longer question cannot push them, and the question gets the whole width. */
+@media (max-width: 47.4375rem) {
+  .editor-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: var(--space-2); }
+  .editor-head > div:first-child { display: contents; }
+  .editor-head .eyebrow { grid-area: 1 / 1; margin: 0; }
+  .editor-head .question-actions { grid-area: 1 / 2; }
+  .editor-head h2 { grid-area: 2 / 1 / 3 / -1; }
 }

@@ -5,6 +5,7 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - A clip question answered from the start of the clip keeps everybody's answer time when the Host reloads and the clip plays again, and an answer still on its way at that moment is sent once the clip runs, not refused as too late. Practice now also warns about a typed answer that is not sent before the time runs out.
+- In the editor the arrows above a question now open the previous and the next question instead of moving it, and two quick taps count as two. The order is changed in the question list, where every question has its own up and down arrows.
 
 - Cinema mode no longer covers a picture question: the picture starts under the bar with the question (Host) or the top line (Practice), and the switch back to the answers keeps clear of it.
 

@@ -38,11 +38,11 @@
 .sidebar-copy small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-0h) var(--space-2); color: var(--muted); font-size: var(--fs-2xs); }
 .sidebar-copy small span { display: inline-flex; align-items: center; gap: var(--space-0h); }
 .sidebar-issue { flex: none; color: var(--danger); line-height: 0; }
-.sidebar-actions { display: none; flex-direction: column; gap: var(--space-0h); padding-right: var(--space-1h); }
-.sidebar-item:hover .sidebar-actions, .sidebar-item:focus-within .sidebar-actions, .sidebar-item.active .sidebar-actions { display: flex; }
+.sidebar-actions { display: none; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: var(--space-0h); padding-right: var(--space-1h); }
+.sidebar-item:hover .sidebar-actions, .sidebar-item:focus-within .sidebar-actions, .sidebar-item.active .sidebar-actions { display: grid; }
 .sidebar-actions .icon-button { margin: 0; width: 1.625rem; height: 1.625rem; min-width: 0; min-height: 0; border-radius: var(--radius-sm); }
+.sidebar-actions .icon-button:disabled { opacity: .35; cursor: not-allowed; }
 @media (pointer: coarse) {
-  .sidebar-actions { flex-direction: row; }
   .sidebar-actions .icon-button { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; min-height: 2.5rem; }
 }
 .sidebar-add { position: relative; }
@@ -50,7 +50,7 @@
 .add-split .add-main { flex: 1; border-top-right-radius: 0.25rem; border-bottom-right-radius: 0.25rem; }
 .add-split .add-more { width: 2.75rem; padding: 0; border-top-left-radius: 0.25rem; border-bottom-left-radius: 0.25rem; border-left: var(--hairline) solid var(--white-a3); }
 @media (max-width: 47.4375rem) {
-  .sidebar-actions { display: flex; flex-direction: row; }
+  .sidebar-actions { display: grid; }
   .sidebar-actions .icon-button { width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem; }
   .sidebar-grip { display: none; }
 }

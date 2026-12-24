@@ -23,7 +23,7 @@ Nadaj quizowi **Tytuł quizu**, opcjonalny **Krótki opis**, **Język quizu** ba
 
 ## Pytania
 
-Dodawaj pytania przyciskiem **Dodaj pytanie** (więcej typów jest pod **Więcej typów pytań**); zmieniaj ich kolejność lub duplikuj w panelu bocznym. Każde pytanie ma treść, **Limit czasu** (5-120 s) i **Mnożnik punktów** (współczynnik punktów bazowych).
+Dodawaj pytania przyciskiem **Dodaj pytanie** (więcej typów jest pod **Więcej typów pytań**); zmieniaj ich kolejność lub duplikuj na liście pytań (na telefonie w zakładce **Pytania**). Strzałki ← i → nad pytaniem otwierają poprzednie i następne. Każde pytanie ma treść, **Limit czasu** (5-120 s) i **Mnożnik punktów** (współczynnik punktów bazowych).
 
 | Typ | Opis |
 | --- | --- |
