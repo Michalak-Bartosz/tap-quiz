@@ -76,6 +76,8 @@ export const peerErrors: Record<Locale, Record<string, string>> = {
     'host-not-found': 'No Host answered in this Room. Check that the Room is still open and try again.',
     'host-not-found-relays': 'Could not reach the signaling relays, so the Host could not be found. Check your connection and try again.',
     offline: 'You seem to be offline. Turn on Wi-Fi or mobile data; TapQuiz reconnects as soon as the network is back.',
+    // The Host screen does not try again by itself, unlike a Player's phone.
+    'host-offline': 'You seem to be offline. Turn on Wi-Fi or mobile data and try again.',
     'message-too-big': 'The message is too large to send.',
   },
   pl: {
@@ -99,6 +101,7 @@ export const peerErrors: Record<Locale, Record<string, string>> = {
     'host-not-found': 'Nikt nie odpowiedział w tym pokoju. Sprawdź, czy pokój jest nadal otwarty, i spróbuj ponownie.',
     'host-not-found-relays': 'Nie udało się połączyć z przekaźnikami sygnalizacyjnymi, więc nie można znaleźć prowadzącego. Sprawdź połączenie i spróbuj ponownie.',
     offline: 'Wygląda na to, że jesteś offline. Włącz Wi-Fi lub dane komórkowe; TapQuiz połączy się sam, gdy sieć wróci.',
+    'host-offline': 'Wygląda na to, że jesteś offline. Włącz Wi-Fi lub dane komórkowe i spróbuj ponownie.',
     'message-too-big': 'Wiadomość jest zbyt duża, aby ją wysłać.',
   },
 };

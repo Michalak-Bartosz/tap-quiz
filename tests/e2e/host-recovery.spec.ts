@@ -13,6 +13,8 @@ test('a Room that cannot start offline says why and can be hosted again', async 
   await host.getByRole('button', { name: /Create Room/ }).click();
   const alert = host.getByRole('alert').filter({ hasText: /offline|internet|network/i });
   await expect(alert).toBeVisible();
+  // The Host does not come back by itself, so the message must not promise it.
+  await expect(alert).toContainText('try again');
   await context.setOffline(false);
   await host.getByRole('button', { name: /again|retry/i }).first().click();
   await expect(host.getByRole('textbox', { name: 'Your room link' })).toBeVisible();
