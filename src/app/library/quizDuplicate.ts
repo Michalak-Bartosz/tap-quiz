@@ -1,4 +1,4 @@
-import { remapTranslationIds, resolvePendingUploads, type Quiz } from '../../domain';
+import { remapTranslationIds, resolvePendingUploads, toQuizPackage, type Quiz } from '../../domain';
 import { quizColorFor, quizIconFor } from '../quizVisuals';
 import type { Translate } from './quizExport';
 
@@ -16,12 +16,12 @@ export function buildQuizCopy(quiz: Quiz, t: Translate): Quiz {
   const idMap = new Map(quiz.questions.map((question) => [question.id, crypto.randomUUID()]));
   const pending = resolvePendingUploads(quiz).map((item) => ({ ...item, questionId: idMap.get(item.questionId) ?? item.questionId }));
   return {
+    // Everything that is part of the quiz itself, whatever it holds; the dates and ids are the copy's own.
+    ...toQuizPackage(quiz),
     id: crypto.randomUUID(),
     title: duplicateTitle(quiz.title || t('untitledQuiz'), t('duplicateSuffix')),
-    description: quiz.description,
     icon: quizIconFor(quiz),
     color: quizColorFor(quiz),
-    ...(quiz.language ? { language: quiz.language } : {}),
     ...(quiz.translations ? { translations: remapTranslationIds(quiz.translations, idMap) } : {}),
     questions: structuredClone(quiz.questions).map((question) => ({ ...question, id: idMap.get(question.id) ?? crypto.randomUUID() })),
     ...(pending.length ? { pendingMediaUploads: pending } : {}),

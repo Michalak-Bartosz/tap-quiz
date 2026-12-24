@@ -125,3 +125,19 @@ test('the language list closes on an outside click and keeps the choice', async 
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await expect(language).toHaveText(before!);
 });
+
+test('the fixed true and false answers follow the language of the quiz', async ({ page }) => {
+  await prompt(page).fill('Is it?');
+  await page.locator('.kind-segmented').getByRole('button', { name: 'True / False' }).click();
+  await expect(page.locator('.tf-text')).toHaveText(['True', 'False']);
+  await details(page).click();
+  await page.locator('.base-language-field .select-trigger').click();
+  await page.getByRole('option', { name: 'Polish' }).click();
+  await page.locator('.sidebar-select').first().click();
+  await expect(page.locator('.tf-text')).toHaveText(['Prawda', 'Fałsz']);
+  // Picked again in a Polish quiz, with the app in English, they are still Polish.
+  await page.locator('.kind-segmented').getByRole('button', { name: 'Multiple choice' }).click();
+  await page.locator('.kind-segmented').getByRole('button', { name: 'True / False' }).click();
+  await expect(page.locator('.tf-text')).toHaveText(['Prawda', 'Fałsz']);
+  expect((await saved(page)).questions[0].options).toEqual(['Prawda', 'Fałsz']);
+});

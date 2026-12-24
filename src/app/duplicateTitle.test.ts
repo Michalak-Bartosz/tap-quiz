@@ -32,6 +32,12 @@ describe('buildQuizCopy', () => {
     expect(copy.questions.map((question) => question.id)).not.toContain('a');
     expect(new Set(copy.questions.map((question) => question.id)).size).toBe(2);
   });
+  it('keeps the rules the quiz suggests, and starts its own dates', () => {
+    const made = buildQuizCopy({ ...quiz!, suggestedRules: 'PARTY', createdAt: 1, updatedAt: 2 }, ((key: string) => key) as never);
+    expect(made.suggestedRules).toBe('PARTY');
+    expect(made.createdAt).toBeUndefined();
+    expect(made.updatedAt).toBeUndefined();
+  });
   it('leaves the original untouched and moves translations to the new ids', () => {
     expect(quiz!.questions.map((question) => question.id)).toEqual(['a', 'b']);
     const translated = Object.keys(copy.translations?.pl?.questions ?? {});

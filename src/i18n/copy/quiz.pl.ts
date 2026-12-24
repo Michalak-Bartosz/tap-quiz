@@ -44,8 +44,6 @@ export const quizPl: Record<keyof typeof quizEn, string> = {
   kindMulti: 'Kilka poprawnych',
   kindTrueFalse: 'Prawda / Fałsz',
   kindOrdering: 'Ułóż w kolejności',
-  trueLabel: 'Prawda',
-  falseLabel: 'Fałsz',
   orderItemLabel: 'Element',
   kindSlider: 'Liczba na suwaku',
   kindText: 'Krótka odpowiedź',

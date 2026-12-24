@@ -5,7 +5,7 @@
 .quiz-stats-tile { background: var(--card); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); padding: var(--space-3h) var(--space-4); }
 .quiz-stats-tile dt { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; }
 .quiz-stats-tile dd { margin: var(--space-1) 0 0; font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; color: var(--primary); }
-.quiz-stats-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.quiz-stats-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18.75rem, 100%), 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
 .quiz-stats-ranking { background: var(--low); border-radius: var(--radius-lg); padding: var(--space-4); }
 .quiz-stats-ranking h3, .quiz-stats-subtitle { margin: 0 0 var(--space-2h); font-size: var(--fs-19-2); }
 .quiz-stats-ranking ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
@@ -14,7 +14,7 @@
 .quiz-stats-rate { flex: none; font-weight: 800; font-size: var(--fs-xl); }
 .quiz-stats-rate-hard { color: var(--danger); }
 .quiz-stats-rate-easy { color: var(--success); }
-.quiz-stats-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(21.25rem, 1fr)); gap: var(--space-4); }
+.quiz-stats-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21.25rem, 100%), 1fr)); gap: var(--space-4); }
 .quiz-stats-card { background: var(--card); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); padding: var(--space-4); }
 .quiz-stats-card h4 { margin: 0; font-size: var(--fs-17-6); overflow-wrap: anywhere; }
 .quiz-stats-card h4 span { color: var(--primary); margin-right: var(--space-1); }
