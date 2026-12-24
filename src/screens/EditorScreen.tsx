@@ -360,7 +360,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
       const inText = Boolean(target?.closest('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), textarea, select'));
       if (mod && key === 's') { event.preventDefault(); void latest.current.save(false); return; }
       if (mod && key === 'enter') { event.preventDefault(); actions.current.addQuestion('CHOICE'); return; }
-      if (mod && key === 'd' && index >= 0) { event.preventDefault(); actions.current.duplicate(id); return; }
+      // The details page has no question to duplicate, but the browser must not offer a bookmark instead.
+      if (mod && key === 'd') { event.preventDefault(); if (index >= 0) actions.current.duplicate(id); return; }
       if (mod && !inText && key === 'z') { event.preventDefault(); if (event.shiftKey) h.redo(); else h.undo(); return; }
       if (mod && !inText && key === 'y') { event.preventDefault(); h.redo(); return; }
       if (event.altKey && key === 'delete' && index >= 0) { event.preventDefault(); actions.current.remove(id); return; }

@@ -31,22 +31,30 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
   const rect = size && center ? cropRect(size.w, size.h, ratio, zoom, center.x, center.y) : null;
   const viewportRatio = size ? effectiveRatio(size.w, size.h, ratio) : 1;
 
+  // The window stops at the edges of the picture, and so does its centre: a push past an edge is not saved up, to jump
+  // there on the next zoom or to be undone press by press.
+  const moveTo = (x: number, y: number) => {
+    if (!size) return;
+    const next = cropRect(size.w, size.h, ratio, zoom, x, y);
+    setCenter({ x: next.x + next.width / 2, y: next.y + next.height / 2 });
+  };
+
   const onPointerDown = (event: PointerEvent) => {
-    if (!center) return;
+    if (!rect) return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY, cx: center.x, cy: center.y };
+    drag.current = { x: event.clientX, y: event.clientY, cx: rect.x + rect.width / 2, cy: rect.y + rect.height / 2 };
   };
   const onPointerMove = (event: PointerEvent) => {
     if (!drag.current || !rect || !viewport.current) return;
     const scale = rect.width / viewport.current.clientWidth;
-    setCenter({ x: drag.current.cx - (event.clientX - drag.current.x) * scale, y: drag.current.cy - (event.clientY - drag.current.y) * scale });
+    moveTo(drag.current.cx - (event.clientX - drag.current.x) * scale, drag.current.cy - (event.clientY - drag.current.y) * scale);
   };
   const onViewportKey = (event: KeyboardEvent) => {
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (!move || !rect || !center) return;
+    if (!move || !rect) return;
     event.preventDefault();
     const step = rect.width * (event.shiftKey ? 0.25 : 0.05);
-    setCenter({ x: center.x + move[0] * step, y: center.y + move[1] * (step * rect.height / rect.width) });
+    moveTo(rect.x + rect.width / 2 + move[0] * step, rect.y + rect.height / 2 + move[1] * (step * rect.height / rect.width));
   };
   // Cropping a large picture takes a moment, in which the dialog can still be closed: nothing is applied then.
   const open = useRef(true);
@@ -55,7 +63,9 @@ export function ImageCropper({ src, tx, onApply, onCancel }: { src: string; tx: 
     return () => { open.current = false; };
   }, []);
   const apply = async () => {
-    if (!rect) return;
+    if (!rect || !size) return;
+    // The whole picture is no crop: encoding it again would only lose quality, its focus point and its starting zoom.
+    if (rect.width >= size.w - 0.5 && rect.height >= size.h - 0.5) { onCancel(); return; }
     try {
       const cropped = await cropImageDataUrl(src, rect);
       if (open.current) onApply(cropped);

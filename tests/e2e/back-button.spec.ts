@@ -20,3 +20,25 @@ test('Back inside a live Room is absorbed with a hint', async ({ page }) => {
   await expect(page.getByText('Use “Close Room” to leave the game.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close Room' })).toBeVisible();
 });
+
+test('Back closes an open list or menu first, not what it stands on', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.locator('.add-more').click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.locator('.add-more')).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Generate with AI' }).first().click();
+  const sheet = page.getByRole('dialog');
+  await sheet.locator('.select-trigger').first().click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
+});

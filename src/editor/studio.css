@@ -30,16 +30,7 @@
 .field-error { display: block; margin-top: var(--space-1h); font-weight: 600; }
 .field-hint { display: block; margin: var(--space-1h) 0 0; color: var(--muted); font-size: var(--fs-2xs); font-weight: 500; }
 
-/* Dialogs (crop, shortcuts): the shell is the shared Modal. */
-.crop-dialog { width: min(35rem, 100%); }
-.crop-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
-/* On a short window the picture gives way first and the dialog scrolls: its rows never squeeze into each other. */
-.crop-dialog { grid-auto-rows: max-content; }
-.crop-viewport { position: relative; width: min(100%, calc(max(8rem, min(52vh, 100vh - 20rem)) * var(--crop-ratio, 1))); margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); background: var(--black-soft); cursor: grab; touch-action: none; user-select: none; }
-.crop-viewport:active { cursor: grabbing; }
-.crop-viewport img { position: absolute; max-width: none; pointer-events: none; }
-.crop-zoom { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
-.crop-zoom input { flex: 1; }
+/* The shortcuts dialog: the shell is the shared Modal. The crop dialog is in crop.css. */
 /* What it does reads down the left, the keys line up on the right and never break apart. */
 .shortcuts-dialog dl { display: grid; margin: 0; }
 .shortcuts-dialog dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding-block: var(--space-2); border-bottom: var(--hairline) solid var(--line); }
