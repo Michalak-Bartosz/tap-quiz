@@ -324,3 +324,20 @@ test('the browser Back button in a practice run asks before dropping it', async 
   await page.getByRole('alertdialog').getByRole('button', { name: 'Quit practice' }).click();
   await expect(page.getByRole('heading', { name: 'Pick a quiz. Make it a moment.' })).toBeVisible();
 });
+
+test('the TapQuiz logo asks in a practice run too, and just leaves before one', async ({ page }) => {
+  await page.goto('/');
+  const practice = page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ });
+  await practice.click();
+  await page.locator('.topbar .brand').click();
+  await expect(page.getByRole('heading', { name: 'Pick a quiz. Make it a moment.' })).toBeVisible();
+  await practice.click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await answerCurrent(page);
+  await page.locator('.topbar .brand').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep practising' }).click();
+  await expect(page.locator('.practice-feedback')).toBeVisible();
+  await page.locator('.topbar .brand').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Quit practice' }).click();
+  await expect(page.getByRole('heading', { name: 'Pick a quiz. Make it a moment.' })).toBeVisible();
+});

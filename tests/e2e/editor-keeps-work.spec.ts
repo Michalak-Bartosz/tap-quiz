@@ -238,3 +238,17 @@ test('a dropped draft takes the file uploaded only for it, the saved quiz keeps 
   await page.getByRole('button', { name: 'Delete quiz', exact: true }).click();
   await expect.poll(() => storedClips(page)).toBe(0);
 });
+
+test('the TapQuiz logo leaves the editor the way "Back to library" does: it asks first', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Typed a moment ago');
+  await page.locator('.topbar .brand').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Typed a moment ago');
+  await page.locator('.topbar .brand').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click();
+  await expect(page.getByRole('button', { name: /Create quiz/ })).toBeVisible();
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
