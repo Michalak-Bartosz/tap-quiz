@@ -329,3 +329,21 @@ test('on a phone the failed-save toast sits above the save bar and the title sta
   expect(starBox!.y).toBeLessThan(inputBox!.y + inputBox!.height);
   expect(starBox!.x).toBeGreaterThanOrEqual(inputBox!.x + inputBox!.width - 1);
 });
+
+test('the question list follows the arrows above the question without scrolling the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await expect(prompt(page)).toBeVisible();
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Control+Enter');
+  await expect(page.locator('.sidebar-item')).toHaveCount(10);
+  const active = page.locator('.sidebar-item.active');
+  // The tenth question, just added, is in view although the list is far longer than the window.
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await page.locator('.sidebar-details').click();
+  await page.locator('.sidebar-select').first().click();
+  // Scrolled far enough for the list to stick to the top, with the arrows still on the screen.
+  await page.evaluate(() => window.scrollTo(0, 260));
+  const next = page.getByRole('button', { name: 'Next question' });
+  for (let i = 0; i < 9; i++) await next.click();
+  await expect(active).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(260);
+});
