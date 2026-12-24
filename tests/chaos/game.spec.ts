@@ -468,6 +468,8 @@ class Game {
   /** One game from the lobby to the podium. */
   private async playGame() {
     const start = this.host.getByRole('button', { name: new RegExp(`^${en.startGame}`) });
+    // A Host left offline by the moves before could not let anybody in.
+    await this.restoreNetworks();
     for (let attempt = 0; attempt < 40 && (await start.isDisabled() || (await this.session()).hostState.status !== 'LOBBY'); attempt += 1) {
       const phone = this.phones[attempt % this.phones.length];
       if (!phone.page) await this.open(phone);
