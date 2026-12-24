@@ -4,6 +4,7 @@ import { CheckRow } from '../ui/CheckRow';
 import { getUploadedMedia } from '../media/media';
 import { clipEndOf } from '../media/mediaClip';
 import { mediaIsVideo } from '../media/mediaKind';
+import { checkVideo } from '../media/youtubeCheck';
 import { normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
@@ -47,21 +48,16 @@ function useSettled(value: string): string {
   return settled;
 }
 
-/** Asks YouTube's oEmbed endpoint whether the video exists and may be embedded; a network failure says nothing, so it stays silent. */
+/** Whether the video may be embedded; a network failure says nothing, so it stays silent. */
 function useEmbedCheck(videoId: string | undefined): 'blocked' | 'missing' | null {
   const [result, setResult] = useState<{ id: string; state: 'blocked' | 'missing' } | null>(null);
   useEffect(() => {
     if (!videoId || !normalizeYouTubeVideoId(videoId)) return undefined;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
-      fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`, { signal: controller.signal })
-        .then((response) => {
-          if (response.status === 401 || response.status === 403) setResult({ id: videoId, state: 'blocked' });
-          // oEmbed answers 400 for an id that never existed and 404 for one that is gone.
-          else if (response.status === 400 || response.status === 404) setResult({ id: videoId, state: 'missing' });
-        })
-        .catch(() => undefined);
+      void checkVideo(videoId, controller.signal).then(({ state }) => {
+        if (state === 'blocked' || state === 'missing') setResult({ id: videoId, state });
+      });
     }, SETTLE_MS);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [videoId]);

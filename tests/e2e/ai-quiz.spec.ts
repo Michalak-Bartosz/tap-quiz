@@ -28,21 +28,26 @@ test('builds a prompt for an AI assistant with the topic, link and format', asyn
 
 test('the prompt follows the rules, who-answers and music options and the music example imports', async ({ page }) => {
   await page.getByRole('button', { name: 'Generate with AI' }).click();
-  await page.getByText('Images, audio and links').click();
+  await page.getByText('Pictures, films and music', { exact: true }).click();
   const prompt = page.getByRole('textbox', { name: 'Your prompt' });
   await expect(prompt).toHaveValue(/set "suggestedRules" to the preset that fits/);
   await page.getByRole('button', { name: 'Spoken answer' }).click();
   await page.getByRole('button', { name: 'A mix' }).click();
   await page.getByRole('button', { name: 'Some buzzer questions' }).click();
-  await page.getByLabel('Name that tune with clips from links').check();
+  await page.getByLabel('Name that tune with song clips').check();
   await page.getByRole('button', { name: 'Room rules to suggest' }).click();
   await page.getByRole('option', { name: 'Name that tune' }).click();
   await expect(prompt).toHaveValue(/- ORAL:/);
   await expect(prompt).toHaveValue(/"delivery":"buzzer"/);
   await expect(prompt).toHaveValue(/"suggestedRules":"MELODY"/);
   await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
+  await expect(prompt).toHaveValue(/Search the web for the pictures, videos and music/);
+  await expect(prompt).toHaveValue(/Never quote lyrics instead of a clip/);
+  await page.getByRole('button', { name: 'Only my links' }).click();
   await expect(prompt).toHaveValue(/ONLY links I supplied/);
+  await expect(prompt).not.toHaveValue(/Search the web for the pictures/);
 
+  await page.route('https://www.youtube.com/oembed**', (route) => route.abort());
   const example = await readFile('docs/en/ai/example-music-quiz.json', 'utf8');
   await page.getByRole('tab', { name: '2. Paste the answer' }).click();
   await page.getByLabel('Paste the assistant’s reply').fill(example);
@@ -81,6 +86,31 @@ test('shows Polish copy', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Pisz pytania z AI' })).toBeVisible();
   await page.getByLabel('Temat').fill('Wulkany');
   await expect(page.getByRole('textbox', { name: 'Twój prompt' })).toHaveValue(/Stwórz quiz dla aplikacji TapQuiz na temat: Wulkany/);
+});
+
+test('checks the links of a pasted quiz and asks the assistant for working ones', async ({ page }) => {
+  await page.route('https://www.youtube.com/oembed**', (route) => route.request().url().includes('dQw4w9WgXcQ')
+    ? route.fulfill({ json: { title: 'Rick Astley - Never Gonna Give You Up' } })
+    : route.fulfill({ status: 400, body: 'Bad Request' }));
+  await page.route('https://pictures.test/**', (route) => route.fulfill({ status: 404, body: '' }));
+  const question = (id: string, media: object) => ({ id, text: `Question ${id}?`, options: ['a', 'b'], correctOptionIndex: 0, ...media });
+  await openFromMenu(page, 'Paste from AI');
+  await page.getByLabel('Paste the assistant’s reply').fill(JSON.stringify({ title: 'Songs', questions: [
+    question('q1', { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ' }),
+    question('q2', { audioSourceType: 'youtube', youtubeVideoId: 'aaaaaaaaaaa' }),
+    question('q3', { imageUrl: 'https://pictures.test/gone.png' })] }));
+  const report = page.locator('.ai-media');
+  // A picture that fails is tried again before it is called broken.
+  await expect(report).toContainText('Links that do not work: 2 of 3.', { timeout: 15_000 });
+  await expect(report).toContainText('Question 1 Rick Astley - Never Gonna Give You Up');
+  await expect(report).toContainText('Question 2 Video: does not exist or does not load');
+  await expect(report).toContainText('Question 3 Picture: does not exist or does not load');
+  await report.getByRole('button', { name: 'Copy fix request' }).click();
+  const request = await page.evaluate(() => navigator.clipboard.readText());
+  expect(request).toContain('question q2 ("Question q2?"): youtubeVideoId "aaaaaaaaaaa"');
+  expect(request).not.toContain('dQw4w9WgXcQ');
+  // The quiz can still be used: the editor marks the same clips.
+  await expect(page.getByRole('button', { name: 'Use in the editor' })).toBeEnabled();
 });
 
 async function openFromMenu(page: Page, name: string) {
@@ -137,8 +167,8 @@ test('a scenario sets types, rules and count, and a manual change turns it back 
   await expect(prompt).toHaveValue(/- ORAL:/);
   await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
   await expect(page.getByRole('button', { name: 'Name that tune', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByText('Images, audio and links').click();
-  await page.getByLabel('Name that tune with clips from links').uncheck();
+  await page.getByText('Pictures, films and music', { exact: true }).click();
+  await page.getByLabel('Name that tune with song clips').uncheck();
   await expect(page.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
   await expect(prompt).toHaveValue(/Before you reply, check your quiz/);
 });
@@ -171,7 +201,7 @@ test('the builder gives full control: exact counts, links, tone, a hand-edited p
   await expect(prompt).toHaveValue(/Audience: students/);
   await page.getByLabel('Easy first, getting harder').check();
   await expect(prompt).toHaveValue(/Order the questions from the easiest/);
-  await page.getByText('Images, audio and links').click();
+  await page.getByText('Pictures, films and music', { exact: true }).click();
   await page.getByRole('button', { name: 'Add a link' }).click();
   await page.getByLabel('Link 1', { exact: true }).fill('https://example.com/a.mp3');
   await page.getByLabel('Note for link 1').fill('song 1');

@@ -100,7 +100,7 @@ export function AiSheet({ quiz, locale, t, initialTab, draft, onDraft, onApply, 
         <p className="small-note ai-scope-note">{scope === 'add' ? t('aiScopeAddNote') : blank ? t('aiScopeQuizBlankNote') : t('aiScopeQuizNote')}</p>
         {tab === 'build' && (
           <section role="tabpanel" id="ai-panel-build" aria-labelledby="ai-tab-build">
-            <PromptBuilder locale={locale} t={t} scope={scope} target={target} edited={draft.prompt} onEdited={(prompt) => onDraft({ prompt })} onCopy={(text) => void copy(text, 'aiPromptCopied')} onNext={() => show('paste')} />
+            <PromptBuilder locale={locale} t={t} scope={scope} target={target} edited={draft.prompt} onEdited={(prompt) => onDraft({ prompt })} onCopy={(text, success) => void copy(text, success)} onNext={() => show('paste')} />
           </section>
         )}
         {tab === 'paste' && (
