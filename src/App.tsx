@@ -152,7 +152,9 @@ function App() {
           main.focus();
         }}>{t('skipToContent')}</button>
         <button className="brand" onClick={() => {
-          if (!hostRuntime && (!isPlayerScreen || screen === 'join')) setScreen(joinRoomId ? 'join' : 'library');
+          // From the editor it is "Back to library": unsaved changes are asked about, never just left behind.
+          if (screen === 'editor') leaveEditor();
+          else if (!hostRuntime && (!isPlayerScreen || screen === 'join')) setScreen(joinRoomId ? 'join' : 'library');
         }} title={t('tapquizHome')}>
           <span className="brand-mark" aria-hidden="true">T</span>
           <span><strong>TapQuiz</strong><small>{t('playTogether')}</small></span>
