@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { askToRemove, joinPhone, openPhone, openRoom } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, openPhone, openRoom, openSetup } from './helpers/room';
 
 const SIDEWAYS = { width: 844, height: 390 };
 
@@ -138,4 +138,27 @@ test('somebody joining during the buzzer finale does not close the buzzer', asyn
   await ola.locator('.buzzer-button').click();
   await ola.locator('.answer-option').nth(1).click();
   await expect(ola.locator('.result-mark')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a team out of lives stays out for whoever joins it later', async ({ context }) => {
+  const seed = { title: 'Flow quiz', rules: { lives: 1, lockJoinAfterStart: false, autoEndWhenAllAnswered: false } };
+  const host = await openSetup(context, ['a', 'b', 'c'].map(choice), seed);
+  await host.locator('.radio-card').nth(1).click();
+  await host.getByRole('button', { name: /Number of teams/ }).click();
+  await host.getByRole('option', { name: /3/ }).click();
+  const link = await createRoom(host);
+  const phones = [];
+  for (const [team, name] of ['Ola', 'Kuba', 'Ewa'].entries()) phones.push(await joinPhone(context, link, name, { team, viewport: { width: 390, height: 844 } }));
+  await host.getByRole('button', { name: /Start game/ }).click();
+  // The first team misses and is out; the other two go on.
+  for (const [at, phone] of phones.entries()) await phone.locator('.answer-option').nth(at === 0 ? 0 : 1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(phones[1].locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  const late = await openPhone(context, link, 'Iga', { viewport: { width: 390, height: 844 } });
+  await late.getByRole('button', { name: /Choose your team/ }).click();
+  await late.getByRole('listbox').getByRole('option').nth(0).click();
+  await late.getByRole('button', { name: /Join/ }).click();
+  await expect(late.locator('.watching-card')).toBeVisible({ timeout: 10_000 });
+  await expect(late.locator('.answer-option')).toHaveCount(0);
 });
