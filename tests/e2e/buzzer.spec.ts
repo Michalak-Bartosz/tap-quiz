@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
-import { askToRemove, createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, seedQuiz } from './helpers/room';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
@@ -490,4 +490,37 @@ test('an answer of the floor holder that never reached the Host can be picked ag
   await expect(apple).toBeEnabled();
   await apple.click();
   await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
+});
+
+// A tablet Host is left for a call while the tap is still on its way: the Host pauses, then refuses what arrives.
+test('a buzz and a pick that reach a Host who has just paused can be given again after resuming', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'sum', text: '2 + 2?', options: ['3', '4'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' }], { title: 'Pause buzz', rules: null });
+  const host = await openQuiz(context, 'Pause buzz');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.buzzer-button')).toBeEnabled();
+
+  type Net = { __tapquizMockNet: Array<{ hold: () => void; release: () => void }> };
+  const tapThenPause = async (tap: () => Promise<void>) => {
+    await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.hold()));
+    await tap();
+    await leaveHostPage(host, 'coarse');
+    await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'paused');
+    await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.release()));
+    await host.waitForTimeout(500);
+    await host.getByRole('button', { name: 'Resume' }).click();
+  };
+
+  await tapThenPause(() => ola.locator('.buzzer-button').click());
+  await expect(host.locator('.buzzer-holder')).toHaveCount(0);
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+
+  const four = ola.locator('.answer-option').nth(1);
+  await expect(four).toBeEnabled();
+  await tapThenPause(() => four.click());
+  await four.click();
+  await expect(ola.locator('.result-page h1')).toHaveText('You got it!');
 });
