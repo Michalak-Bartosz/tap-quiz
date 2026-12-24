@@ -29,3 +29,8 @@
   .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 0; }
   .practice-feedback-body > .reveal-image { order: 0; margin: 0; }
 }
+
+/* A TV is zoomed in, so a two-line question and the buttons take more of its height: a tall picture leaves them that room. */
+@media (min-width: 93.75rem) and (min-aspect-ratio: 4/3) {
+  .host-summary-body > .reveal-image { --media-h: max(15rem, calc(100vh / var(--host-zoom, 1) - 30rem)); }
+}

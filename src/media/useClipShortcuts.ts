@@ -1,7 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { eventBelongsToOtherControl } from './mediaClip';
 
 const SEEK_STEP_SEC = 5;
+
+/**
+ * A media button pressed with the pointer must not keep the focus: the next Space is meant for the clip, not for pressing that
+ * button again. Keyboard users who tab to the button still activate it with Space.
+ */
+export function pressWithoutFocus(event: MouseEvent): void {
+  if (!(event.target as Element).closest('button')) return;
+  event.preventDefault();
+  (document.activeElement as HTMLElement | null)?.blur();
+}
 
 type ClipShortcuts = { toggle: () => void; replay: () => void; mute: () => void; seekBy: (seconds: number) => void };
 

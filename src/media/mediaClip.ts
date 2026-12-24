@@ -20,10 +20,15 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** Keyboard events aimed at a text field, a menu or a dialog belong to that control, not to the clip. */
+/** The keys a slider moves with; every other key is free for shortcuts while a seek or volume bar has the focus. */
+const SLIDER_KEYS = /^(Arrow|Page|Home$|End$)/;
+
+/** Keyboard events aimed at a text field, a slider, a menu or a dialog belong to that control, not to the clip. */
 export function eventBelongsToOtherControl(event: KeyboardEvent, allowButtons: boolean): boolean {
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="listbox"], [role="dialog"], dialog')) return true;
+  const freeKey = !!target?.closest('input[type="range"]') && !SLIDER_KEYS.test(event.key);
+  if (!freeKey && target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return true;
+  if (target?.closest('[role="listbox"], [role="dialog"], dialog')) return true;
   if (!allowButtons && target?.closest('button, a[href], summary, [role="button"]')) return true;
   return !!document.querySelector('[aria-modal="true"], dialog[open]');
 }

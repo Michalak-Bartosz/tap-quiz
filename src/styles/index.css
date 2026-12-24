@@ -148,6 +148,7 @@
 @import url('./practice-fit.css') layer(screens);
 @import url('./practice-ordering-fit.css') layer(screens);
 @import url('./media-slot.css') layer(screens);
+@import url('./media-with-picture.css') layer(screens);
 @import url('./host-long-question.css') layer(screens);
 @import url('./cinema-toggle.css') layer(screens);
 @import url('./cinema-phone.css') layer(screens);
