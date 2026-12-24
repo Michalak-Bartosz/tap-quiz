@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { collectQuizIssues, pruneTranslations, resolvePendingUploads, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
 import { matchPendingFiles } from './pendingMedia';
 import { saveUploadedMedia } from '../../media/media';
+import { createMediaHold } from '../../media/mediaHold';
 import { clearEditorDraft } from '../../editor/draftStorage';
 import { formatMediaFilesAdded } from '../../i18n';
 import { quizColorFor, quizIconFor } from '../quizVisuals';
@@ -10,14 +11,23 @@ import type { AppState } from '../useAppState';
 import type { LibraryPersistence } from './useLibraryPersistence';
 import { mediaErrorMessage } from './quizExport';
 
-export type EditorSessionState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'customQuizzes' | 'setSelectedQuizId' | 'editingQuiz' | 'setEditingQuiz' | 'setEditorError' | 'setEditorIssues' | 'editorBaseline' | 'setEditorBaseline' | 'setConfirmDiscard' | 'setNotice' | 't' | 'editingQuizIcon' | 'editingQuizColor'>;
+export type EditorSessionState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setSelectedQuizId' | 'editingQuiz' | 'setEditingQuiz' | 'setEditorError' | 'setEditorIssues' | 'editorBaseline' | 'setEditorBaseline' | 'setConfirmDiscard' | 'setNotice' | 't' | 'editingQuizIcon' | 'editingQuizColor'>;
 
 /** One editing session: unsaved-changes tracking, open/leave/discard/save, and the clips uploaded meanwhile. */
 export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'releaseMedia' | 'latestLibraryRef'>) {
-  const { screen, setScreen, locale, customQuizzes, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, t, editingQuizIcon, editingQuizColor } = state;
+  const { screen, setScreen, locale, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, t, editingQuizIcon, editingQuizColor } = state;
   const { enqueue, persistQuizzes, releaseMedia, latestLibraryRef } = library;
-  /** Uploads stored during the current editor session, so a discarded session can drop them again. */
-  const sessionUploadsRef = useRef<Set<string>>(new Set());
+  /**
+   * Every upload the current editor session has seen or stored. Other tabs cannot delete them meanwhile, and when the
+   * session ends, those nothing saved uses are deleted.
+   */
+  const [mediaHold] = useState(createMediaHold);
+  useEffect(() => {
+    if (screen === 'editor') mediaHold.keep(uploadedMediaIdsOf(editingQuiz));
+  }, [screen, editingQuiz, mediaHold]);
+  const endMediaSession = (replaced: string[] = []) => {
+    void mediaHold.drop().then((held) => releaseMedia([...held, ...replaced], latestLibraryRef.current));
+  };
 
   // Serializing a quiz with pictures is expensive, so only redo it when the quiz itself changed.
   const editorDirty = useMemo(
@@ -35,20 +45,16 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
   const closeEditor = () => {
     clearEditorDraft(editingQuiz.id);
     setConfirmDiscard(false);
-    sessionUploadsRef.current.clear();
+    endMediaSession();
     setScreen('library');
   };
   const leaveEditor = () => {
     if (editorDirty) { setConfirmDiscard(true); return; }
     closeEditor();
   };
-  const discardEditor = () => {
-    releaseMedia(sessionUploadsRef.current, customQuizzes);
-    closeEditor();
-  };
-
   const editQuiz = (quiz: Quiz) => {
-    sessionUploadsRef.current.clear();
+    // A session left without closing the editor keeps its draft, so its uploads are only let go, not deleted.
+    void mediaHold.drop();
     setEditingQuiz(structuredClone(quiz));
     setEditorBaseline(JSON.stringify({ q: quiz, i: quizIconFor(quiz), c: quizColorFor(quiz) }));
     setConfirmDiscard(false);
@@ -76,9 +82,8 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
       ? current.map((item) => item.id === quiz.id ? quiz : item)
       : [...current, quiz];
     if (!await persistQuizzes(next, [quiz.id])) { setEditorError(t('storageFull')); return; }
-    releaseMedia([...(previous ? uploadedMediaIdsOf(previous) : []), ...sessionUploadsRef.current]
-      .filter((id) => !uploadedMediaIdsOf(quiz).includes(id)), next);
-    sessionUploadsRef.current.clear();
+    // What the library held under this id may differ from what was opened here (another tab saved it meanwhile).
+    endMediaSession(previous ? uploadedMediaIdsOf(previous) : []);
     clearEditorDraft(quiz.id);
     setSelectedQuizId(quiz.id);
     setConfirmDiscard(false);
@@ -93,7 +98,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
 
   /** `newClip`: another recording, so the fragment marked in the old one is dropped. */
   const attachUpload = (questionId: string, stored: { id: string; fileName: string; mimeType: string }, newClip = false) => {
-    sessionUploadsRef.current.add(stored.id);
+    mediaHold.keep([stored.id]);
     setEditingQuiz((current) => ({
       ...current,
       questions: current.questions.map((question) => question.id === questionId ? {
@@ -152,5 +157,5 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  return { editorDirty, leaveEditor, discardEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
+  return { editorDirty, leaveEditor, discardEditor: closeEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
 }
