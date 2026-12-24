@@ -98,3 +98,33 @@ test('the time bar of the phone is still drawn in high contrast', async ({ conte
   await expect(bar).toBeVisible();
   await expect.poll(async () => await edgeColor(bar, 4)).not.toBe('255,255,255,255');
 });
+
+/** Whether an element shows something clearly against its own fill: white words on a near-white pill do not. */
+async function readable(locator: Locator): Promise<boolean> {
+  const png = (await locator.screenshot()).toString('base64');
+  return locator.page().evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const paint = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    paint.drawImage(image, 0, 0);
+    // The middle of the badge, clear of its rounded corners and of what surrounds it.
+    const { data } = paint.getImageData(Math.floor(image.width / 4), Math.floor(image.height / 4), Math.ceil(image.width / 2), Math.ceil(image.height / 2));
+    let dark = 255;
+    let light = 0;
+    for (let at = 0; at < data.length; at += 4) {
+      const grey = (data[at]! + data[at + 1]! + data[at + 2]!) / 3;
+      dark = Math.min(dark, grey);
+      light = Math.max(light, grey);
+    }
+    return light - dark > 100;
+  }, png);
+}
+
+test('the badge on the chosen language tab can still be read in high contrast', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  const badge = page.locator('.language-tab[aria-pressed="true"] .language-badge');
+  await expect.poll(() => readable(badge)).toBe(true);
+});
