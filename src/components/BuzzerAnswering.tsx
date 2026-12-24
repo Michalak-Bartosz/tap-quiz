@@ -21,17 +21,21 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const { countdown, player, submitBuzz, submitBuzzAnswer, buzzedKey, t } = app;
   const [picked, setPicked] = useState<{ key: string; option: number; text?: string } | null>(null);
   const buzz = snapshot.buzz;
-  // The buzzer opens (or a false start ends) at a set moment: re-render then, whatever else is going on.
+  // The buzzer opens (or a false start ends) at a set moment: re-render then, whatever else is going on. Both moments are on the
+  // Host's clock, which the clock of this phone may be minutes away from.
   const [now, setNow] = useState(() => Date.now());
-  const gates = [buzz?.opensAt, buzz?.lockedUntil].filter((at): at is number => at !== undefined && at > now);
+  const onThisPhone = (at: number | undefined) => (at === undefined ? undefined : at - app.clockOffsetRef.current);
+  const opensAt = onThisPhone(buzz?.opensAt);
+  const lockedUntil = onThisPhone(buzz?.lockedUntil);
+  const gates = [opensAt, lockedUntil].filter((at): at is number => at !== undefined && at > now);
   const nextGate = gates.length > 0 ? Math.min(...gates) : undefined;
   useEffect(() => {
     if (nextGate === undefined) return;
     const id = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextGate - Date.now()) + 20);
     return () => window.clearTimeout(id);
   }, [nextGate]);
-  const reading = buzz?.opensAt !== undefined && now < buzz.opensAt;
-  const falseStart = buzz?.lockedUntil !== undefined && now < buzz.lockedUntil;
+  const reading = opensAt !== undefined && now < opensAt;
+  const falseStart = lockedUntil !== undefined && now < lockedUntil;
   const listening = snapshot.clipPending === true;
   const timeIsUp = snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive;
   const stopped = stoppedSeconds(snapshot);
