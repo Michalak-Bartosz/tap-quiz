@@ -12,6 +12,10 @@ export function JoinScreen({ app }: { app: AppModel }) {
   const { cancelConnect, connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
   // The invite stays known after the first click: the link leaves the address bar, the pending session keeps it.
   const inviteKnown = Boolean(joinRoomId) || savedPlayerAtStart?.pendingJoin === true;
+  // The saved game of this invite (or of any, when none was opened), offered on a card above the form.
+  const resume = savedPlayerAtStart?.token && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) ? savedPlayerAtStart : null;
+  // While it reconnects, its card says so; the form below is not joining anything.
+  const joining = playerBusy && !resume;
   // Connecting and waiting for the Host can both be given up. A join that never got a token is withdrawn; a saved game stays
   // for the resume card.
   const back = () => {
@@ -36,8 +40,8 @@ export function JoinScreen({ app }: { app: AppModel }) {
           {joinInfo.title && <strong>{joinInfo.title}</strong>}
           {joinInfo.teamMode !== undefined && <span>{t(joinInfo.teamMode ? 'teamMode' : 'soloMode')}</span>}
         </div>}
-        {savedPlayerAtStart?.token && (!joinRoomId || savedPlayerAtStart.roomId === joinRoomId) && <div className="resume-banner player-resume">
-            <div><strong>{t('savedGame')}</strong><small>{snapshot && 'self' in snapshot ? snapshot.quiz.title : savedPlayerAtStart.playerSnapshot?.quiz.title ?? t('reconnectRoomHint')}</small></div>
+        {resume && <div className="resume-banner player-resume">
+            <div><strong>{t('savedGame')}</strong><small>{snapshot && 'self' in snapshot ? snapshot.quiz.title : resume.playerSnapshot?.quiz.title ?? t('reconnectRoomHint')}</small></div>
             <button className="button button-primary" disabled={playerBusy} onClick={() => { reconnectAttemptsRef.current = 0; void connectPlayer(); }}>{playerBusy ? t('reconnecting') : t('resumeGame')}</button>
             <button className="text-button danger" onClick={() => leaveRoom('library')}>{t('leave')}</button>
         </div>}
@@ -59,7 +63,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
           {joinTeams.length === 0 && joinInfo.teamMode === true && <small className="small-note">{t('teamPickNext')}</small>}
           {joinError && <p className="form-error" role="alert">{joinErrorMessage}</p>}
           {hasConnectionHelp(joinError) && <ConnectionHelp locale={locale} label={t('connectionHelpLink')} />}
-          <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{playerBusy ? <><span className="spinner" /> {joinPending ? t('joinAwaitingApproval') : t('joining')}</> : <>{t('joinRoom')} <Icon name="arrowForward" /></>}</button>
+          <button className="button button-primary button-wide" disabled={playerBusy || (joinTeams.length > 0 && !selectedTeamId) || (!joinRoomId && !readSavedPlayer() && !roomCodeInput.trim())}>{joining ? <><span className="spinner" /> {joinPending ? t('joinAwaitingApproval') : t('joining')}</> : <>{t('joinRoom')} <Icon name="arrowForward" /></>}</button>
         </form>
         <p className="small-note">{t('noSignup')}</p>
       </div>

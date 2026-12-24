@@ -604,6 +604,9 @@ test('offers a saved Player session after a refresh, resumes it on tap and Leave
   await page.getByRole('button', { name: /Return to Room/ }).click();
   await expect(page.getByRole('heading', { name: 'Join the Room.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reconnecting' })).toBeVisible();
+  // Only the saved game is at work: the form's button does not claim to be joining as well.
+  await expect(page.getByRole('button', { name: 'Join Room' })).toBeDisabled();
+  await expect(page.getByText('Joining…')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tapquiz_player_session_v1'))).toBeNull();
