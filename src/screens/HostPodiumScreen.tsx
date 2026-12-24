@@ -8,12 +8,14 @@ import type { AppModel } from '../app/useAppModel';
 import { SharePodiumButton } from '../components/SharePodiumButton';
 import { ReactionLayer } from '../components/ReactionLayer';
 import { Icon } from '../ui/Icon';
+import { useOwnClicks } from '../ui/useOwnClicks';
 // The report (statistics and export) is only used after the game, so it loads on demand.
 const ResultsExport = lazyScreen(() => import('../components/ResultsExport'), 'ResultsExport');
 const QuizStats = lazyScreen(() => import('../components/QuizStats'), 'QuizStats');
 
 export function HostPodiumScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { endHostRoom, exportQuiz, playAgain, locale, orderedPlayers, reactions, t, setNotice } = app;
+  useOwnClicks('host:podium');
   return (
     <main className="page podium-page">
       <div className="podium-heading"><p className="eyebrow">{t('thatIsAWrap')}</p><h1>{t('whatAFinish')}</h1><p>{snapshot.quiz.title} · {formatQuestionCount(snapshot.history?.length || snapshot.quiz.questions.length, locale)}</p></div>

@@ -44,3 +44,24 @@ test('an answer that arrives after the question closed is called too late, in th
   await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.release()));
   await expect(ola.getByText(/Za późno: odpowiedź dotarła po czasie/)).toBeVisible();
 });
+
+test('an answer lost on a dead link is sent once the Host resumes, when the phone came back to a paused question', async ({ context }) => {
+  const { host, link } = await openRoom(context, [question('2 + 2?', { timeLimit: 120 }), question('1 + 3?')], { title: 'Lock quiz' });
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+
+  type Net = { __tapquizMockNet: Array<{ blackhole: () => void; restore: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.blackhole()));
+  await ola.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: 'Pause' }).click();
+  await expect(ola.locator('.answer-status')).toContainText('answers are locked', { timeout: 30_000 });
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(ola.locator('.answer-status')).toContainText('PAUSED', { timeout: 25_000 });
+  // The Host does not have it, so the phone must not show it as sent.
+  await expect(ola.locator('.answer-option[aria-pressed="true"]')).toHaveCount(0);
+
+  await host.getByRole('button', { name: 'Resume' }).click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 1', { timeout: 10_000 });
+  await expect(ola.locator('.answer-option').nth(1)).toHaveAttribute('aria-pressed', 'true');
+});

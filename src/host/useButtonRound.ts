@@ -45,7 +45,8 @@ export function useButtonRound({ hostRef, snapshot, ready, synced, seats, send, 
     // A holder whose button the Master no longer knows is closed like a holder on a phone, further down.
     const holder = want.kind === 'lock' ? numberOf(want.mac) : undefined;
     if (holder !== undefined) {
-      const key = `lock:${round}`;
+      // The holder is part of it: a correction can hand the same attempt's question to somebody else.
+      const key = `lock:${round}:${holder}`;
       if (sent.current === key) return;
       sent.current = key;
       send({ cmd: 'lock', player: holder });

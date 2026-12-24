@@ -54,3 +54,16 @@ export function assignTeams(snapshot: RoomSnapshot, assignments: ReadonlyMap<str
   });
   return players.some((person, index) => person !== snapshot.players[index]) ? players : null;
 }
+
+/**
+ * The Room with the given team assignments, or null when nobody changes team. A nomination only reaches another team, so one
+ * that now stays within a team is dropped: the Host screen and the chooser's phone must not promise it.
+ */
+export function withTeamAssignments(snapshot: RoomSnapshot, assignments: ReadonlyMap<string, string>): RoomSnapshot | null {
+  const players = assignTeams(snapshot, assignments);
+  if (!players) return null;
+  const { nextTarget, ...rest } = snapshot;
+  const teamOf = (id: string | undefined) => players.find((person) => person.id === id)?.teamId;
+  const stays = nextTarget !== undefined && teamOf(nextTarget) !== teamOf(snapshot.target);
+  return { ...rest, players, ...(stays ? { nextTarget } : {}) };
+}

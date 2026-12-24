@@ -3,12 +3,12 @@
  * the phones' buzzer: they are open exactly when a claim from their Player would be taken.
  */
 import type { RoomSnapshot } from '../domain';
-import { claimRefusal, isBuzzerQuestion } from './buzzRound';
+import { claimRefusal, isBuzzerQuestion, winningAttempt } from './buzzRound';
 import { isGettingReady, READY_TOLERANCE_MS, readySecondsLeft } from './getReady';
 
 export type ButtonRound =
   | { kind: 'off' }
-  /** A Player with a button has the floor: it stays lit. */
+  /** A Player with a button has the floor, or won the question: it stays lit. */
   | { kind: 'lock'; mac: string }
   /** The buzzer is open for these buttons. */
   | { kind: 'open'; macs: string[] }
@@ -18,8 +18,12 @@ export type ButtonRound =
 export function buttonRound(snapshot: RoomSnapshot, now: number): ButtonRound {
   const { buzz, players } = snapshot;
   if (!buzz || (snapshot.phase !== 'QUESTION_ACTIVE' && snapshot.phase !== 'ROUND_SUMMARY') || !isBuzzerQuestion(snapshot)) return { kind: 'off' };
-  if (buzz.step === 'HELD') {
-    const mac = players.find((person) => person.id === buzz.holder)?.button;
+  const scored = snapshot.phase === 'ROUND_SUMMARY';
+  if (scored || buzz.step === 'HELD') {
+    // A scored question belongs to whoever won it, which the Host's corrections may change; an open one to who has the floor.
+    const voided = scored && snapshot.review?.voided === true;
+    const lit = !scored ? buzz.holder : voided ? undefined : winningAttempt(buzz)?.playerId;
+    const mac = players.find((person) => person.id === lit)?.button;
     // Without a button there is nothing to light, and a lock that names nobody makes every button show that time ran out.
     return mac ? { kind: 'lock', mac } : { kind: 'off' };
   }

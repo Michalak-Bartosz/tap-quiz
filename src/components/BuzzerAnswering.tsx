@@ -13,6 +13,9 @@ import { stoppedSeconds } from '../round/pauseRound';
 import type { PlayerRoomSnapshot, PublicQuestion } from '../domain';
 import type { AppModel } from '../app/useAppModel';
 
+/** Winning the floor puts the answers under the thumb still tapping BUZZ: they take a moment before they count. */
+const FLOOR_SETTLE_MS = 600;
+
 /** The phone while a question is answered by buzzing in: one big button, and who holds the floor. */
 export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppModel; snapshot: PlayerRoomSnapshot; currentQuestion: PublicQuestion }) {
   const { countdown, player, submitBuzz, submitBuzzAnswer, buzzedKey, t } = app;
@@ -37,6 +40,12 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const paused = snapshot.pausedAt !== undefined;
   const answerDeadline = mine && !paused && buzz?.answerBy !== undefined ? buzz.answerBy - app.clockOffsetRef.current : undefined;
   const answerSecondsLeft = useSecondsUntil(answerDeadline);
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!mine) { setSettled(false); return; }
+    const id = window.setTimeout(() => setSettled(true), FLOOR_SETTLE_MS);
+    return () => window.clearTimeout(id);
+  }, [mine]);
   const theirs = buzz?.step === 'HELD' && !mine;
   const auction = buzz?.bid !== undefined && !buzz.bid.done;
   const bidPlay = buzz?.bid?.done === true && buzz.bid.bestSeconds !== undefined && buzz.attempt === 0 && buzz.step === 'ARMED';
@@ -84,13 +93,13 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {isMulti && (
         <div className={`buzzer-multi ${mine ? '' : 'is-preview'}`}>
-          <MultiAnswer key={attemptKey} options={currentQuestion.options} sentCode={mineAnswer?.option ?? null} locked={offline || paused || !mine || mineAnswer !== null} secondsLeft={mine ? answerSecondsLeft : null} onSubmit={(code) => answer(code)} t={t} />
+          <MultiAnswer key={attemptKey} options={currentQuestion.options} sentCode={mineAnswer?.option ?? null} locked={offline || paused || !settled || !mine || mineAnswer !== null} secondsLeft={mine ? answerSecondsLeft : null} onSubmit={(code) => answer(code)} t={t} />
         </div>
       )}
       {hasTiles && !isMulti && (
         <div className={`answer-board ${currentQuestion.kind === 'TRUE_FALSE' ? 'is-true-false' : ''} ${mine ? '' : 'is-preview'}`}>
           {currentQuestion.options.map((option, index) => buzz?.dropped?.includes(index) ? null : (
-            <AnswerOption key={index} index={index} text={option} disabled={offline || paused || !mine || mineAnswer !== null}
+            <AnswerOption key={index} index={index} text={option} disabled={offline || paused || !settled || !mine || mineAnswer !== null}
               state={mineAnswer === null ? undefined : mineAnswer.option === index ? 'selected' : 'dim'} onClick={() => answer(index)} />
           ))}
         </div>

@@ -15,6 +15,7 @@ import { hasCinemaMedia, hasStageMedia, startsInCinema } from '../media/mediaKin
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
+import { useOwnClicks } from '../ui/useOwnClicks';
 import { ConfirmDialog } from '../ui/notify';
 import { BackAction } from '../ui/overlayStack';
 import { formatRoundPoints, formatSeconds } from '../i18n/format';
@@ -58,6 +59,7 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     begin(buildPracticeQuestions(quiz, options));
   };
   const [confirmingExit, setConfirmingExit] = useState(false);
+  useOwnClicks(`practice:${phase}:${index}:${results.length}`);
   const exit = () => setScreen('library');
   const askExit = () => setConfirmingExit(true);
   // The rules decide when a run is over: out of lives or a target score reached end it before the last question.
@@ -157,7 +159,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
     if (paused) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const number = Number(event.key);
-      if (Number.isInteger(number) && number >= 1 && number <= question.options.length && !event.ctrlKey && !event.metaKey && !event.altKey && !(event.target instanceof HTMLInputElement)) submit({ code: number - 1 });
+      if (Number.isInteger(number) && number >= 1 && number <= question.options.length && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !(event.target instanceof HTMLInputElement)) submit({ code: number - 1 });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

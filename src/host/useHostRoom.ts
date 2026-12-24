@@ -14,7 +14,7 @@ import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptio
 import type { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
 import { HOST_SESSION_KEY } from '../app/constants';
 import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../app/storage';
-import { assignTeams, balancedTeamAssignments, canEditTeams } from '../app/teams';
+import { balancedTeamAssignments, canEditTeams, withTeamAssignments } from '../app/teams';
 import { createCoalescer, disposeHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { handleHostMessage } from './hostMessages';
 import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick, sendQuestionStart, sendRoundResults } from './hostBroadcast';
@@ -455,9 +455,9 @@ export function useHostRoom(state: HostRoomState) {
   const applyTeamAssignments = (assignments: Map<string, string>) => {
     const runtime = hostRef.current;
     if (!runtime || !canEditTeams(runtime.snapshot)) return false;
-    const players = assignTeams(runtime.snapshot, assignments);
-    if (!players) return false;
-    saveSnapshot(runtime, { ...runtime.snapshot, players });
+    const next = withTeamAssignments(runtime.snapshot, assignments);
+    if (!next) return false;
+    saveSnapshot(runtime, next);
     return true;
   };
 
