@@ -42,6 +42,11 @@ describe('single delivery', () => {
     expect(canRetarget(opened, 'ann')).toBe(false);
     expect(canRetarget({ ...opened, answers: { 't-ann': { selectedOption: 0, timestamp: 1, answeredDuringAudioClip: false } } }, 'bob')).toBe(false);
   });
+  it('does not offer a Player who has run out of lives', () => {
+    const opened = openQuestion(room(0), 1000, false);
+    const out = { ...opened, players: opened.players.map((entry) => entry.id === 'bob' ? { ...entry, lives: 0 } : entry) };
+    expect(canRetarget(out, 'bob')).toBe(false);
+  });
   it('scores only the target and leaves the others untouched', () => {
     const opened = openQuestion(room(0), 1000, false);
     const answers = { 't-ann': { selectedOption: opened.quiz.questions[0].correctOptionIndex, timestamp: 2000, answeredDuringAudioClip: false } };
