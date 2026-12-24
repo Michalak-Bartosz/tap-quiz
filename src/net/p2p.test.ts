@@ -2,11 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isDoorRoomFor, RoomPeer } from './p2p';
 
 const leave = vi.hoisted(() => vi.fn(async () => undefined));
+/** What the fake Rooms were told to call with a message, so a test can speak as the other side. */
+const heard = vi.hoisted(() => [] as ((data: unknown, from: { peerId: string }) => void)[]);
 const fakeRoom = vi.hoisted(() => () => ({
   ready: Promise.resolve(),
-  makeAction: () => ({ send: async () => undefined, onMessage: () => undefined }),
+  makeAction: (name: string) => ({
+    send: async () => undefined,
+    onMessage: (listener: (data: unknown, from: { peerId: string }) => void) => { if (name === 'ctl') heard.push(listener); },
+  }),
   onPeerJoin: () => undefined,
   onPeerLeave: () => undefined,
+  getPeers: () => ({}),
   onError: () => undefined,
   leave,
 }));
@@ -53,5 +59,35 @@ describe('closing the tab', () => {
     peer.destroy();
     hide(page, false);
     expect(leave).not.toHaveBeenCalled();
+  });
+});
+
+describe('looking for the Host', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); heard.length = 0; });
+
+  const look = async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, clearTimeout }));
+    const peer = new RoomPeer(room, 'player', 'key');
+    await peer.start();
+    const errors: string[] = [];
+    peer.on('error', (error) => errors.push(error.type));
+    peer.connect();
+    return errors;
+  };
+
+  it('gives up after 20 s when nobody answers', async () => {
+    const errors = await look();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(errors).toEqual(['host-not-found']);
+  });
+
+  it('waits once more for a Host that has answered but whose private room is still opening', async () => {
+    const errors = await look();
+    heard[0]({ c: 'host', id: 'the-host' }, { peerId: 'peer-1' });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(errors).toEqual([]);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(errors).toEqual(['host-not-found']);
   });
 });
