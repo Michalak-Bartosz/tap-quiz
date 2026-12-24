@@ -49,6 +49,18 @@ describe('handleHostMessage join handling', () => {
   });
 });
 
+describe('handleHostMessage language', () => {
+  it('takes a language the app knows and ignores anything else, which would leave the saved Room unreadable', () => {
+    const connection = {} as RoomConnection;
+    const { context } = setup({ connections: new Map([['p1', connection]]) });
+    handleHostMessage(context, connection, { type: 'LANGUAGE', language: 'xx' } as never);
+    handleHostMessage(context, connection, { type: 'LANGUAGE' } as never);
+    expect(context.saveSnapshot).not.toHaveBeenCalled();
+    handleHostMessage(context, connection, { type: 'LANGUAGE', language: 'pl' } as never);
+    expect(context.saveSnapshot).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('handleHostMessage answer grace', () => {
   const question = DEFAULT_DEMO_QUIZ.questions[0];
   function active(endsAt: number, rtt: number[]) {
