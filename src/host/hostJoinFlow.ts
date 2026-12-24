@@ -100,6 +100,21 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     saveSnapshot(runtime, { ...runtime.snapshot, pendingJoins });
   };
 
+  /**
+   * A phone that asks again while its earlier request still waits (its connection died without the Host noticing) takes the
+   * old request's place, or its own name would be refused as already taken.
+   */
+  const replaceRequest = (message: WireMessage) => {
+    const { device, nickname } = message;
+    if (typeof device !== 'string' || !device || typeof nickname !== 'string') return;
+    for (const [id, entry] of runtime.pendingJoins) {
+      if (entry.message.device !== device || entry.message.nickname !== nickname) continue;
+      runtime.pendingJoins.delete(id);
+      runtime.snapshot = { ...runtime.snapshot, pendingJoins: (runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id) };
+      entry.connection.close();
+    }
+  };
+
   runtime.approveJoin = (id) => {
     const entry = runtime.pendingJoins.get(id);
     if (!entry) return;
@@ -134,5 +149,5 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     void sendSecure(connection, { type: 'JOIN_PENDING' }, key, runtime.peer.id);
   };
 
-  return { sendJoinFailure, completeJoin, queueJoin };
+  return { sendJoinFailure, completeJoin, queueJoin, replaceRequest };
 }

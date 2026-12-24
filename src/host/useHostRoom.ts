@@ -215,11 +215,11 @@ export function useHostRoom(state: HostRoomState) {
       persistHostSession(persistedSession);
       setSavedHostSession(persistedSession);
 
-      const { sendJoinFailure, completeJoin, queueJoin } = createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf });
+      const { sendJoinFailure, completeJoin, queueJoin, replaceRequest } = createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf });
 
       peer.on('connection', (connection) => {
         const receive = createOrderedReceiver<WireMessage>(key, (message) => {
-          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, scheduleBuzzSettle, judgeBuzz, answerAloud, correctVerdict, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
+          handleHostMessage({ runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, replaceRequest, completeJoin, scheduleBuzzSettle, judgeBuzz, answerAloud, correctVerdict, showReaction: (playerId, emoji) => showReaction(runtime, playerId, emoji) }, connection, message);
         }, (error) => console.warn('Ignored an invalid room message.', error));
         connection.on('data', (data) => receive(data, connection.peer));
       });

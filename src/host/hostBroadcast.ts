@@ -58,3 +58,14 @@ export function sendReplaced(runtime: HostRuntime, connection: Parameters<typeof
 export function sendKick(runtime: HostRuntime, connection: Parameters<typeof sendSecure>[0]): Promise<void> {
   return send(runtime, connection, { type: 'KICK' });
 }
+
+/**
+ * Phones waiting for approval or choosing a team have nothing else from the Host to hear: the ping tells them the link is
+ * alive, and its absence that they have to connect again.
+ */
+export function pingWaiting(runtime: HostRuntime, now: number): void {
+  const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
+  for (const connection of [...waiting, ...(runtime.teamWatchers?.keys() ?? [])]) {
+    if (connection.open) void send(runtime, connection, { type: 'PING', timestamp: now });
+  }
+}
