@@ -53,16 +53,18 @@ export function openQuestion(snapshot: RoomSnapshot, now: number, hasAudioClip: 
 export function clipStarted(snapshot: RoomSnapshot, now: number, clipSeconds?: number): RoomSnapshot | null {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.clipPending || isAuctionOpen(snapshot.buzz)) return null;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
+  // A paused clock is read from the moment of the pause: resuming adds the time since then.
+  const at = snapshot.pausedAt ?? now;
   // Time kept from before a restarted clip (see judgeFloor) is all that follows the clip this time.
   const afterClipMs = snapshot.buzz?.pausedMs ?? question.timeLimit * 1000;
   return {
     ...snapshot,
-    ...(snapshot.buzz ? { buzz: rearmAt(snapshot.buzz, now) } : {}),
+    ...(snapshot.buzz ? { buzz: rearmAt(snapshot.buzz, at) } : {}),
     audioClipActive: true,
     clipPending: false,
     ...(answersFromClipStart(question) ? {
-      answerWindowStartTime: now,
-      ...(clipSeconds !== undefined && clipSeconds > 0 ? { endsAt: now + clipSeconds * 1000 + afterClipMs } : {}),
+      answerWindowStartTime: at,
+      ...(clipSeconds !== undefined && clipSeconds > 0 ? { endsAt: at + clipSeconds * 1000 + afterClipMs } : {}),
     } : {}),
   };
 }
@@ -74,10 +76,11 @@ export function clipStarted(snapshot: RoomSnapshot, now: number, clipSeconds?: n
 export function clipEnded(snapshot: RoomSnapshot, now: number): RoomSnapshot | null {
   if (snapshot.phase !== 'QUESTION_ACTIVE' || (!snapshot.clipPending && !snapshot.audioClipActive) || isAuctionOpen(snapshot.buzz)) return null;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
+  const at = snapshot.pausedAt ?? now;
   const answerWindowStartTime = answersFromClipStart(question) && snapshot.audioClipActive &&
     snapshot.answerWindowStartTime !== undefined
     ? snapshot.answerWindowStartTime
-    : now;
+    : at;
   const { pausedMs: kept, ...buzz } = snapshot.buzz ?? {};
   // Somebody took the floor before the clip was over (the Host skipped the rest): the whole limit waits for them.
   const held = snapshot.buzz?.step === 'HELD';
@@ -88,9 +91,9 @@ export function clipEnded(snapshot: RoomSnapshot, now: number): RoomSnapshot | n
     audioClipActive: false,
     clipPending: false,
     answerWindowStartTime,
-    endsAt: now + leftMs,
+    endsAt: at + leftMs,
   };
   // The auction's winner heard the seconds they bid and answers now; nobody else can buzz in on this attempt.
   const winner = snapshot.buzz?.step === 'ARMED' && bidSecondsToPlay(snapshot.buzz) !== undefined ? snapshot.buzz.bid?.best?.playerId : undefined;
-  return winner ? takeFloor(ended, winner, now, now, question.buzzer?.answerSec) : ended;
+  return winner ? takeFloor(ended, winner, at, at, question.buzzer?.answerSec) : ended;
 }

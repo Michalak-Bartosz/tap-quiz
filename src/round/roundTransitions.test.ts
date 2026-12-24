@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type Question, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { clipEnded, clipStarted, openQuestion } from './roundTransitions';
+import { resumeRound, secondsLeft } from './pauseRound';
 
 const player = (id: string, extra: Partial<Player> = {}): Player =>
   ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, ...extra });
@@ -61,6 +62,13 @@ describe('clip transitions', () => {
     const ended = clipEnded(playing, 9000) as RoomSnapshot;
     // the clock keeps running from the clip's start; only the end becomes real
     expect(ended).toMatchObject({ audioClipActive: false, answerWindowStartTime: 2000, endsAt: 29_000 });
+  });
+
+  it('counts a clip that ends during a pause from the moment of the pause', () => {
+    const playing = { ...clipStarted(pending(), 2000, 8)!, pausedAt: 3000 };
+    const ended = clipEnded(playing, 60_000)!;
+    expect(secondsLeft(ended, 60_000)).toBe(20);
+    expect(secondsLeft(resumeRound(ended, 90_000), 90_000)).toBe(20);
   });
 
   it('skipping a clip that never started opens the window right away', () => {

@@ -10,8 +10,10 @@ import { pickTarget } from './singleRound';
 /** `snapshot` is the Room already without the Player `playerId`. */
 export function releaseDeparted(snapshot: RoomSnapshot, playerId: string, now: number): RoomSnapshot {
   if (snapshot.phase !== 'QUESTION_ACTIVE') return snapshot;
-  if (snapshot.buzz?.holder === playerId) return releaseFloor(snapshot, now);
-  if (snapshot.buzz) return withdrawBid(snapshot, playerId, now);
+  // A paused clock is read from the moment of the pause: resuming adds the time since then.
+  const from = snapshot.pausedAt ?? now;
+  if (snapshot.buzz?.holder === playerId) return releaseFloor(snapshot, from);
+  if (snapshot.buzz) return withdrawBid(snapshot, playerId, from);
   return snapshot.target === playerId ? askSomebodyElse(snapshot, now) : snapshot;
 }
 
@@ -30,7 +32,6 @@ function askSomebodyElse(snapshot: RoomSnapshot, now: number): RoomSnapshot {
   const next = { ...snapshot, target };
   // Before the clock runs (a clip, or "get ready") there is no time to give back.
   if (snapshot.endsAt === undefined || snapshot.audioClipActive || isGettingReady(snapshot, now)) return next;
-  // A paused clock is read from the moment of the pause.
   const from = snapshot.pausedAt ?? now;
   return { ...next, answerWindowStartTime: from, endsAt: from + snapshot.quiz.questions[snapshot.questionIndex].timeLimit * 1000 };
 }
