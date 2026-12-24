@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A double click or double tap now counts once everywhere, not only between screens: it no longer removes two Players from the lobby or turns away two who wait for approval, and a held **Enter** presses a button once. Tiles ticked but never sent are not carried into the next game by a phone that was offline in between.
+
 - The second press of a double click or double tap no longer lands on the next screen, and a Player still tapping **BUZZ** no longer answers by accident. An answer lost on a dead link is sent when the Host resumes. The physical button lights whoever won the question, also after corrections. A held number key no longer flips a tick, **P** does nothing behind a dialog, and a nomination is dropped when both Players end up in one team.
 
 - A phone reloaded on the result of the last round follows the Host to the final podium again.
