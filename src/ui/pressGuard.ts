@@ -15,7 +15,7 @@ const PRESSABLE = 'button, a[href], summary, [role="button"], [role="option"], [
 const CONTROLS = `${PRESSABLE}, input, select, textarea, label`;
 
 type Seen = { label: string; left: number; top: number };
-type Press = { view: string; at: number; x: number; y: number; around: Map<Element, Seen> };
+type Press = { view: string; at: number; x: number; y: number; pressed: Element | null; around: Map<Element, Seen> };
 
 let view = '';
 
@@ -50,11 +50,16 @@ function controlsAround(x: number, y: number, target: Element | null) {
   return around;
 }
 
+/**
+ * Whether a press on this control repeats one already meant for it. The control pressed before stays itself wherever the layout
+ * has pushed it: a buzzer that shifts with the message above it must go on taking the taps of an impatient Player.
+ */
 function wasThere(control: Element, before: Press) {
   const then = before.around.get(control);
   if (!then) return false;
   const now = see(control);
-  return now.label === then.label && Math.abs(now.left - then.left) <= MOVED_PX && Math.abs(now.top - then.top) <= MOVED_PX;
+  if (now.label !== then.label) return false;
+  return control === before.pressed || (Math.abs(now.left - then.left) <= MOVED_PX && Math.abs(now.top - then.top) <= MOVED_PX);
 }
 
 /** Installed once, before the app renders. */
@@ -75,7 +80,7 @@ export function installPressGuard() {
       if (last) last.at = at;
       return;
     }
-    last = { view, at, x, y, around: controlsAround(x, y, control) };
+    last = { view, at, x, y, pressed: control, around: controlsAround(x, y, control) };
   }, true);
 
   // A held Enter repeats and presses the focused control again each time: pause, resume, pause.
