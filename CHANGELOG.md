@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The second press of a double click or double tap no longer lands on the next screen, and a Player still tapping **BUZZ** no longer answers by accident. An answer lost on a dead link is sent when the Host resumes. The physical button lights whoever won the question, also after corrections. A held number key no longer flips a tick, **P** does nothing behind a dialog, and a nomination is dropped when both Players end up in one team.
+
 - A phone reloaded on the result of the last round follows the Host to the final podium again.
 - Games with lives: somebody new who joins a game under way gets as many lives as the weakest Player still in it, instead of a full set.
 - Once a game is decided it stays decided: a correction after the other side has left no longer reopens it, teams can no longer be changed, and a Player who left at the podium is not carried into **Play again**. The judge's phone says when the Room is closed, the Host's notices about another tab follow the chosen language, and a held **P** no longer flips the pause. With reduced motion turned on, the answers no longer jump for a moment when a picture arrives.
