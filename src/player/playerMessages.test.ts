@@ -38,7 +38,6 @@ function setup(extra: Partial<PlayerMessageContext> = {}) {
   const runtime = { peer: { id: 'peer-1', destroy: peerDestroy } };
   const context = {
     ...calls,
-    screen: 'join',
     pendingRoundRef: { current: null }, playerRef: { current: runtime }, teamChangeTimerRef: { current: null },
     clockOffsetRef: { current: 0 }, playerReconnectEnabledRef: { current: true }, reconnectAttemptsRef: { current: 3 },
     existingSession: null, connection, peer: runtime.peer, runtime, key: null, keyText: 'key', id: 'room-1' ,
@@ -104,13 +103,13 @@ describe('join handshake', () => {
     expect(storage.writePlayerSession).not.toHaveBeenCalled();
   });
 
-  it('keeps the earlier result screen when a rejoin lands on the final podium of a game still being replayed', () => {
+  it('shows the podium to a Player who rejoins from the last result once the Host is on it', () => {
     const earlier = { ...snapshotFor('ROUND_SUMMARY'), finalPodium: { finalStandings: [], teamStandings: [] }, uiPhase: 'ROUND_RESULT' } as unknown as PlayerRoomSnapshot;
     const existingSession = { roomId: 'room-1', token: 'tok', playerSnapshot: earlier } as SavedPlayerSession;
     const { context, calls } = setup({ existingSession });
     send(context, { type: 'JOIN_ACK', success: true, playerSnapshot: snapshotFor('FINAL_PODIUM') });
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ phase: 'ROUND_SUMMARY' }));
-    expect(calls.setScreen).toHaveBeenCalledWith('playerResult');
+    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ phase: 'FINAL_PODIUM' }));
+    expect(calls.setScreen).toHaveBeenCalledWith('playerPodium');
   });
 
   it('keeps a Player who opened the podium on it while the Host still shows the last result', () => {
@@ -214,18 +213,18 @@ describe('STATE', () => {
   });
   it('does not send a Player back from the podium when the last result is sent again', () => {
     vi.mocked(storage.readSavedPlayer).mockReturnValue({ roomId: 'room-1', token: 'tok', finalPodiumSnapshot: snapshotFor('FINAL_PODIUM') } as SavedPlayerSession);
-    const { context, calls } = setup({ screen: 'playerPodium' });
+    const { context, calls } = setup();
     send(context, { type: 'STATE', snapshot: { ...snapshotFor('ROUND_SUMMARY'), finalPodium: { finalStandings: [], teamStandings: [], mvp: null } } });
     expect(calls.setScreen).toHaveBeenCalledWith('playerPodium');
     expect(calls.commitPendingRound).not.toHaveBeenCalled();
     expect(storage.persistPlayerSnapshot).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 'FINAL_PODIUM' }), true);
   });
-  it('does not jump from the round result to the podium before the Player saw their result', () => {
+  it('follows the Host to the podium also after a reload on the last result', () => {
     vi.mocked(storage.readSavedPlayer).mockReturnValue({ roomId: 'room-1', token: 'tok', playerSnapshot: { ...snapshotFor('ROUND_SUMMARY'), finalPodium: { finalStandings: [], teamStandings: [] } } } as unknown as SavedPlayerSession);
-    const { context, calls } = setup({ screen: 'playerResult' });
+    const { context, calls } = setup();
     send(context, { type: 'STATE', snapshot: snapshotFor('FINAL_PODIUM') });
-    expect(calls.setScreen).toHaveBeenCalledWith('playerResult');
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ phase: 'ROUND_SUMMARY' }));
+    expect(calls.setScreen).toHaveBeenCalledWith('playerPodium');
+    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ phase: 'FINAL_PODIUM' }));
   });
 });
 

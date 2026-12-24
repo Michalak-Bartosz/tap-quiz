@@ -77,6 +77,11 @@ test('a game that ends early keeps the number of the round on the phone', async 
   await kuba.locator('.answer-option').nth(0).click();
   await expect(ola.getByRole('button', { name: /See the podium/ })).toBeVisible({ timeout: 10_000 });
   await expect(ola.locator('.result-page .player-topline')).toContainText('Round 1');
+  // A reload on the last result changes nothing: the phone still follows the Host to the podium.
+  await ola.reload();
+  await expect(ola.getByRole('button', { name: /See the podium/ })).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  await expect(ola.locator('.player-podium')).toBeVisible({ timeout: 10_000 });
 });
 
 test('removing the Player who is asked hands the question to the next one', async ({ context }) => {

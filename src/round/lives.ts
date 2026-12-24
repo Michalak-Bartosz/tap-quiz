@@ -14,11 +14,16 @@ export function isAlive(player: Pick<Player, 'lives'>): boolean {
   return player.lives === undefined || player.lives > 0;
 }
 
-/** Everybody starts a game with lives with the same number of lives; Players who joined later get them when the next question opens. */
+/**
+ * Everybody starts a game with lives with the same number of lives. Who joins a game under way shares the lives their team
+ * has left, or has their own again after coming back; a newcomer gets what the weakest Player still in the game has, so
+ * that joining late never wins by itself.
+ */
 export function withStartingLives(players: Player[], lives: number): Player[] {
-  // A Player who joins a team in the middle of the game shares the lives the team has left; one who comes back has their own.
+  const stillIn = players.flatMap((person) => person.lives ? [person.lives] : []);
+  const newcomer = stillIn.length ? Math.min(...stillIn) : lives;
   return players.map((person) => person.lives === undefined
-    ? { ...person, lives: (person.teamId === undefined ? undefined : teamLives(players, person.teamId)) ?? person.returningLives ?? lives }
+    ? { ...person, lives: (person.teamId === undefined ? undefined : teamLives(players, person.teamId)) ?? person.returningLives ?? newcomer }
     : person);
 }
 
