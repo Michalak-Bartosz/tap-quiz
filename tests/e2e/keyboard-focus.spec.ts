@@ -137,3 +137,60 @@ test('a pinned bar does not hide what Tab moves to', async ({ context }) => {
   await expect(host.locator('.host-stage .stage-footer')).toBeVisible();
   expect(await covered(host)).toEqual([]);
 });
+
+/*
+ * WCAG 2.4.3: a control that removes, disables or replaces itself must not take the focus with it, or the next Tab starts
+ * again from the top of the page.
+ */
+test('the focus stays in place when a control of the editor removes itself', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const press = async (name: string) => { await button(name).focus(); await page.keyboard.press('Enter'); };
+  await page.getByRole('textbox', { name: 'Your question' }).fill('First question?');
+
+  await press('Add translation: Polish PL');
+  await expect(page.getByRole('button', { name: /^PL ?Polish/ })).toBeFocused();
+  await page.getByRole('button', { name: /^EN ?English/ }).click();
+
+  await press('＋ Add answer option');
+  await press('＋ Add answer option');
+  await press('Remove answer 4');
+  await expect(button('Remove answer 3')).toBeFocused();
+
+  await press('Duplicate question');
+  await expect(button('Duplicate question')).toBeFocused();
+  await press('Delete question');
+  await expect(button('Delete question')).toHaveCount(0);
+  await expect(page.locator(':focus')).toHaveCount(1);
+
+  await press('Duplicate question');
+  await press('Delete question 2');
+  await expect(page.locator('.sidebar-item')).toHaveCount(1);
+  await expect(page.locator('.sidebar-item :focus')).toHaveCount(1);
+
+  // Switched off on the last row: the button that moves it back takes over.
+  await press('Duplicate question 1');
+  await press('Move question up 2');
+  await expect(button('Move question down 1')).toBeFocused();
+
+  await press('Add media');
+  await expect(page.locator('main :focus')).toHaveCount(1);
+
+  await page.locator('.add-ai').focus();
+  await page.keyboard.press('Enter');
+  await press('I have the answer');
+  await expect(page.getByRole('tab', { name: /Paste the answer/ })).toBeFocused();
+});
+
+test('a tap leaves the focus alone, so no phone keyboard opens', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: /Create quiz/ }).click();
+  await page.getByRole('button', { name: '＋ Add answer option' }).click();
+  await page.getByRole('button', { name: 'Remove answer 3' }).click();
+  await expect(page.getByRole('button', { name: 'Remove answer 3' })).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await expect(page.locator('main :focus')).toHaveCount(0);
+});

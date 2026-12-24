@@ -17,6 +17,7 @@ import { ScreenSkeleton } from './ui/Skeleton';
 import { useLiveAnnouncements } from './a11y/useLiveAnnouncements';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
+import { useKeepFocus } from './a11y/keepFocus';
 
 const EditorScreen = lazyScreen(() => import('./screens/EditorScreen'), 'EditorScreen');
 const HostRoomScreen = lazyScreen(() => import('./screens/HostRoomScreen'), 'HostRoomScreen');
@@ -81,6 +82,8 @@ function App() {
   // The tab title names the screen (WCAG 2.4.2), so a screen reader and the tab strip say where the Room is.
   const pageTitle = `${t(titleKeyFor(screen, snapshot?.phase))} · TapQuiz`;
   useEffect(() => { if (document.title !== pageTitle) document.title = pageTitle; }, [pageTitle]);
+
+  useKeepFocus();
 
   // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.
