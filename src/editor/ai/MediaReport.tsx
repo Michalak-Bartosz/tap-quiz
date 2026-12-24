@@ -1,49 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Quiz } from '../../domain';
 import type { TranslationKey } from '../../i18n';
-import { checkMediaLinks, isBroken, mediaFixRequest, mediaLinks, type MediaLink, type MediaResult } from '../../ai/checkMedia';
+import { isBroken, mediaFixRequest, type MediaLink, type MediaResult } from '../../ai/checkMedia';
 import { docsUrl } from '../../ai/quizFormat';
 import { Icon } from '../../ui/Icon';
+import type { MediaCheck } from './useMediaCheck';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 const KIND_LABELS: Record<MediaLink['kind'], TranslationKey> = { youtube: 'aiMediaVideo', file: 'aiMediaRecording', image: 'aiMediaPicture' };
+const PROBLEMS: Record<Exclude<MediaResult['state'], 'ok'>, TranslationKey> = { missing: 'aiMediaMissing', blocked: 'aiMediaBlocked', unknown: 'aiMediaUnknown' };
 
-/** What became of the links in a pasted quiz: the titles of the videos found, and what does not work. */
-export function MediaReport({ quizzes, t, onCopy }: { quizzes: Quiz[]; t: Translate; onCopy: (text: string, success: TranslationKey) => void }) {
-  const links = useMemo(() => mediaLinks(quizzes), [quizzes]);
-  const [checked, setChecked] = useState<{ links: MediaLink[]; results: Record<string, MediaResult> }>({ links, results: {} });
-  const results = checked.links === links ? checked.results : {};
-  useEffect(() => {
-    let cancelled = false;
-    setChecked({ links, results: {} });
-    void checkMediaLinks(links, (key, result) => setChecked((current) => ({ links, results: { ...current.results, [key]: result } })), () => cancelled);
-    return () => { cancelled = true; };
-  }, [links]);
+/** What became of the links in a pasted quiz: what does not work, then the titles of the videos found. */
+export function MediaReport({ check: { links, results }, t, onCopy }: { check: MediaCheck; t: Translate; onCopy: (text: string, success: TranslationKey) => void }) {
   if (!links.length) return null;
 
   const done = Object.keys(results).length;
   const broken = links.flatMap((link) => isBroken(results[link.key]) ? [{ ...link, state: results[link.key].state }] : []);
-  const unknown = links.filter((link) => results[link.key]?.state === 'unknown').length;
+  const unchecked = links.filter((link) => results[link.key]?.state === 'unknown');
   const summary = done < links.length ? t('aiMediaChecking', { done, total: links.length })
     : broken.length ? t('aiMediaBroken', { count: broken.length, total: links.length })
-      : unknown ? t('aiMediaUnchecked', { count: unknown, total: links.length })
+      : unchecked.length ? t('aiMediaUnchecked', { count: unchecked.length, total: links.length })
         : t('aiMediaAllWork', { count: links.length });
-  // Videos are listed by their real title, so the author can tell a wrong song; other links only when they fail.
-  const listed = links.filter((link) => isBroken(results[link.key]) || results[link.key]?.title);
+  // What needs attention comes first; videos that work are listed by their real title, so a wrong song is seen.
+  const listed = [...links.filter((link) => isBroken(results[link.key])), ...unchecked, ...links.filter((link) => results[link.key]?.title)];
 
   return (
     <div className={`ai-media ${broken.length ? 'ai-media-bad' : ''}`}>
       <p className="ai-media-summary" role="status">{summary}</p>
       {listed.length > 0 && <ul>
         {listed.map((link) => {
-          const result = results[link.key];
-          const bad = isBroken(result);
+          const { state, title } = results[link.key];
           return (
-            <li key={link.key} className={bad ? 'ai-media-item-bad' : ''}>
-              <Icon name={bad ? 'close' : 'check'} />
+            <li key={link.key} className={`ai-media-item-${state}`}>
+              <Icon name={state === 'ok' ? 'check' : state === 'unknown' ? 'info' : 'close'} />
               <span><strong>{t('aiProblemQuestion', { number: link.question })}</strong>{' '}
-                {bad ? `${t(KIND_LABELS[link.kind])}: ${t(result.state === 'blocked' ? 'aiMediaBlocked' : 'aiMediaMissing')}` : result.title}</span>
+                {state === 'ok' ? title : `${t(KIND_LABELS[link.kind])}: ${t(PROBLEMS[state])}`}</span>
             </li>
           );
         })}

@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- **Generate with AI** now asks the assistant to find pictures, videos and song clips itself (turn on its web search), with rules for good clips (a recognisable fragment, never quoted lyrics) and for a polished quiz. You can also limit it to your own links or to text only. A pasted reply has its links checked: the videos found are named, and links that do not work can be sent back to the assistant for new ones.
+
 - On a very slow network a phone that has already reached the Host waits longer for its own connection to open, instead of giving up with “No Host answered in this Room”.
 
 - With manual approval, a request still waiting when the game starts (in a Room closed after its start) or when the last question is scored is refused right away: the phone says the game has started instead of waiting for a Host who could no longer let it in.

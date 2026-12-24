@@ -41,11 +41,11 @@ test('the prompt follows the rules, who-answers and music options and the music 
   await expect(prompt).toHaveValue(/"delivery":"buzzer"/);
   await expect(prompt).toHaveValue(/"suggestedRules":"MELODY"/);
   await expect(prompt).toHaveValue(/"answerFromClipStart":true/);
-  await expect(prompt).toHaveValue(/find them YOURSELF with web search/);
-  await expect(prompt).toHaveValue(/Never quote or paraphrase lyrics/);
-  await page.getByLabel('The assistant finds pictures, films and music itself').uncheck();
+  await expect(prompt).toHaveValue(/Search the web for the pictures, videos and music/);
+  await expect(prompt).toHaveValue(/Never quote lyrics instead of a clip/);
+  await page.getByRole('button', { name: 'Only my links' }).click();
   await expect(prompt).toHaveValue(/ONLY links I supplied/);
-  await expect(prompt).not.toHaveValue(/YOURSELF/);
+  await expect(prompt).not.toHaveValue(/Search the web for the pictures/);
 
   await page.route('https://www.youtube.com/oembed**', (route) => route.abort());
   const example = await readFile('docs/en/ai/example-music-quiz.json', 'utf8');

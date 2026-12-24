@@ -5,6 +5,8 @@ import { formatQuestionCount } from '../../i18n';
 import { inspectReply, type ReplySummary } from '../../ai/inspectReply';
 import { docsUrl } from '../../ai/quizFormat';
 import { MediaReport } from './MediaReport';
+import { useMediaCheck } from './useMediaCheck';
+import { isBroken } from '../../ai/checkMedia';
 import { Icon } from '../../ui/Icon';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -42,7 +44,9 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
   const describe = (summary: ReplySummary[]) => summary.map((entry) =>
     `“${entry.title}”: ${formatQuestionCount(entry.questions, locale)} (${entry.kinds.map((kind) => t(KIND_LABELS[kind])).join(', ')})`).join('; ');
   const problemsFor = inspection.state === 'invalid' ? inspection : undefined;
-  const usable = inspection.state === 'ready' ? inspection.quizzes : problemsFor?.salvage?.quizzes;
+  const media = useMediaCheck(inspection.state === 'ready' ? inspection.quizzes : problemsFor?.salvage?.quizzes);
+  // With links to fix, asking for new ones is the main action.
+  const brokenLinks = Object.values(media.results).some(isBroken);
   const fixRequest = inspection.state === 'invalid' || inspection.state === 'broken' ? inspection.fixRequest : '';
 
   return (
@@ -79,9 +83,9 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
           {problemsFor?.salvage && <small className="small-note">{t('aiImportValidHint')}</small>}
         </div>
       )}
-      {usable && <MediaReport quizzes={usable} t={t} onCopy={onCopy} />}
+      <MediaReport check={media} t={t} onCopy={onCopy} />
       <div className="button-row">
-        <button className="button button-primary" onClick={() => ready && onApply(ready)} disabled={!ready}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
+        <button className={`button ${brokenLinks ? 'button-quiet' : 'button-primary'}`} onClick={() => ready && onApply(ready)} disabled={!ready}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
         <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>
         <button className="button button-quiet" onClick={onBack}><Icon name="arrowBack" /> {t('aiTabBuild')}</button>
       </div>

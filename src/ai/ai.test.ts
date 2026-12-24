@@ -177,11 +177,11 @@ describe('every question type and option from the prompt imports', () => {
     expect(only).not.toContain('- SLIDER:');
     expect(only).not.toContain('co najmniej raz');
   });
-  it('mentions media only when requested', () => {
+  it('says where the media comes from', () => {
     const options = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 5, difficulty: 'easy' as const, kinds: ['CHOICE' as const],
       notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
-    expect(buildPrompt(options)).not.toContain('Media:');
-    expect(buildPrompt({ ...options, useMedia: true })).toContain('ONLY links I supplied');
+    expect(buildPrompt({ ...options, media: 'none' })).toContain('Text questions only');
+    expect(buildPrompt({ ...options, media: 'mine' })).toContain('ONLY links I supplied');
   });
   it('accepts media on any kind, with sloppy source types', () => {
     const base = { text: 'What do you see?', options: ['a', 'b'], correctOptionIndex: 0 };
@@ -225,11 +225,12 @@ describe('prompt options for rules, who answers and music', () => {
     expect(buildPrompt({ ...base, locale: 'pl', rules: 'MELODY' })).toContain('"suggestedRules":"MELODY"');
   });
   it('music mode implies media and asks for audio-only clips counted from their start', () => {
-    const prompt = buildPrompt({ ...base, musicClips: true });
+    const prompt = buildPrompt({ ...base, media: 'mine', musicClips: true });
     expect(prompt).toContain('ONLY links I supplied');
     expect(prompt).toContain('"answerFromClipStart":true');
     expect(prompt).toContain('"youtubeMode":"audio"');
-    expect(buildPrompt(base)).not.toContain('answerFromClipStart');
+    expect(buildPrompt({ ...base, media: 'mine' })).not.toContain('answerFromClipStart');
+    expect(buildPrompt({ ...base, media: 'none', musicClips: true })).toContain('Search the web');
   });
 });
 
@@ -318,7 +319,9 @@ describe('prompt structure', () => {
   it('ends with the checklist and the output rule, after the embedded format', () => {
     const prompt = buildPrompt(base);
     expect(prompt.indexOf('--- end of format ---')).toBeLessThan(prompt.indexOf('Before you reply'));
-    expect(prompt.trimEnd().endsWith('instead of cutting the JSON off.')).toBe(true);
+    // Searching on its own, the assistant has one reason not to return JSON, said right after the output rule.
+    expect(prompt.trimEnd().endsWith('turn on web search.')).toBe(true);
+    expect(buildPrompt({ ...base, media: 'mine' }).trimEnd().endsWith('instead of cutting the JSON off.')).toBe(true);
     expect(prompt).toContain('Exactly 8 questions');
     expect(prompt).toContain('same question ids and exactly');
     expect(buildPrompt({ ...base, extraLanguages: [] })).not.toContain('same question ids and exactly');
@@ -375,7 +378,7 @@ describe('prompt controls', () => {
   const base = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 10, difficulty: 'mixed' as const, kinds: ['CHOICE' as const],
     notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
   it('uses exact counts instead of the total, and every extra control', () => {
-    const prompt = buildPrompt({ ...base, kindCounts: { CHOICE: 3, TEXT: 2, ORAL: 0 }, audience: 'kids', tone: 'playful', ramp: true, choiceOptions: 3, timeLimit: 20,
+    const prompt = buildPrompt({ ...base, media: 'mine', kindCounts: { CHOICE: 3, TEXT: 2, ORAL: 0 }, audience: 'kids', tone: 'playful', ramp: true, choiceOptions: 3, timeLimit: 20,
       title: 'My quiz', icon: 'bolt', color: 'teal', avoid: 'dates', deliveries: ['buzzer'], deliveryShare: 50, links: [{ url: 'https://a.b/c.mp3', note: 'song' }, { url: ' ', note: 'x' }] });
     expect(prompt).toContain('Number of questions: 5');
     expect(prompt).toContain('3 × CHOICE, 2 × TEXT');
@@ -444,28 +447,38 @@ describe('pictures, films and music the assistant finds itself', () => {
     for (const locale of ['en', 'pl'] as const) {
       const options = settingsToOptions(defaultSettings(locale), locale, { docsUrl: 'https://x/', formatText: '', icons: [], colors: [] });
       const prompt = buildPrompt(options);
-      expect(prompt).toContain(locale === 'en' ? 'find them YOURSELF with web search' : 'znajdź je SAM');
-      expect(prompt).toContain(locale === 'en' ? 'Never quote or paraphrase lyrics' : 'Nigdy nie cytuj ani nie streszczaj tekstu');
+      expect(prompt).toContain(locale === 'en' ? 'Search the web for the pictures' : 'Wyszukaj w sieci zdjęcia');
+      expect(prompt).toContain(locale === 'en' ? 'Never quote lyrics instead of a clip' : 'Nigdy nie cytuj tekstu piosenki');
+      expect(prompt).toContain(locale === 'en' ? 'Make it a polished quiz' : 'Zrób dopracowany quiz');
       expect(prompt).toContain('Special:FilePath');
       expect(prompt).not.toContain(locale === 'en' ? 'ONLY links I supplied' : 'WYŁĄCZNIE linków podanych');
     }
   });
-  it('uses the given links first and still searches for the rest', () => {
-    const prompt = buildPrompt({ ...base, findMedia: true, musicClips: true, links: [{ url: 'https://youtu.be/dQw4w9WgXcQ', note: 'song 1' }] });
-    expect(prompt).toContain('use these first');
-    expect(prompt).not.toContain('use ONLY these');
+  it('uses the given links and still searches for the rest', () => {
+    const prompt = buildPrompt({ ...base, links: [{ url: 'https://youtu.be/dQw4w9WgXcQ', note: 'song 1' }] });
     expect(prompt).toContain('https://youtu.be/dQw4w9WgXcQ (song 1)');
+    expect(prompt).toContain('Search the web');
+    expect(prompt).not.toContain('ONLY links');
   });
-  it('switched off asks for no media, or only for the links that were given', () => {
-    const off = buildPrompt({ ...base, findMedia: false });
-    expect(off).toContain('do not add pictures, audio or video');
-    expect(off).not.toContain('YOURSELF');
-    const own = buildPrompt({ ...base, findMedia: false, links: [{ url: 'https://a.b/c.mp3', note: '' }] });
+  it('switched off asks for text only, or only for the links that were given', () => {
+    const off = buildPrompt({ ...base, media: 'none', links: [{ url: 'https://a.b/c.mp3', note: '' }] });
+    expect(off).toContain('Text questions only');
+    expect(off).not.toContain('https://a.b/c.mp3');
+    const own = buildPrompt({ ...base, media: 'mine', links: [{ url: 'https://a.b/c.mp3', note: '' }] });
     expect(own).toContain('ONLY links I supplied');
-    expect(own).not.toContain('do not add pictures');
+    expect(own).toContain('https://a.b/c.mp3');
   });
-  it('stays on for settings remembered from before it existed', () => {
-    expect(sanitizeSettings({}, 'en').findMedia).toBe(true);
-    expect(sanitizeSettings({ findMedia: false }, 'en').findMedia).toBe(false);
+  it('is remembered, and on for settings from before it existed', () => {
+    expect(sanitizeSettings({}, 'en').media).toBe('find');
+    expect(sanitizeSettings({ media: 'none' }, 'en').media).toBe('none');
+  });
+  it('reads links the chat wrapped in Markdown or angle brackets', () => {
+    const question = { text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 };
+    const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'en', questions: [
+      { id: 'q1', ...question, imageUrl: '[a map](https://example.com/a.png)' },
+      { id: 'q2', ...question, youtubeVideoId: '<https://youtu.be/dQw4w9WgXcQ>' },
+    ] }));
+    expect(result.quiz?.questions[0].imageUrl).toBe('https://example.com/a.png');
+    expect(result.quiz?.questions[1].youtubeVideoId).toBe('dQw4w9WgXcQ');
   });
 });

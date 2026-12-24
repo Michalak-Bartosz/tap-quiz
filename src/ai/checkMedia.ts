@@ -4,12 +4,12 @@
  * or a recording is loaded.
  */
 import type { Quiz } from '../domain';
+import { loadsAsClip, loadsAsImage } from '../editor/linkProbe';
 import { checkVideo } from '../media/youtubeCheck';
 
 export type MediaLink = { key: string; question: number; questionId: string; text: string; kind: 'youtube' | 'image' | 'file'; link: string };
 export type MediaResult = { state: 'ok' | 'blocked' | 'missing' | 'unknown'; title?: string };
 
-const LOAD_TIMEOUT_MS = 12_000;
 const AT_ONCE = 4;
 // A host that limits requests (Wikimedia answers 429) fails a good picture once; it gets another chance or two.
 const RETRY_MS = [1_500, 4_000];
@@ -28,29 +28,10 @@ export function mediaLinks(quizzes: Quiz[]): MediaLink[] {
   });
 }
 
-/** Loads a picture or a recording far enough to know it is one. */
-function loads(kind: 'image' | 'file', link: string): Promise<MediaResult> {
-  return new Promise((resolve) => {
-    const element = kind === 'image' ? new Image() : document.createElement('video');
-    const settle = (state: MediaResult['state']) => {
-      window.clearTimeout(timer);
-      element.onload = element.onerror = null;
-      if (element instanceof HTMLVideoElement) {
-        element.onloadedmetadata = null;
-        element.removeAttribute('src');
-        element.load();
-      }
-      resolve({ state });
-    };
-    // Slow is not broken.
-    const timer = window.setTimeout(() => settle('unknown'), LOAD_TIMEOUT_MS);
-    element.onerror = () => settle(navigator.onLine ? 'missing' : 'unknown');
-    if (element instanceof HTMLVideoElement) {
-      element.preload = 'metadata';
-      element.onloadedmetadata = () => settle('ok');
-    } else element.onload = () => settle('ok');
-    element.src = link;
-  });
+/** A picture or a recording, loaded far enough to know it is one. Slow or offline is not broken. */
+async function loads(kind: 'image' | 'file', link: string): Promise<MediaResult> {
+  const loaded = await (kind === 'image' ? loadsAsImage(link) : loadsAsClip(link));
+  return { state: loaded ? 'ok' : loaded === undefined || !navigator.onLine ? 'unknown' : 'missing' };
 }
 
 async function checkLink({ kind, link }: MediaLink, cancelled: () => boolean): Promise<MediaResult> {

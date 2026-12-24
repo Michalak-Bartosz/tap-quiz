@@ -42,7 +42,7 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Opcjonalne media
 
-Media działają przy każdym typie pytania. Używaj tylko linków, które naprawdę istnieją: podanych przez użytkownika albo znalezionych w sieci i skopiowanych dokładnie. Nigdy nie wymyślaj linku ani id filmu. Na ekranie AI prompt prosi asystenta, żeby sam znalazł media (można to wyłączyć w sekcji „Obrazy, filmy i muzyka”), a własne linki dodaje się w polu „Linki do dołączenia”.
+Media działają przy każdym typie pytania. Używaj tylko linków, które naprawdę istnieją: podanych przez użytkownika albo znalezionych w sieci i skopiowanych dokładnie. Nigdy nie wymyślaj linku ani id filmu. Na ekranie AI prompt prosi asystenta, żeby sam znalazł media (w sekcji „Obrazy, filmy i muzyka” można to ograniczyć do własnych linków albo samego tekstu), a własne linki dodaje się w polu „Linki do dołączenia”.
 
 | Pole | Uwagi |
 | --- | --- |
