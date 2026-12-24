@@ -58,6 +58,13 @@ describe('hostBroadcast', () => {
     sendAudioClipEnded(runtime, { ...snapshot, endsAt: 9000 });
     expect(sent[0]).toMatchObject({ type: 'AUDIO_CLIP_ENDED', endsAt: 9000 });
   });
+  it('tells the judge that the room ended', async () => {
+    const judge = { open: true } as RoomConnection;
+    const { runtime, sent } = setup({ judges: new Set([judge]) });
+    await announceRoomEnded(runtime);
+    expect(sent.map((message) => message.type)).toEqual(['SESSION_ENDED', 'SESSION_ENDED']);
+  });
+
   it('tells Players waiting for approval that the room ended', async () => {
     const waiting = { open: true } as RoomConnection;
     const { runtime, sent } = setup({ pendingJoins: new Map([['w', { connection: waiting, message: { type: 'JOIN' } }]]) });

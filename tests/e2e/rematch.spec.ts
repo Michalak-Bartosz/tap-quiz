@@ -33,6 +33,28 @@ test('"Play again" brings the same Players back to the lobby with fresh scores',
   await expect(ola.locator('.result-stats')).not.toContainText('2,0');
 });
 
+test('a Player who left at the podium is not carried into the next game', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4'], correctOptionIndex: 1, timeLimit: 30 }], { title: 'Again quiz' });
+  const host = await openQuiz(context, 'Again quiz');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  const kuba = await joinPhone(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.answer-option').nth(1).click();
+  await kuba.locator('.answer-option').nth(0).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  // Kuba opens the podium from their own result, before the Host does, and leaves from it.
+  await kuba.getByRole('button', { name: /See the podium/ }).click();
+  await expect(kuba.locator('.player-podium')).toBeVisible();
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  await kuba.getByRole('button', { name: 'Back to join screen' }).click();
+  await expect(kuba.locator('.join-page')).toBeVisible();
+
+  await host.getByRole('button', { name: 'Play again' }).click();
+  await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(1);
+  await expect(ola.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+});
+
 test('an answer that never reached the Host is not sent into the next game', async ({ context }) => {
   await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 }], { title: 'Again quiz' });
   const host = await openQuiz(context, 'Again quiz');

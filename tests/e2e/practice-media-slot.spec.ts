@@ -4,7 +4,7 @@ import { stubYouTube, youtube } from './helpers/youtube';
 import { seedQuiz } from './helpers/room';
 
 // Regression: the answer tiles moved (by up to 200px) while a clip loaded or failed, so a Player could tap another answer than the one aimed at.
-const SIZES = [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1280, height: 720 }];
+const SIZES = [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1280, height: 720 }, { width: 1280, height: 1000 }];
 const PICTURE = 'https://pictures.example/wide.svg';
 
 async function openPractice(page: Page, media: Record<string, unknown>) {
@@ -78,9 +78,20 @@ for (const size of SIZES) {
     await openPractice(page, { imageUrl: PICTURE, imageAlt: 'Teal' });
     await expect(page.locator('.answer-option').first()).toBeVisible();
     const before = await answerTop(page);
+    // Every frame counts: a jump of a single frame is enough for a press to land on nothing.
+    await page.evaluate(() => {
+      const state = window as unknown as { tops: number[] };
+      state.tops = [];
+      const read = () => {
+        state.tops.push(Math.round(document.querySelector('.answer-option')!.getBoundingClientRect().top + window.scrollY));
+        requestAnimationFrame(read);
+      };
+      read();
+    });
     release();
     await expect(page.locator('.image-stage.is-fitted')).toBeVisible();
-    await expect(page.locator('.image-stage.is-fitted')).toBeVisible();
     await expect.poll(async () => Math.abs(await answerTop(page) - before)).toBeLessThanOrEqual(2);
+    const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+    expect(Math.max(...tops.map((top) => Math.abs(top - before)))).toBeLessThanOrEqual(2);
   });
 }

@@ -127,10 +127,10 @@ export function sendAudioClipEnded(runtime: HostRuntime, next: RoomSnapshot): vo
   }
 }
 
-/** Tells everyone, including Players still waiting for approval, that the Host ended the room. Resolves once all sends settled. */
+/** Tells everyone, including judges and Players still waiting for approval, that the Host ended the room. Resolves once all sends settled. */
 export function announceRoomEnded(runtime: HostRuntime): Promise<unknown> {
   const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
-  return Promise.allSettled([...runtime.connections.values(), ...waiting].map((connection) =>
+  return Promise.allSettled([...runtime.connections.values(), ...waiting, ...runtime.judges].map((connection) =>
     send(runtime, connection, { type: 'SESSION_ENDED', reason: 'HOST_ENDED_EARLY' })));
 }
 

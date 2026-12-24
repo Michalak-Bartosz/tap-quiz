@@ -38,7 +38,7 @@ export function initialHostSnapshot(restored: SavedHostSession | undefined, sett
 
 /**
  * The Room set up for another game with the same Players: back in the lobby, scores, lives and answers cleared, the
- * questions reshuffled the way the Room's rules ask. Teams and who sits in them stay.
+ * questions reshuffled the way the Room's rules ask. Teams and who sits in them stay; whoever left is gone.
  */
 export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = Math.random): RoomSnapshot {
   const {
@@ -56,7 +56,7 @@ export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = M
     answers: {},
     history: [],
     podiumReadyEmitted: false,
-    players: snapshot.players.map(({ lastAnswer: _a, lastAnswerText: _t, lastCorrect: _c, roundScore: _s, roundReactionMs: _r, roundBonus: _b, rank: _k,
+    players: snapshot.players.filter((person) => !person.left).map(({ lastAnswer: _a, lastAnswerText: _t, lastCorrect: _c, roundScore: _s, roundReactionMs: _r, roundBonus: _b, rank: _k,
       lives: _l, returningLives: _rl, streak: _st, prevRank: _p, teamPoints: _tp, ...person }) => ({ ...person, score: 0, correctAnswers: 0, reactionMs: 0 })),
   };
 }

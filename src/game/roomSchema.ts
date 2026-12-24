@@ -19,6 +19,8 @@ export type Player = {
   button?: string;
   /** A Player who is only a button: no phone, added by a press in the lobby. */
   noPhone?: boolean;
+  /** Left a finished game: kept for its results, not carried into the next one. */
+  left?: boolean;
   lastAnswer?: number;
   lastAnswerText?: string;
   correctAnswers: number;
@@ -213,7 +215,7 @@ export type RoundAnswerEntry = {
   /** The Host's correction of what the app judged (a typo accepted, or a match taken back). */
   override?: boolean;
 };
-export type PublicPlayer = Omit<Player, 'token' | 'device' | 'returningLives' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs' | 'roundBonus'> & {
+export type PublicPlayer = Omit<Player, 'token' | 'device' | 'returningLives' | 'left' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs' | 'roundBonus'> & {
   lastAnswer?: number;
   lastAnswerText?: string;
   lastCorrect?: boolean;
@@ -348,6 +350,7 @@ const playerStateSchema = z.object({
   language: z.optional(z.enum(QUIZ_LANGUAGES)),
   button: z.optional(z.string().check(z.maxLength(17))),
   noPhone: z.optional(z.boolean()),
+  left: z.optional(z.boolean()),
   lastAnswer: z.optional(z.int()),
   lastAnswerText: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))),
   correctAnswers: z.int().check(z.nonnegative()),

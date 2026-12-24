@@ -83,7 +83,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
-    roundScore: _roundScore, roundReactionMs: _reaction, roundBonus: _bonus, button: _button, noPhone: _noPhone,
+    roundScore: _roundScore, roundReactionMs: _reaction, roundBonus: _bonus, button: _button, noPhone: _noPhone, left: _left,
     device: _device, returningLives: _returning, ...player }) => player);
   const { id, title, description, questions } = snapshot.quiz;
   return {
@@ -232,7 +232,7 @@ export function removeRoomPlayer(snapshot: RoomSnapshot, playerId: string): Room
   if (!departingPlayer) return snapshot;
   const preserveFinalStandings = snapshot.phase === 'FINAL_PODIUM' || Boolean(snapshot.finalPodium);
   const players = preserveFinalStandings
-    ? snapshot.players.map((player) => player.id === playerId ? { ...player, connected: false } : player)
+    ? snapshot.players.map((player) => player.id === playerId ? { ...player, connected: false, left: true } : player)
     : snapshot.players.filter((player) => player.id !== playerId);
   const answers = { ...snapshot.answers };
   if (!preserveFinalStandings) delete answers[departingPlayer.token];
