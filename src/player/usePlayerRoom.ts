@@ -135,6 +135,8 @@ export function usePlayerRoom(state: PlayerRoomState) {
         language: locale,
         device: deviceId(),
       }, activeRuntime.key, activeRuntime.peer.id);
+      // The connection may have died while the Player was choosing a team, without this phone noticing.
+      activeRuntime.awaitReply?.();
       return;
     }
     const attempt = ++attemptRef.current;
@@ -189,6 +191,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
           retryPlayerConnection();
         }, 8000);
       };
+      runtime.awaitReply = startHandshakeTimer;
       connection.on('open', () => {
         lastHostSeenRef.current = Date.now();
         startHandshakeTimer();
