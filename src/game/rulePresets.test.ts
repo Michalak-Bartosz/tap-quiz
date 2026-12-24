@@ -14,7 +14,7 @@ describe('rule presets', () => {
     }
   });
   it('describe the elimination rules in one sentence', () => {
-    expect(describeRules(ROOM_PRESETS.ELIMINATION, t)).toBe('One Player at a time; 3 lives each, the last Player standing wins; a correct answer picks the next Player; buzzer showdown from 3 Players left.');
+    expect(describeRules(ROOM_PRESETS.ELIMINATION, t)).toBe('One Player at a time; lives: 3, the last Player standing wins; a correct answer picks the next Player; buzzer showdown from 3 Players left.');
     expect(describeRules(ROOM_PRESETS.PARTY, t)).toBe('Each question is answered the way its author set it.');
   });
 });

@@ -20,7 +20,7 @@
   .invite-panel .panel-title { gap: var(--space-1h); }
   .page { padding: var(--space-5) var(--space-4) var(--space-4); }
     .welcome-row { min-height: 15.125rem; padding: var(--space-5) var(--space-4h); }
-  .welcome-row h1 { font-size: var(--fs-39); letter-spacing: -0.08125rem; }
+  .welcome-row h1 { font-size: min(var(--fs-39), 11vw); letter-spacing: -0.08125rem; }
   .welcome-row .lede { max-width: 15.625rem; font-size: var(--fs-xs); }
   .welcome-sticker { width: 5.5625rem; height: 5.5625rem; flex-basis: 5.5625rem; margin-right: -0.375rem; }
   .welcome-sticker strong { font-size: var(--fs-md); }.welcome-sticker span { left: 0.75rem; top: 0.4375rem; font-size: var(--fs-sm); }.welcome-sticker i { right: 0.5625rem; bottom: 0.25rem; font-size: var(--fs-15); }

@@ -8,7 +8,7 @@ export const practiceEn = {
   practiceTargetHint: 'The run ends as soon as you reach the points, even with questions left.',
   practicePenaltyHint: 'Taken from your score, never below zero. Running out of time costs nothing.',
   practiceSumTime: '{seconds} s per question',
-  practiceSumLives: '{count} lives',
+  practiceSumLives: 'lives: {count}',
   practiceSumPenalty: 'a wrong answer costs {percent}% of the points',
   practiceSumTarget: 'ends at {points} points',
   practiceOutOfLives: 'Out of lives',
