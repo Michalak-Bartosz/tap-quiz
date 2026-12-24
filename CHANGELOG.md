@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Pasting an AI answer with a question that cannot be imported: the report about its links now counts questions as the answer does, and one **Copy fix request** button asks for both the broken question and the working links. A YouTube link the answer gives as a plain recording is read as a YouTube clip.
+
 - **Generate with AI** now asks the assistant to find pictures, videos and song clips itself (turn on its web search), with rules for good clips (a recognisable fragment, never quoted lyrics) and for a polished quiz. You can also limit it to your own links or to text only. A pasted reply has its links checked: the videos found are named, and links that do not work can be sent back to the assistant for new ones.
 - Ordering items that read the same (the digits of 1991) can be picked in either order: a correct answer no longer counts as wrong because of which of the two was tapped first. A clip question added as **Audio / video question** answers from the start of the clip, like a clip added to any other question.
 

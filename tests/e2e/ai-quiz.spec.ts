@@ -113,6 +113,25 @@ test('checks the links of a pasted quiz and asks the assistant for working ones'
   await expect(page.getByRole('button', { name: 'Use in the editor' })).toBeEnabled();
 });
 
+test('a reply with a broken question keeps the numbers of the reply and asks for everything in one request', async ({ page }) => {
+  await page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ status: 404, body: '' }));
+  await openFromMenu(page, 'Paste from AI');
+  const question = (id: string, more: object = {}) => ({ id, text: `Question ${id}?`, options: ['a', 'b'], correctOptionIndex: 0, ...more });
+  await page.getByLabel('Paste the assistant’s reply').fill(JSON.stringify({ title: 'Songs', suggestedRules: 'MELODY', questions: [
+    question('q1', { options: ['only'] }),
+    question('q2', { audioSourceType: 'youtube', youtubeVideoId: 'aaaaaaaaaaa' }),
+    question('q3')] }));
+  const report = page.locator('.ai-media');
+  await expect(report).toContainText('Question 2 Video: does not exist or does not load');
+  await expect(report).toContainText('some of its questions play nothing (1): 3');
+  await expect(page.getByRole('button', { name: 'Copy fix request' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Copy fix request' }).click();
+  const request = await page.evaluate(() => navigator.clipboard.readText());
+  expect(request).toContain('questions[0].options');
+  expect(request).toContain('youtubeVideoId "aaaaaaaaaaa"');
+  expect(request).toContain('question q3 ("Question q3?"): no recording');
+});
+
 async function openFromMenu(page: Page, name: string) {
   await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
   await page.getByRole('menuitem', { name }).click();

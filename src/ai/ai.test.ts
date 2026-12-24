@@ -90,6 +90,15 @@ describe('normalizeAiQuiz', () => {
   });
 });
 
+describe('a YouTube link given as a plain link', () => {
+  it('becomes a YouTube clip', () => {
+    const made = normalizeAiQuiz({ questions: [{ audioSourceType: 'URL', audioUrl: 'https://youtu.be/dQw4w9WgXcQ' }, { audioSourceType: 'url', audioUrl: 'https://example.com/youtube-intro.mp3' }] }) as { questions: Array<Record<string, unknown>> };
+    expect(made.questions[0]).toMatchObject({ audioSourceType: 'youtube', youtubeVideoId: 'https://youtu.be/dQw4w9WgXcQ' });
+    expect(made.questions[0].audioUrl).toBeUndefined();
+    expect(made.questions[1]).toMatchObject({ audioSourceType: 'url', audioUrl: 'https://example.com/youtube-intro.mp3' });
+  });
+});
+
 describe('quiz problems', () => {
   it('lists precise, localised problems and builds an English fix request', () => {
     const bad = { title: 'T', questions: [{ id: 'q1', text: 'ok?', options: ['only'], correctOptionIndex: 0 }] };
