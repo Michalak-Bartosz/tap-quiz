@@ -39,7 +39,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, dismissSaveConflict, dropDraft, saveConflict, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, discardEditor, dismissSaveConflict, dropDraft, saveConflict, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, pageWorkRef, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -187,6 +187,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
     const field = document.activeElement;
     if (field instanceof HTMLElement && field.closest('.quick-link, .image-url')) field.blur();
   };
+  useEffect(() => {
+    pageWorkRef.current = { handOver: () => flushSync(handOverTypedLink), busy: media.busy };
+    return () => { pageWorkRef.current = null; };
+  });
   // Saved from an effect, so that what arrived meanwhile is in the quiz the save reads.
   const [saveRequest, setSaveRequest] = useState<{ thenSetup: boolean } | null>(null);
   const saving = useRef(false);

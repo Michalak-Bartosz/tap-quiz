@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
 import { formatImportedQuizzes, type TranslationKey } from '../../i18n';
 import { MediaError } from '../../media/media';
 import type { AppState } from '../useAppState';
@@ -17,6 +17,8 @@ export function useQuizLibrary(state: QuizLibraryState) {
   const { locale, customQuizzes, setSelectedQuizId, setNotice, t } = state;
   const persistence = useLibraryPersistence(state);
   const editor = useEditorSession(state, persistence);
+  const screenRef = useRef(state.screen);
+  screenRef.current = state.screen;
 
   const importQuiz = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -26,7 +28,8 @@ export function useQuizLibrary(state: QuizLibraryState) {
       const { valid, skipped, firstProblem } = await readQuizFile(file, t, storedIds);
       const imported = await persistence.addImportedQuizzes(valid);
       if (!imported) throw new Error(t('storageFull'));
-      setSelectedQuizId(valid[0].id);
+      // A large file is read for a while: a room set up meanwhile keeps the quiz it was opened for.
+      if (screenRef.current === 'library') setSelectedQuizId(valid[0].id);
       storedIds.length = 0;
       const hasEmbeddedMedia = valid.some((quiz) => quiz.questions.some((question) =>
         question.imageUrl?.startsWith('data:') || question.audioUrl?.startsWith('data:')));

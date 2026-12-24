@@ -14,6 +14,9 @@ import { mediaErrorMessage } from './quizExport';
 
 export type EditorSessionState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setSelectedQuizId' | 'editingQuiz' | 'setEditingQuiz' | 'setEditorError' | 'setEditorIssues' | 'editorBaseline' | 'setEditorBaseline' | 'setConfirmDiscard' | 'setNotice' | 't' | 'editingQuizIcon' | 'editingQuizColor'>;
 
+/** What the open editor has that is not in the quiz yet: a link typed into its field, files and links still being prepared. */
+export type EditorPageWork = { handOver: () => void; busy: () => boolean };
+
 /** One editing session: unsaved-changes tracking, open/leave/discard/save, and the clips uploaded meanwhile. */
 export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'withFreeTitles' | 'releaseMedia' | 'latestLibraryRef'>) {
   const { screen, setScreen, locale, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, t, editingQuizIcon, editingQuizColor } = state;
@@ -47,12 +50,17 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     [screen, editingQuiz, editingQuizIcon, editingQuizColor, editorBaseline],
   );
 
+  const pageWorkRef = useRef<EditorPageWork | null>(null);
+  const dirtyRef = useRef(editorDirty);
+  dirtyRef.current = editorDirty;
+  const hasUnsavedWork = () => dirtyRef.current || Boolean(pageWorkRef.current?.busy());
+
   useEffect(() => {
-    if (!editorDirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    if (screen !== 'editor') return;
+    const warn = (event: BeforeUnloadEvent) => { if (hasUnsavedWork()) event.preventDefault(); };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [editorDirty]);
+  }, [screen]);
 
   const closeEditor = () => {
     clearEditorDraft(editingQuiz.id);
@@ -66,7 +74,9 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     releaseMedia(uploadedMediaIdsOf(draft), latestLibraryRef.current);
   };
   const leaveEditor = () => {
-    if (editorDirty) { setConfirmDiscard(true); return; }
+    // Back from the browser or the phone leaves the field focused: its link goes to the question first.
+    pageWorkRef.current?.handOver();
+    if (hasUnsavedWork()) { setConfirmDiscard(true); return; }
     closeEditor();
   };
   const editQuiz = (quiz: Quiz) => {
@@ -203,5 +213,5 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  return { editorDirty, saveConflict, dismissSaveConflict: () => setSaveConflict(null), leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
+  return { editorDirty, pageWorkRef, saveConflict, dismissSaveConflict: () => setSaveConflict(null), leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
 }
