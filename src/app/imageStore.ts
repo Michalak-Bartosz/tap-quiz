@@ -30,8 +30,6 @@ export const pendingRefs = new Map<string, string>();
 
 /** Data URLs by reference, so a picture that was just saved or loaded is never read twice. */
 const cache = new Map<string, string>();
-/** References known to be in IndexedDB, so a save only writes pictures that are new. */
-const stored = new Set<string>();
 let usable = typeof indexedDB !== 'undefined';
 let databasePromise: Promise<IDBDatabase> | undefined;
 
@@ -66,18 +64,28 @@ function finished(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-/** Writes pictures that are not stored yet. Rejects (and marks the store unusable) when IndexedDB refuses. */
+/**
+ * Writes the pictures the store does not hold and returns how many it wrote. The database is asked every time: the
+ * cleanup of another tab may have removed what this one wrote earlier. Rejects (and marks the store unusable) when
+ * IndexedDB refuses.
+ */
 export async function putImages(images: ReadonlyMap<string, string>): Promise<number> {
-  const fresh = [...images].filter(([ref]) => !stored.has(ref));
-  if (!fresh.length) return 0;
+  if (!images.size) return 0;
   try {
     const database = await openDatabase();
     const transaction = database.transaction(IMAGE_STORE, 'readwrite');
     const store = transaction.objectStore(IMAGE_STORE);
-    for (const [ref, dataUrl] of fresh) store.put({ id: ref, dataUrl, createdAt: Date.now() });
+    let written = 0;
+    for (const [ref, dataUrl] of images) {
+      const known = store.getKey(ref);
+      known.onsuccess = () => {
+        if (known.result !== undefined) return;
+        store.put({ id: ref, dataUrl, createdAt: Date.now() });
+        written += 1;
+      };
+    }
     await finished(transaction);
-    for (const [ref] of fresh) stored.add(ref);
-    return fresh.length;
+    return written;
   } catch (error) {
     usable = false;
     throw error;
@@ -102,7 +110,6 @@ export async function getImages(refs: Iterable<string>): Promise<Map<string, str
     request.onsuccess = () => {
       if (request.result && isImageDataUrl(request.result.dataUrl)) {
         cache.set(ref, request.result.dataUrl);
-        stored.add(ref);
         result.set(ref, request.result.dataUrl);
       }
       resolve();
@@ -140,7 +147,7 @@ export function collectUnusedImages(): Promise<void> {
     const unused = ids.filter((id) => !used.has(id));
     if (!unused.length) return;
     const transaction = database.transaction(IMAGE_STORE, 'readwrite');
-    for (const id of unused) { transaction.objectStore(IMAGE_STORE).delete(id); stored.delete(id); cache.delete(id); }
+    for (const id of unused) { transaction.objectStore(IMAGE_STORE).delete(id); cache.delete(id); }
     await finished(transaction);
   }).catch((error: unknown) => { console.warn('Could not clean up saved pictures.', error); });
   return cleanup;
@@ -148,7 +155,7 @@ export function collectUnusedImages(): Promise<void> {
 
 /** Test hook: forget every in-memory fact about the store. */
 export function resetImageStoreForTests(): void {
-  cache.clear(); stored.clear(); databasePromise = undefined; usable = typeof indexedDB !== 'undefined';
+  cache.clear(); databasePromise = undefined; usable = typeof indexedDB !== 'undefined';
 }
 
 /**
