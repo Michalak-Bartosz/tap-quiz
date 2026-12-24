@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { DEFAULT_DEMO_QUIZ, isDemoQuizId, uploadedMediaIdsOf, type Quiz } from '../../domain';
 import { localizedDemoQuizzes } from '../../demo/demoQuizzes';
-import { deleteUploadedMedia } from '../../media/media';
+import { deleteUnheldMedia } from '../../media/mediaHold';
 import { clearEditorDraft } from '../../editor/draftStorage';
 import type { AppState } from '../useAppState';
 import { libraryIsVolatile, saveLibrary, takeLibraryNotices } from '../libraryStore';
@@ -68,14 +68,14 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Deletes uploads that no saved quiz or active/saved Host session still uses. */
+  /** Deletes uploads that no saved quiz, active/saved Host session or open editor (in any tab) still uses. */
   const releaseMedia = (candidateIds: Iterable<string>, remaining: Quiz[]) => {
     const activeQuiz = hostRef.current?.snapshot.quiz;
     const retained = new Set([...remaining, ...(activeQuiz ? [activeQuiz] : []), ...(savedHostSession ? [savedHostSession.snapshot.quiz] : [])]
       .flatMap((entry) => uploadedMediaIdsOf(entry)));
     const orphaned = [...new Set(candidateIds)].filter((id) => !retained.has(id));
     if (!orphaned.length) return;
-    void Promise.all(orphaned.map((id) => deleteUploadedMedia(id)))
+    void Promise.all(orphaned.map((id) => deleteUnheldMedia(id)))
       .catch((error: unknown) => setNotice(mediaErrorMessage(error, t), 'error'));
   };
 
