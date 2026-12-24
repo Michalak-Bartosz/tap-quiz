@@ -154,9 +154,12 @@ export const STATES = {
   'host-buzzer-floor': { no: 92, walk: 'buzzer', title: 'Host: ktoś ma głos', ready: '.buzzer-holder', who: 'host', shows: ['components/BuzzerHostPanel', 'components/AnswerClock', 'components/DeadlineBar'], tv: true },
   'player-buzzer-turn': { no: 93, walk: 'buzzer', title: 'Gracz: twoja kolej', ready: '.buzzer-status', who: 'player', shows: ['components/BuzzerAnswering', 'components/AnswerClock', 'components/DeadlineBar'] },
   'judge-verdicts': { no: 94, walk: 'buzzer', title: 'Oceniający: werdykt', ready: '.judge-verdicts', who: 'player', shows: ['judge/JudgeApp', 'components/AnswerClock', 'components/DeadlineBar'] },
-  'judge-fixes': { no: 95, walk: 'buzzer', title: 'Oceniający: poprawki', ready: '.judge-fixes', who: 'player', shows: ['components/VerdictList'] },
+  'judge-fixes': { no: 95, walk: 'buzzer', title: 'Oceniający: poprawka odrzuconej odpowiedzi', ready: '.judge-fixes', who: 'player', shows: ['components/VerdictList'] },
   'player-buzzer-out': { no: 96, walk: 'buzzer', title: 'Gracz: po błędnej odpowiedzi', ready: '.buzzer-status', who: 'player', shows: ['components/BuzzerAnswering'] },
   'host-buzzer-summary': { no: 97, walk: 'buzzer', title: 'Host: wynik rundy buzzera', ready: '.buzzer-summary', who: 'host', shows: ['components/BuzzerHostPanel'], tv: true },
+  'host-corrections-verdicts': { no: 111, walk: 'buzzer', title: 'Host: poprawianie werdyktów (przyjęty i odrzucony)', ready: '.verdict-list li[data-correct="true"]', who: 'host', shows: ['components/RoundCorrections', 'components/VerdictList', 'ui/notify/Modal'] },
+  'host-corrections-unsaved': { no: 112, walk: 'buzzer', title: 'Host: niezapisane poprawki (przywróć, wyjdź bez zmian)', ready: '.corrections-undo', who: 'host', shows: ['components/RoundCorrections', 'components/VerdictList', 'ui/notify/Modal'] },
+  'judge-fixes-accepted': { no: 113, walk: 'buzzer', title: 'Oceniający: poprawka przyjętej odpowiedzi', ready: '.judge-fixes li[data-correct="true"]', who: 'player', shows: ['components/VerdictList'] },
   'host-auction': { no: 98, walk: 'buzzer', title: 'Host: licytacja', ready: '.host-stage', who: 'host', shows: ['components/BuzzerHostPanel', 'components/HostQuestionPanel', 'components/BidClock', 'components/DeadlineBar'], tv: true },
   'player-auction': { no: 99, walk: 'buzzer', title: 'Gracz: licytacja', ready: '.bid-panel', who: 'player', shows: ['components/BidPanel', 'components/BidClock', 'components/DeadlineBar'] },
 

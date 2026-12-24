@@ -1,6 +1,7 @@
 import { type Player, type RoomSnapshot, type Team } from '../domain';
 import { TEAM_PALETTE } from './constants';
-import { isAlive, teamLives } from '../round/lives';
+import { teamLivesLeft } from '../round/departedLives';
+import { isAlive } from '../round/lives';
 
 export function makeTeams(count: number): Team[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -15,12 +16,11 @@ export function makeTeams(count: number): Team[] {
  * all its lives stays as it is: balancing must not put anybody out of the game, nor bring anybody back.
  */
 export function balancedTeamAssignments(
-  allPlayers: readonly Player[],
-  teams: readonly Team[],
+  snapshot: Pick<RoomSnapshot, 'players' | 'teams' | 'departed'>,
   shuffle = false,
 ): Map<string, string> {
-  const players = allPlayers.filter(isAlive);
-  const open = teams.filter((team) => teamLives(allPlayers, team.id) !== 0);
+  const players = snapshot.players.filter(isAlive);
+  const open = snapshot.teams.filter((team) => teamLivesLeft(snapshot, team.id) !== 0);
   if (shuffle) {
     for (let index = players.length - 1; index > 0; index -= 1) {
       const random = new Uint32Array(1);
@@ -47,8 +47,10 @@ export function assignTeams(snapshot: RoomSnapshot, assignments: ReadonlyMap<str
   const players = snapshot.players.map((person) => {
     const teamId = assignments.get(person.id);
     if (!teamId || teamId === person.teamId || !snapshot.teams.some((team) => team.id === teamId)) return person;
-    const lives = person.lives === undefined ? undefined : teamLives(snapshot.players, teamId);
-    return { ...person, teamId, ...(lives !== undefined ? { lives } : {}) };
+    const lives = teamLivesLeft(snapshot, teamId);
+    // Somebody still waiting for their lives gets the new team's with the next question.
+    const shared = lives === undefined ? {} : person.lives === undefined ? { returningLives: lives } : { lives };
+    return { ...person, teamId, ...shared };
   });
   return players.some((person, index) => person !== snapshot.players[index]) ? players : null;
 }

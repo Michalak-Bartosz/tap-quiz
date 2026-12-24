@@ -43,9 +43,9 @@ describe('pendingPlayerSession and handshakeMessage', () => {
     expect(pendingPlayerSession(ROOM, '', '', saved())).toMatchObject({ token: 'tok', pendingJoin: false, nickname: 'Ola', sessionKey: null });
   });
   it('reconnects with the token, joins with a nickname and optional team', () => {
-    expect(handshakeMessage(saved(), 'Ala', 'pl', '', 'tab-1')).toEqual({ type: 'RECONNECT', sessionToken: 'tok', language: 'pl', tab: 'tab-1' });
-    expect(handshakeMessage(null, 'Ala', 'en', '', 'tab-1')).toEqual({ type: 'JOIN', nickname: 'Ala', language: 'en', tab: 'tab-1' });
-    expect(handshakeMessage(null, 'Ala', 'en', 't1', 'tab-1')).toMatchObject({ selectedTeamId: 't1' });
+    expect(handshakeMessage(saved(), 'Ala', 'pl', '', 'tab-1', 'phone-1')).toEqual({ type: 'RECONNECT', sessionToken: 'tok', language: 'pl', tab: 'tab-1' });
+    expect(handshakeMessage(null, 'Ala', 'en', '', 'tab-1', 'phone-1')).toEqual({ type: 'JOIN', nickname: 'Ala', language: 'en', tab: 'tab-1', device: 'phone-1' });
+    expect(handshakeMessage(null, 'Ala', 'en', 't1', 'tab-1', 'phone-1')).toMatchObject({ selectedTeamId: 't1' });
   });
 });
 

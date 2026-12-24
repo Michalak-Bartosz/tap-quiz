@@ -162,3 +162,28 @@ test('a team out of lives stays out for whoever joins it later', async ({ contex
   await expect(late.locator('.watching-card')).toBeVisible({ timeout: 10_000 });
   await expect(late.locator('.answer-option')).toHaveCount(0);
 });
+
+test('leaving and joining again under a new name gives no life back', async ({ context }) => {
+  const { host, link } = await startRoom(context, { lives: 2, lockJoinAfterStart: false, autoEndWhenAllAnswered: false }, ['a', 'b', 'c'].map(choice));
+  const ola = await join(context, link, 'Ola');
+  const kuba = await join(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.answer-option').nth(0).click();
+  await kuba.locator('.answer-option').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 2 / 2');
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(ola.locator('.lives').first()).toHaveAttribute('data-lives', '1');
+  const leave = ola.getByRole('button', { name: /Leave|Tap again/ });
+  await leave.click();
+  await leave.click();
+  await expect(host.getByText('Ola left')).toBeVisible();
+  // Between questions the newcomer reads the last round; the lives come with the next one.
+  const back = await openPhone(context, link, 'Ula', { viewport: { width: 390, height: 844 } });
+  await expect(host.getByText('Ula joined')).toBeVisible();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await back.locator('.answer-option').nth(1).click();
+  await kuba.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(back.locator('.lives').first()).toHaveAttribute('data-lives', '1');
+  await expect(kuba.locator('.lives').first()).toHaveAttribute('data-lives', '2');
+});

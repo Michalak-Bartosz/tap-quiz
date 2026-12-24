@@ -6,6 +6,7 @@ TapQuiz zaprojektowano tak, by nic o Twojej grze nie leżało na serwerze.
 
 - Quizy i wgrane media są w pamięci przeglądarki (IndexedDB). Nie ma konta ani wysyłania na serwer.
 - Aktywny stan Hosta jest trzymany lokalnie do 24 godzin, aby po odświeżeniu można było wznowić grę. Gracze trzymają sesję per karta.
+- Telefon gracza trzyma losowy identyfikator i podaje go przy dołączaniu wyłącznie Hostowi: dzięki temu w grze z życiami wyjście i powrót nie oddaje straconych żyć.
 - Import quizu jest walidowany ścisłym schematem, zanim cokolwiek zostanie zapisane.
 
 ## Szyfrowane pokoje
