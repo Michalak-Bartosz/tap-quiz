@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a very slow network a phone that has already reached the Host waits longer for its own connection to open, instead of giving up with “No Host answered in this Room”.
+
 - With manual approval, a request still waiting when the game starts (in a Room closed after its start) or when the last question is scored is refused right away: the phone says the game has started instead of waiting for a Host who could no longer let it in.
 
 - The **TapQuiz** logo now asks before leaving unsaved work: in the editor it behaves like **Back to library**, and in a Practice run like the Back button. A template put into a saved quiz that was emptied saves over that quiz without reporting a change in another tab.
