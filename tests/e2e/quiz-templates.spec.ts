@@ -42,3 +42,22 @@ test('the picker stays while an untouched question goes through every type', asy
     await expect(heading).toBeVisible();
   }
 });
+
+test('a template put into a saved quiz that was emptied saves over it, with no talk of another tab', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('Old quiz');
+  await page.getByLabel('Your question').fill('An old question?');
+  await page.getByPlaceholder('Answer A').fill('Yes');
+  await page.getByPlaceholder('Answer B').fill('No');
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit quiz: Old quiz' }).click();
+  await page.getByRole('textbox', { name: 'Quiz title' }).fill('');
+  await page.getByLabel('Your question').fill('');
+  await page.getByPlaceholder('Answer A').fill('');
+  await page.getByPlaceholder('Answer B').fill('');
+  await page.locator('[data-template="sprint"]').click();
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+
+  await expect(page.getByRole('button', { name: /Create quiz/ })).toBeVisible();
+  const saved = await storedLibrary(page);
+  expect(saved.map((entry) => entry.quiz.title)).toEqual(['Ten-second sprint']);
+});

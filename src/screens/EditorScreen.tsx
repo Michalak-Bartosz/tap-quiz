@@ -245,7 +245,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
   };
   const applyTemplate = (template: QuizTemplate) => {
     history.breakGroup();
-    const next = instantiateTemplate(template, quiz.id, locale);
+    // Like a reply of the assistant: the entry in the library stays the same one, saved over the version that was opened.
+    const next = replaceWithGenerated(quiz, instantiateTemplate(template, quiz.id, locale));
     setEditingQuiz(next);
     setLanguageChoice(null);
     setSelected(next.questions[0]?.id ?? 'details');

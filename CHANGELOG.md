@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The **TapQuiz** logo now asks before leaving unsaved work: in the editor it behaves like **Back to library**, and in a Practice run like the Back button. A template put into a saved quiz that was emptied saves over that quiz without reporting a change in another tab.
+
 - Editor: saving a quiz that was saved meanwhile, for example in another tab, asks whether to overwrite it or keep a copy instead of silently replacing it. A picture link saved from the keyboard is copied into the quiz, **Ctrl+A** and **Ctrl+C** work in the link field, and **Alt+↓** on the quiz details opens the first question. The question list follows the question picked above it, keeps its text readable on a tablet, and the question counter stays on one line on the narrowest phones.
 
 - A clip question answered from the start of the clip keeps everybody's answer time when the Host reloads and the clip plays again, and an answer still on its way at that moment is sent once the clip runs, not refused as too late. Practice now also warns about a typed answer that is not sent before the time runs out.
