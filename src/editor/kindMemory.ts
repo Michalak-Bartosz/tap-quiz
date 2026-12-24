@@ -1,5 +1,5 @@
 import { ORDERING_MAX_ITEMS, questionKindOf, type Question, type QuestionKind } from '../domain';
-import { changeQuestionKind } from './questionOps';
+import { changeQuestionKind, withoutTileDrop } from './questionOps';
 
 /** What a question looked like in the types the author has left, so looking at another type never costs any work. */
 export type KindMemory = {
@@ -58,5 +58,7 @@ function withDeliveryBack(question: Question, delivery: KindMemory['delivery']):
   const kind = questionKindOf(question);
   if (kind === 'ORAL' || (who === 'buzzer' && (kind === 'SLIDER' || kind === 'ORDERING'))) return question;
   const { delivery: _delivery, buzzer: _buzzer, single: _single, ...rest } = question;
-  return { ...rest, ...(who ? { delivery: who } : {}), ...(buzzer ? { buzzer } : {}), ...(single ? { single } : {}) };
+  const restored = { ...rest, ...(who ? { delivery: who } : {}), ...(buzzer ? { buzzer } : {}), ...(single ? { single } : {}) };
+  // The settings were made for tiles; the type they come back to may have none.
+  return kind === 'CHOICE' ? restored : withoutTileDrop(restored);
 }

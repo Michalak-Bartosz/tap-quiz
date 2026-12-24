@@ -178,7 +178,7 @@ function PartsEditor({ question, tx, onChange }: { question: Question; tx: Edito
   const parts = question.parts ?? [];
   const set = (next: AnswerPart[]) => onChange({ ...question, parts: next });
   const { rowsRef, rowAdded } = useFocusNewRow<HTMLDivElement>(parts.length);
-  const add = (id: string, label: string) => { rowAdded(); set([...parts, { id: parts.some((part) => part.id === id) ? `${id}${parts.length + 1}` : id, label, value: '' }]); };
+  const add = (id: string, label: string) => { rowAdded(); set([...parts, { id, label, value: '' }]); };
   return (
     <div className="answers-editor parts-editor" ref={rowsRef}>
       {parts.length > 0 && (
@@ -199,7 +199,7 @@ function PartsEditor({ question, tx, onChange }: { question: Question; tx: Edito
         <div className="parts-add">
           {!parts.some((part) => part.id === 'artist') && <button className="add-option" type="button" onClick={() => add('artist', tx('addArtist'))}><AddMark />{tx('addArtist')}</button>}
           {!parts.some((part) => part.id === 'title') && <button className="add-option" type="button" onClick={() => add('title', tx('addTitle'))}><AddMark />{tx('addTitle')}</button>}
-          <button className="add-option" type="button" onClick={() => add(`part${parts.length + 1}`, '')}><AddMark />{tx('addPart')}</button>
+          <button className="add-option" type="button" onClick={() => add(`part-${crypto.randomUUID().slice(0, 8)}`, '')}><AddMark />{tx('addPart')}</button>
         </div>
       )}
     </div>

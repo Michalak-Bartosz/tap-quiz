@@ -41,6 +41,14 @@ describe('quiz validation', () => {
     expect(ids[0]).toBe('same');
   });
 
+  it('gives a repeated id of a judged part its own', () => {
+    const parts = [{ id: 'p1', label: 'Artist', value: 'Queen' }, { id: 'p1', label: 'Year', value: '1975' }];
+    const result = validateQuiz({ title: 'Parts', questions: [{ text: 'Name it', kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0, parts }] });
+    const ids = result.quiz?.questions[0].parts?.map((part) => part.id) ?? [];
+    expect(ids[0]).toBe('p1');
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it('fills in missing or blank question ids', () => {
     const q = { text: 'Question text', options: ['A', 'B'], correctOptionIndex: 0 };
     const result = validateQuiz({ title: 'No ids', questions: [q, { ...q, id: '  ' }, { ...q, id: 'kept' }] });

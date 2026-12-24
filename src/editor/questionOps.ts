@@ -53,7 +53,7 @@ function withoutSingle<Q extends Question>(question: Q): Q {
 }
 
 /** Only tiles can disappear after a wrong answer. */
-function withoutTileDrop<Q extends Question>(question: Q): Q {
+export function withoutTileDrop<Q extends Question>(question: Q): Q {
   if (!question.buzzer?.dropWrongTile) return question;
   const { dropWrongTile: _dropped, ...buzzer } = question.buzzer;
   return { ...question, buzzer };

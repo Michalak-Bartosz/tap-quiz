@@ -50,3 +50,12 @@ describe('looking at another question type and coming back', () => {
     expect(walk(buzzer, 'TEXT').buzzer).toEqual({});
   });
 });
+
+describe('coming back to a type without tiles', () => {
+  it.each(['MULTI', 'TEXT'] as const)('does not bring the vanishing tile to %s', (kind) => {
+    const buzzer: Question = { ...choice, delivery: 'buzzer', buzzer: { dropWrongTile: true, wrongPenalty: 0.5 } };
+    // The slider takes the buzzer away; the next type that allows it gets it back.
+    expect(walk(buzzer, 'SLIDER', kind)).toMatchObject({ delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 } });
+    expect(walk(buzzer, 'SLIDER', kind).buzzer).not.toHaveProperty('dropWrongTile');
+  });
+});
