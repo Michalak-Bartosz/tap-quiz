@@ -1,33 +1,22 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, halfMinute, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 async function room(context: BrowserContext, options: object, phoneClockSkewMs = 0) {
-  await context.addInitScript((rules) => {
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ getReady: true, ...rules }));
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'ready-quiz', quiz: { title: 'Ready quiz', description: '', questions: [question('2 + 2?'), question('3 + 3?')] } }]));
-  }, options);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Ready quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone: Page = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  if (phoneClockSkewMs) {
-    await phone.addInitScript((skew) => {
-      const real = Date.now.bind(Date);
-      const clock = window as unknown as { __skew: number };
-      clock.__skew = skew;
-      Date.now = () => real() + clock.__skew;
-    }, phoneClockSkewMs);
-  }
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const questions = halfMinute('2 + 2?', '3 + 3?');
+  await seedQuiz(context, questions, { title: 'Ready quiz', rules: { getReady: true, ...options } });
+  const host = await openQuiz(context, 'Ready quiz');
+  const link = await createRoom(host);
+  const skewClock = async (phone: Page) => {
+    if (phoneClockSkewMs) {
+      await phone.addInitScript((skew) => {
+        const real = Date.now.bind(Date);
+        const clock = window as unknown as { __skew: number };
+        clock.__skew = skew;
+        Date.now = () => real() + clock.__skew;
+      }, phoneClockSkewMs);
+    }
+  };
+  const phone = await joinPhone(context, link, 'Ola', { before: skewClock });
   await host.bringToFront();
   return { host, phone };
 }

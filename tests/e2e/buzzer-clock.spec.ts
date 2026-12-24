@@ -1,41 +1,15 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-
-/** Seconds of silence as a WAV data link, so the clip really plays and really ends. */
-function silence(seconds: number): string {
-  const rate = 8000;
-  const data = Buffer.alloc(rate * seconds, 128);
-  const head = Buffer.alloc(44);
-  head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8);
-  head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate, 28); head.writeUInt16LE(1, 32); head.writeUInt16LE(8, 34);
-  head.write('data', 36); head.writeUInt32LE(data.length, 40);
-  return `data:audio/wav;base64,${Buffer.concat([head, data]).toString('base64')}`;
-}
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { wav } from './helpers/media';
 
 async function play(context: BrowserContext, question: Record<string, unknown>, names: string[]) {
-  await context.addInitScript((extra) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const base = { text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', ...(extra.kind ? {} : { parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] }) };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'clock', quiz: { title: 'Clock quiz', description: '', questions: [{ id: 'q', ...base, ...extra }] } }]));
-  }, question);
-  const host = await context.newPage();
-  await host.setViewportSize({ width: 1280, height: 720 });
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Clock quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const parts = question.kind ? {} : { parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
+  const base = { id: 'q', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', ...parts };
+  await seedQuiz(context, [{ ...base, ...question }], { title: 'Clock quiz', rules: null });
+  const host = await openQuiz(context, 'Clock quiz', (page) => page.setViewportSize({ width: 1280, height: 720 }));
+  const link = await createRoom(host);
   const phones: Page[] = [];
-  for (const name of names) {
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill(name);
-    await phone.getByRole('button', { name: /Join/ }).click();
-    await expect(phone.locator('.player-waiting')).toBeVisible();
-    phones.push(phone);
-  }
+  for (const name of names) phones.push(await joinPhone(context, link, name));
   await host.bringToFront();
   await expect(host.locator('.roster-player')).toHaveCount(names.length);
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -90,7 +64,7 @@ for (const afterWrong of ['restart', 'resume'] as const) {
   test(`a wrong answer after the clip has ended keeps the time that was left (${afterWrong})`, async ({ context }) => {
     test.setTimeout(60_000);
     const { host, phones: [ola, bartek] } = await play(context,
-      { timeLimit: 15, audioSourceType: 'base64', audioUrl: silence(3), audioStartSec: 0, buzzer: { answerSec: 5, afterWrong } }, ['Ola', 'Bartek']);
+      { timeLimit: 15, audioSourceType: 'base64', audioUrl: `data:audio/wav;base64,${wav(3).toString('base64')}`, audioStartSec: 0, buzzer: { answerSec: 5, afterWrong } }, ['Ola', 'Bartek']);
     const paused = () => host.evaluate(() => document.querySelector<HTMLMediaElement>('audio, video')?.paused);
     await expect(eyebrow(host)).toHaveText(/^time left$/i);
     await expect.poll(() => seconds(host), { timeout: 15_000 }).toBeLessThan(13);

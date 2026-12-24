@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubYouTube } from './helpers/youtube';
 import { pageOverflow, pictureQuestions } from './helpers/host-fit';
+import { createRoom, openPhone, openQuiz, seedQuiz } from './helpers/room';
 
 // A buzzer question: once a Player has the floor, the whole panel with the verdict must be on screen, above the pinned
 // footer, on every Host window. Where the window is wide or tall enough, the answer tiles must be on screen too.
@@ -13,23 +14,12 @@ const TEXT = 'Which of these famous landmarks is the song in this clip about, an
 
 async function open(context: BrowserContext, question: object): Promise<Page> {
   await stubYouTube(context);
-  await context.addInitScript((quiz) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'floor', quiz }]));
-  }, { title: 'Floor quiz', description: '', questions: [question] });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Floor quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await seedQuiz(context, [question], { title: 'Floor quiz', rules: null });
+  const host = await openQuiz(context, 'Floor quiz');
+  const link = await createRoom(host);
   const phones: Page[] = [];
   for (const name of ['Aleksandra', 'Bartholomew']) {
-    const phone = await context.newPage();
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill(name);
-    await phone.getByRole('button', { name: /Join/ }).click();
+    const phone = await openPhone(context, link, name, { viewport: null });
     phones.push(phone);
   }
   await expect(host.locator('.roster-player')).toHaveCount(2);

@@ -1,17 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GREEN_PICTURE } from './fixtures';
-import { createRoom, joinPhone, openSetup, question } from './helpers/room';
-
-/** A silent mono WAV, long enough to seek around in. */
-function silentWav(seconds: number): Buffer {
-  const rate = 8000;
-  const wav = Buffer.alloc(44 + rate * seconds, 128);
-  wav.write('RIFF', 0); wav.writeUInt32LE(36 + rate * seconds, 4); wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34);
-  wav.write('data', 36); wav.writeUInt32LE(rate * seconds, 40);
-  return wav;
-}
+import { TALL_PHONE, createRoom, joinPhone, openSetup, question } from './helpers/room';
+import { wav } from './helpers/media';
 
 /** Puts a file where the editor keeps uploads. */
 const storeUpload = (page: Page, id: string, base64: string) => page.evaluate(([key, data]) => new Promise<void>((resolve, reject) => {
@@ -27,7 +17,7 @@ const storeUpload = (page: Page, id: string, base64: string) => page.evaluate(([
 
 async function startGame(host: Page, brokenClip = false) {
   const link = await createRoom(host);
-  const ann = await joinPhone(host.context(), link, 'Ann');
+  const ann = await joinPhone(host.context(), link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   // A clip that fails the preload holds the start until the Host says to go on anyway.
   if (brokenClip) await host.getByRole('button', { name: 'Continue despite media error' }).click();
@@ -37,7 +27,7 @@ async function startGame(host: Page, brokenClip = false) {
 
 test('an uploaded clip plays on the Host and answers to the keyboard', async ({ context }) => {
   const host = await openSetup(context, [question('Hear this', { audioSourceType: 'upload', uploadedMediaId: 'clip-1' })]);
-  await storeUpload(host, 'clip-1', silentWav(40).toString('base64'));
+  await storeUpload(host, 'clip-1', wav(40).toString('base64'));
   await startGame(host);
   const audio = host.locator('.host-media-player audio');
   const state = () => audio.evaluate((element: HTMLAudioElement) => ({ paused: element.paused, muted: element.muted, time: element.currentTime }));
@@ -77,9 +67,9 @@ test('a video clip starts and stops at its cut points, and a broken one says so'
     question('Watch this', { audioSourceType: 'upload', uploadedMediaId: 'clip-1', uploadedMediaName: 'cut.mp4', audioStartSec: 10, audioEndSec: 12, autoCinema: false }),
     question('Broken video', { audioSourceType: 'url', audioUrl: 'https://media.example/gone.mp4', autoCinema: false }),
   ]);
-  await storeUpload(host, 'clip-1', silentWav(30).toString('base64'));
+  await storeUpload(host, 'clip-1', wav(30).toString('base64'));
   const link = await createRoom(host);
-  const ann = await joinPhone(host.context(), link, 'Ann');
+  const ann = await joinPhone(host.context(), link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   await host.getByRole('button', { name: 'Continue despite media error' }).click();
   await host.getByRole('button', { name: /Start game/ }).click();

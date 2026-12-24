@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { fakeSerial, type FakeMaster } from './helpers/serial';
 import { stubYouTube } from './helpers/youtube';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 // A game with a Player who is only a physical button, next to a phone Player, against a fake Master.
 type MasterWindow = { __master: FakeMaster };
@@ -13,31 +14,17 @@ const roundCommand = async (host: Page) => (await commands(host)).filter((comman
 
 /** Seeds the quiz, opens a Room, adds `buttons` Players by button and one phone Player, and starts the game. */
 async function play(context: BrowserContext, questions: Array<Record<string, unknown>>, buttons: number, inLobby?: (host: Page) => Promise<void>) {
-  await context.addInitScript((list) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const base = { options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'q', quiz: { title: 'Button quiz', description: '', questions: list.map((question, index) => ({ id: `q${index}`, ...base, ...question })) } }]));
-  }, questions);
+  const base = { options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+  await seedQuiz(context, questions.map((extra, index) => ({ id: `q${index}`, ...base, ...extra })), { title: 'Button quiz', rules: null });
   await context.addInitScript(fakeSerial);
-  const host = await context.newPage();
-  await host.setViewportSize({ width: 1280, height: 720 });
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Button quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, 'Button quiz', (page) => page.setViewportSize({ width: 1280, height: 720 }));
+  const link = await createRoom(host);
   await host.getByRole('button', { name: 'Connect buttons' }).click();
   await host.getByRole('button', { name: 'Add players by button' }).click();
   for (let number = 1; number <= buttons; number += 1) await press(host, number);
   await expect(host.locator('.roster-player')).toHaveCount(buttons);
   await host.getByRole('button', { name: 'Done adding' }).click();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await expect(host.locator('.roster-player')).toHaveCount(buttons + 1);
   await inLobby?.(host);

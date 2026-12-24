@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { createRoom, openPhone, openQuiz, question, seedQuiz } from './helpers/room';
 
 // A whole game on the transport stub with deterministic "bad luck": Players reload, lose the network and come back,
 // the Host reloads between steps. Whatever happens, an answer the phone showed as sent must be scored, and the game
@@ -19,24 +20,14 @@ function random(seed: number) {
 test('a game survives reloads, network drops and a Host reload and everyone reaches the podium', async ({ context }) => {
   test.setTimeout(240_000);
   const next = random(SEED);
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 60 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'chaos-quiz',
-      quiz: { title: 'Chaos quiz', description: '', questions: [q('2 + 2?'), q('1 + 3?'), q('0 + 4?'), q('3 + 1?')] },
-    }]));
-  });
+  await seedQuiz(context, ['2 + 2?', '1 + 3?', '0 + 4?', '3 + 1?'].map((text) => question(text)), { title: 'Chaos quiz' });
   const errors: string[] = [];
   const host = await context.newPage();
   host.on('pageerror', (error) => errors.push(`host: ${error.message}`));
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Chaos quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(host);
 
   const phones: Page[] = [];
   for (const name of ['Ala', 'Bob', 'Cyd', 'Dan']) {
@@ -88,29 +79,12 @@ test('a game survives reloads, network drops and a Host reload and everyone reac
 
 test('the Host losing its own network mid-question: Players come back, answers survive and the game goes on', async ({ context }) => {
   test.setTimeout(120_000);
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 60 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'chaos-quiz',
-      quiz: { title: 'Chaos quiz', description: '', questions: [q('2 + 2?'), q('1 + 3?')] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Chaos quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await seedQuiz(context, [question('2 + 2?'), question('1 + 3?')], { title: 'Chaos quiz' });
+  const host = await openQuiz(context, 'Chaos quiz');
+  const link = await createRoom(host);
   const phones: Page[] = [];
   for (const name of ['Ala', 'Bob']) {
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill(name);
-    await phone.getByRole('button', { name: /Join/ }).click();
+    const phone = await openPhone(context, link, name);
     await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 15_000 });
     phones.push(phone);
   }

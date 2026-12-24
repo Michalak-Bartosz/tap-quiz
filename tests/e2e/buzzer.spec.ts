@@ -1,39 +1,21 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
-import { askToRemove } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const tune = {
-      id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 20,
-      delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 }, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }],
-    };
-    const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Mixed quiz', description: '', questions: [tune, plain] } }]));
-  });
-}
-
-async function joinPhone(context: BrowserContext, link: string, name: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
+  const tune = {
+    id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 20,
+    delivery: 'buzzer', buzzer: { wrongPenalty: 0.5 }, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }],
+  };
+  const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+  await seedQuiz(context, [tune, plain], { title: 'Mixed quiz', rules: null });
 }
 
 test('buzzer question: the first to buzz takes the floor, a wrong answer shuts them out, the other wins, then a normal question follows', async ({ context }) => {
   await seed(context);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, 'Mixed quiz');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -90,18 +72,10 @@ test('buzzer question: the first to buzz takes the floor, a wrong answer shuts t
 });
 
 test('a buzzer question nobody answers closes at its deadline with no winner', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const tune = { id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 5, delivery: 'buzzer' };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Quick buzzer', description: '', questions: [tune] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Quick buzzer' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const tune = { id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 5, delivery: 'buzzer' };
+  await seedQuiz(context, [tune], { title: 'Quick buzzer', rules: null });
+  const host = await openQuiz(context, 'Quick buzzer');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -112,12 +86,8 @@ test('a buzzer question nobody answers closes at its deadline with no winner', a
 
 test('the Host can reload while a Player holds the floor and the verdict still counts', async ({ context }) => {
   await seed(context);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, 'Mixed quiz');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -135,12 +105,8 @@ test('the Host can reload while a Player holds the floor and the verdict still c
 
 test('a judge on a phone sees the answer, gives the verdict, and a wrong link gets nothing', async ({ context }) => {
   await seed(context);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, 'Mixed quiz');
+  const link = await createRoom(host);
   const judgeLink = await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue();
   expect(judgeLink).toContain('&judge=');
   // The rater's link looks like the Room link (WebKit and others would otherwise paint their native field).
@@ -189,21 +155,13 @@ test('a judge on a phone sees the answer, gives the verdict, and a wrong link ge
 });
 
 test('a multiple-choice buzzer question is judged from the tile: a wrong tile disappears and the next to buzz can win', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = {
-      id: 'c', text: 'Capital of France?', options: ['Rome', 'Paris', 'Berlin', 'Madrid'], correctOptionIndex: 1, timeLimit: 20,
-      delivery: 'buzzer', buzzer: { dropWrongTile: true, wrongPenalty: 0.5 },
-    };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'abcd', quiz: { title: 'Fast capitals', description: '', questions: [q] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Fast capitals' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const q = {
+    id: 'c', text: 'Capital of France?', options: ['Rome', 'Paris', 'Berlin', 'Madrid'], correctOptionIndex: 1, timeLimit: 20,
+    delivery: 'buzzer', buzzer: { dropWrongTile: true, wrongPenalty: 0.5 },
+  };
+  await seedQuiz(context, [q], { title: 'Fast capitals', rules: null });
+  const host = await openQuiz(context, 'Fast capitals');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -228,18 +186,10 @@ test('a multiple-choice buzzer question is judged from the tile: a wrong tile di
 });
 
 test('a single-delivery question is answered by one picked Player in turns while the others watch', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (id: string, text: string) => ({ id, text, options: ['Yes', 'No'], correctOptionIndex: 0, timeLimit: 20, delivery: 'single' });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'turns', quiz: { title: 'Turns', description: '', questions: [q('one', 'First turn?'), q('two', 'Second turn?')] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Turns' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const q = (id: string, text: string) => ({ id, text, options: ['Yes', 'No'], correctOptionIndex: 0, timeLimit: 20, delivery: 'single' });
+  await seedQuiz(context, [q('one', 'First turn?'), q('two', 'Second turn?')], { title: 'Turns', rules: null });
+  const host = await openQuiz(context, 'Turns');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -262,19 +212,10 @@ test('a single-delivery question is answered by one picked Player in turns while
 });
 
 test('1 z 10: a wrong answer costs the asked Player a life and the last Player standing wins at once', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ turn: 'single', nominate: true, lives: 1, buzzerFrom: 0 }));
-    const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'knock', quiz: { title: 'Knockout', description: '', questions: [q('one'), q('two'), q('three')] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Knockout' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
+  await seedQuiz(context, [q('one'), q('two'), q('three')], { title: 'Knockout', rules: { turn: 'single', nominate: true, lives: 1, buzzerFrom: 0 } });
+  const host = await openQuiz(context, 'Knockout');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -292,19 +233,10 @@ test('1 z 10: a wrong answer costs the asked Player a life and the last Player s
 });
 
 test('1 z 10: whoever answers correctly picks the next Player to be asked', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ turn: 'single', nominate: true, lives: 2, buzzerFrom: 0 }));
-    const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'pick', quiz: { title: 'Pick', description: '', questions: [q('one'), q('two'), q('three')] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Pick' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
+  await seedQuiz(context, [q('one'), q('two'), q('three')], { title: 'Pick', rules: { turn: 'single', nominate: true, lives: 2, buzzerFrom: 0 } });
+  const host = await openQuiz(context, 'Pick');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   const zosia = await joinPhone(context, link, 'Zosia');
@@ -324,19 +256,10 @@ test('1 z 10: whoever answers correctly picks the next Player to be asked', asyn
 });
 
 test('1 z 10: with three Players or fewer left the question is fought out on the buzzer and a wrong tile costs a life', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ turn: 'single', nominate: true, lives: 2, buzzerFrom: 3 }));
-    const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'final', quiz: { title: 'Showdown', description: '', questions: [q('one'), q('two')] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ has: host.locator('strong', { hasText: /^Showdown$/ }) }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const q = (id: string) => ({ id, text: `Question ${id}?`, options: ['Right', 'Wrong'], correctOptionIndex: 0, timeLimit: 20 });
+  await seedQuiz(context, [q('one'), q('two')], { title: 'Showdown', rules: { turn: 'single', nominate: true, lives: 2, buzzerFrom: 3 } });
+  const host = await openQuiz(context, /^Showdown$/);
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -356,23 +279,15 @@ test('1 z 10: with three Players or fewer left the question is fought out on the
 
 /** A Room on a one-question auction with a stubbed clip, two phones joined, the game started. */
 async function startAuction(context: BrowserContext) {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = {
-      id: 'a', text: 'Name that tune', options: ['Rome', 'Paris', 'Berlin', 'Madrid'], correctOptionIndex: 1, timeLimit: 20,
-      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioEndSec: 10,
-      delivery: 'buzzer', buzzer: { bid: true },
-    };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'auction', quiz: { title: 'Auction', description: '', questions: [q] } }]));
-  });
+  const q = {
+    id: 'a', text: 'Name that tune', options: ['Rome', 'Paris', 'Berlin', 'Madrid'], correctOptionIndex: 1, timeLimit: 20,
+    audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioEndSec: 10,
+    delivery: 'buzzer', buzzer: { bid: true },
+  };
+  await seedQuiz(context, [q], { title: 'Auction', rules: null });
   await stubYouTube(context, { duration: 10, manual: true });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ has: host.locator('strong', { hasText: /^Auction$/ }) }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, /^Auction$/);
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -437,18 +352,10 @@ test('after a Host reload in an auction the clip still starts by itself when the
 });
 
 test('a text buzzer question stays shut while it is read: an early buzz is a false start, then the Player can buzz again', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = { id: 'r', text: `Which of these cities is the capital of France, a country in Western Europe? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'rd', quiz: { title: 'Read first', description: '', questions: [q] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Read first' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const q = { id: 'r', text: `Which of these cities is the capital of France, a country in Western Europe? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' };
+  await seedQuiz(context, [q], { title: 'Read first', rules: null });
+  const host = await openQuiz(context, 'Read first');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -470,18 +377,10 @@ test('a text buzzer question stays shut while it is read: an early buzz is a fal
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 test('a buzz-in leaves cinema mode, the phone asks for a tile, and a phone without a link has its answers locked', async ({ context }) => {
-  await context.addInitScript((imageUrl) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const fruit = { id: 'fruit', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 60, delivery: 'buzzer', imageUrl };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'mix', quiz: { title: 'Picture buzzer', description: '', questions: [fruit] } }]));
-  }, PIXEL);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Picture buzzer' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const fruit = { id: 'fruit', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 60, delivery: 'buzzer', imageUrl: PIXEL };
+  await seedQuiz(context, [fruit], { title: 'Picture buzzer', rules: null });
+  const host = await openQuiz(context, 'Picture buzzer');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await expect(host.locator('.roster-player')).toHaveCount(1);
@@ -511,12 +410,8 @@ test('a buzz-in leaves cinema mode, the phone asks for a tile, and a phone witho
 
 test('removing the Player who has the floor arms the buzzer again for the others', async ({ context }) => {
   await seed(context);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, 'Mixed quiz');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   const bartek = await joinPhone(context, link, 'Bartek');
   await host.bringToFront();
@@ -537,12 +432,8 @@ test('removing the Player who has the floor arms the buzzer again for the others
 
 test('removing the only Player who could still buzz in ends the round', async ({ context }) => {
   await seed(context);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Mixed quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const host = await openQuiz(context, 'Mixed quiz');
+  const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
   await joinPhone(context, link, 'Bartek');
   await host.bringToFront();

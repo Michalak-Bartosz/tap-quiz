@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { choose, useEnglish } from './helpers/app';
+import { seedQuiz } from './helpers/room';
 
 const card = (page: Page) => page.locator('.quiz-card').filter({ hasText: 'Rules quiz' });
 const stored = (page: Page, key: string) => page.evaluate((name) => JSON.parse(localStorage.getItem(name) ?? 'null'), key);
@@ -7,11 +8,7 @@ const stored = (page: Page, key: string) => page.evaluate((name) => JSON.parse(l
 test.beforeEach(async ({ page }) => {
   await useEnglish(page);
   // A quiz that suggests no rules: a suggestion would replace the remembered ones.
-  await page.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    const question = (text: string) => ({ id: text, text, options: ['3', '4'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'rules-quiz', quiz: { title: 'Rules quiz', description: '', questions: [question('2 + 2?'), question('3 + 1?')] } }]));
-  });
+  await seedQuiz(page.context(), ['2 + 2?', '3 + 1?'].map((text) => ({ id: text, text, options: ['3', '4'], correctOptionIndex: 1, timeLimit: 30 })), { title: 'Rules quiz', rules: null });
   await page.goto('/');
   await card(page).locator('.quiz-select').click();
 });

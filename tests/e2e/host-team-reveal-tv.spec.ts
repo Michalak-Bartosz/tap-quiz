@@ -1,22 +1,6 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { animationsDone } from './helpers/settle';
-
-async function joinPlayer(context: BrowserContext, link: string, name: string, team?: number): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
-  if (team !== undefined) {
-    // The invitation note must survive the first click (the link leaves the address bar).
-    await expect(phone.getByText('Invitation link detected')).toBeVisible();
-    await phone.getByRole('button', { name: /Choose your team/ }).click();
-    await phone.getByRole('listbox').getByRole('option').nth(team).click();
-    await phone.getByRole('button', { name: /Join/ }).click();
-  }
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
-}
+import { createRoom, halfMinute, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 /** TV and projector sizes the team results screen has to fit without scrolling, for 2 to 6 teams. */
 const SIZES = [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [3840, 2160]] as const;
@@ -24,30 +8,17 @@ const SIZES = [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [3840, 2160]
 for (const [width, height] of SIZES) {
   for (const teams of [2, 3, 6]) {
     test(`team round summary with ${teams} teams fits ${width}x${height} without scrolling`, async ({ context }) => {
-      await context.addInitScript(() => {
-        if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-        if (localStorage.getItem('tapquiz_settings_v1')) return;
-        localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-        const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-        localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-          storageId: 'team-quiz', quiz: { title: 'Team quiz', description: '', questions: [q('2 + 2?')] },
-        }]));
-      });
-      const host = await context.newPage();
-      await host.setViewportSize({ width, height });
-      await host.goto('/');
-      await host.locator('.quiz-card').filter({ hasText: 'Team quiz' }).locator('.quiz-select').click();
-      await host.getByRole('button', { name: /Set up a Room/ }).click();
+      await seedQuiz(context, halfMinute('2 + 2?'), { title: 'Team quiz' });
+      const host = await openQuiz(context, 'Team quiz', (page) => page.setViewportSize({ width, height }));
       await host.locator('.radio-card').nth(1).click();
       if (teams !== 3) {
         await host.getByRole('button', { name: /teams/i }).first().click();
         await host.getByRole('listbox').getByRole('option', { name: new RegExp(`^${teams}\\b`) }).click();
       }
-      await host.getByRole('button', { name: /Create Room/ }).click();
-      const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+      const link = await createRoom(host);
       // One Player in every team: a team nobody joined has no row.
       const phones: Page[] = [];
-      for (let team = 0; team < teams; team += 1) phones.push(await joinPlayer(context, link, team === 0 ? 'Ola' : `Player ${team + 1}`, team));
+      for (let team = 0; team < teams; team += 1) phones.push(await joinPhone(context, link, team === 0 ? 'Ola' : `Player ${team + 1}`, { team }));
       const ola = phones[0]!;
       await expect(host.getByRole('button', { name: /^Remove player/ })).toHaveCount(teams);
       await host.getByRole('button', { name: /Start game/ }).click();

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, orderingPictureQuestions, pictureQuestions } from './helpers/host-fit';
+import { seedQuiz } from './helpers/room';
 
 // Practice with a picture must not scroll, neither on the question nor on the result (same rules as the Host: host-fit.css).
 // Ordering has twelve rows (slots, pool, buttons): it fits the TV and desktop windows and tall tablets; phones and windows under 1000 px wide and shorter than 1000 px
@@ -19,11 +20,7 @@ for (const zoom of [undefined, 2]) for (const SIZES of GROUPS) {
     test.setTimeout(60_000);
     const questions = ordering ? orderingPictureQuestions(zoom) : pictureQuestions(true, zoom);
     const context = await browser.newContext({ viewport: SIZES[0] });
-    await context.addInitScript((quiz) => {
-      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'pf', quiz }]));
-    }, { title: 'Fit quiz', description: '', questions });
+    await seedQuiz(context, questions, { title: 'Fit quiz', rules: null });
     const page = await context.newPage();
     await openPractice(page);
     for (let i = 0; i < questions.length; i++) {

@@ -1,20 +1,14 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { joinPhone, seedQuiz } from './helpers/room';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
 
 const NAMES = ['Alexandra Montgomery', 'Bart'];
 
 async function openGame(context: BrowserContext): Promise<{ host: Page; players: Page[] }> {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'phone-layout',
-      quiz: { title: 'Phone layout', description: '', questions: [
-        { id: 'q1', text: 'Name a city', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 60, delivery: 'buzzer', buzzer: {} },
-      ] },
-    }]));
-  });
+  await seedQuiz(context, [
+      { id: 'q1', text: 'Name a city', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 60, delivery: 'buzzer', buzzer: {} },
+    ], { title: 'Phone layout', rules: null });
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Phone layout' }).locator('.quiz-select').click();
@@ -23,11 +17,7 @@ async function openGame(context: BrowserContext): Promise<{ host: Page; players:
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const players: Page[] = [];
   for (const name of NAMES) {
-    const player = await context.newPage();
-    await player.goto(link);
-    await player.getByLabel('Your name').fill(name);
-    await player.getByRole('button', { name: 'Join Room' }).click();
-    await expect(player.locator('.player-waiting')).toBeVisible();
+    const player = await joinPhone(context, link, name, { viewport: null });
     players.push(player);
   }
   return { host, players };

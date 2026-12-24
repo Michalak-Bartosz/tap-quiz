@@ -1,19 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { stubYouTube } from './helpers/youtube';
+import { wav } from './helpers/media';
 
 /** A picture drawn by the browser, big enough to survive re-encoding checks. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
-
-/** Silence, `seconds` long. */
-function wav(seconds: number): Buffer {
-  const samples = seconds * 8000;
-  const buffer = Buffer.alloc(44 + samples * 2);
-  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + samples * 2, 4); buffer.write('WAVEfmt ', 8); buffer.writeUInt32LE(16, 16);
-  buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22); buffer.writeUInt32LE(8000, 24); buffer.writeUInt32LE(16000, 28);
-  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(samples * 2, 40);
-  return buffer;
-}
 
 type Carried = { files?: Array<{ name: string; type: string; body: Buffer }>; data?: Record<string, string> };
 
@@ -32,7 +23,7 @@ async function hand(page: Page, event: 'drop' | 'paste', selector: string, { fil
 }
 
 const picture = { name: 'a.png', type: 'image/png', body: PNG };
-const song = { name: 'song.wav', type: 'audio/wav', body: wav(4) };
+const song = { name: 'song.wav', type: 'audio/wav', body: wav(4, 16) };
 const prompt = '.question-editor textarea';
 const preview = (page: Page) => page.getByRole('img', { name: 'Question image preview' });
 const source = (page: Page, name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name, exact: true });
@@ -115,7 +106,7 @@ test('a linked picture is copied into the quiz when its site allows it, and stay
 test('the fragment of a recording is marked while listening to it', async ({ page }) => {
   await page.getByRole('button', { name: 'Add media' }).click();
   await source(page, 'File').click();
-  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(4) });
+  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(4, 16) });
   const player = page.locator('audio.media-preview-player');
   const seek = (seconds: number) => player.evaluate((audio: HTMLAudioElement, at) => { audio.currentTime = at; }, seconds);
   const startHere = page.getByRole('button', { name: 'Start here' });

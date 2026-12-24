@@ -1,40 +1,26 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { fakeSerial, type FakeMaster } from './helpers/serial';
+import { createRoom, joinPhone, seedQuiz } from './helpers/room';
 
 // Physical buttons in the Host's lobby, against a fake Master on `navigator.serial`.
 type MasterWindow = { __master: FakeMaster };
 
 async function openRoom(context: BrowserContext, fakeClock = false): Promise<{ host: Page; link: string }> {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'q', quiz: { title: 'Fruit quiz', description: '', questions: [plain] } }]));
-  });
+  const plain = { id: 'plain', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+  await seedQuiz(context, [plain], { title: 'Fruit quiz', rules: null });
   await context.addInitScript(fakeSerial);
   const host = await context.newPage();
   if (fakeClock) await host.clock.install();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Fruit quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(host);
   return { host, link };
 }
 
 const press = (host: Page, number: number) => host.evaluate((n) => (window as unknown as MasterWindow).__master.press(n), number);
 const commands = (host: Page) => host.evaluate(() => (window as unknown as MasterWindow).__master.commands);
 const names = (host: Page) => host.locator('.roster-player strong');
-
-async function joinPhone(context: BrowserContext, link: string, name: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
-}
 
 test('buttons join as Players, can be named and removed, and hand over to a phone Player', async ({ context }) => {
   const { host, link } = await openRoom(context);

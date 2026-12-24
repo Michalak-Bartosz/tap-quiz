@@ -2,6 +2,8 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { DEMO_QUIZZES, questionKindOf, type Question } from '../../src/domain';
 import { mockDemoMedia } from './fixtures';
 import { keepQuestionsOpen } from './helpers/rules';
+import { createRoom, joinPhone, openQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 // The four built-in demos each suggest their own rules. Koala (everybody answers) is played to the end, question by
 // question; the others get a Room set up the way their rules ask and their first question played the way it is meant to.
@@ -11,33 +13,7 @@ async function prepare(context: BrowserContext) {
   await mockDemoMedia(context);
   // Keep the run hermetic: YouTube clips are skipped from the Host instead of streamed.
   await context.route(/^https:\/\/(www\.youtube\.com|s\.ytimg\.com)\//, (route) => route.abort());
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
-}
-
-async function openRoom(context: BrowserContext, title: string): Promise<Page> {
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: title }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  return host;
-}
-
-async function createRoom(host: Page): Promise<string> {
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  return host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-}
-
-async function joinPhone(context: BrowserContext, link: string, name: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
+  await useEnglish(context);
 }
 
 /** What the Host's media area shows for a question: a picture, a video file or a YouTube clip. */
@@ -51,12 +27,11 @@ test('the Koala demo suggests the lesson rules and plays end to end, every quest
   test.setTimeout(150_000);
   const quiz = demo('demo-koala');
   await prepare(context);
-  const host = await openRoom(context, 'Koala quiz');
+  const host = await openQuiz(context, 'Koala quiz');
   await expect(host.locator('.suggested-rules-note')).toContainText('Lesson');
   // The Host ends every question in this run.
   await keepQuestionsOpen(host);
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(host);
   const phone = await joinPhone(context, link, 'Ola');
   await host.getByRole('button', { name: 'Continue despite media error' }).click({ timeout: 3_000 }).catch(() => undefined);
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -109,7 +84,7 @@ async function answerOnPhone(host: Page, phone: Page, question: Question) {
 test('the Beaver demo suggests the party rules and lets each question decide who answers', async ({ context }) => {
   const quiz = demo('demo-beaver');
   await prepare(context);
-  const host = await openRoom(context, 'Beaver quiz');
+  const host = await openQuiz(context, 'Beaver quiz');
   await expect(host.locator('.suggested-rules-note')).toContainText('Party');
   const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
@@ -128,7 +103,7 @@ test('the Beaver demo suggests the party rules and lets each question decide who
 
 test('the Buzzer demo plays its spoken-answer question: the first to buzz in is judged by the Host', async ({ context }) => {
   await prepare(context);
-  const host = await openRoom(context, 'Buzzer round');
+  const host = await openQuiz(context, 'Buzzer round');
   await expect(host.locator('.suggested-rules-note')).toContainText('Name that tune');
   const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');
@@ -147,7 +122,7 @@ test('the Buzzer demo plays its spoken-answer question: the first to buzz in is 
 
 test('the Showdown demo suggests the elimination rules: three lives, one Player at a time', async ({ context }) => {
   await prepare(context);
-  const host = await openRoom(context, 'Koala vs beaver showdown');
+  const host = await openQuiz(context, 'Koala vs beaver showdown');
   await expect(host.locator('.suggested-rules-note')).toContainText('Elimination');
   const link = await createRoom(host);
   const ola = await joinPhone(context, link, 'Ola');

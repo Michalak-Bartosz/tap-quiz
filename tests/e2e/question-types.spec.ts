@@ -1,34 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 test('Players answer true/false and ordering questions', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'kinds-quiz',
-      quiz: {
-        title: 'Kinds quiz', description: '',
-        questions: [
-          { id: 'tf', text: 'The sky is blue?', kind: 'TRUE_FALSE', options: ['True', 'False'], correctOptionIndex: 0, timeLimit: 5 },
-          { id: 'ord', text: 'Order the numbers', kind: 'ORDERING', options: ['One', 'Two', 'Three'], correctOptionIndex: 0, timeLimit: 5 },
-        ],
-      },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Kinds quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await seedQuiz(context, [
+    { id: 'tf', text: 'The sky is blue?', kind: 'TRUE_FALSE', options: ['True', 'False'], correctOptionIndex: 0, timeLimit: 5 },
+    { id: 'ord', text: 'Order the numbers', kind: 'ORDERING', options: ['One', 'Two', 'Three'], correctOptionIndex: 0, timeLimit: 5 },
+  ], { title: 'Kinds quiz' });
+  const host = await openQuiz(context, 'Kinds quiz');
+  const link = await createRoom(host);
 
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola');
 
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.is-true-false .answer-option')).toHaveCount(2, { timeout: 10_000 });

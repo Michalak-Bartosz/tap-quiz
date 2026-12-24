@@ -1,29 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { deflateSync } from 'node:zlib';
-
-function png(width: number, height: number): string {
-  const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)])));
-  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc = (buffer: Buffer) => { let c = 0xffffffff; for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  const chunk = (type: string, data: Buffer) => {
-    const head = Buffer.alloc(4); head.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const tail = Buffer.alloc(4); tail.writeUInt32BE(crc(body));
-    return Buffer.concat([head, body, tail]);
-  };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const file = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
-  return `data:image/png;base64,${file.toString('base64')}`;
-}
+import { png } from './helpers/media';
+import { seedQuiz } from './helpers/room';
 
 const question = (id: string, imageUrl: string, extra: Record<string, unknown> = {}) => ({ id, text: `Picture ${id}?`, options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl, ...extra });
 
 async function startPractice(page: import('@playwright/test').Page, imageUrl: string, extra: Record<string, unknown> = {}) {
-  await page.addInitScript((quiz) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'is', quiz }]));
-  }, { title: 'Stage quiz', description: '', questions: [question('a', imageUrl, extra)] });
+  await seedQuiz(page.context(), [question('a', imageUrl, extra)], { title: 'Stage quiz', rules: null });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Stage quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();

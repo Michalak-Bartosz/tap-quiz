@@ -1,28 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 async function openRoom(context: BrowserContext, question: Record<string, unknown>, names: string[]) {
-  await context.addInitScript((seeded) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const next = { id: 'next', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'fix', quiz: { title: 'Fixable quiz', description: '', questions: [seeded, next] } }]));
-  }, question);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Fixable quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const next = { id: 'next', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 20 };
+  await seedQuiz(context, [question, next], { title: 'Fixable quiz', rules: null });
+  const host = await openQuiz(context, 'Fixable quiz');
+  const link = await createRoom(host);
   const phones: Page[] = [];
-  for (const name of names) {
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill(name);
-    await phone.getByRole('button', { name: /Join/ }).click();
-    await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-    phones.push(phone);
-  }
+  for (const name of names) phones.push(await joinPhone(context, link, name));
   return { host, phones };
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+import { TALL_PHONE, createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
 
 const bottom = async (element: Locator) => { const box = (await element.boundingBox())!; return box.y + box.height; };
 const top = async (element: Locator) => (await element.boundingBox())!.y;
@@ -10,7 +10,7 @@ test('a team lobby and the correct order fit a laptop screen', async ({ context 
   await host.setViewportSize({ width: 1366, height: 768 });
   await host.getByRole('radio', { name: /Team up/ }).click();
   const link = await createRoom(host);
-  for (const name of ['Ada', 'Ben', 'Cleo', 'Dan', 'Eve', 'Finn']) await joinPhone(context, link, name, true);
+  for (const name of ['Ada', 'Ben', 'Cleo', 'Dan', 'Eve', 'Finn']) await joinPhone(context, link, name, { viewport: TALL_PHONE, team: 0 });
   await expect(host.locator('.roster-player')).toHaveCount(6);
 
   // The teams scroll inside the roster: the pinned buttons start below them, not on top of them.
@@ -29,11 +29,7 @@ test('joining a team game on a phone held sideways keeps the team picker clear o
   const host = await openSetup(context);
   await host.getByRole('radio', { name: /Team up/ }).click();
   const link = await createRoom(host);
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 844, height: 390 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ada');
-  await phone.getByRole('button', { name: /Join/ }).click();
+  const phone = await openPhone(context, link, 'Ada', { viewport: { width: 844, height: 390 } });
   const picker = phone.getByRole('button', { name: /Choose your team/ });
   await expect(picker).toBeVisible();
   expect(await bottom(picker)).toBeLessThanOrEqual(await top(phone.getByRole('button', { name: /Join/ })));

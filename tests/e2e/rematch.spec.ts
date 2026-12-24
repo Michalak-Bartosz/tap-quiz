@@ -1,32 +1,12 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-
-async function joinPlayer(context: BrowserContext, link: string, name: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
-}
+import { expect, test } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 test('"Play again" brings the same Players back to the lobby with fresh scores', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'again', quiz: { title: 'Again quiz', description: '', questions: [
-      { id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 },
-    ] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Again quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const ola = await joinPlayer(context, link, 'Ola');
-  const kuba = await joinPlayer(context, link, 'Kuba');
+  await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 }], { title: 'Again quiz' });
+  const host = await openQuiz(context, 'Again quiz');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  const kuba = await joinPhone(context, link, 'Kuba');
   await expect(host.getByRole('button', { name: 'Remove player' })).toHaveCount(2);
 
   await host.getByRole('button', { name: /Start game/ }).click();

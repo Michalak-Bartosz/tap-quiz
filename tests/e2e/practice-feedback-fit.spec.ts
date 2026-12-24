@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedQuiz } from './helpers/room';
 
 const SHAPES = [
   { width: 390, height: 844 },
@@ -12,12 +13,8 @@ const SHAPES = [
 for (const shape of SHAPES) {
   test(`Practice feedback fits without scrolling (${shape.width}x${shape.height})`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: shape });
-    await context.addInitScript(() => {
-      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false }));
-      const questions = [0, 1].map((i) => ({ id: `a${i}`, text: 'Co głównie jedzą koale w naturalnym środowisku?', options: ['Liście eukaliptusa', 'Pędy bambusa', 'Kora drzew', 'Kwiaty akacji'], correctOptionIndex: 0, timeLimit: 60 }));
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'k', quiz: { title: 'Koala quiz', description: '', questions } }]));
-    });
+    const questions = [0, 1].map((i) => ({ id: `a${i}`, text: 'Co głównie jedzą koale w naturalnym środowisku?', options: ['Liście eukaliptusa', 'Pędy bambusa', 'Kora drzew', 'Kwiaty akacji'], correctOptionIndex: 0, timeLimit: 60 }));
+    await seedQuiz(context, questions, { title: 'Koala quiz', rules: null, locale: 'pl' });
     const page = await context.newPage();
     await page.goto('/');
     await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Ćwicz/ }).first().click();

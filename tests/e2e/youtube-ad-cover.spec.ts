@@ -1,17 +1,14 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { seedQuiz } from './helpers/room';
 
 async function practise(browser: Browser, youtubeMode: 'audio' | 'both') {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  await context.addInitScript((mode) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = {
-      id: 'a', text: 'Which song is this?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 30,
-      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30, youtubeMode: mode,
-    };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Ad quiz', description: '', questions: [question] } }]));
-  }, youtubeMode);
+  const question = {
+    id: 'a', text: 'Which song is this?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 30,
+    audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30, youtubeMode,
+  };
+  await seedQuiz(context, [question], { title: 'Ad quiz', rules: null });
   await stubYouTube(context, { manual: true });
   const page = await context.newPage();
   await page.goto('/');

@@ -1,31 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 // "Name that tune": the answer clock runs from the start of the clip and players can answer while it plays.
 for (const knownLength of [true, false]) test(`a question answered from the start of the clip counts down and scores from the clip start (${knownLength ? 'clip length set' : 'length from the player'})`, async ({ context }) => {
-  await context.addInitScript((withLength) => {
-    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = {
-      id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20,
-      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, ...(withLength ? { audioDurationSec: 10 } : {}), answerFromClipStart: true,
-    };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'tune', quiz: { title: 'Tune quiz', description: '', questions: [question] } }]));
-  }, knownLength);
+  const question = {
+    id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20,
+    audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, ...(knownLength ? { audioDurationSec: 10 } : {}), answerFromClipStart: true,
+  };
+  await seedQuiz(context, [question], { title: 'Tune quiz' });
   await stubYouTube(context, { duration: 10, manual: true });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Tune quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const host = await openQuiz(context, 'Tune quiz');
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   // The answers are on the phone from the start, but locked until the clip really plays.

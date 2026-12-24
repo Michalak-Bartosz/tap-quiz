@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createRoom, openQuiz, seedQuiz } from './helpers/room';
 
 // A busy team Room on the transport stub. PLAYERS=40 reproduces a big classroom locally (the sandbox gets flaky beyond that);
 // the default keeps CI memory modest.
@@ -6,22 +7,10 @@ const PLAYERS = Number(process.env.PLAYERS) || 12;
 
 test('Host roster shows every Player during a question and team mode works on a phone', async ({ context }, testInfo) => {
   test.setTimeout(240_000);
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'crowd-quiz',
-      quiz: { title: 'Crowd quiz', description: '', questions: [{ id: 'q', text: '2 + 2?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 60 }] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.setViewportSize({ width: 1280, height: 720 });
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Crowd quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await seedQuiz(context, [{ id: 'q', text: '2 + 2?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 60 }], { title: 'Crowd quiz', rules: null });
+  const host = await openQuiz(context, 'Crowd quiz', (page) => page.setViewportSize({ width: 1280, height: 720 }));
   await host.locator('.radio-card').nth(1).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(host);
 
   const phones = [];
   for (let index = 0; index < PLAYERS; index += 1) {

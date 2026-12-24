@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
+import { seedQuiz } from './helpers/room';
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 
@@ -23,12 +24,8 @@ test('the new-version toast waits for the question to end and shows up in the li
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/tap-quiz/`;
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: 'allow' });
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = { id: 'a', text: 'Pick A', options: ['A', 'B', 'C'], correctOptionIndex: 0, timeLimit: 60 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'u', quiz: { title: 'Update quiz', description: '', questions: [question] } }]));
-  });
+  const question = { id: 'a', text: 'Pick A', options: ['A', 'B', 'C'], correctOptionIndex: 0, timeLimit: 60 };
+  await seedQuiz(context, [question], { title: 'Update quiz', rules: null });
   const page = await context.newPage();
   await page.goto(base);
   await page.evaluate(() => navigator.serviceWorker.ready);

@@ -1,17 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { animationsDone } from './helpers/settle';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { seedQuiz } from './helpers/room';
 
 // Regression: the answer tiles moved (by up to 200px) while a clip loaded or failed, so a Player could tap another answer than the one aimed at.
 const SIZES = [{ width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 1280, height: 720 }];
 const PICTURE = 'https://pictures.example/wide.svg';
 
 async function openPractice(page: Page, media: Record<string, unknown>) {
-  await page.addInitScript((extra) => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = { id: 'a', text: 'Which film?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 60, ...extra };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'slot', quiz: { title: 'Slot quiz', description: '', questions: [question] } }]));
-  }, media);
+  const question = { id: 'a', text: 'Which film?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 60, ...media };
+  await seedQuiz(page.context(), [question], { title: 'Slot quiz', rules: null });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Slot quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();

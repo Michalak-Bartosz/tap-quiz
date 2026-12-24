@@ -1,35 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 test('Players answer slider and short text questions', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'free-quiz',
-      quiz: {
-        title: 'Free quiz', description: '',
-        questions: [
-          { id: 'sl', text: 'Pick the number nine', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 5, slider: { min: 0, max: 10, step: 1, correct: 9, tolerance: 1 } },
-          { id: 'tx', text: 'Capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, timeLimit: 5, acceptedAnswers: ['Warsaw', 'Warszawa'] },
-          { id: 'near', text: 'Pick fifty', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 5, slider: { min: 0, max: 100, step: 1, correct: 50, tolerance: 5, closeRange: 25 } },
-        ],
-      },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Free quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await seedQuiz(context, [
+    { id: 'sl', text: 'Pick the number nine', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 5, slider: { min: 0, max: 10, step: 1, correct: 9, tolerance: 1 } },
+    { id: 'tx', text: 'Capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, timeLimit: 5, acceptedAnswers: ['Warsaw', 'Warszawa'] },
+    { id: 'near', text: 'Pick fifty', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 5, slider: { min: 0, max: 100, step: 1, correct: 50, tolerance: 5, closeRange: 25 } },
+  ], { title: 'Free quiz' });
+  const host = await openQuiz(context, 'Free quiz');
+  const link = await createRoom(host);
 
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola');
 
   await host.getByRole('button', { name: /Start game/ }).click();
   const range = phone.locator('.slider-input');
@@ -67,9 +49,7 @@ test('Players answer slider and short text questions', async ({ context }) => {
 });
 
 test('the editor builds slider and short answer questions and flags bad settings', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Create quiz/ }).click();
 

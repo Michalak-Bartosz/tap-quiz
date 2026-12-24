@@ -1,15 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openMedia, storedLibrary } from './fixtures';
+import { useEnglish } from './helpers/app';
 
 // 8x4 solid PNG so the crop dialog has something real to work with.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_settings_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    }
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Create quiz/ }).click();
 });

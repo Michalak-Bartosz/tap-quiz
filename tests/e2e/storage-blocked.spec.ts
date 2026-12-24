@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, openPhone } from './helpers/room';
 
 // Blocked site data (privacy settings, some in-app browsers) or a full quota must not blank the app: Practice, a Host
 // room and a joining Player all work, just without persistence.
@@ -25,16 +26,12 @@ async function practiceAndRoom(context: BrowserContext) {
   await page.goto('/');
   await page.locator('.quiz-card').first().locator('.quiz-select').click();
   await page.getByRole('button', { name: /Set up a Room/ }).click();
-  await page.getByRole('button', { name: /Create Room/ }).click();
-  const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(page);
   return { page, link, errors };
 }
 
 async function playerJoins(context: BrowserContext, link: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
+  const phone = await openPhone(context, link, 'Ola', { viewport: null });
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 15_000 });
   return phone;
 }
