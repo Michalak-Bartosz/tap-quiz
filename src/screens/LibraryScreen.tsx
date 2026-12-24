@@ -10,7 +10,7 @@ import { SavedRoomBanner } from '../components/SavedRoomBanner';
 import { PlayerResumeCard } from '../components/PlayerResumeCard';
 import type { AppModel } from '../app/useAppModel';
 import { Icon } from '../ui/Icon';
-import { findOrphanDraftId } from '../editor/draftStorage';
+import { findOrphanDraftId, openDraftIds } from '../editor/draftStorage';
 import { ActionMenu } from '../ui/ActionMenu';
 import { ConfirmDialog } from '../ui/notify';
 
@@ -20,9 +20,11 @@ export function LibraryScreen({ app }: { app: AppModel }) {
   const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setEditorAi, removeQuizEntry, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
   /** A new quiz in the editor; with `ai` the AI helper is already open on that tab. */
-  const createQuiz = (ai?: 'build' | 'paste') => {
+  const createQuiz = async (ai?: 'build' | 'paste') => {
+    // A new quiz still being written in another tab is not an abandoned draft.
+    const taken = [...allQuizzes.map((quiz) => quiz.id), ...await openDraftIds()];
     setEditorAi(ai ?? null);
-    editQuiz({ id: findOrphanDraftId(allQuizzes.map((quiz) => quiz.id)) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] });
+    editQuiz({ id: findOrphanDraftId(taken) ?? crypto.randomUUID(), title: '', description: '', language: locale, questions: [newQuestion()] });
   };
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Quiz | null>(null);
@@ -87,11 +89,11 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <input ref={fileInput} className="visually-hidden-input" type="file" accept=".json,.zip,application/json,application/zip" onChange={importQuiz} tabIndex={-1} aria-hidden="true" />
           <ActionMenu label={t('moreWaysToAdd')} items={[
             { label: t('importQuiz'), icon: 'upload', onSelect: () => fileInput.current?.click() },
-            { label: t('aiPasteButton'), icon: 'contentCopy', onSelect: () => createQuiz('paste') },
+            { label: t('aiPasteButton'), icon: 'contentCopy', onSelect: () => void createQuiz('paste') },
             { label: t('joinWithCode'), icon: 'qr', onSelect: () => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); } },
           ]} />
-          <button className="button button-quiet" onClick={() => createQuiz('build')}><Icon name="sparkle" /> {t('aiGenerate')}</button>
-          <button className="button button-primary" onClick={() => createQuiz()}><Icon name="add" /> {t('createQuiz')}</button>
+          <button className="button button-quiet" onClick={() => void createQuiz('build')}><Icon name="sparkle" /> {t('aiGenerate')}</button>
+          <button className="button button-primary" onClick={() => void createQuiz()}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
       </div>
       {searchShown && (

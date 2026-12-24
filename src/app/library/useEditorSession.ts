@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { collectQuizIssues, pruneTranslations, resolvePendingUploads, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
 import { matchPendingFiles } from './pendingMedia';
 import { saveUploadedMedia } from '../../media/media';
-import { createMediaHold } from '../../media/mediaHold';
-import { clearEditorDraft } from '../../editor/draftStorage';
+import { createHold, createMediaHold } from '../../media/mediaHold';
+import { clearEditorDraft, EDITING_LOCK } from '../../editor/draftStorage';
 import { formatMediaFilesAdded } from '../../i18n';
 import { quizColorFor, quizIconFor } from '../quizVisuals';
 import { libraryIsVolatile } from '../libraryStore';
@@ -25,6 +25,12 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
   useEffect(() => {
     if (screen === 'editor') mediaHold.keep(uploadedMediaIdsOf(editingQuiz));
   }, [screen, editingQuiz, mediaHold]);
+  useEffect(() => {
+    if (screen !== 'editor') return;
+    const open = createHold(EDITING_LOCK);
+    open.keep([editingQuiz.id]);
+    return () => void open.drop();
+  }, [screen, editingQuiz.id]);
   const endMediaSession = (replaced: string[] = []) => {
     void mediaHold.drop().then((held) => releaseMedia([...held, ...replaced], latestLibraryRef.current));
   };
@@ -47,6 +53,11 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     setConfirmDiscard(false);
     endMediaSession();
     setScreen('library');
+  };
+  /** The author does not want the draft back: what was uploaded only for it goes too. */
+  const dropDraft = (draft: Quiz) => {
+    clearEditorDraft(draft.id);
+    releaseMedia(uploadedMediaIdsOf(draft), latestLibraryRef.current);
   };
   const leaveEditor = () => {
     if (editorDirty) { setConfirmDiscard(true); return; }
@@ -157,5 +168,5 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  return { editorDirty, leaveEditor, discardEditor: closeEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
+  return { editorDirty, leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
 }

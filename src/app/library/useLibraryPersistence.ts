@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { DEFAULT_DEMO_QUIZ, isDemoQuizId, uploadedMediaIdsOf, type Quiz } from '../../domain';
 import { localizedDemoQuizzes } from '../../demo/demoQuizzes';
 import { deleteUnheldMedia } from '../../media/mediaHold';
-import { clearEditorDraft } from '../../editor/draftStorage';
+import { clearEditorDraft, readEditorDraft } from '../../editor/draftStorage';
 import type { AppState } from '../useAppState';
 import { libraryIsVolatile, saveLibrary, takeLibraryNotices } from '../libraryStore';
 import { uniqueQuizTitle } from '../importedQuiz';
@@ -83,9 +83,10 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
     const demoRestore = isDemoQuizId(quiz.id);
     const remaining = latestLibraryRef.current.filter((entry) => entry.id !== quiz.id);
     if (!await persistQuizzes(remaining)) { setNotice(t('storageFull'), 'error'); return; }
+    const draft = readEditorDraft(quiz.id)?.quiz;
     clearEditorDraft(quiz.id);
     if (selectedQuizId === quiz.id && !demoRestore) setSelectedQuizId(DEFAULT_DEMO_QUIZ.id);
-    releaseMedia(uploadedMediaIdsOf(quiz), remaining);
+    releaseMedia([...uploadedMediaIdsOf(quiz), ...(draft ? uploadedMediaIdsOf(draft) : [])], remaining);
     setNotice(t(demoRestore ? 'quizRestoredNotice' : 'quizDeletedNotice'), 'success');
   });
 
