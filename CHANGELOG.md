@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Cinema mode no longer covers a picture question: the picture starts under the bar with the question (Host) or the top line (Practice), and the switch back to the answers keeps clear of it.
+
 - A question with a picture and a clip fits the Host and Practice screens: the two share the height. After a mouse click **Space** pauses the clip again, and a clip that failed to load can be tried again.
 
 - A Player who keeps tapping **BUZZ** on a small phone gets through: the button shifting with the message above it no longer makes the following taps count as a double tap.
