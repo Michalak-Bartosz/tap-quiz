@@ -76,6 +76,12 @@ export type Phone = {
   before?: (phone: Page) => Promise<unknown>;
 };
 
+/** `before` for a phone whose clock is `ms` off the Host's (ahead when positive). */
+export const skewedClock = (ms: number) => (phone: Page) => phone.addInitScript((skew) => {
+  const real = Date.now.bind(Date);
+  Date.now = () => real() + skew;
+}, ms);
+
 /** A phone-sized tab that sends the join form of the link, without waiting for what the Host answers. */
 export async function openPhone(context: BrowserContext, link: string, name: string, { viewport = { width: 360, height: 640 }, nameLabel = 'Your name', joinLabel = /Join/, before }: Phone = {}): Promise<Page> {
   const phone = await context.newPage();

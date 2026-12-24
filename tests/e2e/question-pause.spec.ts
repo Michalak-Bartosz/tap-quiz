@@ -58,3 +58,22 @@ test('a phone or tablet Host that leaves the app pauses the question; a computer
   await expect(host.getByRole('button', { name: 'Resume' }).first()).toBeVisible();
   await expect(phone.locator('.answer-status')).toContainText('PAUSED');
 });
+
+test('the phone that only watches says the question is paused', async ({ context }) => {
+  const { host, link } = await openRoom(context, halfMinute('2 + 2?'), { title: 'Pause quiz', rules: { turn: 'single', autoEndWhenAllAnswered: false } });
+  const ola = await joinPhone(context, link, 'Ola');
+  const ben = await joinPhone(context, link, 'Ben');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible();
+  await expect(ben.locator('.answering-page')).toBeVisible();
+  // One of the two is asked, the other watches.
+  await expect.poll(async () => await ola.locator('.watching-card').count() + await ben.locator('.watching-card').count()).toBe(1);
+  const watching = (await ola.locator('.watching-card').count() ? ola : ben).locator('.watching-card');
+  await expect(watching).toContainText('main screen');
+
+  await host.getByRole('button', { name: 'Pause' }).click();
+  await expect(watching).toContainText('PAUSED');
+  await host.getByRole('button', { name: 'Resume' }).click();
+  await expect(watching).toContainText('main screen');
+});

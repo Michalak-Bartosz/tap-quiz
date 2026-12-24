@@ -23,7 +23,7 @@ export function WatchingScreen({ app, snapshot, currentQuestion }: { app: AppMod
         <span className="watching-avatar" aria-hidden="true">{asked ? nicknameInitial(asked) : <Icon name="heart" size="1em" />}</span>
         <strong>{asked ? t('singleWaiting', { name: asked }) : t('outOfGame')}</strong>
         {asked && snapshot.teamMode && <TeamMark teams={snapshot.teams} teamId={askedTeam} locale={locale} />}
-        <span>{asked && outOfLives ? t('outOfGame') : t('watchMainScreen')}</span>
+        <span>{snapshot.pausedAt !== undefined ? t('questionPaused') : asked && outOfLives ? t('outOfGame') : t('watchMainScreen')}</span>
       </section>
       <div className="player-score-line">
         <span>{snapshot.self.nickname}</span>

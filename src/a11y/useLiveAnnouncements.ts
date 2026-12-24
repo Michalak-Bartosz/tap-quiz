@@ -17,7 +17,8 @@ const URGENT_SECONDS = 5;
  * Spoken updates for game changes that do not move focus: a question opens, the clock runs low, the Host pauses
  * or resumes, a player joins or leaves. One short message at a time, for a polite live region (WCAG 4.1.3).
  */
-export function useLiveAnnouncements(snapshot: Snapshot, isHost: boolean, t: Translate): string {
+/** `clockOffset` is how far the Host's clock, which `endsAt` is on, is ahead of this device's. */
+export function useLiveAnnouncements(snapshot: Snapshot, isHost: boolean, t: Translate, clockOffset: { current: number }): string {
   const [message, setMessage] = useState('');
   const previous = useRef<Snapshot>(null);
   const urgentFor = useRef(-1);
@@ -55,7 +56,7 @@ export function useLiveAnnouncements(snapshot: Snapshot, isHost: boolean, t: Tra
   useEffect(() => {
     if (!snapshot || snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.endsAt === undefined || snapshot.pausedAt) return;
     if (urgentFor.current === snapshot.questionIndex) return;
-    const wait = snapshot.endsAt - Date.now() - URGENT_SECONDS * 1000;
+    const wait = snapshot.endsAt - Date.now() - clockOffset.current - URGENT_SECONDS * 1000;
     const announce = () => {
       urgentFor.current = snapshot.questionIndex;
       setMessage(t('announceTimeLow', { seconds: URGENT_SECONDS }));
@@ -63,7 +64,7 @@ export function useLiveAnnouncements(snapshot: Snapshot, isHost: boolean, t: Tra
     if (wait <= 0) { if (wait > -1500) announce(); return; }
     const timer = window.setTimeout(announce, wait);
     return () => window.clearTimeout(timer);
-  }, [snapshot, t]);
+  }, [snapshot, t, clockOffset]);
 
   return message;
 }

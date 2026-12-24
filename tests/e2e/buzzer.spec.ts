@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
-import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, seedQuiz } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, seedQuiz, skewedClock } from './helpers/room';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
@@ -372,6 +372,26 @@ test('a text buzzer question stays shut while it is read: an early buzz is a fal
   await ola.locator('.buzzer-button').click();
   await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
 });
+
+// The buzzer's moments are on the Host's clock: a phone set minutes wrong must still open and lock with everybody else.
+for (const [wrong, skew] of [['ahead of', 90_000], ['behind', -90_000]] as const) {
+  test(`a phone whose clock is ${wrong} the Host's sees the buzzer shut while the question is read, then open`, async ({ context }) => {
+    const q = { id: 'r', text: `Which of these cities is the capital of France? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' };
+    await seedQuiz(context, [q], { title: 'Skewed', rules: null });
+    const host = await openQuiz(context, 'Skewed');
+    const link = await createRoom(host);
+    const ola = await joinPhone(context, link, 'Ola', { before: skewedClock(skew) });
+    await host.bringToFront();
+    await host.getByRole('button', { name: /Start game/ }).click();
+
+    await ola.bringToFront();
+    const page = ola.locator('.buzzer-page');
+    await expect(page).toHaveAttribute('data-buzzer-state', 'reading');
+    await ola.locator('.buzzer-button').click({ force: true });
+    await expect(page).toHaveAttribute('data-buzzer-state', 'early');
+    await expect(page).toHaveAttribute('data-buzzer-state', 'ready', { timeout: 12_000 });
+  });
+}
 
 // A valid 1×1 picture, so the question has a stage that can go full screen.
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

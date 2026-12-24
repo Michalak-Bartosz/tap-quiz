@@ -54,6 +54,8 @@ describe('createJoinFlow', () => {
     expect(runtime.lastPong.has('p1')).toBe(true);
     expect(saveSnapshot).toHaveBeenCalledWith(runtime, expect.objectContaining({ players: [ada] }), true);
     expect(sent[0]).toMatchObject({ type: 'JOIN_ACK', success: true, sessionToken: 't1', roomConfig: { gameMode: 'SOLO' } });
+    // The Host's clock follows at once, not with the next heartbeat.
+    expect(sent[1]).toMatchObject({ type: 'PING', timestamp: expect.any(Number) });
     expect(lastSent.has('p1')).toBe(true);
   });
 
