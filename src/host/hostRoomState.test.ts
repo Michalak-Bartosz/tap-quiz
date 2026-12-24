@@ -51,6 +51,12 @@ describe('screenForPhase', () => {
 });
 
 describe('rematchSnapshot', () => {
+  it('counts the games, so that a phone can tell a new question from the same number of the last game', () => {
+    const second = rematchSnapshot({ ...room, phase: 'FINAL_PODIUM' });
+    expect(second.game).toBe(1);
+    expect(rematchSnapshot({ ...second, phase: 'FINAL_PODIUM' }).game).toBe(2);
+  });
+
   it('returns to the lobby with the same Players on a clean score sheet', () => {
     const finished = {
       ...room,

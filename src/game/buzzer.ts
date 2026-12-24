@@ -25,8 +25,8 @@ export const BUZZER_PING_INTERVAL_MS = 1000;
 export const BUZZ_CLAIM = 'BUZZ_CLAIM';
 
 /** Names one go at buzzing in on a phone: a new attempt, or a new try after a false start, is a new go. */
-export function buzzKeyOf(snapshot: { questionIndex: number; buzz?: { attempt: number; lockedUntil?: number } }): string {
-  return `${snapshot.questionIndex}:${snapshot.buzz?.attempt ?? 0}:${snapshot.buzz?.lockedUntil ?? 0}`;
+export function buzzKeyOf(snapshot: { game?: number; questionIndex: number; buzz?: { attempt: number; lockedUntil?: number } }): string {
+  return `${snapshot.game ?? 0}:${snapshot.questionIndex}:${snapshot.buzz?.attempt ?? 0}:${snapshot.buzz?.lockedUntil ?? 0}`;
 }
 
 /** One half of the median round trip in ms: how long a tap is estimated to have travelled. Unknown round trip counts as 0. */

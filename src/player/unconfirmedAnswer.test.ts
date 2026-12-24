@@ -39,6 +39,13 @@ describe('unconfirmed answer', () => {
     expect(answerToResend(snapshot())).toBeNull();
   });
 
+  it('drops it when another game reached the same question number', () => {
+    rememberUnconfirmedAnswer({ questionIndex: 2, option: 1 });
+    expect(answerToResend(snapshot({ game: 1 }))).toBeNull();
+    rememberUnconfirmedAnswer({ game: 1, questionIndex: 2, option: 1 });
+    expect(answerToResend(snapshot({ game: 1 }))).not.toBeNull();
+  });
+
   it('does not overwrite a locked first answer', () => {
     rememberUnconfirmedAnswer({ questionIndex: 2, option: 1 });
     expect(answerToResend(snapshot({ answerLocked: true }, { lastAnswer: 0 }))).toBeNull();
