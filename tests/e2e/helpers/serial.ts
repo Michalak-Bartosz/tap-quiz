@@ -24,12 +24,16 @@ export type FakeMaster = {
   reboot: () => void;
 };
 
-export function fakeSerial(): FakeMaster {
+export function fakeSerial(survivesReload?: unknown): FakeMaster {
   const encoder = new TextEncoder();
-  const roster = new Map<number, { player: number; mac: string; name: string }>();
+  // As a real Master does, keeps its roster (and the browser the granted port) while the page it feeds is reloaded.
+  const STORE = 'fake_master';
+  const kept = survivesReload === true ? JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as { roster: Array<[number, { player: number; mac: string; name: string }]> } | null : null;
+  const roster = new Map<number, { player: number; mac: string; name: string }>(kept?.roster);
+  if (survivesReload === true) addEventListener('pagehide', () => { if (granted) sessionStorage.setItem(STORE, JSON.stringify({ roster: [...roster] })); });
   let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   let plugged = true;
-  let granted = false;
+  let granted = kept !== null;
   let joining = false;
   let armed: { round: number; skip: number; pressed: Set<number>; at: number } | null = null;
   let round = 0;

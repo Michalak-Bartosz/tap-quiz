@@ -107,6 +107,9 @@ export function makeWorld(rng: Random) {
     options: options(rng, count),
     teams: teamMode ? { count: rng.int(2, Math.min(4, Math.max(2, count))), manual: rng.chance(0.5) } : null,
     fixedScoring: rng.chance(0.25),
+    // Drawn last, so that a seed keeps its quiz and rules whatever is added here.
+    buttons: rng.chance(0.25) ? rng.int(1, 3) : 0,
+    judge: rng.chance(0.3),
   };
 }
 
