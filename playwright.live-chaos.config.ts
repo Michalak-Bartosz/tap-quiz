@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 const url = 'http://127.0.0.1:4181/tap-quiz/';
 export default defineConfig({
   testDir: './tests/live-tmp',
+  testMatch: /\.spec\.ts$/,
   timeout: 900_000,
   workers: 1,
   retries: 0,

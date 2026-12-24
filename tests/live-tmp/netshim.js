@@ -31,6 +31,7 @@
     constructor(config) { super(config); pcs.add(this); this.addEventListener('datachannel', (event) => track(event.channel)); }
     createDataChannel(...args) { return track(super.createDataChannel(...args)); }
   };
+  Object.defineProperty(window, '__tapquizMockOffline', { get: () => offline, set: (value) => { offline = value; } });
   window.__tapquizMockNet = [{
     drop() {
       offline = true;
