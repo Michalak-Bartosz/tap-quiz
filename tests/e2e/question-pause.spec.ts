@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { halfMinute, joinPhone, openRoom } from './helpers/room';
+import { halfMinute, joinPhone, leaveHostPage, openRoom } from './helpers/room';
 
 async function room(context: BrowserContext) {
   const { host, link } = await openRoom(context, halfMinute('2 + 2?'), { title: 'Pause quiz' });
@@ -52,18 +52,9 @@ test('the Host can pause a question: the clock stands, answers wait, and resumin
 
 test('a phone or tablet Host that leaves the app pauses the question; a computer goes on', async ({ context }) => {
   const { host, phone } = await room(context);
-  const leave = (pointer: 'coarse' | 'fine') => host.evaluate((kind) => {
-    const real = window.matchMedia.bind(window);
-    window.matchMedia = (query) => (query === '(pointer: coarse)' ? { ...real(query), matches: kind === 'coarse' } : real(query));
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
-    document.dispatchEvent(new Event('visibilitychange'));
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
-    window.matchMedia = real;
-  }, pointer);
-
-  await leave('fine');
+  await leaveHostPage(host, 'fine');
   await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await leave('coarse');
+  await leaveHostPage(host, 'coarse');
   await expect(host.getByRole('button', { name: 'Resume' }).first()).toBeVisible();
   await expect(phone.locator('.answer-status')).toContainText('PAUSED');
 });

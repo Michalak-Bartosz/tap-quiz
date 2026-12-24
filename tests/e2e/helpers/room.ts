@@ -106,3 +106,15 @@ export async function askToRemove(host: Page, name: string): Promise<void> {
   await host.getByRole('button', { name: `${name}: player options` }).click();
   await host.getByRole('menuitem', { name: 'Remove player' }).click();
 }
+
+/** The Host leaves the page for another app and comes back: on a touch screen (`coarse`) that pauses the question. */
+export async function leaveHostPage(host: Page, pointer: 'coarse' | 'fine'): Promise<void> {
+  await host.evaluate((kind) => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (query === '(pointer: coarse)' ? { ...real(query), matches: kind === 'coarse' } : real(query));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    window.matchMedia = real;
+  }, pointer);
+}
