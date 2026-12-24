@@ -111,7 +111,7 @@ function App() {
     if (screen === 'join') preloadPlayerScreens();
   }, [screen]);
 
-  const announcement = useLiveAnnouncements(snapshot, !!snapshot && !('self' in snapshot), t);
+  const announcement = useLiveAnnouncements(snapshot, !!snapshot && !('self' in snapshot), t, app.clockOffsetRef);
   const notify = useNotify();
   // A language table that would not load: a built-in message (the table is the thing that failed).
   useEffect(() => { if (localeFailure) notify.show({ message: builtinCopy('localeFailed', locale), tone: 'error' }); }, [localeFailure, locale, notify]);
