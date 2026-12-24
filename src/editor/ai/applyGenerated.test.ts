@@ -29,9 +29,11 @@ describe('applyGenerated', () => {
   });
 
   it('replacing keeps only the place of the edited quiz in the library', () => {
-    const result = replaceWithGenerated(quiz({ createdAt: 5 }), quiz({ id: 'x', title: 'Generated', questions: [question('q1', 'New?')] }));
+    const result = replaceWithGenerated(quiz({ createdAt: 5, updatedAt: 9 }), quiz({ id: 'x', title: 'Generated', questions: [question('q1', 'New?')] }));
     expect(result.id).toBe('mine');
     expect(result.createdAt).toBe(5);
+    // The version it was made from: saving compares it with the one in the library.
+    expect(result.updatedAt).toBe(9);
     expect(result.title).toBe('Generated');
   });
 

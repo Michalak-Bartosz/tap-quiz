@@ -6,6 +6,8 @@ export type ConfirmDialogProps = {
   body?: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
+  /** A second way forward, between the two, when the decision has more than one. */
+  other?: { label: string; onSelect: () => void };
   /** Destructive choices are styled as danger and focus starts on the safe button. */
   tone?: 'default' | 'danger';
   onConfirm: () => void;
@@ -16,7 +18,7 @@ export type ConfirmDialogProps = {
 };
 
 /** Modal decision dialog: Escape cancels, and a destructive choice starts with focus on the safe button. */
-export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, tone = 'default', dismissible = true, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, other, tone = 'default', dismissible = true, onConfirm, onCancel }: ConfirmDialogProps) {
   const titleId = useId();
   const bodyId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -27,6 +29,7 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, tone = '
       {body && <p id={bodyId}>{body}</p>}
       <div className="dialog-actions">
         <button ref={cancelRef} type="button" className="button button-quiet" onClick={onCancel}>{cancelLabel}</button>
+        {other && <button type="button" className="button button-quiet" onClick={other.onSelect}>{other.label}</button>}
         <button ref={confirmRef} type="button" className={`button button-primary ${tone === 'danger' ? 'button-danger' : ''}`} onClick={onConfirm}>{confirmLabel}</button>
       </div>
     </Modal>
