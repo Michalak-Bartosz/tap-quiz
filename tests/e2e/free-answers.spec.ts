@@ -89,6 +89,12 @@ test('the editor builds slider and short answer questions and flags bad settings
   const preview = page.locator('.studio-preview');
   await preview.getByRole('button', { name: 'Player phone' }).click();
   await expect(preview.locator('.slider-input')).toBeVisible();
+  // Three steps of a tenth are not quite 0.3 to a computer: the preview shows the value a Player would see.
+  await page.getByLabel('Maximum', { exact: true }).fill('0.6');
+  await page.getByLabel('Step', { exact: true }).fill('0.1');
+  await expect(preview.locator('.slider-value')).toHaveText('0.3');
+  await page.getByLabel('Maximum', { exact: true }).fill('100');
+  await page.getByLabel('Step', { exact: true }).fill('1');
   // Points for closeness are off until asked for, then offer a quarter of the slider.
   const farLimit = page.getByRole('textbox', { name: 'No points from (±)' });
   await expect(farLimit).toHaveCount(0);
