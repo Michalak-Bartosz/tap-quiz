@@ -170,7 +170,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setQuiz: setEditingQuiz,
     breakHistoryGroup: history.breakGroup,
     offerUndo,
-    uploadClip: (questionId, file) => uploadQuestionMedia(questionId, file, { newClip: true, quiet: true }),
+    uploadClip: uploadQuestionMedia,
     t,
     tx,
   });
@@ -187,8 +187,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
     const field = document.activeElement;
     if (field instanceof HTMLElement && field.closest('.quick-link, .image-url')) field.blur();
   };
+  // A reply pasted into the assistant and not used yet is lost with the editor.
+  const unusedReply = aiDraft.pasted.trim() !== '';
   useEffect(() => {
-    pageWorkRef.current = { handOver: () => flushSync(handOverTypedLink), busy: media.busy };
+    pageWorkRef.current = { handOver: () => flushSync(handOverTypedLink), busy: () => unusedReply || media.busy() };
     return () => { pageWorkRef.current = null; };
   });
   // Saved from an effect, so that what arrived meanwhile is in the quiz the save reads.
@@ -476,7 +478,6 @@ export function EditorScreen({ app }: { app: AppModel }) {
                 t={t}
                 tx={tx}
                 onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
-                onUploadMedia={(file) => void media.track(uploadQuestionMedia(current.id, file))}
                 media={media}
               />
             </div>
