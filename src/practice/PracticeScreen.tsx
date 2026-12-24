@@ -203,7 +203,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
         : kind === 'SLIDER' && question.slider
         ? <>{Boolean(question.slider.closeRange) && <p className="answer-status">{t('tapSliderClose')}</p>}<SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} locale={locale} t={t} /></>
         : kind === 'TEXT'
-          ? <TextAnswer sentText={null} locked={false} onSubmit={(text) => submit({ code: 0, text })} t={t} />
+          ? <TextAnswer sentText={null} locked={false} secondsLeft={timed ? remaining : null} onSubmit={(text) => submit({ code: 0, text })} t={t} />
           : kind === 'MULTI'
             ? <><p className="answer-status">{t('tapAllCorrect')}</p><MultiAnswer options={options} sentCode={null} locked={paused} secondsLeft={timed ? remaining : null} hotkeys={!paused} onSubmit={(code) => submit({ code })} t={t} /></>
           : kind === 'ORDERING'
