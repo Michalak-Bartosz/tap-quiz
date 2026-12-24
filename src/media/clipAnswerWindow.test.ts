@@ -45,6 +45,11 @@ describe('practiceLimitSeconds', () => {
     expect(practiceLimitSeconds(clip())).toBe(20);
     expect(practiceLimitSeconds(clip({ answerFromClipStart: undefined, audioDurationSec: 12 }))).toBe(20);
   });
+  it('keeps the clock on whole seconds for a clip cut between seconds', () => {
+    expect(practiceLimitSeconds(clip({ audioStartSec: 10.4, audioEndSec: 33 }))).toBe(43);
+    expect(practiceLimitSeconds(clip({ audioStartSec: 48.3, audioEndSec: 63.3 }))).toBe(35);
+    expect(practiceLimitSeconds(clip({ audioDurationSec: 12.5 }))).toBe(33);
+  });
 });
 
 describe('answer window while the clip plays', () => {

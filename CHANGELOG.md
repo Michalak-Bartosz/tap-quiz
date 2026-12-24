@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Practice: a clip answered from its start that is cut between seconds no longer puts a fraction such as “42.599999999999994s” on the clock; the time limit is rounded up to whole seconds.
+
 - Pasting an AI answer with a question that cannot be imported: the report about its links now counts questions as the answer does, and one **Copy fix request** button asks for both the broken question and the working links. A YouTube link the answer gives as a plain recording is read as a YouTube clip.
 
 - **Generate with AI** now asks the assistant to find pictures, videos and song clips itself (turn on its web search), with rules for good clips (a recognisable fragment, never quoted lyrics) and for a polished quiz. You can also limit it to your own links or to text only. A pasted reply has its links checked: the videos found are named, and links that do not work can be sent back to the assistant for new ones.
