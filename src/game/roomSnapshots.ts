@@ -4,7 +4,6 @@ import {
   toQuizPackage,
   validateQuiz,
   type BuzzState,
-  type FinalPodium,
   type HostState,
   type HostStatePersistence,
   type Player,
@@ -187,43 +186,6 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       roundBonus: self.roundBonus,
       lastCorrect: self.lastCorrect,
     },
-  };
-}
-
-export function applyFinalPodiumToPlayerSnapshot(
-  snapshot: PlayerRoomSnapshot,
-  finalPodium: FinalPodium,
-): PlayerRoomSnapshot {
-  const standingsById = new Map(finalPodium.finalStandings.map((standing) => [standing.playerId, standing]));
-  const players = snapshot.players.map((player) => {
-    const standing = standingsById.get(player.id);
-    return standing
-      ? {
-        ...player,
-        score: standing.score,
-        rank: standing.rank,
-        correctAnswers: standing.correctAnswersCount,
-      }
-      : player;
-  });
-  const selfStanding = standingsById.get(snapshot.self.id);
-  const self = selfStanding
-    ? {
-      ...snapshot.self,
-      score: selfStanding.score,
-      rank: selfStanding.rank,
-      correctAnswers: selfStanding.correctAnswersCount,
-    }
-    : snapshot.self;
-  return {
-    ...snapshot,
-    phase: 'ROUND_SUMMARY',
-    uiPhase: 'ROUND_RESULT',
-    endsAt: undefined,
-    podiumReadyEmitted: true,
-    players,
-    self,
-    finalPodium,
   };
 }
 

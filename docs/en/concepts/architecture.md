@@ -58,9 +58,8 @@ sequenceDiagram
     loop every change of the Room
         H-->>P: STATE (PlayerRoomSnapshot)
     end
-    H-->>P: QUESTION_START (time limit, start time for clock offset)
     P->>H: SUBMIT_ANSWER
-    H-->>P: TIME_UP, ROUND_SUMMARY (score, rank), then PODIUM_READY
+    H-->>P: STATE (result, score, rank, podium)
 ```
 
 Message handlers are pure-ish functions that receive a context object: `src/host/hostMessages.ts` (Host side), `src/player/playerMessages.ts` (Player side), `src/host/hostJoin.ts` (admission rules). The hooks `useHostRoom` and `usePlayerRoom` own the connections, timers and effects, and `useAppModel` combines them with `useQuizLibrary` (library, import, drafts) into one object for `App.tsx`. The state they share is split by domain in `src/app/state/` (settings, library, editor, navigation, room setup, Host, Player, media preload) and composed in `useAppState`; each controller declares the slice it uses as a `Pick<AppState, …>` type. `useQuizLibrary` wires `src/app/library/` (`useLibraryPersistence`, `useEditorSession`, `quizImport`, `quizExport`), and the pure steps of joining a Room (`resolveJoinInput`, `peerFailureAction`) live in `src/player/connect/` with unit tests.

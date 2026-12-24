@@ -48,3 +48,29 @@ test('a Polish Player sees the translated quiz while the Host stays in English',
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 20_000 });
   await expect(phone.locator('.result-page')).toContainText(/Brawo|Dobrze|Poprawn|Trafione|Udało/i);
 });
+
+test('the revealed text answer is in the language of the phone, not of the Host', async ({ context }) => {
+  await useEnglish(context);
+  await context.addInitScript(() => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    const quiz = {
+      title: 'Capitals', description: '', language: 'en',
+      questions: [{ id: 'pl', text: 'What is the capital of Poland?', kind: 'TEXT', options: [], correctOptionIndex: 0, acceptedAnswers: ['Warsaw'], timeLimit: 60 }],
+      translations: { pl: { title: 'Stolice', description: '', questions: { pl: { text: 'Jaka jest stolica Polski?', options: [], acceptedAnswers: ['Warszawa'] } } } },
+    };
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'seeded', quiz }]));
+  });
+  const host = await openQuiz(context, 'Capitals');
+  const link = await createRoom(host);
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await phone.getByRole('button', { name: 'Polski' }).click();
+  await phone.getByLabel('Twoje imię').fill('Ola');
+  await phone.getByRole('button', { name: /Dołącz/ }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.answering-page')).toContainText('Jaka jest stolica Polski?');
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toContainText('Warszawa');
+  await expect(phone.locator('.result-page')).not.toContainText('Warsaw');
+});

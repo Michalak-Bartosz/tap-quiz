@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
-import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, seedQuiz, skewedClock } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, openRoom, seedQuiz, skewedClock } from './helpers/room';
 
 // A mixed quiz: a spoken-answer question on the buzzer, then an ordinary multiple-choice question for everybody.
 async function seed(context: BrowserContext) {
@@ -250,6 +250,14 @@ test('1 z 10: whoever answers correctly picks the next Player to be asked', asyn
   // The rotation would ask Bartek; Ola picks Zosia instead.
   await ola.locator('.nominate .chip').filter({ hasText: 'Zosia' }).click();
   await expect(host.locator('.single-target')).toContainText('Zosia was picked');
+  // The phone marks who was picked, also after changing the mind.
+  const chip = (name: string) => ola.locator('.nominate .chip').filter({ hasText: name });
+  await expect(chip('Zosia')).toHaveAttribute('aria-pressed', 'true');
+  await chip('Bartek').click();
+  await expect(chip('Bartek')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip('Zosia')).toHaveAttribute('aria-pressed', 'false');
+  await chip('Zosia').click();
+  await expect(chip('Zosia')).toHaveAttribute('aria-pressed', 'true');
   await host.getByRole('button', { name: /Next question/ }).click();
   await expect(host.locator('.single-target')).toContainText('Zosia answers');
   await expect(zosia.locator('.answer-status')).toContainText('Your turn');
@@ -392,6 +400,26 @@ for (const [wrong, skew] of [['ahead of', 90_000], ['behind', -90_000]] as const
     await expect(page).toHaveAttribute('data-buzzer-state', 'ready', { timeout: 12_000 });
   });
 }
+
+// The Host adds the time it takes to read a buzzer question to its limit: the phone's clock must count the same seconds.
+test('the phone counts the same seconds as the Host on a buzzer question that takes a while to read', async ({ context }) => {
+  const q = { id: 'r', text: `Which of these cities is the capital of France? ${'Take your time reading this one. '.repeat(6)}`, options: ['Rome', 'Paris'], correctOptionIndex: 1, timeLimit: 10, delivery: 'buzzer' };
+  const { host, link } = await openRoom(context, [q]);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.buzzer-page')).toHaveAttribute('data-buzzer-state', 'reading');
+
+  const seconds = async () => ({
+    host: Number(await host.locator('.timer-orb span').textContent()),
+    phone: Number.parseInt(await ola.locator('.player-clock').textContent() ?? '', 10),
+  });
+  // Time for every message about the new question to have arrived.
+  await host.waitForTimeout(1500);
+  const shown = await seconds();
+  expect(shown.host).toBeGreaterThan(q.timeLimit);
+  expect(Math.abs(shown.host - shown.phone)).toBeLessThanOrEqual(1);
+});
 
 // A valid 1×1 picture, so the question has a stage that can go full screen.
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
