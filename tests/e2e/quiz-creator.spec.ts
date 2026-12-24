@@ -166,6 +166,17 @@ test('deleting a quiz needs a confirmation that can be dismissed', async ({ page
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
+test('saving a demo that was not changed leaves it the built-in one', async ({ page }) => {
+  // The first card is the Koala demo, whatever its title is in the language of the app.
+  const koala = page.locator('.quiz-card').first();
+  await koala.getByRole('button', { name: 'Edit quiz' }).click();
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await expect(koala).toContainText('TapQuiz original');
+  // Still the built-in one, so it follows the language of the app.
+  await page.locator('.language-option').filter({ hasText: 'PL' }).first().click();
+  await expect(koala).toContainText('Quiz o koalach');
+});
+
 test('restoring a demo quiz asks first and then returns the factory version', async ({ page }) => {
   const koala = () => page.locator('.quiz-card').filter({ hasText: 'Koala quiz' });
   await koala().getByRole('button', { name: 'Edit quiz' }).click();

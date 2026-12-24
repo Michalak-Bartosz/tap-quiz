@@ -173,7 +173,8 @@ export const questionSchema = z.object({
   text: z.string().check(z.trim()).check(z.minLength(3, 'Question text must contain at least 3 characters.')).check(z.maxLength(300)),
   kind: z.optional(z.enum(ALL_QUESTION_KINDS)),
   imageUrl: imageUrlSchema,
-  imageAlt: preprocess((value) => value === '' ? undefined : value, z.optional(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(IMAGE_ALT_MAX_LENGTH)))),
+  // Spaces alone describe nothing: left out, not a mistake no field could be blamed for.
+  imageAlt: preprocess((value) => typeof value === 'string' && value.trim() === '' ? undefined : value, z.optional(z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(IMAGE_ALT_MAX_LENGTH)))),
   imageFocus: z.optional(imageFocusSchema),
   imageZoom: z.optional(z.number().check(z.gte(1)).check(z.lte(6))),
   /** Answer summary: a zoomed-in picture zooms out to the whole frame (the default, left out); `false` keeps it framed. */
