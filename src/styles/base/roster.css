@@ -1,0 +1,26 @@
+.roster-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
+.roster-head h2 { margin: 0; }
+.roster-head .eyebrow { margin: 0 0 var(--space-1h); }
+.player-count { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--primary); font: 700 var(--fs-26) var(--font-mono); }
+.player-count-icon { width: 1.125rem; height: 1.125rem; flex: 0 0 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.player-count[data-has-connected='false'] { color: var(--muted); }
+.player-count small { color: var(--muted); font-size: var(--fs-xs); }
+.empty-roster { min-height: 10rem; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; border: var(--hairline) dashed var(--line); border-radius: var(--radius-md); text-align: center; background: var(--surface); }
+.empty-roster > span { margin-bottom: var(--space-1h); color: var(--primary); font-size: var(--fs-29); }
+.empty-roster strong { font: 700 var(--fs-base) var(--font-display); }
+.empty-roster p { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--fs-2xs); }
+.player-list { display: flex; flex-direction: column; gap: var(--space-2); max-height: 16.25rem; overflow-y: auto; }
+.roster-player { display: flex; align-items: center; gap: var(--space-2h); min-height: 2.6875rem; border-radius: var(--radius-base); padding: var(--space-1h) var(--space-2); background: var(--surface); }
+.roster-player > strong { min-width: 0; flex: 1 1 0; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.roster-player .connection-state { flex: 0 0 4.5rem; white-space: nowrap; }
+.roster-actions { display: flex; flex: none; gap: var(--space-1h); }
+.roster-actions > .icon-button { flex: 0 0 1.875rem; margin-left: 0; }
+.avatar { width: 1.8125rem; height: 1.8125rem; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--avatar-default); font: 700 var(--fs-xs) var(--font-display); }
+.avatar-1 { background: var(--avatar-1); }
+.avatar-2 { background: var(--avatar-2); }
+.avatar-3 { background: var(--avatar-3); }
+.avatar-4 { background: var(--avatar-4); }
+.connection-state { color: var(--muted); font-size: var(--fs-2xs); }
+.lobby-start { margin-top: auto; padding-top: var(--space-4); }
+.lobby-start p { margin: 0 0 var(--space-2h); color: var(--muted); text-align: center; font-size: var(--fs-2xs); }
+.lobby-start { position: sticky; bottom: 0; z-index: var(--z-dropdown); margin-top: auto; padding: var(--space-3) 0 var(--space-2); background: linear-gradient(to bottom, transparent, var(--card) var(--space-3)); }

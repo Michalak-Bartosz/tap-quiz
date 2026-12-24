@@ -114,3 +114,14 @@ test('a translation covers the description, spoken-answer parts and accepted spe
   await page.locator('.language-status').getByRole('button').click();
   expect((await saved(page)).translations).toBeUndefined();
 });
+
+test('the language list closes on an outside click and keeps the choice', async ({ page }) => {
+  await details(page).click();
+  const language = page.locator('.base-language-field .select-trigger');
+  const before = await language.textContent();
+  await language.click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.getByRole('textbox', { name: /^Short description/ }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(language).toHaveText(before!);
+});

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readStorageInfo, requestPersistentStorage, resetPersistentStorageForTests } from './persistentStorage';
+import { requestPersistentStorage, resetPersistentStorageForTests } from './persistentStorage';
 
 beforeEach(() => resetPersistentStorageForTests());
 
@@ -26,13 +26,5 @@ describe('requestPersistentStorage', () => {
     resetPersistentStorageForTests();
     const broken = { persist: vi.fn().mockRejectedValue(new Error('x')), persisted: vi.fn().mockResolvedValue(false) };
     expect(await requestPersistentStorage(broken)).toBeNull();
-  });
-});
-
-describe('readStorageInfo', () => {
-  it('combines persisted and estimate, tolerating gaps', async () => {
-    const info = await readStorageInfo({ persisted: async () => true, estimate: async () => ({ usage: 10, quota: 100 }) } as never);
-    expect(info).toEqual({ persisted: true, usage: 10, quota: 100 });
-    expect(await readStorageInfo(undefined)).toEqual({ persisted: null });
   });
 });

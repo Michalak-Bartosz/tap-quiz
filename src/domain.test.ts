@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, youtubeLinkSource, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
-import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, countWaitingPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './game/roomSnapshots';
+import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './game/roomSnapshots';
 import type { FinalPodium, Player, Quiz } from './domain';
 import {
   decodeMessage,
@@ -212,14 +212,6 @@ describe('quiz rules', () => {
       { connected: true },
     ])).toBe(2);
     expect(countConnectedPlayers([])).toBe(0);
-  });
-
-  it('counts only connected players who have not answered', () => {
-    expect(countWaitingPlayers([
-      { connected: true, lastAnswer: undefined },
-      { connected: true, lastAnswer: 2 },
-      { connected: false, lastAnswer: undefined },
-    ])).toBe(1);
   });
 
   it('selects a team MVP by score, correct-answer reaction time, then normalized nickname', () => {

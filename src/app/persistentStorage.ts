@@ -4,8 +4,6 @@
  * page load, and only after the library was actually saved (a moment the user caused), because some browsers
  * (Firefox) show a permission prompt for it.
  */
-export type StorageInfo = { persisted: boolean | null; usage?: number; quota?: number };
-
 let asked = false;
 
 type StorageLike = Pick<StorageManager, 'persist' | 'persisted'>;
@@ -21,13 +19,6 @@ export async function requestPersistentStorage(storage: StorageLike | undefined 
     if (typeof storage.persisted === 'function' && await storage.persisted()) return true;
     return await storage.persist();
   } catch { return null; }
-}
-
-export async function readStorageInfo(storage: StorageManager | undefined = manager()): Promise<StorageInfo> {
-  if (!storage) return { persisted: null };
-  const persisted = typeof storage.persisted === 'function' ? await storage.persisted().catch(() => null) : null;
-  const estimate = typeof storage.estimate === 'function' ? await storage.estimate().catch(() => undefined) : undefined;
-  return { persisted, usage: estimate?.usage, quota: estimate?.quota };
 }
 
 export function resetPersistentStorageForTests(): void { asked = false; }

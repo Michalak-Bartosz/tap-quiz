@@ -1,7 +1,7 @@
 /* Projector mode: large text and high contrast for the Host display. Colours and type scale are tokens
  * (tokens.css, :root[data-projector='on']); this file adds the structural parts that tokens cannot express. */
 :root[data-projector='on'] body { font-size: var(--fs-base); }
-:root[data-projector='on'] :is(.card, .quiz-card, .room-panel, .active-player-list > li, .answer-distribution > div, .stage-scores > div, .team-standings > div, .podium-card) {
+:root[data-projector='on'] :is(.card, .quiz-card, .active-player-list > li, .answer-distribution > div, .stage-scores > div, .team-standings > div, .podium-card) {
   border: 0.125rem solid var(--line); box-shadow: none;
 }
 :root[data-projector='on'] :is(.button, .icon-button, .topbar-icon-button) { border: 0.125rem solid var(--line); font-weight: 700; }

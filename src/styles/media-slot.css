@@ -10,7 +10,7 @@
 /* On a phone the buttons need the whole row. */
 @media (max-width: 37.4375rem) { .media-clip-actions:has(button) .media-clip-hint { display: none; } }
 
-/* The same box as the clip it stands for (styles.css, host-media-layout.css). */
+/* The same box as the clip it stands for (base/round-stage.css, host-media-layout.css). */
 .media-frame {
   width: min(100%, 45rem); max-height: min(34vh, 22.5rem); aspect-ratio: 16 / 9; display: grid; place-items: center;
   padding: var(--space-4); border: var(--hairline) dashed var(--line); border-radius: var(--radius-sm); text-align: center;

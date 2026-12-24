@@ -70,6 +70,29 @@ test('an uploaded clip plays on the Host and answers to the keyboard', async ({ 
   }).toPass();
 });
 
+test('a video clip starts and stops at its cut points, and a broken one says so', async ({ context }) => {
+  await context.route('https://media.example/gone.mp4', (route) => route.fulfill({ status: 404, body: 'gone' }));
+  const host = await openSetup(context, [
+    // Sound in a file named like a video: the Host uses its <video> player for it.
+    question('Watch this', { audioSourceType: 'upload', uploadedMediaId: 'clip-1', uploadedMediaName: 'cut.mp4', audioStartSec: 10, audioEndSec: 12, autoCinema: false }),
+    question('Broken video', { audioSourceType: 'url', audioUrl: 'https://media.example/gone.mp4', autoCinema: false }),
+  ]);
+  await storeUpload(host, 'clip-1', silentWav(30).toString('base64'));
+  const link = await createRoom(host);
+  const ann = await joinPhone(host.context(), link, 'Ann');
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Continue despite media error' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const video = host.locator('.host-media-player video');
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThanOrEqual(10);
+  await expect(host.getByText('Clip finished')).toBeVisible();
+  expect(await video.evaluate((element: HTMLVideoElement) => ({ paused: element.paused, near: Math.abs(element.currentTime - 12) < 1 }))).toEqual({ paused: true, near: true });
+  await ann.locator('.answer-option').first().click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(host.locator('.host-media-player')).toContainText('The audio/video file could not be loaded.');
+});
+
 test('a clip that cannot load says so and the question can still be answered', async ({ context }) => {
   await context.route('https://media.example/**', (route) => route.fulfill({ status: 404, body: 'gone' }));
   const host = await openSetup(context, [

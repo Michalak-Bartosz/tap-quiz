@@ -1,6 +1,6 @@
 /* One page grid. Every page starts on the top bar's left edge: forms and the Practice setup sit in a centred column inside
  * the wide page, and the "Back to library" link always opens that wide page, so it never jumps between screens. */
-.practice-page.practice-setup, .practice-page:has(> .practice-options) { max-width: var(--page-wide); }
+.practice-page:has(> .practice-options) { max-width: var(--page-wide); }
 .practice-page > .practice-options { width: 100%; }
 .setup-page, .practice-page, .join-page { padding-top: var(--space-6); }
 

@@ -9,7 +9,7 @@ import { deviceName } from './deviceName';
 import type { MasterCommand } from './protocol';
 
 /** The Master's roster holds ten buttons, numbered from 1. */
-export const MASTER_SEATS = 10;
+const MASTER_SEATS = 10;
 
 /** What a press in the lobby is for: a new Player, or the button of a Player who is already in. */
 export type Pairing = { kind: 'join' } | { kind: 'assign'; playerId: string };

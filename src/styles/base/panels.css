@@ -1,0 +1,11 @@
+.panel { border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--elev-1); }
+.count-badge { min-width: 1.4375rem; height: 1.4375rem; display: inline-grid; place-items: center; border-radius:var(--radius-round); color: var(--primary); background: var(--primary-soft); font: 700 var(--fs-2xs) var(--font-mono); }
+.form-error { margin: 0; color: var(--danger); font-size: var(--fs-xs); font-weight: 600; }
+.field-label { display: flex; flex-direction: column; gap: var(--space-1h); color: var(--muted); font-size: var(--fs-2xs); font-weight: 700; }
+.privacy-note { display: flex; align-items: flex-start; gap: var(--space-3); margin: var(--space-0h) 0; border-radius: var(--radius-md); padding: var(--space-3); color: var(--primary); background: var(--primary-soft); }
+.privacy-note > span { font-size: var(--fs-lg); }
+.privacy-note p { margin: 0; color: var(--muted); font-size: var(--fs-2xs); line-height: 1.5; }
+.privacy-note strong { display: block; margin-bottom: var(--space-0h); color: var(--primary); font-size: var(--fs-2xs); }
+.small-note { margin: -0.3125rem 0 0; color: var(--muted); text-align: center; font-size: var(--fs-2xs); }
+.spinner { width: 0.875rem; height: 0.875rem; border: 0.125rem solid currentColor; border-right-color: transparent; border-radius:var(--radius-round); animation: spin var(--dur-700) linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

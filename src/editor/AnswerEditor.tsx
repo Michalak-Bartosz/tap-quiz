@@ -19,6 +19,12 @@ export type OnQuestionChange = (question: Question, optionOrder?: number[]) => v
 
 const letter = (index: number) => String.fromCharCode(65 + index);
 
+/** A question keeps at least two answers, so the button shows only above that. */
+function RemoveAnswer({ question, index, t, onChange }: Pick<Props, 'question' | 't' | 'onChange'> & { index: number }) {
+  if (question.options.length <= 2) return null;
+  return <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${index + 1}`} onClick={() => onChange(removeOption(question, index), orderAfterRemoval(question.options.length, index))}><Icon name="close" /></button>;
+}
+
 export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
   const kind = questionKindOf(question);
   const { rowsRef, rowAdded } = useFocusNewRow<HTMLDivElement>(question.options.length);
@@ -72,7 +78,7 @@ export function AnswerEditor({ question, index, t, tx, onChange }: Props) {
                 <input type={multi ? 'checkbox' : 'radio'} name={`correct-${index}`} checked={correct} aria-label={`${tx('answerCorrect')}: ${letter(i)}`} onChange={() => mark(i)} />
                 <Icon name="check" />
               </label>
-              {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i), orderAfterRemoval(question.options.length, i))}><Icon name="close" /></button>}
+              <RemoveAnswer question={question} index={i} t={t} onChange={onChange} />
             </div>
           );
         })}
@@ -109,7 +115,7 @@ function OrderingEditor({ question, t, tx, onChange, setOption }: Props & { setO
               <button type="button" disabled={i === 0} aria-label={`${tx('moveItemUp')} ${i + 1}`} onClick={() => step(i, i - 1)}><Icon name="arrowUp" size="1.1em" /></button>
               <button type="button" disabled={i === question.options.length - 1} aria-label={`${tx('moveItemDown')} ${i + 1}`} onClick={() => step(i, i + 1)}><Icon name="arrowDown" size="1.1em" /></button>
             </span>
-            {question.options.length > 2 && <button type="button" className="remove-option" aria-label={`${t('removeAnswer')} ${i + 1}`} onClick={() => onChange(removeOption(question, i), orderAfterRemoval(question.options.length, i))}><Icon name="close" /></button>}
+            <RemoveAnswer question={question} index={i} t={t} onChange={onChange} />
           </li>
         ))}
       </ol>

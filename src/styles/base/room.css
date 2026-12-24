@@ -1,0 +1,16 @@
+.host-room-page { max-width: 68.75rem; padding-top: 2.375rem; }
+.room-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4h); margin-bottom: var(--space-5); }
+.room-heading h1 { margin: 0; font: 800 var(--fs-38)/1.05 var(--font-display); letter-spacing: -0.08125rem; }
+.room-heading .eyebrow { margin-bottom: var(--space-2); }
+.resume-error { flex: 1; min-width: 0; color: var(--danger); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
+.room-layout { display: grid; grid-template-columns: minmax(18.75rem, .87fr) minmax(25rem, 1.2fr); gap: var(--space-4h); align-items: stretch; }
+.room-layout.room-layout-playing { grid-template-columns: minmax(0, 1fr); }
+.invite-panel, .roster-panel { padding: var(--space-5); }
+.panel-title { display: flex; align-items: center; justify-content: space-between; }
+.mono { font-family: var(--font-mono); }
+.room-code { border-radius: var(--radius-xs); padding: var(--space-1h) var(--space-2); color: var(--primary); background: var(--primary-soft); font-size: var(--fs-2xs); letter-spacing: 0.04375rem; }
+.invite-panel h2 { margin: var(--space-4h) 0 var(--space-1); }
+.invite-panel > p { margin: 0; color: var(--muted); font-size: var(--fs-2xs); }
+.qr-wrap { width: fit-content; margin: var(--space-4) auto; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2h); color: var(--ink); background: var(--card); }
+.share-link { display: block; margin-bottom: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.05rem; }
+.roster-panel { display: flex; flex-direction: column; }

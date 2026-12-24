@@ -22,7 +22,7 @@ export type PlayerSummary = {
   bestStreak: number;
 };
 
-export type TeamSummary = {
+type TeamSummary = {
   id: string;
   rank: number;
   score: number;
@@ -34,7 +34,7 @@ export type TeamSummary = {
   avgCorrectTimeSec: number | null;
 };
 
-export type PlayerHighlights = {
+type PlayerHighlights = {
   /** Quickest on average among those with at least two timed correct answers. */
   fastest: PlayerSummary | null;
   mostAccurate: PlayerSummary | null;

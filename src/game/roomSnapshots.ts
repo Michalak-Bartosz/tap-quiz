@@ -291,12 +291,6 @@ export function countConnectedPlayers(
   return players.filter((player) => player.connected).length;
 }
 
-export function countWaitingPlayers(
-  players: Array<Pick<Player, 'connected' | 'lastAnswer'>>,
-): number {
-  return players.filter((player) => player.connected && player.lastAnswer === undefined).length;
-}
-
 export function toPersistedHostState(
   snapshot: RoomSnapshot,
   lastActiveTimestamp: number,

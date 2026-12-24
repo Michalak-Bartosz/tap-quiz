@@ -9,19 +9,15 @@
   --black: #000;
   --black-soft: #111;
   --ink-light: #1a1c1b;
-  --paper: #faf9f7;
-  --obsidian: #121413;
   --jade-500: #2f9c86;
   --jade-700: #0b6e5c;
   --jade-900: #005445;
   --jade-950: #00382d;
   --jade-960: #192b26;
   --jade-975: #0e2b24;
-  --mint-200: #9ff2db;
   --mint-300: #83d6c0;
   --sage-100: #e8f0eb;
   --sage-200: #d7dedb;
-  --sage-400: #a7b2ad;
   --amber-100: #fdecc8;
   --amber-800: #7a4b00;
   --amber-900: #5a3b00;
@@ -43,12 +39,9 @@
   --result-wrong: #d97957;
 
   /* Translucent colours used for shadows, overlays and glows. */
-  --shadow-tint: rgba(20, 35, 29, .12);
   --shadow-tint-strong: rgba(20, 35, 29, .18);
-  --shadow-tint-modal: rgba(20, 35, 29, .22);
   --jade-a13: rgba(0, 84, 69, .13);
   --black-a18: rgba(0, 0, 0, .18);
-  --black-a25: rgba(0, 0, 0, .25);
   --black-a30: rgba(0, 0, 0, .3);
   --black-a35: rgba(0, 0, 0, .35);
   --black-a70: rgba(0, 0, 0, .7);
@@ -56,14 +49,11 @@
   --scrim: rgba(10, 18, 15, .55);
   --danger-soft: rgba(190, 30, 45, .1);
   /* One-off translucent tints (glows, hairlines, shadows). */
-  --black-a12: rgba(0, 0, 0, .12);
   --black-a13: rgba(0, 0, 0, .13);
   --black-a15: rgba(0, 0, 0, .15);
   --black-a2: rgba(0, 0, 0, .2);
   --black-a62: rgba(0, 0, 0, .62);
-  --clay-a15: rgba(150, 72, 48, .15);
   --danger-a14: rgba(186, 26, 26, .14);
-  --gold-a6: rgba(232, 163, 61, .6);
   --jade-a028: rgba(0, 84, 69, .028);
   --jade-a035: rgba(0, 84, 69, .035);
   --jade-a055: rgba(0, 84, 69, .055);
@@ -72,7 +62,6 @@
   --mint-a07: rgba(131, 214, 192, .07);
   --mint-a22: rgba(131, 214, 192, .22);
   --secondary-a15: rgba(172, 52, 0, .15);
-  --shadow-tint-a025: rgba(20, 35, 29, .025);
   --white-a22: rgba(255, 255, 255, .22);
   --white-a3: rgba(255, 255, 255, .3);
   --white-a9: rgba(255, 255, 255, .9);
@@ -139,8 +128,6 @@
   --radius-round: 50%;
   /* Intermediate corners, named by their size at the 16px root. */
   --radius-2: 0.125rem;
-  --radius-3: 0.1875rem;
-  --radius-9: 0.5625rem;
   --radius-11: 0.6875rem;
   --radius-14-4: 0.9rem;
   --radius-15: 0.9375rem;

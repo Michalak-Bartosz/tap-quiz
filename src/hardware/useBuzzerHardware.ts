@@ -3,7 +3,7 @@ import type { MasterCommand, MasterEvent } from './protocol';
 import type { LinkStatus, SerialLink } from './serialLink';
 
 /** Web Serial exists on desktop Chrome, Edge and Firefox; elsewhere the buttons are not offered at all. */
-export const buzzerHardwareSupported = () => typeof navigator !== 'undefined' && 'serial' in navigator;
+const buzzerHardwareSupported = () => typeof navigator !== 'undefined' && 'serial' in navigator;
 
 /**
  * The Host's physical buttons. The serial code is a chunk of its own that loads only where Web Serial exists, ahead of any

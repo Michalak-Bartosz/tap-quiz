@@ -12,7 +12,7 @@ import type { Quiz, QuizLanguage } from '../domain';
 const PRACTICE_KEYS = Object.fromEntries(SOLO_RULE_KEYS.map((key) => [key, true])) as Record<typeof SOLO_RULE_KEYS[number], true>;
 
 /** The Room rules practice shares, plus whether the clock runs (a flat score without it). */
-export const practiceRulesSchema = z.extend(z.pick(roomOptionsSchema, PRACTICE_KEYS), {
+const practiceRulesSchema = z.extend(z.pick(roomOptionsSchema, PRACTICE_KEYS), {
   /** Timed practice counts down and awards the speed bonus; untimed practice scores a flat amount. */
   timed: z._default(z.boolean(), true),
 });
@@ -45,7 +45,7 @@ export function suggestedPracticeRules(quiz: Pick<Quiz, 'suggestedRules'>): Prac
   return quiz.suggestedRules ? practiceRulesOf(ROOM_PRESETS[quiz.suggestedRules]) : null;
 }
 
-export const PRACTICE_RULES_KEY = 'tapquiz_practice_rules_v1';
+const PRACTICE_RULES_KEY = 'tapquiz_practice_rules_v1';
 
 /** The rules of the last practice run, so the next one starts the same way. */
 export function readPracticeRules(): PracticeRules {

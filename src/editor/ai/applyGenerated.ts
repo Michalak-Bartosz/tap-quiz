@@ -10,7 +10,7 @@ const MAX_LISTED_LENGTH = 120;
  * A question nobody has written anything into yet (what a new quiz starts with). True and false are filled in by the type
  * itself, so they are not the author's writing; answers typed elsewhere and attached media are.
  */
-export function isBlankQuestion(question: Question): boolean {
+function isBlankQuestion(question: Question): boolean {
   const written = [
     question.text,
     ...(questionKindOf(question) === 'TRUE_FALSE' ? [] : question.options),
