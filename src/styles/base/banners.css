@@ -2,6 +2,8 @@
 .resume-banner > div { display: flex; align-items: center; gap: var(--space-3); }
 .resume-banner > div > span { width: 2.1875rem; height: 2.1875rem; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--primary); background: var(--card); font-size: var(--fs-19); }
 .resume-banner div div { display: flex; flex-direction: column; gap: var(--space-0h); }
+/* A quiz title can be one very long word: it breaks instead of widening the page. */
+.resume-banner > div:first-child, .resume-banner div div { min-width: 0; overflow-wrap: anywhere; }
 .resume-banner strong { font: 700 var(--fs-md) var(--font-display); }
 .resume-banner small { color: var(--muted); font-size: var(--fs-2xs); }
 .resume-banner > .resume-actions { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }

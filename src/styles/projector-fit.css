@@ -1,0 +1,15 @@
+/*
+ * Projector mode sets larger type, so the Host screens give up spacing: the lobby, a long question and its results still
+ * fit a 720p, 1080p or 4K screen without a scrollbar.
+ */
+@media (min-width: 62.5rem) {
+  :root[data-projector='on'] .host-room-page { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  :root[data-projector='on'] .host-room-page .room-heading { margin-bottom: var(--space-2); }
+  :root[data-projector='on'] .host-room-page :is(.invite-panel, .roster-panel) { padding: var(--space-3) var(--space-4); }
+  :root[data-projector='on'] .host-room-page .invite-panel h2 { margin-top: var(--space-2); }
+  :root[data-projector='on'] .host-room-page .host-stage .correct-reveal { padding-block: var(--space-2); }
+}
+
+/* The larger type needs wider answer bars before the percentage fits beside the label. */
+@container (max-width: 35rem) { :root[data-projector='on'] .distribution-share { position: absolute; width: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@container (max-width: 25rem) { :root[data-projector='on'] .answer-distribution > .distribution-row { padding-inline: var(--space-2); gap: var(--space-1); } :root[data-projector='on'] .distribution-row > span .ui-icon { margin-right: var(--space-0h); } }
