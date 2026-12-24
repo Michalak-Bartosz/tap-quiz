@@ -13,7 +13,7 @@ flowchart LR
     E --> F[Practice solo or set up a Room]
 ```
 
-The studio has a question list on the left, the editor in the middle and a live preview on the right (switch between the Host screen and the Player phone). The editor warns about anything that would make a question unplayable, and your work is kept as a draft while you type.
+The studio has a question list on the left, the editor in the middle and a live preview on the right (switch between the Host screen and the Player phone). The editor warns about anything that would make a question unplayable, and your work is kept as a draft while you type. If the same quiz was saved meanwhile (in another tab, say), saving asks first: overwrite that version, keep yours as a copy, or go on editing.
 
 {{shot:editor-choice|The quiz studio editing a Choice question}}
 
