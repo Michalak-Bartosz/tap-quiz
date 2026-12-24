@@ -9,19 +9,29 @@ type Translate = (key: TranslationKey, values?: Record<string, string | number>)
 const KIND_LABELS: Record<MediaLink['kind'], TranslationKey> = { youtube: 'aiMediaVideo', file: 'aiMediaRecording', image: 'aiMediaPicture' };
 const PROBLEMS: Record<Exclude<MediaResult['state'], 'ok'>, TranslationKey> = { missing: 'aiMediaMissing', blocked: 'aiMediaBlocked', unknown: 'aiMediaUnknown' };
 
-/** What became of the links in a pasted quiz: what does not work, then the titles of the videos found. */
-export function MediaReport({ check: { links, results, silent }, t, onCopy }: { check: MediaCheck; t: Translate; onCopy: (text: string, success: TranslationKey) => void }) {
+/** What the assistant is asked about the links that do not work and the clips that are not there; '' when all is well. */
+export function mediaFix({ links, results, silent }: MediaCheck): string {
+  const broken = links.flatMap((link) => isBroken(results[link.key]) ? [{ ...link, state: results[link.key].state }] : []);
+  return broken.length || silent.length ? mediaFixRequest(broken, silent, docsUrl()) : '';
+}
+
+/**
+ * What became of the links in a pasted quiz: what does not work, then the titles of the videos found. Without `onCopy`
+ * the request for working links travels with another one.
+ */
+export function MediaReport({ check, t, onCopy }: { check: MediaCheck; t: Translate; onCopy?: (text: string, success: TranslationKey) => void }) {
+  const { links, results, silent } = check;
   if (!links.length && !silent.length) return null;
 
   const done = Object.keys(results).length;
-  const broken = links.flatMap((link) => isBroken(results[link.key]) ? [{ ...link, state: results[link.key].state }] : []);
+  const broken = links.filter((link) => isBroken(results[link.key]));
   const unchecked = links.filter((link) => results[link.key]?.state === 'unknown');
   const summary = done < links.length ? t('aiMediaChecking', { done, total: links.length })
     : broken.length ? t('aiMediaBroken', { count: broken.length, total: links.length })
       : unchecked.length ? t('aiMediaUnchecked', { count: unchecked.length, total: links.length })
         : t('aiMediaAllWork', { count: links.length });
   // What needs attention comes first; videos that work are listed by their real title, so a wrong song is seen.
-  const listed = [...links.filter((link) => isBroken(results[link.key])), ...unchecked, ...links.filter((link) => results[link.key]?.title)];
+  const listed = [...broken, ...unchecked, ...links.filter((link) => results[link.key]?.title)];
 
   return (
     <div className={`ai-media ${broken.length || silent.length ? 'ai-media-bad' : ''}`}>
@@ -40,9 +50,9 @@ export function MediaReport({ check: { links, results, silent }, t, onCopy }: { 
         })}
       </ul>}
       {links.some((link) => link.kind === 'youtube') && <small>{t('aiMediaListen')}</small>}
-      {(broken.length > 0 || silent.length > 0) && (
+      {onCopy && (broken.length > 0 || silent.length > 0) && (
         <div className="button-row">
-          <button type="button" className="button button-primary" onClick={() => onCopy(mediaFixRequest(broken, silent, docsUrl()), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
+          <button type="button" className="button button-primary" onClick={() => onCopy(mediaFix(check), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
         </div>
       )}
     </div>

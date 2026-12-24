@@ -58,6 +58,10 @@ export async function checkMediaLinks(links: MediaLink[], onResult: (key: string
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, links.length) }, worker));
 }
 
+/** The number a question had in the reply, for one kept after the questions numbered `dropped` (ascending) were left out. */
+export const numberInReply = (number: number, dropped: readonly number[]): number =>
+  dropped.reduce((at, gone) => (gone <= at ? at + 1 : at), number);
+
 export const isBroken = (result: MediaResult | undefined): boolean => result?.state === 'missing' || result?.state === 'blocked';
 
 /** Questions of a music quiz that play nothing: an assistant that did not search writes the songs out in words. */

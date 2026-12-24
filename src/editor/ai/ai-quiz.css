@@ -20,6 +20,9 @@
 .ai-problems p { margin: 0; color: var(--muted); }
 .ai-problems ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .ai-problems li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2h); align-items: baseline; }
+/* Long labels on a narrow phone get a line each instead of three lines side by side. */
+.ai-problems .button-row { flex-wrap: wrap; }
+.ai-problems .button-row .button { flex: 1 1 13rem; }
 .ai-problems code { padding: var(--space-0h) var(--space-1h); border-radius: var(--radius-xs); background: var(--low); font: 600 var(--fs-xs) var(--font-mono); }
 @media (max-width: 40rem) {
   .ai-form { grid-template-columns: 1fr; }

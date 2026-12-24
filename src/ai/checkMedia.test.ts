@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateQuiz } from '../domain';
 import { checkVideo } from '../media/youtubeCheck';
-import { checkMediaLinks, mediaFixRequest, mediaLinks, silentQuestions, type MediaResult } from './checkMedia';
+import { checkMediaLinks, mediaFixRequest, mediaLinks, numberInReply, silentQuestions, type MediaResult } from './checkMedia';
 
 const question = { text: 'Name it', options: ['a', 'b'], correctOptionIndex: 0 };
 const quiz = validateQuiz({ title: 'T', language: 'en', questions: [
@@ -38,6 +38,11 @@ describe('links of a pasted quiz', () => {
     await checkMediaLinks(videos, none, () => true);
     expect(none).not.toHaveBeenCalled();
   });
+  it('counts the questions left out before one, so it keeps its number in the reply', () => {
+    expect([1, 2, 3].map((number) => numberInReply(number, [1, 3]))).toEqual([2, 4, 5]);
+    expect(numberInReply(2, [])).toBe(2);
+  });
+
   it('names the questions of a music quiz that play nothing', () => {
     expect(silentQuestions([quiz])).toEqual([]);
     const silent = silentQuestions([{ ...quiz, suggestedRules: 'MELODY' }]);

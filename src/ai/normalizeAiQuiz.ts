@@ -133,17 +133,16 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (Array.isArray(question.parts)) question.parts = question.parts.map(normalizePart);
   if (typeof question.youtubeMode === 'string') question.youtubeMode = question.youtubeMode.trim().toLowerCase();
   if (isRecord(question.imageFocus)) question.imageFocus = numbers(question.imageFocus);
-  if (question.audioSourceType === undefined) {
-    if (typeof question.youtubeVideoId === 'string') question.audioSourceType = 'youtube';
-    else if (typeof question.audioUrl === 'string') {
-      question.audioSourceType = normalizeYouTubeVideoId(question.audioUrl) && /youtu/i.test(question.audioUrl) ? 'youtube' : 'url';
-      if (question.audioSourceType === 'youtube') {
-        question.youtubeVideoId = question.audioUrl;
-        delete question.audioUrl;
-      }
+  if (typeof question.audioSourceType === 'string') question.audioSourceType = question.audioSourceType.trim().toLowerCase();
+  if (question.audioSourceType === undefined && typeof question.youtubeVideoId === 'string') question.audioSourceType = 'youtube';
+  // A YouTube address is a YouTube clip, also when the assistant called it a plain link: it would not play as a file.
+  if ((question.audioSourceType === undefined || question.audioSourceType === 'url') && typeof question.audioUrl === 'string') {
+    question.audioSourceType = normalizeYouTubeVideoId(question.audioUrl) && /youtu/i.test(question.audioUrl) ? 'youtube' : 'url';
+    if (question.audioSourceType === 'youtube') {
+      question.youtubeVideoId = question.audioUrl;
+      delete question.audioUrl;
     }
   }
-  if (typeof question.audioSourceType === 'string') question.audioSourceType = question.audioSourceType.trim().toLowerCase();
   // AI assistants cannot supply files, only links.
   if (question.audioSourceType === 'upload' || question.audioSourceType === 'base64') {
     delete question.audioSourceType;
