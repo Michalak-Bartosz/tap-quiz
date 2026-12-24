@@ -61,7 +61,7 @@ function shiftBuzz(buzz: BuzzState, lost: number): BuzzState {
   };
 }
 
-type Clock = Pick<RoomSnapshot, 'endsAt' | 'pausedAt'> & { buzz?: { step: 'ARMED' | 'HELD'; pausedMs?: number } };
+type Clock = Pick<RoomSnapshot, 'startTime' | 'endsAt' | 'pausedAt'> & { buzz?: { step: 'ARMED' | 'HELD'; pausedMs?: number } };
 
 /**
  * Whole seconds of a question clock that the buzzer has stopped: somebody has the floor, or a restarted clip is playing
@@ -72,10 +72,14 @@ export function stoppedSeconds({ buzz, endsAt }: Clock): number | undefined {
   return Math.ceil(buzz.pausedMs / 1000);
 }
 
-/** Whole seconds left on the clock, frozen while the Host pauses or the buzzer holds it. */
+/**
+ * Whole seconds left on the clock, frozen while the Host pauses or the buzzer holds it. A clock that has not started
+ * yet shows its full limit: the countdown before the question ends READY_TOLERANCE_MS early (see getReady).
+ */
 export function secondsLeft(snapshot: Clock, now: number): number {
   const stopped = stoppedSeconds(snapshot);
   if (stopped !== undefined) return stopped;
   if (snapshot.endsAt === undefined) return 0;
-  return Math.max(0, Math.ceil((snapshot.endsAt - (snapshot.pausedAt ?? now)) / 1000));
+  const from = Math.max(snapshot.pausedAt ?? now, snapshot.startTime ?? 0);
+  return Math.max(0, Math.ceil((snapshot.endsAt - from) / 1000));
 }

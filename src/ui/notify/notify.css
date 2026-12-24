@@ -20,8 +20,11 @@
 .toast-body small { color: var(--muted); font-size: var(--fs-xs); }
 .toast-action { flex: none; margin-left: auto; min-height: 2.25rem; padding: var(--space-1h) var(--space-3); border: var(--hairline) solid var(--primary); border-radius: var(--radius-md); color: var(--primary); background: transparent; font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }
 .toast-action:hover { background: var(--primary-soft); }
-.toast-close { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin: -0.25rem -0.125rem 0 0; border: 0; border-radius: var(--radius-md); color: var(--muted); background: transparent; cursor: pointer; }
+/* The close button is taller than a line of text: it reaches into the toast's padding, so it is level with the first
+ * line and a one-line toast stays as low as its line. The same holds for its 44px touch size and on a projector. */
+.toast-close { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin: -0.375rem -0.125rem -0.375rem 0; border: 0; border-radius: var(--radius-md); color: var(--muted); background: transparent; cursor: pointer; }
 .toast-close:hover { color: var(--ink); background: var(--low); }
+@media (pointer: coarse) { .toast-close { margin-block: -0.75rem; } }
 .toast-queued { align-self: flex-end; padding: var(--space-0h) var(--space-2h); border-radius:var(--radius-full); color: var(--muted); background: var(--card); border: var(--hairline) solid var(--line); font-size: var(--fs-2xs); font-weight: 700; }
 .toast-item .ui-icon { vertical-align: middle; }
 
@@ -44,7 +47,7 @@
   .toast-item { padding: var(--space-4) var(--space-4) var(--space-4) var(--space-4h); gap: var(--space-4); font-size: var(--fs-xl); border-radius: var(--radius-lg); }
   .toast-body small { font-size: var(--fs-base); }
   .toast-action { min-height: 3rem; padding: var(--space-2h) var(--space-4); font-size: var(--fs-lg); }
-  .toast-close { width: 2.75rem; height: 2.75rem; }
+  .toast-close { width: 2.75rem; height: 2.75rem; margin-block: -0.5625rem; }
 }
 
 .dialog-backdrop { position: fixed; inset: 0; z-index: var(--z-dialog); display: grid; place-items: center; padding: var(--space-4); background: var(--scrim); }

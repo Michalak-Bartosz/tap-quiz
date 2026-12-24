@@ -16,10 +16,11 @@
   .host-question-body:not(.is-cinema) .buzzer-hint { order: 1; flex-basis: 100%; font-size: var(--fs-sm); }
   .host-question-body:not(.is-cinema) .buzzer-shut-out { order: 2; flex-basis: 100%; font-size: var(--fs-sm); }
   .host-question-body:not(.is-cinema) .buzzer-host .button-large { min-height: 2.75rem; }
-  /* The answering time stays one line; its bar drains along the bottom edge of the panel, which costs no height. */
+  /* The answering time stays one line; its bar drains along the bottom edge of the panel, below the text. */
   .host-question-body:not(.is-cinema) .buzzer-host { position: relative; }
   .host-question-body:not(.is-cinema) .buzzer-host .answer-clock { width: auto; margin: 0; padding: 0; background: none; font-size: var(--fs-md); }
-  .host-question-body:not(.is-cinema) .buzzer-host .deadline-bar { position: absolute; inset: auto var(--space-4) 0; width: auto; height: var(--space-1); }
+  .host-question-body:not(.is-cinema) .buzzer-host:has(.deadline-bar) { padding-bottom: var(--space-3); }
+  .host-question-body:not(.is-cinema) .buzzer-host .deadline-bar { position: absolute; inset: auto var(--space-4) var(--space-1); width: auto; height: var(--space-1); }
 }
 
 /* Two columns: the answers take the wider share, so long ones wrap to fewer lines under the panel. */

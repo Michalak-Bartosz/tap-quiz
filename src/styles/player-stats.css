@@ -9,5 +9,5 @@
 .player-stats-table { width: 100%; border-collapse: collapse; font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
 .player-stats-table th, .player-stats-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--line); }
 .player-stats-table thead th { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; white-space: nowrap; }
-.player-stats-table tbody th { font-weight: 700; overflow-wrap: anywhere; }
+.player-stats-table tbody th { font-weight: 700; }
 .player-stats-note { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--fs-15-2); }

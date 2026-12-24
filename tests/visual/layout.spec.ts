@@ -32,7 +32,7 @@ for (const profile of PROFILES) {
         const stage = new Stage(context, profile, async (page, id, size, primary) => {
           const state: State = STATES[id];
           const where = `${id} [${profile.id} ${size.width}x${size.height}]`;
-          const layout = await layoutProblems(page, size, profile.touch, state);
+          const layout = await layoutProblems(page, size, profile.touch, state, profile.longText);
           const access = primary && profile.axe ? await accessibilityProblems(page, state.popup) : [];
           if (layout.length || access.length) await info.attach(`${where}.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
           expect.soft(layout, where).toEqual([]);
