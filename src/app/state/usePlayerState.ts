@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LocalizedError } from '../../i18n';
-import type { PlayerRoomSnapshot, Team } from '../../domain';
-import type { PlayerConnectionState, PlayerRuntime, WireMessage } from '../types';
+import type { Team } from '../../domain';
+import type { PlayerConnectionState, PlayerRuntime } from '../types';
 import { readLastNickname, readSavedPlayer } from '../storage';
 
 /** The Player's side of a Room: connection, join form, team choice and the current answer. */
@@ -12,13 +12,6 @@ export function usePlayerState(hasCompleteRoomInvite: boolean) {
   const playerReconnectEnabledRef = useRef(false);
   const teamChangeTimerRef = useRef<number | null>(null);
   const clockOffsetRef = useRef(0);
-  const pendingRoundRef = useRef<{
-    questionIndex: number;
-    timeUp?: number;
-    correctText?: string;
-    scoreUpdate?: WireMessage;
-    snapshot?: PlayerRoomSnapshot;
-  } | null>(null);
   const [playerBusy, setPlayerBusy] = useState(false);
   /** True while the Host has not yet accepted this Player (manual approval). */
   const [joinPending, setJoinPending] = useState(false);
@@ -39,7 +32,7 @@ export function usePlayerState(hasCompleteRoomInvite: boolean) {
   const [playerError, setPlayerError] = useState<LocalizedError | null>(null);
   return {
     playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef,
-    clockOffsetRef, pendingRoundRef, playerBusy, setPlayerBusy, joinPending, setJoinPending,
+    clockOffsetRef, playerBusy, setPlayerBusy, joinPending, setJoinPending,
     playerConnectionState, setPlayerConnectionState, nickname, setNickname,
     roomCodeInput, setRoomCodeInput, showRoomCodeInput, setShowRoomCodeInput,
     joinError, setJoinError, joinTeams, setJoinTeams, joinTeamCounts, setJoinTeamCounts,

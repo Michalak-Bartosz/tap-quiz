@@ -17,7 +17,7 @@ import { readSavedHostSession, persistHostSession, writeRoomOptions } from '../a
 import { balancedTeamAssignments, canEditTeams, withTeamAssignments } from '../app/teams';
 import { createCoalescer, disposeHostSync, hostSyncFor, PERSIST_COALESCE_MS, STATE_COALESCE_MS, UI_COALESCE_MS } from './hostSync';
 import { handleHostMessage } from './hostMessages';
-import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick, sendQuestionStart, sendRoundResults } from './hostBroadcast';
+import { announceRoomEnded, broadcastPlayerStates, sendKick } from './hostBroadcast';
 import { createJoinFlow } from './hostJoinFlow';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
@@ -75,7 +75,6 @@ export function useHostRoom(state: HostRoomState) {
    */
   const saveSnapshot = useCallback((runtime: HostRuntime, next: RoomSnapshot, deferred = false) => {
     const sync = syncOf(runtime);
-    sync.base ??= runtime.snapshot;
     runtime.snapshot = next;
     if (deferred) {
       sync.ui.schedule();
@@ -96,9 +95,7 @@ export function useHostRoom(state: HostRoomState) {
     if (runtime.buzzTimer !== undefined) window.clearTimeout(runtime.buzzTimer);
     runtime.buzzTimer = undefined;
     runtime.buzzRound = undefined;
-    const scored = scoreRound(runtime.snapshot, Date.now());
-    saveSnapshot(runtime, scored.next);
-    sendRoundResults(runtime, scored);
+    saveSnapshot(runtime, scoreRound(runtime.snapshot, Date.now()).next);
   }, [saveSnapshot]);
 
   /** The Host, or the judge, turns a verdict around or cancels the question just played. */
@@ -114,10 +111,7 @@ export function useHostRoom(state: HostRoomState) {
     }
     const scored = correctRoundAll(runtime.snapshot, changes);
     if (!scored) return;
-    // Every phone gets its state again: it shows a result only together with the round's messages.
-    syncOf(runtime).lastSent.clear();
     saveSnapshot(runtime, scored.next);
-    sendRoundResults(runtime, scored);
   }, [saveSnapshot, finishRound]);
 
   const updatePlayerConnections = useCallback((runtime: HostRuntime, nextPlayers: Player[]) => {
@@ -276,7 +270,6 @@ export function useHostRoom(state: HostRoomState) {
     const next = clipEnded(runtime.snapshot, Date.now());
     if (!next) return;
     saveSnapshot(runtime, next);
-    sendAudioClipEnded(runtime, next);
   }, [saveSnapshot]);
 
   // The collected claims of a buzzer attempt are settled a moment after the first one, so a tap that travelled slower but was
@@ -358,7 +351,6 @@ export function useHostRoom(state: HostRoomState) {
     const next = openQuestion(runtime.snapshot, startTime, hasAudioClip);
     saveSnapshot(runtime, next);
     setCountdown(0);
-    sendQuestionStart(runtime, questionIndex, next.startTime ?? startTime, hasAudioClip);
     setScreen('question');
   };
 

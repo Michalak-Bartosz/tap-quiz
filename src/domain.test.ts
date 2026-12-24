@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, getAnswerSubmissionRejection, hostStateSchema, normalizeYouTubeVideoId, youtubeLinkSource, persistedHostSessionSchema, quizPackageSchema, playerRoomSnapshotSchema, rankPlayers, rankTeams, removePlayerFromPodium, sanitizeNickname, selectMvp, scoreAnswer, speedBonusFor, toQuizPackage, validateQuiz } from './domain';
-import { applyFinalPodiumToPlayerSnapshot, countRoundAnswers, countConnectedPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './game/roomSnapshots';
+import { countRoundAnswers, countConnectedPlayers, removeRoomPlayer, roomSnapshotFromHostState, toPersistedHostState, toPlayerSnapshot } from './game/roomSnapshots';
 import type { FinalPodium, Player, Quiz } from './domain';
 import {
   decodeMessage,
@@ -311,25 +311,6 @@ describe('quiz rules', () => {
       totalQuestions: 1,
     });
     expect(playerRoomSnapshotSchema.safeParse(snapshot).success).toBe(true);
-
-    const updatedSnapshot = applyFinalPodiumToPlayerSnapshot(snapshot!, {
-      finalStandings: [{
-        playerId: player.id,
-        nickname: player.nickname,
-        score: 100,
-        rank: 1,
-        correctAnswersCount: 1,
-        totalQuestions: 1,
-      }],
-      mvp: null,
-    });
-    expect(updatedSnapshot.self).toMatchObject({
-      lastCorrect: true,
-      roundScore: 100,
-      score: 100,
-    });
-    expect(updatedSnapshot.lastRoundResult?.scoreGained).toBe(100);
-    expect(playerRoomSnapshotSchema.safeParse(updatedSnapshot).success).toBe(true);
   });
 
   it('keeps final standings when a player leaves, but releases players before final podium', () => {
@@ -522,7 +503,7 @@ describe('quiz rules', () => {
     await expect(decodeMessage(envelope, key, 'player-peer')).resolves.toEqual(message);
     await expect(decodeMessage(envelope, key, 'other-peer')).rejects.toThrow('sender');
     await expect(decodeMessage({ ...envelope, iv: 'not-base64' }, key)).rejects.toThrow('Malformed Base64');
-    await expect(decodeMessage({ ...envelope, type: 'TIME_UP' }, key)).rejects.toThrow();
+    await expect(decodeMessage({ ...envelope, type: 'PING' }, key)).rejects.toThrow();
     await expect(decodeMessage(envelope, await importRoomKey(await generateRoomKey()))).rejects.toThrow();
     expect(envelopeSchema.safeParse(envelope).success).toBe(true);
     expect(wireMessageSchema.safeParse(message).success).toBe(true);
@@ -537,20 +518,11 @@ describe('quiz rules', () => {
       send: (envelope: unknown) => { sent.push(envelope); },
     };
     await Promise.all([
-      sendSecure(connection, { type: 'TIME_UP', correctOption: 1 }, key, 'host-peer'),
-      sendSecure(connection, {
-        type: 'SCORE_UPDATE',
-        phase: 'ROUND_SUMMARY',
-        currentScore: 100,
-        rank: 1,
-        isCorrect: true,
-        scoreGained: 100,
-        correctAnswersCount: 1,
-        totalQuestions: 5,
-      }, key, 'host-peer'),
+      sendSecure(connection, { type: 'PING', timestamp: 1, note: 'long '.repeat(200) }, key, 'host-peer'),
+      sendSecure(connection, { type: 'PONG', timestamp: 2 }, key, 'host-peer'),
     ]);
     const decoded = await Promise.all(sent.map((envelope) => decodeMessage<{ type: string }>(envelope, key, 'host-peer')));
-    expect(decoded.map(({ type }) => type)).toEqual(['TIME_UP', 'SCORE_UPDATE']);
+    expect(decoded.map(({ type }) => type)).toEqual(['PING', 'PONG']);
   });
 
   it('rejects malformed session keys', async () => {

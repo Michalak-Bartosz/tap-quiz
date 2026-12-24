@@ -1,13 +1,12 @@
 import type { ReactionEmoji } from '../game/reactions';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BUZZ_CLAIM, buzzKeyOf } from '../game/buzzer';
 import type { RoomPeer } from '../net/p2p';
-import { type PlayerRoomSnapshot } from '../domain';
 import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, payloadEncryptionEnabled, sendSecure } from '../net/transport';
 import { assertOnline, nextReconnectRetry, SLOW_RETRY_MS } from '../net/reconnect';
 import { WireMessage, PlayerRuntime, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from '../app/constants';
-import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession, TAB_ID, deviceId } from '../app/storage';
+import { readSavedPlayer, writePlayerSession, clearPlayerSession, TAB_ID, deviceId } from '../app/storage';
 import { clearRoomAccessFromUrl, getJudgeUrl, getRoomUrl, parseRoomAccessCode } from '../app/roomUrl';
 import type { AppState } from '../app/useAppState';
 import { handlePlayerMessage } from './playerMessages';
@@ -20,74 +19,15 @@ import { useWakeLock } from '../app/useWakeLock';
 const HOST_SILENCE_LIMIT_MS = 15_000;
 const ANSWER_NOT_SENT_TOAST = 'answer-not-sent';
 
-export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialInviteInfo' | 'setSavedPlayerAtStart' | 'screen' | 'setScreen' | 'hapticsEnabled' | 'playerRef' | 'reconnectAttemptsRef' | 'reconnectTimerRef' | 'playerReconnectEnabledRef' | 'teamChangeTimerRef' | 'clockOffsetRef' | 'pendingRoundRef' | 'snapshot' | 'setSnapshot' | 'playerBusy' | 'setPlayerBusy' | 'playerConnectionState' | 'setPlayerConnectionState' | 'notify' | 'nickname' | 'roomCodeInput' | 'setRoomCodeInput' | 'setShowRoomCodeInput' | 'setJoinError' | 'joinTeams' | 'setJoinTeams' | 'setJoinTeamCounts' | 'selectedTeamId' | 'setSelectedTeamId' | 'playerToken' | 'setPlayerToken' | 'setTeamChangeBusy' | 'setTeamChangeError' | 'selectedOption' | 'setSelectedOption' | 'setSelectedText' | 'setPlayerError' | 'clearRejectedPlayerSession' | 'setNotice' | 't'> &
+export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialInviteInfo' | 'setSavedPlayerAtStart' | 'screen' | 'setScreen' | 'hapticsEnabled' | 'playerRef' | 'reconnectAttemptsRef' | 'reconnectTimerRef' | 'playerReconnectEnabledRef' | 'teamChangeTimerRef' | 'clockOffsetRef' | 'snapshot' | 'setSnapshot' | 'playerBusy' | 'setPlayerBusy' | 'playerConnectionState' | 'setPlayerConnectionState' | 'notify' | 'nickname' | 'roomCodeInput' | 'setRoomCodeInput' | 'setShowRoomCodeInput' | 'setJoinError' | 'joinTeams' | 'setJoinTeams' | 'setJoinTeamCounts' | 'selectedTeamId' | 'setSelectedTeamId' | 'playerToken' | 'setPlayerToken' | 'setTeamChangeBusy' | 'setTeamChangeError' | 'selectedOption' | 'setSelectedOption' | 'setSelectedText' | 'setPlayerError' | 'clearRejectedPlayerSession' | 'setNotice' | 't'> &
   Pick<AppState, 'setJoinPending'>;
 
 export function usePlayerRoom(state: PlayerRoomState) {
-  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, playerConnectionState, setPlayerConnectionState, notify, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, t } = state;
+  const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, playerConnectionState, setPlayerConnectionState, notify, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, t } = state;
   /** Connection handlers live longer than the render that made them: they read the dictionary of the language now picked. */
   const tRef = useRef(t);
   tRef.current = t;
   const tNow: typeof t = (...args) => tRef.current(...args);
-  const commitPendingRound = useCallback(() => {
-    const pending = pendingRoundRef.current;
-    if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
-    const scoreUpdate = pending.scoreUpdate;
-    const updatedSelf = {
-      ...pending.snapshot.self,
-      lastCorrect: scoreUpdate.tookPart === false ? undefined : scoreUpdate.isCorrect === true,
-      roundScore: Number(scoreUpdate.scoreGained),
-      roundBonus: Number.isFinite(scoreUpdate.bonus) ? Number(scoreUpdate.bonus) : undefined,
-      score: Number(scoreUpdate.currentScore),
-      correctAnswers: Number(scoreUpdate.correctAnswersCount),
-      ...(Number.isInteger(scoreUpdate.rank) ? { rank: Number(scoreUpdate.rank) } : {}),
-      ...(Number.isInteger(scoreUpdate.streak) ? { streak: Number(scoreUpdate.streak) } : {}),
-      ...(Number.isInteger(scoreUpdate.prevRank) ? { prevRank: Number(scoreUpdate.prevRank) } : {}),
-    };
-    const teamScore = Number.isFinite(scoreUpdate.teamScore) ? Number(scoreUpdate.teamScore) : undefined;
-    const teamRank = Number.isInteger(scoreUpdate.teamRank) ? Number(scoreUpdate.teamRank) : undefined;
-    const teamInfo = pending.snapshot.teamInfo
-      ? {
-        ...pending.snapshot.teamInfo,
-        ...(teamScore !== undefined ? { teamScore } : {}),
-        ...(teamRank !== undefined ? { teamRank } : {}),
-      }
-      : undefined;
-    const currentRank = Number.isInteger(scoreUpdate.rank)
-      ? Number(scoreUpdate.rank)
-      : updatedSelf.rank ?? 0;
-    const next: PlayerRoomSnapshot = {
-      ...pending.snapshot,
-      lastCorrectOption: pending.timeUp,
-      lastCorrectText: pending.correctText ?? null,
-      uiPhase: 'ROUND_RESULT',
-      lastRoundResult: {
-        isCorrect: scoreUpdate.isCorrect === true,
-        scoreGained: Number(scoreUpdate.scoreGained),
-        currentScore: Number(scoreUpdate.currentScore),
-        currentRank,
-        correctAnswersCount: Number(scoreUpdate.correctAnswersCount),
-        totalQuestions: Number(scoreUpdate.totalQuestions ?? pending.snapshot.quiz.questions.length),
-        ...(Number.isFinite(scoreUpdate.answerTimeMs) ? { answerTimeMs: Number(scoreUpdate.answerTimeMs) } : {}),
-        ...(Number.isFinite(scoreUpdate.speedBonus) ? { speedBonus: Number(scoreUpdate.speedBonus) } : {}),
-        ...(teamScore !== undefined ? { teamScore } : {}),
-        ...(teamRank !== undefined ? { teamRank } : {}),
-      },
-      ...(teamScore !== undefined ? { teamScore } : {}),
-      ...(teamRank !== undefined ? { teamRank } : {}),
-      ...(teamInfo ? { teamInfo } : {}),
-      self: updatedSelf,
-      players: pending.snapshot.players.map((person) =>
-        person.id === updatedSelf.id ? { ...person, score: updatedSelf.score, rank: updatedSelf.rank } : person),
-    };
-    pendingRoundRef.current = null;
-    persistPlayerSnapshot(next);
-    setSnapshot(next);
-    setSelectedOption(updatedSelf.lastAnswer ?? null);
-    setSelectedText(updatedSelf.lastAnswerText ?? '');
-    setScreen('playerResult');
-  }, []);
-
   useEffect(() => {
     const onVisibilityChange = () => {
       if (!playerReconnectEnabledRef.current || document.visibilityState !== 'visible' || playerBusy) return;
@@ -195,6 +135,8 @@ export function usePlayerRoom(state: PlayerRoomState) {
         language: locale,
         device: deviceId(),
       }, activeRuntime.key, activeRuntime.peer.id);
+      // The connection may have died while the Player was choosing a team, without this phone noticing.
+      activeRuntime.awaitReply?.();
       return;
     }
     const attempt = ++attemptRef.current;
@@ -249,6 +191,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
           retryPlayerConnection();
         }, 8000);
       };
+      runtime.awaitReply = startHandshakeTimer;
       connection.on('open', () => {
         lastHostSeenRef.current = Date.now();
         startHandshakeTimer();
@@ -261,7 +204,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         if (playerRef.current !== runtime) return;
         handlePlayerMessage({
           ...state, t: tNow, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id,
-          commitPendingRound, retryPlayerConnection,
+          retryPlayerConnection,
           clearHandshakeTimer: () => window.clearTimeout(handshakeTimer),
         }, message);
       }, (error) => console.warn('Ignored an invalid room message.', error));

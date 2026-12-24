@@ -50,7 +50,14 @@ export type HostRuntime = {
   rejectJoin: (id: string) => void;
 };
 
-export type PlayerRuntime = { peer: RoomPeer; connection: RoomConnection; key: CryptoKey | null; roomId: string };
+export type PlayerRuntime = {
+  peer: RoomPeer;
+  connection: RoomConnection;
+  key: CryptoKey | null;
+  roomId: string;
+  /** Gives up on this connection and makes a new one unless the Host replies soon. */
+  awaitReply?: () => void;
+};
 export type SavedPlayerSession = {
   roomId: string;
   token: string;

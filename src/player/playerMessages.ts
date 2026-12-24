@@ -1,6 +1,5 @@
 import type { RoomPeer } from '../net/p2p';
-import { finalPodiumSchema, playerRoomSnapshotSchema, questionSlotCount, type PlayerRoomSnapshot, type Team } from '../domain';
-import { applyFinalPodiumToPlayerSnapshot } from '../game/roomSnapshots';
+import { playerRoomSnapshotSchema, type PlayerRoomSnapshot, type Team } from '../domain';
 import { sendSecure } from '../net/transport';
 import { screenForPlayerPhase } from '../app/screens';
 import { clearPlayerSession, persistPlayerSnapshot, readSavedFinalSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
@@ -10,7 +9,7 @@ import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/type
 import type { AppState } from '../app/useAppState';
 
 /** The connection-specific values a Player message handler needs on top of the app state. */
-export type PlayerMessageContext = Pick<AppState, 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
+export type PlayerMessageContext = Pick<AppState, 'clearRejectedPlayerSession' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
   existingSession: SavedPlayerSession | null;
   connection: PlayerRuntime['connection'];
   peer: RoomPeer;
@@ -18,7 +17,6 @@ export type PlayerMessageContext = Pick<AppState, 'clearRejectedPlayerSession' |
   key: CryptoKey | null;
   keyText: string;
   id: string;
-  commitPendingRound: () => void;
   retryPlayerConnection: () => void;
   clearHandshakeTimer: () => void;
 };
@@ -30,7 +28,7 @@ const atPodium = (state: PlayerRoomSnapshot): PlayerRoomSnapshot => ({ ...state,
 
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
-  const { clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  const { clearRejectedPlayerSession, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, retryPlayerConnection, clearHandshakeTimer } = ctx;
   const resend = (owed: UnconfirmedAnswer) => void sendSecure(connection, {
     type: 'SUBMIT_ANSWER',
     questionIndex: owed.questionIndex,
@@ -42,14 +40,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
   const setAwaitingHost = (awaitingHost: boolean) => {
     const saved = readSavedPlayer();
     if (saved && !saved.token && Boolean(saved.awaitingHost) !== awaitingHost) writePlayerSession({ ...saved, awaitingHost });
-  };
-  // The round a result message belongs to: its own, else the one already being collected or last shown.
-  const pendingRound = (index: unknown): NonNullable<typeof pendingRoundRef.current> | null => {
-    const questionIndex = Number.isInteger(index)
-      ? Number(index)
-      : (pendingRoundRef.current?.questionIndex ?? readSavedPlayer()?.playerSnapshot?.questionIndex);
-    if (typeof questionIndex !== 'number' || !Number.isInteger(questionIndex)) return null;
-    return pendingRoundRef.current?.questionIndex === questionIndex ? pendingRoundRef.current : { questionIndex };
   };
   if (message.type === 'JOIN_PENDING') {
     clearHandshakeTimer();
@@ -143,7 +133,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setPlayerToken(token);
     setSnapshot(received);
     setPlayerConnectionState('connected');
-    pendingRoundRef.current = null;
     const target = screenForPlayerPhase(received.phase);
     setScreen(target);
     setPlayerBusy(false);
@@ -170,138 +159,16 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       savedSession = rest;
       writePlayerSession(rest);
       sessionStorage.removeItem('tapquiz_final_podium_snapshot');
-      pendingRoundRef.current = null;
     }
     const openedPodium = Boolean(savedSession?.finalPodiumSnapshot);
     if (openedPodium) next = atPodium(next);
     persistPlayerSnapshot(next, openedPodium);
-    if (next.phase === 'QUESTION_ACTIVE' &&
-      pendingRoundRef.current?.questionIndex !== next.questionIndex) {
-      pendingRoundRef.current = null;
-    }
-    if (next.phase === 'ROUND_SUMMARY') {
-      const pending = pendingRoundRef.current?.questionIndex === next.questionIndex
-        ? pendingRoundRef.current
-        : { questionIndex: next.questionIndex };
-      pending.snapshot = next;
-      pendingRoundRef.current = pending;
-      commitPendingRound();
-      return;
-    }
     setSnapshot(next);
     const owed = answerAfterPause(next);
     if (owed) resend(owed);
     setSelectedOption(owed ? owed.option : next.self.lastAnswer ?? null);
     setSelectedText(owed ? owed.text ?? '' : next.self.lastAnswerText ?? '');
     setScreen(screenForPlayerPhase(next.phase));
-    return;
-  }
-  if (message.type === 'QUESTION_START' && Number.isInteger(message.questionIndex) &&
-    Number.isFinite(message.timeLimit) && Number(message.timeLimit) > 0 &&
-    Number.isFinite(message.startTime) && Number.isInteger(message.optionsCount) &&
-    Number(message.optionsCount) > 0) {
-    const currentSnapshot = readSavedPlayer()?.playerSnapshot;
-    if (!currentSnapshot || currentSnapshot.phase !== 'QUESTION_ACTIVE' ||
-      currentSnapshot.questionIndex !== message.questionIndex) return;
-    const announced = currentSnapshot.quiz.questions[currentSnapshot.questionIndex];
-    if (!announced || questionSlotCount(announced) !== message.optionsCount) {
-      console.warn('Ignored question timing with a mismatched option count.');
-      return;
-    }
-    if (currentSnapshot.clipPending || currentSnapshot.audioClipActive) return;
-    const startTime = Number(message.startTime);
-    const timeLimit = Number(message.timeLimit);
-    const parsedSnapshot = playerRoomSnapshotSchema.safeParse({
-      ...currentSnapshot,
-      startTime,
-      answerWindowStartTime: startTime,
-      endsAt: startTime + timeLimit * 1000,
-      currentQuestion: {
-        questionIndex: currentSnapshot.questionIndex,
-        startTime,
-        timeLimit,
-        optionsCount: Number(message.optionsCount),
-        audioClipActive: false,
-      },
-    });
-    if (!parsedSnapshot.success) {
-      console.warn('Ignored invalid question timing.', parsedSnapshot.error);
-      return;
-    }
-    persistPlayerSnapshot(parsedSnapshot.data);
-    setSnapshot(parsedSnapshot.data);
-    return;
-  }
-  if (message.type === 'AUDIO_CLIP_ENDED' && Number.isInteger(message.questionIndex) &&
-    Number.isFinite(message.answerWindowStartTime) && Number.isFinite(message.timeLimit) &&
-    Number(message.timeLimit) > 0) {
-    const currentSnapshot = readSavedPlayer()?.playerSnapshot;
-    if (!currentSnapshot || currentSnapshot.phase !== 'QUESTION_ACTIVE' ||
-      currentSnapshot.questionIndex !== message.questionIndex) return;
-    const answerWindowStartTime = Number(message.answerWindowStartTime);
-    const parsedSnapshot = playerRoomSnapshotSchema.safeParse({
-      ...currentSnapshot,
-      audioClipActive: false,
-      clipPending: false,
-      answerWindowStartTime,
-      // The Host sends the end of the window; when the clock ran from the start of the clip it is later than start + limit.
-      endsAt: Number.isFinite(message.endsAt) ? Number(message.endsAt) : answerWindowStartTime + Number(message.timeLimit) * 1000,
-      currentQuestion: {
-        ...(currentSnapshot.currentQuestion ?? {
-          questionIndex: currentSnapshot.questionIndex,
-          startTime: currentSnapshot.startTime ?? answerWindowStartTime,
-          timeLimit: currentSnapshot.quiz.questions[currentSnapshot.questionIndex].timeLimit,
-          optionsCount: questionSlotCount(currentSnapshot.quiz.questions[currentSnapshot.questionIndex]),
-        }),
-        audioClipActive: false,
-        answerWindowStartTime,
-        timeLimit: Number(message.timeLimit),
-      },
-    });
-    if (!parsedSnapshot.success) {
-      console.warn('Ignored invalid audio clip timing.', parsedSnapshot.error);
-      return;
-    }
-    persistPlayerSnapshot(parsedSnapshot.data);
-    setSnapshot(parsedSnapshot.data);
-    return;
-  }
-  if (message.type === 'TEAM_ASSIGNMENT_UPDATE' && typeof message.teamId === 'string' &&
-    typeof message.teamName === 'string' && typeof message.teamColor === 'string') {
-    const currentSnapshot = readSavedPlayer()?.playerSnapshot;
-    if (!currentSnapshot) return;
-    const nextTeam: Team = {
-      id: message.teamId,
-      name: message.teamName,
-      color: message.teamColor,
-    };
-    const teamScore = Number.isFinite(message.teamScore) ? Number(message.teamScore) : currentSnapshot.teamScore;
-    const teamRank = Number.isInteger(message.teamRank) ? Number(message.teamRank) : currentSnapshot.teamRank;
-    const teams = currentSnapshot.teams.map((team) => team.id === nextTeam.id ? nextTeam : team);
-    const self = { ...currentSnapshot.self, teamId: nextTeam.id };
-    const players = currentSnapshot.players.map((person) =>
-      person.id === self.id ? { ...person, teamId: nextTeam.id } : person);
-    const parsedSnapshot = playerRoomSnapshotSchema.safeParse({
-      ...currentSnapshot,
-      teams,
-      players,
-      self,
-      ...(teamScore !== undefined ? { teamScore } : {}),
-      ...(teamRank !== undefined ? { teamRank } : {}),
-      teamInfo: {
-        teamId: nextTeam.id,
-        teamName: nextTeam.name,
-        teamColor: nextTeam.color,
-        ...(teamScore !== undefined ? { teamScore } : {}),
-        ...(teamRank !== undefined ? { teamRank } : {}),
-      },
-    });
-    if (!parsedSnapshot.success) {
-      console.warn('Ignored an invalid team update.', parsedSnapshot.error);
-      return;
-    }
-    persistPlayerSnapshot(parsedSnapshot.data);
-    setSnapshot(parsedSnapshot.data);
     return;
   }
   if (message.type === 'TEAM_COUNTS' && Array.isArray(message.teams) && Array.isArray(message.teamCounts)) {
@@ -324,48 +191,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       : message.errorCode === 'LOBBY_LOCKED'
         ? { kind: 'protocol', code: 'LOBBY_LOCKED' }
         : { kind: 'copy', key: 'teamAssignmentUnavailable' });
-    return;
-  }
-  if (message.type === 'TIME_UP' && Number.isInteger(message.correctOption)) {
-    const pending = pendingRound(message.questionIndex);
-    if (!pending) return;
-    pending.timeUp = Number(message.correctOption);
-    pending.correctText = typeof message.correctText === 'string' ? message.correctText : undefined;
-    pendingRoundRef.current = pending;
-    commitPendingRound();
-    return;
-  }
-  if (message.type === 'SCORE_UPDATE' && message.phase === 'ROUND_SUMMARY' &&
-    typeof message.isCorrect === 'boolean' && Number.isFinite(message.currentScore) &&
-    Number.isInteger(message.rank) && Number.isFinite(message.scoreGained) &&
-    Number.isInteger(message.correctAnswersCount) && Number.isInteger(message.totalQuestions)) {
-    const pending = pendingRound(message.questionIndex);
-    if (!pending) return;
-    pending.scoreUpdate = message;
-    pendingRoundRef.current = pending;
-    commitPendingRound();
-    return;
-  }
-  if (message.type === 'PODIUM_READY' && Array.isArray(message.finalStandings)) {
-    const parsedFinalPodium = finalPodiumSchema.safeParse({
-      finalStandings: message.finalStandings,
-      teamStandings: message.teamStandings,
-      mvp: message.mvp,
-    });
-    if (!parsedFinalPodium.success) {
-      console.warn('Ignored an invalid final podium.', parsedFinalPodium.error);
-      return;
-    }
-    const currentSnapshot = readSavedPlayer()?.playerSnapshot;
-    if (!currentSnapshot) return;
-    const nextSnapshot = applyFinalPodiumToPlayerSnapshot(currentSnapshot, parsedFinalPodium.data);
-    const parsedSnapshot = playerRoomSnapshotSchema.safeParse(nextSnapshot);
-    if (!parsedSnapshot.success) {
-      console.warn('Ignored an invalid final podium message.', parsedSnapshot.error);
-      return;
-    }
-    persistPlayerSnapshot(parsedSnapshot.data);
-    setSnapshot(parsedSnapshot.data);
     return;
   }
   if (message.type === 'ANSWER_REJECTED') {

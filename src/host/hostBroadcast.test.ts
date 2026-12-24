@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import type { RoomConnection } from '../net/p2p';
 import * as transport from '../net/transport';
-import { announceRoomEnded, broadcastPlayerStates, pushJudgeState, sendAudioClipEnded, sendQuestionStart } from './hostBroadcast';
+import { announceRoomEnded, broadcastPlayerStates, pushJudgeState } from './hostBroadcast';
 import type { HostSync } from './hostSync';
 import type { HostRuntime } from '../app/types';
 
@@ -46,17 +46,6 @@ describe('hostBroadcast', () => {
     const { runtime, sent } = setup({ judges: new Set([connection, { open: false } as RoomConnection]) });
     pushJudgeState(runtime);
     expect(sent.map((message) => message.type)).toEqual(['JUDGE_STATE']);
-  });
-  it('announces the QUESTION_START of the opened question to every Player', () => {
-    const { runtime, sent } = setup();
-    sendQuestionStart(runtime, 0, 1234, false);
-    expect(sent[0]).toMatchObject({ type: 'QUESTION_START', questionIndex: 0, startTime: 1234, timeLimit: DEFAULT_DEMO_QUIZ.questions[0].timeLimit });
-    expect(sent[0]).not.toHaveProperty('audioClipDurationSec');
-  });
-  it('announces the end of an audio clip with the new deadline', () => {
-    const { runtime, sent } = setup();
-    sendAudioClipEnded(runtime, { ...snapshot, endsAt: 9000 });
-    expect(sent[0]).toMatchObject({ type: 'AUDIO_CLIP_ENDED', endsAt: 9000 });
   });
   it('tells the judge that the room ended', async () => {
     const judge = { open: true } as RoomConnection;

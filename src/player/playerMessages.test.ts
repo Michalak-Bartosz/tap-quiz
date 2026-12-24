@@ -31,14 +31,14 @@ function setup(extra: Partial<PlayerMessageContext> = {}) {
     setPlayerConnectionState: vi.fn(), setSelectedOption: vi.fn(), setSelectedText: vi.fn(), setPlayerToken: vi.fn(),
     setSavedPlayerAtStart: vi.fn(), setJoinTeams: vi.fn(), setJoinTeamCounts: vi.fn(), setSelectedTeamId: vi.fn(),
     setPlayerError: vi.fn(), setTeamChangeError: vi.fn(), setTeamChangeBusy: vi.fn(), setNotice: vi.fn(),
-    clearRejectedPlayerSession: vi.fn(), commitPendingRound: vi.fn(), retryPlayerConnection: vi.fn(), clearHandshakeTimer: vi.fn(),
+    clearRejectedPlayerSession: vi.fn(), retryPlayerConnection: vi.fn(), clearHandshakeTimer: vi.fn(),
   };
   const peerDestroy = vi.fn();
   const connection = { close: vi.fn() };
   const runtime = { peer: { id: 'peer-1', destroy: peerDestroy } };
   const context = {
     ...calls,
-    pendingRoundRef: { current: null }, playerRef: { current: runtime }, teamChangeTimerRef: { current: null },
+    playerRef: { current: runtime }, teamChangeTimerRef: { current: null },
     clockOffsetRef: { current: 0 }, playerReconnectEnabledRef: { current: true }, reconnectAttemptsRef: { current: 3 },
     existingSession: null, connection, peer: runtime.peer, runtime, key: null, keyText: 'key', id: 'room-1' ,
     t: (key: string) => key,
@@ -199,24 +199,19 @@ describe('STATE', () => {
     send(context, { type: 'STATE', snapshot: { nope: true } });
     expect(calls.setSnapshot).not.toHaveBeenCalled();
   });
-  it('defers the round summary to the pending round commit', () => {
+  it('shows the round result as the Host sends it, also when it changes while it is on screen', () => {
     const { context, calls } = setup();
-    send(context, { type: 'STATE', snapshot: snapshotFor('ROUND_SUMMARY') });
-    expect(context.pendingRoundRef.current).toMatchObject({ questionIndex: 0 });
-    expect(calls.commitPendingRound).toHaveBeenCalled();
-    expect(calls.setSnapshot).not.toHaveBeenCalled();
-  });
-  it('clears a stale pending round when a different question starts', () => {
-    const { context } = setup({ pendingRoundRef: { current: { questionIndex: 4 } } } as never);
-    send(context, { type: 'STATE', snapshot: snapshotFor('QUESTION_ACTIVE') });
-    expect(context.pendingRoundRef.current).toBeNull();
+    const summary = snapshotFor('ROUND_SUMMARY');
+    send(context, { type: 'STATE', snapshot: summary });
+    expect(calls.setScreen).toHaveBeenLastCalledWith('playerResult');
+    send(context, { type: 'STATE', snapshot: { ...summary, nominate: { choices: [], chosenId: 'p2' } } });
+    expect(calls.setSnapshot).toHaveBeenLastCalledWith(expect.objectContaining({ nominate: { choices: [], chosenId: 'p2' } }));
   });
   it('does not send a Player back from the podium when the last result is sent again', () => {
     vi.mocked(storage.readSavedPlayer).mockReturnValue({ roomId: 'room-1', token: 'tok', finalPodiumSnapshot: snapshotFor('FINAL_PODIUM') } as SavedPlayerSession);
     const { context, calls } = setup();
     send(context, { type: 'STATE', snapshot: { ...snapshotFor('ROUND_SUMMARY'), finalPodium: { finalStandings: [], teamStandings: [], mvp: null } } });
     expect(calls.setScreen).toHaveBeenCalledWith('playerPodium');
-    expect(calls.commitPendingRound).not.toHaveBeenCalled();
     expect(storage.persistPlayerSnapshot).toHaveBeenLastCalledWith(expect.objectContaining({ phase: 'FINAL_PODIUM' }), true);
   });
   it('follows the Host to the podium also after a reload on the last result', () => {
@@ -228,67 +223,7 @@ describe('STATE', () => {
   });
 });
 
-describe('question timing', () => {
-  const active = () => ({ ...snapshotFor('QUESTION_ACTIVE'), clipPending: false, audioClipActive: false });
-  const optionsCount = () => DEFAULT_DEMO_QUIZ.questions[0].options.length;
-  const start = { type: 'QUESTION_START', questionIndex: 0, timeLimit: 15, startTime: 5000 };
-
-  it('applies the announced timing to the saved snapshot', () => {
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: active() } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { ...start, optionsCount: optionsCount() });
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ startTime: 5000, endsAt: 20000 }));
-    expect(storage.persistPlayerSnapshot).toHaveBeenCalled();
-  });
-  it('rejects timing that announces a different number of options', () => {
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: active() } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { ...start, optionsCount: optionsCount() + 3 });
-    expect(calls.setSnapshot).not.toHaveBeenCalled();
-  });
-  it('ignores timing for another question or without a saved snapshot', () => {
-    const { context, calls } = setup();
-    send(context, { ...start, optionsCount: optionsCount() });
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: active() } as unknown as SavedPlayerSession);
-    send(context, { ...start, questionIndex: 5, optionsCount: optionsCount() });
-    expect(calls.setSnapshot).not.toHaveBeenCalled();
-  });
-  it('ignores timing while an audio clip is still playing', () => {
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: { ...active(), audioClipActive: true } } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { ...start, optionsCount: optionsCount() });
-    expect(calls.setSnapshot).not.toHaveBeenCalled();
-  });
-  it('opens the answer window when the clip ends', () => {
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: { ...active(), audioClipActive: true, clipPending: true } } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { type: 'AUDIO_CLIP_ENDED', questionIndex: 0, answerWindowStartTime: 7000, timeLimit: 10 });
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ answerWindowStartTime: 7000, endsAt: 17000, audioClipActive: false, clipPending: false }));
-  });
-  it('takes the end of the window from the Host when the clock ran from the start of the clip', () => {
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: { ...active(), audioClipActive: true } } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { type: 'AUDIO_CLIP_ENDED', questionIndex: 0, answerWindowStartTime: 1000, timeLimit: 10, endsAt: 41000 });
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ answerWindowStartTime: 1000, endsAt: 41000, audioClipActive: false }));
-  });
-});
-
 describe('teams', () => {
-  it('updates the Player team and standing', () => {
-    const base = { ...snapshotFor('LOBBY'), teams: [{ id: 't1', name: 'Old', color: '#111' }] };
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: base } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { type: 'TEAM_ASSIGNMENT_UPDATE', teamId: 't1', teamName: 'New', teamColor: '#222', teamScore: 7, teamRank: 2 });
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({
-      teams: [{ id: 't1', name: 'New', color: '#222' }],
-      teamInfo: { teamId: 't1', teamName: 'New', teamColor: '#222', teamScore: 7, teamRank: 2 },
-    }));
-  });
-  it('ignores a team update without a saved snapshot', () => {
-    const { context, calls } = setup();
-    send(context, { type: 'TEAM_ASSIGNMENT_UPDATE', teamId: 't1', teamName: 'N', teamColor: '#222' });
-    expect(calls.setSnapshot).not.toHaveBeenCalled();
-  });
   it('refreshes the team counts and keeps the selection while its team exists, however big it grew', () => {
     const { context, calls } = setup();
     send(context, { type: 'TEAM_COUNTS', teams: [{ id: 'a', name: 'A', color: '#1' }, { id: 'b', name: 'B', color: '#2' }], teamCounts: [{ teamId: 'a', count: 0 }, { teamId: 'b', count: 5 }] });
@@ -309,43 +244,6 @@ describe('teams', () => {
     send(context, { type: 'TEAM_CHANGE_ACK', success: true });
     expect(calls.setTeamChangeError).toHaveBeenLastCalledWith(null);
     expect(calls.setTeamChangeBusy).toHaveBeenCalledWith(false);
-  });
-});
-
-describe('round results', () => {
-  it('records the time-up answer for the announced question', () => {
-    const { context, calls } = setup();
-    send(context, { type: 'TIME_UP', correctOption: 2, questionIndex: 3, correctText: 'Three' });
-    expect(context.pendingRoundRef.current).toMatchObject({ questionIndex: 3, timeUp: 2, correctText: 'Three' });
-    expect(calls.commitPendingRound).toHaveBeenCalled();
-  });
-  it('falls back to the pending question when the message names none, and gives up when nothing is known', () => {
-    const { context, calls } = setup({ pendingRoundRef: { current: { questionIndex: 1 } } } as never);
-    send(context, { type: 'TIME_UP', correctOption: 0 });
-    expect(context.pendingRoundRef.current).toMatchObject({ questionIndex: 1, timeUp: 0 });
-    const empty = setup();
-    send(empty.context, { type: 'TIME_UP', correctOption: 0 });
-    expect(empty.calls.commitPendingRound).not.toHaveBeenCalled();
-    expect(calls.commitPendingRound).toHaveBeenCalledTimes(1);
-  });
-  it('stores a well-formed score update and ignores one with missing numbers', () => {
-    const { context, calls } = setup();
-    const update = { type: 'SCORE_UPDATE', phase: 'ROUND_SUMMARY', isCorrect: true, currentScore: 10, rank: 1, scoreGained: 10, correctAnswersCount: 1, totalQuestions: 5, questionIndex: 0 };
-    send(context, update);
-    expect(context.pendingRoundRef.current).toMatchObject({ questionIndex: 0, scoreUpdate: update });
-    send(context, { ...update, rank: 1.5 });
-    expect(calls.commitPendingRound).toHaveBeenCalledTimes(1);
-  });
-  it('puts the final podium on the saved snapshot', () => {
-    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: snapshotFor('FINAL_PODIUM') } as unknown as SavedPlayerSession);
-    const { context, calls } = setup();
-    send(context, { type: 'PODIUM_READY', finalStandings: [], teamStandings: [], mvp: null });
-    expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ finalPodium: expect.anything() }));
-  });
-  it('ignores a malformed podium', () => {
-    const { context, calls } = setup();
-    send(context, { type: 'PODIUM_READY', finalStandings: [{ bogus: 1 }] });
-    expect(calls.setSnapshot).not.toHaveBeenCalled();
   });
 });
 
