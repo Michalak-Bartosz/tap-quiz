@@ -50,12 +50,18 @@ export function ActionMenu({ items, label, className = '', triggerIcon = 'moreHo
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = (index: number) => { close(); items[index]?.onSelect(); };
+  // A menu taller than a short window scrolls: the entry the keys move to must not stay out of sight. Only the keys
+  // scroll it, so that a pointer resting on a half visible entry does not move the list from under itself.
+  const go = (index: number) => {
+    setActive(index);
+    document.getElementById(`${menuId}-${index}`)?.scrollIntoView({ block: 'nearest' });
+  };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     switch (event.key) {
-      case 'ArrowDown': event.preventDefault(); setActive((i) => (i + 1) % items.length); break;
-      case 'ArrowUp': event.preventDefault(); setActive((i) => (i - 1 + items.length) % items.length); break;
-      case 'Home': event.preventDefault(); setActive(0); break;
-      case 'End': event.preventDefault(); setActive(items.length - 1); break;
+      case 'ArrowDown': event.preventDefault(); go((active + 1) % items.length); break;
+      case 'ArrowUp': event.preventDefault(); go((active - 1 + items.length) % items.length); break;
+      case 'Home': event.preventDefault(); go(0); break;
+      case 'End': event.preventDefault(); go(items.length - 1); break;
       case 'Enter': case ' ': event.preventDefault(); choose(active); break;
       case 'Escape': event.preventDefault(); event.stopPropagation(); close(); break;
       // Focus goes back to the trigger first, so the browser's own Tab step continues from there, not from the end of <body>.
