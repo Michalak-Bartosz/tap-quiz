@@ -6,7 +6,7 @@ import { z } from '../quiz/zod';
 import { correctAnswerCode, correctOptions, questionKindOf } from '../quiz/questionTypes';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import type { Question, RoomSnapshot } from '../domain';
-import { isBuzzerQuestion } from './buzzRound';
+import { answerTimeMs, isBuzzerQuestion } from './buzzRound';
 import { namesTile, spokenHolder, spokenTarget } from './spoken';
 import { verdictsOf } from './correction';
 
@@ -19,6 +19,8 @@ export const judgeViewSchema = z.object({
   holder: z.optional(z.string().check(z.maxLength(60))),
   /** How long the answering Player still has, as of sending; a signal only. */
   answerLeftMs: z.optional(z.number().check(z.nonnegative())),
+  /** The whole time `answerLeftMs` is left of, for the bar that drains. */
+  answerTotalMs: z.optional(z.number().check(z.positive())),
   /** False when the app scores the answer itself (choice, text, ...): the judge then only watches, with no verdict buttons. */
   manual: z.optional(z.boolean()),
   /** Set when one Player is asked in turn (no buzzer): who that is, so a verdict cannot land on somebody else. */
@@ -74,7 +76,7 @@ function questionView(snapshot: RoomSnapshot, now: number): JudgeView {
       askedId: asked.id,
       holder: asked.nickname,
       questionText: question.text.slice(0, 400),
-      ...(running ? { answerLeftMs: Math.max(0, snapshot.endsAt! - now) } : {}),
+      ...(running ? { answerLeftMs: Math.max(0, snapshot.endsAt! - now), answerTotalMs: question.timeLimit * 1000 } : {}),
       parts: expectedParts(snapshot, question),
     };
   }
@@ -90,7 +92,7 @@ function questionView(snapshot: RoomSnapshot, now: number): JudgeView {
     manual: oral || spoken,
     questionText: question.text.slice(0, 400),
     ...(holder ? { holder } : {}),
-    ...(snapshot.buzz.answerBy !== undefined && snapshot.pausedAt === undefined ? { answerLeftMs: Math.max(0, snapshot.buzz.answerBy - now) } : {}),
+    ...(snapshot.buzz.answerBy !== undefined && snapshot.pausedAt === undefined ? { answerLeftMs: Math.max(0, snapshot.buzz.answerBy - now), answerTotalMs: answerTimeMs(snapshot) } : {}),
     parts: spoken ? expectedParts(snapshot, question) : (question.parts ?? []).map((part) => ({ id: part.id, label: part.label, value: part.value })),
     shutOut: snapshot.buzz.blocked.map(nameOf).filter((name): name is string => Boolean(name)),
   };

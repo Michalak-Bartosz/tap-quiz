@@ -98,6 +98,8 @@ export type PublicBuzz = {
   holderId?: string;
   holderNickname?: string;
   answerBy?: number;
+  /** The whole time `answerBy` was set from, so the bar on the phone shows the same share of it as the Host's. */
+  answerMs?: number;
   /** What is left of the question's clock while the buzzer has stopped it. */
   pausedMs?: number;
   /** True when this Player may not buzz in during this attempt. */
@@ -239,6 +241,8 @@ type PlayerCurrentQuestion = {
   audioClipActive?: boolean;
   audioClipDurationSec?: number;
   answerWindowStartTime?: number;
+  /** The whole of the question's clock, as the Host's ring counts it. */
+  clockSeconds: number;
 };
 export type RoundResultSummary = {
   isCorrect: boolean;
@@ -621,6 +625,7 @@ export const playerRoomSnapshotSchema = z.object({
     holderNickname: z.optional(z.string()),
     dropped: z.optional(z.array(z.int().check(z.nonnegative())).check(z.maxLength(10))),
     answerBy: z.optional(z.number()),
+    answerMs: z.optional(z.number().check(z.positive())),
     pausedMs: z.optional(z.number().check(z.nonnegative())),
     blocked: z.boolean(),
     opensAt: z.optional(z.number()),
@@ -634,6 +639,7 @@ export const playerRoomSnapshotSchema = z.object({
     audioClipActive: z.optional(z.boolean()),
     audioClipDurationSec: z.optional(z.number().check(z.positive())),
     answerWindowStartTime: z.optional(z.number()),
+    clockSeconds: z.number().check(z.positive()),
   })),
   teamInfo: z.optional(z.object({
     teamId: z.string(),

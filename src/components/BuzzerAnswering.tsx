@@ -39,8 +39,6 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const listening = snapshot.clipPending === true;
   const timeIsUp = snapshot.endsAt !== undefined && countdown <= 0 && !snapshot.audioClipActive;
   const stopped = stoppedSeconds(snapshot);
-  // The time it takes to read the question is on its clock too: the bar drains through it, as the Host's ring does.
-  const clockSeconds = currentQuestion.timeLimit + Math.round(((buzz?.opensAt ?? snapshot.startTime ?? 0) - (snapshot.startTime ?? 0)) / 1000);
   const sent = buzz !== undefined && buzzedKey === buzzKeyOf(snapshot);
   const mine = buzz?.step === 'HELD' && buzz.holderId === snapshot.self.id;
   const paused = snapshot.pausedAt !== undefined;
@@ -91,11 +89,11 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       <div className="player-topline"><span><span className="brand-mark small">T</span> <b>{snapshot.questionIndex + 1} / {snapshot.quiz.questions.length}</b></span><span role="timer" aria-label={`${stopped ?? countdown}s`} className={`player-clock ${countdown <= 5 && snapshot.endsAt !== undefined && stopped === undefined ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined}>{stopped !== undefined ? <><Icon name="pause" /> {stopped}s</> : snapshot.endsAt === undefined || mine || theirs ? (snapshot.audioClipActive ? <Icon name="musicNote" /> : '…') : `${countdown}s`}</span></div>
       <PlayerConnectionBanner app={app} lockShown />
       {/* The question's own clock, as on the other answering screens; it stands still while somebody has the floor. */}
-      {snapshot.endsAt !== undefined && <div className="player-progress"><span className={countdown <= 5 && stopped === undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, (stopped ?? countdown) / clockSeconds * 100))}%` }} /></div>}
+      {snapshot.endsAt !== undefined && <div className="player-progress"><span className={countdown <= 5 && stopped === undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, (stopped ?? countdown) / (snapshot.currentQuestion?.clockSeconds ?? currentQuestion.timeLimit) * 100))}%` }} /></div>}
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status buzzer-status buzzer-banner" role="status"><Icon name={lockKey ? 'refresh' : bannerIcon} size="1.25em" /><span>{lockKey ? t(lockKey) : message}</span></div>
-      {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} sound />}
+      {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} totalMs={buzz?.answerMs} t={t} sound />}
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {isMulti && (
         <div className={`buzzer-multi ${mine ? '' : 'is-preview'}`}>

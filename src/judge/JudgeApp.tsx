@@ -55,7 +55,7 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
             ? <div className="judge-verdicts">
               <div className="judge-turn">
                 <p className="judge-holder" role="status"><Icon name="volumeUp" size="1.2em" /> {t(view.askedId ? 'singleAnswers' : 'buzzerHolds', { name: view.holder ?? '' })}</p>
-                {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} t={t} />}
+                {answerDeadline !== undefined && <AnswerClock deadline={answerDeadline} totalMs={view.answerTotalMs} t={t} />}
               </div>
               {manual
                 ? <>

@@ -1,5 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { mockDemoMedia } from './fixtures';
 import { createRoom, openPhone } from './helpers/room';
+import { stubYouTube } from './helpers/youtube';
 
 // Blocked site data (privacy settings, some in-app browsers) or a full quota must not blank the app: Practice, a Host
 // room and a joining Player all work, just without persistence.
@@ -40,6 +42,9 @@ for (const [name, init] of [['blocked storage', BLOCKED], ['full storage', FULL]
   test(`the app keeps working with ${name}: Practice, Host room and a joining Player`, async ({ browser }) => {
     const context = await browser.newContext();
     await context.addInitScript(init);
+    // The first library card is a demo: its media would come from Wikimedia and YouTube, whose own scripts are not ours to test.
+    await mockDemoMedia(context);
+    await stubYouTube(context);
     const { page, link, errors } = await practiceAndRoom(context);
     await playerJoins(context, link);
     await page.bringToFront();
