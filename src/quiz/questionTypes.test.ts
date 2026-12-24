@@ -55,6 +55,17 @@ describe('ordering questions', () => {
     expect(JSON.stringify(view)).not.toContain('correctOptionIndex');
   });
 
+  it('takes items that read the same in either order', () => {
+    const year = ordering({ options: ['1', '9', '9', '1'] });
+    const shown = playerOptions(year);
+    const all = Array.from({ length: answerCount(year) }, (_, code) => code);
+    const reading = all.filter((code) => decodeSequence(code, 4).map((index) => shown[index]).join('') === '1991');
+    expect(reading).toHaveLength(4);
+    for (const code of all) expect(isAnswerCorrect(year, code)).toBe(reading.includes(code));
+    expect(isAnswerCorrect(year, -1)).toBe(false);
+    expect(isAnswerCorrect(year, 24)).toBe(false);
+  });
+
   it('validates item counts and correctOptionIndex', () => {
     expect(questionSchema.safeParse({ id: 'x', text: 'abc', kind: 'ORDERING', options: ['a', 'b'], correctOptionIndex: 1 }).success).toBe(false);
     expect(questionSchema.safeParse({ id: 'x', text: 'abc', kind: 'ORDERING', options: ['a', 'b'], correctOptionIndex: 0 }).success).toBe(true);

@@ -1,5 +1,6 @@
 import { ORDERING_MAX_ITEMS, baseLanguageOf, copyQuestionTranslation, localizeQuiz, newQuestion, quizLanguages, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind, type Quiz, type QuizLanguage } from '../domain';
 import { SECTION_FIELDS, issueCodesOf, type IssueSection } from '../quiz/issueSections';
+import { withClipSource } from './mediaPatch';
 
 export type NewQuestionPreset = 'CHOICE' | 'MULTI' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
 
@@ -91,7 +92,7 @@ export function createQuestion(preset: NewQuestionPreset, labels: { trueLabel: s
   if (preset === 'MULTI') return { ...blank, kind: 'MULTI', options: ['', '', ''], correctOptionIndexes: [] };
   if (preset === 'SLIDER' || preset === 'TEXT' || preset === 'ORAL') return changeQuestionKind(blank, preset, labels);
   if (preset === 'ORDERING') return { ...blank, kind: 'ORDERING', options: ['', '', ''] };
-  if (preset === 'MEDIA') return { ...blank, audioSourceType: 'url' };
+  if (preset === 'MEDIA') return withClipSource(blank, 'url');
   return blank;
 }
 

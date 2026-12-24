@@ -266,7 +266,12 @@ export function isAnswerCorrect(question: QuestionLike, selectedOption: number, 
   if (kind === 'SLIDER' && question.slider) {
     return Math.abs(selectedOption - correctAnswerCode(question)) * question.slider.step <= question.slider.tolerance + 1e-9;
   }
-  return selectedOption === correctAnswerCode(question);
+  if (selectedOption === correctAnswerCode(question)) return true;
+  if (kind !== 'ORDERING') return false;
+  // Items that read the same (the digits of 1991) look the same to a Player, so either one may take either place.
+  const shown = playerOptions(question);
+  if (selectedOption < 0 || selectedOption >= answerCount(question)) return false;
+  return decodeSequence(selectedOption, shown.length).every((index, position) => shown[index] === question.options[position]);
 }
 
 /**
