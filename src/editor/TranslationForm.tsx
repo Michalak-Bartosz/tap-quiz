@@ -65,7 +65,7 @@ export function TranslationForm({ quiz, language, question, index, locale, tl, o
       {kind === 'TEXT' ? (
         <section className="editor-card">
           <h3>{tl('acceptedField')}</h3>
-          {(question.acceptedAnswers ?? []).length > 0 && <div className="translation-original-list">{(question.acceptedAnswers ?? []).map((answer) => <span key={answer}>{answer}</span>)}</div>}
+          {(question.acceptedAnswers ?? []).length > 0 && <div className="translation-original-list">{(question.acceptedAnswers ?? []).map((answer, i) => <span key={i}>{answer}</span>)}</div>}
           {accepted.map((answer, i) => (
             <div className="translation-row" key={i}>
               <input value={answer} maxLength={TEXT_MAX_LENGTH} placeholder={tl('acceptedPlaceholder')} aria-label={`${tl('acceptedPlaceholder')} ${i + 1}`}

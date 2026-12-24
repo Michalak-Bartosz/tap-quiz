@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useEnglish } from './helpers/app';
+import { choose, useEnglish } from './helpers/app';
 import { storedLibrary } from './fixtures';
 
 const prompt = (page: Page) => page.getByRole('textbox', { name: 'Your question' });
@@ -124,4 +124,19 @@ test('the language list closes on an outside click and keeps the choice', async 
   await page.getByRole('textbox', { name: /^Short description/ }).click();
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await expect(language).toHaveText(before!);
+});
+
+test('the fixed true and false answers follow the language of the quiz', async ({ page }) => {
+  await prompt(page).fill('Is it?');
+  await page.locator('.kind-segmented').getByRole('button', { name: 'True / False' }).click();
+  await expect(page.locator('.tf-text')).toHaveText(['True', 'False']);
+  await details(page).click();
+  await choose(page, 'Quiz language', 'Polish');
+  await page.locator('.sidebar-select').first().click();
+  await expect(page.locator('.tf-text')).toHaveText(['Prawda', 'Fałsz']);
+  // Picked again in a Polish quiz, with the app in English, they are still Polish.
+  await page.locator('.kind-segmented').getByRole('button', { name: 'Multiple choice' }).click();
+  await page.locator('.kind-segmented').getByRole('button', { name: 'True / False' }).click();
+  await expect(page.locator('.tf-text')).toHaveText(['Prawda', 'Fałsz']);
+  expect((await saved(page)).questions[0].options).toEqual(['Prawda', 'Fałsz']);
 });

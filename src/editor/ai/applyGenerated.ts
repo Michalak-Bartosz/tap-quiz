@@ -1,6 +1,6 @@
 /** How a quiz written by an assistant lands in the quiz being edited: replacing it, or adding questions to it. */
 import { questionKindOf, type Question, type Quiz } from '../../domain';
-import { emptyTranslation, type QuizTranslations } from '../../quiz/translations';
+import { emptyTranslation, localizeQuiz, type QuizTranslations } from '../../quiz/translations';
 import type { PromptTarget } from '../../ai/promptSettings';
 
 const MAX_LISTED = 60;
@@ -32,16 +32,21 @@ export function promptTarget(quiz: Quiz, translations: Quiz['language'][]): Prom
   };
 }
 
-/** The assistant's quiz becomes the edited one; only the id stays, so saving still updates the same library entry. */
+/**
+ * The assistant's quiz becomes the edited one; its place in the library stays (the id, so saving updates the same entry,
+ * and the date the cards are ordered by).
+ */
 export function replaceWithGenerated(quiz: Quiz, generated: Quiz): Quiz {
-  return { ...generated, id: quiz.id };
+  return { ...generated, id: quiz.id, ...(quiz.createdAt === undefined ? {} : { createdAt: quiz.createdAt }) };
 }
 
 /**
  * The generated questions are appended (a blank placeholder question is dropped). They get fresh ids, and the translations
  * the quiz already has are extended with what the assistant wrote, or with empty entries to fill in later.
  */
-export function appendGenerated(quiz: Quiz, generated: Quiz): Quiz {
+export function appendGenerated(quiz: Quiz, reply: Quiz): Quiz {
+  // A reply written in one of the quiz's other languages still lands in its base language when it carries that one too.
+  const generated = localizeQuiz(reply, quiz.language ?? 'en');
   const kept = quiz.questions.filter((question) => !isBlankQuestion(question));
   const incoming = generated.questions.map((question) => ({ from: question.id, question: { ...structuredClone(question), id: crypto.randomUUID() } }));
   const dropped = quiz.questions.filter(isBlankQuestion).map((question) => question.id);

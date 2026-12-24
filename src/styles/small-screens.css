@@ -15,3 +15,9 @@
   .topbar-icon-button .ui-icon { width: 1.125rem; height: 1.125rem; }
   .language-option { width: 1.625rem; min-width: 1.625rem; padding: var(--space-1h) 0; }
 }
+/* A 360px phone with a larger default font holds less than what these rows need: they wrap instead of sticking out. */
+@media (max-width: 19.4rem) {
+  .topbar { height: auto; flex-wrap: wrap; justify-content: flex-end; padding-block: var(--space-1h); }
+  .topbar .brand { margin-right: auto; }
+  .studio-footer { flex-wrap: wrap; }
+}

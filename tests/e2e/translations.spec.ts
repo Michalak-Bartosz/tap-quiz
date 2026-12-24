@@ -112,3 +112,27 @@ test('a judged part has a translation of its own, also after others were removed
   await page.getByLabel(/Part 2: label/).fill('Druga');
   await expect(page.getByLabel(/Part 3: label/)).toHaveValue('');
 });
+
+test('the originals of equal accepted answers do not linger on the next question', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Equal answers');
+  const write = async (question: string, answers: string[]) => {
+    await page.getByLabel('Your question').fill(question);
+    await page.locator('.kind-segmented').getByRole('button', { name: 'Short answer' }).click();
+    for (const [index, answer] of answers.entries()) {
+      if (index) await page.getByRole('button', { name: 'Add accepted answer' }).click();
+      await page.getByLabel(`Accepted answer ${index + 1}`).fill(answer);
+    }
+  };
+  await write('First?', ['same', 'same', 'other']);
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await write('Second?', ['only']);
+  await page.getByRole('button', { name: /Add translation: Polish/ }).click();
+  await page.locator('.sidebar-select').first().click();
+  await expect(page.locator('.translation-original-list span')).toHaveText(['same', 'same', 'other']);
+  await page.locator('.sidebar-select').nth(1).click();
+  await expect(page.locator('.translation-original-list span')).toHaveText(['only']);
+  expect(errors).toEqual([]);
+});

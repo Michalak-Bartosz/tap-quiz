@@ -1,6 +1,6 @@
 import { formatWeight } from './weightFormat';
 import { forwardRef, useRef, type FocusEvent } from 'react';
-import { questionKindOf, ALL_QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind } from '../domain';
+import { questionKindOf, ALL_QUESTION_KINDS, type PendingMediaUpload, type Question, type QuestionKind, type QuizLanguage } from '../domain';
 import { CheckRow } from '../ui/CheckRow';
 import { Icon, type IconName } from '../ui/Icon';
 import type { TranslationKey } from '../i18n';
@@ -13,7 +13,7 @@ import { issueCodesOf, type IssueSection } from '../quiz/issueSections';
 import { MediaPanel } from './MediaPanel';
 import type { QuestionMedia } from './useQuestionMedia';
 import { DeliveryPanel } from './DeliveryPanel';
-import { POINTS_PRESETS, TIME_PRESETS } from './questionOps';
+import { POINTS_PRESETS, TIME_PRESETS, TRUE_FALSE_LABELS } from './questionOps';
 import { EMPTY_KIND_MEMORY, switchKind } from './kindMemory';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -29,6 +29,8 @@ const ANSWERS_TIP = { CHOICE: 'correctTip', MULTI: 'multiTip', TRUE_FALSE: 'tfHi
 
 type Props = {
   locale: string;
+  /** The quiz's base language: what the type writes by itself is in it. */
+  language: QuizLanguage;
   question: Question;
   index: number;
   total: number;
@@ -50,7 +52,7 @@ type Props = {
   canDelete: boolean;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, media, onDuplicate, onDelete, onMove, canDelete }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, media, onDuplicate, onDelete, onMove, canDelete, language }, promptRef) {
   const kind = questionKindOf(question);
   // What was typed for one type comes back when the author returns to it.
   const kindMemory = useRef(EMPTY_KIND_MEMORY);
@@ -60,7 +62,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
   if (isChoice) lastChoice.current = kind;
   const chooseKind = (next: QuestionKind) => {
     if (next === kind) return;
-    const switched = switchKind(question, next, { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') }, kindMemory.current);
+    const switched = switchKind(question, next, TRUE_FALSE_LABELS[language], kindMemory.current);
     kindMemory.current = switched.memory;
     onChange(switched.question);
   };
