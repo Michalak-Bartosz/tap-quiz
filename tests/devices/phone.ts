@@ -310,6 +310,8 @@ export async function openPhone(ports: number[]): Promise<Phone> {
     tap: (selector, text = '') => touch(selector, text, [0.5]),
     type: async (selector, value) => {
       await touch(selector, '', [0.5]);
+      // A busy emulator acts on the tap after the keys have been sent, and they are lost on whatever had the focus before.
+      await until(`the focus in ${selector}`, () => driver.run<boolean>(`return document.activeElement?.matches(${JSON.stringify(selector)}) === true;`));
       await driver.keys(value);
     },
     drag: (selector, from, to) => touch(selector, '', Array.from({ length: 9 }, (_, step) => from + ((to - from) * step) / 8)),
