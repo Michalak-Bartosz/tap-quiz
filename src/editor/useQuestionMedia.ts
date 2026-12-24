@@ -131,5 +131,7 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
   /** Resolves once every file and link handed over so far is in its question, or has been refused. */
   const settled = async () => { await Promise.allSettled([...running.current]); };
 
-  return { add, track, settled, pickImage, embedLinkedImage, keptLinks };
+  const busy = () => running.current.size > 0;
+
+  return { add, track, settled, busy, pickImage, embedLinkedImage, keptLinks };
 }

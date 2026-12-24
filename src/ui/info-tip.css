@@ -21,4 +21,6 @@
 @media (pointer: coarse) {
   .info-tip { margin: -0.6875rem -0.5rem; }
   .info-tip::after { inset: 0; }
+  /* The highlight stays the size of the icon's circle: a 44px one covered the words around it. */
+  .info-tip:hover, .info-tip.is-open { background: radial-gradient(closest-side, var(--primary-soft) 50%, transparent 52%); }
 }

@@ -374,3 +374,40 @@ test('editing shortcuts stay in the link field: only those that save or move lea
   await page.keyboard.type('https://youtu.be/dQw4w9WgXcQ');
   await expect(field).toHaveValue('https://youtu.be/dQw4w9WgXcQ');
 });
+
+test('leaving asks while a link is still in its field or still being checked', async ({ page }) => {
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('https://slow.test/**', async (route) => {
+    await asked;
+    await route.fulfill({ body: wav(1), contentType: 'audio/wav' });
+  });
+  await page.goto('./');
+  await newQuiz(page);
+  await saved(page);
+  const edit = () => page.getByRole('button', { name: /Edit.*Media quiz/ }).click();
+  const question = page.getByRole('dialog').or(page.getByRole('alertdialog')).filter({ hasText: 'Discard' });
+  const keep = () => question.getByRole('button', { name: 'Keep editing' }).click();
+
+  // Typed, never confirmed, and left with the browser's or the phone's Back: the field keeps the focus.
+  await edit();
+  await openMedia(page);
+  await page.getByRole('textbox', { name: 'Or paste a link' }).pressSequentially('https://youtu.be/dQw4w9WgXcQ');
+  await page.goBack();
+  await keep();
+  await page.getByRole('button', { name: 'Back to library' }).click();
+  await question.getByRole('button', { name: 'Discard changes' }).click();
+
+  // Nothing is in the quiz yet while the site is slow to say what the link holds.
+  await edit();
+  await openMedia(page);
+  const field = page.getByRole('textbox', { name: 'Or paste a link' });
+  await field.fill('https://slow.test/song.wav');
+  await field.press('Enter');
+  await page.getByRole('button', { name: 'Back to library' }).click();
+  await keep();
+  answer();
+  await expect(page.getByRole('textbox', { name: 'Or paste a link' })).toHaveCount(0);
+  await saved(page);
+  expect((await storedLibrary(page))[0].quiz.questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: 'https://slow.test/song.wav' });
+});
