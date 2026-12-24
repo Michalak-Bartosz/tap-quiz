@@ -21,6 +21,15 @@ describe('makeTeams', () => {
 });
 
 describe('balancedTeamAssignments', () => {
+  it('leaves an eliminated team and its members as they are, in a game with lives', () => {
+    const teams = makeTeams(3);
+    const member = (id: string, team: number, lives: number) => ({ id, token: id, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0, teamId: teams[team].id, lives });
+    const players = [member('a', 0, 0), member('b', 1, 1), member('c', 1, 1), member('d', 1, 1), member('e', 2, 2)];
+    const result = balancedTeamAssignments(players, teams, true);
+    expect(result.has('a')).toBe(false);
+    expect([...result.values()].filter((team) => team === teams[0].id)).toHaveLength(0);
+    expect([...result.values()].filter((team) => team === teams[1].id)).toHaveLength(2);
+  });
   const teams = makeTeams(2);
   it('deals players alphabetically round-robin', () => {
     const players = [person('c', 'Cleo'), person('a', 'Ada'), person('b', 'Bea'), person('d', 'Dan')];

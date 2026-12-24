@@ -42,7 +42,7 @@ export function shareTeamLives<T extends Pick<Player, 'id' | 'teamId' | 'lives' 
 }
 
 /** The lives a team has left (its members share them); undefined in a game without lives. */
-export function teamLives(players: Array<Pick<Player, 'teamId' | 'lives'>>, teamId: string): number | undefined {
+export function teamLives(players: ReadonlyArray<Pick<Player, 'teamId' | 'lives'>>, teamId: string): number | undefined {
   const lives = players.flatMap((person) => person.teamId === teamId && person.lives !== undefined ? [person.lives] : []);
   return lives.length ? Math.max(...lives) : undefined;
 }
