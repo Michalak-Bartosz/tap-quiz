@@ -75,8 +75,9 @@ export function useHostRoom(state: HostRoomState) {
    * Applies a new Room snapshot. Phase changes are applied at once; high-frequency changes (answers, joins,
    * presence) pass `deferred` so a burst is rendered, persisted and broadcast once instead of once per event.
    */
-  const saveSnapshot = useCallback((runtime: HostRuntime, next: RoomSnapshot, deferred = false) => {
+  const saveSnapshot = useCallback((runtime: HostRuntime, changed: RoomSnapshot, deferred = false) => {
     const sync = syncOf(runtime);
+    const next = runtime.turnAwayClosed(changed);
     runtime.snapshot = next;
     if (deferred) {
       sync.ui.schedule();
@@ -213,6 +214,7 @@ export function useHostRoom(state: HostRoomState) {
         teamWatchers: new Map(),
         approveJoin: () => undefined,
         rejectJoin: () => undefined,
+        turnAwayClosed: (next) => next,
       };
       hostRef.current = runtime;
       setHostRuntime(runtime);

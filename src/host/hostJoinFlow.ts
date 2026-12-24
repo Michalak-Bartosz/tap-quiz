@@ -3,7 +3,7 @@ import { sendSecure } from '../net/transport';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
 import type { PendingJoin, Player, RoomSnapshot } from '../domain';
 import { withoutDepartedRecord } from '../round/departedLives';
-import { admitPlayer, connectionTabs, teamCountsOf, withJoinedPlayer } from './hostJoin';
+import { admitPlayer, connectionTabs, joinsClosed, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { sendReplaced } from './hostBroadcast';
 import type { HostSync } from './hostSync';
 import type { HostRuntime, WireMessage } from '../app/types';
@@ -17,7 +17,7 @@ type JoinFlowDeps = {
 
 /**
  * How a Player gets into the Room: the refusal, the approval queue and the admission itself. Installs
- * `approveJoin` / `rejectJoin` on the runtime and returns the three steps the message handler needs.
+ * `approveJoin` / `rejectJoin` / `turnAwayClosed` on the runtime and returns the three steps the message handler needs.
  */
 export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections, syncOf }: JoinFlowDeps) {
   const { key } = runtime;
@@ -137,6 +137,16 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     runtime.pendingJoins.delete(id);
     setPendingJoins((runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id));
     sendJoinFailure(entry.connection, 'JOIN_REJECTED', 'The Host declined your request to join.', true);
+  };
+
+  // A request still waiting when the Room closes to newcomers could only ever be refused, and the podium shows no
+  // queue to decide it in: the phone hears it right away.
+  runtime.turnAwayClosed = (next) => {
+    if (runtime.pendingJoins.size === 0 || !joinsClosed(next)) return next;
+    const waiting = [...runtime.pendingJoins.values()];
+    runtime.pendingJoins.clear();
+    for (const { connection } of waiting) sendJoinFailure(connection, 'LOBBY_LOCKED', 'This Room has already started.', true);
+    return { ...next, pendingJoins: [] };
   };
 
   const queueJoin = (connection: RoomConnection, message: WireMessage, player: Player) => {

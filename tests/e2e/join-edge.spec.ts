@@ -176,3 +176,23 @@ test('a phone waiting for approval notices its connection silently died and asks
   await approve.click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
 });
+
+for (const [when, lockJoinAfterStart, questions] of [['the game starts', true, 2], ['the last question is scored', false, 1]] as const) {
+  test(`a request still waiting for approval is refused once ${when}`, async ({ context }) => {
+    const host = await openSetup(context, halfMinute('2 + 2?', '1 + 3?').slice(0, questions), { rules: { manualApproval: true, lockJoinAfterStart } });
+    const link = await createRoom(host);
+    const phone = await openPhone(context, link, 'Ola');
+    await host.locator('.pending-join').getByRole('button', { name: 'Accept' }).click();
+    await expect(phone.locator('.player-waiting')).toBeVisible();
+    const late = await openPhone(context, link, 'Ela');
+    await expect(host.locator('.pending-joins')).toContainText('Ela');
+    await host.getByRole('button', { name: /Start game/ }).click();
+    if (!lockJoinAfterStart) {
+      await expect(host.locator('.pending-joins')).toContainText('Ela');
+      await phone.locator('.answer-board button').first().click();
+      await host.getByRole('button', { name: /End question/ }).click();
+    }
+    await expect(late.getByText('This Room has already started.')).toBeVisible();
+    await expect(host.locator('.pending-joins')).toHaveCount(0);
+  });
+}
