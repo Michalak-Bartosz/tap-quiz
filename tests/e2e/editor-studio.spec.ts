@@ -239,6 +239,17 @@ test('slider problems name the field that is wrong', async ({ page }) => {
   await expect(page.locator('.question-editor .field-error')).toContainText('Tolerance cannot be wider');
 });
 
+test('the phone preview of a slider that is still being set up shows no NaN', async ({ page }) => {
+  await page.getByRole('button', { name: 'Number slider' }).click();
+  // The "0" of "0,5" on its way to the field.
+  await page.getByLabel('Step', { exact: true }).fill('0');
+  const preview = page.locator('.studio-preview');
+  await preview.getByRole('button', { name: 'Player phone' }).click();
+  await expect(preview.locator('.slider-value')).toHaveText('–');
+  await page.getByLabel('Step', { exact: true }).fill('1');
+  await expect(preview.locator('.slider-value')).toHaveText('50');
+});
+
 test('the more-question-types menu closes with Escape and on an outside click', async ({ page }) => {
   const more = page.getByRole('button', { name: 'More question types' });
   await more.click();

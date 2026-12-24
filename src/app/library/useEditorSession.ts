@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { collectQuizIssues, pruneTranslations, resolvePendingUploads, toQuizPackage, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
+import { collectQuizIssues, isDemoQuizId, pruneTranslations, resolvePendingUploads, toQuizPackage, uploadedMediaIdsOf, validateQuiz, type Quiz } from '../../domain';
 import { matchPendingFiles } from './pendingMedia';
 import { saveUploadedMedia } from '../../media/media';
 import { createHold, createMediaHold } from '../../media/mediaHold';
@@ -119,9 +119,11 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
         && JSON.stringify(toQuizPackage(previous)) !== JSON.stringify(toQuizPackage(quiz));
       // Nothing was changed here, so there is nothing to put over the newer version.
       const keepNewer = newer && !editorDirty;
+      // A demo saved as it was stays the built-in one: a copy would stop following the app's language.
+      const untouchedDemo = !previous && !editorDirty && isDemoQuizId(quiz.id);
       if (newer && !keepNewer && !choice) { setSaveConflict({ thenSetup }); return; }
       const saved = keepNewer ? previous : choice === 'copy' && newer ? withFreeTitles([buildQuizCopy(quiz, t)])[0] : quiz;
-      if (!keepNewer) {
+      if (!keepNewer && !untouchedDemo) {
         const next = previous && saved.id === previous.id
           ? current.map((item) => item.id === saved.id ? saved : item)
           : [...current, saved];
