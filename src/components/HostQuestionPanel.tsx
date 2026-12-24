@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { eventBelongsToOtherControl } from '../media/mediaClip';
 import { hasCinemaMedia, hasStageMedia, startsInCinema } from '../media/mediaKind';
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
@@ -138,7 +139,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const gettingReady = active && readySeconds > 0;
   useEffect(() => { if (gettingReady) playSound('tick'); }, [gettingReady, readySeconds]);
   useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active && !gettingReady, snapshot.questionIndex]);
-  // P pauses and resumes, unless the Host is typing somewhere.
+  // P pauses and resumes, unless the Host is typing somewhere or a dialog is open.
   const pauseRef = useRef(onPause);
   pauseRef.current = onPause;
   useEffect(() => {
@@ -146,8 +147,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     const onKey = (event: KeyboardEvent) => {
       // A held key repeats: it must not flip the pause back and forth.
       if (event.key.toLowerCase() !== 'p' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return;
+      if (eventBelongsToOtherControl(event, true)) return;
       pauseRef.current();
     };
     window.addEventListener('keydown', onKey);

@@ -5,7 +5,7 @@ import { sendSecure } from '../net/transport';
 import { screenForPlayerPhase } from '../app/screens';
 import { clearPlayerSession, persistPlayerSnapshot, readSavedFinalSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
-import { answerToResend } from './unconfirmedAnswer';
+import { answerAfterPause, answerToResend, type UnconfirmedAnswer } from './unconfirmedAnswer';
 import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/types';
 import type { AppState } from '../app/useAppState';
 
@@ -31,6 +31,13 @@ const atPodium = (state: PlayerRoomSnapshot): PlayerRoomSnapshot => ({ ...state,
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
   const { clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  const resend = (owed: UnconfirmedAnswer) => void sendSecure(connection, {
+    type: 'SUBMIT_ANSWER',
+    questionIndex: owed.questionIndex,
+    selectedOption: owed.option,
+    ...(owed.text !== undefined ? { text: owed.text } : {}),
+    clientTimestamp: Date.now(),
+  }, key, peer.id);
   // While the Host holds the request, a reload of this tab must not lose it.
   const setAwaitingHost = (awaitingHost: boolean) => {
     const saved = readSavedPlayer();
@@ -142,15 +149,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setPlayerBusy(false);
     // An answer tapped while the old connection was already dead never reached the Host: send it again.
     const owed = answerToResend(received);
-    if (owed) {
-      void sendSecure(connection, {
-        type: 'SUBMIT_ANSWER',
-        questionIndex: owed.questionIndex,
-        selectedOption: owed.option,
-        ...(owed.text !== undefined ? { text: owed.text } : {}),
-        clientTimestamp: Date.now(),
-      }, key, peer.id);
-    }
+    if (owed) resend(owed);
     setSelectedOption(owed ? owed.option : received.self.lastAnswer ?? null);
     setSelectedText(owed ? owed.text ?? '' : received.self.lastAnswerText ?? '');
     return;
@@ -190,8 +189,10 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       return;
     }
     setSnapshot(next);
-    setSelectedOption(next.self.lastAnswer ?? null);
-    setSelectedText(next.self.lastAnswerText ?? '');
+    const owed = answerAfterPause(next);
+    if (owed) resend(owed);
+    setSelectedOption(owed ? owed.option : next.self.lastAnswer ?? null);
+    setSelectedText(owed ? owed.text ?? '' : next.self.lastAnswerText ?? '');
     setScreen(screenForPlayerPhase(next.phase));
     return;
   }

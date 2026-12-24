@@ -13,22 +13,26 @@ export type UnconfirmedAnswer = {
 };
 
 let current: UnconfirmedAnswer | null = null;
+/** A paused question takes no answer: the remembered one waits for the Host to resume. */
+let held = false;
 
 export function rememberUnconfirmedAnswer(answer: UnconfirmedAnswer): void {
   current = answer;
+  held = false;
 }
 
 export function clearUnconfirmedAnswer(): void {
   current = null;
 }
 
+type Snapshot = { phase: string; game?: number; questionIndex: number; pausedAt?: number; answerLocked?: boolean; self: { id: string; lastAnswer?: number; lastAnswerText?: string } };
+
 /**
  * Compares the remembered answer with a fresh snapshot of the Host. Returns the answer to send again, or null when
- * nothing is owed: the Host already has it, the question is over, or the lock rule forbids a second answer.
+ * nothing is owed: the Host already has it, the question is over, the lock rule forbids a second answer, or the question
+ * is paused (then `answerAfterPause` hands it out once it runs again).
  */
-export function answerToResend(
-  snapshot: { phase: string; game?: number; questionIndex: number; answerLocked?: boolean; self: { id: string; lastAnswer?: number; lastAnswerText?: string } },
-): UnconfirmedAnswer | null {
+export function answerToResend(snapshot: Snapshot): UnconfirmedAnswer | null {
   const pending = current;
   if (!pending) return null;
   if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.questionIndex !== pending.questionIndex || snapshot.game !== pending.game || snapshot.self.id !== pending.playerId) {
@@ -44,5 +48,14 @@ export function answerToResend(
     current = null;
     return null;
   }
-  return pending;
+  held = snapshot.pausedAt !== undefined;
+  return held ? null : pending;
+}
+
+/**
+ * For each state update on a connection that stays up: an answer the Host did not get before pausing is noted, and
+ * returned once the question runs again. Otherwise null: an answer just sent is not sent twice.
+ */
+export function answerAfterPause(snapshot: Snapshot): UnconfirmedAnswer | null {
+  return snapshot.pausedAt !== undefined || held ? answerToResend(snapshot) : null;
 }

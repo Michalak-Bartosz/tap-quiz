@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Player, RoomSnapshot } from '../domain';
 import { TEAM_PALETTE } from './constants';
-import { assignTeams, balancedTeamAssignments, canEditTeams, makeTeams } from './teams';
+import { assignTeams, balancedTeamAssignments, canEditTeams, makeTeams, withTeamAssignments } from './teams';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -81,6 +81,25 @@ describe('assignTeams in a game with lives', () => {
   it('keeps the lives of both teams when everybody changes places', () => {
     const swapped = assignTeams(room, new Map([['a', 'team-2'], ['b', 'team-2'], ['c', 'team-1']]))!;
     expect(swapped.map((person) => person.lives)).toEqual([0, 0, 2]);
+  });
+});
+
+describe('withTeamAssignments', () => {
+  const teams = makeTeams(2);
+  const players = [person('a', 'Ann'), person('b', 'Bob'), person('c', 'Cy')].map((entry, index) => ({ ...entry, teamId: index ? 'team-2' : 'team-1' }));
+  const room = { teamMode: true, teams, players, target: 'a', nextTarget: 'c' } as unknown as RoomSnapshot;
+
+  it('keeps a nomination the chooser may still make', () => {
+    expect(withTeamAssignments(room, new Map([['b', 'team-1']]))?.nextTarget).toBe('c');
+  });
+
+  it('drops a nomination once the two share a team', () => {
+    expect(withTeamAssignments(room, new Map([['c', 'team-1']]))?.nextTarget).toBeUndefined();
+    expect(withTeamAssignments(room, new Map([['a', 'team-2']]))?.nextTarget).toBeUndefined();
+  });
+
+  it('is null when nobody changes team', () => {
+    expect(withTeamAssignments(room, new Map([['a', 'team-1']]))).toBeNull();
   });
 });
 

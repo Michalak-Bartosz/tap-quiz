@@ -1,11 +1,24 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { answerToResend, clearUnconfirmedAnswer, rememberUnconfirmedAnswer } from './unconfirmedAnswer';
+import { answerAfterPause, answerToResend, clearUnconfirmedAnswer, rememberUnconfirmedAnswer } from './unconfirmedAnswer';
 
 const snapshot = (overrides: Record<string, unknown> = {}, self: Record<string, unknown> = {}) =>
   ({ phase: 'QUESTION_ACTIVE', questionIndex: 2, self: { id: 'ola', ...self }, ...overrides }) as Parameters<typeof answerToResend>[0];
 
 describe('unconfirmed answer', () => {
   beforeEach(() => clearUnconfirmedAnswer());
+
+  it('holds the answer while the question is paused and hands it out once on resume', () => {
+    rememberUnconfirmedAnswer({ playerId: 'ola', questionIndex: 2, option: 1 });
+    expect(answerToResend(snapshot({ pausedAt: 5 }))).toBeNull();
+    expect(answerAfterPause(snapshot({ pausedAt: 5 }))).toBeNull();
+    expect(answerAfterPause(snapshot())).toEqual({ playerId: 'ola', questionIndex: 2, option: 1 });
+    expect(answerAfterPause(snapshot())).toBeNull();
+  });
+
+  it('sends nothing on a running question for an answer that was just tapped', () => {
+    rememberUnconfirmedAnswer({ playerId: 'ola', questionIndex: 2, option: 1 });
+    expect(answerAfterPause(snapshot())).toBeNull();
+  });
 
   it('has nothing to resend without a remembered answer', () => {
     expect(answerToResend(snapshot())).toBeNull();
