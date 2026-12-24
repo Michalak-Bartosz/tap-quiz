@@ -8,6 +8,7 @@ import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { pickTarget, isSingleQuestion } from './singleRound';
 import { hasLives, isAlive, withStartingLives } from './lives';
 import { readyLeadMs } from './getReady';
+import { shiftAnswers } from './pauseRound';
 import { armedBuzz, bidLengthOf, bidSecondsToPlay, isAuctionOpen, isBuzzerQuestion, MIN_REARM_MS, readingMs, rearmAt, takeFloor } from './buzzRound';
 
 /** The Room with question `snapshot.questionIndex` open for answers. A question with a clip waits for the clip first. */
@@ -64,9 +65,19 @@ export function clipStarted(snapshot: RoomSnapshot, now: number, clipSeconds?: n
     clipPending: false,
     ...(answersFromClipStart(question) ? {
       answerWindowStartTime: at,
+      answers: answersFromNewStart(snapshot, at),
       ...(clipSeconds !== undefined && clipSeconds > 0 ? { endsAt: at + clipSeconds * 1000 + afterClipMs } : {}),
     } : {}),
   };
+}
+
+/**
+ * The answers as the window opens (again) at `start`. A clip cut off by the Host's reload plays again: what was answered
+ * during its first run keeps the time it took.
+ */
+function answersFromNewStart(snapshot: RoomSnapshot, start: number): RoomSnapshot['answers'] {
+  const before = snapshot.answerWindowStartTime;
+  return before === undefined ? snapshot.answers : shiftAnswers(snapshot.answers, start - before);
 }
 
 /**
@@ -91,6 +102,7 @@ export function clipEnded(snapshot: RoomSnapshot, now: number): RoomSnapshot | n
     audioClipActive: false,
     clipPending: false,
     answerWindowStartTime,
+    answers: answersFromNewStart(snapshot, answerWindowStartTime),
     endsAt: at + leftMs,
   };
   // The auction's winner heard the seconds they bid and answers now; nobody else can buzz in on this attempt.

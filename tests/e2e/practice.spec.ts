@@ -113,6 +113,20 @@ test('time spent in the quit dialog does not cost the speed bonus', async ({ pag
   await expect(page.locator('.result-timing')).toContainText(/bonus/i);
 });
 
+test('typed text that is not sent warns before the practice time runs out', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'typed', quiz: { title: 'Typed quiz', description: '', questions: [{ id: 'a', text: 'Capital of France?', kind: 'TEXT', options: [], correctOptionIndex: 0, acceptedAnswers: ['Paris'], timeLimit: 20 }] } }]));
+  });
+  await page.clock.install();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Typed quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.getByRole('button', { name: /Start practice/ }).click();
+  await page.locator('.text-answer-input').fill('Paris');
+  await expect(page.locator('.text-answer-warning')).toHaveCount(0);
+  await page.clock.runFor(16_000);
+  await expect(page.locator('.text-answer-warning')).toBeVisible();
+});
+
 test('Polish practice times use a decimal comma; untimed practice shows no average time', async ({ page, context }) => {
   // A two-question quiz: it is played twice, and the whole demo quiz did not fit the timeout on software-rendered WebKit.
   await context.addInitScript(() => {
