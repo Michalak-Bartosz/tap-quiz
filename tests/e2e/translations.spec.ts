@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { storedLibrary } from './fixtures';
-import { useEnglish } from './helpers/app';
+import { choose, useEnglish } from './helpers/app';
 
 test.beforeEach(async ({ page }) => {
   await useEnglish(page);
@@ -135,4 +135,62 @@ test('the originals of equal accepted answers do not linger on the next question
   await page.locator('.sidebar-select').nth(1).click();
   await expect(page.locator('.translation-original-list span')).toHaveText(['only']);
   expect(errors).toEqual([]);
+});
+
+/** A quiz written in English, with a Polish translation added and open. */
+async function translating(page: Page) {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Two languages');
+  await page.getByLabel('Your question').fill('Which one?');
+  await page.getByPlaceholder('Answer A').fill('Dog');
+  await page.getByPlaceholder('Answer B').fill('Cat');
+  await page.getByRole('button', { name: /Add translation: Polish/ }).click();
+  await expect(page.locator('.translation-form')).toBeVisible();
+}
+
+test('a question added from a translation opens in the base language, where it can be written', async ({ page }) => {
+  await translating(page);
+  await page.getByRole('button', { name: 'Add question', exact: true }).click();
+  await expect(page.locator('.translation-form')).toHaveCount(0);
+  await expect(page.getByLabel('Your question')).toBeFocused();
+});
+
+test('a save refused while translating shows the field to fix', async ({ page }) => {
+  await translating(page);
+  const languages = page.locator('.language-tabs');
+  await languages.getByRole('button', { name: /^EN/ }).click();
+  await page.getByPlaceholder('Answer B').fill('');
+  await languages.getByRole('button', { name: /^PL/ }).click();
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await expect(page.getByPlaceholder('Answer B')).toBeVisible();
+
+  // The same for the title, which is only shown while translating.
+  await page.getByPlaceholder('Answer B').fill('Cat');
+  await page.getByLabel('Quiz title').fill('');
+  await languages.getByRole('button', { name: /^PL/ }).click();
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await expect(page.getByLabel('Quiz title')).toBeFocused();
+});
+
+test('a problem picked from the list takes the focus once, not again at the next keystroke', async ({ page }) => {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Focus');
+  await page.getByLabel('Your question').fill('Which one?');
+  await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
+  await page.getByRole('button', { name: /^Question 1:/ }).click();
+  await expect(page.getByLabel('Your question')).toBeFocused();
+  await page.getByPlaceholder('Answer A').click();
+  await page.keyboard.type('Dog');
+  await expect(page.getByPlaceholder('Answer A')).toHaveValue('Dog');
+  await expect(page.getByLabel('Your question')).toHaveValue('Which one?');
+});
+
+test('a base language changed and changed straight back leaves the translation as it was', async ({ page }) => {
+  await translating(page);
+  await page.locator('.language-tabs').getByRole('button', { name: /^EN/ }).click();
+  await page.locator('.sidebar-details').click();
+  await choose(page, /Quiz language/, 'Polish');
+  await choose(page, /Quiz language/, 'English');
+  // Nothing was translated, so nothing may read as translated now.
+  await expect(page.locator('.language-tabs').getByRole('button', { name: /^PL/ })).toContainText(/0\/\d/);
 });

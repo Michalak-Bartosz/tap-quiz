@@ -91,7 +91,7 @@ export const commonEn = {
   secondsUnit: 'seconds',
   secondsUnitMany: 'seconds',
   tapInOrder: 'Tap the items in the correct order',
-  livesLeft: '{count} lives left',
+  livesLeft: 'Lives left: {count}',
   buzzerButton: 'BUZZ',
   tapSlider: 'Slide to your answer, then send it',
   tapSliderClose: 'Slide and send: the closer you are, the more points',

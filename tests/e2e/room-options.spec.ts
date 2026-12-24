@@ -92,7 +92,7 @@ test('presets apply a bundle of rules', async ({ context }) => {
 test('the elimination preset sets one Player at a time with lives and says so', async ({ context }) => {
   const host = await setUp(context);
   await host.getByRole('button', { name: 'Elimination' }).click();
-  await expect(host.locator('.rules-summary')).toContainText('One Player at a time; 3 lives each');
+  await expect(host.locator('.rules-summary')).toContainText('One Player at a time; lives: 3');
   await host.locator('.room-advanced > summary').click();
   await expect(host.getByLabel('Who answers')).toContainText('One Player at a time');
   await host.getByRole('button', { name: 'Name that tune' }).click();
