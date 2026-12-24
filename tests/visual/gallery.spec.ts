@@ -16,6 +16,9 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 const TV = { width: 1920, height: 1080 };
 
+// The skip link waits above the window until it is focused; a whole-page picture reaches up there once the page is scrolled.
+const PICTURE_STYLE = '.skip-link:not(:focus) { visibility: hidden }';
+
 const PROFILES: Array<Profile & { sizeNames: Record<number, string> }> = [
   { id: 'phone', locale: 'pl', theme: 'light', touch: true, scale: 1.5, host: [PHONE], player: [PHONE], sizeNames: { 390: 'phone' } },
   { id: 'desktop', locale: 'pl', theme: 'dark', touch: false, scale: 1, host: [DESKTOP, TV], player: [DESKTOP], sizeNames: { 1280: 'desktop', 1920: 'tv' } },
@@ -39,11 +42,13 @@ for (const profile of PROFILES) {
           const transient = 'transient' in STATES[id];
           const save = async (suffix: string, fullPage: boolean) => {
             const file = `img/${id}--${device}${suffix}.jpg`;
-            await page.screenshot({ path: join(out!, file), type: 'jpeg', quality: 72, fullPage, animations: transient ? 'allow' : 'disabled', caret: 'hide' });
+            await page.screenshot({ path: join(out!, file), type: 'jpeg', quality: 72, fullPage, animations: transient ? 'allow' : 'disabled', caret: 'hide', style: PICTURE_STYLE });
             shots.push({ id, no: STATES[id].no, title: STATES[id].title, walk, device, file, full: fullPage });
           };
           await save('', false);
-          if (!transient && await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 4)) await save('-full', true);
+          // A dialog covers the window only: the whole page would show the screen under it sticking out below.
+          const longer = () => document.documentElement.scrollHeight > window.innerHeight + 4 && !document.querySelector('[aria-modal="true"]');
+          if (!transient && await page.evaluate(longer)) await save('-full', true);
         });
         try {
           await play(stage);

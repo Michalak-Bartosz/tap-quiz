@@ -21,6 +21,11 @@ describe('translation completeness', () => {
     expect(enKeys.filter((k) => !(k in pl))).toEqual([]);
   });
 
+  it('keeps a number range on one line: a word joiner after its dash', () => {
+    const tables: object[] = [en, pl, editorDictionaries, translationDictionaries, peerErrors, protocolErrors];
+    expect(tables.flatMap((table) => JSON.stringify(table).match(/.{0,20}\d–\d.{0,20}/g) ?? [])).toEqual([]);
+  });
+
   it('has no empty strings', () => {
     for (const [name, table] of Object.entries({ en, pl }) as Array<[string, Record<string, string>]>) {
       expect(Object.entries(table).filter(([, v]) => !v.trim()).map(([k]) => `${name}.${k}`)).toEqual([]);

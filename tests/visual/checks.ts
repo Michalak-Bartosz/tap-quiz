@@ -18,10 +18,11 @@ export async function accessibilityProblems(page: Page, popup = false): Promise<
 }
 
 /**
- * Layout rules: nothing scrolls or sticks out sideways, no text is cut off inside its box, the top bar stays apart, touch
- * controls are at least 44px, a Host display fits a TV and what has to be reached is on screen.
+ * Layout rules: nothing scrolls or sticks out sideways, no text is cut off inside its box or covered by a time bar, short
+ * labels stay on one line, a one-line toast is no taller than its line, the top bar stays apart, touch controls are at
+ * least 44px, a Host display fits a TV and what has to be reached is on screen.
  */
-export async function layoutProblems(page: Page, size: Size, touch: boolean, state: State): Promise<string[]> {
+export async function layoutProblems(page: Page, size: Size, touch: boolean, state: State, longText = false): Promise<string[]> {
   const landscape = touch && size.width > size.height && size.height <= 420;
   const phone = touch && Math.min(size.width, size.height) <= 430 && size.width < size.height;
   const rules = {
@@ -29,8 +30,9 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
     tv: Boolean(state.tv) && !touch && [720, 768, 1080, 2160].includes(size.height),
     reach: state.reach && (state.reach.on === 'landscape' ? landscape : phone) ? state.reach : null,
     safeArea: Boolean(state.safeArea) && !touch && size.width >= 1700,
+    oneLine: longText ? null : state.oneLine ?? null,
   };
-  return page.evaluate(({ touch: coarse, tv, reach, safeArea }) => {
+  return page.evaluate(({ touch: coarse, tv, reach, safeArea, oneLine }) => {
     const out: string[] = [];
     const vw = document.documentElement.clientWidth;
     if (document.documentElement.scrollWidth > vw + 1) out.push(`page scrolls horizontally (${document.documentElement.scrollWidth} > ${vw})`);
@@ -64,6 +66,35 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
       if (coarse && tappable && (rect.width + grow < 43.5 || rect.height + grow < 43.5)) {
         out.push(`touch target ${Math.round(rect.width)}x${Math.round(rect.height)}: ${describe(el)}`);
       }
+    }
+    // The boxes of an element's own words, one per line fragment.
+    const textBoxes = (el: Element) => Array.from(el.childNodes).flatMap((node) => {
+      if (node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? '').trim()) return [];
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return Array.from(range.getClientRects()).filter((box) => box.width > 0);
+    });
+    for (const el of oneLine ? Array.from(document.querySelectorAll(oneLine)) : []) {
+      const boxes = textBoxes(el);
+      if (boxes.some((box) => box.top >= boxes[0]!.bottom - 1)) out.push(`breaks onto a second line: ${describe(el)}`);
+    }
+    for (const bar of Array.from(document.querySelectorAll('.deadline-bar'))) {
+      const line = bar.getBoundingClientRect();
+      if (!line.height) continue;
+      for (const el of Array.from(bar.parentElement!.querySelectorAll('*'))) {
+        if (textBoxes(el).some((box) => box.bottom > line.top + 0.5 && box.top < line.bottom && box.right > line.left && box.left < line.right)) {
+          out.push(`time bar covers: ${describe(el)}`);
+        }
+      }
+    }
+    for (const toast of Array.from(document.querySelectorAll('.toast-item'))) {
+      const message = toast.querySelector('.toast-message');
+      if (!message || toast.querySelector('.toast-body small, .toast-action')) continue;
+      const line = parseFloat(getComputedStyle(message).lineHeight);
+      const style = getComputedStyle(toast);
+      const air = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, key) => sum + parseFloat(style[key as 'paddingTop']), 0);
+      const height = (toast as HTMLElement).offsetHeight;
+      if (message.getBoundingClientRect().height < line * 1.5 && height > line + air + 6) out.push(`one-line toast is ${height}px high for a ${Math.round(line)}px line`);
     }
     if (reach) {
       for (const el of Array.from(document.querySelectorAll(reach.selector))) {

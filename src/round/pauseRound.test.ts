@@ -30,6 +30,16 @@ describe('pauseRound', () => {
     expect(getAnswerSubmissionRejection({ phase: 'QUESTION_ACTIVE', questionIndex: 0, submittedQuestionIndex: 0, selectedOption: 0, optionCount: 4, now: 7000, endsAt: 21_000, paused: true })).toBe('paused');
   });
 
+  it('never shows more than the limit while the clock is about to start', () => {
+    // The "get ready" countdown hides the last 400 ms, so the question is on screen before its clock runs.
+    const opening = running({ startTime: 10_000, answerWindowStartTime: 10_000, endsAt: 30_000, answers: {} });
+    expect(secondsLeft(opening, 9_600)).toBe(20);
+    expect(secondsLeft(opening, 10_000)).toBe(20);
+    expect(secondsLeft(opening, 11_000)).toBe(19);
+    // A Host screen that went away during the countdown comes back with the full limit too.
+    expect(secondsLeft(pauseForRestore(opening, 8_000), 60_000)).toBe(20);
+  });
+
   it('resuming moves the clock and the given answers forward by the time lost', () => {
     const resumed = resumeRound(pauseRound(running(), 6000), 16_000);
     expect(resumed).toMatchObject({ startTime: 11_000, answerWindowStartTime: 11_000, endsAt: 31_000 });

@@ -20,6 +20,8 @@ export type State = {
   who: 'host' | 'player' | 'any';
   /** Components (paths under src/, without the extension) this state puts on screen. */
   shows: string[];
+  /** Short labels that must each stay on one line (skipped where the walk makes every text very long). */
+  oneLine?: string;
   /** A Host display that must fit a TV without scrolling. */
   tv?: boolean;
   /** Elements that must be reachable without scrolling: on a phone held sideways, or on every phone. */
@@ -96,12 +98,12 @@ export const STATES = {
   'player-answered': { no: 44, walk: 'room', title: 'Gracz: odpowiedź wysłana', ready: '.answer-option.is-selected', who: 'player', shows: ['screens/AnsweringScreen'] },
   'host-paused': { no: 45, walk: 'room', title: 'Host: pauza', ready: '.host-stage', who: 'host', shows: ['components/HostQuestionPanel'], tv: true },
   'player-paused': { no: 46, walk: 'room', title: 'Gracz: pauza', ready: '.answering-page', who: 'player', shows: ['screens/AnsweringScreen'] },
-  'host-results': { no: 47, walk: 'room', title: 'Host: wynik pytania', ready: '.answer-distribution', who: 'host', shows: ['components/HostQuestionPanel', 'components/CorrectAnswer', 'components/RankMove'], tv: true },
+  'host-results': { no: 47, walk: 'room', title: 'Host: wynik pytania', ready: '.answer-distribution', who: 'host', oneLine: '.answer-distribution > div > span', shows: ['components/HostQuestionPanel', 'components/CorrectAnswer', 'components/RankMove'], tv: true },
   'player-result': { no: 48, walk: 'room', title: 'Gracz: wynik pytania', ready: '.result-page', who: 'player', shows: ['screens/PlayerResultScreen', 'components/ReactionBar'] },
   'host-corrections': { no: 49, walk: 'room', title: 'Host: poprawianie wyniku', ready: '.manual-points', who: 'host', shows: ['components/RoundCorrections', 'components/VerdictList', 'ui/notify/Modal'] },
   'host-close-confirm': { no: 50, walk: 'room', title: 'Host: zamykanie pokoju', ready: '[role="alertdialog"]', who: 'host', shows: ['ui/notify/ConfirmDialog'] },
   'host-podium': { no: 51, walk: 'room', title: 'Host: podium', ready: '.podium-card', who: 'host', shows: ['screens/HostPodiumScreen', 'components/Podium', 'components/CountUp', 'components/Confetti', 'components/SharePodiumButton'] },
-  'host-statistics': { no: 52, walk: 'room', title: 'Host: statystyki', ready: '.quiz-stats-card', who: 'host', shows: ['components/QuizStats', 'components/ResultsExport', 'components/PlayerStatsSection'] },
+  'host-statistics': { no: 52, walk: 'room', title: 'Host: statystyki', ready: '.quiz-stats-card', who: 'host', oneLine: '.player-stats-table tbody th', shows: ['components/QuizStats', 'components/ResultsExport', 'components/PlayerStatsSection'] },
   'player-podium': { no: 53, walk: 'room', title: 'Gracz: podium', ready: '.player-podium', who: 'player', shows: ['screens/PlayerPodiumScreen'] },
 
   // Approval, removal, reconnecting and coming back
@@ -140,7 +142,7 @@ export const STATES = {
   'join-team': { no: 82, walk: 'teams', title: 'Gracz: wybór drużyny', ready: '[role="listbox"]', who: 'player', shows: ['components/TeamSelector', 'ui/Select'], transient: true, popup: true },
   'host-team-lobby': { no: 83, walk: 'teams', title: 'Host: poczekalnia drużyn', ready: '.roster-player', who: 'host', shows: ['components/TeamLobby', 'components/TeamMark'], tv: true },
   'player-team-lobby': { no: 84, walk: 'teams', title: 'Gracz: poczekalnia w drużynie', ready: '.player-team-change', who: 'player', shows: ['screens/PlayerLobbyScreen', 'components/TeamSelector'] },
-  'host-team-results': { no: 85, walk: 'teams', title: 'Host: wynik drużyn', ready: '.team-standings', who: 'host', shows: ['components/HostQuestionPanel', 'components/TeamMark'], tv: true },
+  'host-team-results': { no: 85, walk: 'teams', title: 'Host: wynik drużyn', ready: '.team-standings', who: 'host', oneLine: '.answer-distribution > div > span', shows: ['components/HostQuestionPanel', 'components/TeamMark'], tv: true },
   'player-team-result': { no: 86, walk: 'teams', title: 'Gracz: wynik w drużynie', ready: '.result-page', who: 'player', shows: ['screens/PlayerResultScreen'] },
   'host-team-podium': { no: 87, walk: 'teams', title: 'Host: podium drużyn', ready: '.podium-card', who: 'host', shows: ['components/Podium'] },
 
@@ -166,7 +168,7 @@ export const STATES = {
   // Pictures and clips
   'host-picture': { no: 103, walk: 'media', title: 'Host: pytanie z obrazem', ready: '.host-stage img', who: 'host', shows: ['media/ImageStage', 'media/useCinemaMode'], tv: true, safeArea: true },
   'player-picture': { no: 104, walk: 'media', title: 'Gracz: pytanie z obrazem', ready: '.answering-page', who: 'player', shows: ['screens/AnsweringScreen'] },
-  'host-picture-results': { no: 105, walk: 'media', title: 'Host: odsłonięcie obrazu', ready: '.host-summary-body', who: 'host', shows: ['components/RevealImage'], tv: true },
+  'host-picture-results': { no: 105, walk: 'media', title: 'Host: odsłonięcie obrazu', ready: '.host-summary-body', who: 'host', oneLine: '.answer-distribution > div > span', shows: ['components/RevealImage'], tv: true },
   'practice-picture': { no: 106, walk: 'media', title: 'Ćwiczenie: pytanie z obrazem', ready: '.practice-play', who: 'player', shows: ['practice/PracticeScreen', 'media/ImageStage'], safeArea: true, reach: { selector: '.answer-option', on: 'landscape' } },
   'host-clip': { no: 107, walk: 'media', title: 'Host: klip YouTube', ready: '.host-stage', who: 'host', shows: ['media/HostMediaPlayer', 'media/MediaClipBar', 'media/YouTubeIdleControls', 'media/YouTubeStage'], tv: true },
 

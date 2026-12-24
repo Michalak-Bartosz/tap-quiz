@@ -16,9 +16,11 @@
   .host-question-body:not(.is-cinema) .buzzer-hint { order: 1; flex-basis: 100%; font-size: var(--fs-sm); }
   .host-question-body:not(.is-cinema) .buzzer-shut-out { order: 2; flex-basis: 100%; font-size: var(--fs-sm); }
   .host-question-body:not(.is-cinema) .buzzer-host .button-large { min-height: 2.75rem; }
-  /* The answering time stays one line; its bar drains along the bottom edge of the panel, which costs no height. */
+  /* The answering time stays one line; its bar drains along the bottom edge of the panel, below the text. */
   .host-question-body:not(.is-cinema) .buzzer-host { position: relative; }
   .host-question-body:not(.is-cinema) .buzzer-host .answer-clock { width: auto; margin: 0; padding: 0; background: none; font-size: var(--fs-md); }
+  /* The room under the text comes from the gaps between its lines: the panel must not grow. */
+  .host-question-body:not(.is-cinema) .buzzer-host:has(.deadline-bar) { row-gap: var(--space-0h); padding-bottom: var(--space-2); }
   .host-question-body:not(.is-cinema) .buzzer-host .deadline-bar { position: absolute; inset: auto var(--space-4) 0; width: auto; height: var(--space-1); }
 }
 

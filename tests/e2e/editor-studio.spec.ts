@@ -53,7 +53,7 @@ test('adds typed questions from the menu and switches kinds', async ({ page }) =
 test('a click lands even when leaving an empty field shows its error', async ({ page }) => {
   const kinds = page.getByRole('group', { name: 'Question type' });
   await kinds.getByRole('button', { name: 'True / False' }).click();
-  for (const [field, row, message] of [[prompt(page), 1, '3–300'], [page.getByRole('textbox', { name: 'Quiz title' }), 0, '']] as const) {
+  for (const [field, row, message] of [[prompt(page), 1, '3–\u2060300'], [page.getByRole('textbox', { name: 'Quiz title' }), 0, '']] as const) {
     await field.focus();
     await page.locator('.tf-choice').nth(row).click();
     await expect(page.locator('.tf-choice').nth(row).getByRole('radio')).toBeChecked();
@@ -92,7 +92,7 @@ test('sets timer and points with presets', async ({ page }) => {
 test('shows validation hints only for fields the author touched', async ({ page }) => {
   await expect(page.locator('.question-editor .field-error')).toHaveCount(0);
   await prompt(page).fill('Hi');
-  await expect(page.locator('.question-editor .field-error')).toContainText('3–300');
+  await expect(page.locator('.question-editor .field-error')).toContainText('3–\u2060300');
 });
 
 test('undo and redo walk through edits', async ({ page }) => {
