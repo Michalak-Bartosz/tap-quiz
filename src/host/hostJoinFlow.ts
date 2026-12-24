@@ -91,8 +91,9 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
         teamAssignment: next.teamAssignment,
       },
       playerSnapshot,
+      sentAt: Date.now(),
     }, key, runtime.peer.id);
-    // Right away, not at the next heartbeat: a phone whose clock is off needs this one's to show the open question as it is.
+    // Right away, not at the next heartbeat: the answer gives the first round trip, which late answers and buzzes need.
     void sendSecure(connection, { type: 'PING', timestamp: Date.now() }, key, runtime.peer.id);
   };
 

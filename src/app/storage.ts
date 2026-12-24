@@ -6,6 +6,7 @@ import { TEAM_PALETTE, PLAYER_SESSION_KEY, PLAYER_SESSION_LOCAL_PREFIX, PLAYER_S
 import { externalizeImages, imageStoreUsable, isImageRef, markImageStoreUnusable, pendingRefs, reportImageStoreProblem, resolveRef, restoreImages, storeImagesInBackground } from './imageStore';
 import { isKeyVolatile } from './resilientStorage';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../game/roomOptions';
+import { gameIsOver } from './screens';
 
 /** Raw library text kept when some of it could not be read, so a later save does not destroy the only copy. */
 export const CUSTOM_QUIZZES_BACKUP_KEY = `${CUSTOM_QUIZZES_KEY}_unreadable_backup`;
@@ -360,28 +361,12 @@ export function persistPlayerSnapshot(snapshot: PlayerRoomSnapshot, finalPodium 
   }
 }
 
+/** The podium of this Room's finished game, as this phone last saw it. */
 export function readSavedFinalSnapshot(roomId: string | null): PlayerRoomSnapshot | null {
-  if (!roomId) return null;
-  try {
-    const savedPlayer = readSavedPlayer();
-    const saved: unknown = savedPlayer?.finalPodiumSnapshot ??
-      (savedPlayer?.playerSnapshot?.finalPodium ? savedPlayer.playerSnapshot : undefined) ??
-      JSON.parse(sessionStorage.getItem('tapquiz_final_podium_snapshot') ?? 'null');
-    const parsed = playerRoomSnapshotSchema.safeParse(saved);
-    if (!parsed.success) return null;
-    const snapshot = parsed.data;
-    return (snapshot?.phase === 'FINAL_PODIUM' ||
-      snapshot?.phase === 'ROUND_SUMMARY' &&
-      snapshot.questionIndex === snapshot.quiz?.questions?.length - 1 &&
-      Boolean(snapshot.finalPodium)) &&
-      savedPlayer?.roomId === roomId &&
-      Array.isArray(snapshot.players) &&
-      snapshot.quiz?.questions?.length
-      ? snapshot
-      : null;
-  } catch {
-    return null;
-  }
+  const saved = roomId ? readSavedPlayer() : null;
+  if (!saved || saved.roomId !== roomId) return null;
+  const snapshot = saved.finalPodiumSnapshot ?? saved.playerSnapshot;
+  return snapshot && gameIsOver(snapshot) ? snapshot : null;
 }
 
 export function readSettings(): SavedSettings {

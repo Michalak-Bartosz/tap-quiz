@@ -103,7 +103,6 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
               uiPhase: 'FINAL_PODIUM',
             };
             persistPlayerSnapshot(finalSnapshot, true);
-            sessionStorage.removeItem('tapquiz_final_podium_snapshot');
             setSnapshot(finalSnapshot);
             setScreen('playerPodium');
           }}>{t('seePodium')} <Icon name="arrowForward" /></button>

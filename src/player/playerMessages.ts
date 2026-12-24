@@ -1,9 +1,10 @@
 import type { RoomPeer } from '../net/p2p';
 import { playerRoomSnapshotSchema, type PlayerRoomSnapshot, type Team } from '../domain';
 import { sendSecure } from '../net/transport';
-import { screenForPlayerPhase } from '../app/screens';
+import { gameIsOver, screenForPlayerPhase } from '../app/screens';
 import { clearPlayerSession, persistPlayerSnapshot, readSavedFinalSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
+import { addClockSample, clockOffsetOf } from './hostClock';
 import { answerAfterPause, answerInFlight, answerToResend, clearUnconfirmedAnswer, type UnconfirmedAnswer } from './unconfirmedAnswer';
 import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/types';
 import type { AppState } from '../app/useAppState';
@@ -21,9 +22,6 @@ export type PlayerMessageContext = Pick<AppState, 'clearRejectedPlayerSession' |
   clearHandshakeTimer: () => void;
 };
 
-/** The podium, or the last result that already carries it. */
-const gameIsOver = (state: PlayerRoomSnapshot) => state.phase === 'FINAL_PODIUM' || (state.phase === 'ROUND_SUMMARY' && Boolean(state.finalPodium));
-
 const atPodium = (state: PlayerRoomSnapshot): PlayerRoomSnapshot => ({ ...state, phase: 'FINAL_PODIUM', uiPhase: 'FINAL_PODIUM' });
 
 /** Handles one decoded wire message the Host sent to this Player. */
@@ -36,6 +34,13 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     ...(owed.text !== undefined ? { text: owed.text } : {}),
     clientTimestamp: Date.now(),
   }, key, peer.id);
+  // Every message that carries the Host's time keeps the phone's countdowns on the Host's clock. Read before the message
+  // itself, so that a state is never shown with a clock that is off.
+  const hostTime = message.type === 'PING' ? message.timestamp : message.sentAt;
+  if (typeof hostTime === 'number' && Number.isFinite(hostTime)) {
+    runtime.clockSamples = addClockSample(runtime.clockSamples ?? [], hostTime, Date.now());
+    clockOffsetRef.current = clockOffsetOf(runtime.clockSamples);
+  }
   // While the Host holds the request, a reload of this tab must not lose it.
   const setAwaitingHost = (awaitingHost: boolean) => {
     const saved = readSavedPlayer();
@@ -158,7 +163,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       const { finalPodiumSnapshot: _finished, ...rest } = savedSession;
       savedSession = rest;
       writePlayerSession(rest);
-      sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     }
     const openedPodium = Boolean(savedSession?.finalPodiumSnapshot);
     if (openedPodium) next = atPodium(next);
@@ -205,12 +209,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     return;
   }
   if (message.type === 'PING') {
-    if (typeof message.timestamp === 'number' && Number.isFinite(message.timestamp)) {
-      const measuredOffset = message.timestamp - Date.now();
-      clockOffsetRef.current = clockOffsetRef.current === 0
-        ? measuredOffset
-        : Math.round(clockOffsetRef.current * 0.75 + measuredOffset * 0.25);
-    }
     void sendSecure(connection, {
       type: 'PONG',
       timestamp: typeof message.timestamp === 'number' ? message.timestamp : Date.now(),
@@ -233,8 +231,10 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     const finished = readSavedFinalSnapshot(id);
     if (finished) {
       // The game was over: the podium stays, only the Room is gone. Without the token nothing tries to reconnect.
+      // Saved as the podium even when the phone still showed the last result, so a reload comes back to it.
+      const podium = atPodium(finished);
       const saved = readSavedPlayer();
-      const preserved = saved ? { ...saved, token: '', finalPodiumSnapshot: finished } : null;
+      const preserved = saved ? { ...saved, token: '', finalPodiumSnapshot: podium } : null;
       if (preserved) writePlayerSession(preserved);
       setSavedPlayerAtStart(preserved);
       setPlayerToken('');
@@ -243,12 +243,11 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       const activeRuntime = playerRef.current;
       playerRef.current = null;
       activeRuntime?.peer.destroy();
-      setSnapshot({ ...finished, phase: 'FINAL_PODIUM', uiPhase: 'FINAL_PODIUM' });
+      setSnapshot(podium);
       setScreen('playerPodium');
       return;
     }
     clearPlayerSession();
-    sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
     setPlayerConnectionState('disconnected');
@@ -271,7 +270,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
   }
   if (message.type === 'KICK') {
     clearPlayerSession();
-    sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'PLAYER_KICKED' });
     setPlayerConnectionState('disconnected');
