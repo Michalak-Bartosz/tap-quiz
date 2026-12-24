@@ -4,6 +4,7 @@ import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { questionKindOf, type Question, type QuestionKind } from '../domain';
 import { ActionMenu } from '../ui/ActionMenu';
 import { Icon } from '../ui/Icon';
+import type { TranslationKey } from '../i18n';
 import type { EditorText, EditorTextKey } from './editorText';
 import type { NewQuestionPreset } from './questionOps';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
@@ -44,6 +45,7 @@ type Props = {
   color: QuizColorKey;
   quizTitle: string;
   summary: string;
+  t: (key: TranslationKey) => string;
   tx: EditorText;
   kindLabel: (kind: QuestionKind) => string;
   onSelect: (id: string) => void;
@@ -54,7 +56,7 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
-export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, tx, locale, kindLabel, onSelect, onReorder, onAdd, onAi, onDuplicate, onDelete }: Props) {
+export function QuestionSidebar({ questions, selected, invalid, icon, color, quizTitle, summary, t, tx, locale, kindLabel, onSelect, onReorder, onAdd, onAi, onDuplicate, onDelete }: Props) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -75,6 +77,12 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
     event.preventDefault();
     if (dragFrom !== null && dragFrom !== index) onReorder(dragFrom, index);
     finishDrag();
+  };
+
+  // Moving a row down takes its DOM node, and the keyboard focus with it.
+  const move = (button: HTMLButtonElement, from: number, to: number) => {
+    onReorder(from, to);
+    requestAnimationFrame(() => { if (document.activeElement === document.body) button.focus(); });
   };
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -134,6 +142,10 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
                 {invalid.has(question.id) && <span className="sidebar-issue" role="img" aria-label={tx('statusIssues', { count: 1 })}><Icon name="warning" size="1.1em" /></span>}
               </button>
               <span className="sidebar-actions">
+                {questions.length > 1 && <>
+                  <button type="button" className="icon-button" disabled={index === 0} aria-label={`${t('moveUp')} ${index + 1}`} title={`${t('moveUp')} (Alt+Shift+↑)`} onClick={(event) => move(event.currentTarget, index, index - 1)}><Icon name="arrowUp" size="1em" /></button>
+                  <button type="button" className="icon-button" disabled={index === questions.length - 1} aria-label={`${t('moveDown')} ${index + 1}`} title={`${t('moveDown')} (Alt+Shift+↓)`} onClick={(event) => move(event.currentTarget, index, index + 1)}><Icon name="arrowDown" size="1em" /></button>
+                </>}
                 <button type="button" className="icon-button" aria-label={`${tx('duplicate')} ${index + 1}`} title={tx('duplicate')} onClick={() => onDuplicate(question.id)}><Icon name="contentCopy" size="1em" /></button>
                 {questions.length > 1 && <button type="button" className="icon-button danger" aria-label={`${tx('deleteQuestion')} ${index + 1}`} title={tx('deleteQuestion')} onClick={() => onDelete(question.id)}><Icon name="delete" size="1em" /></button>}
               </span>

@@ -17,6 +17,7 @@ import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai
 import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
+import { QuestionHeader } from '../editor/QuestionHeader';
 import { useMediaDrop } from '../editor/useMediaDrop';
 import { useQuestionMedia } from '../editor/useQuestionMedia';
 import { QuestionPreview } from '../editor/QuestionPreview';
@@ -256,6 +257,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
     if (id) { setSelected(id); setPane('edit'); focusPrompt.current = true; } else titleRef.current?.focus();
   };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
+  const step = (by: -1 | 1) => {
+    const next = quiz.questions[selectedIndex + by];
+    if (!next) return;
+    handOverTypedLink();
+    select(next.id);
+  };
   const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
     const before = quiz.questions.find((question) => question.id === id);
     // Outside the state update: it fills the memory, and React may run an updater twice.
@@ -415,6 +422,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           color={color}
           quizTitle={quiz.title}
           summary={tx('questionsSummary', { questions: formatQuestionCount(quiz.questions.length, locale), minutes })}
+          t={t}
           tx={tx}
           kindLabel={(kind) => t(KIND_LABEL[kind])}
           onSelect={select}
@@ -429,36 +437,34 @@ export function EditorScreen({ app }: { app: AppModel }) {
           {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={(event) => void media.track(uploadPendingMediaFiles(event))} /></label> : null}
           {!translating && !draftOffer && isBlankQuiz(quiz) && <TemplateStrip locale={locale} tx={tx} onPick={applyTemplate} />}
           {translating ? (
-            <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
+            <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} tx={tx} onStep={step} onChange={(translation) => setTranslation(activeLanguage, translation)} />
           ) : selected === 'details' || !current ? (
             <DetailsForm quiz={quiz} icon={icon} color={color} locale={locale} t={t} tx={tx} tl={tl} onChange={setEditingQuiz} onBaseLanguage={changeBaseLanguage} />
           ) : (
-            <QuestionForm
-              locale={locale}
-              language={baseLanguage}
-              key={current.id}
-              ref={promptRef}
-              question={current}
-              index={questionNumber}
-              total={quiz.questions.length}
-              issueCodes={shownCodes(current.id)}
-              onTouchSection={(section) => afterPress(() => {
-                // The click that left the section may have picked another type: its answers are new, not forgotten.
-                const now = latest.current.quiz.questions.find((question) => question.id === current.id);
-                if (section === 'prompt' || !now || questionKindOf(now) === questionKindOf(current)) touch(current.id, issueCodesOf(section));
-              })}
-              startWithMedia={current.id === pictureQuestion}
-              pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
-              t={t}
-              tx={tx}
-              onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
-              onUploadMedia={(file) => void media.track(uploadQuestionMedia(current.id, file))}
-              media={media}
-              onDuplicate={() => duplicate(current.id)}
-              onDelete={() => remove(current.id)}
-              onMove={(direction) => reorder(selectedIndex, selectedIndex + direction)}
-              canDelete={quiz.questions.length > 1}
-            />
+            <div className={`question-editor${shownCodes(current.id).size ? ' has-issues' : ''}`}>
+              <QuestionHeader question={current} index={questionNumber} total={quiz.questions.length} tx={tx} onStep={step} onDuplicate={() => duplicate(current.id)} onDelete={() => remove(current.id)} />
+              <QuestionForm
+                locale={locale}
+                language={baseLanguage}
+                key={current.id}
+                ref={promptRef}
+                question={current}
+                index={questionNumber}
+                issueCodes={shownCodes(current.id)}
+                onTouchSection={(section) => afterPress(() => {
+                  // The click that left the section may have picked another type: its answers are new, not forgotten.
+                  const now = latest.current.quiz.questions.find((question) => question.id === current.id);
+                  if (section === 'prompt' || !now || questionKindOf(now) === questionKindOf(current)) touch(current.id, issueCodesOf(section));
+                })}
+                startWithMedia={current.id === pictureQuestion}
+                pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
+                t={t}
+                tx={tx}
+                onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
+                onUploadMedia={(file) => void media.track(uploadQuestionMedia(current.id, file))}
+                media={media}
+              />
+            </div>
           )}
           {submitted && <IssueSummary issues={liveIssues} t={t} tx={tx} onGo={goToIssue} />}
         </section>
