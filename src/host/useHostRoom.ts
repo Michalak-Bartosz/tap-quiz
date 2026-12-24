@@ -21,6 +21,7 @@ import { announceRoomEnded, broadcastPlayerStates, sendAudioClipEnded, sendKick,
 import { createJoinFlow } from './hostJoinFlow';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
+import { withDepartedLives } from '../round/departedLives';
 import { endsRound, releaseDeparted } from '../round/departure';
 import { isSpokenCorrect, spokenHolder, withSpokenAnswer, type SpokenAnswer } from '../round/spoken';
 import { mayNominate } from '../round/rules';
@@ -127,7 +128,7 @@ export function useHostRoom(state: HostRoomState) {
   /** `remaining` is the Room already without the Player, who takes the floor, the winning bid or the turn with them. */
   const dropPlayer = useCallback((runtime: HostRuntime, remaining: RoomSnapshot, playerId: string, deferred = false) => {
     const before = runtime.snapshot;
-    const next = releaseDeparted(remaining, playerId, Date.now());
+    const next = releaseDeparted(withDepartedLives(before, remaining, playerId), playerId, Date.now());
     saveSnapshot(runtime, next, deferred);
     if (endsRound(before, next)) finishRound(runtime);
   }, [saveSnapshot, finishRound]);
@@ -470,7 +471,7 @@ export function useHostRoom(state: HostRoomState) {
   const balanceTeams = (shuffle = false) => {
     const runtime = hostRef.current;
     if (!runtime || !canEditTeams(runtime.snapshot)) return;
-    const assignments = balancedTeamAssignments(runtime.snapshot.players, runtime.snapshot.teams, shuffle);
+    const assignments = balancedTeamAssignments(runtime.snapshot, shuffle);
     applyTeamAssignments(assignments);
   };
 

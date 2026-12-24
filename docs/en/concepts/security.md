@@ -6,6 +6,7 @@ TapQuiz is designed so that nothing about your game lives on a server.
 
 - Quizzes and uploaded media are stored in your browser (IndexedDB). There is no account and no upload.
 - The active Host state is kept locally for up to 24 hours so a reload can resume the game. Players keep their session per tab.
+- A Player's phone keeps a random identifier and sends it to the Host only, when joining: in a game with lives, leaving and coming back then gives no life back.
 - Importing a quiz validates it against a strict schema before anything is stored.
 
 ## Encrypted Rooms
