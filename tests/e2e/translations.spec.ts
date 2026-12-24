@@ -33,7 +33,7 @@ test('adds a Polish translation to a quiz and keeps it after saving', async ({ p
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const quiz = (await storedLibrary(page))[0].quiz;
   expect(quiz.language).toBe('en');
-  expect(quiz.translations.pl.questions[quiz.questions[0].id].options).toEqual(['Pierwsza', 'Druga']);
+  expect(quiz.translations!.pl!.questions[quiz.questions[0].id].options).toEqual(['Pierwsza', 'Druga']);
 });
 
 test('translated answers come back with their answers after a look at another question type', async ({ page }) => {

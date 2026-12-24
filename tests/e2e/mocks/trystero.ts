@@ -36,7 +36,7 @@ export function joinRoom(_config: unknown, roomId: string) {
       if (message.to === selfId) addPeer(message.from);
     } else if (message.t === 'leave') {
       if (peers.delete(message.from)) leaveHandlers.forEach((handler) => handler({ peerId: message.from }));
-    } else if (message.to === selfId) {
+    } else if (message.t === 'action' && message.to === selfId) {
       (actionHandlers.get(message.name) ?? []).forEach((handler) => handler(message.data, { peerId: message.from }));
     }
   };

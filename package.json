@@ -30,7 +30,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit && tsc -p tests/visual",
+    "typecheck": "tsc --noEmit && tsc -p tests",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",

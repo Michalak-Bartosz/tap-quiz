@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["node", "vite/client"], "lib": ["ES2022", "DOM", "DOM.Iterable"], "target": "ES2022" },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts", "../playwright*.config.ts", "../playwright.shared.ts"]
 }
