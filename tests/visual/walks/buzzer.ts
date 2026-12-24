@@ -37,6 +37,14 @@ export const buzzer: Walk = async (stage) => {
   await judge.locator('.judge-verdicts .button-primary').click();
   await expect(host.locator('.buzzer-summary')).toBeVisible();
   await stage.visit(host, 'host-buzzer-summary');
+  // One go was rejected and one accepted: either can still be turned around, by the Oceniający or by the Host.
+  await stage.visit(judge, 'judge-fixes-accepted');
+  await host.locator('.round-corrections').click();
+  await stage.visit(host, 'host-corrections-verdicts');
+  await host.locator('.verdict-list li[data-correct="true"] button').click();
+  await stage.visit(host, 'host-corrections-unsaved');
+  await host.locator('.corrections-undo button').last().click();
+  await expect(host.locator('.buzzer-summary')).toBeVisible();
 
   await stage.button(host, 'nextQuestion').click();
   await expect(ola.locator('.bid-panel')).toBeVisible({ timeout: 20_000 });
