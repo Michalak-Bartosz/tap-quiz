@@ -118,9 +118,22 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
  * slider) disappears unless forced-colors.css gives it a system colour. Every such mark on screen must still be seen.
  */
 export async function highContrastProblems(page: Page): Promise<string[]> {
-  const marks = await page.evaluate(() => {
-    // A moving mark would not be where it was measured by the time the picture is taken.
-    for (const animation of document.getAnimations()) animation.pause();
+  const gone = await vanishedMarks(page);
+  if (!gone.length) return [];
+  // A clip that starts or stops moves its marks between the measuring and the picture: only what stays gone counts.
+  await page.waitForTimeout(500);
+  const still = new Set(await vanishedMarks(page));
+  return gone.filter((line) => still.has(line));
+}
+
+async function vanishedMarks(page: Page): Promise<string[]> {
+  // High contrast adds borders of its own, so the marks are measured where they are in it.
+  await page.emulateMedia({ forcedColors: 'active' });
+  const marks = await page.evaluate(async () => {
+    await new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next)));
+    // A moving mark would not be where it was measured by the time the picture is taken. The switch of colours itself
+    // starts transitions, which are only seen at their end.
+    for (const animation of document.getAnimations()) animation instanceof CSSTransition ? animation.finish() : animation.pause();
     const out: Array<{ name: string; x: number; y: number; width: number; height: number }> = [];
     const painted = (style: CSSStyleDeclaration) => style.backgroundImage !== 'none' || !/rgba\(.*, 0\)|transparent/.test(style.backgroundColor);
     const add = (el: Element, pseudo: string, box: { x: number; y: number; width: number; height: number }) => {
@@ -144,8 +157,6 @@ export async function highContrastProblems(page: Page): Promise<string[]> {
     }
     return out;
   });
-  if (!marks.length) return [];
-  await page.emulateMedia({ forcedColors: 'active' });
   const picture = (await page.screenshot({ animations: 'allow' })).toString('base64');
   await page.emulateMedia({ forcedColors: null });
   return page.evaluate(async ({ picture, marks }) => {
