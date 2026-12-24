@@ -42,10 +42,12 @@
 .answer-distribution > [data-option='close'] { --bar: var(--option-c); }
 /* Three groups stay in one row at every width. */
 .answer-distribution[data-close] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* Where the bars are narrow (a phone, beside a picture or the ranking) every count goes under its label, not only the
- * longest one's: a label keeps the whole width of its bar, so none breaks in two while its neighbours stay on one line. */
-@container (max-width: 28rem) { .answer-distribution > .distribution-row { flex-direction: column; align-items: flex-start; } }
-@container (max-width: 40rem) { .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; } }
+/* Where the bars are narrow (a phone, beside the ranking) every count goes under its label, not only the longest one's. */
+.host-stage.is-split .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; }
+@media (max-width: 40rem) { .answer-distribution[data-close] > .distribution-row { flex-direction: column; align-items: flex-start; } }
+/* Elsewhere a narrow bar drops the percentage from sight, as its length shows it, so the label keeps its one line at no
+ * cost in height. */
+@container (max-width: 28rem) { .distribution-share { position: absolute; width: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
 /* The button that moves the game on keeps a gap from the standings above it. */
 .host-stage > .summary-actions:last-child { margin-top: var(--space-3); }
