@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from './Icon';
+import { usePopupDismiss } from './usePopupDismiss';
 
 export type ActionMenuItem = { label: string; /** Second line that explains the item. */ hint?: string; onSelect: () => void; icon?: IconName; danger?: boolean; ariaLabel?: string; /** Shows the item as a switch (role menuitemcheckbox). */ checked?: boolean };
 
@@ -38,15 +39,7 @@ export function ActionMenu({ items, label, className = '', triggerIcon = 'moreHo
   const close = (refocus = true) => { setOpen(false); if (refocus) triggerRef.current?.focus(); };
   const openMenu = () => { place(); setActive(0); setOpen(true); };
 
-  useEffect(() => {
-    if (!open) return;
-    menuRef.current?.focus({ preventScroll: true });
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
+  usePopupDismiss(open, menuRef, triggerRef, () => setOpen(false));
 
   useLayoutEffect(() => {
     if (!open) return;

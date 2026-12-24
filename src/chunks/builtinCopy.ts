@@ -25,7 +25,7 @@ const copy = {
 export type BuiltinKey = keyof (typeof copy)['en'];
 
 /** The page's language as far as it is known without any table: the saved choice (via <html lang>), else the browser's. */
-export function builtinLocale(): BuiltinLocale {
+function builtinLocale(): BuiltinLocale {
   const lang = document.documentElement.lang || navigator.language || 'en';
   return lang.toLowerCase().startsWith('pl') ? 'pl' : 'en';
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { usePopupDismiss } from './usePopupDismiss';
 
 /** `swatch` is a colour dot before the label (teams). */
 export type SelectOption<V extends string | number> = { value: V; label: string; disabled?: boolean; swatch?: string };
@@ -75,15 +76,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
     return from;
   };
 
-  useEffect(() => {
-    if (!open) return;
-    menuRef.current?.focus({ preventScroll: true });
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target) && !triggerRef.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
+  usePopupDismiss(open, menuRef, triggerRef, () => setOpen(false));
 
   useLayoutEffect(() => {
     if (!open) return;

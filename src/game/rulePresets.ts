@@ -22,7 +22,7 @@ export const ROOM_PRESETS: Record<RoomPresetId, RoomOptions> = {
   DUEL: preset({ turn: 'buzzer', lives: 1 }),
   SPRINT: preset({ turn: 'all', timeLimitOverride: 10, shuffleQuestions: true, shuffleAnswers: true, showRoundRanking: false }),
 };
-export function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
+function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
   return (Object.keys(DEFAULT_ROOM_OPTIONS) as (keyof RoomOptions)[]).every((key) => left[key] === right[key]);
 }
 

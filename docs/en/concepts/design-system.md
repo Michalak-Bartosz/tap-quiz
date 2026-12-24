@@ -34,7 +34,7 @@ Every value, with where it is used, is listed in [`design-system/tokens.json`](h
 
 | Group | Variables | Notes |
 |---|---|---|
-| Palette (theme independent) | `--white`, `--ink-light`, `--jade-500…975`, `--mint-200/300`, `--amber-*`, `--avatar-*`, `--medal-*`, … | Fixed values for things that look the same in both themes |
+| Palette (theme independent) | `--white`, `--ink-light`, `--jade-500…975`, `--mint-300`, `--amber-*`, `--avatar-*`, `--medal-*`, … | Fixed values for things that look the same in both themes |
 | Semantic colours | `--surface`, `--card`, `--low`, `--container`, `--high`, `--ink`, `--muted`, `--line`, `--primary(-hover/-soft)`, `--secondary(-soft)`, `--success(-soft)`, `--danger(-soft)` | Redefined under `:root[data-theme='dark']`; always use these for text and surfaces |
 | Answers | `--option-a…d`, `--on-option` | A rose, B blue, C amber, D green; each tile also has a shape and a letter |
 | States | `--state-correct`, `--state-wrong`, `--state-selected`, `--state-disabled-opacity` | Never colour alone: every state also has an icon or outline |
@@ -60,7 +60,7 @@ Each component lists its code location, variants and the states it must handle. 
 
 | Component | Code | Variants | States and rules |
 |---|---|---|---|
-| Button | `.button` + `-primary`, `-quiet`, `-danger`, `-wide`; `src/styles/styles.css` | Primary (jade, 4px lip), quiet (outlined), danger; with leading icon | Default, hover (lifts 1px), pressed, focus, disabled, busy (label replaced by a progress label, button disabled). One primary action per screen section |
+| Button | `.button` + `-primary`, `-quiet`, `-danger`, `-wide`; `src/styles/base/buttons.css` | Primary (jade, 4px lip), quiet (outlined), danger; with leading icon | Default, hover (lifts 1px), pressed, focus, disabled, busy (label replaced by a progress label, button disabled). One primary action per screen section |
 | Text button | `.text-button` (+ `.muted`, `.danger`) | Inline link-like action | Hover underlines; used for low-emphasis actions such as "Forget this Room" |
 | Icon button | `.icon-button` (+ `.danger`); `src/ui/Icon.tsx` | Square 44px target with a 16–20px icon | Needs an `aria-label`; hover tints the border |
 | Chip | `.chip`, `.chip-row`, `.ai-chip`; `src/ui/chips.css` | Choice chip, number chip | One look everywhere. `.active` or `aria-pressed` for the selected chip, `.is-selected` for picks in the game; 44px on touch screens |
@@ -105,7 +105,7 @@ Each Host and Player screen in `src/screens/` must work in every theme (light, d
 
 ### Adding a component
 
-1. Put its styles in a new CSS file next to the component, imported from `src/styles/index.css`; do not append to `styles.css`.
+1. Put its styles in a new CSS file next to the component, imported from `src/styles/index.css`, not into an unrelated existing stylesheet.
 2. Use only tokens; add a token to `tokens.css` first if one is missing.
 3. Implement the states above and run `npm test` (token checks) and `npm run test:visual`.
 4. Add the component to the tables on this page and a preview to `scripts/design-system/build.mjs`, then run it.

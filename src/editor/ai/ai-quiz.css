@@ -1,6 +1,5 @@
 /* "Generate with AI" screen: prompt builder and paste-and-import. */
 .ai-badge { flex: none; width: 3.25rem; height: 3.25rem; display: grid; place-items: center; border-radius: var(--radius-lg); font-size: var(--fs-26); color: var(--white); background: linear-gradient(135deg, var(--jade-700), var(--jade-900)); }
-.ai-badge.ok { background: linear-gradient(135deg, var(--jade-500), var(--jade-700)); }
 .ai-tabs { display: flex; gap: var(--space-1h); margin-bottom: var(--space-3h); padding: var(--space-1); width: fit-content; max-width: 100%; border: var(--hairline) solid var(--line); border-radius:var(--radius-full); background: var(--surface); }
 .ai-tab { border: 0; border-radius:var(--radius-full); padding: var(--space-2h) var(--space-4); background: transparent; color: var(--muted); font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }
 .ai-tab.active { color: var(--white); background: var(--jade-900); }
@@ -22,8 +21,6 @@
 .ai-problems ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .ai-problems li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2h); align-items: baseline; }
 .ai-problems code { padding: var(--space-0h) var(--space-1h); border-radius: var(--radius-xs); background: var(--low); font: 600 var(--fs-xs) var(--font-mono); }
-.ai-success { display: grid; justify-items: start; gap: var(--space-3); }
-.ai-success h2 { margin: 0; }
 @media (max-width: 40rem) {
   .ai-form { grid-template-columns: 1fr; }
   .ai-panel { padding: var(--space-4); }

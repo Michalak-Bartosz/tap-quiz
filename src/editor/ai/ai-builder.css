@@ -52,5 +52,3 @@
 .ai-prompt .button-row { flex-wrap: wrap; }
 
 /* AI form: topic, language and count up front; the rest folds away. */
-.ai-more > summary small { margin-left: auto; margin-right: var(--space-2); }
-.ai-more-body { padding: var(--space-1h) var(--space-3h) var(--space-4); }

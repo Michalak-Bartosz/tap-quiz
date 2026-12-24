@@ -16,7 +16,7 @@ export type PwaState = {
 };
 
 /** True when a new worker is already waiting while the page is controlled by an older one (an update, not a first install). */
-export function isUpdate(registration: ServiceWorkerRegistration, hadController: boolean): boolean {
+function isUpdate(registration: ServiceWorkerRegistration, hadController: boolean): boolean {
   return hadController && Boolean(registration.waiting);
 }
 

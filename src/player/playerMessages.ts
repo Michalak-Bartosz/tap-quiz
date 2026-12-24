@@ -36,6 +36,14 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     const saved = readSavedPlayer();
     if (saved && !saved.token && Boolean(saved.awaitingHost) !== awaitingHost) writePlayerSession({ ...saved, awaitingHost });
   };
+  // The round a result message belongs to: its own, else the one already being collected or last shown.
+  const pendingRound = (index: unknown): NonNullable<typeof pendingRoundRef.current> | null => {
+    const questionIndex = Number.isInteger(index)
+      ? Number(index)
+      : (pendingRoundRef.current?.questionIndex ?? readSavedPlayer()?.playerSnapshot?.questionIndex);
+    if (typeof questionIndex !== 'number' || !Number.isInteger(questionIndex)) return null;
+    return pendingRoundRef.current?.questionIndex === questionIndex ? pendingRoundRef.current : { questionIndex };
+  };
   if (message.type === 'JOIN_PENDING') {
     clearHandshakeTimer();
     setAwaitingHost(true);
@@ -330,14 +338,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     return;
   }
   if (message.type === 'TIME_UP' && Number.isInteger(message.correctOption)) {
-    const resolvedQuestionIndex = Number.isInteger(message.questionIndex)
-      ? Number(message.questionIndex)
-      : (pendingRoundRef.current?.questionIndex ?? readSavedPlayer()?.playerSnapshot?.questionIndex);
-    if (typeof resolvedQuestionIndex !== 'number' || !Number.isInteger(resolvedQuestionIndex)) return;
-    const questionIndex = resolvedQuestionIndex;
-    const pending: NonNullable<typeof pendingRoundRef.current> = pendingRoundRef.current?.questionIndex === questionIndex
-      ? pendingRoundRef.current
-      : { questionIndex };
+    const pending = pendingRound(message.questionIndex);
+    if (!pending) return;
     pending.timeUp = Number(message.correctOption);
     pending.correctText = typeof message.correctText === 'string' ? message.correctText : undefined;
     pendingRoundRef.current = pending;
@@ -348,14 +350,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     typeof message.isCorrect === 'boolean' && Number.isFinite(message.currentScore) &&
     Number.isInteger(message.rank) && Number.isFinite(message.scoreGained) &&
     Number.isInteger(message.correctAnswersCount) && Number.isInteger(message.totalQuestions)) {
-    const resolvedQuestionIndex = Number.isInteger(message.questionIndex)
-      ? Number(message.questionIndex)
-      : (pendingRoundRef.current?.questionIndex ?? readSavedPlayer()?.playerSnapshot?.questionIndex);
-    if (typeof resolvedQuestionIndex !== 'number' || !Number.isInteger(resolvedQuestionIndex)) return;
-    const questionIndex = resolvedQuestionIndex;
-    const pending: NonNullable<typeof pendingRoundRef.current> = pendingRoundRef.current?.questionIndex === questionIndex
-      ? pendingRoundRef.current
-      : { questionIndex };
+    const pending = pendingRound(message.questionIndex);
+    if (!pending) return;
     pending.scoreUpdate = message;
     pendingRoundRef.current = pending;
     commitPendingRound();

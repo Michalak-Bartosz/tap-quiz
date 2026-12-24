@@ -1,0 +1,21 @@
+.connection-recovery { width: min(100%, 21.25rem); display: flex; flex-direction: column; align-items: center; gap: var(--space-2h); margin: var(--space-1) 0 var(--space-3); }
+.connection-recovery p { margin: 0; color: var(--danger); font-size: var(--fs-xs); line-height: 1.5; }
+.waiting-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+/* The groups only matter on a sideways phone (landscape-join.css), where they become two columns. */
+.waiting-group { display: contents; }
+.waiting-actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; margin-top: var(--space-4); }
+.player-team-change { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-top: var(--space-3h); }
+.player-team-change > p { margin: 0; color: var(--muted); font-size: var(--fs-2xs); }
+.waiting-spark { width: 5rem; height: 5rem; display: grid; place-items: center; margin-bottom: var(--space-5); border-radius: var(--radius-xl); font-size: var(--fs-43); animation: float var(--dur-2400) ease-in-out infinite; }
+/* The pale tint is for the icon variant only: a player's avatar keeps its own colour behind the white initial. */
+.waiting-spark:not(.avatar) { color: var(--primary); background: var(--primary-soft); }
+@keyframes float { 50% { transform: translateY(-0.4375rem) rotate(5deg); } }
+.waiting-content h1 { margin: 0; font: 800 var(--fs-38)/1.05 var(--font-display); letter-spacing: -0.0625rem; }
+.waiting-group > p:not(.eyebrow) { margin: var(--space-2h) 0; color: var(--muted); font-size: var(--fs-xs); }
+.waiting-dots { display: flex; gap: var(--space-1h); margin: var(--space-5) 0; }
+.waiting-dots i { width: 0.4375rem; height: 0.4375rem; border-radius:var(--radius-round); background: var(--primary); opacity: .3; animation: pulse var(--dur-1000) ease-in-out infinite; }
+.waiting-dots i:nth-child(2) { animation-delay: var(--dur-base); }
+.waiting-dots i:nth-child(3) { animation-delay: var(--dur-300); }
+@keyframes pulse { 50% { opacity: 1; transform: translateY(-0.1875rem); } }
+.waiting-score { display: flex; gap: var(--space-2h); align-items: center; border-radius:var(--radius-full); padding: var(--space-2h) var(--space-4); color: var(--muted); background: var(--low); font: 700 var(--fs-2xs) var(--font-mono); }
+.waiting-score strong { color: var(--primary); font-size: var(--fs-md); }

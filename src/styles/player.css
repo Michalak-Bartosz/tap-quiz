@@ -1,4 +1,4 @@
-/* Player phone controller styles (kept out of styles.css to avoid merge conflicts). */
+/* Player phone controller styles (kept out of the shared base styles to avoid merge conflicts). */
 .result-stats > div small { color: var(--muted); font-size: var(--fs-2xs); }
 .result-stats > div:nth-child(n+3) strong { font-size: var(--fs-base); }
 .result-timing { margin: var(--space-1h) 0 0; color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); text-align: center; }

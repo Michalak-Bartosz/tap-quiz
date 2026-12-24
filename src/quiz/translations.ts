@@ -216,37 +216,34 @@ export function pruneTranslations<T extends TranslatableQuiz>(quiz: T): T {
   return Object.keys(translations).length ? { ...rest, translations } as T : rest as T;
 }
 
-/** Translations with question ids renamed through `idMap`; entries of unmapped ids are dropped. */
-export function remapTranslationIds(translations: QuizTranslations | undefined, idMap: ReadonlyMap<string, string>): QuizTranslations | undefined {
+/** The same translations with `change` applied to every language. */
+function mapTranslations(translations: QuizTranslations | undefined, change: (translation: QuizTranslation) => QuizTranslation): QuizTranslations | undefined {
   if (!translations) return undefined;
   const result: QuizTranslations = {};
   for (const language of QUIZ_LANGUAGES) {
     const translation = translations[language];
-    if (!translation) continue;
-    result[language] = {
-      ...structuredClone(translation),
-      questions: Object.fromEntries(Object.entries(translation.questions).flatMap(([id, entry]) => {
-        const next = idMap.get(id);
-        return next ? [[next, structuredClone(entry)]] : [];
-      })),
-    };
+    if (translation) result[language] = change(translation);
   }
   return result;
 }
 
+/** Translations with question ids renamed through `idMap`; entries of unmapped ids are dropped. */
+export function remapTranslationIds(translations: QuizTranslations | undefined, idMap: ReadonlyMap<string, string>): QuizTranslations | undefined {
+  return mapTranslations(translations, (translation) => ({
+    ...structuredClone(translation),
+    questions: Object.fromEntries(Object.entries(translation.questions).flatMap(([id, entry]) => {
+      const next = idMap.get(id);
+      return next ? [[next, structuredClone(entry)]] : [];
+    })),
+  }));
+}
+
 /** Gives question `toId` the same translations as question `fromId`. */
 export function copyQuestionTranslation(translations: QuizTranslations | undefined, fromId: string, toId: string): QuizTranslations | undefined {
-  if (!translations) return undefined;
-  const result: QuizTranslations = {};
-  for (const language of QUIZ_LANGUAGES) {
-    const translation = translations[language];
-    if (!translation) continue;
+  return mapTranslations(translations, (translation) => {
     const entry = translation.questions[fromId];
-    result[language] = entry
-      ? { ...translation, questions: { ...translation.questions, [toId]: structuredClone(entry) } }
-      : translation;
-  }
-  return result;
+    return entry ? { ...translation, questions: { ...translation.questions, [toId]: structuredClone(entry) } } : translation;
+  });
 }
 
 /**
@@ -254,15 +251,10 @@ export function copyQuestionTranslation(translations: QuizTranslations | undefin
  * reordered: `order[newIndex]` is the index the option had before.
  */
 export function reorderOptionTranslations(translations: QuizTranslations | undefined, questionId: string, order: readonly number[]): QuizTranslations | undefined {
-  if (!translations) return undefined;
-  const result: QuizTranslations = {};
-  for (const language of QUIZ_LANGUAGES) {
-    const translation = translations[language];
-    if (!translation) continue;
+  return mapTranslations(translations, (translation) => {
     const entry = translation.questions[questionId];
-    result[language] = entry && entry.options.length
+    return entry && entry.options.length
       ? { ...translation, questions: { ...translation.questions, [questionId]: { ...entry, options: order.map((from) => entry.options[from] ?? '') } } }
       : translation;
-  }
-  return result;
+  });
 }

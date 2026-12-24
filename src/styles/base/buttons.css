@@ -1,0 +1,24 @@
+.button-quiet:hover { background: var(--low); }
+.button-row { display: flex; gap: var(--space-2h); align-items: center; }
+.button { min-height: 2.875rem; display: inline-flex; justify-content: center; align-items: center; gap: var(--space-3); border: var(--hairline) solid transparent; border-radius: var(--radius-md); padding: 0 var(--space-4); font-weight: 700; font-size: var(--fs-sm); cursor: pointer; transition: transform var(--dur-press) ease-out, background var(--dur-130) ease, box-shadow var(--dur-130) ease; }
+.button:hover { transform: translateY(-0.0625rem); }
+.button:active { transform: translateY(0.125rem); }
+.button-primary { color: var(--white); background: var(--jade-900); box-shadow: inset 0 -0.25rem var(--black-a13), 0 0.3125rem 0.75rem var(--jade-a13); }
+.button-primary:hover { background: var(--jade-700); }
+:root[data-theme='dark'] .button-primary { color: var(--jade-950); background: var(--mint-300); }
+.button-quiet { color: var(--ink); border-color: var(--line); background: var(--card); }
+.button-wide { width: 100%; }
+.file-button { position: relative; overflow: hidden; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.text-button { padding: var(--space-1) var(--space-0h); border: 0; background: transparent; color: var(--primary); font-size: var(--fs-2xs); font-weight: 700; cursor: pointer; }
+.text-button:hover { text-decoration: underline; }
+.text-button.muted { color: var(--muted); }
+.text-button.danger, .icon-button.danger, .danger { color: var(--danger); }
+.icon-button { margin-left: auto; width: 1.875rem; height: 1.875rem; display: inline-grid; place-items: center; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); color: var(--muted); background: var(--card); cursor: pointer; }
+
+@media (max-width: 35rem) {
+  .button-row { width: 100%; }
+  .button-row .button { flex: 1; padding: 0 var(--space-2h); font-size: var(--fs-2xs); }
+  .section-heading .button-row { flex-wrap: wrap; }
+  .section-heading .button-row > * { flex: 1 1 8.125rem; }
+}

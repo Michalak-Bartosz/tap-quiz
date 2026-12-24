@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { mediaIsVideo } from './mediaKind';
 import type { Question } from '../domain';
 import { translate, type Locale, type TranslationKey } from '../i18n';
@@ -458,6 +458,23 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     callYouTubePlayer(playerRef.current, 'pauseVideo');
   }, [stopPlayback]);
 
+  /** What the <video> and <audio> clip players share. */
+  const clipProps = {
+    src: mediaUrl,
+    controls: !held,
+    preload: 'auto',
+    onLoadedMetadata: (event: SyntheticEvent<HTMLMediaElement>) => { event.currentTarget.currentTime = question.audioStartSec; },
+    onCanPlay: autoPlay && !stopPlayback ? startOnce : undefined,
+    onPlay: (event: SyntheticEvent<HTMLMediaElement>) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); },
+    onTimeUpdate: (event: SyntheticEvent<HTMLMediaElement>) => {
+      if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
+        event.currentTarget.pause();
+        finishClip();
+      }
+    },
+    onEnded: finishClip,
+  };
+
   return (
     <div className="host-media-player">
       {question.imageUrl && <ImageStage
@@ -507,44 +524,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
           </div>
         </>
       ) : mediaUrl && !mediaError ? (
-        video ? (
-          <video
-            ref={videoRef}
-            className={held ? 'is-held' : undefined}
-            src={mediaUrl}
-            controls={!held}
-            preload="auto"
-            onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
-            onCanPlay={autoPlay && !stopPlayback ? startOnce : undefined}
-            onPlay={(event) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
-            onTimeUpdate={(event) => {
-              if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
-                event.currentTarget.pause();
-                finishClip();
-              }
-            }}
-            onEnded={finishClip}
-            onError={() => setMediaError(t('mediaLoadError'))}
-          />
-        ) : (
-          <audio
-            ref={audioRef}
-            src={mediaUrl}
-            controls={!held}
-            preload="auto"
-            onLoadedMetadata={(event) => { event.currentTarget.currentTime = question.audioStartSec; }}
-            onCanPlay={autoPlay && !stopPlayback ? startOnce : undefined}
-            onPlay={(event) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); }}
-            onTimeUpdate={(event) => {
-              if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
-                event.currentTarget.pause();
-                finishClip();
-              }
-            }}
-            onEnded={finishClip}
-            onError={() => setMediaError(t('audioLoadError'))}
-          />
-        )
+        video
+          ? <video {...clipProps} ref={videoRef} className={held ? 'is-held' : undefined} onError={() => setMediaError(t('mediaLoadError'))} />
+          : <audio {...clipProps} ref={audioRef} onError={() => setMediaError(t('audioLoadError'))} />
       ) : question.audioSourceType === 'upload' ? (
         // The file is read from the browser's storage; until it arrives this is loading, not an error.
         mediaError || !question.uploadedMediaId
