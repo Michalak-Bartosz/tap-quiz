@@ -64,6 +64,20 @@ describe('clip transitions', () => {
     expect(ended).toMatchObject({ audioClipActive: false, answerWindowStartTime: 2000, endsAt: 29_000 });
   });
 
+  it('an answer given before the Host reloaded keeps its time when the clip plays again', () => {
+    const playing = clipStarted(openQuestion(room({ ...clipQuestion, answerFromClipStart: true }), 1000, true), 2000, 10)!;
+    const answered = { ...playing, answers: { 't-ann': { selectedOption: 0, timestamp: 8000, answeredDuringAudioClip: false } } };
+    // What a reload leaves: the clip waits to be played again (see initialHostSnapshot).
+    const restored = { ...answered, audioClipActive: false, clipPending: true, endsAt: undefined };
+    const replayed = clipStarted(restored, 60_000, 10)!;
+    expect(replayed.answers!['t-ann'].timestamp - replayed.answerWindowStartTime!).toBe(6000);
+    // Skipping the replay opens the window at once, with the same time taken.
+    const skipped = clipEnded(restored, 70_000)!;
+    expect(skipped.answers!['t-ann'].timestamp - skipped.answerWindowStartTime!).toBe(6000);
+    // The end of a clip that plays on moves nothing.
+    expect(clipEnded(replayed, 65_000)!.answers).toEqual(replayed.answers);
+  });
+
   it('counts a clip that ends during a pause from the moment of the pause', () => {
     const playing = { ...clipStarted(pending(), 2000, 8)!, pausedAt: 3000 };
     const ended = clipEnded(playing, 60_000)!;

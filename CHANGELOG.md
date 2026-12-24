@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A clip question answered from the start of the clip keeps everybody's answer time when the Host reloads and the clip plays again, and an answer still on its way at that moment is sent once the clip runs, not refused as too late. Practice now also warns about a typed answer that is not sent before the time runs out.
+
 - Cinema mode no longer covers a picture question: the picture starts under the bar with the question (Host) or the top line (Practice), and the switch back to the answers keeps clear of it.
 
 - A phone whose clock is set wrong now shows the buzzer shut, open and locked after a false start at the same moments as everybody else, and a phone that only watches a question says when the Host has paused it.

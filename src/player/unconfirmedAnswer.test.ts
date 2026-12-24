@@ -15,6 +15,13 @@ describe('unconfirmed answer', () => {
     expect(answerAfterPause(snapshot())).toBeNull();
   });
 
+  it('holds the answer while the clip waits to play again, as after the Host reloads', () => {
+    rememberUnconfirmedAnswer({ playerId: 'ola', questionIndex: 2, option: 1 });
+    expect(answerToResend(snapshot({ clipPending: true }))).toBeNull();
+    expect(answerAfterPause(snapshot({ clipPending: true }))).toBeNull();
+    expect(answerAfterPause(snapshot({ audioClipActive: true }))).toEqual({ playerId: 'ola', questionIndex: 2, option: 1 });
+  });
+
   it('sends nothing on a running question for an answer that was just tapped', () => {
     rememberUnconfirmedAnswer({ playerId: 'ola', questionIndex: 2, option: 1 });
     expect(answerAfterPause(snapshot())).toBeNull();
