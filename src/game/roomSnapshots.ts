@@ -106,6 +106,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       })),
     },
     questionIndex: snapshot.questionIndex,
+    ...(snapshot.game ? { game: snapshot.game } : {}),
     uiPhase,
     ...(snapshot.target && (snapshot.phase === 'QUESTION_ACTIVE' || snapshot.phase === 'ROUND_SUMMARY')
       ? (() => {
@@ -349,6 +350,7 @@ export function toPersistedHostState(
     ...(snapshot.target ? { target: snapshot.target } : {}),
     ...(snapshot.nextTarget ? { nextTarget: snapshot.nextTarget } : {}),
     ...(snapshot.review ? { review: snapshot.review } : {}),
+    ...(snapshot.game ? { game: snapshot.game } : {}),
   };
 }
 
@@ -396,5 +398,6 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     ...(parsed.data.target ? { target: parsed.data.target } : {}),
     ...(parsed.data.nextTarget ? { nextTarget: parsed.data.nextTarget } : {}),
     ...(parsed.data.review ? { review: parsed.data.review } : {}),
+    ...(parsed.data.game ? { game: parsed.data.game } : {}),
   };
 }

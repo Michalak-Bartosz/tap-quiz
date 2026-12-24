@@ -7,6 +7,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { en } from '../../src/i18n/dictionaries.en';
 import { rankTeams, playedTeams } from '../../src/game/scoring';
 import { choose } from '../e2e/helpers/app';
+import { fakeSerial, type FakeMaster } from '../e2e/helpers/serial';
 import { act, hostWeight, phoneWeight } from './bots';
 import { roomProblems, type Session } from './checks';
 import { screenOf } from './dom';
@@ -28,6 +29,8 @@ class Game {
   private host!: Page;
   private hostCut = false;
   private link = '';
+  private judge: Page | null = null;
+  private judgeCut = false;
   private readonly phones: Phone[];
   private readonly rng: Random;
   readonly world: World;
@@ -89,6 +92,7 @@ class Game {
     const { quiz, options, teams, fixedScoring } = this.world;
     this.host = await this.context.newPage();
     this.watch(this.host, 'Host');
+    if (this.world.buttons) await this.host.addInitScript(fakeSerial, true);
     await this.prepare(this.host, 0);
     await this.host.addInitScript(({ quiz, options }) => {
       if (localStorage.getItem('chaos_seeded')) return;
@@ -108,6 +112,60 @@ class Game {
     if (fixedScoring) await choose(host, en.scoringMode, en.fixedMode);
     await host.getByRole('button', { name: new RegExp(en.createRoom) }).click();
     this.link = await host.locator('.share-link input').inputValue();
+    if (this.world.buttons) await this.addButtons();
+    if (this.world.judge) await this.openJudge();
+  }
+
+  private async addButtons() {
+    const host = this.host;
+    await host.getByRole('button', { name: en.connectButtons }).click();
+    await host.getByRole('button', { name: en.buttonsJoin }).click();
+    for (let number = 1; number <= this.world.buttons; number += 1) await this.press(number);
+    await host.getByRole('button', { name: en.buttonsJoinDone }).click();
+    this.note(`${this.world.buttons} buttons join`);
+  }
+
+  private press(number: number, reactionMs?: number) {
+    return this.host.evaluate(([n, ms]) => (window as unknown as { __master?: FakeMaster }).__master?.press(n!, ms), [number, reactionMs] as const);
+  }
+
+  /** The judge's phone, when the Room offers a link for one. */
+  private async openJudge() {
+    const field = this.host.getByRole('textbox', { name: en.judgeLinkTitle });
+    if (!await field.count()) return;
+    const link = await field.inputValue();
+    const page = await this.context.newPage();
+    this.watch(page, 'Judge');
+    await this.prepare(page, 99);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto(link);
+    await expect(page.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 15_000 });
+    this.judge = page;
+    this.note('the judge opens the link');
+  }
+
+  private async judgeStep() {
+    const judge = this.judge!;
+    if (this.rng.chance(0.04)) { this.note('Judge reloads'); await judge.reload(); this.judgeCut = false; return; }
+    if (this.rng.chance(0.04)) {
+      this.note(`Judge ${this.judgeCut ? 'back online' : 'offline'}`);
+      await this.network(judge, this.judgeCut);
+      this.judgeCut = !this.judgeCut;
+      return;
+    }
+    const did = await act(judge, this.rng, () => 1, (problem) => this.fail(`Judge: ${problem}`));
+    if (did) this.note(`Judge: ${did}`);
+  }
+
+  /** The judge's phone is back with the Room: connected, and never left holding verdict buttons for a question that is over. */
+  private async judgeProblems(): Promise<string[]> {
+    const judge = this.judge;
+    if (!judge) return [];
+    const problems: string[] = [];
+    const status = await judge.locator('.judge-page').getAttribute('data-status', { timeout: 5000 }).catch(() => 'gone');
+    if (status !== 'live') problems.push(`the judge's phone is ${status}`);
+    if ((await this.session()).hostState.status !== 'QUESTION_ACTIVE' && await judge.locator('.judge-verdicts button').count()) problems.push('the judge still has verdict buttons after the question');
+    return problems;
   }
 
   private async open(phone: Phone) {
@@ -230,6 +288,8 @@ class Game {
   private async restoreNetworks() {
     if (this.hostCut) await this.network(this.host, true);
     this.hostCut = false;
+    if (this.judge && this.judgeCut) await this.network(this.judge, true);
+    this.judgeCut = false;
     for (const phone of this.phones) {
       if (phone.page && phone.cut) await this.network(phone.page, true);
       phone.cut = false;
@@ -327,6 +387,11 @@ class Game {
     for (let step = 0; step < count; step += 1) {
       if (this.problems.length || (await this.session()).hostState.status !== status) return;
       if (this.rng.chance(0.18)) await this.hostStep();
+      else if (this.world.buttons && this.rng.chance(0.15)) {
+        const number = this.rng.int(1, this.world.buttons);
+        this.note(`Button ${number} is pressed`);
+        await this.press(number, this.rng.chance(0.5) ? this.rng.int(100, 2000) : undefined);
+      } else if (this.judge && this.rng.chance(0.15)) await this.judgeStep();
       else await this.phoneStep();
       await this.host.waitForTimeout(this.rng.int(0, 120));
     }
@@ -418,6 +483,7 @@ class Game {
       this.check(session, true, `question ${round} scored`);
       await this.restoreNetworks();
       await this.settle(`question ${round} result`, () => this.screenProblems('ROUND_SUMMARY', true));
+      await this.settle(`question ${round} result, judge`, () => this.judgeProblems());
       if (this.rng.chance(0.4)) await this.voidAndRestore(round);
       await this.actions(this.rng.int(0, this.phones.length + 3), 'ROUND_SUMMARY');
       await this.restoreNetworks();

@@ -461,13 +461,19 @@ export function usePlayerRoom(state: PlayerRoomState) {
     setSelectedOption(option);
     if (text !== undefined) setSelectedText(text);
     const message = { type: 'SUBMIT_ANSWER', questionIndex: snapshot.questionIndex, selectedOption: option, ...(text !== undefined ? { text } : {}), clientTimestamp: Date.now() };
-    rememberUnconfirmedAnswer({ questionIndex: snapshot.questionIndex, option, ...(text !== undefined ? { text } : {}) });
+    rememberUnconfirmedAnswer({ game: snapshot.game, questionIndex: snapshot.questionIndex, option, ...(text !== undefined ? { text } : {}) });
     void sendSecure(runtime.connection, message, runtime.key, runtime.peer.id);
     if (hapticsEnabled && 'vibrate' in navigator) navigator.vibrate?.(16);
   };
 
   /** The attempt this phone has already buzzed in on, so the button shows "sent" and cannot be tapped twice. */
   const [buzzedKey, setBuzzedKey] = useState('');
+  // Forgotten once no question is open (another game or Room starts with the same question numbers) and when the link is
+  // lost (the buzz may have gone nowhere; the Host's state says whether it arrived).
+  const playerPhase = snapshot?.phase;
+  useEffect(() => {
+    if (playerPhase !== 'QUESTION_ACTIVE' || playerConnectionState !== 'connected') setBuzzedKey('');
+  }, [playerPhase, playerConnectionState]);
   const submitBuzz = () => {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.buzz ||
