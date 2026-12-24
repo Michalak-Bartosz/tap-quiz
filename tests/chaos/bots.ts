@@ -31,7 +31,9 @@ export function hostWeight(control: Control): number {
 }
 
 export function phoneWeight(control: Control): number {
-  if (starts(control, NEVER_PHONE) || inside(control, 'topbar', 'app-header') || has(control, 'leave-armed')) return 0;
+  // The join form is filled by `join()`, under the bot's own name. A screen still loading when the bot chose what to do may
+  // turn into the form: typing there would bring the phone in as somebody the checks do not know.
+  if (starts(control, NEVER_PHONE) || inside(control, 'topbar', 'app-header', 'join-card') || has(control, 'leave-armed')) return 0;
   // Aria-disabled controls must ignore a tap: try one now and then.
   const odds = control.off ? 0.05 : 1;
   if (starts(control, label('retryRoomConnection', 'playInThisTab'))) return 8 * odds;

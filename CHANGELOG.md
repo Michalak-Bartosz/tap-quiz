@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- With manual approval, a request still waiting when the game starts (in a Room closed after its start) or when the last question is scored is refused right away: the phone says the game has started instead of waiting for a Host who could no longer let it in.
+
 - The **TapQuiz** logo now asks before leaving unsaved work: in the editor it behaves like **Back to library**, and in a Practice run like the Back button. A template put into a saved quiz that was emptied saves over that quiz without reporting a change in another tab.
 
 - Editor: saving a quiz that was saved meanwhile, for example in another tab, asks whether to overwrite it or keep a copy instead of silently replacing it. A picture link saved from the keyboard is copied into the quiz, **Ctrl+A** and **Ctrl+C** work in the link field, and **Alt+↓** on the quiz details opens the first question. The question list follows the question picked above it, keeps its text readable on a tablet, and the question counter stays on one line on the narrowest phones.

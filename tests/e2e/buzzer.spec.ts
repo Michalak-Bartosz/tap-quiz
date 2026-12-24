@@ -412,16 +412,19 @@ test('the answer bars on the phone and the judge drain from the whole time to an
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await ola.locator('.buzzer-button').click();
+  // `left` is what is seen: the share of the bar still filled. The style alone does not tell, as it changes only when the deadline does.
   const bar = async (page: Page) => page.locator('.answer-clock .deadline-bar').evaluate((element: HTMLElement) => ({
     total: element.style.getPropertyValue('--deadline-total'),
-    gone: Number.parseInt(element.style.getPropertyValue('--deadline-gone'), 10),
+    left: element.firstElementChild!.getBoundingClientRect().width / element.getBoundingClientRect().width,
   }));
   await expect(judge.locator('.answer-clock')).toBeVisible();
   await expect(ola.locator('.answer-clock')).toBeVisible();
   // A few of the Host's heartbeats later.
   await host.waitForTimeout(3000);
   for (const page of [host, ola, judge]) expect((await bar(page)).total).toBe('20000ms');
-  expect((await bar(judge)).gone).toBeLessThanOrEqual(-2000);
+  // Over two of the twenty seconds are gone: a bar that had refilled would be nearly full.
+  await judge.bringToFront();
+  expect((await bar(judge)).left).toBeLessThanOrEqual(0.9);
 });
 
 test('the time-low announcement waits while somebody has the floor and the clock stands still', async ({ context }) => {

@@ -49,6 +49,8 @@ export type HostRuntime = {
   reactionLimiter?: ReactionLimiter;
   approveJoin: (id: string) => void;
   rejectJoin: (id: string) => void;
+  /** Refuses the waiting requests the Room in `next` can no longer take, and returns it without them. */
+  turnAwayClosed: (next: RoomSnapshot) => RoomSnapshot;
 };
 
 export type PlayerRuntime = {
