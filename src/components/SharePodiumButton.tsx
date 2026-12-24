@@ -14,8 +14,13 @@ export function SharePodiumButton({ snapshot, locale, notify }: { snapshot: Room
       const name = `${resultsFileStem(snapshot.quiz.title).replace('-results-', '-podium-')}.png`;
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: snapshot.quiz.title });
-        return;
+        try {
+          await navigator.share({ files: [file], title: snapshot.quiz.title });
+          return;
+        } catch (error) {
+          // A browser refuses the sheet when drawing the picture outlasted the tap, and some systems cannot open it: save it instead.
+          if (!(error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'DataError'))) throw error;
+        }
       }
       downloadBlob(blob, name);
       notify(t('sharePodiumImageSaved'), 'success');
