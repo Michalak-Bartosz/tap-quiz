@@ -251,7 +251,7 @@ test('practice rules: Elimination gives three lives and ends the run when they a
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await page.getByRole('button', { name: 'Elimination' }).click();
-  await expect(page.locator('.rules-summary')).toContainText('3 lives');
+  await expect(page.locator('.rules-summary')).toContainText('lives: 3');
   await page.getByRole('button', { name: /Start practice/ }).click();
   await expect(page.getByRole('img', { name: /3/ }).first()).toBeVisible();
   // Running out of time costs a life, like a wrong answer does.
@@ -303,7 +303,7 @@ test('practice saves its own rules and brings them back with one tap', async ({ 
   await expect(page.getByRole('button', { name: 'Two lives', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Two lives', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Two lives', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.rules-summary')).toContainText('2 lives');
+  await expect(page.locator('.rules-summary')).toContainText('lives: 2');
   // Rules that only make sense with rivals are not offered alone.
   await expect(page.getByLabel('Who answers')).toHaveCount(0);
 });

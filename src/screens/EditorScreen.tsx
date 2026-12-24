@@ -119,14 +119,16 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return next;
   });
 
-  // After a failed save, jump to the first problem.
+  // After a failed save, jump to the first problem. It is in the base text, whichever language is open.
   useEffect(() => {
     if (!editorIssues.length) return;
+    setLanguageChoice(null);
     const first = editorIssues.find((issue) => issue.questionIndex !== undefined);
     if (first?.questionIndex !== undefined) {
       const id = quiz.questions[first.questionIndex]?.id;
       if (id) { setSelected(id); setPane('edit'); }
-    } else titleRef.current?.focus();
+    // The title is a field again only once the base language is back on screen.
+    } else window.setTimeout(() => titleRef.current?.focus());
     // Runs once per failed save attempt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorIssues]);
@@ -233,7 +235,17 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setLanguageChoice(null);
     offerUndo(tl('translationRemoved'));
   };
-  const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => withBaseLanguage(c, language));
+  /** The last change of the base language: taken straight back, the quiz is as it was, its blank translated fields too. */
+  const lastSwap = useRef<{ before: Quiz; after: Quiz } | null>(null);
+  const changeBaseLanguage = (language: QuizLanguage) => {
+    const last = lastSwap.current;
+    const next = last && last.after === quiz && baseLanguageOf(last.before) === language ? last.before : withBaseLanguage(quiz, language);
+    lastSwap.current = { before: quiz, after: next };
+    history.breakGroup();
+    // The page stays on the base text: the tab picked earlier may name a translation now.
+    setLanguageChoice(null);
+    setEditingQuiz(next);
+  };
   useEffect(() => { if (editorAi) setEditorAi(null); }, [editorAi, setEditorAi]);
   const applyGenerated = (scope: PromptScope, [first, ...rest]: Quiz[]) => {
     history.breakGroup();
@@ -262,7 +274,9 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const labels = TRUE_FALSE_LABELS[baseLanguage];
   const goToIssue = (questionIndex: number | undefined) => {
     const id = questionIndex !== undefined ? quiz.questions[questionIndex]?.id : undefined;
-    if (id) { setSelected(id); setPane('edit'); focusPrompt.current = true; } else titleRef.current?.focus();
+    // Rendered at once: the field to focus may only appear with it, and nothing may wait to steal the focus later.
+    flushSync(() => { setLanguageChoice(null); if (id) select(id); });
+    (id ? promptRef : titleRef).current?.focus();
   };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
   const step = (by: -1 | 1) => {
@@ -296,6 +310,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
     });
     if (preset === 'IMAGE') setPictureQuestion(created.id);
     focusPrompt.current = true;
+    // A new question is written in the base language; the translation view has nowhere to put it.
+    setLanguageChoice(null);
     select(created.id);
   };
   const duplicate = (id: string) => {
