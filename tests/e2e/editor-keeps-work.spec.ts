@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { savedHostSession } from './fixtures';
+import { cardAction, openMedia, savedHostSession, silentMp3 } from './fixtures';
 
 /** The editor never changes or drops what the author typed, and its messages end with the edit they are about. */
 const open = async (page: Page, locale: 'en' | 'pl') => {
@@ -196,4 +196,56 @@ test('two copies of one quiz get two titles, and a typed count replaces the old 
   await count.press('Backspace');
   await count.pressSequentially('2');
   await expect(count).toHaveValue('2');
+});
+
+/** How many uploaded files the browser keeps. */
+const storedClips = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
+  const request = indexedDB.open('tapquiz_media_db_v1');
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const count = request.result.transaction('media').objectStore('media').count();
+    count.onsuccess = () => { request.result.close(); resolve(count.result); };
+    count.onerror = () => reject(count.error);
+  };
+}));
+
+const uploadClip = async (page: Page, variant: number) => {
+  const file = page.locator('input[type="file"][accept*=".mp3"]');
+  if (!await file.count()) {
+    if (await page.getByRole('button', { name: 'Add media' }).count()) await openMedia(page);
+    await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
+  }
+  await file.setInputFiles({ name: `clip-${variant}.mp3`, mimeType: 'audio/mpeg', buffer: silentMp3(variant) });
+  await expect(page.getByText(`Saved: clip-${variant}.mp3`)).toBeVisible();
+};
+/** The draft is written a moment after the last change. */
+const draftSaved = (page: Page, id: string) => page.waitForFunction((name) => Object.entries(localStorage).some(([key, value]) => key.startsWith('tapquiz_editor_draft') && String(value).includes(name)), id);
+
+test('a dropped draft takes the file uploaded only for it, the saved quiz keeps its own', async ({ page }) => {
+  await open(page, 'en');
+  await page.getByLabel('Quiz title').fill('Draft with a clip');
+  await uploadClip(page, 0);
+  await draftSaved(page, 'clip-0.mp3');
+  await page.reload();
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByRole('button', { name: 'Discard draft' }).click();
+  await expect.poll(() => storedClips(page)).toBe(0);
+
+  await page.getByLabel('Quiz title').fill('Saved with a clip');
+  await page.getByLabel('Your question').fill('Which sound?');
+  await page.getByPlaceholder('Answer A').fill('A bell');
+  await page.getByPlaceholder('Answer B').fill('A drum');
+  await uploadClip(page, 1);
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  const card = page.locator('.quiz-card').filter({ hasText: 'Saved with a clip' });
+
+  // A replaced file that was never saved: deleting the quiz drops its draft too.
+  await card.getByRole('button', { name: 'Edit quiz' }).click();
+  await uploadClip(page, 2);
+  await draftSaved(page, 'clip-2.mp3');
+  await page.reload();
+  expect(await storedClips(page)).toBe(2);
+  await cardAction(card, 'Delete');
+  await page.getByRole('button', { name: 'Delete quiz', exact: true }).click();
+  await expect.poll(() => storedClips(page)).toBe(0);
 });

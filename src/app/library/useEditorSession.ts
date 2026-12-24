@@ -54,6 +54,11 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     endMediaSession();
     setScreen('library');
   };
+  /** The author does not want the draft back: what was uploaded only for it goes too. */
+  const dropDraft = (draft: Quiz) => {
+    clearEditorDraft(draft.id);
+    releaseMedia(uploadedMediaIdsOf(draft), latestLibraryRef.current);
+  };
   const leaveEditor = () => {
     if (editorDirty) { setConfirmDiscard(true); return; }
     closeEditor();
@@ -163,5 +168,5 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     }
   };
 
-  return { editorDirty, leaveEditor, discardEditor: closeEditor, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
+  return { editorDirty, leaveEditor, discardEditor: closeEditor, dropDraft, editQuiz, saveEditedQuiz, editorLiveIssueCount, uploadPendingMediaFiles, uploadQuestionMedia };
 }
