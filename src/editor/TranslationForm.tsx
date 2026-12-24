@@ -2,6 +2,8 @@ import { emptyTranslation, questionKindOf, type Question, type Quiz, type QuizLa
 import { PART_LABEL_MAX_LENGTH, PART_VALUE_MAX_LENGTH, TEXT_MAX_ACCEPTED, TEXT_MAX_LENGTH } from '../quiz/questionTypes';
 import type { Locale } from '../i18n';
 import { Icon } from '../ui/Icon';
+import type { EditorText } from './editorText';
+import { QuestionPager } from './QuestionPager';
 import { languageName, type TranslationText } from './translationText';
 
 type Props = {
@@ -12,6 +14,8 @@ type Props = {
   index: number;
   locale: Locale;
   tl: TranslationText;
+  tx: EditorText;
+  onStep: (step: -1 | 1) => void;
   onChange: (translation: QuizTranslation) => void;
 };
 
@@ -20,7 +24,7 @@ function Original({ text, tl, language, locale }: { text: string; tl: Translatio
 }
 
 /** Side-by-side translation entry: the original text is shown above every field. */
-export function TranslationForm({ quiz, language, question, index, locale, tl, onChange }: Props) {
+export function TranslationForm({ quiz, language, question, index, locale, tl, tx, onStep, onChange }: Props) {
   const base = quiz.language ?? 'en';
   const translation = quiz.translations?.[language] ?? emptyTranslation(quiz);
   const originalOf = (text: string) => <Original text={text} tl={tl} language={base} locale={locale} />;
@@ -56,6 +60,7 @@ export function TranslationForm({ quiz, language, question, index, locale, tl, o
     <div className="question-editor translation-form">
       <header className="editor-head">
         <div><p className="eyebrow">{tl('translating', { language: languageName(language, locale) })} · {index + 1} / {quiz.questions.length}</p><h2>{question.text.trim() || tl('questionField')}</h2></div>
+        <div className="question-actions"><QuestionPager index={index} total={quiz.questions.length} tx={tx} onStep={onStep} /></div>
       </header>
       <section className="editor-card">
         <label>{tl('questionField')}{originalOf(question.text)}

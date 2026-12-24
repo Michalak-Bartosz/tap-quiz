@@ -33,7 +33,6 @@ type Props = {
   language: QuizLanguage;
   question: Question;
   index: number;
-  total: number;
   /** Issue codes to show for this question (empty until the author touched it). */
   issueCodes: ReadonlySet<string>;
   /** Focus left a section: show what is still missing there. */
@@ -46,13 +45,9 @@ type Props = {
   onChange: OnQuestionChange;
   onUploadMedia: (file: File) => void;
   media: QuestionMedia;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  onMove: (direction: -1 | 1) => void;
-  canDelete: boolean;
 };
 
-export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, total, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, media, onDuplicate, onDelete, onMove, canDelete, language }, promptRef) {
+export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function QuestionForm({ question, index, issueCodes, pendingMedia, startWithMedia, t, tx, locale, onChange, onTouchSection, onUploadMedia, media, language }, promptRef) {
   const kind = questionKindOf(question);
   // What was typed for one type comes back when the author returns to it.
   const kindMemory = useRef(EMPTY_KIND_MEMORY);
@@ -81,19 +76,7 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
   };
 
   return (
-    <div className={`question-editor${issueCodes.size ? ' has-issues' : ''}`}>
-      <header className="editor-head">
-        <div>
-          <p className="eyebrow">{tx('questionOf', { n: index + 1, total })}</p>
-          <h2>{question.text.trim() || tx('untitledQuestion')}</h2>
-        </div>
-        <div className="question-actions">
-          <button type="button" className="icon-button" disabled={index === 0} aria-label={`${t('moveUp')} ${index + 1}`} title={t('moveUp')} onClick={() => onMove(-1)}><Icon name="arrowUp" /></button>
-          <button type="button" className="icon-button" disabled={index === total - 1} aria-label={`${t('moveDown')} ${index + 1}`} title={t('moveDown')} onClick={() => onMove(1)}><Icon name="arrowDown" /></button>
-          <button type="button" className="icon-button" aria-label={tx('duplicate')} title={tx('duplicate')} onClick={onDuplicate}><Icon name="contentCopy" /></button>
-          {canDelete && <button type="button" className="icon-button danger" aria-label={tx('deleteQuestion')} title={tx('deleteQuestion')} onClick={onDelete}><Icon name="delete" /></button>}
-        </div>
-      </header>
+    <>
       <p className="required-legend">{tx('requiredLegend')}</p>
 
       <section className="editor-card" aria-label={tx('sectionQuestion')} onBlur={leave('prompt')}>
@@ -148,6 +131,6 @@ export const QuestionForm = forwardRef<HTMLTextAreaElement, Props>(function Ques
         </div>
         {errors('settings')}
       </section>
-    </div>
+    </>
   );
 });

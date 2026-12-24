@@ -54,7 +54,7 @@ export const STATES = {
 
   // Editor
   'editor-new': { no: 9, walk: 'editor', title: 'Edytor: nowy quiz z szablonami', ready: '.editor-studio .template-strip', who: 'any', shows: ['screens/EditorScreen', 'editor/TemplateStrip', 'editor/QuestionForm', 'editor/AnswerEditor', 'editor/LanguageBar', 'ui/BackLink', 'ui/RequiredMark', 'ui/InfoTip'] },
-  'editor-choice': { no: 10, walk: 'editor', title: 'Edytor: jedna odpowiedź', ready: '.question-editor .editor-option', who: 'any', shows: ['editor/AnswerEditor', 'editor/DeliveryPanel', 'editor/NumberInput', 'editor/TipField'] },
+  'editor-choice': { no: 10, walk: 'editor', title: 'Edytor: jedna odpowiedź', ready: '.question-editor .editor-option', who: 'any', shows: ['editor/QuestionHeader', 'editor/QuestionPager', 'editor/AnswerEditor', 'editor/DeliveryPanel', 'editor/NumberInput', 'editor/TipField'] },
   'editor-multi': { no: 11, walk: 'editor', title: 'Edytor: kilka poprawnych', ready: '.question-editor', who: 'any', shows: ['editor/AnswerEditor'] },
   'editor-true-false': { no: 12, walk: 'editor', title: 'Edytor: prawda / fałsz', ready: '.tf-choice', who: 'any', shows: ['editor/QuestionForm'] },
   'editor-ordering': { no: 13, walk: 'editor', title: 'Edytor: ułóż w kolejności', ready: '.order-row', who: 'any', shows: ['editor/QuestionForm'] },
