@@ -58,6 +58,22 @@ describe('externalizeImages', () => {
 });
 
 describe('IndexedDB round trip', () => {
+  /** The store as another tab sees it, past this module's own memory. */
+  const rawStore = async () => {
+    const database = await new Promise<IDBDatabase>((resolve) => { const request = indexedDB.open('tapquiz_images_v1'); request.onsuccess = () => resolve(request.result); });
+    return database.transaction('images', 'readwrite').objectStore('images');
+  };
+  const settled = <T>(request: IDBRequest<T>) => new Promise<T>((resolve) => { request.onsuccess = () => resolve(request.result); });
+
+  it('writes a picture again after the cleanup of another tab removed it', async () => {
+    const images = new Map([[imageRefFor(PNG), PNG]]);
+    await putImages(images);
+    await settled((await rawStore()).delete(imageRefFor(PNG)));
+    expect(await putImages(images)).toBe(1);
+    expect(await settled((await rawStore()).getKey(imageRefFor(PNG)))).toBe(imageRefFor(PNG));
+    expect(await putImages(images)).toBe(0);
+  });
+
   it('stores, reads back and cleans up unused pictures', async () => {
     const keep = imageRefFor(PNG);
     const drop = imageRefFor(GIF);
