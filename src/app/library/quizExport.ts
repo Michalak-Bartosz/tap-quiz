@@ -63,8 +63,9 @@ export async function exportQuizWithMedia(quiz: Quiz, t: Translate, setNotice: N
     const files: Record<string, Uint8Array> = {};
     for (let questionIndex = 0; questionIndex < quiz.questions.length; questionIndex += 1) {
       const question = quiz.questions[questionIndex];
-      if (question.audioSourceType !== 'upload' || !question.uploadedMediaId) continue;
-      const stored = await getUploadedMedia(question.uploadedMediaId);
+      if (question.audioSourceType !== 'upload') continue;
+      // An imported quiz may still be waiting for the file.
+      const stored = question.uploadedMediaId ? await getUploadedMedia(question.uploadedMediaId) : undefined;
       if (!stored) { missing += 1; continue; }
       const safeName = stored.fileName.replace(/[\\/:*?"<>|]/g, '-');
       const path = `media/q${questionIndex + 1}-${safeName}`;

@@ -21,4 +21,9 @@
 .radio-card-text strong { font-size: var(--fs-md); }
 .radio-card-text small { color: var(--muted); font-size: var(--fs-xs); }
 @media (prefers-reduced-motion: reduce) { .radio-card { transition: none; } }
-@media (forced-colors: active) { .radio-card.is-selected { border-color: Highlight; } .radio-card::after { border-color: CanvasText; } }
+@media (forced-colors: active) {
+  .radio-card.is-selected { border-color: Highlight; }
+  .radio-card::after { border-color: CanvasText; }
+  /* The dot is a gradient, which high contrast drops. */
+  .radio-card.is-selected::after { forced-color-adjust: none; border-color: Highlight; background: Highlight; box-shadow: inset 0 0 0 0.1875rem Canvas; }
+}

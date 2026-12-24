@@ -76,3 +76,39 @@ test('a long unbroken title in translation mode does not widen the page on a pho
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('a judged part has a translation of its own, also after others were removed', async ({ page }) => {
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill('Parts and languages');
+  await page.getByLabel('Your question').fill('Name what you hear.');
+  await page.getByRole('group', { name: 'Question type' }).getByRole('button', { name: 'Spoken answer' }).click();
+  await page.getByRole('button', { name: /Add translation: Polish/ }).click();
+  await page.locator('.sidebar-select').first().click();
+  const languages = page.locator('.language-tabs');
+  const artist = page.getByRole('button', { name: 'Artist', exact: true });
+  const custom = page.getByRole('button', { name: 'Add part', exact: true });
+  const remove = (n: number) => page.getByRole('button', { name: `Remove part ${n}` }).click();
+
+  // A part added again starts without the translation of the removed one.
+  await languages.getByRole('button', { name: /^EN/ }).click();
+  await artist.click();
+  await languages.getByRole('button', { name: /^PL/ }).click();
+  await page.getByLabel(/Part 1: label/).fill('Wykonawca');
+  await languages.getByRole('button', { name: /^EN/ }).click();
+  await remove(1);
+  await artist.click();
+  await languages.getByRole('button', { name: /^PL/ }).click();
+  await expect(page.getByLabel(/Part 1: label/)).toHaveValue('');
+
+  // Removing and adding in turns used to give two parts one id, and with it one translation.
+  await languages.getByRole('button', { name: /^EN/ }).click();
+  await remove(1);
+  for (let i = 0; i < 3; i += 1) await custom.click();
+  await remove(1);
+  await custom.click();
+  await remove(1);
+  await custom.click();
+  await languages.getByRole('button', { name: /^PL/ }).click();
+  await page.getByLabel(/Part 2: label/).fill('Druga');
+  await expect(page.getByLabel(/Part 3: label/)).toHaveValue('');
+});

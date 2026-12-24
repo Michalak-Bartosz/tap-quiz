@@ -24,7 +24,7 @@ import { DetailsForm } from '../editor/DetailsForm';
 import { LanguageBar } from '../editor/LanguageBar';
 import { TranslationForm } from '../editor/TranslationForm';
 import { useTranslationText } from '../editor/translationText';
-import { translationsAfterKindChange, type OptionTranslationMemory } from '../editor/translationMemory';
+import { translationsAfterKindChange, withoutRemovedParts, type OptionTranslationMemory } from '../editor/translationMemory';
 import { issueCodesOf } from '../quiz/issueSections';
 import { RequiredMark } from '../ui/RequiredMark';
 import { IssueSummary } from '../editor/IssueSummary';
@@ -236,7 +236,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     const translations = !quiz.translations ? undefined
       : optionOrder ? reorderOptionTranslations(quiz.translations, id, optionOrder)
         : switched ? translationsAfterKindChange(quiz.translations, id, switched.options, next.options, translationMemory.current)
-          : undefined;
+          : before?.parts && next.parts ? withoutRemovedParts(quiz.translations, id, before.parts, next.parts) : undefined;
     setEditingQuiz((c) => ({
       ...c,
       questions: c.questions.map((question) => question.id === id ? next : question),

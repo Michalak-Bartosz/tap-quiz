@@ -401,6 +401,17 @@ export function withQuestionIds(value: unknown): unknown {
   };
 }
 
+/** Judged parts are told apart, and translated, by id: a repeated one gets its own. Returns the same list when none repeats. */
+function withUniqueIds(parts: AnswerPart[]): AnswerPart[] {
+  if (new Set(parts.map((part) => part.id)).size === parts.length) return parts;
+  const seen = new Set<string>();
+  return parts.map((part) => {
+    const id = seen.has(part.id) ? crypto.randomUUID().slice(0, 8) : part.id;
+    seen.add(id);
+    return { ...part, id };
+  });
+}
+
 export function validateQuiz(input: unknown): { quiz?: Quiz; error?: string } {
   const value = withQuestionIds(input);
   const parsed = quizPackageSchema.safeParse(value);
@@ -411,7 +422,8 @@ export function validateQuiz(input: unknown): { quiz?: Quiz; error?: string } {
   const questions = parsed.data.questions.map((question) => {
     const id = seenQuestionIds.has(question.id) ? crypto.randomUUID() : question.id;
     seenQuestionIds.add(id);
-    return id === question.id ? question : { ...question, id };
+    const parts = question.parts && withUniqueIds(question.parts);
+    return id === question.id && parts === question.parts ? question : { ...question, id, ...(parts ? { parts } : {}) };
   });
   const suppliedId = value && typeof value === 'object' && 'id' in value && typeof value.id === 'string'
     ? value.id
