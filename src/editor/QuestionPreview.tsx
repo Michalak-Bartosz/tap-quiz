@@ -1,7 +1,7 @@
 import { ImageStage } from '../media/ImageStage';
 import { formatWeight } from './weightFormat';
 import { useState } from 'react';
-import { correctOptions, questionKindOf, sliderStepCount, sliderValueAt, type Question } from '../domain';
+import { correctOptions, questionKindOf, sliderStepCount, sliderTrackIsValid, sliderValueAt, type Question } from '../domain';
 import { formatNumberText } from '../i18n/format';
 import { Icon } from '../ui/Icon';
 import { AnswerOption } from '../components/AnswerOption';
@@ -59,7 +59,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
             {kind === 'ORAL' || question.delivery === 'buzzer' ? (
               <button type="button" className="buzzer-button" tabIndex={-1}><Icon name="bolt" size="1.4em" /><span>{t('buzzerButton')}</span></button>
             ) : kind === 'SLIDER' && slider ? (
-              <div className="free-answer slider-answer"><output className="slider-value">{formatNumberText(sliderValueAt(slider, Math.round(sliderStepCount(slider) / 2)), locale)}</output><input type="range" className="slider-input" tabIndex={-1} min={slider.min} max={slider.max} step={slider.step} defaultValue={slider.min} /><div className="slider-bounds"><span>{formatNumberText(slider.min, locale)}</span><span>{formatNumberText(slider.max, locale)}</span></div></div>
+              <div className="free-answer slider-answer"><output className="slider-value">{sliderTrackIsValid(slider) ? formatNumberText(sliderValueAt(slider, Math.round(sliderStepCount(slider) / 2)), locale) : '–'}</output><input type="range" className="slider-input" tabIndex={-1} min={slider.min} max={slider.max} step={slider.step} defaultValue={slider.min} /><div className="slider-bounds"><span>{formatNumberText(slider.min, locale)}</span><span>{formatNumberText(slider.max, locale)}</span></div></div>
             ) : kind === 'TEXT' ? (
               <div className="free-answer text-answer"><input className="text-answer-input" tabIndex={-1} readOnly placeholder={t('textInputPlaceholder')} /></div>
             ) : kind === 'ORDERING' ? (
