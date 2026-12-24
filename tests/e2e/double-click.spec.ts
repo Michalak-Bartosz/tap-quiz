@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createRoom, halfMinute, joinPhone, openQuiz, openRoom, openSetup, seedQuiz } from './helpers/room';
+import { createRoom, halfMinute, joinPhone, openPhone, openQuiz, openRoom, openSetup, seedQuiz } from './helpers/room';
 
 const questions = () => halfMinute('2 + 2?', '1 + 3?', '3 + 1?');
 
@@ -10,6 +10,47 @@ async function doubleClick(page: Page, name: RegExp) {
   const box = (await target.boundingBox())!;
   await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
 }
+
+// Removing from a list moves the next entry, with its own button, under the pointer.
+test('a double-click on a Player\'s remove button removes that Player only', async ({ context }) => {
+  const { host, link } = await openRoom(context, questions());
+  for (const name of ['Ola', 'Jan', 'Ewa']) await joinPhone(context, link, name);
+  await host.bringToFront();
+  const remove = host.getByRole('button', { name: /^Remove player:/ });
+  await doubleClick(host, /^Remove player: Ola/);
+  await expect(remove).toHaveCount(2);
+  // A second, separate press is meant.
+  await remove.first().click();
+  await expect(remove).toHaveCount(1);
+});
+
+test('a double-click on Decline turns away one waiting Player only', async ({ context }) => {
+  const host = await openSetup(context, questions(), { rules: null });
+  await host.locator('.room-advanced > summary').click();
+  await host.getByLabel('Approve each Player manually').check();
+  const link = await createRoom(host);
+  for (const name of ['Ola', 'Jan', 'Ewa']) await openPhone(context, link, name);
+  await host.bringToFront();
+  const waiting = host.locator('.pending-join');
+  await expect(waiting).toHaveCount(3);
+  const decline = waiting.first().getByRole('button', { name: 'Decline' });
+  const box = (await decline.boundingBox())!;
+  await host.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(waiting).toHaveCount(2);
+});
+
+// A held Enter repeats, and every repeat presses the focused button again.
+test('a held Enter presses a button once', async ({ context }) => {
+  const { host, link } = await openRoom(context, questions());
+  await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: 'Pause' }).focus();
+  // Each further `down` of a held key is a repeat.
+  for (let press = 0; press < 4; press++) await host.keyboard.down('Enter');
+  await host.keyboard.up('Enter');
+  await expect(host.getByRole('button', { name: 'Resume' })).toBeVisible();
+});
 
 // At these sizes the next screen puts a button under the one just pressed.
 for (const viewport of [{ width: 1024, height: 600 }, { width: 667, height: 375 }]) {
@@ -45,6 +86,28 @@ test('a double tap in Practice does not answer the question it brings up', async
 // Not every phone counts the second tap of a double tap as such: it can arrive as a single click of its own.
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('two quick taps where a Player was removed do not remove the one who moved there', async ({ context }) => {
+    const { host, link } = await openRoom(context, questions());
+    for (const name of ['Ola', 'Jan', 'Ewa']) await joinPhone(context, link, name);
+    // A tablet as the Host: here the next Player's button moves into the very spot.
+    await host.setViewportSize({ width: 1280, height: 800 });
+    await host.bringToFront();
+    const first = host.getByRole('button', { name: /^Remove player: Ola/ });
+    await first.scrollIntoViewIfNeeded();
+    const box = (await first.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await host.touchscreen.tap(point.x, point.y);
+    await expect(first).toHaveCount(0);
+    // Counted as a tap of its own, as some phones do.
+    const under = await host.evaluate(({ x, y }) => {
+      const target = document.elementFromPoint(x, y)?.closest('button');
+      target?.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, detail: 1, pointerType: 'touch', clientX: x, clientY: y }));
+      return target?.getAttribute('aria-label') ?? '';
+    }, point);
+    expect(under).toContain('Remove player: Jan');
+    await expect(host.getByRole('button', { name: /^Remove player:/ })).toHaveCount(2);
+  });
 
   test('a double tap in Practice does not answer the question it brings up, even counted as two taps', async ({ context }) => {
     const page = await openSetup(context, questions());

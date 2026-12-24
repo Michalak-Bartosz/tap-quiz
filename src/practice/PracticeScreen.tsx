@@ -15,7 +15,7 @@ import { hasCinemaMedia, hasStageMedia, startsInCinema } from '../media/mediaKin
 import { preloadImage } from '../media/preloadImage';
 import { CinemaToggle, useCinemaMode } from '../media/useCinemaMode';
 import { Icon } from '../ui/Icon';
-import { useOwnClicks } from '../ui/useOwnClicks';
+import { useOwnClicks } from '../ui/pressGuard';
 import { ConfirmDialog } from '../ui/notify';
 import { BackAction } from '../ui/overlayStack';
 import { formatRoundPoints, formatSeconds } from '../i18n/format';
