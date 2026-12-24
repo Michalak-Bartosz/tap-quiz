@@ -34,9 +34,9 @@ export function balancedTeamAssignments(
   return new Map(players.map((person, index) => [person.id, open[index % open.length].id]));
 }
 
-/** Teams can be reshuffled only before a question starts: in the lobby or between rounds. */
+/** Teams can be reshuffled only before a question starts: in the lobby or between rounds, never once the podium is decided. */
 export function canEditTeams(snapshot: RoomSnapshot): boolean {
-  return snapshot.teamMode && (snapshot.phase === 'LOBBY' || snapshot.phase === 'ROUND_SUMMARY');
+  return snapshot.teamMode && (snapshot.phase === 'LOBBY' || (snapshot.phase === 'ROUND_SUMMARY' && !snapshot.finalPodium));
 }
 
 /**

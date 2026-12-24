@@ -67,6 +67,13 @@ test('the judge phone says it is reconnecting and comes back on its own', async 
   const broken = await context.newPage();
   await broken.goto(judgeLink.replace(/key=.*/, 'key=short'));
   await expect(broken.locator('.judge-page')).toHaveAttribute('data-status', 'invalid');
+
+  // A closed Room is said so, instead of a link that reconnects for ever.
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await judge.bringToFront();
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'ended');
+  await expect(judge.getByRole('alert')).toContainText('closed this Room');
 });
 
 test('a phone that lost the Room locks every kind of answer until it is back', async ({ context }) => {

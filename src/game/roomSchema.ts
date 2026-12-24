@@ -19,6 +19,8 @@ export type Player = {
   button?: string;
   /** A Player who is only a button: no phone, added by a press in the lobby. */
   noPhone?: boolean;
+  /** Left a finished game: kept for its results, not carried into the next one. */
+  left?: boolean;
   lastAnswer?: number;
   lastAnswerText?: string;
   correctAnswers: number;
@@ -331,6 +333,7 @@ const playerStateSchema = z.object({
   language: z.optional(z.enum(QUIZ_LANGUAGES)),
   button: z.optional(z.string().check(z.maxLength(17))),
   noPhone: z.optional(z.boolean()),
+  left: z.optional(z.boolean()),
   lastAnswer: z.optional(z.int()),
   lastAnswerText: z.optional(z.string().check(z.maxLength(TEXT_MAX_LENGTH))),
   correctAnswers: z.int().check(z.nonnegative()),

@@ -192,7 +192,10 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
     // An aloud answer's tile follows its verdict.
     ...(answers?.[person.token]?.aloud !== undefined ? { lastAnswer: answers[person.token].selectedOption } : {}),
   }));
-  const { finalPodium: _podium, nextTarget, ...rest } = snapshot;
+  const { finalPodium, nextTarget, ...rest } = snapshot;
+  // A finished game that somebody has left since, with one side or none remaining, has nobody to go on with.
+  const someoneLeft = Object.keys(review.before).length > playing.filter((person) => !person.left).length;
+  const sides = new Set(playing.filter((person) => !person.left).map((person) => snapshot.teamMode ? person.teamId : person.id)).size;
   const scored = scoreRound({
     ...rest,
     phase: 'QUESTION_ACTIVE',
@@ -203,13 +206,15 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
     answerWindowStartTime: review.answerWindowStartTime,
     endsAt: review.endsAt,
     podiumReadyEmitted: false,
-  }, review.scoredAt, { voided, adjustments });
+  }, review.scoredAt, { voided, adjustments, over: finalPodium !== undefined && someoneLeft && sides < 2 });
   const teamNow = new Map(playing.flatMap((person) => person.teamId ? [[person.id, person.teamId] as const] : []));
   const players = assignTeams(scored.next, teamNow) ?? scored.next.players;
   const { voided: _was, adjustments: _given, ...kept } = review;
+  // A game reopened by the correction goes on without those who left it at the podium.
+  const present = [...players, ...joinedLater].filter((person) => scored.finalPodium || !person.left);
   const next: RoomSnapshot = {
     ...scored.next,
-    players: joinedLater.length ? rankPlayers([...players, ...joinedLater]) : players,
+    players: joinedLater.length ? rankPlayers(present) : present,
     review: { ...kept, ...(voided ? { voided } : {}), ...(Object.keys(adjustments).length ? { adjustments } : {}) },
   };
   // Who was picked to be asked next stays picked only while the one who picked may still pick.

@@ -293,3 +293,32 @@ describe('the Host\'s own points', () => {
     expect(phone.players.every((person) => !('roundBonus' in person))).toBe(true);
   });
 });
+
+describe('a finished game that somebody has left since', () => {
+  const miss = { selectedOption: 1, timestamp: 2000, answeredDuringAudioClip: false };
+  const hit = { selectedOption: 0, timestamp: 2000, answeredDuringAudioClip: false };
+  const finished = (extra: Partial<RoomSnapshot>) => scoreRound(room(base, extra, { lives: 1 }), 21_000).next;
+
+  it.each([{ kind: 'points', playerId: 'ann', delta: 100 }, { kind: 'void', voided: true }] as Correction[])('stays finished after a $kind correction', (change) => {
+    const over = finished({ players: [player('ann', { lives: 1 }), player('bob', { lives: 1 })], answers: { 't-ann': hit, 't-bob': miss } });
+    expect(over.finalPodium).toBeDefined();
+    const alone = { ...over, players: over.players.filter((person) => person.id === 'ann') };
+    expect(apply(alone, change).finalPodium).toBeDefined();
+  });
+
+  it('stays finished when the whole other team is gone', () => {
+    const teams = [{ id: 'a', name: 'A', color: 'red' }, { id: 'b', name: 'B', color: 'blue' }];
+    const over = finished({ teamMode: true, teams, players: [player('ann', { lives: 1, teamId: 'a' }), player('cy', { lives: 1, teamId: 'a' }), player('bob', { lives: 1, teamId: 'b' })], answers: { 't-ann': hit, 't-cy': hit, 't-bob': miss } });
+    expect(over.finalPodium).toBeDefined();
+    const alone = { ...over, players: over.players.filter((person) => person.teamId === 'a') };
+    expect(apply(alone, { kind: 'points', playerId: 'ann', delta: 100 }).finalPodium).toBeDefined();
+  });
+
+  it('drops whoever left at the podium when a correction reopens the game', () => {
+    const over = finished({ players: [player('ann', { lives: 1 }), player('bob', { lives: 1 }), player('cy', { lives: 1 })], answers: { 't-ann': hit, 't-bob': miss, 't-cy': miss } });
+    const gone = { ...over, players: over.players.map((person) => person.id === 'cy' ? { ...person, left: true, connected: false } : person) };
+    const reopened = apply(gone, { kind: 'void', voided: true });
+    expect(reopened.finalPodium).toBeUndefined();
+    expect(reopened.players.map((person) => person.id).sort()).toEqual(['ann', 'bob']);
+  });
+});
