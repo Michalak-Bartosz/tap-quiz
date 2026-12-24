@@ -7,6 +7,7 @@ import { readJudgeLink } from './judge/useJudgeRoom';
 import { ChunkErrorBoundary } from './chunks/ChunkErrorBoundary';
 import { NotifyProvider } from './ui/notify';
 import { installAudioUnlock } from './audio/sfx';
+import { installPressGuard } from './ui/pressGuard';
 import { preloadStoredImages } from './app/imageStore';
 import { initLibrary } from './app/libraryStore';
 import { readSettings } from './app/storage';
@@ -14,6 +15,7 @@ import { getBrowserLocale, loadLocale } from './i18n';
 import './styles/index.css';
 
 installAudioUnlock();
+installPressGuard();
 // A Room link goes straight to connecting: fetch the connection code while the library loads and the first screen renders.
 if (new URLSearchParams(window.location.search).has('join')) void import('./net/p2p');
 // A link with the judge's secret opens the judge's phone page instead of the app.
