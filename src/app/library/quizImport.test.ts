@@ -29,6 +29,11 @@ describe('readQuizFile', () => {
     expect((await read(file(zip, 'quiz.zip'))).valid[0].title).toBe('Zipped');
   });
 
+  it('reads a ZIP whose quiz, with its pictures inside, is bigger than any one clip may be', async () => {
+    const zip = zipSync({ 'quiz.json': strToU8(JSON.stringify(quiz('Many pictures')) + ' '.repeat(17 * 1024 * 1024)) });
+    expect((await read(file(zip, 'quiz.zip'))).valid[0].title).toBe('Many pictures');
+  });
+
   it('explains a ZIP without a quiz and a file that is not JSON', async () => {
     await expect(read(file(zipSync({ 'readme.txt': strToU8('hi') }), 'x.zip'))).rejects.toMatchObject({ key: 'importErrZipNoQuiz' });
     await expect(read(file('not json at all'))).rejects.toBeInstanceOf(ImportError);

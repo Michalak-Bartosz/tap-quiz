@@ -38,9 +38,10 @@ export async function readQuizFile(file: File, t: Translate, storedIds: string[]
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (looksLikeZip(bytes)) {
-      // Skip oversized entries, and stop unpacking once the declared total is past the limit (a bomb of many big entries).
+      // Skip oversized clips, and stop unpacking once the declared total is past the limit (a bomb of many big entries).
+      // The quiz itself carries its pictures inside, so a quiz with many of them is far bigger than any one clip.
       let unpacked = 0;
-      archiveFiles = unzipSync(bytes, { filter: (entry) => entry.originalSize <= 16 * 1024 * 1024 && (unpacked += entry.originalSize) <= MAX_IMPORT_BYTES });
+      archiveFiles = unzipSync(bytes, { filter: (entry) => (/\.json$/i.test(entry.name) || entry.originalSize <= 16 * 1024 * 1024) && (unpacked += entry.originalSize) <= MAX_IMPORT_BYTES });
       const quizPath = findQuizPath(Object.keys(archiveFiles));
       if (!quizPath) throw new ImportError('importErrZipNoQuiz');
       archiveQuizPath = quizPath;

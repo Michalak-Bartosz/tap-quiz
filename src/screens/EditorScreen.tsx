@@ -180,6 +180,33 @@ export function EditorScreen({ app }: { app: AppModel }) {
     void media.add(intakeQuestion.id, result);
   });
 
+  /** A link typed into its field has not reached the question yet: leaving the field hands it over. */
+  const handOverTypedLink = () => {
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.closest('.quick-link')) field.blur();
+  };
+  // Saved from an effect, so that what arrived meanwhile is in the quiz the save reads.
+  const [saveRequest, setSaveRequest] = useState<{ thenSetup: boolean } | null>(null);
+  const saving = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const save = async (thenSetup: boolean) => {
+    if (saving.current) return;
+    saving.current = true;
+    handOverTypedLink();
+    await media.settled();
+    saving.current = false;
+    if (mounted.current) setSaveRequest({ thenSetup });
+  };
+  useEffect(() => {
+    if (saveRequest) saveEditedQuiz(saveRequest.thenSetup);
+    // Once per request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveRequest]);
+
   const setTranslation = (language: QuizLanguage, translation: QuizTranslation) =>
     setEditingQuiz((c) => ({ ...c, translations: { ...c.translations, [language]: translation } }));
   const addTranslation = (language: QuizLanguage) => {
@@ -279,8 +306,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
   // Keyboard shortcuts read the latest handlers through a ref.
   const actions = useRef({ addQuestion, duplicate, remove, reorder, select });
   actions.current = { addQuestion, duplicate, remove, reorder, select };
-  const latest = useRef({ selected, selectedIndex, quiz, history, saveEditedQuiz });
-  latest.current = { selected, selectedIndex, quiz, history, saveEditedQuiz };
+  const latest = useRef({ selected, selectedIndex, quiz, history, save, handOverTypedLink });
+  latest.current = { selected, selectedIndex, quiz, history, save, handOverTypedLink };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
@@ -292,12 +319,14 @@ export function EditorScreen({ app }: { app: AppModel }) {
         if (event.key === 'Escape') setShowShortcuts(false);
         return;
       }
+      // The shortcuts below save the quiz or open another question, taking a typed link's field with them.
+      if (event.ctrlKey || event.metaKey || event.altKey) latest.current.handOverTypedLink();
       const { selected: id, selectedIndex: index, quiz: q, history: h } = latest.current;
       const target = event.target as HTMLElement | null;
       const inText = Boolean(target?.closest('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), textarea, select'));
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
-      if (mod && key === 's') { event.preventDefault(); latest.current.saveEditedQuiz(false); return; }
+      if (mod && key === 's') { event.preventDefault(); void latest.current.save(false); return; }
       if (mod && key === 'enter') { event.preventDefault(); actions.current.addQuestion('CHOICE'); return; }
       if (mod && key === 'd' && index >= 0) { event.preventDefault(); actions.current.duplicate(id); return; }
       if (mod && !inText && key === 'z') { event.preventDefault(); if (event.shiftKey) h.redo(); else h.undo(); return; }
@@ -442,8 +471,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
       <footer ref={footerRef} className="studio-footer">
         <span className={`schema-status ${statusClass}`} role="status">{statusText}</span>
-        <button type="button" className="button button-quiet" onClick={() => saveEditedQuiz(false)}>{t('saveQuiz')}</button>
-        <button type="button" className="button button-primary" onClick={() => saveEditedQuiz(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>
+        <button type="button" className="button button-quiet" onClick={() => void save(false)}>{t('saveQuiz')}</button>
+        <button type="button" className="button button-primary" onClick={() => void save(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>
       </footer>
 
       {/* A found draft is answered first: the helper then starts from the quiz that is really being edited. */}
