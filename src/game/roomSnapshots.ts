@@ -83,7 +83,8 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       ...(teamStanding ? { teamScore: teamStanding.score, teamRank: teamStanding.rank } : {}),
     };
   const players = rankedPlayers.map(({ token: _token, lastAnswer: _answer, lastAnswerText: _answerText, lastCorrect: _correct,
-    roundScore: _roundScore, roundReactionMs: _reaction, roundBonus: _bonus, button: _button, noPhone: _noPhone, ...player }) => player);
+    roundScore: _roundScore, roundReactionMs: _reaction, roundBonus: _bonus, button: _button, noPhone: _noPhone,
+    device: _device, returningLives: _returning, ...player }) => player);
   const { id, title, description, questions } = snapshot.quiz;
   return {
     phase: snapshot.phase,
@@ -350,6 +351,7 @@ export function toPersistedHostState(
     ...(snapshot.target ? { target: snapshot.target } : {}),
     ...(snapshot.nextTarget ? { nextTarget: snapshot.nextTarget } : {}),
     ...(snapshot.review ? { review: snapshot.review } : {}),
+    ...(snapshot.departed?.length ? { departed: snapshot.departed } : {}),
     ...(snapshot.game ? { game: snapshot.game } : {}),
   };
 }
@@ -398,6 +400,7 @@ export function roomSnapshotFromHostState(value: unknown): RoomSnapshot | null {
     ...(parsed.data.target ? { target: parsed.data.target } : {}),
     ...(parsed.data.nextTarget ? { nextTarget: parsed.data.nextTarget } : {}),
     ...(parsed.data.review ? { review: parsed.data.review } : {}),
+    ...(parsed.data.departed ? { departed: parsed.data.departed } : {}),
     ...(parsed.data.game ? { game: parsed.data.game } : {}),
   };
 }

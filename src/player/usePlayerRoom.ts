@@ -7,7 +7,7 @@ import { createOrderedReceiver, importRoomKey, insecureNoKeyAllowed, payloadEncr
 import { assertOnline, nextReconnectRetry, SLOW_RETRY_MS } from '../net/reconnect';
 import { WireMessage, PlayerRuntime, RoomInviteInfo } from '../app/types';
 import { PLAYER_SESSION_KEY } from '../app/constants';
-import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession, TAB_ID } from '../app/storage';
+import { readSavedPlayer, persistPlayerSnapshot, writePlayerSession, clearPlayerSession, TAB_ID, deviceId } from '../app/storage';
 import { clearRoomAccessFromUrl, getJudgeUrl, getRoomUrl, parseRoomAccessCode } from '../app/roomUrl';
 import type { AppState } from '../app/useAppState';
 import { handlePlayerMessage } from './playerMessages';
@@ -193,6 +193,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         nickname: cleanName,
         selectedTeamId,
         language: locale,
+        device: deviceId(),
       }, activeRuntime.key, activeRuntime.peer.id);
       return;
     }
@@ -285,7 +286,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
       connection.on('open', () => {
         lastHostSeenRef.current = Date.now();
         startHandshakeTimer();
-        const message = handshakeMessage(existingSession, cleanName, locale, selectedTeamId, TAB_ID);
+        const message = handshakeMessage(existingSession, cleanName, locale, selectedTeamId, TAB_ID, deviceId());
         void sendSecure(connection, message, key, runtime.peer.id);
       });
       const receive = createOrderedReceiver<WireMessage>(key, (message) => {

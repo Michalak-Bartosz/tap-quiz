@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Games with lives: leaving and joining again no longer brings a full set back. A Player (recognised by phone or name) has the lives they left with, and a team that everybody left keeps its own.
 - Games with lives: a question keeps the way it was opened (one Player asked, or the buzzer) when somebody joins or is removed; a Player who joins an eliminated team only watches, and new Players are no longer seated in one; **Balance teams** leaves eliminated teams alone, and **Host picks** no longer offers Players without lives.
 - A pause now gives back exactly the time that was left, also after a Player is removed or a clip ends during it. A phone says when an answer arrived too late.
 - Editor: the fixed **True** / **False** answers are written in the quiz's language, not the app's, and follow a change of the quiz language. Duplicating a quiz keeps the room rules it suggests, a duplicated question still asks for its missing file, a quiz replaced by the AI helper keeps its place in the library, and questions it adds land in the quiz's own language when the reply has it.

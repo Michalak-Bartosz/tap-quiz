@@ -2,7 +2,7 @@ import { CUSTOM_QUIZZES_KEY, playerRoomSnapshotSchema, persistedHostSessionSchem
 import { roomSnapshotFromHostState, toPersistedHostState } from '../game/roomSnapshots';
 import { isValidRoomId, normalizeRoomId, payloadEncryptionEnabled } from '../net/transport';
 import { SavedPlayerSession, SavedHostSession, SavedSettings } from './types';
-import { TEAM_PALETTE, PLAYER_SESSION_KEY, PLAYER_SESSION_LOCAL_PREFIX, PLAYER_SESSION_TTL_MS, LAST_NICKNAME_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
+import { TEAM_PALETTE, PLAYER_SESSION_KEY, PLAYER_SESSION_LOCAL_PREFIX, PLAYER_SESSION_TTL_MS, LAST_NICKNAME_KEY, DEVICE_ID_KEY, HOST_SESSION_KEY, SETTINGS_KEY, ROOM_OPTIONS_KEY } from './constants';
 import { externalizeImages, imageStoreUsable, isImageRef, markImageStoreUnusable, pendingRefs, reportImageStoreProblem, resolveRef, restoreImages, storeImagesInBackground } from './imageStore';
 import { isKeyVolatile } from './resilientStorage';
 import { DEFAULT_ROOM_OPTIONS, parseRoomOptions, type RoomOptions } from '../game/roomOptions';
@@ -278,6 +278,16 @@ function mirrorPlayerSession(session: SavedPlayerSession, recovered = false): vo
 }
 
 const SELECTED_QUIZ_KEY = 'tapquiz_selected_quiz_v1';
+
+/** A random id of this phone, sent only to the Host: lives lost in a game stay lost when it joins again. */
+export function deviceId(): string {
+  let id: string | null = null;
+  try { id = localStorage.getItem(DEVICE_ID_KEY); } catch { /* without storage the name has to do */ }
+  if (id) return id;
+  id = crypto.randomUUID();
+  try { localStorage.setItem(DEVICE_ID_KEY, id); } catch { /* as above */ }
+  return id;
+}
 
 /** The quiz that was "Up next" when the app was last used, so a reload does not drop the Host back on the first demo quiz. */
 export function readSelectedQuizId(): string | null {

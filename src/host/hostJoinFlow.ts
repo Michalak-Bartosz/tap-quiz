@@ -2,6 +2,7 @@ import type { RoomConnection } from '../net/p2p';
 import { sendSecure } from '../net/transport';
 import { toPlayerSnapshot } from '../game/roomSnapshots';
 import type { PendingJoin, Player, RoomSnapshot } from '../domain';
+import { withoutDepartedRecord } from '../round/departedLives';
 import { admitPlayer, connectionTabs, teamCountsOf, withJoinedPlayer } from './hostJoin';
 import { sendReplaced } from './hostBroadcast';
 import type { HostSync } from './hostSync';
@@ -56,6 +57,7 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     const players = reconnect
       ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
       : withJoinedPlayer(runtime.snapshot, joined);
+    if (!reconnect) runtime.snapshot = withoutDepartedRecord(runtime.snapshot, joined);
     const previousConnection = runtime.connections.get(joined.id);
     runtime.teamWatchers?.delete(connection);
     runtime.connections.set(joined.id, connection);

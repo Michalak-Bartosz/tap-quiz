@@ -36,7 +36,7 @@ export function roomProblems(session: Session, fresh: boolean): string[] {
     for (const person of players) {
       const before = review.before[person.id];
       const played = state.roundAnswers[person.token] !== undefined || session.target === person.id || session.buzz?.attempts?.some((attempt) => attempt.playerId === person.id);
-      if (before && before.lives === undefined && !played && person.lives !== lives) problems.push(`${person.nickname} joined during the question and has ${person.lives} of ${lives} lives`);
+      if (before && before.lives === undefined && !played && person.returningLives === undefined && person.lives !== lives) problems.push(`${person.nickname} joined during the question and has ${person.lives} of ${lives} lives`);
     }
   }
   if (state.roomConfig.gameMode !== 'TEAMS') return problems;

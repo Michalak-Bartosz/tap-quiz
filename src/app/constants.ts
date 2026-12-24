@@ -15,6 +15,7 @@ export const PLAYER_SESSION_KEY = 'tapquiz_player_session_v1';
 export const PLAYER_SESSION_LOCAL_PREFIX = 'tapquiz_player_session_v2:';
 export const PLAYER_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const LAST_NICKNAME_KEY = 'tapquiz_last_nickname_v1';
+export const DEVICE_ID_KEY = 'tapquiz_device_v1';
 export const HOST_SESSION_KEY = 'tapquiz_host_session_v1';
 export const SETTINGS_KEY = 'tapquiz_settings_v1';
 
