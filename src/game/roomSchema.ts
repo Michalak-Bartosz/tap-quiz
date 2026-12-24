@@ -126,6 +126,8 @@ export type RoomSnapshot = {
   answerWindowStartTime?: number;
   audioClipActive?: boolean;
   clipPending?: boolean;
+  /** How many times "Play again" was pressed: tells a phone that missed the lobby that a question number is a new question. */
+  game?: number;
   /** Set while the Host has paused the open question: the Host clock time of the pause. `endsAt` keeps the unshifted end. */
   pausedAt?: number;
   answers?: Record<string, RoundAnswerEntry>;
@@ -519,6 +521,7 @@ const hostStateExtrasSchema = z.object({
   target: z.optional(z.string().check(z.minLength(1))),
   nextTarget: z.optional(z.string().check(z.minLength(1))),
   review: z.optional(roundReviewSchema),
+  game: z.optional(z.int().check(z.nonnegative())),
 });
 export const persistedHostSessionSchema = z.object({
   roomId: z.string(),
@@ -621,6 +624,7 @@ export const playerRoomSnapshotSchema = z.object({
   endsAt: z.optional(z.number()),
   roundAnswers: z.int().check(z.nonnegative()),
   podiumReadyEmitted: z.optional(z.boolean()),
+  game: z.optional(z.int().check(z.nonnegative())),
   lastCorrectOption: z.optional(z.nullable(z.int().check(z.nonnegative()))),
   lastCorrectText: z.optional(z.nullable(z.string())),
   voided: z.optional(z.boolean()),

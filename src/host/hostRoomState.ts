@@ -50,6 +50,7 @@ export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = M
     quiz: snapshot.options ? applyRoomOptionsToQuiz(snapshot.quiz, snapshot.options, random) : snapshot.quiz,
     phase: 'LOBBY',
     questionIndex: 0,
+    game: (snapshot.game ?? 0) + 1,
     roundAnswers: 0,
     answers: {},
     history: [],

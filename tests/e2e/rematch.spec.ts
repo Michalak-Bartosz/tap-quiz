@@ -32,3 +32,50 @@ test('"Play again" brings the same Players back to the lobby with fresh scores',
   await expect(ola.locator('.result-stats')).toContainText('#1 of 2', { timeout: 10_000 });
   await expect(ola.locator('.result-stats')).not.toContainText('2,0');
 });
+
+test('an answer that never reached the Host is not sent into the next game', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 }], { title: 'Again quiz' });
+  const host = await openQuiz(context, 'Again quiz');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+
+  // A link that is dead without knowing it: the tap goes nowhere, and the phone hears nothing of the end or the next game.
+  type Net = { __tapquizMockNet: Array<{ blackhole: () => void; restore: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.blackhole()));
+  await ola.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  await host.getByRole('button', { name: 'Play again' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  // The phone gives the silent link up after 15 s and reconnects once the network is back.
+  await expect(ola.locator('.answering-page')).toContainText(/locked/i, { timeout: 30_000 });
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+
+  // Back in the Room on the same question number of the new game: nothing is answered until Ola taps.
+  await expect(ola.locator('.answering-page')).not.toContainText(/locked/i, { timeout: 25_000 });
+  await ola.waitForTimeout(1500);
+  await expect(host.locator('.stage-progress')).toHaveText(/0 (of|\/) ?2/);
+  await expect(ola.locator('.answer-option.is-selected, .answer-option[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('a Player who buzzed in can buzz in on the same question of the next game', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30, delivery: 'buzzer' }], { title: 'Again quiz' });
+  const host = await openQuiz(context, 'Again quiz');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Kuba');
+
+  for (const game of [1, 2]) {
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await expect(ola.locator('.buzzer-button')).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
+    await ola.locator('.buzzer-button').click();
+    await expect(host.locator('.buzzer-holder'), `game ${game}`).toContainText('Ola has the floor');
+    await ola.locator('.answer-option').filter({ hasText: '4' }).click();
+    await host.getByRole('button', { name: /See final podium/ }).click();
+    await host.getByRole('button', { name: 'Play again' }).click();
+    await expect(ola.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  }
+});

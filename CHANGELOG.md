@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- After **Play again** (or in another Room) a phone's buzzer no longer looks already pressed on the same question number, and an answer the Host never received is not sent into the new game. A buzz, or the pick of the Player who has the floor, lost with a dead connection can be given again once the phone is back.
 - A phone that opened the final podium now stays on it after a reload or a reconnect, instead of going back to the last round's result.
 - A phone that was offline when the Host removed it now comes back to the join form instead of staying on a lobby that no longer exists. **Escape** and **Tab** work in a dialog again after a click on its text (or after the focused button disappeared). In a team game, correcting or cancelling a question after the Host screen was reloaded no longer counts that question's team points twice.
 - Clips from online videos no longer flash their thumbnail, title or buttons while loading, starting, seeking or buffering: they stay covered until they play, the picture shows with only those places masked, and subtitles are off by default. A clip that does not start within a few seconds gets the bare player, so an ad can be skipped. Sound-only clips have a new cover.
