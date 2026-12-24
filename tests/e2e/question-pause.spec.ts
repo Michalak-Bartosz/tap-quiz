@@ -35,6 +35,12 @@ test('the Host can pause a question: the clock stands, answers wait, and resumin
   await expect(host.getByRole('button', { name: 'Resume' })).toBeVisible();
   await host.keyboard.press('p');
   await expect(host.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+  // A key held down repeats: the pause must not flip with every repeat.
+  await host.keyboard.down('p');
+  await host.keyboard.down('p');
+  await host.keyboard.up('p');
+  await expect(host.getByRole('button', { name: 'Resume' })).toBeVisible();
 });
 
 test('a phone or tablet Host that leaves the app pauses the question; a computer goes on', async ({ context }) => {

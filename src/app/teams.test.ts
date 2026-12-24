@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Player } from '../domain';
+import type { Player, RoomSnapshot } from '../domain';
 import { TEAM_PALETTE } from './constants';
-import { assignTeams, balancedTeamAssignments, makeTeams } from './teams';
+import { assignTeams, balancedTeamAssignments, canEditTeams, makeTeams } from './teams';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -81,5 +81,16 @@ describe('assignTeams in a game with lives', () => {
   it('keeps the lives of both teams when everybody changes places', () => {
     const swapped = assignTeams(room, new Map([['a', 'team-2'], ['b', 'team-2'], ['c', 'team-1']]))!;
     expect(swapped.map((person) => person.lives)).toEqual([0, 0, 2]);
+  });
+});
+
+describe('canEditTeams', () => {
+  const at = (phase: RoomSnapshot['phase'], finished = false) => ({ phase, teamMode: true, ...(finished ? { finalPodium: { finalStandings: [], mvp: null } } : {}) }) as unknown as RoomSnapshot;
+  it('allows changes in the lobby and between rounds, not once the podium is decided', () => {
+    expect(canEditTeams(at('LOBBY'))).toBe(true);
+    expect(canEditTeams(at('ROUND_SUMMARY'))).toBe(true);
+    expect(canEditTeams(at('QUESTION_ACTIVE'))).toBe(false);
+    expect(canEditTeams(at('ROUND_SUMMARY', true))).toBe(false);
+    expect(canEditTeams(at('FINAL_PODIUM', true))).toBe(false);
   });
 });

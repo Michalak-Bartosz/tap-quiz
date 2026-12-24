@@ -144,7 +144,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   useEffect(() => {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'p' || event.ctrlKey || event.metaKey || event.altKey) return;
+      // A held key repeats: it must not flip the pause back and forth.
+      if (event.key.toLowerCase() !== 'p' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName))) return;
       pauseRef.current();
@@ -174,8 +175,10 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
           <div className="summary-ranking">
           {snapshot.teamMode && <>
             <div className="team-control-row">
-              <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
-              <button className="button button-quiet" onClick={() => onBalanceTeams(true)}>{t('shuffleTeams')}</button>
+              {!snapshot.finalPodium && <>
+                <button className="button button-quiet" onClick={() => onBalanceTeams(false)}>{t('balanceTeams')}</button>
+                <button className="button button-quiet" onClick={() => onBalanceTeams(true)}>{t('shuffleTeams')}</button>
+              </>}
               {showRanking && <button className="text-button" onClick={onToggleStandings}>{showIndividualStandings ? t('showTeamStandings') : t('showIndividualTop5')}</button>}
             </div>
             {showRanking && !showIndividualStandings && <div className="team-standings">{rankedTeams.map((standing) => (
@@ -185,13 +188,13 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
               {snapshot.players.map((person) => (
                 <div key={person.id}>
                   <strong>{person.nickname}</strong>
-                  <TeamSelector
+                  {!snapshot.finalPodium && <TeamSelector
                     locale={locale}
                     teams={snapshot.teams}
                     value={person.teamId}
                     label={t('movePlayerToTeam', { name: person.nickname })}
                     onChange={(teamId) => onMoveTeam(person.id, teamId)}
-                  />
+                  />}
                   <button className="text-button danger" onClick={() => onKick(person.id)}><Icon name="personRemove" /> {t('kickPlayer')}</button>
                 </div>
               ))}

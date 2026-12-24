@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { localizeError, translate } from '../i18n/index';
 import { HOST_SESSION_KEY, PRESENCE_POLL_MS, PRESENCE_TIMEOUT_MS } from '../app/constants';
 import { disposeHostSync, flushHostSync } from './hostSync';
@@ -15,6 +15,9 @@ export type HostPresenceState = Pick<AppState, 'locale' | 'setNotice' | 'hostRun
 /** `closeRoom` ends the Room this tab hosts, telling its Players; another tab asks for it. `saveRoom` writes it as it is now. */
 export function useHostPresence(state: HostPresenceState, closeRoom: () => void, saveRoom: (runtime: HostRuntime) => void) {
   const { locale, setNotice, hostRuntime, hostRef, hostChannelRef, lastPresenceRef, playerRef, setSnapshot, setRoomKeyText, setRoomId, setScreen, setHostRuntime, savedHostSession, setSavedHostSession, setOtherTabActive } = state;
+  /** The channel is opened once: what another tab asks for is said in the language picked by then. */
+  const localeNow = useRef(locale);
+  localeNow.current = locale;
 
   useEffect(() => () => {
     hostRef.current?.peer.destroy();
@@ -40,7 +43,7 @@ export function useHostPresence(state: HostPresenceState, closeRoom: () => void,
       // "Close Room" pressed in another tab: only this one can tell the Players, and it would save the Room again.
       if (event.data.type === 'CLOSE') {
         closeRoom();
-        setNotice(localizeError(locale, { kind: 'protocol', code: 'HOST_ENDED_EARLY' }), 'warning');
+        setNotice(localizeError(localeNow.current, { kind: 'protocol', code: 'HOST_ENDED_EARLY' }), 'warning');
         return;
       }
       if (event.data.type !== 'TAKEOVER') return;
@@ -55,7 +58,7 @@ export function useHostPresence(state: HostPresenceState, closeRoom: () => void,
       setRoomId('');
       setRoomKeyText('');
       setScreen('library');
-      setNotice(translate(locale, 'hostMovedTabs'), 'warning');
+      setNotice(translate(localeNow.current, 'hostMovedTabs'), 'warning');
     };
     return () => {
       channel.close();

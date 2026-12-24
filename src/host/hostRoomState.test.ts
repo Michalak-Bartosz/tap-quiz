@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
+import { removeRoomPlayer } from '../game/roomSnapshots';
 import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import type { SavedHostSession } from '../app/types';
 
@@ -55,6 +56,13 @@ describe('rematchSnapshot', () => {
     const second = rematchSnapshot({ ...room, phase: 'FINAL_PODIUM' });
     expect(second.game).toBe(1);
     expect(rematchSnapshot({ ...second, phase: 'FINAL_PODIUM' }).game).toBe(2);
+  });
+
+  it('does not carry over a Player who left at the podium', () => {
+    const finished = { ...room, phase: 'FINAL_PODIUM' as const, finalPodium: { finalStandings: [], mvp: null } };
+    const left = removeRoomPlayer(finished, 'p2');
+    expect(left.players).toHaveLength(2);
+    expect(rematchSnapshot(left).players.map((person) => person.id)).toEqual(['p1']);
   });
 
   it('returns to the lobby with the same Players on a clean score sheet', () => {

@@ -3,7 +3,7 @@ import type { RoomPeer } from '../net/p2p';
 import type { JudgeView } from '../round/judgeView';
 import { createOrderedReceiver, importRoomKey, isValidRoomId, normalizeRoomId, sendSecure } from '../net/transport';
 
-export type JudgeStatus = 'connecting' | 'live' | 'invalid' | 'reconnecting';
+export type JudgeStatus = 'connecting' | 'live' | 'invalid' | 'reconnecting' | 'ended';
 type JudgeMessage = { type: string; view?: JudgeView; errorCode?: string };
 
 /** The Host sends the view at least every 5 s; this long without a word means the link is dead. */
@@ -65,10 +65,10 @@ export function useJudgeRoom(link: JudgeLink) {
         };
         const receive = createOrderedReceiver<JudgeMessage>(key, (message) => {
           lastSeen = Date.now();
-          if (message.type === 'JOIN_ACK') {
-            // The Host refused the link (wrong secret, or another room).
+          // The Host refused the link (wrong secret, or another room), or closed the Room: nothing to come back to.
+          if (message.type === 'JOIN_ACK' || message.type === 'SESSION_ENDED') {
             stopped = true;
-            setStatus('invalid');
+            setStatus(message.type === 'JOIN_ACK' ? 'invalid' : 'ended');
             connection.close();
             current.destroy();
           } else if (message.type === 'JUDGE_STATE' && message.view) {

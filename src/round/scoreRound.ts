@@ -45,9 +45,10 @@ export type ScoredRound = {
 
 /**
  * Scores the open question of `snapshot` (phase QUESTION_ACTIVE) at time `now`. A `voided` question counts for nothing:
- * nobody gains or loses points, lives or their streak, and it stays out of the statistics.
+ * nobody gains or loses points, lives or their streak, and it stays out of the statistics. `over` says that the game has
+ * nothing left to play whatever the scores: a correction of the last result, after the other side has left.
  */
-export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false, adjustments = {} }: { voided?: boolean; adjustments?: Record<string, number> } = {}): ScoredRound {
+export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false, adjustments = {}, over = false }: { voided?: boolean; adjustments?: Record<string, number>; over?: boolean } = {}): ScoredRound {
   const questionIndex = snapshot.questionIndex;
   const question = snapshot.quiz.questions[questionIndex];
   const correctOptionIndex = correctAnswerCode(question);
@@ -163,7 +164,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
   });
   // A game ends early when one Player is left (with lives) or somebody reaches the target score, however many questions remain.
   const target = snapshot.options?.targetScore ?? 0;
-  const isFinalQuestion = lastQuestion || (withLives && isGameOver(scoredPlayers, snapshot.teamMode)) || (target > 0 && scoredPlayers.some((person) => person.score >= target));
+  const isFinalQuestion = over || lastQuestion || (withLives && isGameOver(scoredPlayers, snapshot.teamMode)) || (target > 0 && scoredPlayers.some((person) => person.score >= target));
   // Where each Player stood before this question, to show who moved; the first question has no earlier ranking.
   const rankBefore = new Map(snapshot.players.map((person) => [person.id, person.rank]));
   const rankedPlayers = rankPlayers(scoredPlayers).map((person) => {

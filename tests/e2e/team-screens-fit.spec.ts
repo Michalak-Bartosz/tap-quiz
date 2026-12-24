@@ -19,6 +19,10 @@ test('a team lobby and the correct order fit a laptop screen', async ({ context 
 
   await host.getByRole('button', { name: /Start game/ }).click();
   await host.getByRole('button', { name: /End question/ }).click();
+  // The only question: the game is decided, so the teams can no longer be changed.
+  await expect(host.getByRole('button', { name: 'Balance teams' })).toHaveCount(0);
+  await expect(host.getByRole('button', { name: 'Shuffle teams' })).toHaveCount(0);
+  await expect(host.getByText('Manage players and teams')).toBeVisible();
   // Beside the ranking every item stays a single line.
   const items = host.locator('.host-order-list li');
   await expect(items).toHaveCount(4);

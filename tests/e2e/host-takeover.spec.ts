@@ -16,9 +16,11 @@ test('a second tab stays passive until the Host takes over control', async ({ co
   await expect(takeOver).toBeVisible();
   await expect(passive.getByRole('button', { name: /Resume Room/ })).toHaveCount(0);
 
+  // Said in the language picked in the hosting tab since it was opened.
+  await active.locator('.language-option').filter({ hasText: /PL/ }).first().click();
   await takeOver.click();
-  await expect(active.getByText('Host controls moved to another tab.')).toBeVisible();
-  await expect(active.getByRole('button', { name: /Resume Room|Take over control/ }).first()).toBeVisible();
+  await expect(active.getByText('Sterowanie pokojem przeniesiono do innej karty.')).toBeVisible();
+  await expect(active.getByRole('button', { name: /Wznów pokój|Przejmij sterowanie/ }).first()).toBeVisible();
 });
 
 test('closing the Room from a second tab closes it in the tab that hosts it', async ({ context }) => {

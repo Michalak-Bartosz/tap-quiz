@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Icon, type IconName } from '../ui/Icon';
-import { getBrowserLocale, translate, type TranslationKey } from '../i18n';
+import { getBrowserLocale, localizeError, translate, type TranslationKey } from '../i18n';
 import { readSettings } from '../app/storage';
 import { useWakeLock } from '../app/useWakeLock';
 import { AnswerClock } from '../components/AnswerClock';
@@ -26,14 +26,18 @@ export function JudgeApp({ link }: { link: JudgeLink }) {
   useEffect(() => { document.title = `${translate(locale, 'judgeTitle')} · TapQuiz`; }, [locale]);
   useWakeLock(status === 'live', 'judge screen');
   const manual = view?.manual !== false;
+  // After the game the Room closing changes nothing: the judge has already been thanked.
+  const done = view?.state === 'DONE' && (status === 'live' || status === 'ended');
   return (
     <main className="judge-page player-page" data-status={status} data-state={view?.state ?? 'IDLE'}>
       <header className="judge-head"><span className="brand-mark small">T</span><h1>{t('judgeTitle')}</h1></header>
       {status === 'invalid' && <JudgeMessage icon="info" alert title={t('judgeInvalid')} />}
       {status === 'connecting' && <JudgeMessage icon="refresh" title={t('judgeConnecting')} />}
       {status === 'reconnecting' && <JudgeMessage icon="refresh" title={t('judgeReconnecting')} />}
-      {status === 'live' && view && (view.state === 'IDLE' || view.state === 'DONE'
-        ? <JudgeMessage icon={view.state === 'DONE' ? 'trophy' : 'bolt'} title={t(view.state === 'DONE' ? 'judgeDone' : 'judgeIdle')} hint={t(view.state === 'DONE' ? 'judgeDoneHint' : 'judgeIdleHint')} />
+      {status === 'ended' && !done && <JudgeMessage icon="info" alert title={localizeError(locale, { kind: 'protocol', code: 'HOST_ENDED_EARLY' })} />}
+      {done && <JudgeMessage icon="trophy" title={t('judgeDone')} hint={t('judgeDoneHint')} />}
+      {status === 'live' && view && view.state !== 'DONE' && (view.state === 'IDLE'
+        ? <JudgeMessage icon="bolt" title={t('judgeIdle')} hint={t('judgeIdleHint')} />
         : <>
           <h2 className="judge-question">{view.questionText}</h2>
           {manual && <section className="judge-answers" aria-label={t('judgeAnswers')}>

@@ -14,6 +14,3 @@ button:disabled { opacity: var(--state-disabled-opacity); cursor: not-allowed; t
 ::selection { color: var(--white); background: var(--jade-900); }
 .eyebrow { margin: 0 0 var(--space-3); color: var(--primary); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.09375rem; }
 h1, h2, h3, p { margin-top: 0; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
