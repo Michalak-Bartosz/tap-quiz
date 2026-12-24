@@ -1,4 +1,4 @@
-import { ORDERING_MAX_ITEMS, copyQuestionTranslation, newQuestion, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind, type Quiz, type QuizLanguage } from '../domain';
+import { ORDERING_MAX_ITEMS, baseLanguageOf, copyQuestionTranslation, localizeQuiz, newQuestion, quizLanguages, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind, type Quiz, type QuizLanguage } from '../domain';
 import { SECTION_FIELDS, issueCodesOf, type IssueSection } from '../quiz/issueSections';
 
 export type NewQuestionPreset = 'CHOICE' | 'MULTI' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
@@ -15,6 +15,12 @@ export function relabelTrueFalse(questions: Question[], from: QuizLanguage, to: 
   const { trueLabel, falseLabel } = TRUE_FALSE_LABELS[to];
   return questions.map((question) => question.kind === 'TRUE_FALSE' && question.options[0] === old.trueLabel && question.options[1] === old.falseLabel
     ? { ...question, options: [trueLabel, falseLabel] } : question);
+}
+
+/** The quiz written in `language` from now on: an existing translation changes places with the base text. */
+export function withBaseLanguage(quiz: Quiz, language: QuizLanguage): Quiz {
+  const next = quizLanguages(quiz).includes(language) ? localizeQuiz(quiz, language) : { ...quiz, language };
+  return { ...next, questions: relabelTrueFalse(next.questions, baseLanguageOf(quiz), language) };
 }
 
 export const DEFAULT_SLIDER = { min: 0, max: 100, step: 1, correct: 50, tolerance: 0 } as const;

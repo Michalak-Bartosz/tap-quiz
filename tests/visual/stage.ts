@@ -16,6 +16,10 @@ export type Profile = {
   scale: number;
   /** Text content made of very long unbroken words, to catch layouts that a long word widens. */
   longText?: boolean;
+  /** The reader's own default font size in px (every rem grows with it); set through the Chrome DevTools Protocol. */
+  fontSize?: number;
+  /** Saved settings on top of language and theme (projector mode). */
+  settings?: object;
   /** The first size is the one the walk is played at. */
   host: Size[];
   player: Size[];
@@ -74,12 +78,17 @@ export class Stage {
       localStorage.setItem('tapquiz_settings_v1', JSON.stringify(saved));
       localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(list));
       localStorage.setItem('tapquiz_room_options_v1', JSON.stringify(room));
-    }, { quizzes, rules: { autoEndWhenAllAnswered: false, ...rules }, settings: { locale: this.profile.locale, theme: this.profile.theme, hapticsEnabled: false, soundEnabled: false, ...settings } });
+    }, { quizzes, rules: { autoEndWhenAllAnswered: false, ...rules }, settings: { locale: this.profile.locale, theme: this.profile.theme, hapticsEnabled: false, soundEnabled: false, ...this.profile.settings, ...settings } });
   }
 
   async open(who: 'host' | 'player', url = './'): Promise<Page> {
     const page = await this.context.newPage();
     await page.setViewportSize(this.profile[who][0]!);
+    if (this.profile.fontSize) {
+      const session = await this.context.newCDPSession(page);
+      await session.send('Page.enable');
+      await session.send('Page.setFontSizes', { fontSizes: { standard: this.profile.fontSize } });
+    }
     await page.goto(url);
     return page;
   }

@@ -10,7 +10,7 @@ import { Icon } from '../ui/Icon';
 import { Lives, livesTotal } from '../components/Lives';
 import { gapAround, nobodyScored, rankMovement, roundTotal } from '../game/standings';
 import { RankMove } from '../components/RankMove';
-import { formatRoundPoints, formatSeconds } from '../i18n/format';
+import { formatNumberText, formatRoundPoints, formatSeconds } from '../i18n/format';
 import { teamLabel } from '../i18n/teamNames';
 import { LeaveRoomButton } from '../components/LeaveRoomButton';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
@@ -20,7 +20,7 @@ export function PlayerResultScreen({ app, snapshot, currentQuestion }: { app: Ap
   const formatAnswer = (code: number | null | undefined, text?: string | null) => {
     if (code === undefined || code === null) return t('noAnswerSubmitted');
     if (currentQuestion.kind === 'TEXT' || currentQuestion.kind === 'ORAL') return text || t('noAnswerSubmitted');
-    if (currentQuestion.kind === 'SLIDER' && currentQuestion.slider) return String(sliderValueAt(currentQuestion.slider, code));
+    if (currentQuestion.kind === 'SLIDER' && currentQuestion.slider) return formatNumberText(sliderValueAt(currentQuestion.slider, code), locale);
     if (currentQuestion.kind === 'MULTI') return decodeChoices(code).map((index) => currentQuestion.options[index]).join(' + ');
     if (currentQuestion.kind !== 'ORDERING') return currentQuestion.options[code] ?? t('noAnswerSubmitted');
     return decodeSequence(code, currentQuestion.options.length).map((index) => currentQuestion.options[index]).join(' → ');

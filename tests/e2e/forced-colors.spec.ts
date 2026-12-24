@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { openMedia } from './fixtures';
-import { openPhone, openRoom, TALL_PHONE } from './helpers/room';
+import { openPhone, openRoom, question, TALL_PHONE } from './helpers/room';
 
 // Windows High Contrast replaces every colour of the app, so whatever was told by a colour alone is gone.
 test.use({ contextOptions: { forcedColors: 'active' } });
@@ -88,6 +88,27 @@ test('the plate behind the countdown number does not cut the title above it', as
   const whole = await title.screenshot({ animations: 'disabled' });
   await host.addStyleTag({ content: '.get-ready-count { visibility: hidden }' });
   expect(whole.equals(await title.screenshot({ animations: 'disabled' }))).toBe(true);
+});
+
+test('the plate behind the seconds does not bite into the ring around them', async ({ context }) => {
+  const { host, link } = await openRoom(context, [question('2 + 2?', { timeLimit: 120 })]);
+  await openPhone(context, link, 'Ola');
+  await host.setViewportSize({ width: 1280, height: 800 });
+  await host.locator('.lobby-start .button-primary').click();
+  const orb = host.locator('.host-stage .timer-orb').first();
+  await expect(orb).toContainText(/1[12]\d/);
+  // Where the ring runs closest to the corners of the number: 36 of the drawing's 80 units from its middle, diagonally.
+  const png = (await orb.screenshot()).toString('base64');
+  const painted = await host.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const paint = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    paint.drawImage(image, 0, 0);
+    const reach = 36 / 80 * Math.SQRT1_2;
+    return [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => paint.getImageData(Math.round(image.width * (0.5 + x! * reach)), Math.round(image.height * (0.5 + y! * reach)), 1, 1).data.slice(0, 3).join());
+  }, png);
+  expect(painted).not.toContain('255,255,255');
 });
 
 test('the time bar of the phone is still drawn in high contrast', async ({ context }) => {

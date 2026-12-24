@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -24,14 +24,14 @@ import { DetailsForm } from '../editor/DetailsForm';
 import { LanguageBar } from '../editor/LanguageBar';
 import { TranslationForm } from '../editor/TranslationForm';
 import { useTranslationText } from '../editor/translationText';
-import { translationsAfterKindChange, withoutRemovedParts, type OptionTranslationMemory } from '../editor/translationMemory';
+import { translationsAfterEdit, type OptionTranslationMemory } from '../editor/translationMemory';
 import { issueCodesOf } from '../quiz/issueSections';
 import { RequiredMark } from '../ui/RequiredMark';
 import { IssueSummary } from '../editor/IssueSummary';
 import { TemplateStrip } from '../editor/TemplateStrip';
 import { instantiateTemplate, templateLabel, type QuizTemplate } from '../templates/quizTemplates';
 import { useAfterPress } from '../editor/useAfterPress';
-import { createQuestion, duplicateQuestion, withCopyAfter, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset, TRUE_FALSE_LABELS, relabelTrueFalse } from '../editor/questionOps';
+import { createQuestion, duplicateQuestion, withCopyAfter, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset, TRUE_FALSE_LABELS, withBaseLanguage } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
@@ -198,10 +198,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setLanguageChoice(null);
     offerUndo(tl('translationRemoved'));
   };
-  const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => {
-    const next = quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language };
-    return { ...next, questions: relabelTrueFalse(next.questions, baseLanguageOf(c), language) };
-  });
+  const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => withBaseLanguage(c, language));
   useEffect(() => { if (editorAi) setEditorAi(null); }, [editorAi, setEditorAi]);
   const applyGenerated = (scope: PromptScope, [first, ...rest]: Quiz[]) => {
     history.breakGroup();
@@ -234,12 +231,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
   const select = (id: string) => { setSelected(id); setPane('edit'); };
   const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
     const before = quiz.questions.find((question) => question.id === id);
-    const switched = before && questionKindOf(before) !== questionKindOf(next) ? before : undefined;
     // Outside the state update: it fills the memory, and React may run an updater twice.
-    const translations = !quiz.translations ? undefined
-      : optionOrder ? reorderOptionTranslations(quiz.translations, id, optionOrder)
-        : switched ? translationsAfterKindChange(quiz.translations, id, switched.options, next.options, translationMemory.current)
-          : before?.parts && next.parts ? withoutRemovedParts(quiz.translations, id, before.parts, next.parts) : undefined;
+    const translations = translationsAfterEdit(quiz.translations, before, next, optionOrder, translationMemory.current);
     setEditingQuiz((c) => ({
       ...c,
       questions: c.questions.map((question) => question.id === id ? next : question),

@@ -49,7 +49,7 @@ export function BuzzerHostPanel({ snapshot, locale, t, onJudge }: { snapshot: Ro
 }
 
 /** The round summary of a buzzer question: who won it and what the correct answer was. */
-export function BuzzerSummary({ snapshot, t }: { snapshot: RoomSnapshot; t: Translate }) {
+export function BuzzerSummary({ snapshot, locale, t }: { snapshot: RoomSnapshot; locale: Locale; t: Translate }) {
   const winner = winningAttempt(snapshot.buzz);
   const person = winner ? snapshot.players.find((candidate) => candidate.id === winner.playerId) : undefined;
   const question = snapshot.quiz.questions[snapshot.questionIndex];
@@ -59,7 +59,7 @@ export function BuzzerSummary({ snapshot, t }: { snapshot: RoomSnapshot; t: Tran
       <Icon name={person ? 'checkCircle' : 'info'} size="1.6em" />
       <div>
         <strong>{person ? t('buzzerWinner', { name: person.nickname }) : t('buzzerNoWinner')}</strong>
-        {hasAnswer && <><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></>}
+        {hasAnswer && <><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} locale={locale} t={t} /></>}
       </div>
     </div>
   );
