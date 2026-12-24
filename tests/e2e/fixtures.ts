@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
+import type { StoredQuizEntry } from '../../src/domain';
 
 export const GREEN_PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAUUlEQVR4nO3PMQ0AIADAMEA1StCLCI6GZFWwzX32+NnSAa8a0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQLg7mAeYd7uHQAAAAAElFTkSuQmCC', 'base64');
 const SHORT_CLIP = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
@@ -62,7 +63,7 @@ export async function openMedia(page: Page) {
 }
 
 /** The saved quiz library as IndexedDB holds it (one entry per quiz). Polls until at least `minimum` entries are stored. */
-export async function storedLibrary(page: Page, minimum = 1): Promise<Array<{ storageId: string; createdAt: number; updatedAt: number; quiz: { title: string; language?: string; translations?: any; questions: Array<{ id: string; imageUrl?: string }> } }>> {
+export async function storedLibrary(page: Page, minimum = 1): Promise<StoredQuizEntry[]> {
   const read = () => page.evaluate(() => new Promise<unknown[]>((resolve, reject) => {
     const open = indexedDB.open('tapquiz_library_v1', 1);
     open.onerror = () => reject(open.error);
