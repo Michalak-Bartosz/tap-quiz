@@ -20,4 +20,7 @@
   .topbar { height: auto; flex-wrap: wrap; justify-content: flex-end; padding-block: var(--space-1h); }
   .topbar .brand { margin-right: auto; }
   .studio-footer { flex-wrap: wrap; }
+  /* The Host's title and "Close room", and a toast's text and its close button, do the same. */
+  .room-heading { flex-wrap: wrap; }
+  .toast-body { flex-basis: 7em; }
 }

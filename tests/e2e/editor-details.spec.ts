@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { choose, useEnglish } from './helpers/app';
+import { useEnglish } from './helpers/app';
 import { storedLibrary } from './fixtures';
 
 const prompt = (page: Page) => page.getByRole('textbox', { name: 'Your question' });
@@ -131,7 +131,8 @@ test('the fixed true and false answers follow the language of the quiz', async (
   await page.locator('.kind-segmented').getByRole('button', { name: 'True / False' }).click();
   await expect(page.locator('.tf-text')).toHaveText(['True', 'False']);
   await details(page).click();
-  await choose(page, 'Quiz language', 'Polish');
+  await page.locator('.base-language-field .select-trigger').click();
+  await page.getByRole('option', { name: 'Polish' }).click();
   await page.locator('.sidebar-select').first().click();
   await expect(page.locator('.tf-text')).toHaveText(['Prawda', 'Fałsz']);
   // Picked again in a Polish quiz, with the app in English, they are still Polish.

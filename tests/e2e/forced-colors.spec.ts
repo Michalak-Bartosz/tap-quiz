@@ -75,3 +75,17 @@ test('a pinned row of the phone hides what scrolls under it in high contrast', a
   // The app's gradient is see-through at the top, and high contrast leaves nothing of it.
   await expect(row).toHaveCSS('background-image', 'none');
 });
+
+// High contrast paints a plate behind every line of text; the countdown's number is so large that its plate reached over the
+// tails of the letters above it ("Get readu").
+test('the plate behind the countdown number does not cut the title above it', async ({ context }) => {
+  const { host, link } = await openRoom(context, undefined, { rules: { getReady: true, autoEndWhenAllAnswered: false } });
+  await openPhone(context, link, 'Ola');
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.locator('.lobby-start .button-primary').click();
+  const title = host.locator('.get-ready-title');
+  await expect(title).toBeVisible();
+  const whole = await title.screenshot({ animations: 'disabled' });
+  await host.addStyleTag({ content: '.get-ready-count { visibility: hidden }' });
+  expect(whole.equals(await title.screenshot({ animations: 'disabled' }))).toBe(true);
+});

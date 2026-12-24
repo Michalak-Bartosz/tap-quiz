@@ -9,6 +9,8 @@
   .answer-option.is-wrong { border-style: dashed; }
   .active-player-list > li.answered { border: 0.125rem solid Highlight; }
   .quiz-art, .brand-mark, .quiz-color-swatch { forced-color-adjust: none; }
+  /* High contrast paints a plate behind text, and the huge countdown's plate reaches over the descenders above it. */
+  .get-ready-title { position: relative; }
   /* Which toggle or tab is chosen is told by its fill alone. The outline stays free for the keyboard focus. */
   :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true']) {
     forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText;

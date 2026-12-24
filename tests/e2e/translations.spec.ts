@@ -123,7 +123,7 @@ test('the originals of equal accepted answers do not linger on the next question
     await page.locator('.kind-segmented').getByRole('button', { name: 'Short answer' }).click();
     for (const [index, answer] of answers.entries()) {
       if (index) await page.getByRole('button', { name: 'Add accepted answer' }).click();
-      await page.getByLabel(`Accepted answer ${index + 1}`).fill(answer);
+      await page.getByRole('textbox', { name: `Accepted answer ${index + 1}` }).fill(answer);
     }
   };
   await write('First?', ['same', 'same', 'other']);
