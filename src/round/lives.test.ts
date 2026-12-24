@@ -182,6 +182,13 @@ describe('joining a game with lives while a question is open', () => {
     expect(finalPodium).toBeUndefined();
   });
 
+  it('gives a newcomer only what the weakest Player still in the game has, so joining late cannot win by itself', () => {
+    const opened = openQuestion(room([person('a', { lives: 2 }), person('b', { lives: 1 }), person('gone', { lives: 0 })], everybody), 1000, false);
+    const { next } = scoreRound(withLateJoiner(opened), 21_000);
+    // The one who is out is not the measure, and b, the weakest still in, is out after missing this question.
+    expect([livesOf(next, 'a'), livesOf(next, 'b'), livesOf(next, 'late')]).toEqual([1, 0, 1]);
+  });
+
   it('gives a newcomer of a team the lives the team has left', () => {
     const teams = { ...everybody, teamMode: true, teams: [{ id: 'x', name: 'X', color: '#111111' }, { id: 'y', name: 'Y', color: '#222222' }] };
     const opened = openQuestion(room([person('a', { teamId: 'x', lives: 1 }), person('b', { teamId: 'y' })], teams), 1000, false);
