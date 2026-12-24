@@ -1,2 +1,6 @@
 /* Headings that receive focus programmatically (screen changes) are not controls, so they show no ring. */
 h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
+/* A bar pinned over the bottom edge must not hide what Tab moves to: focus scrolling stops above it. */
+:root:has(.lobby-start, .host-stage > .stage-footer, .host-stage > .summary-actions:last-child, .order-actions, .multi-send, .judge-verdicts, .join-card > form > .button-primary, .reaction-bar) { scroll-padding-bottom: 6rem; }
+/* A cinema stage covers the whole screen: what lies under it leaves the Tab order too. */
+:root:has(.host-question-body.is-cinema) :is(.topbar, .room-heading, .host-stage > .stage-footer), :root:has(.practice-play.is-cinema) .topbar { visibility: hidden; }

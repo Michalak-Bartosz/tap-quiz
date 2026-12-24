@@ -20,7 +20,7 @@ export async function accessibilityProblems(page: Page, popup = false): Promise<
 /**
  * Layout rules: nothing scrolls or sticks out sideways, no text is cut off inside its box or covered by a time bar, short
  * labels stay on one line, a one-line toast is no taller than its line, the top bar stays apart, touch controls are at
- * least 44px, a Host display fits a TV and what has to be reached is on screen.
+ * least 44px, the parts of a dialog keep apart, a Host display fits a TV and what has to be reached is on screen.
  */
 export async function layoutProblems(page: Page, size: Size, touch: boolean, state: State, longText = false): Promise<string[]> {
   const landscape = touch && size.width > size.height && size.height <= 420;
@@ -78,6 +78,18 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
     for (const el of oneLine ? Array.from(document.querySelectorAll(oneLine)) : []) {
       const boxes = textBoxes(el);
       if (boxes.some((box) => box.top >= boxes[0]!.bottom - 1)) out.push(`breaks onto a second line: ${describe(el)}`);
+    }
+    // A dialog with more than the window holds scrolls; it never draws one of its parts over the next.
+    for (const dialog of Array.from(document.querySelectorAll('[aria-modal="true"]'))) {
+      let above: Element | null = null;
+      for (const part of Array.from(dialog.children)) {
+        const style = getComputedStyle(part);
+        if (!part.getBoundingClientRect().height || style.position === 'absolute' || style.position === 'fixed' || style.position === 'sticky') continue;
+        const box = part.getBoundingClientRect();
+        const before = above?.getBoundingClientRect();
+        if (before && box.top < before.bottom - 1 && box.left < before.right - 1 && box.right > before.left + 1) out.push(`in a dialog ${describe(above!)} covers ${describe(part)}`);
+        above = part;
+      }
     }
     for (const bar of Array.from(document.querySelectorAll('.deadline-bar'))) {
       const line = bar.getBoundingClientRect();

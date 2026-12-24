@@ -2,6 +2,8 @@
  * that is shown only through them disappears. Give those states real borders and outlines, and keep focus rings. */
 @media (forced-colors: active) {
   :focus-visible { outline: 0.1875rem solid Highlight; outline-offset: 0.125rem; }
+  /* Answer fields have no ring of their own: their row shows the focus by its border colour, which is repainted. */
+  .editor-option:focus-within, .order-row:focus-within { outline: 0.1875rem solid Highlight; }
   .button, .button-primary, .answer-option, .icon-button { border: 0.125rem solid ButtonText; }
   .button:disabled, button:disabled { border-color: GrayText; color: GrayText; }
   .answer-option.is-selected { outline: 0.25rem solid Highlight; outline-offset: 0.125rem; border-color: Highlight; box-shadow: none; }
