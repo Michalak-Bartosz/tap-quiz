@@ -189,8 +189,8 @@ for (const [when, lockJoinAfterStart, questions] of [['the game starts', true, 2
     await host.getByRole('button', { name: /Start game/ }).click();
     if (!lockJoinAfterStart) {
       await expect(host.locator('.pending-joins')).toContainText('Ela');
+      // The only Player's answer ends the question by itself; a click on "End question" would race that.
       await phone.locator('.answer-board button').first().click();
-      await host.getByRole('button', { name: /End question/ }).click();
     }
     await expect(late.getByText('This Room has already started.')).toBeVisible();
     await expect(host.locator('.pending-joins')).toHaveCount(0);

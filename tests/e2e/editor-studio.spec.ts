@@ -143,6 +143,14 @@ test('opens the shortcuts help and saves with Ctrl+S', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('Ctrl+D on the quiz details is not left to the browser, which would offer a bookmark', async ({ page }) => {
+  await page.locator('.sidebar-details').click();
+  await page.evaluate(() => window.addEventListener('keydown', (event) => { if (event.key === 'd') (window as { kept?: boolean }).kept = event.defaultPrevented; }));
+  await page.keyboard.press('Control+d');
+  expect(await page.evaluate(() => (window as { kept?: boolean }).kept)).toBe(true);
+  await expect(page.locator('.sidebar-item')).toHaveCount(1);
+});
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   test('the keyboard shortcuts button is not offered', async ({ page }) => {
