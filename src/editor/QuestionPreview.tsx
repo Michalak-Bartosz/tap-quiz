@@ -1,7 +1,8 @@
 import { ImageStage } from '../media/ImageStage';
 import { formatWeight } from './weightFormat';
 import { useState } from 'react';
-import { correctOptions, questionKindOf, type Question } from '../domain';
+import { correctOptions, questionKindOf, sliderStepCount, sliderValueAt, type Question } from '../domain';
+import { formatNumberText } from '../i18n/format';
 import { Icon } from '../ui/Icon';
 import { AnswerOption } from '../components/AnswerOption';
 import type { TranslationKey } from '../i18n';
@@ -42,7 +43,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
             {question.audioSourceType && <p className="preview-media-note"><Icon name="volumeUp" size="1em" /> {tx('previewMediaClip')}</p>}
             {(kind === 'ORAL' || question.delivery === 'buzzer') && <p className="host-free-answer-hint">{tx('previewBuzz')}</p>}
             {kind === 'ORAL' ? null : kind === 'SLIDER' || kind === 'TEXT'
-              ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${slider.min} – ${slider.max}` : tx('previewTextHint')}</p>
+              ? <p className="host-free-answer-hint">{kind === 'SLIDER' && slider ? `${formatNumberText(slider.min, locale)} – ${formatNumberText(slider.max, locale)}` : tx('previewTextHint')}</p>
               : kind === 'ORDERING'
               ? <ol className="host-order-list preview-order">{options.map((option, i) => <li key={i}>{option}</li>)}</ol>
               : <div className="answer-board">{options.map((option, i) => <AnswerOption key={i} as="div" index={i} text={option} state={correctOptions(question).includes(i) ? 'correct' : undefined} />)}</div>}
@@ -58,7 +59,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
             {kind === 'ORAL' || question.delivery === 'buzzer' ? (
               <button type="button" className="buzzer-button" tabIndex={-1}><Icon name="bolt" size="1.4em" /><span>{t('buzzerButton')}</span></button>
             ) : kind === 'SLIDER' && slider ? (
-              <div className="free-answer slider-answer"><output className="slider-value">{slider.min + Math.round((slider.max - slider.min) / slider.step / 2) * slider.step}</output><input type="range" className="slider-input" tabIndex={-1} min={slider.min} max={slider.max} step={slider.step} defaultValue={slider.min} /><div className="slider-bounds"><span>{slider.min}</span><span>{slider.max}</span></div></div>
+              <div className="free-answer slider-answer"><output className="slider-value">{formatNumberText(sliderValueAt(slider, Math.round(sliderStepCount(slider) / 2)), locale)}</output><input type="range" className="slider-input" tabIndex={-1} min={slider.min} max={slider.max} step={slider.step} defaultValue={slider.min} /><div className="slider-bounds"><span>{formatNumberText(slider.min, locale)}</span><span>{formatNumberText(slider.max, locale)}</span></div></div>
             ) : kind === 'TEXT' ? (
               <div className="free-answer text-answer"><input className="text-answer-input" tabIndex={-1} readOnly placeholder={t('textInputPlaceholder')} /></div>
             ) : kind === 'ORDERING' ? (

@@ -1,5 +1,5 @@
-import type { AnswerPart } from '../domain';
-import { QUIZ_LANGUAGES, type QuizLanguage, type QuizTranslations } from '../quiz/translations';
+import { questionKindOf, type AnswerPart, type Question } from '../domain';
+import { QUIZ_LANGUAGES, reorderOptionTranslations, type QuizLanguage, type QuizTranslations } from '../quiz/translations';
 
 /** Translated answers of the lists an author has moved away from, so a list that returns brings its translations back. */
 export type OptionTranslationMemory = Map<string, Partial<Record<QuizLanguage, readonly string[]>>>;
@@ -45,4 +45,15 @@ export function withoutRemovedParts(translations: QuizTranslations, questionId: 
       : translation;
   }
   return result;
+}
+
+/**
+ * What an edit of one question does to the translations: they follow moved and removed answers (`optionOrder[newIndex]` is the
+ * index the answer had before), a change of type and removed judged parts. `undefined` when the edit leaves them as they are.
+ */
+export function translationsAfterEdit(translations: QuizTranslations | undefined, before: Question | undefined, after: Question, optionOrder: readonly number[] | undefined, memory: OptionTranslationMemory): QuizTranslations | undefined {
+  if (!translations || !before) return undefined;
+  if (optionOrder) return reorderOptionTranslations(translations, after.id, optionOrder);
+  if (questionKindOf(before) !== questionKindOf(after)) return translationsAfterKindChange(translations, after.id, before.options, after.options, memory);
+  return before.parts && after.parts ? withoutRemovedParts(translations, after.id, before.parts, after.parts) : undefined;
 }

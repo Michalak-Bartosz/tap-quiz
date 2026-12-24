@@ -1,5 +1,6 @@
 import { useState, type InputHTMLAttributes, type KeyboardEvent } from 'react';
-import { formatNumberText, parseNumberText, stepNumber } from './numberText';
+import { formatNumberText } from '../i18n/format';
+import { parseNumberText, stepNumber } from './numberText';
 import { formatTimeText, parseTimeText } from './timeText';
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'min' | 'max' | 'step' | 'inputMode'> & {

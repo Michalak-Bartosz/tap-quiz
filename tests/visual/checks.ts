@@ -40,7 +40,8 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
     const describe = (el: Element) => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').trim().split(/\s+/)[0]} "${(el.textContent ?? '').trim().slice(0, 40)}"`;
     const brand = document.querySelector('.topbar .brand')?.getBoundingClientRect();
     const actions = document.querySelector('.topbar-actions')?.getBoundingClientRect();
-    if (brand && actions && brand.right > actions.left + 1) out.push('top bar: the brand overlaps the controls');
+    // With a large default font the controls take a row of their own, under the brand.
+    if (brand && actions && brand.right > actions.left + 1 && brand.bottom > actions.top + 1 && brand.top < actions.bottom - 1) out.push('top bar: the brand overlaps the controls');
     for (const el of Array.from(document.body.querySelectorAll('*'))) {
       const style = getComputedStyle(el);
       if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('svg, [aria-hidden="true"], .sr-only, [hidden]')) continue;
@@ -110,4 +111,71 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
     }
     return Array.from(new Set(out)).slice(0, 12);
   }, rules);
+}
+
+/**
+ * Windows High Contrast paints over every background, so whatever is drawn by one alone (a bar, a dot, the track of a
+ * slider) disappears unless forced-colors.css gives it a system colour. Every such mark on screen must still be seen.
+ */
+export async function highContrastProblems(page: Page): Promise<string[]> {
+  const gone = await vanishedMarks(page);
+  if (!gone.length) return [];
+  // A clip that starts or stops moves its marks between the measuring and the picture: only what stays gone counts.
+  await page.waitForTimeout(500);
+  const still = new Set(await vanishedMarks(page));
+  return gone.filter((line) => still.has(line));
+}
+
+async function vanishedMarks(page: Page): Promise<string[]> {
+  // High contrast adds borders of its own, so the marks are measured where they are in it.
+  await page.emulateMedia({ forcedColors: 'active' });
+  const marks = await page.evaluate(async () => {
+    await new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next)));
+    // A moving mark would not be where it was measured by the time the picture is taken. The switch of colours itself
+    // starts transitions, which are only seen at their end.
+    for (const animation of document.getAnimations()) animation instanceof CSSTransition ? animation.finish() : animation.pause();
+    const out: Array<{ name: string; x: number; y: number; width: number; height: number }> = [];
+    const painted = (style: CSSStyleDeclaration) => style.backgroundImage !== 'none' || !/rgba\(.*, 0\)|transparent/.test(style.backgroundColor);
+    const add = (el: Element, pseudo: string, box: { x: number; y: number; width: number; height: number }) => {
+      if (box.width < 3 || box.height < 3 || box.x < 0 || box.y < 0 || box.x + box.width > innerWidth || box.y + box.height > innerHeight) return;
+      // Something else lies over it (a dialog, a menu): it is not what is being looked at.
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      if (top && !el.contains(top) && !top.contains(el)) return;
+      out.push({ name: `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}${pseudo} in .${el.parentElement?.getAttribute('class') ?? ''}`, ...box });
+    };
+    for (const el of Array.from(document.body.querySelectorAll('*'))) {
+      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('svg, .confetti, .sr-only, [hidden]')) continue;
+      const { x, y, width, height } = el.getBoundingClientRect();
+      // A slider's track is read to the right of where its knob usually rests.
+      if (el.matches('input[type="range"]')) { add(el, '', { x: x + width * 0.75, y, width: width * 0.2, height }); continue; }
+      if ((el.textContent ?? '').trim() || el.querySelector('img, svg, canvas, video, input') || el.matches('img, svg, canvas, video, input, textarea, br, hr')) continue;
+      for (const pseudo of ['', '::before', '::after']) {
+        const style = getComputedStyle(el, pseudo || null);
+        if (pseudo && style.content === 'none') continue;
+        if (painted(style)) add(el, pseudo, { x, y, width, height });
+      }
+    }
+    return out;
+  });
+  const picture = (await page.screenshot({ animations: 'allow' })).toString('base64');
+  await page.emulateMedia({ forcedColors: null });
+  return page.evaluate(async ({ picture, marks }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${picture}`;
+    await image.decode();
+    const paint = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    paint.drawImage(image, 0, 0);
+    const scale = image.width / innerWidth;
+    for (const animation of document.getAnimations()) animation.play();
+    // Gone: the mark and the 3px around it are one colour.
+    return marks.filter((box) => {
+      const left = Math.max(0, Math.floor((box.x - 3) * scale));
+      const top = Math.max(0, Math.floor((box.y - 3) * scale));
+      const { data } = paint.getImageData(left, top, Math.ceil((box.width + 6) * scale), Math.ceil((box.height + 6) * scale));
+      for (let at = 4; at < data.length; at += 4) {
+        if (data[at + 3] && Math.abs(data[at]! - data[0]!) + Math.abs(data[at + 1]! - data[1]!) + Math.abs(data[at + 2]! - data[2]!) > 30) return false;
+      }
+      return true;
+    }).map((box) => `gone in high contrast: ${box.name}`);
+  }, { picture, marks });
 }

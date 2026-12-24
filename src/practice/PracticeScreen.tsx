@@ -199,7 +199,7 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
           : <div className="practice-oral"><p className="answer-status">{t('practiceOralHint')}</p>
             <button type="button" className="button button-primary button-wide" onClick={() => setRevealed(true)}>{t('practiceShowAnswer')}</button></div>)
         : kind === 'SLIDER' && question.slider
-        ? <>{Boolean(question.slider.closeRange) && <p className="answer-status">{t('tapSliderClose')}</p>}<SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} t={t} /></>
+        ? <>{Boolean(question.slider.closeRange) && <p className="answer-status">{t('tapSliderClose')}</p>}<SliderAnswer slider={question.slider} sentIndex={null} locked={false} onSubmit={(code) => submit({ code })} locale={locale} t={t} /></>
         : kind === 'TEXT'
           ? <TextAnswer sentText={null} locked={false} onSubmit={(text) => submit({ code: 0, text })} t={t} />
           : kind === 'MULTI'
@@ -232,8 +232,8 @@ function FeedbackView({ question, result, index, total, score, hearts, last, loc
       <h1 ref={headingRef} tabIndex={-1}>{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : close ? t(partly ? 'partlyTitle' : 'closeTitle') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
-        <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>
-        {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t)}</strong></div>}
+        <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), locale, { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>
+        {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t, locale)}</strong></div>}
       </div>
       <div className="result-stats">
         <div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(result.points, locale)}</strong></div>
@@ -286,8 +286,8 @@ function SummaryView({ summary, timed, locale, t, onRetry, onAgain, onExit }: {
                 {mistakes.map((result) => (
                   <li key={result.question.id}>
                     <strong>{result.question.text}</strong>
-                    <span className="practice-wrong"><Icon name="close" size="1em" /> {formatPracticeAnswer(result.question, result.answer, t('practiceNoAnswer'), { knew: t('practiceKnew'), missed: t('practiceMissed') })}</span>
-                    <span className="practice-right"><Icon name="check" size="1em" /> {formatCorrectAnswer(result.question, t)}</span>
+                    <span className="practice-wrong"><Icon name="close" size="1em" /> {formatPracticeAnswer(result.question, result.answer, t('practiceNoAnswer'), locale, { knew: t('practiceKnew'), missed: t('practiceMissed') })}</span>
+                    <span className="practice-right"><Icon name="check" size="1em" /> {formatCorrectAnswer(result.question, t, locale)}</span>
                   </li>
                 ))}
               </ol>

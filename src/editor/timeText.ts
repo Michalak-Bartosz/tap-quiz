@@ -1,5 +1,6 @@
 /** A moment of a clip as written in a field: seconds below a minute ("7.5"), then "1:30" or "1:02:03". */
-import { formatNumberText, parseNumberText } from './numberText';
+import { formatNumberText } from '../i18n/format';
+import { parseNumberText } from './numberText';
 
 export function formatTimeText(value: number | undefined, locale: string): string {
   if (value === undefined || value < 60) return formatNumberText(value, locale);

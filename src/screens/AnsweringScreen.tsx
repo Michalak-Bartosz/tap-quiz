@@ -1,4 +1,5 @@
 import { teamLabel } from '../i18n/teamNames';
+import { formatNumberText } from '../i18n/format';
 import { PlayerConnectionBanner } from '../components/PlayerConnectionBanner';
 import { AnswerOption } from '../components/AnswerOption';
 import { type PlayerRoomSnapshot, type PublicQuestion } from '../domain';
@@ -59,9 +60,9 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
       <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
-      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' && selectedOption === null && !snapshot.clipPending ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : isMulti ? t('tapAllCorrect') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${sliderValueAt(slider, selectedOption)} · ` : isText ? `${selectedText} · ` : `${(isMulti ? decodeChoices(selectedOption) : [selectedOption]).map((index) => String.fromCharCode(65 + index)).join(', ')} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
+      <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' && selectedOption === null && !snapshot.clipPending ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : isMulti ? t('tapAllCorrect') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${formatNumberText(sliderValueAt(slider, selectedOption), locale)} · ` : isText ? `${selectedText} · ` : `${(isMulti ? decodeChoices(selectedOption) : [selectedOption]).map((index) => String.fromCharCode(65 + index)).join(', ')} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
       {slider ? (
-        <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} t={t} />
+        <SliderAnswer key={currentQuestion.id} slider={slider} sentIndex={selectedOption} locked={locked} onSubmit={(index) => submitAnswer(index)} locale={locale} t={t} />
       ) : isText ? (
         <TextAnswer key={currentQuestion.id} sentText={selectedOption === null ? null : selectedText} locked={locked} secondsLeft={snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending ? countdown : null} onSubmit={(text) => submitAnswer(0, text)} t={t} />
       ) : isMulti ? (

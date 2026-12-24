@@ -25,6 +25,9 @@ export const recovery: Walk = async (stage) => {
   if (await confirm.isVisible()) await confirm.getByRole('button').last().click();
   await expect(bob.locator('.player-waiting')).toHaveCount(0);
   await stage.visit(bob, 'player-removed');
+  // The phones of one browser context share an entry per Room, which a real phone has to itself: the removed tab must not
+  // stay around to clear what Ola's tab writes there.
+  await bob.close();
 
   // The Host's tab goes away: the phone says so, and the library offers the Room back.
   await host.close({ runBeforeUnload: false });
@@ -36,6 +39,8 @@ export const recovery: Walk = async (stage) => {
   await stage.visit(again, 'setup-saved-room');
   await stage.button(again, 'resumeRoom').click();
   await expect(ola.locator('.player-waiting')).toBeVisible({ timeout: 30_000 });
+  // Removing Bartek cleared the shared entry: Ola's is back with the Host.
+  await expect.poll(() => again.evaluate(() => Object.keys(localStorage).some((name) => name.startsWith('tapquiz_player_session_v2:') && localStorage.getItem(name)!.includes('"nickname":"Ola"'))), { timeout: 30_000 }).toBe(true);
 
   await ola.close();
   // A session untouched for a while is offered in the library instead of being resumed on its own.
