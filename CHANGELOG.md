@@ -9,6 +9,8 @@ Release notes for each version are generated from merged pull requests when a `v
 - **Generate with AI** now asks the assistant to find pictures, videos and song clips itself (turn on its web search), with rules for good clips (a recognisable fragment, never quoted lyrics) and for a polished quiz. You can also limit it to your own links or to text only. A pasted reply has its links checked: the videos found are named, and links that do not work can be sent back to the assistant for new ones.
 - Ordering items that read the same (the digits of 1991) can be picked in either order: a correct answer no longer counts as wrong because of which of the two was tapped first. A clip question added as **Audio / video question** answers from the start of the clip, like a clip added to any other question.
 
+- **Share podium image** saves the picture to a file when the browser refuses to open its share sheet, instead of only showing an error.
+
 - On a very slow network a phone that has already reached the Host waits longer for its own connection to open, instead of giving up with “No Host answered in this Room”.
 
 - With manual approval, a request still waiting when the game starts (in a Room closed after its start) or when the last question is scored is refused right away: the phone says the game has started instead of waiting for a Host who could no longer let it in.
