@@ -21,7 +21,8 @@ Locally without the bundled browser: `PW_CHROMIUM_PATH=/path/to/chromium npm run
 `walks/` plays the app and calls `stage.visit(page, id)` for each. Everything else reads that list:
 
 - `layout.spec.ts` checks every state: desktop and TVs (English, light), phones and tablets (Polish, dark), and very long
-  words. A walk that skips one of its states fails.
+  words. A walk that skips one of its states fails. Its rules live in `checks.ts`: among them, labels named by a state's
+  `oneLine` stay on one line, a time bar covers no text and a one-line toast is no taller than its line.
 - `gallery.spec.ts` takes a picture of each, for a person to judge before a release ("Prepare release" attaches them; the
   `Visual` workflow can take them any time).
 - `src/visualCoverage.test.ts` (part of `npm test`) fails when a component, screen, question kind or dialog is not on the
