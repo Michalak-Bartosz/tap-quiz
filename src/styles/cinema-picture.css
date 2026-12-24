@@ -1,0 +1,34 @@
+/*
+ * Cinema mode with a picture question (Host and Practice): the bar with the question takes its own row and the picture
+ * starts under it, so nothing of the picture is covered. The picture is sized from the room that is left (`cqh`), however
+ * many lines the question takes. A clip without a picture keeps the whole screen (host-media-layout.css, practice-media.css).
+ */
+.host-question-body.is-cinema:has(.image-stage),
+.practice-play.is-cinema:has(.image-stage) {
+  position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; flex-direction: column; gap: 0;
+  width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; background: var(--black);
+}
+/* Not positioned: the cinema switch keeps to the corner of the screen, level with the bar. */
+.host-question-body.is-cinema:has(.image-stage) > .host-question-media,
+.practice-play.is-cinema:has(.image-stage) > .practice-media { position: static; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.host-question-body.is-cinema:has(.image-stage) > .stage-question { position: static; padding-bottom: var(--space-3); }
+.practice-play.is-cinema:has(.image-stage) > .practice-topline { position: static; }
+.host-question-body.is-cinema:has(.image-stage) > .auto-end-note { display: none; }
+.host-question-body.is-cinema > .host-question-media > .host-media-player:has(> .image-stage),
+.practice-play.is-cinema > .practice-media > .host-media-player:has(> .image-stage) {
+  flex: 1; height: auto; min-height: 0; container-type: size; --media-h: 100cqh;
+}
+/* The switch may not lie on the picture either. Wide screens: Practice keeps room for it in the top line, as the Host's bar does. */
+@media not all and (orientation: portrait) and (max-width: 37.4375rem) {
+  .practice-play.is-cinema:has(.image-stage) > .practice-topline { padding-right: 13.75rem; }
+  .practice-play.is-cinema:has(.image-stage) > .practice-media .cinema-toggle { top: var(--space-3); }
+}
+/* An upright phone: a row under the picture, where cinema-phone.css puts the Host's switch. */
+@media (orientation: portrait) and (max-width: 37.4375rem) {
+  .host-question-body.is-cinema:has(.image-stage) > .host-question-media,
+  .practice-play.is-cinema:has(.image-stage) > .practice-media { padding-bottom: calc(var(--space-5) + 3.5rem + env(safe-area-inset-bottom)); }
+  .practice-play.is-cinema:has(.image-stage) > .practice-media .cinema-toggle {
+    top: auto; bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); left: var(--space-4); right: var(--space-4);
+    justify-content: center; opacity: 1; border-color: var(--white-a35);
+  }
+}
