@@ -99,3 +99,22 @@ test('the save bar keeps its status beside the buttons until a phone width', asy
     expect(await tops(), `at ${width}`).toBeLessThan(3);
   }
 });
+
+test('on the narrowest phone a long word wraps in the preview and the helper shows what its sections hold', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const word = 'Konstantynopolitańczykowianeczkaijejprzyjaciółka';
+  await page.getByRole('textbox', { name: 'Your question' }).fill(word);
+  await page.getByRole('textbox', { name: 'Answer A' }).fill(word);
+  await page.getByRole('textbox', { name: 'Answer B' }).fill(word);
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  const frame = page.locator('.preview-frame');
+  await expect(frame).toBeVisible();
+  // What the frame hides to the side is text nobody can read.
+  expect(await frame.evaluate((box) => box.scrollWidth - box.clientWidth)).toBeLessThanOrEqual(0);
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Generate with AI' }).first().click();
+  const summaries = page.locator('.ai-fold > summary small');
+  await expect(summaries.first()).toBeVisible();
+  expect(await summaries.evaluateAll((all) => all.filter((small) => small.scrollWidth > small.clientWidth).map((small) => small.textContent))).toEqual([]);
+});

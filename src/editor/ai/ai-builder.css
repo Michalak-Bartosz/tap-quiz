@@ -12,6 +12,11 @@
 .ai-fold > summary { gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); }
 .ai-fold > summary small { min-width: 0; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-fold > summary.disclosure::after { margin-left: auto; }
+/* The narrowest phones: what a section holds goes under its name instead of being cut short. */
+@media (max-width: 22.5rem) {
+  .ai-fold > summary { flex-wrap: wrap; row-gap: var(--space-1); }
+  .ai-fold > summary .ai-section-title { flex-basis: 100%; }
+}
 .ai-fold > summary:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: -0.125rem; }
 .ai-fold > .ai-section-body { padding: 0 var(--space-5) var(--space-5); }
 .ai-builder .ai-form textarea, .ai-builder textarea.ai-prompt-text { width: 100%; resize: vertical; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) 0.8125rem; color: var(--ink); background: var(--surface); font: inherit; font-size: var(--fs-md); }

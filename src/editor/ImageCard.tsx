@@ -39,10 +39,15 @@ export function ImageCard({ onBlur, question, index, issue, kept, t, tx, onChang
   const start = startViewFractions(startZoom, question.imageFocus);
   const validImage = Boolean(image && /^(https?:|data:image\/)/i.test(image));
 
+  // A big photo takes a moment to shrink, and the author goes on writing: the picture joins the question as it is then.
+  const latest = useRef({ question, onChange });
+  latest.current = { question, onChange };
+
   const pickImage = async (file: File | undefined) => {
     if (!file) return;
     try {
-      onChange(withImage(question, await imageFileToDataUrl(file)));
+      const data = await imageFileToDataUrl(file);
+      latest.current.onChange(withImage(latest.current.question, data));
       setImageError('');
     } catch (error) {
       const code = error instanceof ImageFileError ? error.code : 'read';
