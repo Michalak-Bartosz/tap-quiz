@@ -55,6 +55,15 @@ export function clearEditorDraft(quizId: string): void {
   try { localStorage.removeItem(PREFIX + quizId); } catch { /* ignore */ }
 }
 
+/** Held by the tab that has a quiz open in its editor, so another tab does not take its draft for an abandoned one. */
+export const EDITING_LOCK = 'tapquiz_editing:';
+
+/** Ids of the quizzes open in an editor of some tab. */
+export async function openDraftIds(): Promise<string[]> {
+  const held = (await navigator.locks?.query().catch(() => undefined))?.held ?? [];
+  return held.flatMap((lock) => (lock.name?.startsWith(EDITING_LOCK) ? [lock.name.slice(EDITING_LOCK.length)] : []));
+}
+
 /** Id of an autosaved draft of a quiz that was never saved, so "Create quiz" can offer to restore it after a reload. */
 export function findOrphanDraftId(knownQuizIds: Iterable<string>): string | null {
   try {
