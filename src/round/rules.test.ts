@@ -35,6 +35,10 @@ describe('how a question is answered', () => {
     // Asked of one Player, then somebody was removed: that Player still answers.
     const asked = { ...open, target: 'a', players: open.players.slice(0, 3), options: { ...open.options!, buzzerFrom: 3 } };
     expect(currentDelivery(asked)).toBe('single');
+    // The same on its result, when the lives it cost bring the finale: that starts with the next question.
+    const scored = { ...asked, phase: 'ROUND_SUMMARY' as const, review: { questionIndex: 0, scoredAt: 0, before: {} } };
+    expect(currentDelivery(scored)).toBe('single');
+    expect(currentDelivery({ ...scored, questionIndex: 1, quiz: { ...scored.quiz, questions: [scored.quiz.questions[0], scored.quiz.questions[0]] } })).toBe('buzzer');
   });
   it('moves the last few Players to the buzzer when lives are on', () => {
     const lives = { turn: 'single' as const, lives: 3, buzzerFrom: 4 };
