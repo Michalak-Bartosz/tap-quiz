@@ -29,10 +29,11 @@ export function MediaClipBar({ ended, onReplay, replayLabel, finishedLabel, load
 }
 
 /** Stands where a clip would be (same size) while its file is read or after it failed. */
-export function MediaFrame({ video, failed = false, text }: { video: boolean; failed?: boolean; text: string }) {
+export function MediaFrame({ video, failed = false, text, retry }: { video: boolean; failed?: boolean; text: string; retry?: { label: string; run: () => void } }) {
   return (
     <div className={`media-frame${video ? '' : ' is-audio'}`}>
       <p className={failed ? 'media-error' : 'media-loading'} role="status">{text}</p>
+      {retry && <button type="button" className="button button-quiet" onClick={retry.run}>{retry.label}</button>}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { clipEndOf, clipSecondsOf } from './mediaClip';
 import { ImageStage } from './ImageStage';
 import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from './youtubeApi';
 import { MediaClipBar, MediaFrame } from './MediaClipBar';
-import { useClipShortcuts } from './useClipShortcuts';
+import { pressWithoutFocus, useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
 import { YouTubeStage } from './YouTubeStage';
 
@@ -79,6 +79,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
+  // YouTube also reports passing faults as errors, so a clip that failed can be loaded again.
+  const [attempt, setAttempt] = useState(0);
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
@@ -276,7 +278,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
-  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, stirChrome, locale]);
+  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, stirChrome, locale, attempt]);
 
   const clipEnd = clipEndOf(question);
   const isYouTube = question.audioSourceType === 'youtube';
@@ -321,6 +323,15 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     element.currentTime = question.audioStartSec;
     requestPlayback();
   };
+  const retryClip = () => {
+    setMediaError('');
+    setYoutubeReady(false);
+    setYoutubePlaying(false);
+    setYoutubeStarted(false);
+    autoPlayedRef.current = '';
+    setAttempt((value) => value + 1);
+  };
+  const retry = { label: t('imageLoadRetry'), run: retryClip };
   // The clip is due and has not begun: the embed loads, or an ad or a blocked autoplay stands in front of it.
   const youtubeWaiting = isYouTube && !youtubeStarted && autoPlay && !stopPlayback && !held && !mediaError;
   const waitingReady = youtubeWaiting && youtubeReady;
@@ -476,7 +487,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
 
   return (
-    <div className="host-media-player">
+    <div className="host-media-player" onMouseDown={pressWithoutFocus}>
       {question.imageUrl && <ImageStage
         src={question.imageUrl}
         alt={question.imageAlt ?? ''}
@@ -486,7 +497,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         wheelZoom={imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
       />}
-      {isYouTube && mediaError ? <MediaFrame video failed text={mediaError} /> : isYouTube ? (
+      {isYouTube && mediaError ? <MediaFrame video failed text={mediaError} retry={retry} /> : isYouTube ? (
         <>
           <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
@@ -532,7 +543,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         mediaError || !question.uploadedMediaId
           ? <MediaFrame video={video} failed text={mediaError || t('noMediaForQuestion')} />
           : <MediaFrame video={video} text={t('mediaLoading')} />
-      ) : mediaError ? <MediaFrame video={video} failed text={mediaError} /> : null}
+      ) : mediaError ? <MediaFrame video={video} failed text={mediaError} retry={retry} /> : null}
       {question.audioSourceType && <MediaClipBar
         ended={clipEnded}
         finishedLabel={t('mediaClipFinished')}

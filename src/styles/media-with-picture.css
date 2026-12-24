@@ -1,0 +1,16 @@
+/*
+ * A question may have a picture and a clip at once. Together they get the height one of them would get (`--media-h`), so
+ * neither the player nor the answers end up below the screen.
+ */
+:is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage) { --media-shared: var(--media-h); }
+/* Under the picture: the sound player and its row of buttons. */
+:is(.host-room-page, .practice-play) .host-media-player:has(> audio) > .image-stage { --media-h: calc(var(--media-shared) - 7rem); }
+/* A film or an online video is a second picture: the two halve the height. */
+:is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage):has(> .youtube-player, > video) > :is(.image-stage, .youtube-player, video) {
+  --media-h: calc((var(--media-shared) - 4rem) / 2);
+}
+/* A sound-only player shows nothing to look at: it keeps to a strip and the picture takes the rest. */
+:is(.host-room-page, .practice-play) .host-media-player:has(> .youtube-player.is-mode-audio) > .youtube-player.is-mode-audio { --media-h: 12.5rem; }
+:is(.host-room-page, .practice-play) .host-media-player:has(> .youtube-player.is-mode-audio) > .image-stage {
+  --media-h: max(calc((var(--media-shared) - 4rem) / 2), calc(var(--media-shared) - 16.5rem));
+}

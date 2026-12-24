@@ -86,8 +86,10 @@ export function useKeepFocus() {
       if (!document.querySelector('[aria-modal="true"]')) focusScreenHeading();
     };
     const onKey = (event: KeyboardEvent) => { keyboard = true; remember(event.target); };
-    const onPointer = () => { keyboard = false; };
-    const onFocus = (event: FocusEvent) => remember(event.target);
+    // The pointer makes every remembered place stale: a button clicked away must not pull the focus at the next key press,
+    // where it would take Space from the clip.
+    const onPointer = () => { keyboard = false; held = []; };
+    const onFocus = (event: FocusEvent) => { if (keyboard) remember(event.target); };
     // After the app's own effects, which may know better where the focus belongs.
     const observer = new MutationObserver(() => { if (keyboard && held.length && !timer) timer = window.setTimeout(check, 50); });
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'inert', 'class'] });

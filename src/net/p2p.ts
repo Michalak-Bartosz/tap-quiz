@@ -131,8 +131,19 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
     super();
   }
 
+  /**
+   * Trystero says goodbye on `beforeunload` only, which iOS Safari never fires (nor does every way of closing a tab):
+   * without this the other side shows a closed tab as connected for some 13 s.
+   */
+  private readonly onPageHide = (event: Event) => {
+    // A page kept for Back/Forward comes back with its connections.
+    if ((event as PageTransitionEvent).persisted) return;
+    for (const link of this.links) void link.room.leave().catch(() => undefined);
+  };
+
   /** Joins the signalling room(s); resolves once at least one path is ready. */
   async start(): Promise<void> {
+    window.addEventListener('pagehide', this.onPageHide);
     const first = this.openLink('nostr', this.roomId, 'reception');
     // The Host is always reachable on both paths; a Player opens MQTT only when needed.
     const second = this.role === 'host' ? this.openLink('mqtt', this.roomId, 'reception') : this.fallbackLink(first);
@@ -374,6 +385,7 @@ export class RoomPeer extends Emitter<{ close: []; error: [PeerError]; connectio
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    window.removeEventListener('pagehide', this.onPageHide);
     window.clearTimeout(this.discoveryTimer);
     for (const door of this.doors.values()) window.clearTimeout(door.timer);
     for (const connection of this.connections.values()) connection.markClosed();
