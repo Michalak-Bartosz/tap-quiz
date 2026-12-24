@@ -35,8 +35,10 @@ function knownClipSeconds(question: Pick<Question, 'audioSourceType' | 'audioSta
 
 /**
  * Practice has no Host to time the clip, so its clock runs from the moment the question opens, clip included. For a
- * question answered from the start of the clip the limit grows by the clip's length, as it does in a room.
+ * question answered from the start of the clip the limit grows by the clip's length, as it does in a room, rounded up
+ * to the whole seconds the clock shows (a clip may start and end between seconds).
  */
 export function practiceLimitSeconds(question: Pick<Question, 'audioSourceType' | 'answerFromClipStart' | 'timeLimit' | 'audioStartSec' | 'audioEndSec' | 'audioDurationSec'>): number {
-  return answersFromClipStart(question) ? question.timeLimit + knownClipSeconds(question) : question.timeLimit;
+  // To the millisecond first: 63.3 - 48.3 is a hair over 15 and must not round up to 16.
+  return answersFromClipStart(question) ? question.timeLimit + Math.ceil(Math.round(knownClipSeconds(question) * 1000) / 1000) : question.timeLimit;
 }

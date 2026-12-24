@@ -17,7 +17,9 @@ test('a second tab stays passive until the Host takes over control', async ({ co
   await expect(passive.getByRole('button', { name: /Resume Room/ })).toHaveCount(0);
 
   // Said in the language picked in the hosting tab since it was opened.
-  await active.locator('.language-option').filter({ hasText: /PL/ }).first().click();
+  const polish = active.locator('.language-option').filter({ hasText: /PL/ }).first();
+  await polish.click();
+  await expect(polish).toHaveAttribute('aria-pressed', 'true'); // the Polish table loads first
   await takeOver.click();
   await expect(active.getByText('Sterowanie pokojem przeniesiono do innej karty.')).toBeVisible();
   await expect(active.getByRole('button', { name: /Wznów pokój|Przejmij sterowanie/ }).first()).toBeVisible();
