@@ -43,6 +43,8 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
   const state = paused ? 'paused' : auction ? 'auction' : bidPlay ? 'bidPlay' : mine ? 'mine' : theirs ? 'other' : buzz?.blocked ? 'blocked' : falseStart ? 'early' : reading ? 'reading' : listening ? 'listen' : timeIsUp ? 'closed' : sent ? 'sent' : 'ready';
   const lockKey = answerLockKey(app.playerConnectionState);
   const offline = lockKey !== null;
+  // A pick made as the link died may have gone nowhere: had the Host got it, the attempt would have moved on.
+  useEffect(() => { if (offline) setPicked(null); }, [offline]);
   const attemptKey = `${snapshot.game ?? 0}:${snapshot.questionIndex}:${buzz?.attempt ?? 0}`;
   const mineAnswer = picked?.key === attemptKey ? picked : null;
   const isText = currentQuestion.kind === 'TEXT';

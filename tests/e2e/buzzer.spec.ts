@@ -469,3 +469,25 @@ test('a buzz that never reached the Host can be given again once the phone is ba
   await button.click();
   await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
 });
+
+test('an answer of the floor holder that never reached the Host can be picked again', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'pick', text: 'Which is a fruit?', options: ['Apple', 'Chair'], correctOptionIndex: 0, timeLimit: 120, delivery: 'buzzer', buzzer: { answerSec: 120 } }], { title: 'Pick again', rules: null });
+  const host = await openQuiz(context, 'Pick again');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.buzzer-button').click();
+  const apple = ola.locator('.answer-option').filter({ hasText: 'Apple' });
+  await expect(apple).toBeEnabled();
+
+  type Net = { __tapquizMockNet: Array<{ blackhole: () => void; restore: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.blackhole()));
+  await apple.click();
+  await expect(ola.locator('.buzzer-status')).toContainText('answers are locked', { timeout: 30_000 });
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(ola.locator('.buzzer-status')).not.toContainText('answers are locked', { timeout: 25_000 });
+
+  await expect(apple).toBeEnabled();
+  await apple.click();
+  await expect(host.locator('.buzzer-summary')).toContainText('Ola took the round');
+});
