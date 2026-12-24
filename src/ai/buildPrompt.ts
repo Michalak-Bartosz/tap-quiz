@@ -1,6 +1,6 @@
 import type { QuizLanguage } from '../domain';
 import type { Locale } from '../i18n';
-import { PROMPT_HINTS, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptLink, type PromptRules, type PromptTone } from './promptHints';
+import { PROMPT_HINTS, PROMPT_KINDS, type PromptDelivery, type PromptKind, type PromptLink, type PromptMedia, type PromptRules, type PromptTone } from './promptHints';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'mixed';
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'mixed'];
@@ -16,7 +16,7 @@ export type PromptOptions = {
   rules?: PromptRules;
   /** Question kinds that are not answered by everybody at once, to mix in. */
   deliveries?: PromptDelivery[];
-  /** The links in the notes are song clips for name-that-tune questions (implies media). */
+  /** Name that tune: the questions about songs play a clip of them. */
   musicClips?: boolean;
   /** Who the quiz is for (free text), and the voice of the questions. */
   audience?: string;
@@ -43,8 +43,8 @@ export type PromptOptions = {
   /** Things to leave out. */
   avoid?: string;
   notes: string;
-  /** The user will supply image/audio/YouTube links in the notes, and the assistant should attach them to questions. */
-  useMedia?: boolean;
+  /** Where pictures, films and music come from (default: the assistant looks for them). */
+  media?: PromptMedia;
   /** Adding to an existing quiz instead of writing a new one: its title and the texts of the questions it already has. */
   addTo?: { title: string; questions: string[] };
   /** Embed the compact format specification, so assistants that cannot open links still know the format. */
@@ -98,7 +98,7 @@ const COPY: Record<Locale, Copy> = {
       'Every "correctOptionIndex" points at the right entry of "options" (0-based); the correct answer is NOT always first.',
       'Lengths: title up to 70, description up to 180, question text up to 300, each option up to 150 characters.',
       'Every fact is true and every question has exactly one defensible answer; leave out anything you are unsure of.',
-      'Plain text in all strings (no Markdown); double quotes, no comments, no trailing commas.',
+      'Plain text in all strings (no Markdown, footnotes or citation marks); links are bare URLs; double quotes, no comments, no trailing commas.',
       ...(translations ? ['Each translation has the same question ids and exactly the same number and order of options as the original.'] : []),
     ],
     addIntro: (topic, title, count) => `Write ${count} new ${count === 1 ? 'question' : 'questions'} to add to an existing TapQuiz quiz titled "${title}". Topic: ${topic}.`,
@@ -123,7 +123,7 @@ const COPY: Record<Locale, Copy> = {
       'Każde "correctOptionIndex" wskazuje właściwy element "options" (licząc od 0); poprawna odpowiedź NIE jest zawsze pierwsza.',
       'Długości: tytuł do 70, opis do 180, treść pytania do 300, każda opcja do 150 znaków.',
       'Wszystkie fakty są prawdziwe, a każde pytanie ma dokładnie jedną uzasadnioną odpowiedź; pomiń to, czego nie jesteś pewien.',
-      'W tekstach zwykły tekst (bez Markdown); cudzysłowy proste, bez komentarzy i bez przecinków na końcu list.',
+      'W tekstach zwykły tekst (bez Markdown, przypisów i oznaczeń cytowań); linki to same adresy URL; cudzysłowy proste, bez komentarzy i bez przecinków na końcu list.',
       ...(translations ? ['Każde tłumaczenie ma te same id pytań oraz dokładnie tyle samo opcji, w tej samej kolejności, co oryginał.'] : []),
     ],
     addIntro: (topic, title, count) => `Napisz ${count} ${count === 1 ? 'nowe pytanie' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'nowe pytania' : 'nowych pytań'} do dodania do istniejącego quizu TapQuiz o tytule „${title}”. Temat: ${topic}.`,
@@ -150,16 +150,20 @@ export function buildPrompt(options: PromptOptions): string {
   const timeLimits = PROMPT_KINDS.filter((kind) => kindList.includes(kind)).flatMap((kind) => options.timeLimits?.[kind] ? [[kind, options.timeLimits[kind]] as const] : []);
   const links = (options.links ?? []).filter((link) => link.url.trim());
   const music = options.musicClips === true;
-  const media = options.useMedia === true || music || links.length > 0;
+  // Song clips cannot do without media.
+  const media = music && options.media === 'none' ? 'find' : options.media ?? 'find';
   const translations = options.extraLanguages.filter((extra) => extra !== options.language);
   const notes = options.notes.trim();
   const audience = options.audience?.trim();
   const avoid = options.avoid?.trim();
   const title = options.title?.trim();
   const share = options.deliveryShare ?? 25;
+  // These presets set the way of answering themselves: "everybody at once" would contradict what they ask for.
+  const presetDecidesWhoAnswers = !adding && ['MELODY', 'DUEL', 'ELIMINATION'].includes(options.rules ?? 'auto');
   const existingList = (adding?.questions ?? []).map((text, index) => `${index + 1}. ${text}`).join('\n');
   const lines = [
     adding ? copy.addIntro(topic, adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.intro(topic),
+    ...(media === 'find' ? ['', hints.searchFirst, ''] : []),
     ...(adding && existingList ? [copy.existing(existingList)] : []),
     copy.language(language[options.language], translations.map((extra) => language[extra])),
     ...(title && !adding ? [hints.title(title)] : []),
@@ -174,18 +178,22 @@ export function buildPrompt(options: PromptOptions): string {
     ...(options.timeLimit ? [hints.timeLimit(options.timeLimit)] : []),
     ...(timeLimits.length ? [hints.timeLimits(timeLimits.map(([kind, seconds]) => `${kind} ${seconds} s`).join(', '))] : []),
     ...(adding ? [] : [hints.rules[options.rules ?? 'auto']]),
-    ...(options.deliveryOnly === 'everyone' ? [hints.everyone] : options.deliveryOnly ? [hints.deliveryOnly[options.deliveryOnly]] : (options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share))),
-    ...(media ? [hints.media] : []),
-    ...(music ? [hints.music] : []),
-    ...(links.length ? [hints.links(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
+    ...(options.deliveryOnly === 'everyone' ? (presetDecidesWhoAnswers ? [] : [hints.everyone]) : options.deliveryOnly ? [hints.deliveryOnly[options.deliveryOnly]] : (options.deliveries ?? []).map((delivery) => hints.deliveries[delivery](share))),
     ...(adding ? [] : [hints.appearance(options.icon ?? '', options.color ?? '')]),
     ...(avoid ? [hints.avoid(avoid)] : []),
     ...(notes ? [copy.notes(notes)] : []),
+    '',
+    hints.quality,
+    '',
+    hints.media[media],
+    ...(links.length && media !== 'none' ? [hints.links(links.map((link, index) => `${index + 1}. ${link.url.trim()}${link.note.trim() ? ` (${link.note.trim()})` : ''}`).join('\n'))] : []),
+    // A quiz on any topic may turn out to ask about songs, so the song rules come whenever the assistant can find one.
+    ...(music || media === 'find' ? ['', hints.music] : []),
     '',
     copy.spec(options.docsUrl),
   ];
   // The format goes before the checklist and the output rule, so the last thing the assistant reads is what to return.
   if (options.includeFormat) lines.push('', copy.formatStart, options.formatText.trim(), copy.formatEnd);
-  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(kindList.includes('MULTI') ? [copy.checkMulti] : []), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output);
+  lines.push('', copy.checkTitle, ...[...copy.checks(count, translations.length > 0), ...(kindList.includes('MULTI') ? [copy.checkMulti] : []), ...(media === 'find' ? [hints.checkMedia] : []), ...(adding ? [copy.checkNew] : [])].map((check) => `- ${check}`), '', adding ? copy.addOutput(adding.title.trim() || (locale === 'pl' ? 'bez tytułu' : 'untitled'), count) : copy.output, ...(media === 'find' ? [hints.searchException] : []));
   return lines.join('\n');
 }

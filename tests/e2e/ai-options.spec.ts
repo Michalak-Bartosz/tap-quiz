@@ -31,7 +31,7 @@ test('every option of the builder reaches the prompt, and can be reset', async (
   await pick(page, 'Share of such questions', '50%');
   await expect(text).toHaveValue(/About 50% of the questions should be "delivery":"buzzer"/);
 
-  await open(page, 'Images, audio and links');
+  await open(page, 'Pictures, films and music');
   await page.getByRole('button', { name: 'Add a link' }).click();
   await page.getByRole('textbox', { name: 'Link 1', exact: true }).fill('https://pictures.test/map.png');
   await page.getByRole('textbox', { name: 'Note for link 1' }).fill('the map question');

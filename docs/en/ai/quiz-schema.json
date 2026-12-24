@@ -300,7 +300,7 @@
         "imageUrl": {
           "type": "string",
           "format": "uri",
-          "description": "Only an https URL the user supplied."
+          "description": "An https URL that really exists: supplied by the user or copied from a web search, never invented."
         },
         "imageAlt": {
           "type": "string",

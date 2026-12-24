@@ -25,6 +25,13 @@ export const library: Walk = async (stage) => {
   await stage.visit(page, 'ai-build');
   await page.locator('.ai-sheet [role="tab"]').nth(1).click();
   await stage.visit(page, 'ai-paste');
+  // A reply with two clips: one that YouTube knows and one that does not exist.
+  await page.route('https://www.youtube.com/oembed**', (route) => route.request().url().includes('dQw4w9WgXcQ')
+    ? route.fulfill({ json: { title: 'Rick Astley - Never Gonna Give You Up (Official Video)' } })
+    : route.fulfill({ status: 400, body: '' }));
+  await page.locator('.ai-sheet textarea').fill(JSON.stringify({ title: 'Hity', questions: ['dQw4w9WgXcQ', 'aaaaaaaaaaa'].map((youtubeVideoId, index) => (
+    { id: `q${index + 1}`, text: 'Jaka to piosenka?', options: ['a', 'b'], correctOptionIndex: 0, audioSourceType: 'youtube', youtubeVideoId })) }));
+  await stage.visit(page, 'ai-paste-links');
 
   const lost = await stage.open('host', './404.html');
   await stage.visit(lost, 'not-found');
