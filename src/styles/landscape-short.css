@@ -39,6 +39,17 @@
   .toast-item { animation-name: toast-in-bottom; }
 }
 
+/*
+ * The same phone with larger letters chosen in the browser (360px is then 18rem): the answer rows and the air above them
+ * give way, so the second row stays on screen.
+ */
+@media (orientation: landscape) and (max-height: 20rem) {
+  .player-page { padding-top: var(--space-1); }
+  .player-page .answer-board, .player-page .answer-board.is-true-false { grid-auto-rows: minmax(2.75rem, 1fr); gap: var(--space-1h); }
+  .player-page .answer-option { min-height: 2.75rem; padding-block: var(--space-1); }
+  .player-page .answer-option-badge { height: 1.75rem; }
+}
+
 /* Slider on a phone held sideways: a smaller value and less air keep "Send" above the fold. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .player-page .slider-answer, .practice-play .slider-answer { gap: var(--space-1); }

@@ -8,7 +8,8 @@
   .answer-option.is-correct { outline: 0.25rem double Highlight; outline-offset: 0.125rem; }
   .answer-option.is-wrong { border-style: dashed; }
   .active-player-list > li.answered { border: 0.125rem solid Highlight; }
-  .quiz-art, .brand-mark, .quiz-color-swatch { forced-color-adjust: none; }
+  /* Colours that are the information itself: a quiz's, and the team's that the phones show as well. */
+  .quiz-art, .brand-mark, .quiz-color-swatch, .team-tile-swatch { forced-color-adjust: none; }
   /* High contrast paints a plate behind text, and the huge countdown's plate reaches over the descenders above it. */
   .get-ready-title { position: relative; }
   /* Which toggle or tab is chosen is told by its fill alone. The outline stays free for the keyboard focus. */
@@ -21,6 +22,10 @@
   .result-page > .reaction-bar, .player-podium > .reaction-bar, .lobby-start, .answering-page .order-actions { background: Canvas; }
   /* Time left, progress and "now playing" are bars drawn by a background, which high contrast paints over. */
   :is(.deadline-bar > span, .auto-end-bar, .player-progress span, .quiz-stats-bar-track i, .youtube-wave i) { forced-color-adjust: none; background: CanvasText; }
+  /* So are the small marks drawn the same way: who is here, "waiting", a secured Room and the line between a slider's ends. */
+  :is(.player-dot, .secure-dot, .waiting-dots i, .host-slider-range > span) { forced-color-adjust: none; background: CanvasText; }
+  .player-dot.waiting { background: Canvas; border: 0.125rem solid CanvasText; }
+  .youtube-controls-seek { forced-color-adjust: none; }
   .youtube-controls-seek::-webkit-slider-runnable-track { background: linear-gradient(to right, CanvasText var(--seek-progress, 0%), GrayText var(--seek-progress, 0%)); }
   .youtube-controls-seek::-webkit-slider-thumb { background: CanvasText; }
   /* The correct answer is a filled tick next to empty ones. */

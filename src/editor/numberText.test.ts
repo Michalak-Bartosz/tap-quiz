@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumberText, parseNumberText, stepNumber } from './numberText';
+import { formatNumberText } from '../i18n/format';
+import { parseNumberText, stepNumber } from './numberText';
 
 describe('numbers in form fields', () => {
   it('reads a decimal comma and a decimal point in both languages', () => {

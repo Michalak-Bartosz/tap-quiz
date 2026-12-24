@@ -1,3 +1,5 @@
+import { formatNumberText } from '../i18n/format';
+import type { Locale } from '../i18n';
 import { useState } from 'react';
 import { sliderStepCount, sliderValueAt, TEXT_MAX_LENGTH, type PublicSliderConfig } from '../quiz/questionTypes';
 import type { TranslationKey } from '../i18n';
@@ -8,8 +10,9 @@ export const UNSENT_WARNING_SEC = 5;
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 /** Slider answer: pick a value on the track, then send it; stays editable until time is up. */
-export function SliderAnswer({ slider, sentIndex, locked, onSubmit, t }: {
+export function SliderAnswer({ slider, sentIndex, locked, onSubmit, locale, t }: {
   slider: PublicSliderConfig;
+  locale: Locale;
   sentIndex: number | null;
   locked: boolean;
   onSubmit: (index: number) => void;
@@ -20,7 +23,7 @@ export function SliderAnswer({ slider, sentIndex, locked, onSubmit, t }: {
   const sent = sentIndex === index;
   return (
     <div className="free-answer slider-answer">
-      <output className="slider-value" aria-label={t('sliderValueLabel')}>{sliderValueAt(slider, index)}</output>
+      <output className="slider-value" aria-label={t('sliderValueLabel')}>{formatNumberText(sliderValueAt(slider, index), locale)}</output>
       <input
         type="range"
         className="slider-input"
@@ -30,10 +33,10 @@ export function SliderAnswer({ slider, sentIndex, locked, onSubmit, t }: {
         value={index}
         disabled={locked}
         aria-label={t('sliderValueLabel')}
-        aria-valuetext={String(sliderValueAt(slider, index))}
+        aria-valuetext={formatNumberText(sliderValueAt(slider, index), locale)}
         onChange={(event) => setIndex(Number(event.target.value))}
       />
-      <div className="slider-bounds"><span>{slider.min}</span><span>{slider.max}</span></div>
+      <div className="slider-bounds"><span>{formatNumberText(slider.min, locale)}</span><span>{formatNumberText(slider.max, locale)}</span></div>
       <button type="button" className="button button-primary" aria-disabled={locked || sent || undefined} onClick={() => { if (!locked && !sent) onSubmit(index); }}>
         {sent ? t('sliderSent') : sentIndex !== null ? t('sliderUpdate') : t('sliderSend')}
       </button>

@@ -1,5 +1,11 @@
 import type { Locale } from './index';
 
+/** A number of a quiz (a slider value) as it is shown and typed: Polish uses a decimal comma. Never grouped: years stay years. */
+export function formatNumberText(value: number | undefined, locale: string): string {
+  if (value === undefined) return '';
+  return locale.startsWith('pl') ? String(value).replace('.', ',') : String(value);
+}
+
 /** Seconds with one decimal in the locale's own notation (Polish "1,2", English "1.2"). */
 export function formatSeconds(milliseconds: number, locale: Locale): string {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(milliseconds / 1000);

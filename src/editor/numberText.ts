@@ -1,9 +1,3 @@
-/** How a number is written in a form field: Polish uses a decimal comma, like the "×1,5" chips next to it. */
-export function formatNumberText(value: number | undefined, locale: string): string {
-  if (value === undefined) return '';
-  return locale.startsWith('pl') ? String(value).replace('.', ',') : String(value);
-}
-
 /**
  * Reads what the author typed. Both "1.5" and "1,5" mean one and a half in every language; only English groups
  * thousands with commas ("1,000"). Anything unfinished or not a number is undefined.

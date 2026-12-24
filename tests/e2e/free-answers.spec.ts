@@ -48,6 +48,34 @@ test('Players answer slider and short text questions', async ({ context }) => {
   await expect(phone.locator('.result-stats > div').first()).toContainText(/\+[2-5]\d\d/);
 });
 
+// The editor writes and reads a decimal comma in Polish, so the game has to show one too.
+test('a Polish game shows slider numbers with a decimal comma', async ({ context }) => {
+  await seedQuiz(context, [
+    { id: 'half', text: 'Ile to połowa z pięciu?', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 60, slider: { min: 0.5, max: 4.5, step: 0.5, correct: 2.5, tolerance: 0.5 } },
+  ], { title: 'Liczby', locale: 'pl' });
+  const host = await context.newPage();
+  await host.goto('./');
+  await host.locator('.quiz-card').filter({ hasText: 'Liczby' }).locator('.quiz-select').click();
+  await host.getByRole('button', { name: 'Skonfiguruj pokój' }).click();
+  await host.getByRole('button', { name: 'Utwórz pokój' }).click();
+  const link = await host.locator('.link-field').first().inputValue();
+  const phone = await joinPhone(context, link, 'Ola', { nameLabel: 'Twoje imię', joinLabel: /Dołącz/ });
+
+  await host.locator('.lobby-start .button-primary').click();
+  await expect(host.locator('.host-slider-range')).toHaveText('0,54,5');
+  await expect(phone.locator('.slider-bounds')).toHaveText('0,54,5');
+  await phone.locator('.slider-input').fill('3'); // the fourth step from 0,5
+  await expect(phone.locator('.slider-value')).toHaveText('2');
+  await phone.locator('.slider-input').fill('2');
+  await expect(phone.locator('.slider-value')).toHaveText('1,5');
+  await phone.locator('.answer-send, .slider-answer button').first().click();
+  await expect(phone.locator('.answer-status')).toContainText('1,5');
+  await host.locator('.host-stage').getByRole('button', { name: 'Zakończ pytanie' }).click();
+  await expect(host.locator('.correct-reveal')).toContainText('2,5 (±0,5)');
+  await expect(phone.locator('.result-page')).toContainText('1,5');
+  await expect(phone.locator('.result-page')).toContainText('2,5');
+});
+
 test('the editor builds slider and short answer questions and flags bad settings', async ({ page }) => {
   await useEnglish(page);
   await page.goto('/');

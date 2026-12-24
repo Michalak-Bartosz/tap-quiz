@@ -8,7 +8,7 @@ import { playSound } from '../audio/sfx';
 import { useCountdownSound } from '../audio/useCountdownSound';
 import { HostMediaPlayer } from '../media/HostMediaPlayer';
 import { RevealImage, hasRevealImage } from './RevealImage';
-import { formatRoundPoints } from '../i18n/format';
+import { formatNumberText, formatRoundPoints } from '../i18n/format';
 import { formatPlayerCount, translate, type Locale, type TranslationKey } from '../i18n';
 import { correctOptions, hasAnswerTiles, pickedOptions, playerOptions, questionKindOf, playedTeams, rankTeams, rankPlayers, type RoomSnapshot } from '../domain';
 import { AnswerOption } from './AnswerOption';
@@ -161,8 +161,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
     <>
           <div className="summary-answer">
           {voided ? <div className="correct-reveal"><Icon name="info" size="1.6em" /><div><strong>{t('questionVoided')}</strong><small>{t('questionVoidedNote')}</small></div></div>
-          : isBuzzer ? <BuzzerSummary snapshot={snapshot} t={t} /> : <>
-          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} t={t} /></div></div>
+          : isBuzzer ? <BuzzerSummary snapshot={snapshot} locale={locale} t={t} /> : <>
+          <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} locale={locale} t={t} /></div></div>
           <div className="answer-distribution" data-close={closeness || undefined} aria-label={t('answerDistribution')}>
             {(correctVersusOther ? groups.map(([, label]) => label) : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
               const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
@@ -253,7 +253,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
             </>
             : isFreeForm
             ? <div className="host-answer-frame">
-              {question.slider && <p className="host-slider-range" aria-label={t('sliderRange', { min: question.slider.min, max: question.slider.max })}><b>{question.slider.min}</b><span aria-hidden="true" /><b>{question.slider.max}</b></p>}
+              {question.slider && <p className="host-slider-range" aria-label={t('sliderRange', { min: formatNumberText(question.slider.min, locale), max: formatNumberText(question.slider.max, locale) })}><b>{formatNumberText(question.slider.min, locale)}</b><span aria-hidden="true" /><b>{formatNumberText(question.slider.max, locale)}</b></p>}
               {!spokenBy && <p className="host-free-answer-hint">{kind === 'SLIDER' ? t(question.slider?.closeRange ? 'tapSliderClose' : 'tapSlider') : t('typeAnswer')}</p>}
             </div>
             : isOrdering
