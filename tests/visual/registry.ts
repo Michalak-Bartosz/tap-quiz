@@ -115,6 +115,7 @@ export const STATES = {
   'player-offline-game': { no: 58, walk: 'recovery', title: 'Gracz: utracone połączenie w grze', ready: '.toast-item', who: 'player', shows: ['components/PlayerConnectionBanner'] },
   'player-room-closed': { no: 59, walk: 'recovery', title: 'Gracz: pokój zamknięty', ready: '.join-page [role="alert"]', who: 'player', shows: ['screens/JoinScreen'] },
   'library-saved-room': { no: 60, walk: 'recovery', title: 'Biblioteka: przerwany pokój Hosta', ready: '.resume-banner', who: 'host', shows: ['components/SavedRoomBanner'] },
+  'library-close-room': { no: 115, walk: 'recovery', title: 'Biblioteka: zamykanie przerwanego pokoju', ready: '[role="alertdialog"]', who: 'host', shows: ['ui/notify/ConfirmDialog'] },
   'setup-saved-room': { no: 61, walk: 'recovery', title: 'Host: powrót do pokoju', ready: '.setup-saved-room', who: 'host', shows: ['screens/SetupScreen', 'components/SavedRoomBanner'] },
   'library-resume': { no: 62, walk: 'recovery', title: 'Biblioteka: powrót do gry', ready: '.player-resume-card', who: 'player', shows: ['components/PlayerResumeCard'] },
 
@@ -221,6 +222,7 @@ export const DIALOGS: Record<string, StateId[]> = {
   'screens/LibraryScreen': ['library-delete'],
   'screens/EditorScreen': ['editor-draft', 'editor-discard', 'editor-conflict'],
   'screens/HostRoomScreen': ['host-close-confirm'],
+  'components/SavedRoomBanner': ['library-close-room'],
   'practice/PracticeScreen': ['practice-exit'],
   'components/RoundCorrections': ['host-corrections'],
   'editor/ImageCropper': ['editor-crop'],

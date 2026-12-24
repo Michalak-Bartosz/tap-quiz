@@ -34,6 +34,9 @@ export const recovery: Walk = async (stage) => {
   await stage.visit(ola, 'player-offline');
   const again = await stage.open('host');
   await stage.visit(again, 'library-saved-room');
+  await again.locator('.resume-banner .danger').click();
+  await stage.visit(again, 'library-close-room');
+  await again.getByRole('alertdialog').getByRole('button', { name: stage.exact('confirmCancel') }).click();
   await again.locator('.quiz-card').filter({ hasText: quiz.quiz.title }).locator('.quiz-select').click();
   await stage.button(again, 'setUpRoom').click();
   await stage.visit(again, 'setup-saved-room');

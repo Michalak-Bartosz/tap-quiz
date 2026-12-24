@@ -16,6 +16,7 @@ import type { AppModel } from '../app/useAppModel';
 import { ReactionLayer } from '../components/ReactionLayer';
 import { Icon } from '../ui/Icon';
 import { deliveryAt } from '../round/rules';
+import { closesWithoutAsking } from '../host/hostRoomState';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 import { useCopyLink } from '../ui/useCopyLink';
 import { useOwnClicks } from '../ui/pressGuard';
@@ -45,7 +46,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
   const requestClose = () => {
-    if (snapshot.phase === 'LOBBY' && snapshot.players.length === 0) endHostRoom(true);
+    if (closesWithoutAsking(snapshot)) endHostRoom(true);
     else setPendingAction({ type: 'close' });
   };
   // Removing a player in the lobby is harmless (they can rejoin); once the game runs it is final.
