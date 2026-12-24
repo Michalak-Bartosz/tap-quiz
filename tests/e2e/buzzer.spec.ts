@@ -447,3 +447,25 @@ test('removing the only Player who could still buzz in ends the round', async ({
 
   await expect(host.getByRole('button', { name: 'Next question' })).toBeVisible();
 });
+
+test('a buzz that never reached the Host can be given again once the phone is back', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'tune', text: 'Name this song', kind: 'ORAL', options: [], correctOptionIndex: 0, timeLimit: 120, delivery: 'buzzer' }], { title: 'Buzz again', rules: null });
+  const host = await openQuiz(context, 'Buzz again');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const button = ola.locator('.buzzer-button');
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+
+  // A link that is dead without knowing it swallows the tap; the phone gives it up after 15 s of silence.
+  type Net = { __tapquizMockNet: Array<{ blackhole: () => void; restore: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.blackhole()));
+  await button.click();
+  await expect(ola.locator('.buzzer-status')).toContainText('answers are locked', { timeout: 30_000 });
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(ola.locator('.buzzer-status')).not.toContainText('answers are locked', { timeout: 25_000 });
+
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+  await button.click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+});

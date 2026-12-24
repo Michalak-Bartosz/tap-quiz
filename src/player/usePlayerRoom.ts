@@ -468,9 +468,12 @@ export function usePlayerRoom(state: PlayerRoomState) {
 
   /** The attempt this phone has already buzzed in on, so the button shows "sent" and cannot be tapped twice. */
   const [buzzedKey, setBuzzedKey] = useState('');
-  // Another game or another Room starts with the same question numbers: a tap of the old one must not count there.
+  // Forgotten once no question is open (another game or Room starts with the same question numbers) and when the link is
+  // lost (the buzz may have gone nowhere; the Host's state says whether it arrived).
   const playerPhase = snapshot?.phase;
-  useEffect(() => { if (playerPhase !== 'QUESTION_ACTIVE') setBuzzedKey(''); }, [playerPhase]);
+  useEffect(() => {
+    if (playerPhase !== 'QUESTION_ACTIVE' || playerConnectionState !== 'connected') setBuzzedKey('');
+  }, [playerPhase, playerConnectionState]);
   const submitBuzz = () => {
     const runtime = playerRef.current;
     if (!runtime || !snapshot || !('self' in snapshot) || snapshot.phase !== 'QUESTION_ACTIVE' || !snapshot.buzz ||
