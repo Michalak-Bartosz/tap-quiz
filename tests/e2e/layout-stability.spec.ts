@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { animationsDone } from './helpers/settle';
+import { useEnglish } from './helpers/app';
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
@@ -76,11 +77,7 @@ for (const viewport of VIEWPORTS) {
     test.describe(`${screenName} @ ${viewport.name}`, () => {
       test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        await page.addInitScript(() => {
-          if (!localStorage.getItem('tapquiz_settings_v1')) {
-            localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-          }
-        });
+        await useEnglish(page);
         await page.goto('/');
         await open(page);
         await settle(page);

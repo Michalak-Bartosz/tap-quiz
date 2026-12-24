@@ -2,15 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_DEMO_QUIZ } from '../../src/domain';
 import { mockDemoMedia } from './fixtures';
 import { stubYouTube } from './helpers/youtube';
+import { useEnglish } from './helpers/app';
 
 const QUESTIONS = DEFAULT_DEMO_QUIZ.questions.length;
 
 test.beforeEach(async ({ context }) => {
   await mockDemoMedia(context);
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(context);
 });
 
 // The click is dispatched on the tile itself: media above it changes height while it loads (a pointer click aimed just before

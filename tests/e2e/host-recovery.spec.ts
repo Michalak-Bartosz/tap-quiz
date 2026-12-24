@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+import { TALL_PHONE, createRoom, joinPhone, openPhone, openQuiz, openSetup, question } from './helpers/room';
 
 const drop = (page: Page) => page.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ drop: () => void }> }).__tapquizMockNet.forEach((net) => net.drop()));
 const restore = (page: Page) => page.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ restore: () => void }> }).__tapquizMockNet.forEach((net) => net.restore()));
@@ -21,12 +21,9 @@ test('a Room that cannot start offline says why and can be hosted again', async 
 test('the Setup screen offers a Room left in another visit, to take back or to close', async ({ context }) => {
   const host = await openSetup(context);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await host.close();
-  const again = await context.newPage();
-  await again.goto('./');
-  await again.locator('.quiz-card').filter({ hasText: 'Room quiz' }).locator('.quiz-select').click();
-  await again.getByRole('button', { name: /Set up a Room/ }).click();
+  const again = await openQuiz(context, 'Room quiz');
   await expect(again.getByRole('heading', { name: 'Finish the last game first.' })).toBeVisible();
   await expect(again.getByRole('button', { name: /Create Room/ })).toHaveCount(0);
   await again.getByRole('button', { name: /Resume Room/ }).click();
@@ -34,10 +31,7 @@ test('the Setup screen offers a Room left in another visit, to take back or to c
   await expect(again.locator('.roster-player').filter({ hasText: 'Ann' })).toHaveCount(1);
   await again.close();
 
-  const third = await context.newPage();
-  await third.goto('./');
-  await third.locator('.quiz-card').filter({ hasText: 'Room quiz' }).locator('.quiz-select').click();
-  await third.getByRole('button', { name: /Set up a Room/ }).click();
+  const third = await openQuiz(context, 'Room quiz');
   await third.getByRole('button', { name: /Close Room/ }).click();
   const confirm = third.getByRole('alertdialog');
   if (await confirm.isVisible()) await confirm.getByRole('button', { name: /Close Room/ }).click();
@@ -78,7 +72,7 @@ test('a phone that lost the Room locks every kind of answer until it is back', a
     question('Order', { kind: 'ORDERING', options: ['a', 'b', 'c'], correctOptionIndex: 0 }),
   ]);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await ann.bringToFront();
@@ -98,14 +92,11 @@ test('a phone that lost the Room locks every kind of answer until it is back', a
 test('a phone says when the Host cannot be reached, and when the Room is closed', async ({ context }) => {
   const host = await openSetup(context);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
 
   // A Host that does not answer: the join gives up and says so.
   await host.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ blackhole: () => void }> }).__tapquizMockNet.forEach((net) => net.blackhole()));
-  const late = await context.newPage();
-  await late.goto(link);
-  await late.getByLabel('Your name').fill('Ben');
-  await late.getByRole('button', { name: /Join/ }).click();
+  const late = await openPhone(context, link, 'Ben', { viewport: null });
   await expect(late.getByRole('alert')).toBeVisible({ timeout: 20_000 });
   await expect(late.getByRole('button', { name: /Join/ })).toBeEnabled();
   await restore(host);

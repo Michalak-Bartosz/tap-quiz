@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedQuiz } from './helpers/room';
 
 const SHAPES = [
   { name: 'tall window', width: 700, height: 1900 },
@@ -10,12 +11,8 @@ const SHAPES = [
 for (const shape of SHAPES) {
   test(`Practice answer tiles stay reasonably tall and fit the window (${shape.name})`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: shape.width, height: shape.height } });
-    await context.addInitScript(() => {
-      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'dark', hapticsEnabled: false }));
-      const question = { id: 'a', text: 'What do koalas mostly eat?', options: ['Eucalyptus leaves', 'Bamboo shoots', 'Tree bark', 'Acacia flowers'], correctOptionIndex: 0, timeLimit: 60 };
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'k', quiz: { title: 'Koala quiz', description: '', questions: [question] } }]));
-    });
+    const question = { id: 'a', text: 'What do koalas mostly eat?', options: ['Eucalyptus leaves', 'Bamboo shoots', 'Tree bark', 'Acacia flowers'], correctOptionIndex: 0, timeLimit: 60 };
+    await seedQuiz(context, [question], { title: 'Koala quiz', rules: null, theme: 'dark' });
     const page = await context.newPage();
     await page.goto('/');
     await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice/ }).first().click();

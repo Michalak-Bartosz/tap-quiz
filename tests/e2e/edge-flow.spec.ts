@@ -1,32 +1,14 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { askToRemove } from './helpers/room';
+import { askToRemove, openPhone, openRoom, question } from './helpers/room';
 
-async function startRoom(context: BrowserContext, questions: number, openDoor = false) {
-  await context.addInitScript(({ count, open }) => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false, ...(open ? { lockJoinAfterStart: false } : {}) }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 60 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'edge-quiz',
-      quiz: { title: 'Edge quiz', description: '', questions: Array.from({ length: count }, (_, index) => q(`Question ${index + 1}?`)) },
-    }]));
-  }, { count: questions, open: openDoor });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Edge quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  return { host, link };
+function startRoom(context: BrowserContext, questions: number, openDoor = false) {
+  const list = Array.from({ length: questions }, (_, index) => question(`Question ${index + 1}?`));
+  return openRoom(context, list, { title: 'Edge quiz', rules: { autoEndWhenAllAnswered: false, ...(openDoor ? { lockJoinAfterStart: false } : {}) } });
 }
 
+/** Joins a Room that may already be playing, so the phone can land on any of the game screens. */
 async function join(context: BrowserContext, link: string, name: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
+  const phone = await openPhone(context, link, name);
   await expect(phone.locator('.player-waiting, .answering-page, .result-page')).toBeVisible({ timeout: 15_000 });
   return phone;
 }

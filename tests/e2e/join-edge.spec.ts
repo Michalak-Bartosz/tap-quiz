@@ -1,63 +1,34 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, halfMinute, joinPhone, openPhone, openSetup } from './helpers/room';
 
 async function startRoom(context: BrowserContext, configure?: (host: Page) => Promise<void>) {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'edge-quiz',
-      quiz: { title: 'Edge quiz', description: '', questions: [q('2 + 2?'), q('1 + 3?')] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Edge quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  const host = await openSetup(context, halfMinute('2 + 2?', '1 + 3?'), { title: 'Edge quiz', rules: null });
   await configure?.(host);
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  return { host, link };
+  return { host, link: await createRoom(host) };
 }
 
 test('a link with a capitalised Room id still reaches the Host', async ({ context }) => {
   const { link } = await startRoom(context);
   const upper = link.replace(/join=([0-9a-f-]+)/, (_, id: string) => `join=${id.toUpperCase()}`);
   expect(upper).not.toBe(link);
-  const phone = await context.newPage();
-  await phone.goto(upper);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await joinPhone(context, upper, 'Ola', { viewport: null });
 });
 
 test('a Player who dropped in the lobby can rejoin under the same name', async ({ context }) => {
   const { host, link } = await startRoom(context);
-  const first = await context.newPage();
-  await first.goto(link);
-  await first.getByLabel('Your name').fill('Ola');
-  await first.getByRole('button', { name: /Join/ }).click();
-  await expect(first.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const first = await joinPhone(context, link, 'Ola', { viewport: null });
   await first.close();
   await expect(host.locator('.player-chip, .roster-player, .lobby-player').filter({ hasText: 'Ola' }).first()).toBeVisible();
 
   // The saved session is gone (cleared storage, other browser): the name alone brings the Player back.
   await host.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:'))
     .forEach((key) => localStorage.removeItem(key)));
-  const second = await context.newPage();
-  await second.goto(link);
-  await second.getByLabel('Your name').fill('Ola');
-  await second.getByRole('button', { name: /Join/ }).click();
-  await expect(second.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await joinPhone(context, link, 'Ola', { viewport: null });
 });
 
 test('a removed Player gets a code field and can rejoin with the room link', async ({ context }) => {
   const { host, link } = await startRoom(context);
-  const phone = await context.newPage();
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Bob');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Bob', { viewport: null });
   await host.getByRole('button', { name: /Remove player: Bob/ }).click();
   await expect(phone.getByText('The Host removed you from this Room.')).toBeVisible();
   await expect(phone.getByRole('button', { name: /Join Room/ })).toBeDisabled();
@@ -69,10 +40,7 @@ test('a removed Player gets a code field and can rejoin with the room link', asy
 test('a team chosen while others join stays chosen, and the name typed last is the one kept', async ({ context }) => {
   const { link } = await startRoom(context, async (host) => { await host.locator('.radio-card').nth(1).click(); });
   const join = async (name: string) => {
-    const phone = await context.newPage();
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill(name);
-    await phone.getByRole('button', { name: /Join/ }).click();
+    const phone = await openPhone(context, link, name, { viewport: null });
     await phone.getByRole('button', { name: /Choose your team/ }).click();
     await phone.getByRole('listbox').getByRole('option').first().click();
     return phone;
@@ -94,11 +62,7 @@ test('a team chosen while others join stays chosen, and the name typed last is t
 
 test('a refused name after a pasted link asks for another name, not for the link again', async ({ context }) => {
   const { link } = await startRoom(context);
-  const first = await context.newPage();
-  await first.goto(link);
-  await first.getByLabel('Your name').fill('Ola');
-  await first.getByRole('button', { name: /Join/ }).click();
-  await expect(first.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await joinPhone(context, link, 'Ola', { viewport: null });
 
   const phone = await context.newPage();
   await phone.goto('./');
@@ -141,11 +105,7 @@ for (const [name, leave] of [
 
 test('a duplicated phone tab takes the seat, and the first one waits to be asked to take it back', async ({ context }) => {
   const { link } = await startRoom(context);
-  const first = await context.newPage();
-  await first.goto(link);
-  await first.getByLabel('Your name').fill('Ola');
-  await first.getByRole('button', { name: /Join/ }).click();
-  await expect(first.locator('.player-waiting')).toBeVisible();
+  const first = await joinPhone(context, link, 'Ola', { viewport: null });
 
   // What the browser's "Duplicate tab" does: the new page starts with a copy of this tab's session storage.
   const [second] = await Promise.all([context.waitForEvent('page'), first.evaluate(() => { window.open(location.href); })]);

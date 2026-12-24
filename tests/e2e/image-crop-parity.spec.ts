@@ -1,22 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { deflateSync } from 'node:zlib';
-
-function png(width: number, height: number): string {
-  const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 120)])));
-  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc = (buffer: Buffer) => { let c = 0xffffffff; for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  const chunk = (type: string, data: Buffer) => {
-    const head = Buffer.alloc(4); head.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const tail = Buffer.alloc(4); tail.writeUInt32BE(crc(body));
-    return Buffer.concat([head, body, tail]);
-  };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 2;
-  const file = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
-  return `data:image/png;base64,${file.toString('base64')}`;
-}
-
-
+import { createRoom, openPhone, openQuiz, seedQuiz } from './helpers/room';
+import { png } from './helpers/media';
 
 /** The visible part of the picture, as fractions of the picture: the same numbers must come out in the editor, Practice and on the Host. */
 const crop = (page: Page, selector: string) => page.locator(selector).evaluate((img) => {
@@ -38,11 +22,7 @@ for (const picture of PICTURES) {
     const quiz = { title: 'Crop quiz', description: '', questions: [
       { id: 'c', text: 'Which detail?', options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl: png(picture.width, picture.height), imageFocus: picture.focus, imageZoom: picture.zoom },
     ] };
-    await context.addInitScript((q) => {
-      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'cq', quiz: q }]));
-    }, quiz);
+    await seedQuiz(context, quiz.questions, { title: quiz.title, rules: null });
     const page = await context.newPage();
     await page.goto('/');
     const card = page.locator('.quiz-card').filter({ hasText: 'Crop quiz' });
@@ -79,13 +59,8 @@ for (const picture of PICTURES) {
     await page.goto('/');
     await card.locator('.quiz-select').click();
     await page.getByRole('button', { name: /Set up a Room/ }).click();
-    await page.getByRole('button', { name: /Create Room/ }).click();
-    const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill('Ola');
-    await phone.getByRole('button', { name: /Join/ }).click();
+    const link = await createRoom(page);
+    await openPhone(context, link, 'Ola');
     await expect(page.locator('.roster-player')).toHaveCount(1);
     await page.bringToFront();
     await page.getByRole('button', { name: /Start game/ }).click();
@@ -107,11 +82,7 @@ for (const picture of [...PICTURES, { name: 'square', width: 300, height: 300, f
     const quiz = { title: 'Cinema quiz', description: '', questions: [
       { id: 'c', text: 'Which detail?', options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl: png(picture.width, picture.height), imageFocus: picture.focus, imageZoom: picture.zoom },
     ] };
-    await page.addInitScript((q) => {
-      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'cq', quiz: q }]));
-    }, quiz);
+    await seedQuiz(page.context(), quiz.questions, { title: quiz.title, rules: null });
     for (const shape of SHAPES) {
       await page.setViewportSize(shape);
       await page.goto('/');
@@ -139,22 +110,10 @@ for (const picture of PICTURES) {
     const quiz = { title: 'Host cinema quiz', description: '', questions: [
       { id: 'c', text: 'Which detail?', options: ['a', 'b', 'c', 'd'], correctOptionIndex: 0, timeLimit: 30, imageUrl: png(picture.width, picture.height), imageFocus: picture.focus, imageZoom: picture.zoom },
     ] };
-    await context.addInitScript((q) => {
-      if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'cq', quiz: q }]));
-    }, quiz);
-    const page = await context.newPage();
-    await page.goto('/');
-    await page.locator('.quiz-card').filter({ hasText: 'Host cinema quiz' }).locator('.quiz-select').click();
-    await page.getByRole('button', { name: /Set up a Room/ }).click();
-    await page.getByRole('button', { name: /Create Room/ }).click();
-    const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill('Ola');
-    await phone.getByRole('button', { name: /Join/ }).click();
+    await seedQuiz(context, quiz.questions, { title: quiz.title, rules: null });
+    const page = await openQuiz(context, 'Host cinema quiz');
+    const link = await createRoom(page);
+    await openPhone(context, link, 'Ola');
     await expect(page.locator('.roster-player')).toHaveCount(1);
     await page.bringToFront();
     await page.getByRole('button', { name: /Start game/ }).click();

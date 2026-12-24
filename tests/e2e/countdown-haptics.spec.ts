@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz } from './helpers/room';
 
 // The countdown vibrates on the Player's phone like it ticks: a tap per second in the last five, a firmer one for
 // the last two, a long buzz at zero; silent once the Player answered or when Haptics are off.
@@ -14,25 +15,11 @@ async function runQuestion(context: import('@playwright/test').BrowserContext, h
     localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'h', quiz: { title: 'Haptic quiz', description: '', questions: [
       { id: 'q', text: 'Quick one?', options: ['Yes', 'No', 'Maybe', 'Never'], correctOptionIndex: 0, timeLimit: limit }] } }]));
   }, [haptics, timeLimit] as const);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Haptic quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const host = await openQuiz(context, 'Haptic quiz');
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Ola');
   // A second Player keeps the question open until time runs out.
-  const other = await context.newPage();
-  await other.setViewportSize({ width: 360, height: 640 });
-  await other.goto(link);
-  await other.getByLabel('Your name').fill('Kuba');
-  await other.getByRole('button', { name: /Join/ }).click();
-  await expect(other.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await joinPhone(context, link, 'Kuba');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });

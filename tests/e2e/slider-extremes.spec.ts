@@ -1,18 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { seedQuiz } from './helpers/room';
 
 test('a slider with huge values never overflows the phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'huge-slider',
-      quiz: {
-        title: 'Huge slider', description: '',
-        questions: [{ id: 'sl', text: 'How big?', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 20, slider: { min: 0, max: 1e21, step: 1e18, correct: 5e20, tolerance: 0 } }],
-      },
-    }]));
-  });
+  await seedQuiz(page.context(), [{ id: 'sl', text: 'How big?', kind: 'SLIDER', options: [], correctOptionIndex: 0, timeLimit: 20, slider: { min: 0, max: 1e21, step: 1e18, correct: 5e20, tolerance: 0 } }], { title: 'Huge slider', rules: null });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Huge slider' }).getByRole('button', { name: /Practice/ }).click();
   await page.getByRole('button', { name: /Start practice/ }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+import { TALL_PHONE, createRoom, joinPhone, openSetup, question } from './helpers/room';
 
 // The tab's own copy of the Player session (PLAYER_SESSION_KEY in src/app/constants.ts).
 const SESSION_KEY = 'tapquiz_player_session_v1';
@@ -7,7 +7,7 @@ const SESSION_KEY = 'tapquiz_player_session_v1';
 test('a game decided before the last question sends the phone to the podium with its own button', async ({ context }) => {
   const host = await openSetup(context, [question('2 + 2?')]);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await ann.locator('.answer-option').nth(1).click();
@@ -31,7 +31,7 @@ test('a game decided before the last question sends the phone to the podium with
 test('a saved game in the library can be left without going back to the Room', async ({ context }) => {
   const host = await openSetup(context);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   // Leaving the page releases the saved game to other tabs. A game touched in the last two minutes is rejoined at once, so age it.
   await ann.goto('about:blank');
   await host.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:')).forEach((key) => {
@@ -48,7 +48,7 @@ test('a saved game in the library can be left without going back to the Room', a
   await expect(card).toHaveCount(0);
   // Nothing was connected, so the Host only sees the phone as offline; the same name can be taken again.
   await expect(host.locator('.roster-player')).toContainText('Offline');
-  await joinPhone(context, link, 'Ann');
+  await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await expect(host.locator('.roster-player')).toHaveCount(1);
 });
 
@@ -60,7 +60,7 @@ test('the Host shares the podium as a picture, or saves it when there is no shar
   });
   const host = await openSetup(context);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await ann.locator('.answer-option').nth(1).click();
@@ -80,7 +80,7 @@ test('the Host shares the podium as a picture, or saves it when there is no shar
 test('a quiz with a lost upload says which question, leads to the editor, and can start without it', async ({ context }) => {
   const host = await openSetup(context, [question('Hear this', { audioSourceType: 'upload' })]);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   await expect(host.locator('.room-warning')).toContainText('1');
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -98,7 +98,7 @@ test('"Fix in editor" opens the quiz with the lost upload', async ({ context }) 
 test('a Player asked alone reads that the answer was sent, not that it is still their turn', async ({ context }) => {
   const host = await openSetup(context, [question('2 + 2?', { delivery: 'single' })]);
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann');
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(ann.locator('.answer-status')).toHaveText('Your turn: answer now!');

@@ -1,19 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { openMedia, storedLibrary } from './fixtures';
+import { wav } from './helpers/media';
 
 // An 8x4 picture, wide enough for the crop window to have somewhere to move.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
-
-/** A tenth of a second of silence. */
-function wav(): Buffer {
-  const samples = 800;
-  const buffer = Buffer.alloc(44 + samples * 2);
-  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + samples * 2, 4); buffer.write('WAVEfmt ', 8); buffer.writeUInt32LE(16, 16);
-  buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22); buffer.writeUInt32LE(8000, 24); buffer.writeUInt32LE(16000, 28);
-  buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(samples * 2, 40);
-  return buffer;
-}
 
 const source = (page: Page, name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name, exact: true });
 const picture = (page: Page) => page.getByRole('img', { name: 'Question image preview' });
@@ -175,12 +166,12 @@ test('an uploaded clip can be heard in the editor and replaced', async ({ page }
   await openMedia(page);
   await source(page, 'File').click();
   const file = page.getByLabel('Upload audio/video');
-  await file.setInputFiles({ name: 'first.wav', mimeType: 'audio/wav', buffer: wav() });
+  await file.setInputFiles({ name: 'first.wav', mimeType: 'audio/wav', buffer: wav(0.1, 16) });
   await expect(page.getByText('Saved: first.wav')).toBeVisible();
   const player = page.locator('audio.media-preview-player');
   await expect(player).toHaveAttribute('src', /^blob:/);
   await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => audio.duration)).toBeGreaterThan(0);
-  await file.setInputFiles({ name: 'second.wav', mimeType: 'audio/wav', buffer: wav() });
+  await file.setInputFiles({ name: 'second.wav', mimeType: 'audio/wav', buffer: wav(0.1, 16) });
   await expect(page.getByText('Saved: second.wav')).toBeVisible();
   expect((await saved(page)).questions[0]).toMatchObject({ uploadedMediaName: 'second.wav' });
 });
@@ -214,7 +205,7 @@ test('missing files are picked all at once and matched by name or question numbe
   });
   await page.getByRole('button', { name: 'Edit quiz: Media quiz' }).click();
   const files = page.locator('input[type="file"][multiple]');
-  const upload = (...names: string[]) => files.setInputFiles(names.map((name) => ({ name, mimeType: 'audio/wav', buffer: wav() })));
+  const upload = (...names: string[]) => files.setInputFiles(names.map((name) => ({ name, mimeType: 'audio/wav', buffer: wav(0.1, 16) })));
   await upload('something-else.wav', 'another.wav');
   await expect(page.getByRole('alert').filter({ hasText: 'something-else.wav' })).toBeVisible();
   // The names the quiz asks for work as they are, in any order and whatever their letter case; a number works too.

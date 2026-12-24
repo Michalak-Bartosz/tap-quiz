@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createRoom, joinPhone, openSetup, question } from './helpers/room';
+import { TALL_PHONE, createRoom, joinPhone, openSetup, question } from './helpers/room';
 
 const tile = (host: Page, index: number) => host.locator('.team-tile').nth(index);
 
@@ -7,9 +7,9 @@ test('the Host moves, evens out and mixes teams, and a phone changes its own tea
   const host = await openSetup(context);
   await host.locator('.radio-card').nth(1).click();
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann', true);
-  await joinPhone(context, link, 'Ben', true);
-  await joinPhone(context, link, 'Cat', true);
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE, team: 0 });
+  await joinPhone(context, link, 'Ben', { viewport: TALL_PHONE, team: 0 });
+  await joinPhone(context, link, 'Cat', { viewport: TALL_PHONE, team: 0 });
   await expect(tile(host, 0).locator('.roster-player')).toHaveCount(3);
 
   await host.bringToFront();
@@ -81,7 +81,7 @@ test('between rounds the Host switches the standings between teams and people', 
   const host = await openSetup(context, [question('2 + 2?'), question('3 + 1?')]);
   await host.locator('.radio-card').nth(1).click();
   const link = await createRoom(host);
-  const ann = await joinPhone(context, link, 'Ann', true);
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE, team: 0 });
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await ann.locator('.answer-option').nth(1).click();

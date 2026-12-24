@@ -1,8 +1,8 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 /** English UI, light theme, no vibration; kept when the page reloads. */
-export async function useEnglish(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function useEnglish(target: Page | BrowserContext): Promise<void> {
+  await target.addInitScript(() => {
     if (!localStorage.getItem('tapquiz_settings_v1')) {
       localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
     }

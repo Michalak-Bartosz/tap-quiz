@@ -1,40 +1,14 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import { stubYouTube } from './helpers/youtube';
-import { askToRemove } from './helpers/room';
+import { askToRemove, createRoom, halfMinute, joinPhone, openQuiz, openRoom, seedQuiz } from './helpers/room';
 
-async function setup(context: BrowserContext) {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'host-quiz',
-      quiz: { title: 'Host quiz', description: '', questions: [question('2 + 2?')] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Host quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  return { host, link };
-}
-
-async function joinPhone(context: BrowserContext, link: string, name: string, joinLabel: RegExp = /Join/, nameLabel = 'Your name'): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel(nameLabel).fill(name);
-  await phone.getByRole('button', { name: joinLabel }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
+function startRoom(context: BrowserContext) {
+  return openRoom(context, halfMinute('2 + 2?'), { title: 'Host quiz' });
 }
 
 test('the Host shows answered progress, confirms removals, and the podium shows tied winners', async ({ context }) => {
   test.setTimeout(90_000); // a whole game with three phones and both exports: about 50 s on software-rendered WebKit
-  const { host, link } = await setup(context);
+  const { host, link } = await startRoom(context);
   const ola = await joinPhone(context, link, 'Ola');
   const bob = await joinPhone(context, link, 'Bob');
   const eve = await joinPhone(context, link, 'Eve');
@@ -118,7 +92,7 @@ test('the Host shows answered progress, confirms removals, and the podium shows 
 });
 
 test('closing a running Room asks for confirmation first', async ({ context }) => {
-  const { host, link } = await setup(context);
+  const { host, link } = await startRoom(context);
   const ola = await joinPhone(context, link, 'Ola');
   // Closing an empty lobby skips the confirmation, so wait until the Host has actually seen Ola.
   await expect(host.getByText('Ola').first()).toBeVisible();
@@ -137,7 +111,7 @@ test('closing a running Room asks for confirmation first', async ({ context }) =
 
 test('the lobby roster uses the height next to the invite panel instead of a fixed cap', async ({ context }) => {
   test.setTimeout(90_000);
-  const { host, link } = await setup(context);
+  const { host, link } = await startRoom(context);
   await host.setViewportSize({ width: 1600, height: 1000 });
   for (let index = 1; index <= 7; index += 1) await joinPhone(context, link, `Player ${index}`);
   await host.bringToFront();
@@ -149,35 +123,23 @@ test('the lobby roster uses the height next to the invite panel instead of a fix
 });
 
 test('a missing uploaded media file is reported in the Host language', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'pl', theme: 'light', hapticsEnabled: false }));
-    const question = { id: 'u', text: 'Jaki utwór?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'upload', uploadedMediaId: 'gone-from-this-browser', uploadedMediaName: 'clip.mp3', audioStartSec: 0 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'upload-quiz', quiz: { title: 'Quiz z plikiem', description: '', questions: [question] } }]));
-  });
+  const question = { id: 'u', text: 'Jaki utwór?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'upload', uploadedMediaId: 'gone-from-this-browser', uploadedMediaName: 'clip.mp3', audioStartSec: 0 };
+  await seedQuiz(context, [question], { title: 'Quiz z plikiem', rules: null, locale: 'pl' });
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Quiz z plikiem' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Skonfiguruj pokój/ }).click();
   await host.getByRole('button', { name: /Utwórz pokój/ }).click();
   const link = await host.getByRole('textbox', { name: /link do pokoju/i }).inputValue();
-  await joinPhone(context, link, 'Ola', /Dołącz/, 'Twoje imię');
+  await joinPhone(context, link, 'Ola', { joinLabel: /Dołącz/, nameLabel: 'Twoje imię' });
   await host.bringToFront();
   await host.getByRole('button', { name: /Rozpocznij grę/ }).click();
   await expect(host.locator('.media-error')).toHaveText('Dodanego pliku multimedialnego brakuje w tej przeglądarce.');
 });
 
 test('the QR code stays dark on white in the dark theme so every scanner reads it', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'dark', hapticsEnabled: false }));
-    const question = { id: 'q', text: '2 + 2?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'host-quiz', quiz: { title: 'Host quiz', description: '', questions: [question] } }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Host quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await seedQuiz(context, halfMinute('2 + 2?'), { title: 'Host quiz', rules: null, theme: 'dark' });
+  const host = await openQuiz(context, 'Host quiz');
   await host.getByRole('button', { name: /Create Room/ }).click();
   const qr = host.locator('.qr-wrap');
   await expect(qr.locator('svg')).toBeVisible();
@@ -186,12 +148,8 @@ test('the QR code stays dark on white in the dark theme so every scanner reads i
 });
 
 test('while an audio clip plays the Host timer shows the full time limit, and Skip audio before the player is ready keeps the screen alive', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = { id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'audio-quiz', quiz: { title: 'Audio quiz', description: '', questions: [question] } }]));
-  });
+  const question = { id: 'a', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 10 };
+  await seedQuiz(context, [question], { title: 'Audio quiz', rules: null });
   // The hidden preloader cues at once; the visible embed never becomes ready (a slow connection), so its Player object has no
   // methods yet when Skip audio is pressed.
   await stubYouTube(context, { neverReady: true });
@@ -201,8 +159,7 @@ test('while an audio clip plays the Host timer shows the full time limit, and Sk
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Audio quiz' }).locator('.quiz-select').click();
   await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(host);
   await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
@@ -216,24 +173,17 @@ test('while an audio clip plays the Host timer shows the full time limit, and Sk
 
 // Regression: for an uploaded clip the Host briefly showed "No uploaded media is attached" while the file was still loading.
 test('an uploaded clip shows loading, never "no media", while it is read from storage', async ({ context }) => {
+  const question = { id: 'u', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'upload', uploadedMediaId: 'gone-from-this-browser', uploadedMediaName: 'clip.mp3', audioStartSec: 0 };
+  await seedQuiz(context, [question], { title: 'Upload loading quiz', rules: null });
   await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_custom_quizzes_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-      const question = { id: 'u', text: 'Which song?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20, audioSourceType: 'upload', uploadedMediaId: 'gone-from-this-browser', uploadedMediaName: 'clip.mp3', audioStartSec: 0 };
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'upload-quiz-2', quiz: { title: 'Upload loading quiz', description: '', questions: [question] } }]));
-    }
     (window as unknown as { seenMediaTexts: string[] }).seenMediaTexts = [];
     new MutationObserver(() => {
       document.querySelectorAll('.host-media-player p').forEach((element) => (window as unknown as { seenMediaTexts: string[] }).seenMediaTexts.push(element.textContent ?? ''));
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Upload loading quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  await joinPhone(context, link, 'Ola', /Join/, 'Your name');
+  const host = await openQuiz(context, 'Upload loading quiz');
+  const link = await createRoom(host);
+  await joinPhone(context, link, 'Ola');
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.media-error')).toHaveText('The uploaded media file is missing from this browser.');
@@ -243,7 +193,7 @@ test('an uploaded clip shows loading, never "no media", while it is read from st
 });
 
 test('a polite live region announces joins, the question and the pause; the skip link moves focus to the content', async ({ context }) => {
-  const { host, link } = await setup(context);
+  const { host, link } = await startRoom(context);
   const status = host.locator('.app-shell > [role="status"][aria-live="polite"]');
   await joinPhone(context, link, 'Ola');
   await host.bringToFront();

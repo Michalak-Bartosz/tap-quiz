@@ -1,30 +1,18 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 
 /*
  * The Host's buttons on the cinema stage share the screen with the player's own layer, which covers the whole picture.
  * Being visible is not enough there: each button has to be the thing the pointer really lands on.
  */
 async function startCinema(context: BrowserContext) {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = { id: 'a', text: 'Which song is this, and who sings it in the video?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 60, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30 };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Cinema quiz', description: '', questions: [question] } }]));
-  });
+  const question = { id: 'a', text: 'Which song is this, and who sings it in the video?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 60, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30 };
+  await seedQuiz(context, [question], { title: 'Cinema quiz', rules: null });
   await stubYouTube(context);
-  const page = await context.newPage();
-  await page.goto('/');
-  await page.locator('.quiz-card').filter({ hasText: 'Cinema quiz' }).locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
-  await page.getByRole('button', { name: /Create Room/ }).click();
-  const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const page = await openQuiz(context, 'Cinema quiz');
+  const link = await createRoom(page);
+  await joinPhone(context, link, 'Ola');
   await page.bringToFront();
   await page.getByRole('button', { name: /Start game/ }).click();
   await expect(page.locator('.host-question-body')).toHaveClass(/is-cinema/);

@@ -1,11 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { halfMinute, seedQuiz } from './helpers/room';
 
 async function openSetup(page: Page, locale: 'en' | 'pl' = 'en') {
-  await page.addInitScript((lang) => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: lang, theme: 'light', hapticsEnabled: false }));
-    const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'tip-quiz', quiz: { title: 'Tip quiz', description: '', questions: [question('2 + 2?'), question('3 + 1?')] } }]));
-  }, locale);
+  await seedQuiz(page.context(), halfMinute('2 + 2?', '3 + 1?'), { title: 'Tip quiz', rules: null, locale });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Tip quiz' }).locator('.quiz-select').click();
   await page.getByRole('button', { name: locale === 'pl' ? /Skonfiguruj pokój|Utwórz pokój/ : /Set up a Room/ }).first().click();

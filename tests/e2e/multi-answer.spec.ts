@@ -1,4 +1,6 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 /** Questions with several correct answers: the editor, a Room, the buzzer and Practice. */
 const QUIZ = {
@@ -10,35 +12,16 @@ const QUIZ = {
 };
 
 async function seed(context: BrowserContext) {
-  await context.addInitScript((quiz) => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false, shuffleAnswers: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'planets', quiz }]));
-  }, QUIZ);
-}
-
-async function join(context: BrowserContext, link: string, name: string): Promise<Page> {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill(name);
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
-  return phone;
+  await seedQuiz(context, QUIZ.questions, { title: QUIZ.title, rules: { autoEndWhenAllAnswered: false, shuffleAnswers: false } });
 }
 
 const tile = (page: Page, text: string) => page.locator('.answer-option').filter({ hasText: text });
 
 test('Players pick every correct answer: all of them, part of them, or a wrong one', async ({ context }) => {
   await seed(context);
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Planets quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const [ann, bob, cy] = [await join(context, link, 'Ann'), await join(context, link, 'Bob'), await join(context, link, 'Cy')];
+  const host = await openQuiz(context, 'Planets quiz');
+  const link = await createRoom(host);
+  const [ann, bob, cy] = [await joinPhone(context, link, 'Ann'), await joinPhone(context, link, 'Bob'), await joinPhone(context, link, 'Cy')];
   await host.getByRole('button', { name: /Start game/ }).click();
 
   await expect(host.locator('.stage-question .eyebrow')).toContainText('several are correct', { timeout: 10_000 });
@@ -111,9 +94,7 @@ test('Practice ticks with the number keys and Enter, and gives part of the point
 });
 
 test('the editor marks several correct answers and asks for at least two', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Create quiz|New quiz|Create/i }).first().click();
   await page.getByRole('textbox', { name: 'Quiz title' }).fill('Mine');

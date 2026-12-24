@@ -1,22 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { createRoom, joinPhone, openQuiz, question, seedQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 test('a Player joins, answers and sees the round result from a phone-sized screen', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_settings_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-      const question = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 5 });
-      localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-        storageId: 'phone-quiz',
-        quiz: { title: 'Phone quiz', description: '', questions: [question('2 + 2?'), question('1 + 3?')] },
-      }]));
-    }
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Phone quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  await seedQuiz(context, ['2 + 2?', '1 + 3?'].map((text) => question(text, { timeLimit: 5 })), { title: 'Phone quiz', rules: null });
+  const host = await openQuiz(context, 'Phone quiz');
+  const link = await createRoom(host);
 
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 360, height: 640 });
@@ -49,9 +38,7 @@ test('a Player joins, answers and sees the round result from a phone-sized scree
 });
 
 test('keeps a saved Player session and reports a clear error when no Host answers in the Room', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
@@ -71,26 +58,10 @@ test('keeps a saved Player session and reports a clear error when no Host answer
 });
 
 test('leaving a Room needs a second tap so a stray touch cannot drop the Player', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'leave-quiz',
-      quiz: { title: 'Leave quiz', description: '', questions: [{ id: 'q', text: '2 + 2?', options: ['3', '4'], correctOptionIndex: 1, timeLimit: 5 }] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Leave quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await seedQuiz(context, [{ id: 'q', text: '2 + 2?', options: ['3', '4'], correctOptionIndex: 1, timeLimit: 5 }], { title: 'Leave quiz', rules: null });
+  const host = await openQuiz(context, 'Leave quiz');
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Ola');
 
   await phone.getByRole('button', { name: 'Leave Room' }).click();
   await expect(phone.getByRole('button', { name: 'Tap again to leave' })).toBeVisible();
@@ -100,28 +71,14 @@ test('leaving a Room needs a second tap so a stray touch cannot drop the Player'
 });
 
 test('a long question is shown in full on a small phone, not cut off with an ellipsis', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'long-quiz',
-      quiz: { title: 'Long quiz', description: '', questions: [{
-        id: 'long', text: 'Which of the following statements about the long and winding history of the river that crosses the old town is correct, according to the oldest surviving chronicle?',
-        options: ['One', 'Two'], correctOptionIndex: 0, timeLimit: 30 }] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Long quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 320, height: 568 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const long = {
+    id: 'long', text: 'Which of the following statements about the long and winding history of the river that crosses the old town is correct, according to the oldest surviving chronicle?',
+    options: ['One', 'Two'], correctOptionIndex: 0, timeLimit: 30,
+  };
+  await seedQuiz(context, [long], { title: 'Long quiz', rules: null });
+  const host = await openQuiz(context, 'Long quiz');
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Ola', { viewport: { width: 320, height: 568 } });
   await host.getByRole('button', { name: /Start game/ }).click();
   const question = phone.locator('.player-question-text');
   await expect(question).toBeVisible({ timeout: 10_000 });

@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { storedLibrary } from './fixtures';
+import { useEnglish } from './helpers/app';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_settings_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    }
-  });
+  await useEnglish(page);
   await page.goto('/');
 });
 

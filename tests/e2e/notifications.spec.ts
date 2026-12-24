@@ -1,12 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction } from './fixtures';
+import { useEnglish } from './helpers/app';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_settings_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    }
-  });
+  await useEnglish(page);
   await page.goto('/');
 });
 

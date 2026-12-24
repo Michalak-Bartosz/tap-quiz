@@ -1,20 +1,18 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 type Mode = 'both' | 'audio' | 'video';
 const MODES: Mode[] = ['both', 'audio', 'video'];
 
 async function seed(context: BrowserContext, mode: Mode) {
-  await context.addInitScript((clipMode) => {
-    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const question = {
-      id: 'a', text: 'Which song is this?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20,
-      audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30,
-      ...(clipMode === 'both' ? {} : { youtubeMode: clipMode }),
-    };
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'yt', quiz: { title: 'Mode quiz', description: '', questions: [question] } }]));
-  }, mode);
+  const question = {
+    id: 'a', text: 'Which song is this?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 1, timeLimit: 20,
+    audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioDurationSec: 30,
+    ...(mode === 'both' ? {} : { youtubeMode: mode }),
+  };
+  await seedQuiz(context, [question], { title: 'Mode quiz', rules: null });
   await stubYouTube(context);
 }
 
@@ -58,18 +56,9 @@ for (const mode of MODES) {
   test(`Host plays a YouTube clip in ${mode} mode with cinema mode`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     await seed(context, mode);
-    const page = await context.newPage();
-    await page.goto('/');
-    await page.locator('.quiz-card').filter({ hasText: 'Mode quiz' }).locator('.quiz-select').click();
-    await page.getByRole('button', { name: /Set up a Room/ }).click();
-    await page.getByRole('button', { name: /Create Room/ }).click();
-    const link = await page.getByRole('textbox', { name: 'Your room link' }).inputValue();
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill('Ola');
-    await phone.getByRole('button', { name: /Join/ }).click();
-    await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+    const page = await openQuiz(context, 'Mode quiz');
+    const link = await createRoom(page);
+    await joinPhone(context, link, 'Ola');
     await page.bringToFront();
     await page.getByRole('button', { name: /Start game/ }).click();
     await expect(page.locator('.youtube-player')).toBeVisible();
@@ -83,7 +72,7 @@ for (const mode of MODES) {
 }
 
 test('The editor picks the clip mode, recognises YouTube Music and warns when embedding is not allowed', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false })));
+  await useEnglish(page);
   await page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ status: 401, body: 'Unauthorized' }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Create quiz' }).first().click();

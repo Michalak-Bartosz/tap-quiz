@@ -2,24 +2,18 @@ import { expect, test } from '@playwright/test';
 import { mockDemoMedia } from './fixtures';
 import { keepQuestionsOpen } from './helpers/rules';
 import { stubYouTube } from './helpers/youtube';
+import { createRoom, openQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 test('a Polish Player sees the translated quiz while the Host stays in English', async ({ context }) => {
   await mockDemoMedia(context);
   // The Room preloads the quiz's YouTube clips before it lets the game start: a stand-in keeps that off the network.
   await stubYouTube(context);
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_settings_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    }
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await useEnglish(context);
+  const host = await openQuiz(context, 'Koala quiz');
   await expect(host.getByText('Quiz language on the Host screen')).toBeVisible();
   await keepQuestionsOpen(host);
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
+  const link = await createRoom(host);
 
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 360, height: 640 });

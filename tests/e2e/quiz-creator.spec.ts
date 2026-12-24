@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction, mockDemoMedia, openMedia, silentMp3, storedLibrary } from './fixtures';
+import { useEnglish } from './helpers/app';
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -8,11 +9,7 @@ const PNG = Buffer.from(
 );
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_settings_v1')) {
-      localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    }
-  });
+  await useEnglish(page);
   await page.goto('/');
 });
 

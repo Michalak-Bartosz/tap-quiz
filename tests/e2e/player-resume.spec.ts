@@ -1,34 +1,16 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, halfMinute, joinPhone, openPhone, openQuiz, openSetup, seedQuiz } from './helpers/room';
+import { useEnglish } from './helpers/app';
 
 async function startRoom(context: BrowserContext, setup: (host: Page) => Promise<void> = async () => undefined) {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    const q = (text: string) => ({ id: text, text, options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 });
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'resume-quiz',
-      quiz: { title: 'Resume quiz', description: '', questions: [q('2 + 2?'), q('1 + 3?')] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Resume quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  const host = await openSetup(context, halfMinute('2 + 2?', '1 + 3?'), { title: 'Resume quiz' });
   await setup(host);
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  return { host, link };
+  return { host, link: await createRoom(host) };
 }
 
 test('a Player reloading mid-question reconnects without tapping Resume and keeps their answer', async ({ context }) => {
   const { host, link } = await startRoom(context);
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await phone.locator('.answer-option').nth(1).click();
@@ -39,9 +21,7 @@ test('a Player reloading mid-question reconnects without tapping Resume and keep
 });
 
 test('a reload with a saved session but no Host shows the error once and Leave clears the session', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
@@ -71,11 +51,7 @@ test('with manual approval two Players may pick the same team and both get in', 
     await setupHost.getByLabel('Approve each Player manually').check();
   });
   const join = async (name: string) => {
-    const phone = await context.newPage();
-    await phone.setViewportSize({ width: 360, height: 640 });
-    await phone.goto(link);
-    await phone.getByLabel('Your name').fill(name);
-    await phone.getByRole('button', { name: /Join/ }).click();
+    const phone = await openPhone(context, link, name);
     await phone.getByRole('button', { name: /Choose your team/ }).click();
     await phone.getByRole('listbox').getByRole('option').nth(0).click();
     await phone.getByRole('button', { name: /Join/ }).click();
@@ -92,31 +68,14 @@ test('with manual approval two Players may pick the same team and both get in', 
 });
 
 test('a reload mid-question keeps a sent text, slider and ordering answer', async ({ context }) => {
-  await context.addInitScript(() => {
-    if (!localStorage.getItem('tapquiz_room_options_v1')) localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ autoEndWhenAllAnswered: false }));
-    if (localStorage.getItem('tapquiz_settings_v1')) return;
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{
-      storageId: 'kinds-resume',
-      quiz: { title: 'Kinds resume', description: '', questions: [
-        { id: 't', text: 'Type the word', kind: 'TEXT', options: [], acceptedAnswers: ['word'], correctOptionIndex: 0, timeLimit: 60 },
-        { id: 's', text: 'Slide it', kind: 'SLIDER', options: [], slider: { min: 0, max: 10, step: 1, correct: 5, tolerance: 0 }, correctOptionIndex: 0, timeLimit: 60 },
-        { id: 'o', text: 'Order them', kind: 'ORDERING', options: ['One', 'Two', 'Three'], correctOptionIndex: 0, timeLimit: 60 },
-      ] },
-    }]));
-  });
-  const host = await context.newPage();
-  await host.goto('/');
-  await host.locator('.quiz-card').filter({ hasText: 'Kinds resume' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
-  await host.getByRole('button', { name: /Create Room/ }).click();
-  const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  await seedQuiz(context, [
+    { id: 't', text: 'Type the word', kind: 'TEXT', options: [], acceptedAnswers: ['word'], correctOptionIndex: 0, timeLimit: 60 },
+    { id: 's', text: 'Slide it', kind: 'SLIDER', options: [], slider: { min: 0, max: 10, step: 1, correct: 5, tolerance: 0 }, correctOptionIndex: 0, timeLimit: 60 },
+    { id: 'o', text: 'Order them', kind: 'ORDERING', options: ['One', 'Two', 'Three'], correctOptionIndex: 0, timeLimit: 60 },
+  ], { title: 'Kinds resume' });
+  const host = await openQuiz(context, 'Kinds resume');
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
 
   await phone.locator('.text-answer-input').fill('wrong');
@@ -148,12 +107,7 @@ const cutNetwork = (page: Page) => page.evaluate(() => (window as unknown as Moc
 const restoreNetwork = (page: Page) => page.evaluate(() => (window as unknown as MockNet).__tapquizMockNet?.forEach((net) => net.restore()));
 
 async function joinedPhone(context: BrowserContext, link: string, host: Page) {
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   return phone;
@@ -263,12 +217,7 @@ test('a silently dead connection is noticed within seconds and recovers when the
 
 test('a Player who closed the tab comes back as the same Player, and leaving forgets them', async ({ context }) => {
   const { host, link } = await startRoom(context);
-  const phone = await context.newPage();
-  await phone.setViewportSize({ width: 360, height: 640 });
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola');
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phone.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
   await phone.locator('.answer-option').nth(1).click();
@@ -285,11 +234,7 @@ test('a Player who closed the tab comes back as the same Player, and leaving for
 
 test('the last nickname is the default for the next quiz, and can be changed', async ({ context }) => {
   const { link } = await startRoom(context);
-  const phone = await context.newPage();
-  await phone.goto(link);
-  await phone.getByLabel('Your name').fill('Ola');
-  await phone.getByRole('button', { name: /Join/ }).click();
-  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  const phone = await joinPhone(context, link, 'Ola', { viewport: null });
   await phone.close();
   const next = await context.newPage();
   await next.goto(link.replace(/join=[^&#]+/, 'join=550e8400-e29b-41d4-a716-446655440000'));
@@ -299,9 +244,7 @@ test('the last nickname is the default for the next quiz, and can be changed', a
 });
 
 test('a stale saved Player session opens the library with a quiet resume card, and Leave forgets it', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
@@ -318,9 +261,7 @@ test('a stale saved Player session opens the library with a quiet resume card, a
 });
 
 test('backing out of a half-made join does not bring the Join screen back after a reload', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
-  });
+  await useEnglish(page);
   await page.goto('/');
   await page.evaluate(() => {
     sessionStorage.setItem('tapquiz_player_session_v1', JSON.stringify({
