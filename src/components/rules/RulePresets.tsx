@@ -31,7 +31,7 @@ export function RulePresets({ mode, options, timed, summary, onChange, t }: {
           {saved.map((entry) => (
             <span key={entry.id} className="saved-preset">
               <button type="button" className={`chip ${savedMatch?.id === entry.id ? 'active' : ''}`} aria-pressed={savedMatch?.id === entry.id} onClick={() => choose(entry.options, false)}>{entry.name}</button>
-              <button type="button" className="saved-preset-delete" aria-label={t('deleteSavedRules', { name: entry.name })} onClick={() => setSaved(deleteSavedPreset(entry.id, saved))}>×</button>
+              <button type="button" className="saved-preset-delete" aria-label={t('deleteSavedRules', { name: entry.name })} onClick={() => setSaved(deleteSavedPreset(entry.id))}>×</button>
             </span>
           ))}
         </div>
@@ -40,7 +40,7 @@ export function RulePresets({ mode, options, timed, summary, onChange, t }: {
       {timed && preset === null && !savedMatch && (naming === null
         ? <button type="button" className="text-button save-rules" onClick={() => setNaming('')}>{t('saveRules')}</button>
         : (
-          <form className="save-rules-form" onSubmit={(event) => { event.preventDefault(); setSaved(savePreset(naming, options, saved)); setNaming(null); }}>
+          <form className="save-rules-form" onSubmit={(event) => { event.preventDefault(); setSaved(savePreset(naming, options)); setNaming(null); }}>
             <input value={naming} maxLength={PRESET_NAME_MAX_LENGTH} onChange={(event) => setNaming(event.target.value)} placeholder={t('saveRulesName')} aria-label={t('saveRulesName')} autoFocus />
             <button type="submit" className="button button-quiet" disabled={naming.trim() === ''}>{t('saveRulesConfirm')}</button>
           </form>

@@ -37,7 +37,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, discardEditor, dropDraft, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -339,7 +339,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           title={tx('draftFound', { time: timeFormat.format(draftOffer.savedAt) })}
           confirmLabel={tx('restoreDraft')}
           cancelLabel={tx('dropDraft')}
-          onCancel={() => { clearEditorDraft(quiz.id); setDraftOffer(null); }}
+          onCancel={() => { dropDraft(draftOffer.quiz); setDraftOffer(null); }}
           onConfirm={() => { setEditingQuiz(draftOffer.quiz); setSelected(draftOffer.quiz.questions[0]?.id ?? 'details'); setDraftOffer(null); }}
         />
       )}
