@@ -283,3 +283,18 @@ test('a typed link stays with its question when a shortcut adds the next one', a
   const { questions } = (await storedLibrary(page))[0].quiz;
   expect(questions.map((question) => question.youtubeVideoId)).toEqual(['dQw4w9WgXcQ', 'dQw4w9WgXcQ']);
 });
+
+test('what is written while a picture is being prepared stays', async ({ page }) => {
+  // A big photo on a slow phone.
+  await page.addInitScript(() => {
+    const read = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (blob) { window.setTimeout(() => read.call(this, blob), 1500); };
+  });
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  await page.locator('.image-drop input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('textbox', { name: 'Your question' }).fill('Written meanwhile?');
+  await expect(picture(page)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('Written meanwhile?');
+});
