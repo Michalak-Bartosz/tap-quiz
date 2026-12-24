@@ -23,8 +23,12 @@ function writeSavedPresets(presets: SavedPreset[]): void {
   try { localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(presets)); } catch { /* storage is full or blocked: the sets simply are not kept */ }
 }
 
-/** Adds a set (a name used before is replaced) and returns the new list. */
-export function savePreset(name: string, options: RoomOptions, presets: SavedPreset[] = readSavedPresets()): SavedPreset[] {
+/**
+ * Adds a set (a name used before is replaced) and returns the new list. Like deleting, it starts from what is stored:
+ * another tab may have changed the list since this one read it.
+ */
+export function savePreset(name: string, options: RoomOptions): SavedPreset[] {
+  const presets = readSavedPresets();
   const clean = name.trim().slice(0, PRESET_NAME_MAX_LENGTH);
   if (!clean) return presets;
   const key = clean.toLowerCase();
@@ -34,8 +38,8 @@ export function savePreset(name: string, options: RoomOptions, presets: SavedPre
   return next;
 }
 
-export function deleteSavedPreset(id: string, presets: SavedPreset[] = readSavedPresets()): SavedPreset[] {
-  const next = presets.filter((entry) => entry.id !== id);
+export function deleteSavedPreset(id: string): SavedPreset[] {
+  const next = readSavedPresets().filter((entry) => entry.id !== id);
   writeSavedPresets(next);
   return next;
 }

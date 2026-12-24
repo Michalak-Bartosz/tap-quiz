@@ -16,6 +16,13 @@ describe('saved rule sets', () => {
     expect(deleteSavedPreset(saved[0].id)).toEqual([]);
     expect(readSavedPresets()).toEqual([]);
   });
+  it('saved or deleted here leave what another tab saved meanwhile', () => {
+    const [mine] = savePreset('Mine', DEFAULT_ROOM_OPTIONS);
+    // Another tab writes its own set; this one still shows only "Mine".
+    savePreset('Theirs', DEFAULT_ROOM_OPTIONS);
+    expect(savePreset('Also mine', DEFAULT_ROOM_OPTIONS).map((entry) => entry.name)).toEqual(['Mine', 'Theirs', 'Also mine']);
+    expect(deleteSavedPreset(mine.id).map((entry) => entry.name)).toEqual(['Theirs', 'Also mine']);
+  });
   it('ignore unreadable storage', () => {
     localStorage.setItem('tapquiz_rule_presets_v1', '{not json');
     expect(readSavedPresets()).toEqual([]);

@@ -1,5 +1,5 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
-import { createRoom, halfMinute, openPhone, openSetup } from './helpers/room';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { createRoom, halfMinute, openPhone, openQuiz, openSetup } from './helpers/room';
 
 const setUp = (context: BrowserContext) => openSetup(context, halfMinute('2 + 2?', '3 + 1?'), { title: 'Options quiz', rules: null });
 
@@ -113,4 +113,29 @@ test('rules the Host tuned can be saved under a name, chosen again and deleted',
   await expect(host.getByRole('button', { name: 'My rules', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await host.getByRole('button', { name: 'Delete saved rules My rules' }).click();
   await expect(host.getByRole('button', { name: 'My rules', exact: true })).toHaveCount(0);
+});
+
+test('a set of rules saved in another tab survives saving and deleting in this one', async ({ context }) => {
+  // Lives are not part of a ready-made set, so the Room's rules can be saved.
+  const tune = async (tab: Page) => {
+    await tab.locator('.room-advanced > summary').click();
+    await tab.getByLabel('Lives per Player').click();
+    await tab.getByRole('option', { name: '2' }).click();
+  };
+  const save = async (tab: Page, name: string) => {
+    await tab.getByRole('button', { name: 'Save these rules' }).click();
+    await tab.locator('.save-rules-form input').fill(name);
+    await tab.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(tab.getByRole('button', { name, exact: true })).toBeVisible();
+  };
+  const first = await setUp(context);
+  const second = await openQuiz(context, 'Options quiz');
+  await tune(second);
+  await tune(first);
+
+  await save(first, 'From the first tab');
+  await save(second, 'From the second tab');
+  await expect(second.getByRole('button', { name: 'From the first tab', exact: true })).toBeVisible();
+  await first.getByRole('button', { name: 'Delete saved rules From the first tab' }).click();
+  await expect(first.getByRole('button', { name: 'From the second tab', exact: true })).toBeVisible();
 });
