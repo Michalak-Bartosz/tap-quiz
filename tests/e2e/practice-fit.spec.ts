@@ -5,7 +5,7 @@ import { seedQuiz } from './helpers/room';
 // Practice with a picture must not scroll, neither on the question nor on the result (same rules as the Host: host-fit.css).
 // Ordering has twelve rows (slots, pool, buttons): it fits the TV and desktop windows and tall tablets; phones and windows under 1000 px wide and shorter than 1000 px
 // (except a tablet with short items) still scroll, which is accepted.
-const orderingFits = (size: { width: number }, question: { id: string }, state: string) => size.width >= 1000 || (size.height >= 1000 && !question.id.endsWith('long-4') && state === 'question');
+const orderingFits = (size: { width: number; height: number }, question: { id: string }, state: string) => size.width >= 1000 || (size.height >= 1000 && !question.id.endsWith('long-4') && state === 'question');
 // The round is played once per picture zoom and the window is resized at every state, instead of one round per size.
 const GROUPS = (process.env.FIT_SIZES ? [process.env.FIT_SIZES] : ['1280x720,1366x768,1920x1080,3840x2160', '900x700,1100x900,768x1024', '1024x600,390x844,667x375']).map((list) => fitSizes(list));
 

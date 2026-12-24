@@ -125,7 +125,7 @@ async function seededDevice(browser: Browser, quiz: unknown, options: unknown): 
   return context;
 }
 
-async function openSeededRoom(browser: Browser, quiz: { title: string }, options: unknown) {
+async function openSeededRoom(browser: Browser, quiz: { title: string; description: string; questions: object[] }, options: unknown) {
   const context = await seededDevice(browser, quiz, options);
   const host = await context.newPage();
   await host.goto('/');

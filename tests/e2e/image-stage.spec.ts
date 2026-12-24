@@ -15,7 +15,6 @@ async function startPractice(page: import('@playwright/test').Page, imageUrl: st
 test('the picture zooms with Ctrl+wheel and keys, resets, and opens cinema on click and F, leaving with Esc', async ({ page }) => {
   await startPractice(page, png(400, 300));
   const stage = page.locator('.image-stage');
-  const img = stage.locator('img');
   const box = (await stage.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.down('Control');

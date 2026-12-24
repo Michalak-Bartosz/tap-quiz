@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { loadLocale, translate, type Locale, type TranslationKey } from '../../src/i18n';
+import { loadLocale, translate, type TranslationKey } from '../../src/i18n';
 import { showcaseQuiz } from './showcase';
 
 const OUT = 'docs';

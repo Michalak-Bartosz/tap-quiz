@@ -16,7 +16,7 @@ test('duplicating a quiz keeps its language and translations', async ({ page }) 
   const stored = (await storedLibrary(page))[0].quiz;
   expect(stored.language).toBe('en');
   const ids = stored.questions.map((question: { id: string }) => question.id);
-  expect(Object.keys(stored.translations.pl.questions).sort()).toEqual([...ids].sort());
+  expect(Object.keys(stored.translations!.pl!.questions).sort()).toEqual([...ids].sort());
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz (copy)' }).getByRole('button', { name: 'Edit quiz' }).click();
   await page.locator('.language-tabs').getByRole('button', { name: /^PL/ }).click();
   await expect(page.locator('.language-status')).toContainText('Complete');
