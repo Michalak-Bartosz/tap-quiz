@@ -42,8 +42,6 @@ export const quizEn = {
   kindMulti: 'Multiple answers',
   kindTrueFalse: 'True / False',
   kindOrdering: 'Put in order',
-  trueLabel: 'True',
-  falseLabel: 'False',
   orderItemLabel: 'Item',
   kindSlider: 'Number slider',
   kindText: 'Short answer',

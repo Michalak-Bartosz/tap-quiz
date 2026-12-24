@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, copyQuestionTranslation, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
+import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, reorderOptionTranslations, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
 import { quizColorFor, quizIconFor } from '../app/quizVisuals';
@@ -31,7 +31,7 @@ import { IssueSummary } from '../editor/IssueSummary';
 import { TemplateStrip } from '../editor/TemplateStrip';
 import { instantiateTemplate, templateLabel, type QuizTemplate } from '../templates/quizTemplates';
 import { useAfterPress } from '../editor/useAfterPress';
-import { createQuestion, duplicateQuestion, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset } from '../editor/questionOps';
+import { createQuestion, duplicateQuestion, withCopyAfter, moveInList, totalSeconds, touchedIssueCodes, type NewQuestionPreset, TRUE_FALSE_LABELS, relabelTrueFalse } from '../editor/questionOps';
 
 type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
@@ -198,7 +198,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setLanguageChoice(null);
     offerUndo(tl('translationRemoved'));
   };
-  const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language });
+  const changeBaseLanguage = (language: QuizLanguage) => setEditingQuiz((c) => {
+    const next = quizLanguages(c).includes(language) ? localizeQuiz(c, language) : { ...c, language };
+    return { ...next, questions: relabelTrueFalse(next.questions, baseLanguageOf(c), language) };
+  });
   useEffect(() => { if (editorAi) setEditorAi(null); }, [editorAi, setEditorAi]);
   const applyGenerated = (scope: PromptScope, [first, ...rest]: Quiz[]) => {
     history.breakGroup();
@@ -223,7 +226,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     setPane('edit');
     offerUndo(tx('templateApplied', { name: templateLabel(template, locale).title }), 'success');
   };
-  const labels = { trueLabel: t('trueLabel'), falseLabel: t('falseLabel') };
+  const labels = TRUE_FALSE_LABELS[baseLanguage];
   const goToIssue = (questionIndex: number | undefined) => {
     const id = questionIndex !== undefined ? quiz.questions[questionIndex]?.id : undefined;
     if (id) { setSelected(id); setPane('edit'); focusPrompt.current = true; } else titleRef.current?.focus();
@@ -265,12 +268,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
     if (!source) return;
     history.breakGroup();
     const copy = duplicateQuestion(source);
-    setEditingQuiz((c) => {
-      const at = c.questions.findIndex((question) => question.id === id);
-      const questions = [...c.questions];
-      questions.splice(at + 1, 0, copy);
-      return { ...c, questions, ...(c.translations ? { translations: copyQuestionTranslation(c.translations, id, copy.id) } : {}) };
-    });
+    setEditingQuiz((c) => withCopyAfter(c, id, copy));
     select(copy.id);
   };
   const remove = (id: string) => {
@@ -415,6 +413,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           ) : (
             <QuestionForm
               locale={locale}
+              language={baseLanguage}
               key={current.id}
               ref={promptRef}
               question={current}
