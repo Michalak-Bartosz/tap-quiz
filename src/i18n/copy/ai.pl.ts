@@ -96,7 +96,7 @@ export const aiPl: Record<keyof typeof aiEn, string> = {
   aiPromptLangApp: 'Jak aplikacja',
   aiShort: 'krótki',
   aiResetAll: 'Przywróć wszystkie opcje',
-  aiPromptSize: '{chars} znaków',
+  aiPromptSize: 'Liczba znaków: {chars}',
   aiPromptEdited: 'Edytowany ręcznie; opcje już go nie zmieniają.',
   aiPromptRestore: 'Wróć do wygenerowanego',
   aiOpenIn: 'Otwórz w',

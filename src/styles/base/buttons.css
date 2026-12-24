@@ -10,6 +10,8 @@
 .button-wide { width: 100%; }
 .file-button { position: relative; overflow: hidden; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* The input itself is invisible, so its focus ring is drawn on the button. */
+.file-button:focus-within { outline: 0.125rem solid var(--primary); outline-offset: 0.125rem; }
 .text-button { padding: var(--space-1) var(--space-0h); border: 0; background: transparent; color: var(--primary); font-size: var(--fs-2xs); font-weight: 700; cursor: pointer; }
 .text-button:hover { text-decoration: underline; }
 .text-button.muted { color: var(--muted); }
