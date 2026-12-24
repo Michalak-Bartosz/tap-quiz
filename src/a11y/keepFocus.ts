@@ -31,6 +31,15 @@ function placeOf(element: HTMLElement): Place {
   return place;
 }
 
+/** Puts the focus on the heading of the screen shown; false while there is none yet. */
+export function focusScreenHeading(): boolean {
+  const heading = [...document.querySelectorAll<HTMLElement>('main h1')].find((h) => h.checkVisibility());
+  if (!heading) return false;
+  heading.setAttribute('tabindex', '-1');
+  heading.focus({ preventScroll: true });
+  return true;
+}
+
 /**
  * The control that now stands where the lost one did, in the closest container that is still on the page: one of the same
  * name (the next "Duplicate question"), else the one at the same place, never a delete button in place of something else.
@@ -73,6 +82,8 @@ export function useKeepFocus() {
         const next = successor(held[i]);
         if (next) { next.focus(); return; }
       }
+      // Nothing left of where it was: a dialog that opened its own screen, such as the AI helper from the library.
+      if (!document.querySelector('[aria-modal="true"]')) focusScreenHeading();
     };
     const onKey = (event: KeyboardEvent) => { keyboard = true; remember(event.target); };
     const onPointer = () => { keyboard = false; };

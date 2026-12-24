@@ -184,6 +184,16 @@ test('the focus stays in place when a control of the editor removes itself', asy
   await expect(page.getByRole('tab', { name: /Paste the answer/ })).toBeFocused();
 });
 
+test('closing the AI helper opened from the library leaves the focus on the editor', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Generate with AI' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: /AI/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { level: 1, name: 'Quiz editor' })).toBeFocused();
+});
+
 test('a tap leaves the focus alone, so no phone keyboard opens', async ({ page }) => {
   await useEnglish(page);
   await page.goto('./');

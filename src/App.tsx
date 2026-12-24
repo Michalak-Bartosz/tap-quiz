@@ -17,7 +17,7 @@ import { ScreenSkeleton } from './ui/Skeleton';
 import { useLiveAnnouncements } from './a11y/useLiveAnnouncements';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
-import { useKeepFocus } from './a11y/keepFocus';
+import { focusScreenHeading, useKeepFocus } from './a11y/keepFocus';
 
 const EditorScreen = lazyScreen(() => import('./screens/EditorScreen'), 'EditorScreen');
 const HostRoomScreen = lazyScreen(() => import('./screens/HostRoomScreen'), 'HostRoomScreen');
@@ -96,11 +96,7 @@ function App() {
       const active = document.activeElement;
       // Suspense hides (not unmounts) the old screen while a lazy one loads, so a hidden control does not count as holding focus.
       if (active && active !== document.body && active.isConnected && active.checkVisibility()) return true;
-      const heading = [...document.querySelectorAll<HTMLElement>('main h1')].find((h) => h.checkVisibility());
-      if (!heading) return false;
-      heading.setAttribute('tabindex', '-1');
-      heading.focus({ preventScroll: true });
-      return true;
+      return focusScreenHeading();
     };
     if (focusHeading()) return;
     // A lazily loaded screen may not have rendered yet: wait for its heading instead of giving up.
