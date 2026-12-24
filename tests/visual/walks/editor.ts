@@ -93,4 +93,21 @@ export const editor: Walk = async (stage) => {
   await page.locator('.library-page').waitFor();
   await stage.button(page, 'createQuiz').click();
   await stage.visit(page, 'editor-draft');
+
+  // A second tab saves the quiz this one is editing: saving here asks what to do.
+  const edit = async (tab: Page, title: string) => {
+    await tab.locator('.library-page').waitFor();
+    await tab.locator('.quiz-card').first().locator('.quiz-card-footer .text-button').nth(1).click();
+    await tab.locator('.studio-title input').fill(stage.text(title));
+  };
+  const save = (tab: Page) => tab.locator('.studio-footer .button-quiet').click();
+  await page.reload();
+  await edit(page, 'Tytuł z tej karty');
+  const other = await stage.open('host');
+  await edit(other, 'Tytuł z drugiej karty');
+  await save(other);
+  await other.locator('.library-page').waitFor();
+  await other.close();
+  await save(page);
+  await stage.visit(page, 'editor-conflict');
 };

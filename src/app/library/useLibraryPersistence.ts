@@ -103,7 +103,7 @@ export function useLibraryPersistence(state: LibraryPersistenceState) {
     return await persistQuizzes([...latestLibraryRef.current, ...named], named.map((quiz) => quiz.id));
   });
 
-  return { latestLibraryRef, enqueue, persistQuizzes, releaseMedia, removeQuizEntry, duplicateQuiz, addImportedQuizzes };
+  return { latestLibraryRef, enqueue, persistQuizzes, withFreeTitles, releaseMedia, removeQuizEntry, duplicateQuiz, addImportedQuizzes };
 }
 
 export type LibraryPersistence = ReturnType<typeof useLibraryPersistence>;

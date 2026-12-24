@@ -42,11 +42,15 @@ export function resumeRound(snapshot: RoomSnapshot, now: number): RoomSnapshot {
     ...(snapshot.answerWindowStartTime !== undefined ? { answerWindowStartTime: snapshot.answerWindowStartTime + lost } : {}),
     ...(snapshot.endsAt !== undefined ? { endsAt: snapshot.endsAt + lost } : {}),
     ...(snapshot.buzz ? { buzz: shiftBuzz(snapshot.buzz, lost) } : {}),
-    answers: Object.fromEntries(Object.entries(snapshot.answers ?? {}).map(([token, answer]) =>
-      [token, { ...answer, timestamp: answer.timestamp + lost }])),
+    answers: shiftAnswers(snapshot.answers, lost),
   };
   // Whoever has the floor could not answer meanwhile: their time to answer starts again.
   return renewAnswerTime(resumed, now);
+}
+
+/** The answers already given, moved along with the clock, so that everyone's reaction time stays what it was. */
+export function shiftAnswers(answers: RoomSnapshot['answers'], ms: number): NonNullable<RoomSnapshot['answers']> {
+  return Object.fromEntries(Object.entries(answers ?? {}).map(([token, answer]) => [token, { ...answer, timestamp: answer.timestamp + ms }]));
 }
 
 /** Every moment the buzzer remembers, moved by the time the pause took. */

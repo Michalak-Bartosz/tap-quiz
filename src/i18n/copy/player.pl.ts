@@ -19,7 +19,6 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   chooseTeam: 'Wybierz drużynę',
   joinRoom: 'Dołącz do pokoju',
   savedGame: 'Zapisana gra',
-  roomEnded: 'Ten pokój został zakończony.',
   returnToRoom: 'Wróć do pokoju',
   resumeGame: 'Wznów grę',
   leave: 'Opuść',

@@ -9,7 +9,6 @@ export type ProtocolErrorCode =
   | 'JOIN_REJECTED'
   | 'TEAM_SELECTION_REQUIRED'
   | 'SESSION_NOT_FOUND'
-  | 'ROOM_NOT_FOUND'
   | 'MISSING_OR_INVALID_KEY'
   | 'HANDSHAKE_TIMEOUT'
   | 'INVALID_QUIZ_PACKAGE'
@@ -28,7 +27,6 @@ export const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> =
     JOIN_REJECTED: 'The Host did not accept your request to join.',
     TEAM_SELECTION_REQUIRED: 'Choose a team before joining.',
     SESSION_NOT_FOUND: 'This player session has expired.',
-    ROOM_NOT_FOUND: 'This Room is no longer available.',
     MISSING_OR_INVALID_KEY: 'This link is missing a valid security key. Ask the Host for the complete link.',
     HANDSHAKE_TIMEOUT: 'Could not reconnect yet. Check your connection, then try connecting again.',
     INVALID_QUIZ_PACKAGE: 'This quiz package is invalid or incomplete.',
@@ -45,7 +43,6 @@ export const protocolErrors: Record<Locale, Record<ProtocolErrorCode, string>> =
     JOIN_REJECTED: 'Prowadzący nie zaakceptował Twojej prośby o dołączenie.',
     TEAM_SELECTION_REQUIRED: 'Wybierz drużynę przed dołączeniem.',
     SESSION_NOT_FOUND: 'Sesja gracza wygasła.',
-    ROOM_NOT_FOUND: 'Ten pokój nie jest już dostępny.',
     MISSING_OR_INVALID_KEY: 'Link nie zawiera prawidłowego klucza. Poproś prowadzącego o pełny link.',
     HANDSHAKE_TIMEOUT: 'Nie udało się ponownie połączyć. Sprawdź swoje połączenie i spróbuj ponownie.',
     INVALID_QUIZ_PACKAGE: 'Paczka quizu jest nieprawidłowa lub niekompletna.',
@@ -61,7 +58,6 @@ export const peerErrors: Record<Locale, Record<string, string>> = {
     'invalid-id': 'The Room ID is invalid.',
     'invalid-key': 'The signaling relay rejected the request.',
     network: 'Could not reach the signaling relays. Check your internet connection and try again.',
-    'peer-unavailable': 'The Host could not be reached. Check the Room link and whether the Host is online.',
     'ssl-unavailable': 'A secure connection is unavailable. Check the HTTPS configuration.',
     'server-error': 'The signaling relay returned an error.',
     'socket-error': 'A signaling socket error occurred. Check your connection and try again.',
@@ -86,7 +82,6 @@ export const peerErrors: Record<Locale, Record<string, string>> = {
     'invalid-id': 'Identyfikator pokoju jest nieprawidłowy.',
     'invalid-key': 'Przekaźnik sygnalizacyjny odrzucił żądanie.',
     network: 'Nie udało się połączyć z przekaźnikami sygnalizacyjnymi. Sprawdź połączenie z internetem i spróbuj ponownie.',
-    'peer-unavailable': 'Nie można połączyć się z prowadzącym. Sprawdź link do pokoju i czy prowadzący jest online.',
     'ssl-unavailable': 'Połączenie szyfrowane jest niedostępne. Sprawdź konfigurację HTTPS.',
     'server-error': 'Przekaźnik sygnalizacyjny zwrócił błąd.',
     'socket-error': 'Wystąpił błąd gniazda sygnalizacyjnego. Sprawdź połączenie i spróbuj ponownie.',

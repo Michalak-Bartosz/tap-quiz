@@ -349,3 +349,28 @@ test('a clip still being stored when the editor is left is not kept in the brows
   await page.waitForTimeout(2500);
   expect(await storedClips(page)).toBe(0);
 });
+
+test('a picture link saved from the keyboard while still in its field is copied into the quiz', async ({ page }) => {
+  await page.route('https://pictures.test/**', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  await page.getByRole('button', { name: 'Or use a link' }).click();
+  await page.getByLabel('Image URL or Data URL').fill('https://pictures.test/good.png');
+  await expect(picture(page)).toBeVisible();
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
+  expect((await storedLibrary(page))[0].quiz.questions[0].imageUrl).toMatch(/^data:image\/png/);
+});
+
+test('editing shortcuts stay in the link field: only those that save or move leave it', async ({ page }) => {
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  const field = page.getByRole('textbox', { name: 'Or paste a link' });
+  await field.pressSequentially('not a link yet');
+  await page.keyboard.press('Control+a');
+  await expect(field).toBeFocused();
+  await page.keyboard.type('https://youtu.be/dQw4w9WgXcQ');
+  await expect(field).toHaveValue('https://youtu.be/dQw4w9WgXcQ');
+});

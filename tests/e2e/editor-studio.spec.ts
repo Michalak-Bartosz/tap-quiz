@@ -151,6 +151,51 @@ test.describe('on a touch screen', () => {
   });
 });
 
+test.describe('switching and reordering questions on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
+
+  test('the arrows above a question open its neighbours, the list moves it', async ({ page }) => {
+    const texts = ['First question?', 'Second question?', 'Third question?'];
+    await fillQuestion(page, texts[0]);
+    await page.getByRole('button', { name: 'Questions', exact: true }).tap();
+    for (const text of texts.slice(1)) {
+      await page.getByRole('button', { name: 'Add question', exact: true }).tap();
+      await fillQuestion(page, text);
+      await page.getByRole('button', { name: 'Questions', exact: true }).tap();
+    }
+    await page.locator('.sidebar-select').last().tap();
+
+    // Two taps in a row are two steps, not one press repeated by mistake.
+    const previous = page.getByRole('button', { name: 'Previous question' });
+    await previous.tap();
+    await previous.tap();
+    await expect(prompt(page)).toHaveValue(texts[0]);
+    await expect(previous).toBeDisabled();
+    const next = page.getByRole('button', { name: 'Next question' });
+    await next.tap();
+    await next.tap();
+    await expect(prompt(page)).toHaveValue(texts[2]);
+    await expect(next).toBeDisabled();
+
+    await page.getByRole('button', { name: 'Questions', exact: true }).tap();
+    await page.getByRole('button', { name: 'Move question up 3' }).tap();
+    await expect(page.locator('.sidebar-select').nth(1)).toContainText(texts[2]);
+    await expect(page.locator('.sidebar-select').nth(2)).toContainText(texts[1]);
+  });
+});
+
+test('a row moved with the keyboard keeps the focus', async ({ page }) => {
+  await fillQuestion(page, 'First question?');
+  for (const text of ['Second question?', 'Third question?']) {
+    await page.getByRole('button', { name: 'Add question', exact: true }).click();
+    await fillQuestion(page, text);
+  }
+  await page.locator('.sidebar-select').first().click();
+  await page.getByRole('button', { name: 'Move question down 1' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Move question down 2' })).toBeFocused();
+});
+
 test('keyboard shortcuts do nothing behind an open dialog', async ({ page }) => {
   await fillQuestion(page, 'Only question?');
   await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
@@ -283,4 +328,22 @@ test('on a phone the failed-save toast sits above the save bar and the title sta
   const [inputBox, starBox] = await Promise.all([page.locator('.studio-title-field input').boundingBox(), page.locator('.studio-title-field .required-mark').boundingBox()]);
   expect(starBox!.y).toBeLessThan(inputBox!.y + inputBox!.height);
   expect(starBox!.x).toBeGreaterThanOrEqual(inputBox!.x + inputBox!.width - 1);
+});
+
+test('the question list follows the arrows above the question without scrolling the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await expect(prompt(page)).toBeVisible();
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Control+Enter');
+  await expect(page.locator('.sidebar-item')).toHaveCount(10);
+  const active = page.locator('.sidebar-item.active');
+  // The tenth question, just added, is in view although the list is far longer than the window.
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await page.locator('.sidebar-details').click();
+  await page.locator('.sidebar-select').first().click();
+  // Scrolled far enough for the list to stick to the top, with the arrows still on the screen.
+  await page.evaluate(() => window.scrollTo(0, 260));
+  const next = page.getByRole('button', { name: 'Next question' });
+  for (let i = 0; i < 9; i++) await next.click();
+  await expect(active).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(260);
 });

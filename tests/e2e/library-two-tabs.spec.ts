@@ -114,3 +114,64 @@ test('setting up a Room for a quiz that another tab deletes goes back to the lib
   await other.getByRole('button', { name: 'Delete quiz', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Quiz library' })).toBeVisible();
 });
+
+/** A saved quiz open in the editors of two tabs; the second tab saves its change first. */
+async function savedElsewhere(page: Page): Promise<Page> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByLabel('Quiz title').fill(title);
+  await page.getByLabel('Your question').fill('Which one?');
+  await page.getByPlaceholder('Answer A').fill('This');
+  await page.getByPlaceholder('Answer B').fill('That');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await card(page).getByRole('button', { name: 'Edit quiz' }).click();
+
+  const other = await page.context().newPage();
+  await other.goto('/');
+  await card(other).getByRole('button', { name: 'Edit quiz' }).click();
+  await other.getByLabel('Your question').fill('Written in the second tab?');
+  await other.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(other.getByRole('button', { name: 'Create quiz' })).toBeVisible();
+  return other;
+}
+
+const asked = async (page: Page, name: string) => {
+  await page.locator('.quiz-card').filter({ has: page.getByText(name, { exact: true }) }).getByRole('button', { name: 'Edit quiz' }).click();
+  return page.getByLabel('Your question');
+};
+
+test('saving over a change made in another tab is asked about, and a copy keeps both', async ({ page }) => {
+  const other = await savedElsewhere(page);
+  await page.getByLabel('Your question').fill('Written in the first tab?');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  const question = page.getByRole('alertdialog', { name: 'This quiz has changed meanwhile' });
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByLabel('Your question')).toHaveValue('Written in the first tab?');
+
+  await page.keyboard.press('Control+s');
+  await question.getByRole('button', { name: 'Save as a copy' }).click();
+  await expect(page.locator('.quiz-card').getByText(`${title} (copy)`, { exact: true })).toBeVisible();
+
+  await other.reload();
+  await expect(await asked(other, title)).toHaveValue('Written in the second tab?');
+  await other.getByRole('button', { name: 'Back to library' }).click();
+  await expect(await asked(other, `${title} (copy)`)).toHaveValue('Written in the first tab?');
+});
+
+test('the change made in another tab is overwritten only when the author says so', async ({ page }) => {
+  const other = await savedElsewhere(page);
+  await page.getByLabel('Your question').fill('Written in the first tab?');
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await page.getByRole('button', { name: 'Overwrite' }).click();
+  await expect(page.getByRole('button', { name: 'Create quiz' })).toBeVisible();
+
+  await other.reload();
+  await expect(await asked(other, title)).toHaveValue('Written in the first tab?');
+});
+
+test('saving an editor nothing was changed in keeps the newer version from another tab', async ({ page }) => {
+  await savedElsewhere(page);
+  await page.getByRole('button', { name: 'Save quiz' }).click();
+  await expect(page.getByRole('button', { name: 'Create quiz' })).toBeVisible();
+  await expect(await asked(page, title)).toHaveValue('Written in the second tab?');
+});

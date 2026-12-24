@@ -54,7 +54,7 @@ export const STATES = {
 
   // Editor
   'editor-new': { no: 9, walk: 'editor', title: 'Edytor: nowy quiz z szablonami', ready: '.editor-studio .template-strip', who: 'any', shows: ['screens/EditorScreen', 'editor/TemplateStrip', 'editor/QuestionForm', 'editor/AnswerEditor', 'editor/LanguageBar', 'ui/BackLink', 'ui/RequiredMark', 'ui/InfoTip'] },
-  'editor-choice': { no: 10, walk: 'editor', title: 'Edytor: jedna odpowiedź', ready: '.question-editor .editor-option', who: 'any', shows: ['editor/AnswerEditor', 'editor/DeliveryPanel', 'editor/NumberInput', 'editor/TipField'] },
+  'editor-choice': { no: 10, walk: 'editor', title: 'Edytor: jedna odpowiedź', ready: '.question-editor .editor-option', who: 'any', shows: ['editor/QuestionHeader', 'editor/QuestionPager', 'editor/AnswerEditor', 'editor/DeliveryPanel', 'editor/NumberInput', 'editor/TipField'] },
   'editor-multi': { no: 11, walk: 'editor', title: 'Edytor: kilka poprawnych', ready: '.question-editor', who: 'any', shows: ['editor/AnswerEditor'] },
   'editor-true-false': { no: 12, walk: 'editor', title: 'Edytor: prawda / fałsz', ready: '.tf-choice', who: 'any', shows: ['editor/QuestionForm'] },
   'editor-ordering': { no: 13, walk: 'editor', title: 'Edytor: ułóż w kolejności', ready: '.order-row', who: 'any', shows: ['editor/QuestionForm'] },
@@ -72,6 +72,7 @@ export const STATES = {
   'editor-shortcuts': { no: 24, walk: 'editor', title: 'Edytor: skróty klawiszowe', ready: '.shortcuts-dialog', who: 'any', shows: ['editor/ShortcutsDialog'], keyboard: true },
   'editor-discard': { no: 25, walk: 'editor', title: 'Edytor: porzucenie zmian', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
   'editor-draft': { no: 26, walk: 'editor', title: 'Edytor: przywracanie szkicu', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
+  'editor-conflict': { no: 114, walk: 'editor', title: 'Edytor: quiz zapisany w innej karcie', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
 
   // Joining
   'join': { no: 27, walk: 'entry', title: 'Dołączanie z zaproszenia', ready: '.join-page .invite-link-note', who: 'player', shows: ['screens/JoinScreen'] },
@@ -218,7 +219,7 @@ export const NOT_SCREENS: Record<string, string> = {
 /** One entry per dialog a file opens (ConfirmDialog, Modal or its own role="dialog"): the states that show them. */
 export const DIALOGS: Record<string, StateId[]> = {
   'screens/LibraryScreen': ['library-delete'],
-  'screens/EditorScreen': ['editor-draft', 'editor-discard'],
+  'screens/EditorScreen': ['editor-draft', 'editor-discard', 'editor-conflict'],
   'screens/HostRoomScreen': ['host-close-confirm'],
   'practice/PracticeScreen': ['practice-exit'],
   'components/RoundCorrections': ['host-corrections'],

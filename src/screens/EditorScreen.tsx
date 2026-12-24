@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { questionKindOf, baseLanguageOf, type Quiz, collectQuizIssues, emptyTranslation, localizeQuiz, pruneTranslations, quizLanguages, resolvePendingUploads, type QuestionKind, type QuizLanguage, type QuizTranslation } from '../domain';
 import { formatQuestionCount, type TranslationKey } from '../i18n';
 import type { AppModel } from '../app/useAppModel';
@@ -17,6 +18,7 @@ import { appendGenerated, isBlankQuiz, replaceWithGenerated } from '../editor/ai
 import type { PromptScope } from '../editor/ai/PasteStep';
 import { QuestionSidebar } from '../editor/QuestionSidebar';
 import { QuestionForm } from '../editor/QuestionForm';
+import { QuestionHeader } from '../editor/QuestionHeader';
 import { useMediaDrop } from '../editor/useMediaDrop';
 import { useQuestionMedia } from '../editor/useQuestionMedia';
 import { QuestionPreview } from '../editor/QuestionPreview';
@@ -37,7 +39,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, dropDraft, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, discardEditor, dismissSaveConflict, dropDraft, saveConflict, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -180,10 +182,10 @@ export function EditorScreen({ app }: { app: AppModel }) {
     void media.add(intakeQuestion.id, result);
   });
 
-  /** A link typed into its field has not reached the question yet: leaving the field hands it over. */
+  /** A link typed into its field has not reached the question (or been copied into it) yet: leaving the field does that. */
   const handOverTypedLink = () => {
     const field = document.activeElement;
-    if (field instanceof HTMLElement && field.closest('.quick-link')) field.blur();
+    if (field instanceof HTMLElement && field.closest('.quick-link, .image-url')) field.blur();
   };
   // Saved from an effect, so that what arrived meanwhile is in the quiz the save reads.
   const [saveRequest, setSaveRequest] = useState<{ thenSetup: boolean } | null>(null);
@@ -256,6 +258,12 @@ export function EditorScreen({ app }: { app: AppModel }) {
     if (id) { setSelected(id); setPane('edit'); focusPrompt.current = true; } else titleRef.current?.focus();
   };
   const select = (id: string) => { setSelected(id); setPane('edit'); };
+  const step = (by: -1 | 1) => {
+    const next = quiz.questions[selectedIndex + by];
+    if (!next) return;
+    handOverTypedLink();
+    select(next.id);
+  };
   const patchQuestion = (id: string, next: typeof quiz.questions[number], optionOrder?: number[]) => {
     const before = quiz.questions.find((question) => question.id === id);
     // Outside the state update: it fills the memory, and React may run an updater twice.
@@ -319,13 +327,14 @@ export function EditorScreen({ app }: { app: AppModel }) {
         if (event.key === 'Escape') setShowShortcuts(false);
         return;
       }
-      // The shortcuts below save the quiz or open another question, taking a typed link's field with them.
-      if (event.ctrlKey || event.metaKey || event.altKey) latest.current.handOverTypedLink();
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      // These shortcuts save the quiz or open another question, taking a typed link's field with them. Only they leave it:
+      // the field keeps its own Ctrl+A, Ctrl+C or Ctrl+V.
+      if ((mod && ['s', 'd', 'enter'].includes(key)) || (event.altKey && ['delete', 'arrowup', 'arrowdown'].includes(key))) flushSync(() => latest.current.handOverTypedLink());
       const { selected: id, selectedIndex: index, quiz: q, history: h } = latest.current;
       const target = event.target as HTMLElement | null;
       const inText = Boolean(target?.closest('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]), textarea, select'));
-      const mod = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
       if (mod && key === 's') { event.preventDefault(); void latest.current.save(false); return; }
       if (mod && key === 'enter') { event.preventDefault(); actions.current.addQuestion('CHOICE'); return; }
       if (mod && key === 'd' && index >= 0) { event.preventDefault(); actions.current.duplicate(id); return; }
@@ -336,7 +345,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
         event.preventDefault();
         const step = event.key === 'ArrowUp' ? -1 : 1;
         if (event.shiftKey) { if (index >= 0) actions.current.reorder(index, index + step); return; }
-        const next = q.questions[(index < 0 ? 0 : index) + step];
+        // On the details page the index is -1, so "next" is the first question.
+        const next = q.questions[index + step];
         if (next) actions.current.select(next.id);
         return;
       }
@@ -377,6 +387,13 @@ export function EditorScreen({ app }: { app: AppModel }) {
           confirmLabel={t('discardChanges')} cancelLabel={t('keepEditing')} onCancel={() => setConfirmDiscard(false)} onConfirm={discardEditor} />
       )}
 
+      {saveConflict && (
+        // The library holds a newer version: overwriting it must be a choice, never a side effect of Save.
+        <ConfirmDialog title={tx('conflictTitle')} body={tx('conflictBody')} cancelLabel={tx('conflictBack')} onCancel={dismissSaveConflict}
+          other={{ label: tx('conflictOverwrite'), onSelect: () => void saveEditedQuiz(saveConflict.thenSetup, 'overwrite') }}
+          confirmLabel={tx('conflictCopy')} onConfirm={() => void saveEditedQuiz(saveConflict.thenSetup, 'copy')} />
+      )}
+
       <header className="studio-bar">
         <BackLink label={t('backToLibrary')} onClick={leaveEditor} />
         <div className="studio-title">
@@ -415,6 +432,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
           color={color}
           quizTitle={quiz.title}
           summary={tx('questionsSummary', { questions: formatQuestionCount(quiz.questions.length, locale), minutes })}
+          t={t}
           tx={tx}
           kindLabel={(kind) => t(KIND_LABEL[kind])}
           onSelect={select}
@@ -429,36 +447,34 @@ export function EditorScreen({ app }: { app: AppModel }) {
           {pendingUploads.length ? <label className="button button-quiet file-button">{t('uploadMissingMedia')}<input type="file" multiple accept="audio/*,video/mp4,video/webm" onChange={(event) => void media.track(uploadPendingMediaFiles(event))} /></label> : null}
           {!translating && !draftOffer && isBlankQuiz(quiz) && <TemplateStrip locale={locale} tx={tx} onPick={applyTemplate} />}
           {translating ? (
-            <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} onChange={(translation) => setTranslation(activeLanguage, translation)} />
+            <TranslationForm quiz={quiz} language={activeLanguage} question={selected === 'details' ? null : current ?? null} index={questionNumber} locale={locale} tl={tl} tx={tx} onStep={step} onChange={(translation) => setTranslation(activeLanguage, translation)} />
           ) : selected === 'details' || !current ? (
             <DetailsForm quiz={quiz} icon={icon} color={color} locale={locale} t={t} tx={tx} tl={tl} onChange={setEditingQuiz} onBaseLanguage={changeBaseLanguage} />
           ) : (
-            <QuestionForm
-              locale={locale}
-              language={baseLanguage}
-              key={current.id}
-              ref={promptRef}
-              question={current}
-              index={questionNumber}
-              total={quiz.questions.length}
-              issueCodes={shownCodes(current.id)}
-              onTouchSection={(section) => afterPress(() => {
-                // The click that left the section may have picked another type: its answers are new, not forgotten.
-                const now = latest.current.quiz.questions.find((question) => question.id === current.id);
-                if (section === 'prompt' || !now || questionKindOf(now) === questionKindOf(current)) touch(current.id, issueCodesOf(section));
-              })}
-              startWithMedia={current.id === pictureQuestion}
-              pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
-              t={t}
-              tx={tx}
-              onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
-              onUploadMedia={(file) => void media.track(uploadQuestionMedia(current.id, file))}
-              media={media}
-              onDuplicate={() => duplicate(current.id)}
-              onDelete={() => remove(current.id)}
-              onMove={(direction) => reorder(selectedIndex, selectedIndex + direction)}
-              canDelete={quiz.questions.length > 1}
-            />
+            <div className={`question-editor${shownCodes(current.id).size ? ' has-issues' : ''}`}>
+              <QuestionHeader question={current} index={questionNumber} total={quiz.questions.length} tx={tx} onStep={step} onDuplicate={() => duplicate(current.id)} onDelete={() => remove(current.id)} />
+              <QuestionForm
+                locale={locale}
+                language={baseLanguage}
+                key={current.id}
+                ref={promptRef}
+                question={current}
+                index={questionNumber}
+                issueCodes={shownCodes(current.id)}
+                onTouchSection={(section) => afterPress(() => {
+                  // The click that left the section may have picked another type: its answers are new, not forgotten.
+                  const now = latest.current.quiz.questions.find((question) => question.id === current.id);
+                  if (section === 'prompt' || !now || questionKindOf(now) === questionKindOf(current)) touch(current.id, issueCodesOf(section));
+                })}
+                startWithMedia={current.id === pictureQuestion}
+                pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
+                t={t}
+                tx={tx}
+                onChange={(next, optionOrder) => patchQuestion(current.id, next, optionOrder)}
+                onUploadMedia={(file) => void media.track(uploadQuestionMedia(current.id, file))}
+                media={media}
+              />
+            </div>
           )}
           {submitted && <IssueSummary issues={liveIssues} t={t} tx={tx} onGo={goToIssue} />}
         </section>

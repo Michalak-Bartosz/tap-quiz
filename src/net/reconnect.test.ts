@@ -4,7 +4,6 @@ import {
   nextReconnectRetry,
   QUICK_RETRY_COUNT,
   SLOW_RETRY_MS,
-  roomErrorForPeerError,
   shouldClearPlayerSessionForRejection,
 } from './reconnect';
 
@@ -34,14 +33,8 @@ describe('player reconnect retry policy', () => {
 
   it('clears only permanently invalidated player sessions', () => {
     expect(shouldClearPlayerSessionForRejection('SESSION_NOT_FOUND')).toBe(true);
-    expect(shouldClearPlayerSessionForRejection('ROOM_NOT_FOUND')).toBe(true);
     expect(shouldClearPlayerSessionForRejection('SESSION_NOT_FOUND', true)).toBe(false);
     expect(shouldClearPlayerSessionForRejection('HANDSHAKE_TIMEOUT')).toBe(false);
-  });
-
-  it('treats a peer-unavailable error as a missing Room', () => {
-    expect(roomErrorForPeerError('peer-unavailable')).toBe('ROOM_NOT_FOUND');
-    expect(roomErrorForPeerError('network')).toBeNull();
   });
 });
 
