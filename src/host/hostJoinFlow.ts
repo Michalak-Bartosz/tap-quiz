@@ -92,6 +92,8 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
       },
       playerSnapshot,
     }, key, runtime.peer.id);
+    // Right away, not at the next heartbeat: a phone whose clock is off needs this one's to show the open question as it is.
+    void sendSecure(connection, { type: 'PING', timestamp: Date.now() }, key, runtime.peer.id);
   };
 
   const setPendingJoins = (pendingJoins: PendingJoin[]) => {
