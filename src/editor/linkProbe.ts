@@ -4,7 +4,7 @@ import { imageFileToDataUrl } from '../media/imageFile';
 const PROBE_MS = 8000;
 const LINKED_IMAGE_LIMIT_BYTES = 15 * 1024 * 1024;
 
-function loadsAsImage(url: string): Promise<boolean | undefined> {
+export function loadsAsImage(url: string): Promise<boolean | undefined> {
   return new Promise((resolve) => {
     const image = new Image();
     const timer = window.setTimeout(() => resolve(undefined), PROBE_MS);
@@ -14,7 +14,7 @@ function loadsAsImage(url: string): Promise<boolean | undefined> {
   });
 }
 
-function loadsAsClip(url: string): Promise<boolean | undefined> {
+export function loadsAsClip(url: string): Promise<boolean | undefined> {
   return new Promise((resolve) => {
     const media = document.createElement('video');
     const done = (result: boolean | undefined) => {

@@ -5,6 +5,7 @@ import { formatQuestionCount } from '../../i18n';
 import { inspectReply, type ReplySummary } from '../../ai/inspectReply';
 import { docsUrl } from '../../ai/quizFormat';
 import { Icon } from '../../ui/Icon';
+import { LinkReport } from './LinkReport';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 const KIND_LABELS = {
@@ -29,6 +30,8 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
   const inspection = useMemo(() => inspectReply(deferredPasted, t, docsUrl()), [deferredPasted, t]);
   const settled = deferredPasted === pasted;
   const ready = settled && inspection.state === 'ready' ? inspection.quizzes : undefined;
+
+  const usable = inspection.state === 'ready' ? inspection.quizzes : inspection.state === 'invalid' ? inspection.salvage?.quizzes : undefined;
 
   const pasteFromClipboard = async () => {
     try {
@@ -77,6 +80,7 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
           {problemsFor?.salvage && <small className="small-note">{t('aiImportValidHint')}</small>}
         </div>
       )}
+      {usable && <LinkReport quizzes={usable} t={t} onCopy={(text) => onCopy(text, 'aiFixCopied')} />}
       <div className="button-row">
         <button className="button button-primary" onClick={() => ready && onApply(ready)} disabled={!ready}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
         <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>

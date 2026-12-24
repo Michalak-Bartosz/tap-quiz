@@ -1,4 +1,5 @@
 import { useEffect, useState, type FocusEventHandler } from 'react';
+import { checkYouTube } from '../media/youtubeCheck';
 import { Icon } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
 import { getUploadedMedia } from '../media/media';
@@ -47,22 +48,15 @@ function useSettled(value: string): string {
   return settled;
 }
 
-/** Asks YouTube's oEmbed endpoint whether the video exists and may be embedded; a network failure says nothing, so it stays silent. */
+/** Says when a video is gone or may not be embedded; a network failure says nothing, so it stays silent. */
 function useEmbedCheck(videoId: string | undefined): 'blocked' | 'missing' | null {
   const [result, setResult] = useState<{ id: string; state: 'blocked' | 'missing' } | null>(null);
   useEffect(() => {
     if (!videoId || !normalizeYouTubeVideoId(videoId)) return undefined;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
-      fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`, { signal: controller.signal })
-        .then((response) => {
-          if (response.status === 401 || response.status === 403) setResult({ id: videoId, state: 'blocked' });
-          // oEmbed answers 400 for an id that never existed and 404 for one that is gone.
-          else if (response.status === 400 || response.status === 404) setResult({ id: videoId, state: 'missing' });
-        })
-        .catch(() => undefined);
-    }, SETTLE_MS);
+    const timer = window.setTimeout(() => void checkYouTube(videoId, controller.signal).then((check) => {
+      if (check && check.state !== 'ok') setResult({ id: videoId, state: check.state });
+    }), SETTLE_MS);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [videoId]);
   return result && result.id === videoId ? result.state : null;

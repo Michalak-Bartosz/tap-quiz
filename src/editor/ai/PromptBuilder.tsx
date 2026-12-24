@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { QUIZ_LANGUAGES, type QuizLanguage } from '../../domain';
 import type { Locale, TranslationKey } from '../../i18n';
 import { DIFFICULTIES, buildPrompt, type Difficulty } from '../../ai/buildPrompt';
-import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptRules, type PromptTone } from '../../ai/promptHints';
+import { DELIVERY_SHARES, PROMPT_DELIVERIES, PROMPT_KINDS, PROMPT_MEDIA, PROMPT_TONES, type PromptDelivery, type PromptKind, type PromptMedia, type PromptRules, type PromptTone } from '../../ai/promptHints';
 import { PROMPT_SCENARIOS, matchingScenario, type PromptScenario } from '../../ai/scenarios';
 import { ADD_COUNT_MAX, COUNT_MAX, COUNT_MIN, LINKS_MAX, PROMPT_ANSWERING, TIME_LIMITS, allowedKinds, clampAddCount, clampCount, defaultSettings, exactTotal, isPromptLink, loadPromptSettings, savePromptSettings, settingsToOptions, type PromptAnswering, type PromptSettings, type PromptTarget } from '../../ai/promptSettings';
 import { QUIZ_FORMAT_TEXT, docsUrl } from '../../ai/quizFormat';
@@ -20,6 +20,7 @@ const KIND_LABELS: Record<PromptKind, TranslationKey> = {
   CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral',
 };
 const ANSWERING_LABELS: Record<PromptAnswering, TranslationKey> = { everyone: 'aiAnsweringEveryone', buzzer: 'aiAnsweringBuzzer', single: 'aiAnsweringSingle', mix: 'aiAnsweringMix' };
+const MEDIA_LABELS: Record<PromptMedia, TranslationKey> = { find: 'aiMediaFind', mine: 'aiMediaMine', none: 'aiMediaNone' };
 const DELIVERY_LABELS: Record<PromptDelivery, TranslationKey> = { buzzer: 'aiDeliveryBuzzer', single: 'aiDeliverySingle' };
 const DIFFICULTY_LABELS: Record<Difficulty, TranslationKey> = { easy: 'aiDifficultyEasy', medium: 'aiDifficultyMedium', hard: 'aiDifficultyHard', mixed: 'aiDifficultyMixed' };
 const TONE_LABELS: Record<PromptTone, TranslationKey> = { neutral: 'aiToneNeutral', playful: 'aiTonePlayful', formal: 'aiToneFormal', kids: 'aiToneKids' };
@@ -72,7 +73,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
   const applyScenario = (next: PromptScenario | undefined) => {
     const base = defaultSettings(locale);
     update(next
-      ? { kinds: next.kinds, rules: next.rules, deliveries: next.deliveries, answering: next.answering, musicClips: next.musicClips, countText: String(next.count), mix: 'even' }
+      ? { kinds: next.kinds, rules: next.rules, deliveries: next.deliveries, answering: next.answering, musicClips: next.musicClips, countText: String(next.count), mix: 'even', ...(next.musicClips && settings.media === 'none' ? { media: 'find' as const } : {}) }
       : { kinds: base.kinds, rules: base.rules, deliveries: base.deliveries, answering: base.answering, musicClips: false });
   };
   const toggleKind = (kind: PromptKind) => update({
@@ -212,9 +213,12 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
           </div>
         </Section>
 
-        <Section title={t('aiSectionMedia')} summary={settings.links.length || settings.musicClips ? [settings.musicClips ? t('aiMusicClips') : '', settings.links.length ? t('aiLinksCount', { count: settings.links.length }) : ''].filter(Boolean).join(' · ') : t('aiNone')}>
-          <CheckRow card checked={settings.musicClips} onChange={(musicClips) => update({ musicClips })} label={t('aiMusicClips')} tip={t('aiMusicClipsHint')} />
-          <div className="ai-links field-group">
+        <Section title={t('aiSectionMedia')} summary={[t(MEDIA_LABELS[settings.media]), settings.musicClips ? t('aiMusicClips') : '', settings.media !== 'none' && settings.links.length ? t('aiLinksCount', { count: settings.links.length }) : ''].filter(Boolean).join(' · ')}>
+          <Chips label={t('aiMedia')} labelId="ai-media-label" tip={t('aiMediaHint')} value={settings.media}
+            options={PROMPT_MEDIA.map((entry) => ({ value: entry, label: t(MEDIA_LABELS[entry]) }))}
+            onChange={(media) => update({ media, ...(media === 'none' ? { musicClips: false } : {}) })} />
+          <CheckRow card checked={settings.musicClips} onChange={(musicClips) => update({ musicClips, ...(musicClips && settings.media === 'none' ? { media: 'find' as const } : {}) })} label={t('aiMusicClips')} tip={t('aiMusicClipsHint')} />
+          {settings.media !== 'none' && <div className="ai-links field-group">
             <LabelWithTip id="ai-links-label" label={t('aiLinks')} tip={t('aiLinksHint')} />
             {settings.links.map((link, index) => (
               <div key={index} className="ai-link-row">
@@ -227,7 +231,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
             <div className="button-row">
               <button type="button" className="button button-quiet" disabled={settings.links.length >= LINKS_MAX} onClick={() => update({ links: [...settings.links, { url: '', note: '' }] })}><Icon name="add" /> {t('aiAddLink')}</button>
             </div>
-          </div>
+          </div>}
         </Section>
 
         <Section title={t('aiSectionStyle')} summary={styleSummary || t('aiAuto')}>
@@ -275,6 +279,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
           <button className="button button-primary" onClick={() => onCopy(prompt)}><Icon name="contentCopy" /> {t('aiCopyPrompt')}</button>
           <button className="button button-quiet" onClick={onNext}>{t('aiNextStep')} <Icon name="arrowForward" /></button>
         </div>
+        {settings.media === 'find' && <p className="ai-search-note"><Icon name="info" /> <span>{t('aiSearchNote')}</span></p>}
         <div className="ai-assistants">
           <small>{t('aiOpenIn')}</small>
           {ASSISTANTS.map((assistant) => (

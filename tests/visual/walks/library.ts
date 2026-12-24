@@ -25,6 +25,13 @@ export const library: Walk = async (stage) => {
   await stage.visit(page, 'ai-build');
   await page.locator('.ai-sheet [role="tab"]').nth(1).click();
   await stage.visit(page, 'ai-paste');
+  // YouTube is played by a stub: one video that works and one that does not exist.
+  await page.route('https://www.youtube.com/oembed**', (route) => route.request().url().includes('gonegonego1')
+    ? route.fulfill({ status: 400, body: 'Bad Request' })
+    : route.fulfill({ json: { title: 'Queen - Bohemian Rhapsody (Official Video Remastered)' } }));
+  const clip = (id: string, video: string) => ({ ...choice(stage, id, 'Kto to śpiewa?'), audioSourceType: 'youtube', youtubeVideoId: video });
+  await page.locator('textarea.ai-paste').fill(JSON.stringify({ title: 'Muzyka', questions: [clip('q1', 'fJ9rUzIMcZQ'), clip('q2', 'gonegonego1')] }));
+  await stage.visit(page, 'ai-paste-links');
 
   const lost = await stage.open('host', './404.html');
   await stage.visit(lost, 'not-found');

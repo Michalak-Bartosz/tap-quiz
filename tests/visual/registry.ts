@@ -49,6 +49,7 @@ export const STATES = {
   'library-delete': { no: 4, walk: 'library', title: 'Biblioteka: potwierdzenie usunięcia', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog', 'ui/notify/Modal'] },
   'ai-build': { no: 5, walk: 'library', title: 'Generator AI: budowanie polecenia', ready: '.ai-sheet .ai-builder', who: 'any', shows: ['editor/ai/AiSheet', 'editor/ai/PromptBuilder'] },
   'ai-paste': { no: 6, walk: 'library', title: 'Generator AI: wklejanie odpowiedzi', ready: '.ai-sheet textarea', who: 'any', shows: ['editor/ai/AiSheet', 'editor/ai/PasteStep'] },
+  'ai-paste-links': { no: 115, walk: 'library', title: 'Generator AI: sprawdzanie linków', ready: '.ai-links-broken', who: 'any', shows: ['editor/ai/AiSheet', 'editor/ai/PasteStep', 'editor/ai/LinkReport'] },
   'not-found': { no: 7, walk: 'library', title: 'Strona 404', ready: '.not-found', who: 'any', shows: [] },
   'chunk-error': { no: 8, walk: 'library', title: 'Błąd wczytania ekranu', ready: '.chunk-error', who: 'any', shows: ['chunks/ChunkErrorBoundary'] },
 

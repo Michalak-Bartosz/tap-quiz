@@ -42,7 +42,7 @@ Ikony: `sparkle trophy star bolt heart flag target bulb crown rocket gift questi
 
 ### Opcjonalne media
 
-Media działają przy każdym typie pytania. Pomiń je, chyba że użytkownik podał dokładne linki; nigdy nie wymyślaj linków. Na ekranie AI dodaj je w polu „Linki do dołączenia”.
+Media działają przy każdym typie pytania. Tylko prawdziwe linki: podane przez użytkownika albo znalezione przez asystenta w wyszukiwarce i widziane w wynikach. Nigdy nie wymyślaj linku ani id filmu. Na ekranie AI w sekcji „Zdjęcia, filmy i muzyka” wybierasz, skąd mają się brać; po wklejeniu odpowiedzi TapQuiz sprawdza linki i przygotowuje prośbę o nowe, gdy któreś nie działają.
 
 | Pole | Uwagi |
 | --- | --- |

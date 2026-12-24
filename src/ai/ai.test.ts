@@ -180,8 +180,14 @@ describe('every question type and option from the prompt imports', () => {
   it('mentions media only when requested', () => {
     const options = { topic: 'x', language: 'en' as const, extraLanguages: [], count: 5, difficulty: 'easy' as const, kinds: ['CHOICE' as const],
       notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
-    expect(buildPrompt(options)).not.toContain('Media:');
-    expect(buildPrompt({ ...options, useMedia: true })).toContain('ONLY links I supplied');
+    expect(buildPrompt(options)).toContain('find them yourself');
+    expect(buildPrompt(options)).toContain('turn on web search');
+    expect(buildPrompt({ ...options, media: 'mine' })).toContain('ONLY links I supplied');
+    expect(buildPrompt({ ...options, media: 'mine' })).not.toContain('find them yourself');
+    const none = buildPrompt({ ...options, media: 'none', links: [{ url: 'https://a.b/c.mp3', note: '' }] });
+    expect(none).toContain('Text questions only');
+    expect(none).not.toContain('https://a.b/c.mp3');
+    expect(buildPrompt({ ...options, locale: 'pl' })).toContain('znajdź je sam');
   });
   it('accepts media on any kind, with sloppy source types', () => {
     const base = { text: 'What do you see?', options: ['a', 'b'], correctOptionIndex: 0 };
@@ -224,9 +230,10 @@ describe('prompt options for rules, who answers and music', () => {
     expect(mixed).toContain('- ORAL:');
     expect(buildPrompt({ ...base, locale: 'pl', rules: 'MELODY' })).toContain('"suggestedRules":"MELODY"');
   });
-  it('music mode implies media and asks for audio-only clips counted from their start', () => {
-    const prompt = buildPrompt({ ...base, musicClips: true });
-    expect(prompt).toContain('ONLY links I supplied');
+  it('music mode asks for audio-only clips counted from their start, never for quoted lyrics, and finds them itself', () => {
+    const prompt = buildPrompt({ ...base, musicClips: true, media: 'none' });
+    expect(prompt).toContain('find them yourself');
+    expect(prompt).toContain('Never quote lyrics instead of a clip');
     expect(prompt).toContain('"answerFromClipStart":true');
     expect(prompt).toContain('"youtubeMode":"audio"');
     expect(buildPrompt(base)).not.toContain('answerFromClipStart');
@@ -388,8 +395,8 @@ describe('prompt controls', () => {
     expect(prompt).toContain('Avoid: dates');
     expect(prompt).toContain('About 50% of the questions');
     expect(prompt).toContain('1. https://a.b/c.mp3 (song)');
-    expect(prompt).not.toContain('2. ');
-    expect(prompt).toContain('ONLY links I supplied');
+    expect(prompt).not.toContain('2. https');
+    expect(prompt).toContain('Links I supply');
   });
   it('keeps the settings valid whatever was stored', () => {
     const settings = sanitizeSettings({ countText: '999', tone: 'rude', kinds: ['XX'], links: [{ url: 5 }], promptLanguage: 'en', rules: 'MELODY' }, 'pl');
@@ -405,6 +412,7 @@ describe('who answers and time per type', () => {
     notes: '', includeFormat: false, docsUrl: 'https://x/', formatText: '', locale: 'en' as const };
   it('states the default outright, or limits every question to the buzzer or one picked player', () => {
     expect(buildPrompt({ ...base, deliveryOnly: 'everyone' })).toContain('Everybody answers every question at once');
+    expect(buildPrompt({ ...base, deliveryOnly: 'everyone', rules: 'MELODY' })).not.toContain('Everybody answers every question at once');
     expect(buildPrompt({ ...base, deliveryOnly: 'buzzer' })).toContain('EVERY question must have "delivery":"buzzer"');
     expect(buildPrompt({ ...base, deliveryOnly: 'single', locale: 'pl' })).toContain('KAŻDE pytanie musi mieć "delivery":"single"');
   });

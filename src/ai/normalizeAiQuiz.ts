@@ -47,6 +47,11 @@ function normalizePart(raw: unknown, index: number): unknown {
   return part;
 }
 
+/** A link the chat turned into Markdown or wrapped in angle brackets is still the link. */
+const bareLink = (value: unknown): unknown => typeof value === 'string'
+  ? value.trim().replace(/^\[[^\]]*\]\((https?:\/\/[^\s]+)\)$/i, '$1').replace(/^<(https?:\/\/[^\s>]+)>$/i, '$1')
+  : value;
+
 function normalizeKind(question: Record_): void {
   if (typeof question.kind === 'string') {
     const key = question.kind.trim().toUpperCase().replace(/[\s-]+/g, '_');
@@ -82,7 +87,7 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   for (const [key, value] of Object.entries(raw)) {
     if (value === null) continue;
     if (value === '' && /^(imageUrl|audioUrl|youtubeVideoId|audioSourceType|uploadedMedia\w*)$/.test(key)) continue;
-    question[key] = value;
+    question[key] = /^(imageUrl|audioUrl|youtubeVideoId)$/.test(key) ? bareLink(value) : value;
   }
   if (typeof question.id === 'number') question.id = String(question.id);
   if (typeof question.id !== 'string' || !question.id.trim()) question.id = `q${index + 1}`;

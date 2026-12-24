@@ -1,0 +1,16 @@
+/* The check of a pasted quiz's links, under the preview. */
+.ai-links-report { display: grid; gap: var(--space-2h); padding: var(--space-3) var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-md-plus); background: var(--surface); }
+.ai-links-report p { margin: 0; }
+.ai-links-status { font-weight: 600; }
+.ai-links-hint { color: var(--muted); font-size: var(--fs-xs); }
+.ai-links-report ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ai-links-report li { display: flex; gap: var(--space-2); align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.ai-links-broken li > :first-child { flex: none; color: var(--red-700); }
+.ai-links-broken li > span { min-width: 0; }
+.ai-links-broken small { display: block; color: var(--muted); }
+.ai-links-videos { max-height: 18rem; overflow-y: auto; }
+.ai-links-videos strong { flex: none; }
+/* A title is a link to the video: tall enough for a finger. */
+.ai-links-videos li { align-items: center; }
+.ai-links-videos a { display: flex; align-items: center; min-width: 0; min-height: 2.75rem; color: inherit; }
+.ai-links-report .button { justify-self: start; }
