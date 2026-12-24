@@ -38,7 +38,7 @@ function setup(extra: Partial<PlayerMessageContext> = {}) {
   const runtime = { peer: { id: 'peer-1', destroy: peerDestroy } };
   const context = {
     ...calls,
-    screen: 'join', snapshot: null,
+    screen: 'join',
     pendingRoundRef: { current: null }, playerRef: { current: runtime }, teamChangeTimerRef: { current: null },
     clockOffsetRef: { current: 0 }, playerReconnectEnabledRef: { current: true }, reconnectAttemptsRef: { current: 3 },
     existingSession: null, connection, peer: runtime.peer, runtime, key: null, keyText: 'key', id: 'room-1' ,
@@ -353,7 +353,9 @@ describe('round results', () => {
 describe('answers and connection housekeeping', () => {
   it('tells the Player a late answer was rejected, only for the current question', () => {
     const snapshot = snapshotFor('QUESTION_ACTIVE');
-    const { context, calls } = setup({ snapshot } as never);
+    // The handler runs with the app state of the moment the connection was opened, so the question comes from the saved session.
+    vi.mocked(storage.readSavedPlayer).mockReturnValue({ playerSnapshot: snapshot } as unknown as SavedPlayerSession);
+    const { context, calls } = setup();
     send(context, { type: 'ANSWER_REJECTED', questionIndex: 4 });
     expect(calls.setNotice).not.toHaveBeenCalled();
     send(context, { type: 'ANSWER_REJECTED', questionIndex: snapshot.questionIndex });

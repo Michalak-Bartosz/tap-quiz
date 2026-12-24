@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS, TURNS, type RoomOptions } from '../game/roomOptions';
+import { armedBuzz } from './buzzRound';
 import { currentDelivery, deliveryAt } from './rules';
 
 const question = (kind: string, delivery?: string) => ({ ...DEFAULT_DEMO_QUIZ.questions[0], id: kind, kind, ...(delivery ? { delivery } : {}) });
@@ -24,6 +25,16 @@ describe('how a question is answered', () => {
   it('sends kinds that cannot buzz to one Player at a time under the buzzer rule', () => {
     expect(currentDelivery(room('ORDERING', { turn: 'buzzer' }))).toBe('single');
     expect(currentDelivery(room('SLIDER', { turn: 'buzzer' }))).toBe('single');
+  });
+  it('keeps the way an open question was opened when the number of Players changes under it', () => {
+    const finale = { turn: 'single' as const, lives: 3, buzzerFrom: 4 };
+    const open = { ...room('CHOICE', finale), phase: 'QUESTION_ACTIVE' as const };
+    // Opened on the buzzer, then somebody joined: it stays a buzzer question.
+    const buzzed = { ...open, buzz: armedBuzz(0), players: [...open.players, { ...open.players[0], id: 'e', token: 'e' }] };
+    expect(currentDelivery(buzzed)).toBe('buzzer');
+    // Asked of one Player, then somebody was removed: that Player still answers.
+    const asked = { ...open, target: 'a', players: open.players.slice(0, 3), options: { ...open.options!, buzzerFrom: 3 } };
+    expect(currentDelivery(asked)).toBe('single');
   });
   it('moves the last few Players to the buzzer when lives are on', () => {
     const lives = { turn: 'single' as const, lives: 3, buzzerFrom: 4 };

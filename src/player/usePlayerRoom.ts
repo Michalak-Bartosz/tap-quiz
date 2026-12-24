@@ -25,6 +25,10 @@ export type PlayerRoomState = Pick<AppState, 'locale' | 'joinRoomId' | 'initialI
 
 export function usePlayerRoom(state: PlayerRoomState) {
   const { locale, joinRoomId, initialInviteInfo, setSavedPlayerAtStart, screen, setScreen, hapticsEnabled, playerRef, reconnectAttemptsRef, reconnectTimerRef, playerReconnectEnabledRef, teamChangeTimerRef, clockOffsetRef, pendingRoundRef, snapshot, setSnapshot, playerBusy, setPlayerBusy, playerConnectionState, setPlayerConnectionState, notify, nickname, roomCodeInput, setRoomCodeInput, setShowRoomCodeInput, setJoinError, joinTeams, setJoinTeams, setJoinTeamCounts, selectedTeamId, setSelectedTeamId, playerToken, setPlayerToken, setTeamChangeBusy, setTeamChangeError, selectedOption, setSelectedOption, setSelectedText, setPlayerError, clearRejectedPlayerSession, setNotice, t } = state;
+  /** Connection handlers live longer than the render that made them: they read the dictionary of the language now picked. */
+  const tRef = useRef(t);
+  tRef.current = t;
+  const tNow: typeof t = (...args) => tRef.current(...args);
   const commitPendingRound = useCallback(() => {
     const pending = pendingRoundRef.current;
     if (!pending || pending.timeUp === undefined || !pending.scoreUpdate || !pending.snapshot) return;
@@ -274,7 +278,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
             setScreen('join');
           } else {
             setScreen('library');
-            setNotice(t('roomEnded'), 'info');
+            setNotice(tRef.current('roomEnded'), 'info');
           }
         }
       };
@@ -289,7 +293,7 @@ export function usePlayerRoom(state: PlayerRoomState) {
         // A superseded connection (handshake timeout, retry) must not overwrite the state of its successor.
         if (playerRef.current !== runtime) return;
         handlePlayerMessage({
-          ...state, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id,
+          ...state, t: tNow, existingSession, connection, peer: peer as RoomPeer, runtime, key, keyText: keyText ?? '', id,
           commitPendingRound, retryPlayerConnection,
           clearHandshakeTimer: () => window.clearTimeout(handshakeTimer),
         }, message);
