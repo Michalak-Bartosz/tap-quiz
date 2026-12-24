@@ -154,7 +154,6 @@ export function usePlayerRoom(state: PlayerRoomState) {
       if (cancelled()) return;
       if (saved && saved.roomId !== id) {
         sessionStorage.removeItem(PLAYER_SESSION_KEY);
-        sessionStorage.removeItem('tapquiz_final_podium_snapshot');
       }
       const pendingSession = pendingPlayerSession(id, keyText, cleanName, existingSession, saved?.roomId === id && saved.awaitingHost);
       writePlayerSession(pendingSession);
@@ -485,7 +484,6 @@ export function usePlayerRoom(state: PlayerRoomState) {
     playerRef.current = null;
     clearPlayerSession();
     clearUnconfirmedAnswer();
-    sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setSnapshot(null);
     setPlayerToken('');

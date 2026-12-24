@@ -163,7 +163,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       const { finalPodiumSnapshot: _finished, ...rest } = savedSession;
       savedSession = rest;
       writePlayerSession(rest);
-      sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     }
     const openedPodium = Boolean(savedSession?.finalPodiumSnapshot);
     if (openedPodium) next = atPodium(next);
@@ -249,7 +248,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       return;
     }
     clearPlayerSession();
-    sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
     setPlayerConnectionState('disconnected');
@@ -272,7 +270,6 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
   }
   if (message.type === 'KICK') {
     clearPlayerSession();
-    sessionStorage.removeItem('tapquiz_final_podium_snapshot');
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'PLAYER_KICKED' });
     setPlayerConnectionState('disconnected');
