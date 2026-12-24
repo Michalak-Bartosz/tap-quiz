@@ -7,6 +7,7 @@
 import { correctAnswerCode, isAnswerCorrect, normalizeAnswerText, questionKindOf, type BuzzAttempt, type Player, type Question, type RoomSnapshot, type RoundAnswerEntry } from '../domain';
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import { rankPlayers } from '../game/scoring';
+import { assignTeams } from '../app/teams';
 import { mayNominate } from './rules';
 import { scoreRound, type ScoredRound } from './scoreRound';
 
@@ -203,8 +204,8 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
     endsAt: review.endsAt,
     podiumReadyEmitted: false,
   }, review.scoredAt, { voided, adjustments });
-  const teamNow = new Map(playing.map((person) => [person.id, person.teamId]));
-  const players = scored.next.players.map((person) => person.teamId === teamNow.get(person.id) ? person : { ...person, teamId: teamNow.get(person.id) });
+  const teamNow = new Map(playing.flatMap((person) => person.teamId ? [[person.id, person.teamId] as const] : []));
+  const players = assignTeams(scored.next, teamNow) ?? scored.next.players;
   const { voided: _was, adjustments: _given, ...kept } = review;
   const next: RoomSnapshot = {
     ...scored.next,

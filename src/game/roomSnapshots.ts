@@ -18,7 +18,7 @@ import {
   type TeamStanding,
 } from '../domain';
 import { correctAnswerText, playerOptions, questionSlotCount } from '../quiz/questionTypes';
-import { hasLives, isAlive, nominationChoices } from '../round/lives';
+import { hasLives, isAlive, nominationChoices, withStartingLives } from '../round/lives';
 import { deliveryAt, mayNominate } from '../round/rules';
 import { rankPlayers, rankTeams, speedBonusFor } from './scoring';
 import { localizeQuiz, resolveQuizLanguage } from '../quiz/translations';
@@ -115,7 +115,7 @@ export function toPlayerSnapshot(roomSnapshot: RoomSnapshot, token: string): Pla
       })()
       : {}),
     ...(mayNominate(snapshot, self.id)
-      ? { nominate: { choices: nominationChoices(snapshot.players, self.id).map((person) => ({ id: person.id, nickname: person.nickname, lives: person.lives ?? 0 })), ...(snapshot.nextTarget ? { chosenId: snapshot.nextTarget } : {}) } }
+      ? { nominate: { choices: nominationChoices(withStartingLives(snapshot.players, snapshot.options?.lives ?? 0), self.id).map((person) => ({ id: person.id, nickname: person.nickname, lives: person.lives ?? 0 })), ...(snapshot.nextTarget ? { chosenId: snapshot.nextTarget } : {}) } }
       : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.buzz ? { buzz: publicBuzz(snapshot.buzz, snapshot.players, self.id, question?.buzzer?.dropWrongTile === true, hasLives(snapshot) && !isAlive(self)) } : {}),
     ...(snapshot.phase === 'QUESTION_ACTIVE' && snapshot.startTime !== undefined && question

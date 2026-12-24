@@ -3,7 +3,14 @@
  * for many seconds before the phone notices, so a tap in that window is lost silently. After the phone reconnects,
  * the answer is sent again when the Host does not have it.
  */
-export type UnconfirmedAnswer = { game?: number; questionIndex: number; option: number; text?: string };
+export type UnconfirmedAnswer = {
+  /** Who tapped it: whoever was removed, or moved to another Room, joins as somebody new and has answered nothing. */
+  playerId: string;
+  game?: number;
+  questionIndex: number;
+  option: number;
+  text?: string;
+};
 
 let current: UnconfirmedAnswer | null = null;
 
@@ -20,11 +27,11 @@ export function clearUnconfirmedAnswer(): void {
  * nothing is owed: the Host already has it, the question is over, or the lock rule forbids a second answer.
  */
 export function answerToResend(
-  snapshot: { phase: string; game?: number; questionIndex: number; answerLocked?: boolean; self: { lastAnswer?: number; lastAnswerText?: string } },
+  snapshot: { phase: string; game?: number; questionIndex: number; answerLocked?: boolean; self: { id: string; lastAnswer?: number; lastAnswerText?: string } },
 ): UnconfirmedAnswer | null {
   const pending = current;
   if (!pending) return null;
-  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.questionIndex !== pending.questionIndex || snapshot.game !== pending.game) {
+  if (snapshot.phase !== 'QUESTION_ACTIVE' || snapshot.questionIndex !== pending.questionIndex || snapshot.game !== pending.game || snapshot.self.id !== pending.playerId) {
     current = null;
     return null;
   }

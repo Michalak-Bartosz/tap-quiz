@@ -2,7 +2,7 @@
 import { rankPlayers } from '../../src/game/scoring';
 import type { HostState, RoundRecord, RoundReview } from '../../src/game/roomSchema';
 
-export type Session = { hostState: HostState; history?: RoundRecord[]; review?: RoundReview; pausedAt?: number; finalPodium?: unknown; buzz?: unknown };
+export type Session = { hostState: HostState; history?: RoundRecord[]; review?: RoundReview; pausedAt?: number; finalPodium?: unknown; buzz?: { attempts?: Array<{ playerId: string }> }; target?: string; options?: { lives?: number } };
 
 /** Problems in the Host's saved Room. `fresh` right after scoring, before anybody is moved, removed or corrected. */
 export function roomProblems(session: Session, fresh: boolean): string[] {
@@ -22,7 +22,24 @@ export function roomProblems(session: Session, fresh: boolean): string[] {
     const result = record?.results.find((entry) => entry.playerId === person.id);
     if (result && result.points !== (person.roundScore ?? 0)) problems.push(`${person.nickname}: round score ${person.roundScore}, history says ${result.points}`);
   }
-  if (!fresh || state.roomConfig.gameMode !== 'TEAMS' || !review || review.questionIndex !== state.currentQuestionIndex) return problems;
+  const lives = session.options?.lives ?? 0;
+  if (lives && state.roomConfig.gameMode === 'TEAMS') {
+    // A team plays on shared lives, however its members came to it.
+    for (const team of state.roomConfig.teams) {
+      const shared = new Set(players.flatMap((person) => person.teamId === team.id && person.lives !== undefined ? [person.lives] : []));
+      if (shared.size > 1) problems.push(`team ${team.name}: its members have different lives (${[...shared]})`);
+    }
+  }
+  if (!fresh || !review || review.questionIndex !== state.currentQuestionIndex) return problems;
+  if (lives && state.roomConfig.gameMode !== 'TEAMS') {
+    // Somebody who joined while the question was open and did not answer it has lost nothing.
+    for (const person of players) {
+      const before = review.before[person.id];
+      const played = state.roundAnswers[person.token] !== undefined || session.target === person.id || session.buzz?.attempts?.some((attempt) => attempt.playerId === person.id);
+      if (before && before.lives === undefined && !played && person.lives !== lives) problems.push(`${person.nickname} joined during the question and has ${person.lives} of ${lives} lives`);
+    }
+  }
+  if (state.roomConfig.gameMode !== 'TEAMS') return problems;
   for (const team of state.roomConfig.teams) {
     const members = players.filter((person) => person.teamId === team.id && review.before[person.id]);
     const gained = members.reduce((sum, person) => sum + (person.teamPoints ?? 0) - (review.before[person.id].teamPoints ?? 0), 0);

@@ -26,7 +26,7 @@ import { scoringLimitSeconds } from '../media/clipAnswerWindow';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { bidMultiplier, winningAttempt } from './buzzRound';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
-import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
+import { hasLives, isAlive, isGameOver, shareTeamLives, withStartingLives } from './lives';
 
 /** A flat share of the base for an answer the Host judged: on the buzzer, or said aloud. No speed bonus: the Host's click is not the Player's reaction. */
 const JUDGED_BASE_POINTS = 1000;
@@ -67,8 +67,12 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
   const roomPenalty = buzz ? snapshot.options?.buzzerPenalty ?? DEFAULT_ROOM_OPTIONS.buzzerPenalty : snapshot.options?.wrongPenalty ?? 0;
   const penaltyShare = question.buzzer?.wrongPenalty ?? roomPenalty;
   const winner = winningAttempt(buzz);
-  const playedPlayers = snapshot.players.map((person) => {
-    if (voided) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
+  // Whoever joined while this question was open has no lives yet: they get them now, and not having answered costs them none.
+  const roster = withLives ? withStartingLives(snapshot.players, snapshot.options?.lives ?? 0) : snapshot.players;
+  const justArrived = new Set(withLives ? snapshot.players.filter((person) => person.lives === undefined && person.id !== snapshot.target &&
+    !answers[person.token] && !buzz?.attempts.some((attempt) => attempt.playerId === person.id)).map((person) => person.id) : []);
+  const playedPlayers = roster.map((person) => {
+    if (voided || justArrived.has(person.id)) return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
     // Single delivery: the others did not play this question, so nothing changes for them (and nothing is counted as a miss).
     if (snapshot.target && person.id !== snapshot.target) {
       return { ...person, roundScore: 0, roundReactionMs: 0, lastCorrect: undefined };
@@ -141,7 +145,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
     };
   });
   // Teams play on shared lives.
-  const livesShared = withLives && snapshot.teamMode ? shareTeamLives(snapshot.players, playedPlayers, buzz ? 'any' : 'majority') : playedPlayers;
+  const livesShared = withLives && snapshot.teamMode ? shareTeamLives(roster, playedPlayers, buzz ? 'any' : 'majority') : playedPlayers;
   // A streak counts correct answers in a row; a question a Player did not play leaves it as it was.
   const streakPlayers = withTeamPoints(livesShared).map((person) => person.lastCorrect === undefined ? person
     : { ...person, streak: person.lastCorrect ? (person.streak ?? 0) + 1 : 0 });
@@ -167,7 +171,7 @@ export function scoreRound(snapshot: RoomSnapshot, now: number, { voided = false
     return { ...person, ...(before !== undefined ? { prevRank: before } : { prevRank: undefined }) };
   });
   const participants = rankedPlayers.filter((person) => (snapshot.target ? person.id === snapshot.target : Boolean(buzz) || !person.noPhone)
-    && (!withLives || isAlive(snapshot.players.find((before) => before.id === person.id) ?? person)));
+    && (!withLives || isAlive(roster.find((before) => before.id === person.id) ?? person)));
   const record: RoundRecord =
     voided
       ? { questionIndex, voided: true, results: [] }

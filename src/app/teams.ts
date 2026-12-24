@@ -1,5 +1,6 @@
 import { type Player, type RoomSnapshot, type Team } from '../domain';
 import { TEAM_PALETTE } from './constants';
+import { teamLives } from '../round/lives';
 
 export function makeTeams(count: number): Team[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -34,11 +35,16 @@ export function canEditTeams(snapshot: RoomSnapshot): boolean {
   return snapshot.teamMode && (snapshot.phase === 'LOBBY' || snapshot.phase === 'ROUND_SUMMARY');
 }
 
-/** The players with the given team assignments applied (unknown teams ignored), or null when nobody changes team. */
+/**
+ * The players with the given team assignments applied (unknown teams ignored), or null when nobody changes team. With lives
+ * a team shares them, so whoever moves takes what the new team had: a move cannot bring an eliminated team back.
+ */
 export function assignTeams(snapshot: RoomSnapshot, assignments: ReadonlyMap<string, string>): Player[] | null {
   const players = snapshot.players.map((person) => {
     const teamId = assignments.get(person.id);
-    return teamId && snapshot.teams.some((team) => team.id === teamId) ? { ...person, teamId } : person;
+    if (!teamId || teamId === person.teamId || !snapshot.teams.some((team) => team.id === teamId)) return person;
+    const lives = person.lives === undefined ? undefined : teamLives(snapshot.players, teamId);
+    return { ...person, teamId, ...(lives !== undefined ? { lives } : {}) };
   });
-  return players.some((person, index) => person.teamId !== snapshot.players[index].teamId) ? players : null;
+  return players.some((person, index) => person !== snapshot.players[index]) ? players : null;
 }

@@ -44,3 +44,32 @@ test('no countdown vibration once answered or with Haptics off', async ({ contex
   const silent = (await runQuestion(off, false, false)).filter((value) => value === 18 || value === 40 || Array.isArray(value) && value[0] === 160);
   expect(silent).toHaveLength(0);
 });
+
+test('a text answer to one question does not silence the countdown of the next', async ({ context }) => {
+  await context.addInitScript(() => {
+    const w = window as unknown as { __buzz: Array<number | number[]> };
+    w.__buzz = [];
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (pattern: number | number[]) => { w.__buzz.push(pattern); return true; } });
+    if (localStorage.getItem('tapquiz_settings_v1')) return;
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: true, soundEnabled: false }));
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify([{ storageId: 'h', quiz: { title: 'Haptic quiz', description: '', questions: [
+      { id: 't', text: 'Name a colour?', kind: 'TEXT', options: [], acceptedAnswers: ['red'], correctOptionIndex: 0, timeLimit: 60 },
+      { id: 'q', text: 'Quick one?', options: ['Yes', 'No', 'Maybe', 'Never'], correctOptionIndex: 0, timeLimit: 7 }] } }]));
+  });
+  const host = await openQuiz(context, 'Haptic quiz');
+  const link = await createRoom(host);
+  const phone = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.getByRole('textbox', { name: 'Your answer' }).fill('red');
+  await phone.getByRole('button', { name: 'Send answer' }).click();
+  await expect(host.locator('.stage-progress')).toHaveText(/1 (of|\/) ?2/);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(phone.locator('.answering-page .answer-board')).toBeVisible({ timeout: 10_000 });
+  await phone.evaluate(() => { (window as unknown as { __buzz: unknown[] }).__buzz.length = 0; });
+  await expect(phone.locator('.result-page')).toBeVisible({ timeout: 25_000 });
+  const buzz = await phone.evaluate(() => (window as unknown as { __buzz: Array<number | number[]> }).__buzz);
+  expect(buzz.filter((value) => value === 18 || value === 40).length).toBeGreaterThanOrEqual(3);
+});

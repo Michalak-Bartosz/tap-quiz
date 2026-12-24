@@ -4,7 +4,7 @@
  * decides when these happen (a claim settled, a button pressed) and sends the results; the rules live here.
  */
 import { clipSecondsOf } from '../media/mediaClip';
-import { hasLives, isAlive, isGameOver, shareTeamLives } from './lives';
+import { hasLives, isAlive, isGameOver, shareTeamLives, withStartingLives } from './lives';
 import { currentDelivery, isAutoJudgedKind } from './rules';
 import { spokenHolder } from './spoken';
 import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
@@ -197,9 +197,11 @@ export function isBuzzRoundDecided(snapshot: Pick<RoomSnapshot, 'players' | 'buz
   if (eligibleBuzzers(snapshot).length === 0) return true;
   if (!hasLives(snapshot)) return false;
   const wrongs = (snapshot.buzz?.attempts ?? []).filter((attempt) => attempt.verdict === 'wrong');
-  const after = snapshot.players.map((person) =>
+  // Somebody who joined while the question was open is in the game too, though their lives come with the score.
+  const roster = withStartingLives(snapshot.players, snapshot.options?.lives ?? 0);
+  const after = roster.map((person) =>
     ({ ...person, lives: Math.max(0, (person.lives ?? 0) - wrongs.filter((attempt) => attempt.playerId === person.id).length) }));
-  return isGameOver(snapshot.teamMode ? shareTeamLives(snapshot.players, after) : after, snapshot.teamMode);
+  return isGameOver(snapshot.teamMode ? shareTeamLives(roster, after) : after, snapshot.teamMode);
 }
 
 /**

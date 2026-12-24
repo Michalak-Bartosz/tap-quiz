@@ -6,6 +6,7 @@ import { buildQuizStats } from '../quiz/quizStats';
 import { armedBuzz, judgeFloor, takeFloor } from './buzzRound';
 import { correctRound, correctRoundAll, outcomeOf, overturnWrong, verdictsOf, type Correction, type Verdict } from './correction';
 import { toJudgeView } from './judgeView';
+import { assignTeams } from '../app/teams';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
 
@@ -95,6 +96,19 @@ describe('accepting a rejected text', () => {
     expect(byId(after).dee.score).toBe(0);
     expect(byId(after).dee.lastCorrect).toBeUndefined();
     expect(after.history?.[0].results.map((result) => result.playerId)).not.toContain('dee');
+  });
+
+  it('leaves a Player moved between teams on the lives of the new team', () => {
+    const teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }];
+    const before = scoreRound(room(typed, {
+      teamMode: true, teams,
+      players: [player('ann', { teamId: 'red', lives: 2 }), player('bob', { teamId: 'red', lives: 2 }), player('cy', { teamId: 'blue', lives: 1 })],
+      answers: { 't-ann': answered('Warszawa'), 't-bob': answered('Warszawa'), 't-cy': answered('Krakow') },
+    }, { lives: 2 }), 21_000).next;
+    // Between rounds bob joins the eliminated team.
+    const moved = { ...before, players: assignTeams(before, new Map([['bob', 'blue']]))! };
+    const after = turn(moved, (verdict) => verdict.names.includes('ann'));
+    expect([byId(after).bob.teamId, byId(after).bob.lives, byId(after).cy.lives]).toEqual(['blue', 0, 0]);
   });
 
   it('is gone once the next question opens', () => {
