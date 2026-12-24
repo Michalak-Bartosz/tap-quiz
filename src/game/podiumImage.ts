@@ -98,7 +98,14 @@ export function renderPodiumImage(snapshot: RoomSnapshot, locale: Locale): Promi
     ctx.fillStyle = token('--primary');
     ctx.textAlign = 'right';
     ctx.font = `800 54px ${display}`;
-    ctx.fillText(String(entry.score), SIZE - 120, y + rowHeight / 2 + 19);
+    const hasLives = entry.lives !== undefined;
+    ctx.fillText(String(entry.score), SIZE - 120, y + (hasLives ? 70 * scale : rowHeight / 2 + 19));
+    // With lives the places go by them first, so points alone would not explain the order.
+    if (hasLives) {
+      ctx.fillStyle = token('--muted');
+      ctx.font = `600 30px ${body}`;
+      ctx.fillText(`♥ ${entry.lives}`, SIZE - 120, y + 114 * scale);
+    }
   });
   if (overflow) {
     ctx.fillStyle = token('--muted');
