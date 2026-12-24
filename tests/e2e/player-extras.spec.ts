@@ -56,7 +56,10 @@ test('the Host shares the podium as a picture, or saves it when there is no shar
   await context.addInitScript(() => {
     Object.assign(window, { __shared: [] as string[] });
     navigator.canShare = () => (window as unknown as { __canShare?: boolean }).__canShare === true;
-    navigator.share = async (data) => { (window as unknown as { __shared: string[] }).__shared.push(...(data?.files ?? []).map((file) => `${file.name} ${file.type} ${file.size > 1000}`)); };
+    navigator.share = async (data) => {
+      if ((window as unknown as { __refuse?: boolean }).__refuse) throw new DOMException('No longer the tap', 'NotAllowedError');
+      (window as unknown as { __shared: string[] }).__shared.push(...(data?.files ?? []).map((file) => `${file.name} ${file.type} ${file.size > 1000}`));
+    };
   });
   const host = await openSetup(context);
   const link = await createRoom(host);
@@ -75,6 +78,12 @@ test('the Host shares the podium as a picture, or saves it when there is no shar
   await host.evaluate(() => { (window as unknown as { __canShare: boolean }).__canShare = true; });
   await host.getByRole('button', { name: /picture|image/i }).click();
   await expect.poll(() => host.evaluate(() => (window as unknown as { __shared: string[] }).__shared)).toEqual([expect.stringMatching(/^room-quiz-podium-.*\.png image\/png true$/)]);
+
+  // A share sheet the browser refuses still leaves the Host with the picture.
+  await host.evaluate(() => { (window as unknown as { __refuse: boolean }).__refuse = true; });
+  const saved = host.waitForEvent('download');
+  await host.getByRole('button', { name: /picture|image/i }).click();
+  expect((await saved).suggestedFilename()).toMatch(/^room-quiz-podium-.*\.png$/);
 });
 
 test('a quiz with a lost upload says which question, leads to the editor, and can start without it', async ({ context }) => {
