@@ -429,3 +429,10 @@ describe('saved prompt settings with an unknown icon or colour', () => {
     expect(sanitizeSettings({ icon: 'trophy', color: 'coral' }, 'en')).toMatchObject({ icon: 'trophy', color: 'coral' });
   });
 });
+
+describe('clampQuizText', () => {
+  it('never leaves half an emoji at the end of a shortened title', () => {
+    expect(clampQuizText({ title: `${'a'.repeat(69)}🎉 party` })).toEqual({ title: 'a'.repeat(69) });
+    expect(clampQuizText({ title: `${'a'.repeat(68)}🎉 party` })).toEqual({ title: `${'a'.repeat(68)}🎉` });
+  });
+});
