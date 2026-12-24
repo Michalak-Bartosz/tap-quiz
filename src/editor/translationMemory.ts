@@ -1,3 +1,4 @@
+import type { AnswerPart } from '../domain';
 import { QUIZ_LANGUAGES, type QuizLanguage, type QuizTranslations } from '../quiz/translations';
 
 /** Translated answers of the lists an author has moved away from, so a list that returns brings its translations back. */
@@ -24,5 +25,24 @@ export function translationsAfterKindChange(translations: QuizTranslations, ques
       : translation;
   }
   if (Object.keys(left).length) memory.set(key(before), left);
+  return result;
+}
+
+/**
+ * Translations without what was written for judged parts the author has removed: `artist` and `title` keep their ids, so a
+ * part added again would otherwise start with the translation of the removed one.
+ */
+export function withoutRemovedParts(translations: QuizTranslations, questionId: string, before: readonly AnswerPart[], after: readonly AnswerPart[]): QuizTranslations {
+  const removed = before.filter((part) => !after.some((kept) => kept.id === part.id)).map((part) => part.id);
+  if (!removed.length) return translations;
+  const result: QuizTranslations = {};
+  for (const language of QUIZ_LANGUAGES) {
+    const translation = translations[language];
+    if (!translation) continue;
+    const entry = translation.questions[questionId];
+    result[language] = entry?.parts
+      ? { ...translation, questions: { ...translation.questions, [questionId]: { ...entry, parts: Object.fromEntries(Object.entries(entry.parts).filter(([id]) => !removed.includes(id))) } } }
+      : translation;
+  }
   return result;
 }

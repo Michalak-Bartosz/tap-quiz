@@ -1,0 +1,77 @@
+import { expect, test, type Locator } from '@playwright/test';
+import { useEnglish } from './helpers/app';
+import { openMedia } from './fixtures';
+import { openPhone, openRoom, TALL_PHONE } from './helpers/room';
+
+// Windows High Contrast replaces every colour of the app, so whatever was told by a colour alone is gone.
+test.use({ contextOptions: { forcedColors: 'active' } });
+
+/**
+ * The colour painted just inside the left edge of an element. It is read off a picture, because computed styles still name the
+ * app's own colours while the screen shows the system's.
+ */
+async function edgeColor(locator: Locator, inset: number): Promise<string> {
+  const png = (await locator.screenshot()).toString('base64');
+  return locator.page().evaluate(async ({ png, inset }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const paint = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    paint.drawImage(image, 0, 0);
+    return paint.getImageData(inset, Math.round(image.height / 2), 1, 1).data.join();
+  }, { png, inset });
+}
+
+/** The middle of the radio dot, which sits at the right end of a card. */
+async function dotColor(card: Locator): Promise<string> {
+  const { width } = (await card.boundingBox())!;
+  const right = await card.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth) + parseFloat(getComputedStyle(element, '::after').width) / 2;
+  });
+  return edgeColor(card, Math.round(width - right));
+}
+
+async function expectChosenToStandOut(chosen: Locator, other: Locator, inset = 8) {
+  await expect.poll(async () => await edgeColor(chosen, inset) === await edgeColor(other, inset)).toBe(false);
+}
+
+test('the chosen option of a toggle, a tab and a list stands out in high contrast', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  // Nothing is focused or hovered: the difference has to come from the state itself.
+  const kinds = page.getByRole('group', { name: 'Question type' });
+  await expectChosenToStandOut(kinds.getByRole('button', { name: 'Multiple choice' }), kinds.getByRole('button', { name: 'Short answer' }));
+  await expectChosenToStandOut(page.locator('.correct-picker:has(input:checked)'), page.locator('.correct-picker:has(input:not(:checked))').first());
+  await openMedia(page);
+  const source = page.getByRole('group', { name: 'Audio/video source' });
+  await expectChosenToStandOut(source.getByRole('button', { name: 'None' }), source.getByRole('button', { name: 'YouTube' }));
+  await page.getByRole('button', { name: 'Generate with AI' }).first().click();
+  await expectChosenToStandOut(page.getByRole('tab', { name: /Build the prompt/ }), page.getByRole('tab', { name: /Paste the answer/ }));
+  await page.getByRole('combobox', { name: 'Quiz language' }).or(page.getByRole('button', { name: /Quiz language/ })).first().press('ArrowDown');
+  const rows = page.getByRole('listbox').getByRole('option');
+  await expectChosenToStandOut(rows.and(page.locator('.is-active')), rows.and(page.locator(':not(.is-active)')).first(), 1);
+});
+
+test('the chosen game mode has its dot in high contrast', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('/');
+  await page.locator('.quiz-card .quiz-select').first().click();
+  await page.getByRole('button', { name: 'Set up a Room' }).click();
+  const dot = (checked: boolean) => page.locator(`.radio-card[aria-checked="${checked}"]`).first();
+  await expect.poll(async () => await dotColor(dot(true)) === await dotColor(dot(false))).toBe(false);
+});
+
+test('a pinned row of the phone hides what scrolls under it in high contrast', async ({ context }) => {
+  const { host, link } = await openRoom(context);
+  const phone = await openPhone(context, link, 'Ola', { viewport: TALL_PHONE, before: (page) => page.emulateMedia({ forcedColors: 'active' }) });
+  await expect(phone.locator('.player-waiting')).toBeVisible();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.answer-option').first().click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  const row = phone.locator('.result-page > .reaction-bar');
+  await expect(row).toHaveCSS('position', 'sticky');
+  // The app's gradient is see-through at the top, and high contrast leaves nothing of it.
+  await expect(row).toHaveCSS('background-image', 'none');
+});

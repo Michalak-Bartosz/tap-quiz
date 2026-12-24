@@ -17,7 +17,7 @@ const mockTransportSpecs = new Set([
   'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'multi-answer', 'host-flow', 'demo-quizzes', 'free-answers',
   'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
   'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'practice-media-slot', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
-  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button',
+  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button', 'forced-colors',
 ]);
 
 /**

@@ -8,7 +8,21 @@
   .answer-option.is-correct { outline: 0.25rem double Highlight; outline-offset: 0.125rem; }
   .answer-option.is-wrong { border-style: dashed; }
   .active-player-list > li.answered { border: 0.125rem solid Highlight; }
-  .quiz-art, .brand-mark { forced-color-adjust: none; }
+  .quiz-art, .brand-mark, .quiz-color-swatch { forced-color-adjust: none; }
+  /* Which toggle or tab is chosen is told by its fill alone. The outline stays free for the keyboard focus. */
+  :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true']) {
+    forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText;
+  }
+  :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true']) * { color: HighlightText; }
+  /* Rows pinned over scrolling content fade in with a gradient; without it they need a plain fill. */
+  .result-page > .reaction-bar, .player-podium > .reaction-bar, .lobby-start, .answering-page .order-actions { background: Canvas; }
+  /* The correct answer is a filled tick next to empty ones. */
+  .correct-picker:has(input:checked) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  .correct-picker:not(:has(input:checked)) .ui-icon { visibility: hidden; }
+  /* Pictures, rows and list entries keep their own look and get a frame instead. */
+  :is(.quiz-icon-option, .quiz-color-option)[aria-pressed='true'], .sidebar-item.active, .sidebar-details.active, .select-option.is-active {
+    outline: 0.1875rem solid Highlight; outline-offset: -0.1875rem;
+  }
 }
 
 /* Users who ask for more contrast get firm borders on controls without changing the palette. */

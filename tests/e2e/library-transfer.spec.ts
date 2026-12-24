@@ -102,3 +102,10 @@ test('a picture pasted into the media box becomes the question picture', async (
   }, GREEN_PICTURE.toString('base64'));
   await expect(page.getByRole('img', { name: 'Question image preview' })).toHaveAttribute('src', /^data:image\//);
 });
+
+test('a ZIP of a quiz that still waits for its clip says the clip is not in it', async ({ page }) => {
+  const question = { text: 'What do you hear?', options: ['This', 'That'], correctOptionIndex: 0, audioSourceType: 'upload', uploadedMediaName: 'song.mp3' };
+  await fileInput(page).setInputFiles({ name: 'waiting.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Waiting quiz', questions: [question] })) });
+  await exportAs(page, 'Waiting quiz', /^Export ZIP/);
+  await expect(page.getByText('not included (missing: 1)')).toBeVisible();
+});
