@@ -18,7 +18,7 @@ import { Icon } from '../ui/Icon';
 import { deliveryAt } from '../round/rules';
 import { ConfirmDialog, useNotify, useStickyToast } from '../ui/notify';
 import { useCopyLink } from '../ui/useCopyLink';
-import { useOwnClicks } from '../ui/useOwnClicks';
+import { useOwnClicks } from '../ui/pressGuard';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
   const { autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;

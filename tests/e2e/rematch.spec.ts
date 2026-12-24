@@ -101,3 +101,26 @@ test('a Player who buzzed in can buzz in on the same question of the next game',
     await expect(ola.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
   }
 });
+
+test('tiles ticked but never sent are not left ticked on the same question of the next game', async ({ context }) => {
+  await seedQuiz(context, [{ id: 'a', text: 'Which are even?', kind: 'MULTI', options: ['2', '3', '4', '5'], correctOptionIndex: 0, correctOptionIndexes: [0, 2], timeLimit: 30 }], { title: 'Again quiz' });
+  const host = await openQuiz(context, 'Again quiz');
+  const link = await createRoom(host);
+  const ola = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.answer-option').nth(1).click();
+  await expect(ola.locator('.answer-option[aria-pressed="true"]')).toHaveCount(1);
+
+  type Net = { __tapquizMockNet: Array<{ blackhole: () => void; restore: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.blackhole()));
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  await host.getByRole('button', { name: 'Play again' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toContainText(/locked/i, { timeout: 30_000 });
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+
+  await expect(ola.locator('.answering-page')).not.toContainText(/locked/i, { timeout: 25_000 });
+  await expect(ola.locator('.answer-option[aria-pressed="true"]')).toHaveCount(0);
+});

@@ -8,7 +8,7 @@ import type { AppModel } from '../app/useAppModel';
 import { SharePodiumButton } from '../components/SharePodiumButton';
 import { ReactionLayer } from '../components/ReactionLayer';
 import { Icon } from '../ui/Icon';
-import { useOwnClicks } from '../ui/useOwnClicks';
+import { useOwnClicks } from '../ui/pressGuard';
 // The report (statistics and export) is only used after the game, so it loads on demand.
 const ResultsExport = lazyScreen(() => import('../components/ResultsExport'), 'ResultsExport');
 const QuizStats = lazyScreen(() => import('../components/QuizStats'), 'QuizStats');
