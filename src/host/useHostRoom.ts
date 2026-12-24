@@ -237,7 +237,7 @@ export function useHostRoom(state: HostRoomState) {
         ? error.type
         : '';
       setPeerConnectionState('error');
-      setPeerError(code ? { kind: 'peer', code } : { kind: 'copy', key: 'cannotStartRoom' });
+      setPeerError(code ? { kind: 'peer', code: code === 'offline' ? 'host-offline' : code } : { kind: 'copy', key: 'cannotStartRoom' });
       setHostBusy(false);
     }
   };

@@ -132,6 +132,7 @@
 @import url('./motion.css') layer(screens);
 @import url('./entrance.css') layer(screens);
 @import url('./projector.css') layer(screens);
+@import url('./projector-fit.css') layer(screens);
 @import url('./touch-targets.css') layer(screens);
 @import url('../editor/settings.css') layer(screens);
 @import url('../editor/crop.css') layer(screens);

@@ -13,6 +13,8 @@ test('a Room that cannot start offline says why and can be hosted again', async 
   await host.getByRole('button', { name: /Create Room/ }).click();
   const alert = host.getByRole('alert').filter({ hasText: /offline|internet|network/i });
   await expect(alert).toBeVisible();
+  // The Host does not come back by itself, so the message must not promise it.
+  await expect(alert).toContainText('try again');
   await context.setOffline(false);
   await host.getByRole('button', { name: /again|retry/i }).first().click();
   await expect(host.getByRole('textbox', { name: 'Your room link' })).toBeVisible();
@@ -109,4 +111,16 @@ test('a phone says when the Host cannot be reached, and when the Room is closed'
   await ann.bringToFront();
   await expect(ann.locator('.join-page')).toBeVisible();
   await expect(ann.getByRole('alert')).toContainText(/Host/);
+});
+
+test('a quiz title of one very long word does not widen a phone with a Room to go back to', async ({ context }) => {
+  const title = 'Floccinaucinihilipilification'.repeat(2);
+  const host = await openSetup(context, [question('2 + 2?')], { title });
+  await createRoom(host);
+  await host.close();
+  const again = await context.newPage();
+  await again.setViewportSize({ width: 320, height: 568 });
+  await again.goto('./');
+  await expect(again.locator('.resume-banner')).toContainText(title);
+  expect(await again.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
