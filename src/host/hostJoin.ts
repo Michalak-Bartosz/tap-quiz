@@ -3,7 +3,8 @@ import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { nicknameKey } from '../game/nicknameFilter';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../game/roomOptions';
-import { hasLives, teamLives } from '../round/lives';
+import { joiningLives, teamLivesLeft } from '../round/departedLives';
+import { hasLives } from '../round/lives';
 
 type JoinRejection = {
   errorCode: string;
@@ -28,6 +29,7 @@ type JoinRequest = {
   nickname?: unknown;
   selectedTeamId?: unknown;
   language?: unknown;
+  device?: unknown;
 };
 
 const languageOf = (value: unknown): QuizLanguage | undefined =>
@@ -81,7 +83,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
   }
   let team: Team | undefined;
   // A team that has lost all its lives is out: whoever joins it only watches, already during the question that is open.
-  const isOut = (candidate: Team) => hasLives(snapshot) && teamLives(snapshot.players, candidate.id) === 0;
+  const isOut = (candidate: Team) => hasLives(snapshot) && teamLivesLeft(snapshot, candidate.id) === 0;
   if (snapshot.teamMode) {
     if (snapshot.teamAssignment === 'MANUAL') {
       // Teams may differ in size: a team scores each question by those who played it, so a bigger one gains nothing by it.
@@ -92,6 +94,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
       team = [...snapshot.teams].sort((a, b) => Number(isOut(a)) - Number(isOut(b)) || size(a) - size(b))[0];
     }
   }
+  const device = typeof message.device === 'string' && message.device && message.device.length <= 64 ? message.device : undefined;
   return {
     ok: true,
     player: {
@@ -104,6 +107,8 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
       // Between questions the lives stay unset, as for anybody new: the next question gives what the team has by then,
       // which a correction of the last result may still change.
       ...(team && isOut(team) && snapshot.phase === 'QUESTION_ACTIVE' ? { lives: 0 } : {}),
+      ...joiningLives(snapshot, { nickname: cleanName, device, teamId: team?.id }),
+      ...(device ? { device } : {}),
       correctAnswers: 0,
       reactionMs: 0,
       ...(languageOf(message.language) ? { language: languageOf(message.language) } : {}),

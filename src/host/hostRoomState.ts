@@ -43,7 +43,8 @@ export function initialHostSnapshot(restored: SavedHostSession | undefined, sett
 export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = Math.random): RoomSnapshot {
   const {
     finalPodium: _podium, correctOptionIndex: _correct, endsAt: _endsAt, startTime: _start, answerWindowStartTime: _window,
-    audioClipActive: _clip, clipPending: _pending, buzz: _buzz, target: _target, nextTarget: _next, review: _review, ...kept
+    audioClipActive: _clip, clipPending: _pending, buzz: _buzz, target: _target, nextTarget: _next, review: _review,
+    departed: _departed, ...kept
   } = snapshot;
   return {
     ...kept,
@@ -56,7 +57,7 @@ export function rematchSnapshot(snapshot: RoomSnapshot, random: () => number = M
     history: [],
     podiumReadyEmitted: false,
     players: snapshot.players.map(({ lastAnswer: _a, lastAnswerText: _t, lastCorrect: _c, roundScore: _s, roundReactionMs: _r, roundBonus: _b, rank: _k,
-      lives: _l, streak: _st, prevRank: _p, teamPoints: _tp, ...person }) => ({ ...person, score: 0, correctAnswers: 0, reactionMs: 0 })),
+      lives: _l, returningLives: _rl, streak: _st, prevRank: _p, teamPoints: _tp, ...person }) => ({ ...person, score: 0, correctAnswers: 0, reactionMs: 0 })),
   };
 }
 

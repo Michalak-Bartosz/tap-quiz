@@ -16,9 +16,10 @@ export function isAlive(player: Pick<Player, 'lives'>): boolean {
 
 /** Everybody starts a game with lives with the same number of lives; Players who joined later get them when the next question opens. */
 export function withStartingLives(players: Player[], lives: number): Player[] {
-  // A Player who joins a team in the middle of the game shares the lives the team has left.
-  const teamLives = (teamId: string | undefined) => teamId === undefined ? undefined : players.find((member) => member.teamId === teamId && member.lives !== undefined)?.lives;
-  return players.map((person) => person.lives === undefined ? { ...person, lives: teamLives(person.teamId) ?? lives } : person);
+  // A Player who joins a team in the middle of the game shares the lives the team has left; one who comes back has their own.
+  return players.map((person) => person.lives === undefined
+    ? { ...person, lives: (person.teamId === undefined ? undefined : teamLives(players, person.teamId)) ?? person.returningLives ?? lives }
+    : person);
 }
 
 /**
@@ -42,8 +43,11 @@ export function shareTeamLives<T extends Pick<Player, 'id' | 'teamId' | 'lives' 
 }
 
 /** The lives a team has left (its members share them); undefined in a game without lives. */
-export function teamLives(players: ReadonlyArray<Pick<Player, 'teamId' | 'lives'>>, teamId: string): number | undefined {
-  const lives = players.flatMap((person) => person.teamId === teamId && person.lives !== undefined ? [person.lives] : []);
+export function teamLives(players: ReadonlyArray<Pick<Player, 'teamId' | 'lives' | 'returningLives'>>, teamId: string): number | undefined {
+  const lives = players.flatMap((person) => {
+    const left = person.teamId === teamId ? person.lives ?? person.returningLives : undefined;
+    return left === undefined ? [] : [left];
+  });
   return lives.length ? Math.max(...lives) : undefined;
 }
 

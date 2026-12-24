@@ -32,6 +32,10 @@ export type Player = {
   lastCorrect?: boolean;
   /** Lives left; 0 means out of the game. Absent in games without lives. */
   lives?: number;
+  /** What somebody who left and came back had: given to them in place of a full set when the next question opens. */
+  returningLives?: number;
+  /** Random id of the phone, so that a new name does not bring new lives. Known to the Host only. */
+  device?: string;
   /** Correct answers in a row, up to the last question this Player played. */
   streak?: number;
   /** Rank before the last scored question; absent until a question has been scored before it. */
@@ -103,6 +107,17 @@ export type PublicBuzz = {
   /** Choice questions with `dropWrongTile`: the tiles earlier wrong answers took out for everybody. */
   dropped?: number[];
 };
+/** The lives kept for whoever left a game: a Player's own, or in a team game those of a team nobody is left in. */
+export type DepartedLives = {
+  nickname?: string;
+  device?: string;
+  teamId?: string;
+  lives: number;
+  /** While that question can still be cancelled or restored: the lives it would be then. */
+  flip?: { question: number; lives: number };
+  /** Who has taken the record over since: kept only to follow such a change. */
+  back?: string;
+};
 export type RoomSnapshot = {
   phase: Phase;
   quiz: Quiz;
@@ -116,6 +131,8 @@ export type RoomSnapshot = {
   options?: RoomOptions;
   /** Players waiting for the Host to accept them (manual approval); never sent to Players. */
   pendingJoins?: PendingJoin[];
+  /** See `round/departedLives.ts`; never sent to Players. */
+  departed?: DepartedLives[];
   playerLanguage?: PlayerLanguageMode;
   endsAt?: number;
   correctOptionIndex?: number;
@@ -196,7 +213,7 @@ export type RoundAnswerEntry = {
   /** The Host's correction of what the app judged (a typo accepted, or a match taken back). */
   override?: boolean;
 };
-export type PublicPlayer = Omit<Player, 'token' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs' | 'roundBonus'> & {
+export type PublicPlayer = Omit<Player, 'token' | 'device' | 'returningLives' | 'lastAnswer' | 'lastAnswerText' | 'lastCorrect' | 'roundScore' | 'roundReactionMs' | 'roundBonus'> & {
   lastAnswer?: number;
   lastAnswerText?: string;
   lastCorrect?: boolean;
@@ -233,7 +250,7 @@ export type RoundResultSummary = {
   teamScore?: number;
   teamRank?: number;
 };
-export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'buzz' | 'target' | 'nextTarget' | 'review'> & {
+export type PlayerRoomSnapshot = Omit<RoomSnapshot, 'quiz' | 'players' | 'correctOptionIndex' | 'options' | 'pendingJoins' | 'departed' | 'buzz' | 'target' | 'nextTarget' | 'review'> & {
   /** False when the Host hides the ranking after each question. */
   showRoundRanking?: boolean;
   /** True when the Host does not let Players change an answer once sent. */
@@ -336,6 +353,8 @@ const playerStateSchema = z.object({
   correctAnswers: z.int().check(z.nonnegative()),
   reactionMs: z.number().check(z.nonnegative()),
   lives: z.optional(z.int().check(z.nonnegative()).check(z.lte(5))),
+  returningLives: z.optional(z.int().check(z.nonnegative()).check(z.lte(5))),
+  device: z.optional(z.string().check(z.maxLength(64))),
   streak: z.optional(z.int().check(z.nonnegative())),
   prevRank: z.optional(z.int().check(z.positive())),
   roundScore: z.optional(z.number()),
@@ -521,6 +540,14 @@ const hostStateExtrasSchema = z.object({
   target: z.optional(z.string().check(z.minLength(1))),
   nextTarget: z.optional(z.string().check(z.minLength(1))),
   review: z.optional(roundReviewSchema),
+  departed: z.optional(z.array(z.object({
+    nickname: z.optional(z.string()),
+    device: z.optional(z.string()),
+    teamId: z.optional(z.string()),
+    lives: z.int().check(z.nonnegative()).check(z.lte(5)),
+    flip: z.optional(z.object({ question: z.int().check(z.nonnegative()), lives: z.int().check(z.nonnegative()).check(z.lte(5)) })),
+    back: z.optional(z.string()),
+  }))),
   game: z.optional(z.int().check(z.nonnegative())),
 });
 export const persistedHostSessionSchema = z.object({
