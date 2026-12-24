@@ -10,6 +10,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
   const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
   const percent = (rate: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(rate);
   const seconds = (value: number | null) => (value === null ? '–' : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)} s`);
+  const points = (value: number) => new Intl.NumberFormat(locale).format(value);
   if (!stats.players.some((person) => person.played > 0)) return null;
 
   const { fastest, mostAccurate, longestStreak } = stats.highlights;
@@ -42,7 +43,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
               <thead><tr><th>#</th><th>{t('statsColTeam')}</th><th>{t('statsColMembers')}</th><th>{t('statsColAccuracy')}</th><th>{t('statsColAvgTime')}</th><th>{t('resultsColScore')}</th></tr></thead>
               <tbody>
                 {stats.teams.map((team) => (
-                  <tr key={team.id}><td>{team.rank}</td><th scope="row">{teamName(team.id)}</th><td>{team.members}</td><td>{percent(team.accuracy)}</td><td>{seconds(team.avgCorrectTimeSec)}</td><td>{team.score}</td></tr>
+                  <tr key={team.id}><td>{team.rank}</td><th scope="row">{teamName(team.id)}</th><td>{team.members}</td><td>{percent(team.accuracy)}</td><td>{seconds(team.avgCorrectTimeSec)}</td><td>{points(team.score)}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -58,7 +59,7 @@ export function PlayerStatsSection({ snapshot, locale }: { snapshot: RoomSnapsho
               <tr key={person.id}>
                 <td>{person.rank}</td><th scope="row">{person.nickname}</th>
                 <td>{person.correct}/{person.played} · {percent(person.accuracy)}</td>
-                <td>{seconds(person.avgCorrectTimeSec)}</td><td>{person.bestStreak}</td><td>{person.score}</td>
+                <td>{seconds(person.avgCorrectTimeSec)}</td><td>{person.bestStreak}</td><td>{points(person.score)}</td>
               </tr>
             ))}
           </tbody>

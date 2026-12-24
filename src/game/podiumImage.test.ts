@@ -8,7 +8,7 @@ async function drawnTexts(players: Player[]): Promise<string[]> {
   const context = new Proxy({} as Record<string, unknown>, {
     get: (target, key) => {
       if (key === 'fillText') return (text: string) => texts.push(text);
-      if (key === 'measureText') return () => ({ width: 0 });
+      if (key === 'measureText') return (text: string) => ({ width: text.length * 30 });
       return target[key as string] ?? (() => {});
     },
   });
@@ -31,6 +31,15 @@ describe('renderPodiumImage', () => {
     const texts = await drawnTexts([person('Ola', 200, 2), person('Bob', 900, 0)]);
     expect(texts).toContain('♥ 2');
     expect(texts).toContain('♥ 0');
+  });
+
+  it('writes the points like the screens do and cuts a long name short of them', async () => {
+    const texts = await drawnTexts([person('Maximilian von Lange', 1_234_500)]);
+    expect(texts).toContain('1,234,500');
+    const name = texts.find((text) => text.startsWith('Maximilian'))!;
+    // 30 px a letter: the name has what is left between its left edge and the score.
+    expect(name.length * 30).toBeLessThanOrEqual(1080 - 120 - '1,234,500'.length * 30 - 24 - 250);
+    expect(name).toMatch(/…$/);
   });
 
   it('draws no hearts in a game without lives', async () => {

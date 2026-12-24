@@ -78,6 +78,9 @@ export function snapshotWithoutPlayer(snapshot: RoomSnapshot, playerId: string):
   };
 }
 
+/** Closing a lobby nobody is in loses nothing; any other Room is closed only after the Host confirms. */
+export const closesWithoutAsking = (snapshot: Pick<RoomSnapshot, 'phase' | 'players'>) => snapshot.phase === 'LOBBY' && snapshot.players.length === 0;
+
 /** The screen that shows a Room in this phase (used when the Host reopens a saved Room). */
 export function screenForPhase(phase: RoomSnapshot['phase']): 'lobby' | 'podium' | 'summary' | 'question' {
   return phase === 'LOBBY' ? 'lobby' : phase === 'FINAL_PODIUM' ? 'podium' : phase === 'ROUND_SUMMARY' ? 'summary' : 'question';

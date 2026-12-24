@@ -87,19 +87,23 @@ export function renderPodiumImage(snapshot: RoomSnapshot, locale: Locale): Promi
     ctx.textAlign = 'center';
     ctx.font = `800 48px ${display}`;
     ctx.fillText(String(entry.rank), 170, y + rowHeight / 2 + 17);
+    // Written like on the screens, and measured first: a long name stops short of a long score.
+    const score = new Intl.NumberFormat(locale).format(entry.score);
+    ctx.font = `800 54px ${display}`;
+    const nameWidth = Math.min(560, SIZE - 120 - ctx.measureText(score).width - 24 - 250);
     ctx.textAlign = 'left';
     ctx.font = `700 46px ${display}`;
-    ctx.fillText(fit(ctx, entry.name, 560), 250, y + (entry.detail ? 70 : 90) * scale);
+    ctx.fillText(fit(ctx, entry.name, nameWidth), 250, y + (entry.detail ? 70 : 90) * scale);
     if (entry.detail) {
       ctx.fillStyle = token('--muted');
       ctx.font = `500 28px ${body}`;
-      ctx.fillText(fit(ctx, entry.detail, 560), 250, y + 112 * scale);
+      ctx.fillText(fit(ctx, entry.detail, nameWidth), 250, y + 112 * scale);
     }
     ctx.fillStyle = token('--primary');
     ctx.textAlign = 'right';
     ctx.font = `800 54px ${display}`;
     const hasLives = entry.lives !== undefined;
-    ctx.fillText(String(entry.score), SIZE - 120, y + (hasLives ? 70 * scale : rowHeight / 2 + 19));
+    ctx.fillText(score, SIZE - 120, y + (hasLives ? 70 * scale : rowHeight / 2 + 19));
     // With lives the places go by them first, so points alone would not explain the order.
     if (hasLives) {
       ctx.fillStyle = token('--muted');
