@@ -25,6 +25,7 @@
 @import url('./base/player-shell.css') layer(base);
 @import url('./base/player-waiting.css') layer(base);
 @import url('./base/player-round.css') layer(base);
+@import url('./base/narrow-screens.css') layer(base);
 @import url('./deadline-bar.css') layer(base);
 @import url('./brand.css') layer(base);
 @import url('./pointer-edges.css') layer(base);

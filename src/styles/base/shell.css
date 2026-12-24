@@ -21,17 +21,3 @@
 .page-foot { display: flex; justify-content: space-between; margin-top: var(--space-7); color: var(--muted); font-size: var(--fs-2xs); }
 .brand-mark.small { width: 1.8125rem; height: 1.8125rem; border-radius: var(--radius-base); font-size: var(--fs-17); }
 .podium-page { max-width: 62.5rem; padding-top: var(--space-7); }
-
-@media (max-width: 50rem) {
-  .page { padding: var(--space-6) var(--space-4h) var(--space-5); }
-}
-
-@media (max-width: 35rem) {
-  .topbar { height: 3.875rem; padding: 0 var(--space-4); }
-  .brand-mark { width: 2.1875rem; height: 2.1875rem; border-radius: var(--radius-md); font-size: var(--fs-21); }
-  .brand strong { font-size: var(--fs-lg); }
-  .language-option { min-width: 1.75rem; padding: var(--space-1h) var(--space-1h); }
-  .topbar .secure-pill { display: none; }
-  .page { padding: var(--space-5) var(--space-4) var(--space-4); }
-  .page-foot { gap: var(--space-2h); flex-direction: column; margin-top: var(--space-5); }
-}

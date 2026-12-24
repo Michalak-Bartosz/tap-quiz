@@ -7,7 +7,3 @@
 .resume-banner > .resume-actions { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
 .resume-actions .button { white-space: nowrap; }
 .room-warning { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin: -0.5rem 0 var(--space-4); border: var(--hairline) solid var(--danger); border-radius: var(--radius-base); padding: var(--space-2h) var(--space-3); color: var(--danger); background: var(--secondary-soft); font-size: var(--fs-2xs); }
-
-@media (max-width: 35rem) {
-  .resume-banner { align-items: stretch; flex-direction: column; }
-}

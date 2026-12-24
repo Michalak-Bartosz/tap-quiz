@@ -12,24 +12,3 @@
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4h); margin: 2.5rem 0 var(--space-4h); }
 .section-heading h2, .roster-head h2, .panel h2 { margin: 0 0 var(--space-1); font: 700 var(--fs-2xl)/1.2 var(--font-display); letter-spacing: -0.03125rem; }
 .section-heading p, .roster-head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-
-@media (max-width: 50rem) {
-  .welcome-row { min-height: 15.625rem; padding: var(--space-5h); }
-  .welcome-sticker { width: 8.4375rem; height: 8.4375rem; flex-basis: 8.4375rem; }
-  .welcome-sticker strong { font-size: var(--fs-21); }
-  .welcome-sticker span { left: 1.125rem; top: 0.8125rem; }
-  .welcome-sticker i { right: 1.0625rem; bottom: 0.625rem; font-size: var(--fs-2xl); }
-}
-
-@media (max-width: 35rem) {
-  .welcome-row { min-height: 15.125rem; padding: var(--space-5) var(--space-4h); }
-  .welcome-row h1 { font-size: var(--fs-39); letter-spacing: -0.08125rem; }
-  .welcome-row .lede { max-width: 15.625rem; font-size: var(--fs-xs); }
-  .welcome-sticker { width: 5.5625rem; height: 5.5625rem; flex-basis: 5.5625rem; margin-right: -0.375rem; }
-  .welcome-sticker strong { font-size: var(--fs-md); }
-  .welcome-sticker span { left: 0.75rem; top: 0.4375rem; font-size: var(--fs-sm); }
-  .welcome-sticker i { right: 0.5625rem; bottom: 0.25rem; font-size: var(--fs-15); }
-  .welcome-row::after { right: -1.875rem; top: -4.0625rem; }
-  .section-heading { align-items: flex-start; flex-direction: column; margin-top: var(--space-5h); }
-  .section-heading h2, .roster-head h2, .panel h2 { font-size: var(--fs-21); }
-}

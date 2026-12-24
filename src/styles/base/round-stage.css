@@ -17,7 +17,3 @@
 .option-d { background: var(--option-d); }
 .stage-footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: var(--muted); font-size: var(--fs-2xs); }
 .stage-footer .button { min-height: 2.5rem; }
-
-@media (max-width: 35rem) {
-  .stage-question h2 { font-size: var(--fs-17); }
-}
