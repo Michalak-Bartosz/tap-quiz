@@ -13,7 +13,8 @@
 
 .studio-body { display: grid; grid-template-columns: 18.75rem minmax(0, 1fr) 23.75rem; gap: var(--space-4); align-items: start; }
 .studio-main { min-width: 0; display: grid; gap: var(--space-4); }
-.studio-sidebar, .studio-preview { position: sticky; top: 0.875rem; max-height: calc(100vh - 1.75rem); overflow: auto; }
+/* The columns end above the fixed save bar, or their last controls would lie under it. */
+.studio-sidebar, .studio-preview { position: sticky; top: 0.875rem; max-height: calc(100vh - 1.75rem - var(--studio-footer-h, 0rem)); overflow: auto; }
 
 .studio-footer { position: fixed; right: 0; bottom: 0; left: 0; z-index: var(--z-sticky); display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2h); padding: var(--space-3) max(var(--space-5), calc((100vw - 89.5rem) / 2)); border-top: var(--hairline) solid var(--line); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(0.625rem); }
 .studio-footer .schema-status { margin-right: auto; }
@@ -32,7 +33,9 @@
 /* Dialogs (crop, shortcuts): the shell is the shared Modal. */
 .crop-dialog { width: min(35rem, 100%); }
 .crop-hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
-.crop-viewport { position: relative; width: min(100%, calc(52vh * var(--crop-ratio, 1))); margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); background: var(--black-soft); cursor: grab; touch-action: none; user-select: none; }
+/* On a short window the picture gives way first and the dialog scrolls: its rows never squeeze into each other. */
+.crop-dialog { grid-auto-rows: max-content; }
+.crop-viewport { position: relative; width: min(100%, calc(max(8rem, min(52vh, 100vh - 20rem)) * var(--crop-ratio, 1))); margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); background: var(--black-soft); cursor: grab; touch-action: none; user-select: none; }
 .crop-viewport:active { cursor: grabbing; }
 .crop-viewport img { position: absolute; max-width: none; pointer-events: none; }
 .crop-zoom { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
