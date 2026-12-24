@@ -142,6 +142,18 @@ describe('createJoinFlow', () => {
     expect(runtime.snapshot.pendingJoins).toEqual([]);
   });
 
+  it('lets a phone that asks again replace its own waiting request, and nobody else\'s', () => {
+    const { runtime, flow } = setup();
+    const [old, other] = [fakeConnection(), fakeConnection()];
+    flow.queueJoin(asConnection(old), { type: 'JOIN', nickname: 'Ada', device: 'phone-1' }, { ...ada, id: 'w1' });
+    flow.queueJoin(asConnection(other), { type: 'JOIN', nickname: 'Bea', device: 'phone-1' }, { ...ada, id: 'w2', nickname: 'Bea' });
+    flow.replaceRequest({ type: 'JOIN', nickname: 'Ada', device: 'phone-1' });
+    expect([...runtime.pendingJoins.keys()]).toEqual(['w2']);
+    expect(runtime.snapshot.pendingJoins?.map((person) => person.id)).toEqual(['w2']);
+    expect(old.close).toHaveBeenCalled();
+    expect(other.close).not.toHaveBeenCalled();
+  });
+
   it('keeps counts fresh for a Player who stays connected while choosing a team', () => {
     const teams = [{ id: 'a', name: 'Jade', color: '#0a0' }, { id: 'b', name: 'Plum', color: '#a0a' }];
     const { runtime, flow, sent } = setup({ ...base, teamMode: true, teams, teamAssignment: 'MANUAL' });

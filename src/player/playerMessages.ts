@@ -4,7 +4,7 @@ import { sendSecure } from '../net/transport';
 import { screenForPlayerPhase } from '../app/screens';
 import { clearPlayerSession, persistPlayerSnapshot, readSavedFinalSnapshot, readSavedPlayer, rememberNickname, writePlayerSession } from '../app/storage';
 import { clearRoomAccessFromUrl } from '../app/roomUrl';
-import { answerAfterPause, answerToResend, type UnconfirmedAnswer } from './unconfirmedAnswer';
+import { answerAfterPause, answerInFlight, answerToResend, clearUnconfirmedAnswer, type UnconfirmedAnswer } from './unconfirmedAnswer';
 import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/types';
 import type { AppState } from '../app/useAppState';
 
@@ -166,8 +166,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     setSnapshot(next);
     const owed = answerAfterPause(next);
     if (owed) resend(owed);
-    setSelectedOption(owed ? owed.option : next.self.lastAnswer ?? null);
-    setSelectedText(owed ? owed.text ?? '' : next.self.lastAnswerText ?? '');
+    const picked = owed ?? answerInFlight(next);
+    setSelectedOption(picked ? picked.option : next.self.lastAnswer ?? null);
+    setSelectedText(picked ? picked.text ?? '' : next.self.lastAnswerText ?? '');
     setScreen(screenForPlayerPhase(next.phase));
     return;
   }
@@ -196,6 +197,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
   if (message.type === 'ANSWER_REJECTED') {
     // Not from the app state: this handler sees it as it was when the connection was opened.
     if (message.questionIndex === readSavedPlayer()?.playerSnapshot?.questionIndex) {
+      clearUnconfirmedAnswer();
       setSelectedOption(null);
       setSelectedText('');
       setNotice(t('answerTooLate'), 'error');

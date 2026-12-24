@@ -18,7 +18,7 @@ import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement, roundTotal } from '../game/standings';
 import { Lives, LivesLeft, livesTotal } from './Lives';
 import { isAlive, teamLives } from '../round/lives';
-import { bidSecondsToPlay, isAuctionOpen, readingMs } from '../round/buzzRound';
+import { bidSecondsToPlay, isAuctionOpen, questionClockSeconds } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner, SpokenNomination } from './SingleHostBanner';
 import { namesTile, spokenHolder, spokenTarget, type SpokenAnswer } from '../round/spoken';
 import { TeamSelector } from './TeamSelector';
@@ -28,7 +28,6 @@ import type { Correction } from '../round/correction';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 import { canPause, stoppedSeconds } from '../round/pauseRound';
-import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { GetReady, useGetReadySeconds } from './GetReady';
 
 export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, onCorrect, locale }: {
@@ -130,11 +129,7 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const shownSeconds = stopped ?? (timed ? countdown : question.timeLimit);
   // The question of a Player asked aloud stays open past its time: say so, the Host's verdict is what closes it.
   const overdue = timed && spokenBy !== undefined && countdown <= 0 && Date.now() >= snapshot.endsAt!;
-  // A question answered from the start of the clip counts down through the clip too, so its ring covers clip + time limit.
-  // On the buzzer the time it takes to read the question is added to its clock.
-  const ringTotal = answersFromClipStart(question) && timed && snapshot.answerWindowStartTime !== undefined
-    ? Math.max(question.timeLimit, Math.round((snapshot.endsAt! - snapshot.answerWindowStartTime) / 1000))
-    : question.timeLimit + (isBuzzer ? Math.round(readingMs(question) / 1000) : 0);
+  const ringTotal = questionClockSeconds(snapshot);
   useCountdownSound(countdown, timed && !clipRunning && !paused && stopped === undefined, { timeUp: true });
   const gettingReady = active && readySeconds > 0;
   useEffect(() => { if (gettingReady) playSound('tick'); }, [gettingReady, readySeconds]);

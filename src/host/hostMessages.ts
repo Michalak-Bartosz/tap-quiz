@@ -36,6 +36,8 @@ export type HostMessageContext = {
   dropPlayer: (runtime: HostRuntime, remaining: RoomSnapshot, playerId: string, deferred: boolean) => void;
   sendJoinFailure: (connection: RoomConnection, errorCode: string, errorMessage: string, closeAfterSend?: boolean) => void;
   queueJoin: (connection: RoomConnection, message: WireMessage, player: Player) => void;
+  /** Drops the request this phone already has waiting for approval, which a new one replaces. */
+  replaceRequest: (message: WireMessage) => void;
   completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
   /** Settles the collected buzzer claims `delayMs` from now (the Host hook owns the timer). */
   scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
@@ -57,7 +59,7 @@ function linkedPlayerId(runtime: HostRuntime, connection: RoomConnection): strin
 
 /** Handles one decoded wire message from a Player's connection to the Host. */
 export function handleHostMessage(context: HostMessageContext, connection: RoomConnection, message: WireMessage): void {
-  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, completeJoin, judgeBuzz, answerAloud, correctVerdict, showReaction } = context;
+  const { runtime, key, saveSnapshot, dropPlayer, updatePlayerConnections, sendJoinFailure, queueJoin, replaceRequest, completeJoin, judgeBuzz, answerAloud, correctVerdict, showReaction } = context;
   if (message.type === 'JUDGE_JOIN') {
     if (typeof message.judgeToken !== 'string' || message.judgeToken !== runtime.judgeToken) {
       sendJoinFailure(connection, 'INVALID_JUDGE', 'This judge link is not valid for the room.', true);
@@ -92,6 +94,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const isPending = [...runtime.pendingJoins.values()].some((entry) => entry.connection === connection);
     if (isPending || linkedId !== undefined || runtime.judges.has(connection)) return;
     if (typeof message.tab === 'string') connectionTabs.set(connection, message.tab);
+    if (message.type === 'JOIN') replaceRequest(message);
     const decision = admitPlayer(runtime.snapshot, message);
     if (!decision.ok) {
       sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);

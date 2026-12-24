@@ -4,6 +4,7 @@ import { toPlayerSnapshot } from '../game/roomSnapshots';
 import * as transport from '../net/transport';
 import * as storage from '../app/storage';
 import { handlePlayerMessage, type PlayerMessageContext } from './playerMessages';
+import { clearUnconfirmedAnswer, rememberUnconfirmedAnswer } from './unconfirmedAnswer';
 import type { SavedPlayerSession, WireMessage } from '../app/types';
 
 vi.mock('../app/storage', () => ({
@@ -220,6 +221,33 @@ describe('STATE', () => {
     send(context, { type: 'STATE', snapshot: snapshotFor('FINAL_PODIUM') });
     expect(calls.setScreen).toHaveBeenCalledWith('playerPodium');
     expect(calls.setSnapshot).toHaveBeenCalledWith(expect.objectContaining({ phase: 'FINAL_PODIUM' }));
+  });
+});
+
+describe('an answer on its way to the Host', () => {
+  afterEach(() => clearUnconfirmedAnswer());
+  const tapped = () => rememberUnconfirmedAnswer({ playerId: 'p1', questionIndex: 0, option: 2 });
+
+  it('stays selected when a state that left the Host before it arrives', () => {
+    const { context, calls } = setup();
+    tapped();
+    send(context, { type: 'STATE', snapshot: snapshotFor('QUESTION_ACTIVE') });
+    expect(calls.setSelectedOption).toHaveBeenLastCalledWith(2);
+  });
+
+  it('gives way to what the Host says once it has it, or refused it as too late', () => {
+    const { context, calls } = setup();
+    tapped();
+    vi.mocked(storage.readSavedPlayer).mockReturnValue({ roomId: 'room-1', token: 'tok', playerSnapshot: snapshotFor('QUESTION_ACTIVE') });
+    send(context, { type: 'ANSWER_REJECTED', questionIndex: 0, reason: 'TOO_LATE' });
+    send(context, { type: 'STATE', snapshot: snapshotFor('QUESTION_ACTIVE') });
+    expect(calls.setSelectedOption).toHaveBeenLastCalledWith(null);
+
+    tapped();
+    const confirmed = snapshotFor('QUESTION_ACTIVE');
+    send(context, { type: 'STATE', snapshot: { ...confirmed, self: { ...confirmed.self, lastAnswer: 2 } } });
+    send(context, { type: 'STATE', snapshot: { ...confirmed, self: { ...confirmed.self, lastAnswer: 1 } } });
+    expect(calls.setSelectedOption).toHaveBeenLastCalledWith(1);
   });
 });
 

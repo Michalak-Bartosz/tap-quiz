@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './helpers/youtube';
 import { askToRemove, createRoom, joinPhone, leaveHostPage, openQuiz, openRoom, seedQuiz, skewedClock } from './helpers/room';
 
@@ -400,6 +400,47 @@ for (const [wrong, skew] of [['ahead of', 90_000], ['behind', -90_000]] as const
     await expect(page).toHaveAttribute('data-buzzer-state', 'ready', { timeout: 12_000 });
   });
 }
+
+// The judge's phone hears from the Host every second: a bar that took its length from what was left refilled each time.
+test('the answer bars on the phone and the judge drain from the whole time to answer, as the Host\'s does', async ({ context }) => {
+  const q = { id: 'o', text: 'Name a Beatles song', options: [], correctOptionIndex: 0, kind: 'ORAL', delivery: 'buzzer', timeLimit: 30, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }], buzzer: { answerSec: 20 } };
+  const { host, link } = await openRoom(context, [q]);
+  const judge = await context.newPage();
+  await judge.goto(await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue());
+  await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.buzzer-button').click();
+  const bar = async (page: Page) => page.locator('.answer-clock .deadline-bar').evaluate((element: HTMLElement) => ({
+    total: element.style.getPropertyValue('--deadline-total'),
+    gone: Number.parseInt(element.style.getPropertyValue('--deadline-gone'), 10),
+  }));
+  await expect(judge.locator('.answer-clock')).toBeVisible();
+  await expect(ola.locator('.answer-clock')).toBeVisible();
+  // A few of the Host's heartbeats later.
+  await host.waitForTimeout(3000);
+  for (const page of [host, ola, judge]) expect((await bar(page)).total).toBe('20000ms');
+  expect((await bar(judge)).gone).toBeLessThanOrEqual(-2000);
+});
+
+test('the time-low announcement waits while somebody has the floor and the clock stands still', async ({ context }) => {
+  const q = { id: 'o', text: 'Name a Beatles song', options: [], correctOptionIndex: 0, kind: 'ORAL', delivery: 'buzzer', timeLimit: 9, parts: [{ id: 'title', label: 'Title', value: 'Yesterday' }] };
+  const { host, link } = await openRoom(context, [q]);
+  const ola = await joinPhone(context, link, 'Ola');
+  await joinPhone(context, link, 'Jan');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.buzzer-button').click();
+  await expect(host.locator('.buzzer-holder')).toContainText('Ola has the floor');
+  // Past the moment the question would have had 5 seconds left, had its clock run.
+  await host.waitForTimeout(5500);
+  const timeLow = (page: Page) => page.locator('[aria-live="polite"][aria-atomic="true"]').filter({ hasText: '5 seconds left' });
+  for (const page of [host, ola]) await expect(timeLow(page)).toHaveCount(0);
+  // The clock runs on for the others, and is announced when it really is low.
+  await host.getByRole('button', { name: 'Wrong' }).click();
+  await expect(timeLow(host)).toHaveCount(1);
+});
 
 // The Host adds the time it takes to read a buzzer question to its limit: the phone's clock must count the same seconds.
 test('the phone counts the same seconds as the Host on a buzzer question that takes a while to read', async ({ context }) => {

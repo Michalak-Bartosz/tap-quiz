@@ -8,6 +8,7 @@ import { hasLives, isAlive, isGameOver, shareTeamLives, withStartingLives } from
 import { currentDelivery, isAutoJudgedKind } from './rules';
 import { spokenHolder } from './spoken';
 import { DEFAULT_BUZZ_ANSWER_SEC } from '../quiz/questionTypes';
+import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { questionKindOf, type BuzzAnswer, type BuzzAttempt, type BuzzState, type Player, type RoomSnapshot } from '../domain';
 
 /** After a wrong answer on a question without a restarting clip, at least this long is left to buzz in again. */
@@ -178,8 +179,24 @@ export function answerTimeoutAt(snapshot: RoomSnapshot, graceMs = 0): number | n
 /** After a pause the Player who has the floor starts their time to answer again: meanwhile their phone could not send. */
 export function renewAnswerTime(snapshot: RoomSnapshot, now: number): RoomSnapshot {
   if (answerTimeoutAt(snapshot) === null || !snapshot.buzz) return snapshot;
-  const seconds = snapshot.quiz.questions[snapshot.questionIndex].buzzer?.answerSec ?? DEFAULT_BUZZ_ANSWER_SEC;
-  return { ...snapshot, buzz: { ...snapshot.buzz, answerBy: now + seconds * 1000 } };
+  return { ...snapshot, buzz: { ...snapshot.buzz, answerBy: now + answerTimeMs(snapshot) } };
+}
+
+/**
+ * The whole of the open question's clock in seconds: what the Host's ring and the phones' bars drain out of. On the buzzer
+ * the time to read the question is part of it, and a question answered from the start of its clip counts down through the clip.
+ */
+export function questionClockSeconds(snapshot: RoomSnapshot): number {
+  const question = snapshot.quiz.questions[snapshot.questionIndex];
+  if (answersFromClipStart(question) && snapshot.answerWindowStartTime !== undefined && snapshot.endsAt !== undefined) {
+    return Math.max(question.timeLimit, Math.round((snapshot.endsAt - snapshot.answerWindowStartTime) / 1000));
+  }
+  return question.timeLimit + (isBuzzerQuestion(snapshot) ? Math.round(readingMs(question) / 1000) : 0);
+}
+
+/** The whole time the open question gives to answer once somebody has the floor: every answer clock drains out of it. */
+export function answerTimeMs(snapshot: Pick<RoomSnapshot, 'quiz' | 'questionIndex'>): number {
+  return (snapshot.quiz.questions[snapshot.questionIndex]?.buzzer?.answerSec ?? DEFAULT_BUZZ_ANSWER_SEC) * 1000;
 }
 
 /** Players who could still buzz in after the current attempt. */

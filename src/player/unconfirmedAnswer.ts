@@ -61,3 +61,11 @@ export function answerToResend(snapshot: Snapshot): UnconfirmedAnswer | null {
 export function answerAfterPause(snapshot: Snapshot): UnconfirmedAnswer | null {
   return isHeld(snapshot) || held ? answerToResend(snapshot) : null;
 }
+
+/**
+ * The answer the phone goes on showing although this state does not carry it: the state left the Host before the tap got
+ * there (every other Player's answer sends one). Null once the Host has it, and while the question takes no answer.
+ */
+export function answerInFlight(snapshot: Snapshot): UnconfirmedAnswer | null {
+  return isHeld(snapshot) ? null : answerToResend(snapshot);
+}

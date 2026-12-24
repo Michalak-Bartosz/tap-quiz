@@ -158,3 +158,21 @@ test('a team picked over a connection that silently died connects again instead 
   await pickTeam();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
 });
+
+test('a phone waiting for approval notices its connection silently died and asks again', async ({ context }) => {
+  const { host, link } = await startRoom(context, async (host) => {
+    await host.locator('.room-advanced > summary').click();
+    await host.getByLabel('Approve each Player manually').check();
+  });
+  const phone = await openPhone(context, link, 'Ann', { viewport: null });
+  const approve = host.locator('.pending-join').getByRole('button', { name: 'Accept' });
+  await expect(approve).toHaveCount(1);
+  // The Host's network blips: it forgets the request, while the phone's end of the link still looks open.
+  type Net = { __tapquizMockNet: Array<{ drop: () => void; restore: () => void }> };
+  await host.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.drop()));
+  await expect(approve).toHaveCount(0);
+  await host.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(approve).toHaveCount(1, { timeout: 40_000 });
+  await approve.click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+});

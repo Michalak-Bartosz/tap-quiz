@@ -17,11 +17,16 @@ for (const knownLength of [true, false]) test(`a question answered from the star
   await host.getByRole('button', { name: /Start game/ }).click();
   // The answers are on the phone from the start, but locked until the clip really plays.
   await expect(phone.locator('.answer-option').first()).toBeVisible();
+  const barPercent = () => phone.locator('.player-progress span').evaluate((bar: HTMLElement) => Number.parseFloat(bar.style.width));
+  // Full while the clock has not started, as the Host's ring is.
+  await expect.poll(barPercent).toBe(100);
   await youtube(host).start();
   // The countdown runs through the clip: 10 s clip + 20 s limit on the Host and on the phone.
   await expect(host.locator('.timer-orb span')).toHaveText(/^(29|30)$/);
   await expect(phone.getByRole('timer')).toHaveText(/^(29|30)s$/);
   await expect(host.locator('.timer-orb span')).toHaveText(/^(2[5-9])$/, { timeout: 8000 });
+  // The phone's bar drains through the clip too, out of the same 30 s as the Host's ring (not full until 20 s are left).
+  await expect.poll(barPercent).toBeLessThan(98);
   await expect(phone.locator('.answer-option').nth(1)).toBeEnabled();
   await phone.waitForTimeout(1000);
   await phone.locator('.answer-option').nth(1).click();

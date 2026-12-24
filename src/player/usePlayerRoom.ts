@@ -60,10 +60,12 @@ export function usePlayerRoom(state: PlayerRoomState) {
   // nothing arrives. The Host pings every 5 s, so silence for 15 s means the Host is unreachable: close the connection so the normal
   // reconnect (and the visible "reconnecting" state) takes over instead of letting the Player tap answers into the void.
   useEffect(() => {
-    if (!['playerLobby', 'answering', 'playerResult', 'playerPodium'].includes(screen)) return;
+    if (!['join', 'playerLobby', 'answering', 'playerResult', 'playerPodium'].includes(screen)) return;
     const interval = window.setInterval(() => {
       const runtime = playerRef.current;
       if (!runtime?.connection.open || !playerReconnectEnabledRef.current || document.visibilityState !== 'visible') return;
+      // On the Join screen only a request the Host holds (approval, team choice) is pinged; see `pingWaiting`.
+      if (screen === 'join' && !readSavedPlayer()?.awaitingHost) return;
       if (Date.now() - lastHostSeenRef.current > HOST_SILENCE_LIMIT_MS) runtime.connection.close();
     }, 3_000);
     const onVisible = () => { if (document.visibilityState === 'visible') lastHostSeenRef.current = Date.now(); };

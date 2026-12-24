@@ -15,7 +15,7 @@ function setup(runtimeExtra: Partial<HostRuntime> = {}) {
   const runtime = { snapshot, connections: new Map(), pendingJoins: new Map(), lastPong: new Map(), rttSamples: new Map(), judgeToken: 'secret', judges: new Set(), ...runtimeExtra } as unknown as HostRuntime;
   const context = {
     runtime, key: null, saveSnapshot: vi.fn(), dropPlayer: vi.fn(), updatePlayerConnections: vi.fn(),
-    sendJoinFailure: vi.fn(), queueJoin: vi.fn(), completeJoin: vi.fn(), scheduleBuzzSettle: vi.fn(), judgeBuzz: vi.fn(), answerAloud: vi.fn(), correctVerdict: vi.fn(),
+    sendJoinFailure: vi.fn(), queueJoin: vi.fn(), replaceRequest: vi.fn(), completeJoin: vi.fn(), scheduleBuzzSettle: vi.fn(), judgeBuzz: vi.fn(), answerAloud: vi.fn(), correctVerdict: vi.fn(),
   } satisfies HostMessageContext;
   return { runtime, context };
 }

@@ -53,11 +53,13 @@ function ClassicAnswering({ app, snapshot, currentQuestion }: { app: AppModel; s
   // Vibration follows the Haptics setting and stops once this Player has answered (nothing left to hurry for).
   const answered = selectedOption !== null || selectedText !== '';
   useCountdownSound(countdown, snapshot.endsAt !== undefined && !snapshot.audioClipActive && !snapshot.clipPending && !paused, { haptics: hapticsEnabled && !answered });
+  // As the Host's ring: full while the clock has not started (a clip still to play), then draining out of the same total.
+  const barPercent = snapshot.endsAt === undefined ? 100 : Math.max(0, Math.min(100, countdown / (snapshot.currentQuestion?.clockSeconds ?? currentQuestion.timeLimit) * 100));
   return (
     <main className="player-page answering-page" data-offline={lockKey !== null || undefined}>
       <PlayerTopline snapshot={snapshot} countdown={countdown} />
       <PlayerConnectionBanner app={app} lockShown />
-      <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${Math.max(0, Math.min(100, countdown / currentQuestion.timeLimit * 100))}%` }} /></div>
+      <div className="player-progress"><span className={countdown <= 5 && snapshot.endsAt !== undefined ? 'urgent' : undefined} style={{ width: `${barPercent}%` }} /></div>
       <p className="eyebrow player-round-label">{snapshot.quiz.title}</p>
       <h1 className="player-question-text">{currentQuestion.text}</h1>
       <div className="answer-status" role="status">{lockKey ? t(lockKey) : paused ? t('questionPaused') : currentQuestion.delivery === 'single' && selectedOption === null && !snapshot.clipPending ? app.t('singleYourTurn') : snapshot.clipPending ? t(currentQuestion.youtubeMode === 'video' ? 'watchClip' : 'listenClip') : selectedOption === null ? (isOrdering ? t('tapInOrder') : slider ? t(slider.closeness ? 'tapSliderClose' : 'tapSlider') : isText ? t('typeAnswer') : isMulti ? t('tapAllCorrect') : t('tapAnswer')) : `${isOrdering ? '' : slider ? `${formatNumberText(sliderValueAt(slider, selectedOption), locale)} · ` : isText ? `${selectedText} · ` : `${(isMulti ? decodeChoices(selectedOption) : [selectedOption]).map((index) => String.fromCharCode(65 + index)).join(', ')} · `}${t(answerFrozen ? 'answerSentLocked' : 'answerSent')}`}{!lockKey && answerFrozen && ` · ${t('answerLockedNote')}`}</div>
