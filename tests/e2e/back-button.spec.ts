@@ -24,12 +24,15 @@ test('Back inside a live Room is absorbed with a hint', async ({ page }) => {
 test('Back closes an open list or menu first, not what it stands on', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: /Create quiz/ }).click();
+  // On a phone the list of questions is a tab of the editor.
+  await expect(page.locator('.editor-studio')).toBeVisible();
+  const list = page.locator('.studio-tabs .tab-list');
+  if (await list.isVisible()) await list.click();
   await page.locator('.add-more').click();
   await expect(page.getByRole('menu')).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.locator('.add-more')).toBeFocused();
-  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Generate with AI' }).first().click();
   const sheet = page.getByRole('dialog');
@@ -40,5 +43,5 @@ test('Back closes an open list or menu first, not what it stands on', async ({ p
   await expect(sheet).toBeVisible();
   await page.goBack();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: 'Quiz title' })).toBeVisible();
+  await expect(page.locator('.editor-studio')).toBeVisible();
 });
