@@ -108,7 +108,16 @@ export type PublicBuzz = {
   dropped?: number[];
 };
 /** The lives kept for whoever left a game: a Player's own, or in a team game those of a team nobody is left in. */
-export type DepartedLives = { nickname?: string; device?: string; teamId?: string; lives: number };
+export type DepartedLives = {
+  nickname?: string;
+  device?: string;
+  teamId?: string;
+  lives: number;
+  /** While that question can still be cancelled or restored: the lives it would be then. */
+  flip?: { question: number; lives: number };
+  /** Who has taken the record over since: kept only to follow such a change. */
+  back?: string;
+};
 export type RoomSnapshot = {
   phase: Phase;
   quiz: Quiz;
@@ -536,6 +545,8 @@ const hostStateExtrasSchema = z.object({
     device: z.optional(z.string()),
     teamId: z.optional(z.string()),
     lives: z.int().check(z.nonnegative()).check(z.lte(5)),
+    flip: z.optional(z.object({ question: z.int().check(z.nonnegative()), lives: z.int().check(z.nonnegative()).check(z.lte(5)) })),
+    back: z.optional(z.string()),
   }))),
   game: z.optional(z.int().check(z.nonnegative())),
 });

@@ -6,7 +6,7 @@ import { clipEnded, clipStarted, openQuestion } from '../round/roundTransitions'
 import { isBuzzRoundDecided, judgeFloor, takeFloor, isAuctionOpen } from '../round/buzzRound';
 import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
-import { correctRoundAll, overturnWrong, type Correction } from '../round/correction';
+import { correctRound, correctRoundAll, overturnWrong, type Correction } from '../round/correction';
 import { pauseForRestore, pauseRound, resumeRound } from '../round/pauseRound';
 import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
@@ -128,7 +128,9 @@ export function useHostRoom(state: HostRoomState) {
   /** `remaining` is the Room already without the Player, who takes the floor, the winning bid or the turn with them. */
   const dropPlayer = useCallback((runtime: HostRuntime, remaining: RoomSnapshot, playerId: string, deferred = false) => {
     const before = runtime.snapshot;
-    const next = releaseDeparted(withDepartedLives(before, remaining, playerId), playerId, Date.now());
+    // Whoever leaves after a question was scored takes along what cancelling or restoring it would make of their lives.
+    const otherwise = correctRound(before, { kind: 'void', voided: before.review?.voided !== true })?.next.players;
+    const next = releaseDeparted(withDepartedLives(before, remaining, playerId, otherwise), playerId, Date.now());
     saveSnapshot(runtime, next, deferred);
     if (endsRound(before, next)) finishRound(runtime);
   }, [saveSnapshot, finishRound]);

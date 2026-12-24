@@ -10,6 +10,7 @@ import { rankPlayers } from '../game/scoring';
 import { assignTeams } from '../app/teams';
 import { mayNominate } from './rules';
 import { scoreRound, type ScoredRound } from './scoreRound';
+import { flipDepartedLives } from './departedLives';
 
 export type Correction =
   | { kind: 'attempt'; attempt: number; correct: boolean }
@@ -214,5 +215,5 @@ export function correctRound(snapshot: RoomSnapshot, change: Correction): Return
   };
   // Who was picked to be asked next stays picked only while the one who picked may still pick.
   if (nextTarget && next.target && mayNominate(next, next.target)) next.nextTarget = nextTarget;
-  return { ...scored, next };
+  return { ...scored, next: change.kind === 'void' ? flipDepartedLives(next) : next };
 }

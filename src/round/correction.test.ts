@@ -7,6 +7,7 @@ import { armedBuzz, judgeFloor, takeFloor } from './buzzRound';
 import { correctRound, correctRoundAll, outcomeOf, overturnWrong, verdictsOf, type Correction, type Verdict } from './correction';
 import { toJudgeView } from './judgeView';
 import { assignTeams } from '../app/teams';
+import { joiningLives, withDepartedLives, withoutDepartedRecord } from './departedLives';
 import { openQuestion } from './roundTransitions';
 import { scoreRound } from './scoreRound';
 
@@ -291,5 +292,62 @@ describe('the Host\'s own points', () => {
     const phone = toPlayerSnapshot(given, 't-bob')!;
     expect(phone.self.roundBonus).toBe(100);
     expect(phone.players.every((person) => !('roundBonus' in person))).toBe(true);
+  });
+});
+
+describe('cancelling a question after somebody who missed it has left', () => {
+  const missed = () => scoreRound(room(base, { answers: {
+    't-ann': { ...answered('', 3000), selectedOption: 1 }, 't-bob': answered(''), 't-cy': answered(''),
+  } }, { lives: 3 }), 21_000).next;
+
+  // As the Host does it: the Player is gone, and takes along what a cancellation would make of their lives.
+  const leave = (before: RoomSnapshot, id: string) => withDepartedLives(
+    before, { ...before, players: before.players.filter((person) => person.id !== id) }, id,
+    correctRound(before, { kind: 'void', voided: before.review?.voided !== true })?.next.players);
+  const cancel = (snapshot: RoomSnapshot, voided = true) => apply(snapshot, { kind: 'void', voided });
+  const comeBack = (snapshot: RoomSnapshot) => {
+    const joined = player('back', { nickname: 'ann', ...joiningLives(snapshot, { nickname: 'ann' }) });
+    return withoutDepartedRecord({ ...snapshot, players: [...snapshot.players, joined] }, joined);
+  };
+  const livesOnReturn = (snapshot: RoomSnapshot) => joiningLives(snapshot, { nickname: 'ann' }).returningLives;
+
+  it('gives the life back to them, and takes it again when the question is restored', () => {
+    const left = leave(missed(), 'ann');
+    expect(livesOnReturn(left)).toBe(2);
+    expect(livesOnReturn(cancel(left))).toBe(3);
+    expect(livesOnReturn(cancel(cancel(left), false))).toBe(2);
+  });
+
+  it('counts for somebody who left while it was already cancelled', () => {
+    const left = leave(cancel(missed()), 'ann');
+    expect(livesOnReturn(left)).toBe(3);
+    expect(livesOnReturn(cancel(left, false))).toBe(2);
+  });
+
+  it('follows somebody who is back already', () => {
+    const back = comeBack(leave(missed(), 'ann'));
+    expect(byId(back).back.returningLives).toBe(2);
+    expect(byId(cancel(back)).back.returningLives).toBe(3);
+    expect(byId(cancel(cancel(back), false)).back.returningLives).toBe(2);
+  });
+
+  it('brings back somebody who had run out', () => {
+    const last = scoreRound(room(base, { players: [player('ann', { lives: 1 }), player('bob', { lives: 1 }), player('cy', { lives: 1 })],
+      answers: { 't-ann': { ...answered('', 3000), selectedOption: 1 }, 't-bob': answered(''), 't-cy': answered('') } }, { lives: 1 }), 21_000).next;
+    const back = comeBack(leave(last, 'ann'));
+    expect(byId(back).back.lives).toBe(0);
+    expect(byId(cancel(back)).back).toMatchObject({ returningLives: 1 });
+    expect(byId(cancel(back)).back.lives).toBeUndefined();
+  });
+
+  it('keeps the lives of a team that everybody left in step too', () => {
+    const teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }];
+    const scored = scoreRound(room(base, {
+      teamMode: true, teams, players: [player('ann', { teamId: 'red' }), player('bob', { teamId: 'blue' })],
+      answers: { 't-ann': { ...answered('', 3000), selectedOption: 1 }, 't-bob': answered('') },
+    }, { lives: 3 }), 21_000).next;
+    const left = leave(scored, 'ann');
+    expect(joiningLives(left, { nickname: 'new', teamId: 'red' }).returningLives).toBe(2);
+    expect(joiningLives(cancel(left), { nickname: 'new', teamId: 'red' }).returningLives).toBe(3);
   });
 });
