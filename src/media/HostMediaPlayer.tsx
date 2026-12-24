@@ -7,7 +7,7 @@ import { clipEndOf, clipSecondsOf } from './mediaClip';
 import { ImageStage } from './ImageStage';
 import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from './youtubeApi';
 import { MediaClipBar, MediaFrame } from './MediaClipBar';
-import { useClipShortcuts } from './useClipShortcuts';
+import { pressWithoutFocus, useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
 import { YouTubeStage } from './YouTubeStage';
 
@@ -476,7 +476,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
 
   return (
-    <div className="host-media-player">
+    <div className="host-media-player" onMouseDown={pressWithoutFocus}>
       {question.imageUrl && <ImageStage
         src={question.imageUrl}
         alt={question.imageAlt ?? ''}

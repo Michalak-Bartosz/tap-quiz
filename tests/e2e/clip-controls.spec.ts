@@ -60,6 +60,28 @@ test('an uploaded clip plays on the Host and answers to the keyboard', async ({ 
   }).toPass();
 });
 
+test('after a click on the cinema switch Space still pauses the clip and keeps the view', async ({ context }) => {
+  const host = await openSetup(context, [question('Watch this', { audioSourceType: 'upload', uploadedMediaId: 'clip-1', uploadedMediaName: 'cut.mp4', autoCinema: false })]);
+  await storeUpload(host, 'clip-1', wav(40).toString('base64'));
+  await startGame(host);
+  const paused = () => host.locator('.host-media-player video').evaluate((element: HTMLVideoElement) => element.paused);
+  await expect.poll(paused).toBe(false);
+  const toggle = host.locator('.cinema-toggle');
+  for (const cinema of ['true', 'false']) {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', cinema);
+    await host.keyboard.press('Space');
+    await expect.poll(paused).toBe(true);
+    await host.keyboard.press('Space');
+    await expect.poll(paused).toBe(false);
+    await expect(toggle).toHaveAttribute('aria-pressed', cinema);
+  }
+  // From the keyboard the switch is still an ordinary button.
+  await toggle.focus();
+  await host.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a video clip starts and stops at its cut points, and a broken one says so', async ({ context }) => {
   await context.route('https://media.example/gone.mp4', (route) => route.fulfill({ status: 404, body: 'gone' }));
   const host = await openSetup(context, [
