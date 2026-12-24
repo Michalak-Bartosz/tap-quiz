@@ -51,6 +51,8 @@ test('Practice can be played in the other language of a quiz', async ({ page }) 
 test('the install button appears when the browser offers it and goes away once used', async ({ page }) => {
   await page.goto('/');
   const button = page.getByRole('button', { name: 'Install app' });
+  // The app listens for the offer once it is on screen: an event sent to the still empty page is lost.
+  await expect(page.locator('.quiz-card').first()).toBeVisible();
   await expect(button).toHaveCount(0);
   await page.evaluate(() => {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {

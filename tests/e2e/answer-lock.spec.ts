@@ -28,3 +28,19 @@ test('without the lock a Player can still change the answer', async ({ context }
   await ola.locator('.answer-option').nth(1).click();
   await expect(ola.locator('.answer-option').nth(1)).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('an answer that arrives after the question closed is called too late, in the language the phone has now', async ({ context }) => {
+  const { host, link } = await startRoom(context, false);
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  // Switched after joining: what the connection says later must follow.
+  await ola.locator('.language-option').filter({ hasText: /PL/ }).click();
+  type Net = { __tapquizMockNet: Array<{ hold: () => void; release: () => void }> };
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.hold()));
+  await ola.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+  await ola.evaluate(() => (window as unknown as Net).__tapquizMockNet.forEach((net) => net.release()));
+  await expect(ola.getByText(/Za późno: odpowiedź dotarła po czasie/)).toBeVisible();
+});

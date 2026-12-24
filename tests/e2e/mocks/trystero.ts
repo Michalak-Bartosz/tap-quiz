@@ -19,7 +19,13 @@ export function joinRoom(_config: unknown, roomId: string) {
   // A room opened while the tab is "offline" (a reconnect attempt during an outage) starts cut off too.
   let partitioned = globals.__tapquizMockOffline === true;
 
-  const post = (message: Wire) => { if (!left && !partitioned) channel.postMessage(message); };
+  /** What this tab sends is kept back here between `hold()` and `release()`: a slow uplink. */
+  let held: Wire[] | null = null;
+  const post = (message: Wire) => {
+    if (left || partitioned) return;
+    if (held) held.push(message);
+    else channel.postMessage(message);
+  };
   const addPeer = (peerId: string) => {
     if (peers.has(peerId)) return;
     peers.add(peerId);
@@ -47,6 +53,12 @@ export function joinRoom(_config: unknown, roomId: string) {
   // Tests can cut and restore this tab's network: `drop()` loses every peer (as a dead Wi-Fi would), `restore()` rediscovers them.
   const net = ((window as unknown as { __tapquizMockNet?: Array<{ drop: () => void; restore: () => void }> }).__tapquizMockNet ??= []);
   const control = {
+    hold: () => { held ??= []; },
+    release: () => {
+      const waiting = held ?? [];
+      held = null;
+      waiting.forEach(post);
+    },
     drop: () => {
       globals.__tapquizMockOffline = true;
       if (partitioned || left) return;

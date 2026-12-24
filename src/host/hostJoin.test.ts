@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
+import { makeTeams } from '../app/teams';
 import { admitPlayer, withJoinedPlayer, withPlayerAnswer } from './hostJoin';
 
 const person = (id: string, nickname: string, extra: Partial<Player> = {}): Player =>
@@ -33,6 +34,30 @@ describe('admitPlayer with Room options', () => {
   it('rejects offensive nicknames only when the filter is on', () => {
     expect(admitPlayer(withOptions({ profanityFilter: true }), { type: 'JOIN', nickname: 'kurwa' })).toMatchObject({ errorCode: 'NICK_PROFANITY' });
     expect(admitPlayer(withOptions({}), { type: 'JOIN', nickname: 'kurwa' }).ok).toBe(true);
+  });
+});
+
+describe('joining a team game with lives', () => {
+  const teams = makeTeams(3);
+  const game = (assignment: 'AUTO' | 'MANUAL') => lobby({
+    phase: 'QUESTION_ACTIVE', teamMode: true, teams, teamAssignment: assignment,
+    options: { ...DEFAULT_ROOM_OPTIONS, lives: 2, lockJoinAfterStart: false },
+    players: [person('1', 'Ada', { teamId: teams[0].id, lives: 0 }), person('2', 'Bea', { teamId: teams[1].id, lives: 1 }),
+      person('3', 'Cy', { teamId: teams[1].id, lives: 1 }), person('4', 'Dee', { teamId: teams[2].id, lives: 2 }), person('5', 'Eve', { teamId: teams[2].id, lives: 2 })],
+  });
+  it('takes a newcomer to an eliminated team as out from the start, so they cannot answer or buzz in', () => {
+    const decision = admitPlayer(game('MANUAL'), { type: 'JOIN', nickname: 'Fay', selectedTeamId: teams[0].id });
+    expect(decision.ok && decision.player.lives).toBe(0);
+    const alive = admitPlayer(game('MANUAL'), { type: 'JOIN', nickname: 'Gil', selectedTeamId: teams[1].id });
+    expect(alive.ok && alive.player.lives).toBeUndefined();
+  });
+  it('leaves the lives unset between questions, where a correction can still give the team one back', () => {
+    const decision = admitPlayer({ ...game('MANUAL'), phase: 'ROUND_SUMMARY' }, { type: 'JOIN', nickname: 'Fay', selectedTeamId: teams[0].id });
+    expect(decision.ok && decision.player.lives).toBeUndefined();
+  });
+  it('puts a newcomer into the smallest team that still plays', () => {
+    const decision = admitPlayer(game('AUTO'), { type: 'JOIN', nickname: 'Fay' });
+    expect(decision.ok && decision.player.teamId).toBe(teams[1].id);
   });
 });
 

@@ -6,7 +6,8 @@
 import { deliveryOf, hasAnswerTiles, questionKindOf, type Delivery, type RoomSnapshot } from '../domain';
 import { hasLives, isAlive, nominationChoices } from './lives';
 
-type RulesView = Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & { options?: { turn?: string; lives?: number; buzzerFrom?: number } };
+type RulesView = Pick<RoomSnapshot, 'quiz' | 'questionIndex' | 'players'> & Partial<Pick<RoomSnapshot, 'phase' | 'buzz' | 'review'>> &
+  { options?: { turn?: string; lives?: number; buzzerFrom?: number } };
 
 /** Kinds the app can judge itself when a Player takes the floor: a tile, a statement or a typed text. */
 export function isAutoJudgedKind(kind: ReturnType<typeof questionKindOf>): boolean {
@@ -27,7 +28,12 @@ export function deliveryAt(snapshot: RulesView, index: number): Delivery {
   if (turn === 'quiz') return deliveryOf(question);
   if (turn === 'all') return 'all';
   if (turn === 'buzzer') return isAutoJudgedKind(kind) ? 'buzzer' : 'single';
-  return index === snapshot.questionIndex && inBuzzPhase({ ...snapshot, questionIndex: index }) ? 'buzzer' : 'single';
+  if (index !== snapshot.questionIndex) return 'single';
+  // A question that is open, or scored, stays as it was opened: somebody joining, leaving or losing their last life must not
+  // move it to or from the buzzer.
+  const opened = snapshot.phase === 'QUESTION_ACTIVE' || snapshot.review?.questionIndex === index;
+  const onBuzzer = opened ? snapshot.buzz !== undefined : inBuzzPhase(snapshot);
+  return onBuzzer ? 'buzzer' : 'single';
 }
 
 /** How the open question is answered. */

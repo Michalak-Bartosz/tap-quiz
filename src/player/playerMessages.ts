@@ -10,7 +10,7 @@ import type { PlayerRuntime, SavedPlayerSession, WireMessage } from '../app/type
 import type { AppState } from '../app/useAppState';
 
 /** The connection-specific values a Player message handler needs on top of the app state. */
-export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'snapshot' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
+export type PlayerMessageContext = Pick<AppState, 'screen' | 'clearRejectedPlayerSession' | 'pendingRoundRef' | 'setPlayerConnectionState' | 'setSnapshot' | 'playerRef' | 'setPlayerBusy' | 'setScreen' | 'setJoinError' | 'teamChangeTimerRef' | 'setSelectedTeamId' | 'setSavedPlayerAtStart' | 'setJoinTeams' | 'clockOffsetRef' | 'setSelectedOption' | 'setPlayerError' | 'setJoinTeamCounts' | 'playerReconnectEnabledRef' | 'setTeamChangeError' | 'setTeamChangeBusy' | 'setSelectedText' | 'setPlayerToken' | 'setJoinPending' | 'reconnectAttemptsRef' | 'setNotice' | 't'> & {
   existingSession: SavedPlayerSession | null;
   connection: PlayerRuntime['connection'];
   peer: RoomPeer;
@@ -30,7 +30,7 @@ const atPodium = (state: PlayerRoomSnapshot): PlayerRoomSnapshot => ({ ...state,
 
 /** Handles one decoded wire message the Host sent to this Player. */
 export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMessage): void {
-  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, snapshot, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
+  const { screen, clearRejectedPlayerSession, pendingRoundRef, setPlayerConnectionState, setSnapshot, playerRef, setPlayerBusy, setScreen, setJoinError, teamChangeTimerRef, setSelectedTeamId, setSavedPlayerAtStart, setJoinTeams, clockOffsetRef, setSelectedOption, setPlayerError, setJoinTeamCounts, playerReconnectEnabledRef, setTeamChangeError, setTeamChangeBusy, setSelectedText, setPlayerToken, setJoinPending, reconnectAttemptsRef, setNotice, t, existingSession, connection, peer, runtime, key, keyText, id, commitPendingRound, retryPlayerConnection, clearHandshakeTimer } = ctx;
   // While the Host holds the request, a reload of this tab must not lose it.
   const setAwaitingHost = (awaitingHost: boolean) => {
     const saved = readSavedPlayer();
@@ -368,8 +368,7 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
       console.warn('Ignored an invalid final podium.', parsedFinalPodium.error);
       return;
     }
-    const currentSnapshot = readSavedPlayer()?.playerSnapshot ??
-      (snapshot && 'self' in snapshot ? snapshot : null);
+    const currentSnapshot = readSavedPlayer()?.playerSnapshot;
     if (!currentSnapshot) return;
     const nextSnapshot = applyFinalPodiumToPlayerSnapshot(currentSnapshot, parsedFinalPodium.data);
     const parsedSnapshot = playerRoomSnapshotSchema.safeParse(nextSnapshot);
@@ -382,7 +381,8 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     return;
   }
   if (message.type === 'ANSWER_REJECTED') {
-    if (snapshot && 'self' in snapshot && message.questionIndex === snapshot.questionIndex) {
+    // Not from the app state: this handler sees it as it was when the connection was opened.
+    if (message.questionIndex === readSavedPlayer()?.playerSnapshot?.questionIndex) {
       setSelectedOption(null);
       setSelectedText('');
       setNotice(t('answerTooLate'), 'error');

@@ -4,6 +4,7 @@ import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
 import { bidSecondsToPlay, claimRefusal, closeBidding, judgeFloor, placeBid, takeFloor } from './buzzRound';
 import { endsRound, releaseDeparted } from './departure';
 import { clipStarted, openQuestion } from './roundTransitions';
+import { resumeRound, secondsLeft } from './pauseRound';
 
 const player = (id: string): Player => ({ id, token: `t-${id}`, nickname: id, score: 0, connected: true, correctAnswers: 0, reactionMs: 0 });
 
@@ -48,6 +49,16 @@ describe('a Player leaves the open question', () => {
     const next = without(asked, 'ann');
     expect(next).toMatchObject({ target: 'bob', endsAt: 25_000, answerWindowStartTime: 5000 });
     expect(without({ ...asked, pausedAt: 4000 }, 'ann').endsAt).toBe(24_000);
+  });
+
+  it('gives back exactly the time that was left when the question is paused', () => {
+    // The Host came back to a paused question (paused at 4 s) and removes a Player much later: the clock stands at the pause.
+    const floor = { ...takeFloor(open(spoken), 'ann', 2000, 2000), pausedAt: 4000 };
+    const released = without(floor, 'ann', 60_000);
+    expect(secondsLeft(released, 60_000)).toBe(19);
+    expect(secondsLeft(resumeRound(released, 70_000), 70_000)).toBe(19);
+    const bidding = { ...placeBid(open({ ...spoken, ...clip, buzzer: { bid: true } }, true), 'ann', 3, 2000), pausedAt: 4000 };
+    expect(resumeRound(without(bidding, 'ann', 60_000), 70_000).buzz?.bid?.endsAt).toBe(74_000);
   });
 
   it('ends the round when nobody is left who may buzz in', () => {

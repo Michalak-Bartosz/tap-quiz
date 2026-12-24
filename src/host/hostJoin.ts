@@ -3,6 +3,7 @@ import { answersFromClipStart } from '../media/clipAnswerWindow';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { nicknameKey } from '../game/nicknameFilter';
 import { containsProfanity, DEFAULT_ROOM_OPTIONS, MAX_ROOM_PLAYERS } from '../game/roomOptions';
+import { hasLives, teamLives } from '../round/lives';
 
 type JoinRejection = {
   errorCode: string;
@@ -79,6 +80,8 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
     return reject('NICK_DUPLICATE', 'That name is already in this Room.');
   }
   let team: Team | undefined;
+  // A team that has lost all its lives is out: whoever joins it only watches, already during the question that is open.
+  const isOut = (candidate: Team) => hasLives(snapshot) && teamLives(snapshot.players, candidate.id) === 0;
   if (snapshot.teamMode) {
     if (snapshot.teamAssignment === 'MANUAL') {
       // Teams may differ in size: a team scores each question by those who played it, so a bigger one gains nothing by it.
@@ -86,7 +89,7 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
       if (!team) return reject('TEAM_SELECTION_REQUIRED', 'Choose a team before joining.', false);
     } else {
       const size = (candidate: Team) => roster.filter((person) => person.teamId === candidate.id).length;
-      team = [...snapshot.teams].sort((a, b) => size(a) - size(b))[0];
+      team = [...snapshot.teams].sort((a, b) => Number(isOut(a)) - Number(isOut(b)) || size(a) - size(b))[0];
     }
   }
   return {
@@ -98,6 +101,9 @@ export function admitPlayer(snapshot: RoomSnapshot, message: JoinRequest, newId:
       score: 0,
       connected: true,
       teamId: team?.id,
+      // Between questions the lives stay unset, as for anybody new: the next question gives what the team has by then,
+      // which a correction of the last result may still change.
+      ...(team && isOut(team) && snapshot.phase === 'QUESTION_ACTIVE' ? { lives: 0 } : {}),
       correctAnswers: 0,
       reactionMs: 0,
       ...(languageOf(message.language) ? { language: languageOf(message.language) } : {}),

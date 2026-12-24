@@ -1,6 +1,6 @@
 import { type Player, type RoomSnapshot, type Team } from '../domain';
 import { TEAM_PALETTE } from './constants';
-import { teamLives } from '../round/lives';
+import { isAlive, teamLives } from '../round/lives';
 
 export function makeTeams(count: number): Team[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -10,13 +10,17 @@ export function makeTeams(count: number): Team[] {
   }));
 }
 
-/** Spreads players round-robin over the teams: alphabetically, or in a random order when `shuffle` is set. */
+/**
+ * Spreads players round-robin over the teams: alphabetically, or in a random order when `shuffle` is set. A team that has lost
+ * all its lives stays as it is: balancing must not put anybody out of the game, nor bring anybody back.
+ */
 export function balancedTeamAssignments(
   allPlayers: readonly Player[],
   teams: readonly Team[],
   shuffle = false,
 ): Map<string, string> {
-  const players = [...allPlayers];
+  const players = allPlayers.filter(isAlive);
+  const open = teams.filter((team) => teamLives(allPlayers, team.id) !== 0);
   if (shuffle) {
     for (let index = players.length - 1; index > 0; index -= 1) {
       const random = new Uint32Array(1);
@@ -27,7 +31,7 @@ export function balancedTeamAssignments(
   } else {
     players.sort((left, right) => left.nickname.localeCompare(right.nickname));
   }
-  return new Map(players.map((person, index) => [person.id, teams[index % teams.length].id]));
+  return new Map(players.map((person, index) => [person.id, open[index % open.length].id]));
 }
 
 /** Teams can be reshuffled only before a question starts: in the lobby or between rounds. */

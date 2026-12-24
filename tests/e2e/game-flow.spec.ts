@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { askToRemove, joinPhone, openPhone, openRoom } from './helpers/room';
+import { askToRemove, createRoom, joinPhone, openPhone, openRoom, openSetup } from './helpers/room';
 
 const SIDEWAYS = { width: 844, height: 390 };
 
@@ -111,4 +111,54 @@ test('a Player who joins a game with lives during a question is not out of it be
   await expect(host.locator('.stage-progress')).toHaveText(/0 (of|\/) ?3/);
   await late.locator('.answering-page .answer-option').nth(1).click();
   await expect(host.locator('.stage-progress')).toHaveText(/1 (of|\/) ?3/);
+});
+
+test('removing somebody does not turn the open question into the buzzer finale', async ({ context }) => {
+  const { host, link } = await startRoom(context, { turn: 'single', lives: 2, buzzerFrom: 2 }, ['a', 'b'].map(choice));
+  const phones = { Ola: await join(context, link, 'Ola'), Kuba: await join(context, link, 'Kuba'), Ewa: await join(context, link, 'Ewa') };
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const asked = (await host.locator('.active-player-list > li.is-asked .active-player-name').innerText()) as keyof typeof phones;
+  // Two are left, which is where the finale starts, but this question was already handed to one of them.
+  await askToRemove(host, asked === 'Ola' ? 'Kuba' : 'Ola');
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Remove player' }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(2);
+  await expect(phones[asked].locator('.buzzer-button')).toHaveCount(0);
+  await phones[asked].locator('.answer-option').nth(1).click();
+  await expect(phones[asked].locator('.result-mark')).toBeVisible({ timeout: 10_000 });
+});
+
+test('somebody joining during the buzzer finale does not close the buzzer', async ({ context }) => {
+  const { host, link } = await startRoom(context, { turn: 'single', lives: 2, buzzerFrom: 2, lockJoinAfterStart: false }, ['a', 'b'].map(choice));
+  const ola = await join(context, link, 'Ola');
+  await join(context, link, 'Kuba');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.buzzer-button')).toBeEnabled();
+  const late = await openPhone(context, link, 'Ewa', { viewport: { width: 390, height: 844 } });
+  await expect(late.locator('.buzzer-button')).toBeVisible({ timeout: 10_000 });
+  await ola.locator('.buzzer-button').click();
+  await ola.locator('.answer-option').nth(1).click();
+  await expect(ola.locator('.result-mark')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a team out of lives stays out for whoever joins it later', async ({ context }) => {
+  const seed = { title: 'Flow quiz', rules: { lives: 1, lockJoinAfterStart: false, autoEndWhenAllAnswered: false } };
+  const host = await openSetup(context, ['a', 'b', 'c'].map(choice), seed);
+  await host.locator('.radio-card').nth(1).click();
+  await host.getByRole('button', { name: /Number of teams/ }).click();
+  await host.getByRole('option', { name: /3/ }).click();
+  const link = await createRoom(host);
+  const phones = [];
+  for (const [team, name] of ['Ola', 'Kuba', 'Ewa'].entries()) phones.push(await joinPhone(context, link, name, { team, viewport: { width: 390, height: 844 } }));
+  await host.getByRole('button', { name: /Start game/ }).click();
+  // The first team misses and is out; the other two go on.
+  for (const [at, phone] of phones.entries()) await phone.locator('.answer-option').nth(at === 0 ? 0 : 1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(phones[1].locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  const late = await openPhone(context, link, 'Iga', { viewport: { width: 390, height: 844 } });
+  await late.getByRole('button', { name: /Choose your team/ }).click();
+  await late.getByRole('listbox').getByRole('option').nth(0).click();
+  await late.getByRole('button', { name: /Join/ }).click();
+  await expect(late.locator('.watching-card')).toBeVisible({ timeout: 10_000 });
+  await expect(late.locator('.answer-option')).toHaveCount(0);
 });
