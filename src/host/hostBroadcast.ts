@@ -30,7 +30,7 @@ export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): voi
     const serialized = JSON.stringify(playerSnapshot);
     if (sync.lastSent.get(playerId) !== serialized) {
       sync.lastSent.set(playerId, serialized);
-      void send(runtime, connection, { type: 'STATE', snapshot: playerSnapshot });
+      void send(runtime, connection, { type: 'STATE', snapshot: playerSnapshot, sentAt: Date.now() });
     }
   }
   if (runtime.teamWatchers?.size) {

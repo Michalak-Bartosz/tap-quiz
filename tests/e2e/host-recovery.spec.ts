@@ -120,6 +120,29 @@ test('a phone says when the Host cannot be reached, and when the Room is closed'
   await expect(ann.getByRole('alert')).toContainText(/Host/);
 });
 
+test('a game that ended early keeps its podium on the phone when the Room is closed from the last result', async ({ context }) => {
+  // The point goal is reached on the first of two questions, so the podium comes before the last question.
+  const host = await openSetup(context, [question('2 + 2?'), question('1 + 3?')], { rules: { autoEndWhenAllAnswered: false, targetScore: 500 } });
+  const link = await createRoom(host);
+  const ann = await joinPhone(context, link, 'Ann', { viewport: TALL_PHONE });
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ann.bringToFront();
+  await ann.locator('.answer-option').nth(1).click();
+  await expect(host.locator('.stage-progress')).toHaveText('Answered: 1 / 1');
+  await host.bringToFront();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(ann.getByRole('button', { name: /See the podium/ })).toBeVisible();
+
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
+  await ann.bringToFront();
+  await expect(ann.locator('.player-podium')).toBeVisible();
+  await expect(ann.locator('.final-standings')).toContainText('Ann');
+  await ann.reload();
+  await expect(ann.locator('.player-podium')).toBeVisible();
+});
+
 test('a quiz title of one very long word does not widen a phone with a Room to go back to', async ({ context }) => {
   const title = 'Floccinaucinihilipilification'.repeat(2);
   const host = await openSetup(context, [question('2 + 2?')], { title });
