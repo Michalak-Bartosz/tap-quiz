@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newQuestion, questionSchema } from '../domain';
-import { changeQuestionKind, createQuestion, defaultCloseRange, duplicateQuestion, moveInList, orderAfterRemoval, removeOption, totalSeconds, touchedIssueCodes, withDelivery } from './questionOps';
+import { changeQuestionKind, createQuestion, defaultCloseRange, duplicateQuestion, moveInList, orderAfterRemoval, relabelTrueFalse, removeOption, totalSeconds, withCopyAfter, touchedIssueCodes, withDelivery } from './questionOps';
 
 const labels = { trueLabel: 'True', falseLabel: 'False' };
 
@@ -115,5 +115,30 @@ describe('the close range offered for a slider', () => {
     expect(defaultCloseRange({ ...slider, tolerance: 40 })).toBe(41);
     expect(defaultCloseRange({ ...slider, tolerance: 100 })).toBe(100);
     expect(defaultCloseRange({ ...slider, step: 0 })).toBe(25);
+  });
+});
+
+describe('true/false answers after a change of the base language', () => {
+  const trueFalse = (options: string[]) => ({ ...newQuestion(), kind: 'TRUE_FALSE' as const, options, correctOptionIndex: 1 });
+
+  it('are rewritten in the new language', () => {
+    const [moved] = relabelTrueFalse([trueFalse(['True', 'False'])], 'en', 'pl');
+    expect(moved!.options).toEqual(['Prawda', 'Fałsz']);
+    expect(moved!.correctOptionIndex).toBe(1);
+  });
+
+  it('are left alone when somebody else wrote them, and so are other types', () => {
+    const own = [trueFalse(['Yes', 'No']), { ...newQuestion(), options: ['True', 'False'] }];
+    expect(relabelTrueFalse(own, 'en', 'pl')).toEqual(own);
+  });
+});
+
+describe('a duplicated question', () => {
+  it('waits for the same file as its original', () => {
+    const source = { ...newQuestion(), id: 'a', audioSourceType: 'upload' as const };
+    const quiz = { id: 'q', title: 'T', description: '', language: 'en' as const, questions: [source, { ...newQuestion(), id: 'z' }], pendingMediaUploads: [{ questionId: 'a', questionIndex: 0, expectedName: 'song.mp3' }] };
+    const result = withCopyAfter(quiz, 'a', { ...source, id: 'b' });
+    expect(result.questions.map((question) => question.id)).toEqual(['a', 'b', 'z']);
+    expect(result.pendingMediaUploads!.map((item) => [item.questionId, item.expectedName])).toEqual([['a', 'song.mp3'], ['b', 'song.mp3']]);
   });
 });

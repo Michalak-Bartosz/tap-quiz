@@ -1,7 +1,21 @@
-import { ORDERING_MAX_ITEMS, newQuestion, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind } from '../domain';
+import { ORDERING_MAX_ITEMS, copyQuestionTranslation, newQuestion, questionKindOf, sliderTrackIsValid, sliderValueAt, type Delivery, type Question, type QuestionKind, type Quiz, type QuizLanguage } from '../domain';
 import { SECTION_FIELDS, issueCodesOf, type IssueSection } from '../quiz/issueSections';
 
 export type NewQuestionPreset = 'CHOICE' | 'MULTI' | 'TRUE_FALSE' | 'ORDERING' | 'SLIDER' | 'TEXT' | 'ORAL' | 'IMAGE' | 'MEDIA';
+
+/** The two answers of a true/false question are fixed texts, so they are written in the quiz's language, not the app's. */
+export const TRUE_FALSE_LABELS: Record<QuizLanguage, { trueLabel: string; falseLabel: string }> = {
+  en: { trueLabel: 'True', falseLabel: 'False' },
+  pl: { trueLabel: 'Prawda', falseLabel: 'Fałsz' },
+};
+
+/** After the base language changed: true/false questions still reading as `from` wrote them are rewritten in `to`. */
+export function relabelTrueFalse(questions: Question[], from: QuizLanguage, to: QuizLanguage): Question[] {
+  const old = TRUE_FALSE_LABELS[from];
+  const { trueLabel, falseLabel } = TRUE_FALSE_LABELS[to];
+  return questions.map((question) => question.kind === 'TRUE_FALSE' && question.options[0] === old.trueLabel && question.options[1] === old.falseLabel
+    ? { ...question, options: [trueLabel, falseLabel] } : question);
+}
 
 export const DEFAULT_SLIDER = { min: 0, max: 100, step: 1, correct: 50, tolerance: 0 } as const;
 
@@ -78,6 +92,19 @@ export function createQuestion(preset: NewQuestionPreset, labels: { trueLabel: s
 /** Copy of a question with a fresh id. Uploaded media stays shared by id, so the copy is placed right after the original. */
 export function duplicateQuestion(question: Question): Question {
   return { ...structuredClone(question), id: crypto.randomUUID() };
+}
+
+/** The quiz with `copy` right after the question it was made from, with the same translations and the same wait for a file. */
+export function withCopyAfter(quiz: Quiz, sourceId: string, copy: Question): Quiz {
+  const questions = [...quiz.questions];
+  questions.splice(questions.findIndex((question) => question.id === sourceId) + 1, 0, copy);
+  const waiting = quiz.pendingMediaUploads?.find((item) => item.questionId === sourceId);
+  return {
+    ...quiz,
+    questions,
+    ...(quiz.translations ? { translations: copyQuestionTranslation(quiz.translations, sourceId, copy.id) } : {}),
+    ...(waiting ? { pendingMediaUploads: [...quiz.pendingMediaUploads!, { ...waiting, questionId: copy.id }] } : {}),
+  };
 }
 
 export function moveInList<T>(items: readonly T[], from: number, to: number): T[] {
