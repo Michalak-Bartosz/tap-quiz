@@ -44,10 +44,19 @@ export function canEditTeams(snapshot: RoomSnapshot): boolean {
  * a team shares them, so whoever moves takes what the new team had: a move cannot bring an eliminated team back.
  */
 export function assignTeams(snapshot: RoomSnapshot, assignments: ReadonlyMap<string, string>): Player[] | null {
-  const players = snapshot.players.map((person) => {
+  const newTeam = (person: Player) => {
     const teamId = assignments.get(person.id);
-    if (!teamId || teamId === person.teamId || !snapshot.teams.some((team) => team.id === teamId)) return person;
-    const lives = teamLivesLeft(snapshot, teamId);
+    return teamId !== person.teamId && snapshot.teams.some((team) => team.id === teamId) ? teamId : undefined;
+  };
+  // A team nobody was in has no lives of its own: those who move into it together share the most that any of them brings.
+  const brought = (teamId: string) => {
+    const lives = snapshot.players.flatMap((person) => newTeam(person) === teamId ? person.lives ?? person.returningLives ?? [] : []);
+    return lives.length ? Math.max(...lives) : undefined;
+  };
+  const players = snapshot.players.map((person) => {
+    const teamId = newTeam(person);
+    if (!teamId) return person;
+    const lives = teamLivesLeft(snapshot, teamId) ?? brought(teamId);
     // Somebody still waiting for their lives gets the new team's with the next question.
     const shared = lives === undefined ? {} : person.lives === undefined ? { returningLives: lives } : { lives };
     return { ...person, teamId, ...shared };

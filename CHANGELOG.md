@@ -6,6 +6,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 - YouTube clips past the first minute: when YouTube sends a browser only the first minute of a video (seen since December 2026), the clip now starts again by itself in a session without cookies and goes on from where it stopped. If that fails too, the Host can play a part of the same length from the first minute.
 
+- Games with lives and teams: **Balance teams** or **Shuffle teams** into a team nobody was in no longer leaves its members with different numbers of lives. The judge’s phone offers no verdict while the “get ready” countdown runs, and the podium picture keeps a quiz title that mentions results in its file name.
+- Practice: a clip answered from its start that is cut between seconds no longer puts a fraction such as “42.599999999999994s” on the clock; the time limit is rounded up to whole seconds.
+
 - Pasting an AI answer with a question that cannot be imported: the report about its links now counts questions as the answer does, and one **Copy fix request** button asks for both the broken question and the working links. A YouTube link the answer gives as a plain recording is read as a YouTube clip.
 
 - **Generate with AI** now asks the assistant to find pictures, videos and song clips itself (turn on its web search), with rules for good clips (a recognisable fragment, never quoted lyrics) and for a polished quiz. You can also limit it to your own links or to text only. A pasted reply has its links checked: the videos found are named, and links that do not work can be sent back to the assistant for new ones.

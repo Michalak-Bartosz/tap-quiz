@@ -54,6 +54,12 @@ describe('toJudgeView', () => {
     expect(view.parts).toEqual([{ id: 'answer', label: '', value: 'Warsaw / Warszawa' }]);
   });
 
+  it('asks for no verdict on the asked Player while the "get ready" countdown runs', () => {
+    const snapshot = { ...asked({ kind: 'TEXT', acceptedAnswers: ['x'] }), startTime: 3_000 };
+    expect(toJudgeView(snapshot, 1_000)).toMatchObject({ state: 'IDLE', parts: [] });
+    expect(toJudgeView(snapshot, 3_000).state).toBe('HELD');
+  });
+
   it('gives the slider value with its tolerance and the items in their correct order', () => {
     const slider = toJudgeView(asked({ kind: 'SLIDER', slider: { min: 0, max: 100, step: 1, correct: 40, tolerance: 5 } }));
     expect(slider.parts.map((part) => part.value)).toEqual(['40 (±5)']);

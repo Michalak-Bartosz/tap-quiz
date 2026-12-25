@@ -7,6 +7,7 @@ import { correctAnswerCode, correctOptions, questionKindOf } from '../quiz/quest
 import { withAllAcceptedAnswers } from '../quiz/translations';
 import type { Question, RoomSnapshot } from '../domain';
 import { answerTimeMs, isBuzzerQuestion } from './buzzRound';
+import { isGettingReady } from './getReady';
 import { namesTile, spokenHolder, spokenTarget } from './spoken';
 import { verdictsOf } from './correction';
 
@@ -65,8 +66,9 @@ function questionView(snapshot: RoomSnapshot, now: number): JudgeView {
   const base = { questionIndex: snapshot.questionIndex, attempt: snapshot.buzz?.attempt ?? 0, parts: [], shutOut: [] };
   if (snapshot.phase === 'FINAL_PODIUM') return { ...base, state: 'DONE' };
   if (snapshot.phase !== 'QUESTION_ACTIVE' || !question) return { ...base, state: 'IDLE' };
-  // Asked alone, a Player without a phone needs a verdict unless the Host can tap the tile they name.
-  const asked = spokenTarget(snapshot);
+  // Asked alone, a Player without a phone needs a verdict unless the Host can tap the tile they name. Not during the "get ready"
+  // countdown: nobody has seen the question yet, and the Host screen takes no verdict either.
+  const asked = isGettingReady(snapshot, now) ? undefined : spokenTarget(snapshot);
   if (asked && !namesTile(snapshot)) {
     const running = snapshot.endsAt !== undefined && !snapshot.audioClipActive && snapshot.pausedAt === undefined;
     return {

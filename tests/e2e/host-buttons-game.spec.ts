@@ -173,6 +173,22 @@ test('the judge sees the answer and decides when a button is asked alone', async
   await expect(judge.locator('.judge-note')).toContainText('Nothing to judge');
 });
 
+test('the judge is asked for a verdict only once the "get ready" countdown is over', async ({ context }) => {
+  await context.addInitScript(() => localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ getReady: true })));
+  const judge = await context.newPage();
+  const { host } = await play(context, [
+    { text: 'Put these in order', kind: 'ORDERING', options: ['Egg', 'Larva', 'Adult'], delivery: 'single' },
+  ], 1, async (lobby) => {
+    await judge.goto(await lobby.getByRole('textbox', { name: 'Judge on a phone' }).inputValue());
+    await expect(judge.locator('.judge-page')).toHaveAttribute('data-status', 'live');
+  });
+  await expect(host.locator('.get-ready')).toBeVisible();
+  await expect(judge.getByRole('button', { name: 'Correct' })).toHaveCount(0);
+  // Told at once when the countdown ends, not at the Host's next heartbeat.
+  await expect(host.locator('.get-ready')).toHaveCount(0, { timeout: 10_000 });
+  await expect(judge.getByRole('button', { name: 'Correct' })).toBeVisible({ timeout: 2_000 });
+});
+
 test('what is pressed on the Master itself does not leave the buttons closed or missing', async ({ context }) => {
   const { host } = await play(context, [{ text: 'Name this song', kind: 'ORAL', options: [], delivery: 'buzzer' }], 2);
   const arm = { cmd: 'arm', host: 1, skip: 0 };

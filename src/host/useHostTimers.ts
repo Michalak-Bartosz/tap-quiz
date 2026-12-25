@@ -23,6 +23,15 @@ export function useHostCountdown(state: HostCountdownState) {
     return () => window.clearInterval(interval);
   }, [snapshot?.endsAt, snapshot?.phase, snapshot?.audioClipActive, snapshot?.pausedAt, snapshot?.buzz?.step]);
 
+  // The end of the "get ready" countdown changes nothing in the Room, so the judge's phone is told of it here.
+  useEffect(() => {
+    const runtime = hostRef.current;
+    const startTime = runtime?.snapshot.startTime;
+    if (!runtime || runtime.snapshot.phase !== 'QUESTION_ACTIVE' || startTime === undefined || startTime <= Date.now()) return;
+    const timer = window.setTimeout(() => pushJudgeState(runtime), startTime - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [snapshot?.startTime, snapshot?.phase]);
+
   useEffect(() => {
     const runtime = hostRef.current;
     if (!runtime) return;
