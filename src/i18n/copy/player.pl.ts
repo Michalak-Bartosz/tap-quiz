@@ -133,6 +133,8 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   unencryptedDisabled: 'Pokoje bez szyfrowania są wyłączone w tym środowisku.',
   passiveHostTab: 'Inna karta steruje tym pokojem. Ta karta pozostaje pasywna, dopóki nie przejmiesz sterowania.',
   youtubeVideoLoadError: 'Nie udało się wczytać filmu YouTube. Sprawdź link albo połączenie.',
+  youtubeCutError: 'YouTube daje tej przeglądarce tylko pierwszą minutę filmu.',
+  youtubePlayFirstMinute: 'Zagraj fragment z pierwszej minuty',
   mediaLoadError: 'Nie udało się wczytać pliku audio/wideo.',
   audioLoadError: 'Nie udało się wczytać pliku audio.',
   mediaLoading: 'Wczytywanie pliku multimedialnego…',

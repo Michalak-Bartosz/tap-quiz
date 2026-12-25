@@ -33,6 +33,7 @@ flowchart TD
 - Gdy połączenie prowadzącego zawiedzie, naciśnij **Uruchom pokój ponownie**. Pokój, jego kod i stan gry zostają, a gracze wracają sami.
 - Publiczne przekaźniki bywają wolne w godzinach szczytu. Gracze w słabej sieci mogą potrzebować do pół minuty na dołączenie.
 - Tam, gdzie wiele telefonów nie może się połączyć, skonfiguruj serwer TURN: zob. [Łączność i TURN](concepts/connectivity.md).
+- Film z YouTube nie gra dalej niż do pierwszej minuty: YouTube robi tak niektórym przeglądarkom. TapQuiz sam próbuje ponownie (rezygnacja może potrwać do minuty), a potem proponuje **Zagraj fragment z pierwszej minuty**. Żeby tego uniknąć, użyj innej przeglądarki, wyłącz VPN albo wybierz fragment kończący się przed 1:00.
 
 ## Słabe sieci
 
