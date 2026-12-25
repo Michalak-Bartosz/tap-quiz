@@ -1,4 +1,4 @@
-.resume-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4h); border: var(--hairline) solid var(--primary); border-radius: var(--radius-md-plus); padding: var(--space-3) var(--space-4); background: var(--primary-soft); }
+.resume-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4h); border: var(--hairline) solid var(--primary); border-radius: var(--radius-md-plus); padding: var(--space-3) var(--space-4); background: var(--primary-soft); }
 .resume-banner > div { display: flex; align-items: center; gap: var(--space-3); }
 .resume-banner > div > span { width: 2.1875rem; height: 2.1875rem; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--primary); background: var(--card); font-size: var(--fs-19); }
 .resume-banner div div { display: flex; flex-direction: column; gap: var(--space-0h); }
