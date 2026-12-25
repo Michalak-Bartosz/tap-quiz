@@ -21,8 +21,8 @@ const PROFILES: Check[] = [
   { id: 'desktop', locale: 'en', theme: 'light', touch: false, scale: 1, axe: true, host: [DESKTOP, ...TELEVISIONS], player: [DESKTOP] },
   { id: 'phone', locale: 'pl', theme: 'dark', touch: true, scale: 1, axe: true, host: PHONE, player: PHONE },
   { id: 'large-font', locale: 'pl', theme: 'light', touch: true, scale: 1, axe: false, fontSize: 20, host: LARGE_PHONE, player: LARGE_PHONE },
-  // The browser's largest text on a common phone: rows wrap, nothing widens the page or squeezes a field.
-  { id: 'very-large-font', locale: 'pl', theme: 'light', touch: true, scale: 1, axe: false, fontSize: 24, host: [LARGE_PHONE[0]!], player: [LARGE_PHONE[0]!] },
+  // The browser's largest text, on a common phone both ways and on the smallest one: rows wrap, nothing widens the page or squeezes a field.
+  { id: 'very-large-font', locale: 'pl', theme: 'light', touch: true, scale: 1, axe: false, fontSize: 24, host: [...LARGE_PHONE, PHONE[1]!], player: [...LARGE_PHONE, PHONE[1]!] },
   // Projector mode makes the Host's letters larger; its screens keep to the TV rule.
   { id: 'projector', locale: 'pl', theme: 'light', touch: false, scale: 1, axe: false, settings: { projectorMode: true }, host: PROJECTORS, player: [DESKTOP] },
   { id: 'high-contrast', locale: 'en', theme: 'light', touch: false, scale: 1, axe: false, highContrast: true, host: [DESKTOP], player: [PHONE[0]!] },

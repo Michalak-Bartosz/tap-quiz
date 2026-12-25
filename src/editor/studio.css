@@ -80,3 +80,9 @@
 
 /* The save bar covers the bottom of the window: a field reached with Tab (or an error jumped to) stops above it. */
 :root:has(.studio-footer) { scroll-padding-bottom: calc(var(--studio-footer-h, 0rem) + var(--space-5)); }
+/* A phone with very large text: the title gets the whole row, and the tabs keep their words without the icons. */
+@media (max-width: 17rem) {
+  .studio-title { flex-wrap: wrap; justify-content: flex-end; padding-left: var(--space-3); }
+  .studio-title .quiz-art, .studio-tabs .ui-icon { display: none; }
+  .studio-title-field { flex: 1 1 100%; }
+}

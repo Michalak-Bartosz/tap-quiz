@@ -8,3 +8,5 @@
 /* The editor's generic "label is a grid" rule must not turn a CheckRow into a stack with a stretched checkbox. */
 .question-editor .check-row { display: flex; font-weight: inherit; }
 .question-editor .check-row.is-card { align-items: center; }
+/* A small phone with very large text: a long choice breaks onto a second line rather than widening every card. */
+@media (max-width: 17rem) { .delivery-segmented button { min-width: 0; } }

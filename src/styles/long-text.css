@@ -5,3 +5,5 @@
 /* Practice start screen: the quiz title is the page heading. */
 .practice-options { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .practice-options h1 { overflow-wrap: anywhere; }
+/* At very large text on a phone a heading-sized title breaks inside ordinary words. */
+@media (max-width: 17rem) { .practice-options h1 { font-size: var(--fs-xl); } }

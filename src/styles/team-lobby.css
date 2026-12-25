@@ -29,3 +29,5 @@
   .lobby-start:has(> .team-control-row) > .button-wide { flex: 1 1 10rem; width: auto; }
   .lobby-start > .team-control-row ~ p:not(.small-note) { display: none; }
 }
+/* Very large text on a phone: the team buttons take a row each. */
+@media (max-width: 17rem) { .lobby-start .team-control-row .button { flex: 1 1 auto; } }

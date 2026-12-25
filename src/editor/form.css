@@ -53,7 +53,7 @@
 .editor-option input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
 .editor-option:focus-within { border-color: var(--primary); }
 /* A phone with very large text: the answer keeps a line of its own, its buttons go under it. */
-@media (max-width: 17rem) {
+@media (max-width: 19rem) {
   .editor-option[data-answer-row] { flex-wrap: wrap; justify-content: flex-end; }
   .editor-option[data-answer-row] > input { flex: 1 1 8rem; }
 }
@@ -136,3 +136,5 @@
   .editor-head .question-pager { margin-right: auto; }
   .editor-head h2 { grid-area: 3 / 1 / 4 / -1; }
 }
+/* Very large text on a phone: the question types keep their two columns, each with its icon above the words. */
+@media (max-width: 17rem) { .kind-segmented button { flex-direction: column; gap: var(--space-0h); padding-inline: var(--space-1); text-align: center; } }
