@@ -85,4 +85,5 @@ export const rulesPl: Record<keyof typeof rulesEn, string> = {
   approveAllJoins: 'Akceptuj wszystkich',
   playerLimitReached: 'Osiągnięto limit graczy ({count})',
   joinAwaitingApproval: 'Czekamy, aż prowadzący Cię zaakceptuje…',
+  joinMovedTabs: 'Twoja prośba o dołączenie czeka teraz w innej karcie.',
 };

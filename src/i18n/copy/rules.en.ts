@@ -83,4 +83,5 @@ export const rulesEn = {
   approveAllJoins: 'Accept all',
   playerLimitReached: 'Player limit reached ({count})',
   joinAwaitingApproval: 'Waiting for the Host to accept you…',
+  joinMovedTabs: 'Your request to join now waits in another tab.',
 } as const;
