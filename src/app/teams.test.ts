@@ -82,6 +82,12 @@ describe('assignTeams in a game with lives', () => {
     const swapped = assignTeams(room, new Map([['a', 'team-2'], ['b', 'team-2'], ['c', 'team-1']]))!;
     expect(swapped.map((person) => person.lives)).toEqual([0, 0, 2]);
   });
+
+  it('gives those who move together into an empty team the same lives', () => {
+    const three = { teamMode: true, teams: makeTeams(3), players: [member('a', 'team-1', 3), member('b', 'team-2', 2), member('c', 'team-2', 2)] } as unknown as Parameters<typeof assignTeams>[0];
+    const moved = assignTeams(three, new Map([['a', 'team-3'], ['b', 'team-3']]))!;
+    expect(moved.map((person) => [person.teamId, person.lives])).toEqual([['team-3', 3], ['team-3', 3], ['team-2', 2]]);
+  });
 });
 
 describe('withTeamAssignments', () => {
