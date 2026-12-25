@@ -45,7 +45,7 @@ export function PlayerLobbyScreen({ app, snapshot }: { app: AppModel; snapshot: 
             <div className="player-team-change">
               <p>{t('changeTeamHint')}</p>
               <TeamSelector locale={locale} teams={snapshot.teams} value={playerTeam.id} label={t('chooseTeam')}
-                disabled={teamChangeBusy} onChange={changePlayerTeam} />
+                disabled={teamChangeBusy || playerConnectionState !== 'connected'} onChange={changePlayerTeam} />
             </div>
           )}
           {snapshot.reactionsOpen && playerConnectionState === 'connected' && <ReactionBar onReact={sendReaction} t={t} />}

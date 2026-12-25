@@ -74,3 +74,18 @@ test('keyboard focus stays on a reaction button after pressing it, and taps duri
   await expect(fire).not.toHaveAttribute('aria-disabled', 'true', { timeout: 5_000 });
   await expect(fire).toBeFocused();
 });
+
+test('a phone that has lost the Host offers no reactions on the podium either', async ({ context }) => {
+  const { host, link } = await startRoom(context, { autoEndWhenAllAnswered: false });
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  await expect(ola.locator('.player-podium .reaction-bar')).toBeVisible({ timeout: 10_000 });
+  // A tap could not be delivered now, so there is nothing to tap.
+  await ola.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ drop: () => void }> }).__tapquizMockNet.forEach((net) => net.drop()));
+  await expect(ola.locator('.reaction-bar')).toHaveCount(0);
+  await ola.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ restore: () => void }> }).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(ola.locator('.player-podium .reaction-bar')).toBeVisible({ timeout: 25_000 });
+});
