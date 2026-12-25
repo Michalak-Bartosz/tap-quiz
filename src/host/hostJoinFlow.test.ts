@@ -148,11 +148,28 @@ describe('createJoinFlow', () => {
     const [old, other] = [fakeConnection(), fakeConnection()];
     flow.queueJoin(asConnection(old), { type: 'JOIN', nickname: 'Ada', device: 'phone-1' }, { ...ada, id: 'w1' });
     flow.queueJoin(asConnection(other), { type: 'JOIN', nickname: 'Bea', device: 'phone-1' }, { ...ada, id: 'w2', nickname: 'Bea' });
-    flow.replaceRequest({ type: 'JOIN', nickname: 'Ada', device: 'phone-1' });
+    flow.replaceRequest(asConnection(fakeConnection()), { type: 'JOIN', nickname: 'Ada', device: 'phone-1' });
     expect([...runtime.pendingJoins.keys()]).toEqual(['w2']);
     expect(runtime.snapshot.pendingJoins?.map((person) => person.id)).toEqual(['w2']);
     expect(old.close).toHaveBeenCalled();
     expect(other.close).not.toHaveBeenCalled();
+  });
+
+  it('tells an earlier tab that its request moved, but not a tab that only connects again', async () => {
+    const { flow, sent } = setup();
+    const [old, sameTab, otherTab] = [fakeConnection(), fakeConnection(), fakeConnection()];
+    connectionTabs.set(old, 'tab-1');
+    connectionTabs.set(sameTab, 'tab-1');
+    connectionTabs.set(otherTab, 'tab-2');
+    const request = { type: 'JOIN', nickname: 'Ada', device: 'phone-1' };
+    flow.queueJoin(asConnection(old), request, { ...ada, id: 'w1' });
+    flow.replaceRequest(asConnection(sameTab), request);
+    expect(sent.map((message) => message.type)).not.toContain('SESSION_REPLACED');
+    expect(old.close).toHaveBeenCalled();
+    flow.queueJoin(asConnection(sameTab), request, { ...ada, id: 'w2' });
+    flow.replaceRequest(asConnection(otherTab), request);
+    expect(sent.map((message) => message.type)).toContain('SESSION_REPLACED');
+    await vi.waitFor(() => expect(sameTab.close).toHaveBeenCalled());
   });
 
   it('keeps counts fresh for a Player who stays connected while choosing a team', () => {
