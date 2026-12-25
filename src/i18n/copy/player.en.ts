@@ -131,6 +131,8 @@ export const playerEn = {
   unencryptedDisabled: 'Unencrypted Rooms are disabled in this environment.',
   passiveHostTab: 'Another tab is controlling this Room. This tab stays passive until you take over.',
   youtubeVideoLoadError: 'The YouTube video could not be loaded. Check the link or the connection.',
+  youtubeCutError: 'YouTube gives this browser only the first minute of the video.',
+  youtubePlayFirstMinute: 'Play a part from the first minute',
   mediaLoadError: 'The audio/video file could not be loaded.',
   audioLoadError: 'The audio file could not be loaded.',
   mediaLoading: 'Loading the media file…',

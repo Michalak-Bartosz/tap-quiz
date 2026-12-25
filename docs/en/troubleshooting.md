@@ -34,6 +34,8 @@ flowchart TD
 - Public relays can be slow at busy times. Players on a bad network may need up to half a minute to join.
 - For a venue where many phones fail, set up a TURN relay: see [Connectivity and TURN](concepts/connectivity.md).
 
+- A YouTube clip that does not get past the first minute: YouTube does this to some browsers. TapQuiz tries again by itself (this can take up to a minute before it gives up) and then offers **Play a part from the first minute**. To avoid it, use another browser, turn off a VPN, or pick a fragment that ends before 1:00.
+
 ## Weak networks
 
 TapQuiz is built for shaky venue Wi-Fi: a late answer is accepted within a small grace window based on the measured delay, and a Player whose connection dropped keeps their answer and score. If phones keep dropping, ask people to move closer to the access point and keep the Room under about 40 Players.

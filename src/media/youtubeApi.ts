@@ -18,20 +18,19 @@ export type YouTubePlayerInstance = {
   loadModule: (module: string) => void;
   unloadModule: (module: string) => void;
 };
-type YouTubeApi = {
-  Player: new (
-    element: HTMLElement,
-    options: {
-      videoId: string;
-      playerVars: Record<string, number | string>;
-      events: {
-        onReady: () => void;
-        onStateChange: (event: YouTubePlayerState) => void;
-        onError: () => void;
-        onAutoplayBlocked?: () => void;
-      };
-    },
-  ) => YouTubePlayerInstance;
+export type YouTubePlayerOptions = {
+  videoId: string;
+  host?: string;
+  playerVars: Record<string, number | string>;
+  events: {
+    onReady: () => void;
+    onStateChange: (event: YouTubePlayerState) => void;
+    onError: (event: YouTubePlayerState) => void;
+    onAutoplayBlocked?: () => void;
+  };
+};
+export type YouTubeApi = {
+  Player: new (element: HTMLElement, options: YouTubePlayerOptions) => YouTubePlayerInstance;
   PlayerState: { BUFFERING: number; CUED: number; ENDED: number; PLAYING: number };
 };
 
