@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- Editor: the question list names every type in full also in Polish on a narrow column, a long points multiplier no longer spills off the picture, and **Several correct** questions have a coloured picture. A choice list opened near the foot of a touch screen no longer covers its button or runs off the screen, and a long explanation stays on screen with large text.
+- Editor: the question list names every type in full also in Polish on a narrow column, a long points multiplier no longer spills off the picture, and **Several correct** questions have a coloured picture. A choice list opened near the foot of a touch screen no longer covers its button or runs off the screen, and a long explanation stays on screen with large text. A hand-written quiz file whose question ids are words such as `__proto__` no longer crashes the library on import.
 - A phone that has lost the Host no longer offers what it cannot send: the reactions on the final podium are hidden and the team picker in the lobby is greyed out until the connection is back.
 - Large text on a phone: every screen keeps its words whole. Spacing no longer grows with the letters, so answer tiles, the correct answer, names in the lobby and on the scoreboard, the editor’s question list and the buzzer stay readable, and buttons over a clip no longer cover each other. A long list of judged answers in **Fix the result** is no longer squeezed to nothing, and very long answers in Practice stay inside their tiles.
 - The results file (JSON) lists the teams that played, like the podium and the statistics: a team nobody joined is no longer in it.

@@ -166,3 +166,21 @@ describe('translations of spoken-answer parts', () => {
     expect(Object.keys(pruneTranslations(trimmed).translations!.pl!.questions['buzzer-q2'].parts!)).toEqual(['genus']);
   });
 });
+
+describe('question ids that every object already has', () => {
+  // JSON.parse, as an import does: in an object literal "__proto__" would set the prototype instead.
+  it.each(['__proto__', 'constructor', 'toString'])('gives "%s" a fresh id and keeps its translation', (id) => {
+    const quiz = validateQuiz(JSON.parse(`{"title":"T","questions":[{"id":"${id}","text":"Why?","options":["a","b"],"correctOptionIndex":0}],
+      "translations":{"pl":{"title":"T","description":"","questions":{"${id}":{"text":"Czemu?","options":["a","b"]}}}}}`)).quiz!;
+    expect(quiz.questions[0].id).not.toBe(id);
+    expect(localizeQuiz(quiz, 'pl').questions[0].text).toBe('Czemu?');
+    expect(translationProgress(quiz, 'pl')).toBeDefined();
+  });
+
+  it('keeps a quiz readable when such a question has no translation', () => {
+    const quiz = validateQuiz({ title: 'T', translations: { pl: { title: 'T', description: '', questions: {} } },
+      questions: [{ id: 'constructor', text: 'Why?', options: ['a', 'b'], correctOptionIndex: 0 }] }).quiz!;
+    expect(localizeQuiz(quiz, 'pl').questions[0].text).toBe('Why?');
+    expect(playableLanguages(quiz)).toContain('en');
+  });
+});
