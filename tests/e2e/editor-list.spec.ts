@@ -35,3 +35,35 @@ for (const fontSize of [16, 24]) test(`the question list names every type of que
   // A clip and the buzzer, each with its mark.
   await expect(rows.first().locator('.thumb-flags [title]')).toHaveCount(2);
 });
+
+// Polish names are the longest, and between the tablet and the laptop the column is at its narrowest beside the buttons.
+test('the narrow list keeps Polish type names, a long multiplier and every picture in sight', async ({ page, context }) => {
+  await seedQuiz(context, [
+    crowded('Który z tych ssaków składa jaja?', { pointsWeight: 0.0125, delivery: 'buzzer' }),
+    crowded('Które z tych zwierząt to torbacze?', { kind: 'MULTI', correctOptionIndex: 0, correctOptionIndexes: [0, 1] }),
+  ], { locale: 'pl' });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Edytuj quiz: Room quiz' }).click();
+  const rows = page.locator('.sidebar-select');
+  await expect(rows).toHaveCount(2);
+  for (const index of [0, 1]) {
+    await rows.nth(index).click();
+    await expect(rows.nth(index)).toHaveAttribute('aria-current', 'true');
+    for (const name of await page.locator('.sidebar-copy small').all()) {
+      await expect.poll(() => name.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  }
+  // The multiplier stands before the title, and what is left on the picture stays inside it.
+  await expect(rows.first().locator('strong')).toContainText('×0,0125');
+  for (const row of await rows.all()) {
+    const picture = (await row.locator('.sidebar-thumb').boundingBox())!;
+    for (const mark of await row.locator('.thumb-time, .thumb-flags').all()) {
+      const box = (await mark.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(picture.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(picture.x + picture.width);
+    }
+    // Every kind of question has its colour, or the white sign on it is not seen.
+    await expect(row.locator('.thumb-kind')).not.toHaveCSS('background-image', 'none');
+  }
+});

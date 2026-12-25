@@ -140,6 +140,7 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
                 <span className="sidebar-copy">
                   <strong>
                     {invalid.has(question.id) && <span className="sidebar-issue" role="img" aria-label={tx('statusIssues', { count: 1 })}><Icon name="warning" size="1.1em" /></span>}
+                    {question.pointsWeight !== 1 && <span className="sidebar-weight">{formatWeight(question.pointsWeight, locale)}</span>}
                     {question.text.trim() || tx('untitledQuestion')}
                   </strong>
                   <small>{kindLabel(kind)}</small>
@@ -147,7 +148,6 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
                   <span className="thumb-marks">
                     <span className="thumb-time">{question.timeLimit}{tx('seconds')}</span>
                     <span className="thumb-flags">
-                      {question.pointsWeight !== 1 && <span>{formatWeight(question.pointsWeight, locale)}</span>}
                       {question.audioSourceType && <span role="img" aria-label={tx('avTitle')} title={tx('avTitle')}><Icon name="musicNote" size="1em" /></span>}
                       {question.delivery === 'buzzer' && <span role="img" aria-label={tx('deliveryBuzzer')} title={tx('deliveryBuzzer')}><Icon name="bolt" size="1em" /></span>}
                       {question.delivery === 'single' && <span role="img" aria-label={tx('deliverySingle')} title={tx('deliverySingle')}><Icon name="person" size="1em" /></span>}
