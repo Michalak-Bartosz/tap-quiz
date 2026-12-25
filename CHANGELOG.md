@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The results file (JSON) lists the teams that played, like the podium and the statistics: a team nobody joined is no longer in it.
+
 - Games with lives and teams: **Balance teams** or **Shuffle teams** into a team nobody was in no longer leaves its members with different numbers of lives. The judge’s phone offers no verdict while the “get ready” countdown runs, and the podium picture keeps a quiz title that mentions results in its file name.
 - Practice: a clip answered from its start that is cut between seconds no longer puts a fraction such as “42.599999999999994s” on the clock; the time limit is rounded up to whole seconds.
 
