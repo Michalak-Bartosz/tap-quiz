@@ -2,7 +2,7 @@
 .player-page { width: min(100%, 27.5rem); min-height: 100svh; margin: 0 auto; padding: var(--space-5) var(--space-4h) max(var(--space-5), env(safe-area-inset-bottom)); }
 .inline-alert { margin: 0 0 var(--space-3); border-radius: var(--radius-base); padding: var(--space-2h); color: var(--danger); background: var(--secondary-soft); font-size: var(--fs-2xs); }
 .player-waiting { display: flex; flex-direction: column; }
-.player-topline { min-height: 2.1875rem; display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.03125rem; }
+.player-topline { min-height: 2.1875rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.03125rem; }
 .player-topline > span:first-child { display: flex; align-items: center; gap: var(--space-2); }
 .player-connection-status { display: inline-flex; align-items: center; gap: var(--space-1h); color: var(--success); white-space: nowrap; text-transform: uppercase; }
 .player-connection-status i { width: 0.4375rem; height: 0.4375rem; flex: 0 0 0.4375rem; border-radius:var(--radius-round); background: currentColor; }

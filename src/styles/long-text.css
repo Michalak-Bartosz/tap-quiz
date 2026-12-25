@@ -3,5 +3,5 @@
 .quiz-select > strong,
 .quiz-description { max-width: 100%; overflow-wrap: anywhere; }
 /* Practice start screen: the quiz title is the page heading. */
-.practice-options { min-width: 0; }
+.practice-options { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .practice-options h1 { overflow-wrap: anywhere; }

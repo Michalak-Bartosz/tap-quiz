@@ -52,6 +52,11 @@
 :root[data-theme='dark'] .editor-option.correct { background: var(--jade-975); }
 .editor-option input:not([type=radio]) { min-width: 0; border: 0 !important; background: transparent !important; padding: var(--space-2) 0 !important; box-shadow: none; outline: 0 !important; }
 .editor-option:focus-within { border-color: var(--primary); }
+/* A phone with very large text: the answer keeps a line of its own, its buttons go under it. */
+@media (max-width: 17rem) {
+  .editor-option[data-answer-row] { flex-wrap: wrap; justify-content: flex-end; }
+  .editor-option[data-answer-row] > input { flex: 1 1 8rem; }
+}
 .option-letter { width: 1.875rem; height: 1.875rem; flex: 0 0 1.875rem; display: grid; place-items: center; border-radius: var(--radius-base); color: var(--white); background: var(--jade-900); font: 700 var(--fs-xs) var(--font-mono); }
 .option-editor-0 .option-letter { background: var(--option-a); }.option-editor-1 .option-letter { background: var(--option-b); }.option-editor-2 .option-letter { background: var(--option-c); }.option-editor-3 .option-letter { background: var(--option-d); }
 .correct-picker { position: relative; display: grid !important; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border: 0.125rem solid var(--line); border-radius:var(--radius-round); background: var(--card); cursor: pointer; }
@@ -96,6 +101,8 @@
 
 .media-card .segmented { flex-wrap: nowrap; }
 .media-card .segmented button { min-width: 0; padding: var(--space-1h) var(--space-1); font-size: var(--fs-2xs); }
+/* A phone with very large text: the four sources no longer fit in one row. */
+@media (max-width: 17rem) { .media-card .segmented { display: grid; grid-template-columns: 1fr 1fr; } }
 
 /* Answer rows give the text room instead of being squeezed by the check and remove buttons. */
 .answers-editor { container-type: inline-size; }

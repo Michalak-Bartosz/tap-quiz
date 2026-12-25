@@ -2,7 +2,7 @@
 .template-strip { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .template-strip h2 { margin: 0; font: 700 var(--fs-base) var(--font-display); }
 .template-strip p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.template-strip ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(14rem, 40%), 1fr)); gap: var(--space-2); }
+.template-strip ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, 40%)), 1fr)); gap: var(--space-2); }
 .template-card { height: 100%; display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 2.75rem; padding: var(--space-2) var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .template-card:hover { border-color: var(--primary); }
 .template-card .quiz-art { width: 2.5rem; height: 2.5rem; flex: none; border-radius: var(--radius-md); display: grid; place-items: center; }
