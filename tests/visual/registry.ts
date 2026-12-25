@@ -175,7 +175,7 @@ export const STATES = {
   'host-picture': { no: 103, walk: 'media', title: 'Host: pytanie z obrazem', ready: '.host-stage img', who: 'host', shows: ['media/ImageStage', 'media/useCinemaMode'], tv: true, safeArea: true },
   'player-picture': { no: 104, walk: 'media', title: 'Gracz: pytanie z obrazem', ready: '.answering-page', who: 'player', shows: ['screens/AnsweringScreen'] },
   'host-picture-results': { no: 105, walk: 'media', title: 'Host: odsłonięcie obrazu', ready: '.host-summary-body', who: 'host', oneLine: '.answer-distribution > div > span', shows: ['components/RevealImage'], tv: true },
-  'practice-picture': { no: 106, walk: 'media', title: 'Ćwiczenie: pytanie z obrazem', ready: '.practice-play', who: 'player', shows: ['practice/PracticeScreen', 'media/ImageStage'], safeArea: true, reach: { selector: '.answer-option', on: 'landscape' } },
+  'practice-picture': { no: 106, walk: 'media', title: 'Ćwiczenie: pytanie z obrazem', ready: '.practice-play', who: 'player', shows: ['practice/PracticeScreen', 'media/ImageStage'], safeArea: true, reach: { selector: '.answer-option', on: 'landscape' }, extra: [{ width: 568, height: 320 }, { width: 720, height: 360 }] },
   'host-clip': { no: 107, walk: 'media', title: 'Host: klip YouTube', ready: '.host-stage', who: 'host', shows: ['media/HostMediaPlayer', 'media/MediaClipBar', 'media/YouTubeIdleControls', 'media/YouTubeStage'], tv: true },
 
   // Physical buttons

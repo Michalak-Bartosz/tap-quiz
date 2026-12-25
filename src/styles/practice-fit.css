@@ -92,3 +92,16 @@ main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answe
   .practice-feedback .correct-answer { padding-block: var(--space-1h); }
   .practice-feedback .result-stats > div { padding-block: var(--space-1h); }
 }
+
+/* Sideways with the browser's largest text (the height is then only 15rem): the picture gives width to the answers, whose
+   words would break, and the question, the tiles and the air between them give way, so the second row stays on screen. */
+@media (orientation: landscape) and (max-height: 17rem) {
+  .practice-play.has-media:not(.is-cinema) { --fit-tile: 2.5rem; --fit-pad: var(--space-0h); --fit-gap: var(--space-1); grid-template-columns: minmax(0, .5fr) minmax(0, 1.5fr); column-gap: var(--space-2); }
+  .practice-play.has-media:not(.is-cinema) .player-progress { margin-block: 0 var(--space-0h); }
+  .practice-play.has-media:not(.is-cinema) .player-question-text { margin: 0 0 var(--space-0h); font-size: var(--fs-sm); }
+  main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answer-option { gap: var(--space-1); padding-inline: var(--space-1h); }
+  main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answer-option-text { font-size: var(--fs-xs); }
+  .practice-play.has-media:not(.is-cinema) .answer-option-badge { min-width: 0; padding-inline: var(--space-1); gap: var(--space-0h); }
+  /* The picture is barely wider than the way back from its zoom: a small one, so it is not cut off. */
+  .practice-play.has-media:not(.is-cinema) .image-stage-reset { inset: auto var(--space-0h) var(--space-0h) auto; gap: var(--space-0h); padding: 0 var(--space-1); font-size: var(--fs-2xs); }
+}

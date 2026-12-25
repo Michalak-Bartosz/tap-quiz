@@ -19,10 +19,11 @@
   .answer-distribution[data-close] > .distribution-row { flex-direction: row; align-items: center; }
   .result-stats { grid-template-columns: minmax(0, 1fr); }
 
-  .sidebar-copy small { flex-wrap: wrap; }
-  .sidebar-copy small span:first-child { flex: 1 1 100%; white-space: normal; overflow-wrap: anywhere; }
+  /* The four buttons take a row under the question: beside it they left its words a few letters. */
+  .sidebar-item { flex-wrap: wrap; }
+  .sidebar-actions { flex: 1 0 100%; grid-template-rows: auto; justify-content: end; padding-bottom: var(--space-1h); }
+  .sidebar-copy small { white-space: normal; }
   .sidebar-details-text strong { white-space: normal; overflow-wrap: anywhere; }
-  .sidebar-thumb { width: 2.5rem; }
 
   .answer-board .answer-option { gap: var(--space-1h); padding-inline: var(--space-2); }
   .answer-board .answer-option-badge { min-width: 0; padding-inline: var(--space-1); }

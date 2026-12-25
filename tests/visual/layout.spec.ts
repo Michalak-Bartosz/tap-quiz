@@ -44,6 +44,8 @@ for (const profile of PROFILES) {
         const stage = new Stage(context, profile, async (page, id, size, primary) => {
           const state: State = STATES[id];
           const where = `${id} [${profile.id} ${size.width}x${size.height}]`;
+          // What has to be reached without scrolling is measured from the top: a scroll left over from another size hides it.
+          if (state.reach) await page.evaluate(() => window.scrollTo(0, 0));
           const layout = await layoutProblems(page, size, profile.touch, state, profile.longText, Boolean(profile.fontSize));
           if (profile.highContrast) layout.push(...await highContrastProblems(page));
           const access = primary && profile.axe ? await accessibilityProblems(page, state.popup) : [];
