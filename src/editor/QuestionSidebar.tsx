@@ -10,14 +10,8 @@ import type { NewQuestionPreset } from './questionOps';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import type { QuizColorKey, QuizIconKey } from '../quiz/quizIconCatalog';
 
-const KIND_SHORT: Record<QuestionKind, { en: string; icon: 'check' | 'checklist' | 'shuffle' | 'list' | 'tune' | 'edit' | 'volumeUp' }> = {
-  CHOICE: { en: 'ABCD', icon: 'list' },
-  MULTI: { en: 'A+B', icon: 'checklist' },
-  TRUE_FALSE: { en: 'T/F', icon: 'check' },
-  ORDERING: { en: '1·2·3', icon: 'shuffle' },
-  SLIDER: { en: '0–100', icon: 'tune' },
-  TEXT: { en: 'Abc', icon: 'edit' },
-  ORAL: { en: 'Oral', icon: 'volumeUp' },
+const KIND_ICON: Record<QuestionKind, 'check' | 'checklist' | 'shuffle' | 'list' | 'tune' | 'edit' | 'volumeUp'> = {
+  CHOICE: 'list', MULTI: 'checklist', TRUE_FALSE: 'check', ORDERING: 'shuffle', SLIDER: 'tune', TEXT: 'edit', ORAL: 'volumeUp',
 };
 
 type PresetRow = readonly [NewQuestionPreset, EditorTextKey, EditorTextKey];
@@ -140,21 +134,26 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
                 <span className="sidebar-thumb" aria-hidden="true">
                   {question.imageUrl && /^(https?:|data:image\/)/i.test(question.imageUrl)
                     ? <img src={question.imageUrl} alt="" loading="lazy" style={{ objectPosition: focusPosition(question.imageFocus) }} />
-                    : <span className={`thumb-kind kind-${kind.toLowerCase()}`}><Icon name={KIND_SHORT[kind].icon} size="1.4em" /></span>}
+                    : <span className={`thumb-kind kind-${kind.toLowerCase()}`}><Icon name={KIND_ICON[kind]} size="1.4em" /></span>}
                   <b>{index + 1}</b>
                 </span>
                 <span className="sidebar-copy">
-                  <strong>{question.text.trim() || tx('untitledQuestion')}</strong>
-                  <small>
-                    <span>{kindLabel(kind)}</span>
-                    <span><Icon name="timer" size="1em" /> {question.timeLimit}{tx('seconds')}</span>
-                    {question.pointsWeight !== 1 && <span>{formatWeight(question.pointsWeight, locale)}</span>}
-                    {question.audioSourceType && <span title={tx('avTitle')}><Icon name="musicNote" size="1em" /></span>}
-                    {question.delivery === 'buzzer' && <span title={tx('deliveryBuzzer')}><Icon name="bolt" size="1em" /></span>}
-                    {question.delivery === 'single' && <span title={tx('deliverySingle')}><Icon name="person" size="1em" /></span>}
-                  </small>
+                  <strong>
+                    {invalid.has(question.id) && <span className="sidebar-issue" role="img" aria-label={tx('statusIssues', { count: 1 })}><Icon name="warning" size="1.1em" /></span>}
+                    {question.text.trim() || tx('untitledQuestion')}
+                  </strong>
+                  <small>{kindLabel(kind)}</small>
+                  {/* Drawn over the picture: beside the type's name they left it a letter or two. */}
+                  <span className="thumb-marks">
+                    <span className="thumb-time">{question.timeLimit}{tx('seconds')}</span>
+                    <span className="thumb-flags">
+                      {question.pointsWeight !== 1 && <span>{formatWeight(question.pointsWeight, locale)}</span>}
+                      {question.audioSourceType && <span role="img" aria-label={tx('avTitle')} title={tx('avTitle')}><Icon name="musicNote" size="1em" /></span>}
+                      {question.delivery === 'buzzer' && <span role="img" aria-label={tx('deliveryBuzzer')} title={tx('deliveryBuzzer')}><Icon name="bolt" size="1em" /></span>}
+                      {question.delivery === 'single' && <span role="img" aria-label={tx('deliverySingle')} title={tx('deliverySingle')}><Icon name="person" size="1em" /></span>}
+                    </span>
+                  </span>
                 </span>
-                {invalid.has(question.id) && <span className="sidebar-issue" role="img" aria-label={tx('statusIssues', { count: 1 })}><Icon name="warning" size="1.1em" /></span>}
               </button>
               <span className="sidebar-actions">
                 {questions.length > 1 && <>

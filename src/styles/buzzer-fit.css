@@ -32,3 +32,5 @@
 }
 /* The smallest phone with very large text: a slightly lower BUZZ button stays whole on the first screen. */
 @media (max-width: 17rem) and (orientation: portrait) { .buzzer-page .buzzer-button { min-height: 7rem; margin-block: var(--space-2); } }
+/* Lower still (a browser with its bars): the round's name gives the button its line. */
+@media (max-width: 17rem) and (orientation: portrait) and (max-height: 25rem) { .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .player-round-label { display: none; } }
