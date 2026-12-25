@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Large text on a phone: every screen keeps its words whole. Spacing no longer grows with the letters, so answer tiles, the correct answer, names in the lobby and on the scoreboard, the editor’s question list and the buzzer stay readable, and buttons over a clip no longer cover each other. A long list of judged answers in **Fix the result** is no longer squeezed to nothing, and very long answers in Practice stay inside their tiles.
 - The results file (JSON) lists the teams that played, like the podium and the statistics: a team nobody joined is no longer in it.
 
 - Games with lives and teams: **Balance teams** or **Shuffle teams** into a team nobody was in no longer leaves its members with different numbers of lives. The judge’s phone offers no verdict while the “get ready” countdown runs, and the podium picture keeps a quiz title that mentions results in its file name.

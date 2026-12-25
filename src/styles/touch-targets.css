@@ -15,7 +15,7 @@
   [role='button']:not(.quiz-select) { min-height: 2.75rem; min-width: 2.75rem; }
   /* A floor, not a design: it must win over the older, more specific rules of editor and stage buttons. */
   /* Verdict buttons and dialog actions are designed larger than the floor, which must not shrink them. */
-  :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit):not(.judge-verdicts *, .buzzer-verdicts *, .dialog-actions *) { min-height: 2.75rem !important; }
+  :is(button.button, button.chip, button.icon-button, button.add-option, button.text-button, .practice-quit):not(.judge-verdicts *, .buzzer-verdicts *, .dialog-actions *) { min-height: min(2.75rem, 16vw) !important; } /* large letters do not need ever taller buttons */
   :is(button.chip, button.icon-button) { min-width: 2.75rem !important; }
   :is(.chip-row > button, .ai-chip) { min-height: 2.75rem !important; }
   button.icon-button { width: 2.75rem !important; height: 2.75rem !important; }

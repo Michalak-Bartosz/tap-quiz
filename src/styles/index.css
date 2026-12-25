@@ -127,6 +127,7 @@
 @import url('./team-mark.css') layer(components);
 @import url('../practice/practice-feedback-fit.css') layer(screens);
 @import url('./focus.css') layer(base);
+@import url('./large-text.css') layer(overrides);
 @import url('./forced-colors.css') layer(overrides);
 @import url('./player-phone.css') layer(screens);
 @import url('./small-screens.css') layer(screens);

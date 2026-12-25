@@ -1,0 +1,48 @@
+/*
+ * A phone whose reader chose large letters: its width in rem drops below that of the smallest phone at the default size
+ * (20rem), so side-by-side parts take a row each and names wrap instead of being cut. Nothing here changes at 16px.
+ */
+@media (max-width: 19.9rem) {
+  .toast-viewport { right: var(--space-4); width: min(26.25rem, calc(100vw - 2 * var(--space-4))); }
+  .toast-item { gap: var(--space-2); padding-inline: var(--space-2); }
+  .select-value { white-space: normal; overflow-wrap: anywhere; }
+
+  .setup-quiz-card strong { white-space: normal; overflow-wrap: anywhere; }
+
+  .roster-player { flex-wrap: wrap; }
+  .roster-player > strong { flex: 1 1 5rem; white-space: normal; overflow-wrap: anywhere; }
+  .roster-player .roster-actions { margin-left: auto; }
+
+  .correct-reveal { flex-direction: column; align-items: flex-start; }
+  .correct-reveal > div { align-self: stretch; }
+  .answer-distribution[data-close] { grid-template-columns: minmax(0, 1fr); }
+  .answer-distribution[data-close] > .distribution-row { flex-direction: row; align-items: center; }
+  .result-stats { grid-template-columns: minmax(0, 1fr); }
+
+  .sidebar-copy small { flex-wrap: wrap; }
+  .sidebar-copy small span:first-child { flex: 1 1 100%; white-space: normal; overflow-wrap: anywhere; }
+  .sidebar-details-text strong { white-space: normal; overflow-wrap: anywhere; }
+  .sidebar-thumb { width: 2.5rem; }
+
+  .answer-board .answer-option { gap: var(--space-1h); padding-inline: var(--space-2); }
+  .answer-board .answer-option-badge { min-width: 0; padding-inline: var(--space-1); }
+  .answer-board .answer-option-mark { width: 1.25rem; height: 1.25rem; }
+  .media-clip-actions { flex-wrap: wrap; }
+  .quiz-stats-ranking { padding-inline: var(--space-2); }
+  .quiz-stats-ranking li { flex-wrap: wrap; }
+  .quiz-stats-rank-text { flex: 1 1 9rem; }
+
+  .lobby-start .button-wide { flex-wrap: wrap; }
+  .roster-panel .player-list > .roster-player:has(.has-menu) { grid-template-columns: auto minmax(0, 1fr); }
+  .player-list > .roster-player:has(.has-menu) > .roster-actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; }
+
+  .manual-points li { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-1); }
+  .manual-points-who, .manual-points output { grid-column: 1 / -1; }
+  .manual-points output, .manual-points .button { grid-row: auto; }
+}
+
+/* A small phone held sideways with large letters: the round's figures take as many columns as they can be read in. */
+@media (orientation: landscape) and (max-width: 30rem) {
+  .result-details .result-stats:has(> div:nth-child(n)) { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
+  .result-details .result-stats > div:nth-child(n) { grid-column: auto; }
+}

@@ -40,8 +40,8 @@
  * Answer tiles keep a sensible height whatever the window shape: they used to stretch over the whole viewport height,
  * so a tall window turned four answers into a 1800 px scroll. The rows now grow with the window only up to a cap.
  */
-main.practice-play.answering-page .answer-board { flex: 0 0 auto; grid-auto-rows: minmax(4.5rem, clamp(4.5rem, 15svh, 9.375rem)); }
-main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(6.875rem, clamp(6.875rem, 24svh, 13.75rem)); }
+main.practice-play.answering-page .answer-board { flex: 0 0 auto; grid-auto-rows: minmax(min-content, clamp(4.5rem, 15svh, 9.375rem)); }
+main.practice-play.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(min-content, clamp(6.875rem, 24svh, 13.75rem)); }
 
 /* Practice screens sit under the top bar: their minimum height leaves room for it, so a short screen does not scroll
  * into emptiness (the top bar is about 76 px; the TV rule in display-sizes.css divides by the display zoom). */

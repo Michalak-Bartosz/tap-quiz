@@ -22,7 +22,7 @@ export async function accessibilityProblems(page: Page, popup = false): Promise<
  * labels stay on one line, a one-line toast is no taller than its line, the top bar stays apart, touch controls are at
  * least 44px, the parts of a dialog keep apart, a Host display fits a TV and what has to be reached is on screen.
  */
-export async function layoutProblems(page: Page, size: Size, touch: boolean, state: State, longText = false): Promise<string[]> {
+export async function layoutProblems(page: Page, size: Size, touch: boolean, state: State, longText = false, largeText = false): Promise<string[]> {
   const landscape = touch && size.width > size.height && size.height <= 420;
   const phone = touch && Math.min(size.width, size.height) <= 430 && size.width < size.height;
   const rules = {
@@ -31,8 +31,10 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
     reach: state.reach && (state.reach.on === 'landscape' ? landscape : phone) ? state.reach : null,
     safeArea: Boolean(state.safeArea) && !touch && size.width >= 1700,
     oneLine: longText ? null : state.oneLine ?? null,
+    // Very long words may break anywhere or be cut with an ellipsis; real ones may not.
+    largeText: largeText && !longText,
   };
-  return page.evaluate(({ touch: coarse, tv, reach, safeArea, oneLine }) => {
+  return page.evaluate(({ touch: coarse, tv, reach, safeArea, oneLine, largeText }) => {
     const out: string[] = [];
     const vw = document.documentElement.clientWidth;
     if (document.documentElement.scrollWidth > vw + 1) out.push(`page scrolls horizontally (${document.documentElement.scrollWidth} > ${vw})`);
@@ -70,6 +72,34 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
       if (el.matches('textarea, input:not([type]):not([inputmode]), input[type="text"]:not([inputmode])') && rect.width < 5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) out.push(`field too narrow: ${describe(el)} is ${Math.round(rect.width)}px`);
       if (coarse && tappable && (rect.width + grow < 43.5 || rect.height + grow < 43.5)) {
         out.push(`touch target ${Math.round(rect.width)}x${Math.round(rect.height)}: ${describe(el)}`);
+      }
+    }
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    // An answer tile grows with its words: they never reach past it.
+    for (const tile of Array.from(document.querySelectorAll('main:not(.editor-studio) .answer-option'))) {
+      if (tile.checkVisibility() && tile.scrollHeight > tile.clientHeight + 2) out.push(`does not fit its tile: ${describe(tile)} (${tile.scrollHeight} > ${tile.clientHeight})`);
+    }
+    // A scrolling list in a dialog keeps a readable height: the dialog scrolls instead of squeezing it.
+    for (const part of Array.from(document.querySelectorAll('[aria-modal="true"] > *'))) {
+      if (/(auto|scroll)/.test(getComputedStyle(part).overflowY) && part.scrollHeight > part.clientHeight + 2 && part.clientHeight < innerHeight * 0.3) out.push(`squeezed in its dialog: ${describe(part)} (${part.clientHeight} of ${part.scrollHeight})`);
+    }
+    // With large letters a box must not get so narrow that words break apart or a name is cut to a few letters.
+    for (const el of largeText ? Array.from(document.body.querySelectorAll('*')) : []) {
+      if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('svg, [aria-hidden="true"], .sr-only, [hidden], option')) continue;
+      const style = getComputedStyle(el);
+      // Previews clamped to a few lines are meant to be cut.
+      if (style.getPropertyValue('-webkit-line-clamp') !== 'none') continue;
+      if (!el.matches('input') && style.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1 && el.clientWidth < 9 * rem) out.push(`cut to a few letters: ${describe(el)} (${el.clientWidth}px)`);
+      for (const node of Array.from(el.childNodes)) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        for (const word of (node.textContent ?? '').matchAll(/[^\s\-/–—]+/g)) {
+          if (word[0].length > 12 || /[.:_=?&]./.test(word[0])) continue;
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const lines = Array.from(range.getClientRects()).filter((box) => box.width > 0);
+          if (lines.some((box) => box.top >= lines[0]!.bottom - 2)) out.push(`word broken apart: "${word[0]}" in ${describe(el)}`);
+        }
       }
     }
     // The boxes of an element's own words, one per line fragment.
