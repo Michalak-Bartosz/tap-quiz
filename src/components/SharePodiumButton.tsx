@@ -11,7 +11,7 @@ export function SharePodiumButton({ snapshot, locale, notify }: { snapshot: Room
       // Loaded on demand: it is only needed when the Host asks for the picture.
       const [{ renderPodiumImage }, { resultsFileStem }] = await Promise.all([import('../game/podiumImage'), import('../game/resultsReport')]);
       const blob = await renderPodiumImage(snapshot, locale);
-      const name = `${resultsFileStem(snapshot.quiz.title).replace('-results-', '-podium-')}.png`;
+      const name = `${resultsFileStem(snapshot.quiz.title, new Date(), 'podium')}.png`;
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         try {

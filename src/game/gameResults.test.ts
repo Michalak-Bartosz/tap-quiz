@@ -71,6 +71,8 @@ describe('game results export', () => {
     const date = new Date('2026-05-06T10:00:00Z');
     expect(resultsFileStem('Zażółć gęślą jaźń / ../?', date)).toBe('zazolc-gesla-jazn-results-2026-05-06');
     expect(resultsFileStem('???', date)).toBe('tapquiz-results-2026-05-06');
+    // The podium picture's name keeps a title that speaks of results as it is.
+    expect(resultsFileStem('Exam results 7b', date, 'podium')).toBe('exam-results-7b-podium-2026-05-06');
     expect(resultsFileStem('a'.repeat(200), date).length).toBeLessThan(90);
   });
 
