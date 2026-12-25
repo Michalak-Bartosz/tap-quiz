@@ -250,6 +250,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     clearPlayerSession();
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
+    // A phone that was still choosing a team has nothing left to choose from.
+    setJoinTeams([]);
+    setSelectedTeamId('');
     setPlayerConnectionState('disconnected');
     playerReconnectEnabledRef.current = false;
     const activeRuntime = playerRef.current;
