@@ -24,3 +24,5 @@
   .room-heading { flex-wrap: wrap; }
   .toast-body { flex-basis: 7em; }
 }
+/* On the smallest phone with very large text the close button stays beside the words, which take more lines instead. */
+@media (max-width: 17rem) { .toast-body { flex-basis: 4em; } }

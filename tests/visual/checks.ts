@@ -64,6 +64,10 @@ export async function layoutProblems(page: Page, size: Size, touch: boolean, sta
       const tappable = el.matches('button, a[href], [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])');
       const reachOut = getComputedStyle(el, '::after');
       const grow = reachOut.content !== 'none' && reachOut.position === 'absolute' ? Math.max(0, -parseFloat(reachOut.top) || 0) * 2 : 0;
+      // Words or an icon drawn past the button's own box overlap the neighbour.
+      if (el.matches('button') && !grow && style.overflowX === 'visible' && el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1) out.push(`spills out of its button: ${describe(el)} (${el.scrollWidth} > ${el.clientWidth})`);
+      // A text field has to show a few words of what is typed into it.
+      if (el.matches('textarea, input:not([type]):not([inputmode]), input[type="text"]:not([inputmode])') && rect.width < 5 * parseFloat(getComputedStyle(document.documentElement).fontSize)) out.push(`field too narrow: ${describe(el)} is ${Math.round(rect.width)}px`);
       if (coarse && tappable && (rect.width + grow < 43.5 || rect.height + grow < 43.5)) {
         out.push(`touch target ${Math.round(rect.width)}x${Math.round(rect.height)}: ${describe(el)}`);
       }

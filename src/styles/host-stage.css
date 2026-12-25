@@ -118,3 +118,8 @@
 @media (max-width: 40rem), (min-width: 56.25rem) and (min-height: 45rem) {
   .host-stage .answer-distribution > .distribution-row > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
 }
+/* Very large text on a phone: the clock sits above the question, which needs the whole width. */
+@media (max-width: 17rem) {
+  .stage-question { flex-wrap: wrap; }
+  .stage-question > .timer-orb + div { flex: 1 1 8rem; min-width: 0; }
+}

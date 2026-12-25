@@ -9,3 +9,8 @@
 .resume-banner > .resume-actions { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
 .resume-actions .button { white-space: nowrap; }
 .room-warning { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin: -0.5rem 0 var(--space-4); border: var(--hairline) solid var(--danger); border-radius: var(--radius-base); padding: var(--space-2h) var(--space-3); color: var(--danger); background: var(--secondary-soft); font-size: var(--fs-2xs); }
+/* A small phone with large text: the resume buttons wrap, words and all, instead of running out of the card. */
+@media (max-width: 22rem) {
+  .resume-banner > .resume-actions { flex-wrap: wrap; flex-shrink: 1; }
+  .resume-actions .button { white-space: normal; max-width: 100%; }
+}

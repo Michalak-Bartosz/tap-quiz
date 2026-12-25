@@ -11,3 +11,6 @@
   .final-standing-row { grid-template-columns: 1.5rem minmax(0, 1fr) auto; row-gap: 0; padding-block: var(--space-1); }
   .final-standing-row > small { grid-column: 2 / -1; }
 }
+
+/* Very large text on a phone: the points go under the name, which was broken inside a short word. */
+@media (max-width: 17rem) { .final-standing-row > strong + span { grid-column: 2 / -1; } }

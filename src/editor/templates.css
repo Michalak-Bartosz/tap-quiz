@@ -8,3 +8,5 @@
 .template-card .quiz-art { width: 2.5rem; height: 2.5rem; flex: none; border-radius: var(--radius-md); display: grid; place-items: center; }
 .template-card-text { display: grid; gap: var(--space-1); min-width: 0; }
 .template-card-text small { color: var(--muted); font-size: var(--fs-xs); }
+/* A small phone with very large text: the card's picture goes above its words. */
+@media (max-width: 17rem) { .template-card { flex-wrap: wrap; } .template-card-text { flex: 1 1 8rem; } }
