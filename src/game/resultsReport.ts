@@ -3,7 +3,7 @@
  * Pure functions only; the download itself lives in the app layer. Loaded on demand from the podium.
  */
 import { deliveryAt } from '../round/rules';
-import { baseLanguageOf, correctAnswerCode, correctAnswerText, rankPlayers, rankTeams, questionKindOf, type RoomSnapshot } from '../domain';
+import { baseLanguageOf, correctAnswerCode, correctAnswerText, playedTeams, rankPlayers, rankTeams, questionKindOf, type RoomSnapshot } from '../domain';
 import { quizForPlayer } from './roomSnapshots';
 import { describeAnswer } from './gameResults';
 import { translate, type Locale, type TranslationKey } from '../i18n';
@@ -77,7 +77,7 @@ export function buildResultsExport(snapshot: RoomSnapshot, exportedAt: Date = ne
       };
     })(),
     teams: snapshot.teamMode
-      ? rankTeams(snapshot.teams, snapshot.players).map((standing) => ({
+      ? rankTeams(playedTeams(snapshot.teams, snapshot.players), snapshot.players).map((standing) => ({
         rank: standing.rank, name: teamLabel(standing.team, locale), score: standing.score, totalScore: standing.totalScore, members: standing.membersCount,
       }))
       : [],

@@ -22,7 +22,10 @@ describe('teamLabel', () => {
   it('localizes team names in the results export', () => {
     const teams = makeTeams(2);
     const snapshot = { phase: 'FINAL_PODIUM', quiz: DEFAULT_DEMO_QUIZ, questionIndex: 0, teamMode: true, teams,
-      players: [{ id: 'a', token: 't', nickname: 'Ala', score: 1, connected: true, correctAnswers: 1, reactionMs: 0, teamId: teams[1].id }] } as unknown as RoomSnapshot;
+      players: [
+        { id: 'a', token: 't', nickname: 'Ala', score: 1, connected: true, correctAnswers: 1, reactionMs: 0, teamId: teams[1].id },
+        { id: 'b', token: 'u', nickname: 'Bob', score: 0, connected: true, correctAnswers: 0, reactionMs: 0, teamId: teams[0].id },
+      ] } as unknown as RoomSnapshot;
     const pl = buildResultsExport(snapshot, new Date(0), 'pl');
     expect(pl.players[0].team).toBe('Czerwone Lisy');
     expect(pl.teams.map((team) => team.name)).toContain('Turkusowe Delfiny');
