@@ -261,6 +261,11 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     // Reconnecting would take the seat back and start a tug of war with the other tab, so only the Player may ask for it.
     clearHandshakeTimer();
     playerReconnectEnabledRef.current = false;
+    // A request that still waited for the Host has no seat to come back to: the Join screen says where it went.
+    if (!readSavedPlayer()?.token) {
+      setAwaitingHost(false);
+      setJoinError({ kind: 'copy', key: 'joinMovedTabs' });
+    }
     setPlayerConnectionState('replaced');
     setPlayerBusy(false);
     playerRef.current = null;
