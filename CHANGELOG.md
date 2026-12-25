@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Games with lives and teams: **Balance teams** or **Shuffle teams** into a team nobody was in no longer leaves its members with different numbers of lives. The judge’s phone offers no verdict while the “get ready” countdown runs, and the podium picture keeps a quiz title that mentions results in its file name.
 - Practice: a clip answered from its start that is cut between seconds no longer puts a fraction such as “42.599999999999994s” on the clock; the time limit is rounded up to whole seconds.
 
 - Pasting an AI answer with a question that cannot be imported: the report about its links now counts questions as the answer does, and one **Copy fix request** button asks for both the broken question and the working links. A YouTube link the answer gives as a plain recording is read as a YouTube clip.

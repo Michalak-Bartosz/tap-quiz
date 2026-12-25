@@ -190,11 +190,11 @@ export function resultsToJson(data: ResultsExport): string {
   return JSON.stringify(data, null, 2);
 }
 
-/** ASCII-only, filesystem-safe file stem: "<quiz>-results-YYYY-MM-DD". */
-export function resultsFileStem(title: string, date: Date = new Date()): string {
+/** ASCII-only, filesystem-safe file stem: "<quiz>-results-YYYY-MM-DD", or "<quiz>-podium-..." for the picture. */
+export function resultsFileStem(title: string, date: Date = new Date(), kind: 'results' | 'podium' = 'results'): string {
   const slug = title
     .replace(/ł/g, 'l').replace(/Ł/g, 'L')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '');
-  return `${slug || 'tapquiz'}-results-${date.toISOString().slice(0, 10)}`;
+  return `${slug || 'tapquiz'}-${kind}-${date.toISOString().slice(0, 10)}`;
 }
