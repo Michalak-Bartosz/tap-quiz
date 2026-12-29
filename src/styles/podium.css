@@ -107,6 +107,9 @@
   .podium-actions { flex-direction: column; align-items: stretch; }
 }
 
+/* The narrowest phones: a ten-letter first name keeps to one line in its third of the width. */
+@media (max-width: 22.5rem) { .podium-figure h2, .place-1 .podium-figure h2 { font-size: var(--fs-sm); } }
+
 /* Reveal: the step rises, its owner drops onto it; 3rd, 2nd, then the winner with light and confetti. */
 .podium-step { transform-origin: bottom; animation: podium-grow var(--dur-600) ease-out var(--reveal-delay) both; }
 .podium-figure { animation: podium-drop var(--dur-700) var(--ease-spring) calc(var(--reveal-delay) + var(--dur-300)) both; }

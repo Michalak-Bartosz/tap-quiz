@@ -30,6 +30,7 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
   // With no preset the rules are spelled out, unless they say nothing more than "as the quiz's author set them".
   const described = describeRules(options, t);
   const rules = preset ? t(ROOM_PRESET_LABELS[preset]) : described === `${t('sumTurnQuiz')}.` ? null : described;
+  const plan = [formatQuestionCount(snapshot.quiz.questions.length, locale), snapshot.teamMode ? formatTeamCount(snapshot.teams.length, locale) : t('soloMode'), rules].filter(Boolean).join(' · ');
   // The Setup screen keeps the same choices: the next Room starts from what this one was last set to.
   const apply = (settings: RoomSettings) => {
     app.setSelectedQuizId(settings.quiz.id);
@@ -53,8 +54,8 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
   return (
     <div className="lobby-plan" role="group" aria-label={t('nextGame')}>
       <div className="lobby-plan-text">
-        <strong>{snapshot.quiz.title}</strong>
-        <small>{formatQuestionCount(snapshot.quiz.questions.length, locale)} · {snapshot.teamMode ? formatTeamCount(snapshot.teams.length, locale) : t('soloMode')}{rules && ` · ${rules}`}</small>
+        <strong title={snapshot.quiz.title}>{snapshot.quiz.title}</strong>
+        <small title={plan}>{plan}</small>
       </div>
       <div className="lobby-plan-actions">
         <button type="button" className="button button-quiet" onClick={() => setOpen('quiz')}><Icon name="list" /> {t('changeQuiz')}</button>
