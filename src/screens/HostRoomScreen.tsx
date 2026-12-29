@@ -90,7 +90,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     <main className={`page host-room-page ${readySeconds > 0 ? 'host-room-countdown' : snapshot.phase === 'QUESTION_ACTIVE' && currentMedia ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
-        {snapshot.phase !== 'LOBBY' && pendingJoins(true)}
+        {snapshot.phase === 'LOBBY' ? <LobbyPlan app={app} snapshot={snapshot} quiz={sourceQuiz} /> : pendingJoins(true)}
         <button className="button button-quiet button-quiet-danger" onClick={requestClose}><Icon name="logout" /> {t('closeRoom')}</button>
       </div>
       {pendingAction && (pendingAction.type === 'close' || kickTarget) && (
@@ -121,7 +121,6 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
         <section className="panel roster-panel">
           {/* Floats over the roster only, so it never covers the QR code or the room link. */}
           {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} contained />}
-          {snapshot.phase === 'LOBBY' && <LobbyPlan app={app} snapshot={snapshot} quiz={sourceQuiz} />}
           {snapshot.phase === 'LOBBY' && pendingJoins(false)}
           {snapshot.options && snapshot.players.length >= snapshot.options.maxPlayers && <p className="limit-note" role="status">{t('playerLimitReached', { count: snapshot.options.maxPlayers })}</p>}
           {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}

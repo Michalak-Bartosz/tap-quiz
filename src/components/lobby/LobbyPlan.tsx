@@ -50,9 +50,8 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
     setNotice(suggested ? t('quizChangedWithRules', { title: picked.title, name: t(ROOM_PRESET_LABELS[suggested]) }) : t('quizChanged', { title: picked.title }), 'success');
   };
   return (
-    <div className="lobby-plan">
+    <div className="lobby-plan" role="group" aria-label={t('nextGame')}>
       <div className="lobby-plan-text">
-        <p className="eyebrow">{t('nextGame')}</p>
         <strong>{snapshot.quiz.title}</strong>
         <small>{formatQuestionCount(snapshot.quiz.questions.length, locale)} · {snapshot.teamMode ? formatTeamCount(snapshot.teams.length, locale) : t('soloMode')}{rules && ` · ${rules}`}</small>
       </div>

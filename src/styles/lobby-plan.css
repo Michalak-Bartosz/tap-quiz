@@ -1,15 +1,15 @@
-/* What the next game will be, above the roster: the quiz and rules on the left, the two changes beside them. */
-.lobby-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3h); border-bottom: var(--hairline) solid var(--line); padding-bottom: var(--space-3); }
-.lobby-plan-text { display: grid; flex: 1 1 12rem; min-width: 0; gap: var(--space-1); overflow-wrap: anywhere; }
-.lobby-plan-text .eyebrow { margin: 0; }
+/* What the next game will be, beside the heading: the lobby loses no height to it on a television or a laptop. */
+.lobby-plan { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-3); min-width: 0; }
+.lobby-plan-text { display: grid; flex: 1 1 8rem; min-width: 0; gap: var(--space-1); text-align: end; overflow-wrap: anywhere; }
 .lobby-plan-text strong { font-size: var(--fs-md); }
 .lobby-plan-text small { color: var(--muted); font-size: var(--fs-xs); }
-.lobby-plan-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lobby-plan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .lobby-plan-actions .button { min-height: 2.75rem; }
-
-/* The roster gives up the height the plan takes, so a 720p screen still shows the lobby whole. */
-@media (min-width: 35.0625rem) {
-  .roster-panel:has(> .lobby-plan):not(:has(> .judge-invite)) .player-list { min-height: 11rem; }
+/* A narrow screen: the plan takes its own line under the heading. */
+@media (max-width: 50rem) {
+  .room-heading:has(> .lobby-plan) { flex-wrap: wrap; }
+  .room-heading > .lobby-plan { order: 1; flex-basis: 100%; justify-content: space-between; }
+  .lobby-plan-text { text-align: start; }
 }
 
 .dialog-card.pick-quiz-dialog, .dialog-card.room-rules-dialog { width: min(40rem, 100%); }
@@ -20,3 +20,8 @@
 .pick-quiz > .quiz-art { flex: none; width: 2.75rem; height: 2.75rem; font-size: var(--fs-md); }
 .pick-quiz > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .pick-quiz small { color: var(--muted); font-size: var(--fs-xs); }
+/* A very narrow screen or very large text: the title gets the whole row, so its words stay whole. */
+@media (max-width: 19.9rem) {
+  .pick-quiz { padding-inline: var(--space-2); }
+  .pick-quiz > .quiz-art { display: none; }
+}
