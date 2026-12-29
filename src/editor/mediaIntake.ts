@@ -56,7 +56,7 @@ export function linkKind(url: string): LinkKind {
   if (isYouTubeLink(url)) return 'youtube';
   const path = url.split(/[?#]/)[0];
   if (/\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(path)) return 'image';
-  if (/\.(mp3|mpeg|ogg|oga|wav|webm|mp4|m4a|aac|flac|mov)$/i.test(path)) return 'clip';
+  if (/\.(mp3|mpeg|ogg|oga|ogv|wav|webm|mp4|m4v|m4a|aac|flac|mov)$/i.test(path)) return 'clip';
   return 'unknown';
 }
 

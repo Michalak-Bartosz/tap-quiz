@@ -3,7 +3,7 @@
  * rules that mean something to one Player apply (order, time, lives, the cost of a mistake, a target score).
  */
 import { DEFAULT_ROOM_OPTIONS, type RoomOptions } from './roomOptions';
-import { ROOM_PRESET_IDS, ROOM_PRESETS, type RoomPresetId } from './rulePresets';
+import { keepingAccess, ROOM_PRESET_IDS, ROOM_PRESETS, type RoomPresetId } from './rulePresets';
 
 export type RulesMode = 'host' | 'solo';
 
@@ -31,7 +31,7 @@ export function sameRulesIn(mode: RulesMode, left: RoomOptions, right: RoomOptio
  */
 export function matchingPresetIn(mode: RulesMode, options: RoomOptions, timed = true): RoomPresetId | null {
   if (!timed) return null;
-  return presetIdsFor(mode).find((id) => sameRulesIn(mode, options, ROOM_PRESETS[id])) ?? null;
+  return presetIdsFor(mode).find((id) => sameRulesIn(mode, keepingAccess(options, ROOM_PRESETS[id]), ROOM_PRESETS[id])) ?? null;
 }
 
 /** The rules after picking a preset or a saved set: a Host takes all of it, practice only the rules it uses. */

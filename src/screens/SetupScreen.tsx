@@ -7,7 +7,7 @@ import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
 import { useErrorToast } from '../ui/notify';
-import { ROOM_PRESETS } from '../game/rulePresets';
+import { keepingAccess, ROOM_PRESETS } from '../game/rulePresets';
 import { RoomSetupFields } from '../components/rules/RoomSetupFields';
 
 export function SetupScreen({ app }: { app: AppModel }) {
@@ -23,7 +23,7 @@ export function SetupScreen({ app }: { app: AppModel }) {
     if (quizGone) setScreen('library');
   }, [quizGone]);
   useEffect(() => {
-    if (suggested && !roomInProgress) setRoomOptions(ROOM_PRESETS[suggested]);
+    if (suggested && !roomInProgress) setRoomOptions(keepingAccess(ROOM_PRESETS[suggested], roomOptions));
   }, [selectedQuiz.id, suggested, roomInProgress]);
   useErrorToast('host-start-error', peerError && !savedHostSession ? peerErrorMessage : null);
 

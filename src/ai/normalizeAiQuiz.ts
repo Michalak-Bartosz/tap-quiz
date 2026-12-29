@@ -1,4 +1,5 @@
 /** Gentle clean-up of quizzes written by AI assistants, applied before strict validation. */
+import { fileBehindPage } from '../editor/linkService';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
 import { ALL_QUESTION_KINDS, baseLanguageOf, normalizeYouTubeVideoId, type QuizLanguage } from '../domain';
 
@@ -135,6 +136,12 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
   if (isRecord(question.imageFocus)) question.imageFocus = numbers(question.imageFocus);
   if (typeof question.audioSourceType === 'string') question.audioSourceType = question.audioSourceType.trim().toLowerCase();
   if (question.audioSourceType === undefined && typeof question.youtubeVideoId === 'string') question.audioSourceType = 'youtube';
+  // The page of a Jamendo track or of a Wikimedia file stands for its file, as in the editor's link field.
+  for (const key of ['audioUrl', 'imageUrl'] as const) {
+    const value = question[key];
+    const file = typeof value === 'string' ? fileBehindPage(value) : null;
+    if (file) question[key] = file;
+  }
   // A YouTube address is a YouTube clip, also when the assistant called it a plain link: it would not play as a file.
   if ((question.audioSourceType === undefined || question.audioSourceType === 'url') && typeof question.audioUrl === 'string') {
     question.audioSourceType = normalizeYouTubeVideoId(question.audioUrl) && /youtu/i.test(question.audioUrl) ? 'youtube' : 'url';

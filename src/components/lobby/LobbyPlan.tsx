@@ -25,8 +25,7 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
     roomLanguage: resolveQuizLanguage(quiz, snapshot.roomLanguage ?? locale),
     playerLanguage: snapshot.playerLanguage ?? 'OWN',
   };
-  // A limit or an approval the Host set for this Room does not turn a ready-made set into the Host's own.
-  const preset = matchingPreset(keepingAccess(options, DEFAULT_ROOM_OPTIONS));
+  const preset = matchingPreset(options);
   // With no preset the rules are spelled out, unless they say nothing more than "as the quiz's author set them".
   const described = describeRules(options, t);
   const rules = preset ? t(ROOM_PRESET_LABELS[preset]) : described === `${t('sumTurnQuiz')}.` ? null : described;

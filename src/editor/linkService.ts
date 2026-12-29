@@ -16,7 +16,7 @@ export type LinkService =
   | { service: 'file' };
 
 /** A link that points straight at a picture or a recording. */
-const MEDIA_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|mp3|mpeg|ogg|oga|ogv|wav|webm|mp4|m4a|aac|flac|mov|mid)$/i;
+const MEDIA_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|mp3|mpeg|ogg|oga|ogv|wav|webm|mp4|m4v|m4a|aac|flac|mov|mid)$/i;
 
 const UNSUPPORTED: ReadonlyArray<[host: RegExp, name: string, path?: RegExp]> = [
   [/(^|\.)(spotify\.com|spotify\.link)$/, 'Spotify'],
@@ -107,6 +107,19 @@ export function readLink(link: string): LinkService {
 
 /** The address that plays a Jamendo track. It needs no key; Jamendo's own track pages publish it. */
 export const jamendoStream = (trackId: string): string => `https://${JAMENDO_STREAM_HOST}/?trackid=${trackId}&format=mp32`;
+
+/** The wiki's own redirect to the file behind one of its file pages; it plays and shows. */
+export const wikimediaRedirect = (host: string, title: string): string =>
+  `https://${host}/wiki/Special:FilePath/${encodeURIComponent(title.slice(title.indexOf(':') + 1))}`;
+
+/** The address of the file behind the page of a Jamendo track or of a Wikimedia file; `null` for any other link. */
+export function fileBehindPage(link: string): string | null {
+  const read = readLink(link);
+  // Jamendo's stream and the wiki's own redirect are files already, with their options.
+  if (read.service === 'jamendo') return link.includes(JAMENDO_STREAM_HOST) ? null : jamendoStream(read.trackId);
+  if (read.service !== 'wikimedia' || /Special:(FilePath|Redirect)/i.test(decoded(link))) return null;
+  return wikimediaRedirect(read.host, read.title);
+}
 
 export type ClipOrigin = {
   kind: 'youtube' | 'soundcloud' | 'jamendo' | 'wikimedia' | 'data' | 'link';

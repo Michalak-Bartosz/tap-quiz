@@ -5,7 +5,8 @@ export function mediaIsVideo(question: Question, mimeType?: string): boolean {
   if (mimeType?.startsWith('video/') || question.uploadedMediaMimeType?.startsWith('video/')) return true;
   if (/^data:video\//i.test(question.audioUrl ?? '')) return true;
   const source = question.audioUrl ?? question.uploadedMediaName ?? '';
-  return /\.(mp4|webm)(?:$|[?#])/i.test(source);
+  // A link may point at any film a browser can show, not only at the two kinds an upload takes.
+  return /\.(mp4|m4v|mov|ogv|webm)(?:$|[?#])/i.test(source);
 }
 
 /** Cinema mode (the media takes the stage) only makes sense for video; an audio player is a thin bar. */

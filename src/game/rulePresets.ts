@@ -28,11 +28,12 @@ function sameRoomOptions(left: RoomOptions, right: RoomOptions): boolean {
 
 /**
  * The rules with the Room's own say on who gets in: the Player limit and the Host's approval are not part of a game's rules,
- * so rules that come with a quiz chosen in an open Room leave them as they are.
+ * so a ready-made set (picked by the Host or suggested by a quiz) leaves them as they are.
  */
 export const keepingAccess = (rules: RoomOptions, { maxPlayers, manualApproval }: Pick<RoomOptions, 'maxPlayers' | 'manualApproval'>): RoomOptions =>
   ({ ...rules, maxPlayers, manualApproval });
 
+/** The ready-made set these rules are, whoever may join the Room. */
 export function matchingPreset(options: RoomOptions): RoomPresetId | null {
-  return ROOM_PRESET_IDS.find((id) => sameRoomOptions(options, ROOM_PRESETS[id])) ?? null;
+  return ROOM_PRESET_IDS.find((id) => sameRoomOptions(keepingAccess(options, ROOM_PRESETS[id]), ROOM_PRESETS[id])) ?? null;
 }
