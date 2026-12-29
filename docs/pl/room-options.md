@@ -1,6 +1,6 @@
 # Opcje pokoju
 
-Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język) oraz panel **Zaawansowane** z zasadami pokoju. TapQuiz pamięta ostatnie ustawienia na kolejną grę.
+Ekran konfiguracji pokoju ma duże wybory (solo lub drużyny, punktacja, język) oraz panel **Zaawansowane** z zasadami pokoju. TapQuiz pamięta ostatnie ustawienia na kolejną grę. W otwartym pokoju te same wybory otwiera **Zmień zasady** w poczekalni, więc między grami zmienisz je bez ponownego dołączania graczy.
 
 {{shot:setup-advanced|Panel Zaawansowane w konfiguracji pokoju}}
 
