@@ -3,6 +3,7 @@ import type { TranslationKey } from '../i18n';
 import type { HostButtons } from '../host/useHostButtons';
 import { deliveryAt } from '../round/rules';
 import { Icon } from '../ui/Icon';
+import { InfoTip } from '../ui/InfoTip';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
@@ -24,7 +25,7 @@ export function LobbyButtons({ buttons, snapshot, t }: { buttons: HostButtons; s
   return (
     <div className="lobby-buttons">
       {buttons.supported && <div className="lobby-buttons-row">
-        {status === 'idle' && <button className="text-button" onClick={buttons.connect}><Icon name="buzzer" /> {t('connectButtons')}</button>}
+        {status === 'idle' && <span className="lobby-buttons-connect"><button className="text-button" onClick={buttons.connect}><Icon name="buzzer" /> {t('connectButtons')}</button><InfoTip text={t('tipConnectButtons')} /></span>}
         {status === 'connecting' && <p role="status">{t('buttonsConnecting')}</p>}
         {problem && <>
           <p role="status"><Icon name="warning" /> {t(problem)}</p>

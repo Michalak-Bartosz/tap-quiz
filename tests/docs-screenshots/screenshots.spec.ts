@@ -89,7 +89,7 @@ for (const locale of ['en', 'pl'] as const) {
       // Host: setup, advanced options, lobby.
       const host = lib;
       await host.locator('.quiz-card').filter({ hasText: quiz.title }).locator('.quiz-select').click();
-      await host.getByRole('button', { name: t('setUpRoom') }).click();
+      await host.locator('.quiz-card.selected .quiz-launch').click();
       await settle(host);
       await shot(host, 'setup');
       await host.locator('.room-advanced > summary').click();

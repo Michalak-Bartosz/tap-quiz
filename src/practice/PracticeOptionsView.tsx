@@ -27,8 +27,8 @@ export function PracticeOptionsView({ quiz, locale, options, setOptions, suggest
         <h1>{quiz.title}</h1>
         <p className="lede">{t('practiceDescription')}</p>
         <p className="practice-meta">{formatQuestionCount(quiz.questions.length, locale)}</p>
-        {suggestedName && <p className="small-note suggested-rules-note">{t('suggestedRulesNote', { name: suggestedName })}</p>}
-        <RulesPanel mode="solo" defaultOpen options={asRoomOptions(options)} timed={options.timed} t={t}
+        <RulesPanel mode="solo" options={asRoomOptions(options)} timed={options.timed} t={t}
+          note={suggestedName ? t('suggestedRulesNote', { name: suggestedName }) : null}
           onChange={(next, timed) => setOptions({ ...options, ...practiceRulesOf(next, timed ?? options.timed) })} />
         {hasTranslations(quiz) && (
           <div className="field-label"><LabelWithTip id={`${id}-language`} label={t('practiceQuizLanguage')} tip={t('tipQuizLanguage')} />
@@ -36,7 +36,9 @@ export function PracticeOptionsView({ quiz, locale, options, setOptions, suggest
               options={playableLanguages(quiz).map((language) => ({ value: language, label: languageName(language, locale) }))} />
           </div>
         )}
-        <button className="button button-primary button-wide" onClick={onStart}>{t('practiceStart')} <Icon name="arrowForward" /></button>
+        <div className="start-bar">
+          <button className="button button-primary button-wide" onClick={onStart}>{t('practiceStart')} <Icon name="arrowForward" /></button>
+        </div>
       </section>
     </main>
   );

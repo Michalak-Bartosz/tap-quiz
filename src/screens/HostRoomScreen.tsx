@@ -24,7 +24,7 @@ import { useCopyLink } from '../ui/useCopyLink';
 import { useOwnClicks } from '../ui/pressGuard';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { allQuizzes, autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { allQuizzes, autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomUrl, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   useOwnClicks(`host:${snapshot.phase}:${snapshot.questionIndex}:${snapshot.buzz?.step}:${snapshot.buzz?.attempt}`);
   const invite = useCopyLink(roomUrl);
@@ -109,7 +109,6 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
               aria-label={`${t('peerSignalStatus')}: ${t(peerStatusKey)}`}>
               <span className="secure-dot" /> {t(peerStatusKey)}
             </span>
-            <span className="mono room-code">{t('roomId')} · {roomId.slice(0, 8).toUpperCase()}</span>
           </div>
           <h2>{t('scanToJoin')}</h2>
           <p>{t('cameraInstruction')}</p>
@@ -129,18 +128,11 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
             aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}
             title={t('connectedPlayersCount', { count: connectedPlayersCount })} role="img">
-            {connectedPlayersCount > 0 ? (
-              <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="9" cy="8" r="3" />
-                <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
-                <path d="M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8" />
-              </svg>
-            ) : (
-              <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="9" cy="8" r="3" />
-                <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8M4 4l16 16" />
-              </svg>
-            )}
+            {/* The same two people, struck through while nobody is connected. */}
+            <svg className="player-count-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3" />
+              <path d={`M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8${connectedPlayersCount > 0 ? '' : 'M4 4l16 16'}`} />
+            </svg>
             <span>{connectedPlayersCount}</span>
           </span></div>}
           {snapshot.phase === 'LOBBY' && <LobbyButtons buttons={buttons} snapshot={snapshot} t={t} />}

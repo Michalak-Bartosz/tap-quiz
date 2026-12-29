@@ -73,7 +73,7 @@ test('player limit, nickname filter and late joining follow the Host rules, and 
   await next.getByRole('button', { name: 'Close Room' }).click();
   await next.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
   await next.locator('.quiz-card').filter({ hasText: 'Options quiz' }).locator('.quiz-select').click();
-  await next.getByRole('button', { name: /Set up a Room/ }).click();
+  await next.locator('.quiz-card.selected .quiz-launch').click();
   await next.locator('.room-advanced > summary').click();
   await expect(next.getByLabel('Filter offensive names')).toBeChecked();
   await expect(next.getByLabel('Lock joining after the game starts')).not.toBeChecked();

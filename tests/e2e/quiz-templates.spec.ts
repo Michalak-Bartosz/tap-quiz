@@ -1,6 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { storedLibrary } from './fixtures';
 import { useEnglish } from './helpers/app';
+
+/** The picker is one folded line until it is opened. */
+async function pickTemplate(page: Page, id: string): Promise<void> {
+  await page.getByRole('heading', { name: 'Start from a template' }).click();
+  await page.locator(`[data-template="${id}"]`).click();
+}
 
 test.beforeEach(async ({ page }) => {
   await useEnglish(page);
@@ -10,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test('a template fills the blank quiz, can be undone, and the picker leaves once there is content', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Start from a template' })).toBeVisible();
-  await page.locator('[data-template="music"]').click();
+  await pickTemplate(page, 'music');
   await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Music quiz with buzzers');
   await expect(page.locator('.sidebar-item')).toHaveCount(4);
   await expect(page.getByRole('heading', { name: 'Start from a template' })).toHaveCount(0);
@@ -20,7 +26,7 @@ test('a template fills the blank quiz, can be undone, and the picker leaves once
 });
 
 test('a template can be saved as a quiz of its own, with its suggested rules', async ({ page }) => {
-  await page.locator('[data-template="sprint"]').click();
+  await pickTemplate(page, 'sprint');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const saved = await storedLibrary(page);
   expect(saved).toHaveLength(1);
@@ -54,7 +60,7 @@ test('a template put into a saved quiz that was emptied saves over it, with no t
   await page.getByLabel('Your question').fill('');
   await page.getByPlaceholder('Answer A').fill('');
   await page.getByPlaceholder('Answer B').fill('');
-  await page.locator('[data-template="sprint"]').click();
+  await pickTemplate(page, 'sprint');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
 
   await expect(page.getByRole('button', { name: /Create quiz/ })).toBeVisible();

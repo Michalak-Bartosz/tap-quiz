@@ -10,7 +10,6 @@ export const entry: Walk = async (stage) => {
   await stage.visit(invited, 'join-error');
 
   const byCode = await stage.open('player');
-  await byCode.getByRole('button', { name: stage.exact('moreWaysToAdd') }).click();
-  await byCode.getByRole('menuitem', { name: stage.exact('joinWithCode') }).click();
+  await byCode.getByRole('button', { name: stage.exact('joinGame') }).click();
   await stage.visit(byCode, 'join-code');
 };

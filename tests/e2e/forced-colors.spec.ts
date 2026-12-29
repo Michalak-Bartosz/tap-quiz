@@ -61,7 +61,7 @@ test('the chosen game mode has its dot in high contrast', async ({ page }) => {
   await useEnglish(page);
   await page.goto('/');
   await page.locator('.quiz-card .quiz-select').first().click();
-  await page.getByRole('button', { name: 'Set up a Room' }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   const dot = (checked: boolean) => page.locator(`.radio-card[aria-checked="${checked}"]`).first();
   await expect.poll(async () => await dotColor(dot(true)) === await dotColor(dot(false))).toBe(false);
 });

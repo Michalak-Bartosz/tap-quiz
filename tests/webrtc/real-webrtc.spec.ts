@@ -29,7 +29,7 @@ async function openRoom(browser: Browser) {
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Real quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   return { host, link };
@@ -130,7 +130,7 @@ async function openSeededRoom(browser: Browser, quiz: { title: string; descripti
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: quiz.title }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const judgeLink = await host.getByRole('textbox', { name: 'Judge on a phone' }).inputValue({ timeout: 2_000 }).catch(() => '');
@@ -224,7 +224,7 @@ test('a reload keeps a join waiting for approval, and waiting can be given up', 
   await expect(phone.getByRole('button', { name: /Waiting for the Host/ })).toBeVisible({ timeout: 30_000 });
   // One request, not one per reload.
   await expect(host.getByRole('button', { name: 'Accept' })).toHaveCount(1, { timeout: 30_000 });
-  await phone.getByRole('button', { name: 'Back to library' }).click();
+  await phone.getByRole('button', { name: 'Cancel' }).click();
   await expect(host.getByRole('button', { name: 'Accept' })).toHaveCount(0, { timeout: 30_000 });
   await phone.reload();
   await expect(phone.locator('.quiz-card').first()).toBeVisible();

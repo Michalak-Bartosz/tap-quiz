@@ -1,0 +1,10 @@
+/*
+ * The button that starts a Room or a Practice run stays at the bottom of the window while the rules above it are taller than
+ * the screen. A window that is very low for its text size keeps the whole height for the rules.
+ */
+.start-bar { display: grid; }
+@media (min-height: 30rem) {
+  .start-bar { position: sticky; bottom: 0; z-index: var(--z-dropdown); padding: var(--space-3) 0 max(var(--space-2), env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--card) var(--space-3)); }
+  /* Focus scrolling stops above the pinned button. */
+  :root:has(.start-bar) { scroll-padding-bottom: 6rem; }
+}

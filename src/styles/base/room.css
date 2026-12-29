@@ -8,7 +8,6 @@
 .invite-panel, .roster-panel { padding: var(--space-5); }
 .panel-title { display: flex; align-items: center; justify-content: space-between; }
 .mono { font-family: var(--font-mono); }
-.room-code { border-radius: var(--radius-xs); padding: var(--space-1h) var(--space-2); color: var(--primary); background: var(--primary-soft); font-size: var(--fs-2xs); letter-spacing: 0.04375rem; }
 .invite-panel h2 { margin: var(--space-4h) 0 var(--space-1); }
 .invite-panel > p { margin: 0; color: var(--muted); font-size: var(--fs-2xs); }
 .qr-wrap { width: fit-content; margin: var(--space-4) auto; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2h); color: var(--ink); background: var(--card); }

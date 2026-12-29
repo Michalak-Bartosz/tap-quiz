@@ -128,7 +128,7 @@ test('a missing uploaded media file is reported in the Host language', async ({ 
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Quiz z plikiem' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Skonfiguruj pokój/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await host.getByRole('button', { name: /Utwórz pokój/ }).click();
   const link = await host.getByRole('textbox', { name: /link do pokoju/i }).inputValue();
   await joinPhone(context, link, 'Ola', { joinLabel: /Dołącz/, nameLabel: 'Twoje imię' });
@@ -158,7 +158,7 @@ test('while an audio clip plays the Host timer shows the full time limit, and Sk
   host.on('pageerror', (error) => crashes.push(error.message));
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Audio quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   const link = await createRoom(host);
   await joinPhone(context, link, 'Ola');
   await host.bringToFront();
@@ -230,6 +230,6 @@ test('leaving the Setup screen while the Room is connecting opens no Room', asyn
   await expect(host.locator('.library-page')).toBeVisible();
   await expect(host.getByRole('textbox', { name: 'Your room link' })).toHaveCount(0);
   // Setting up again starts afresh, and that Room opens.
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await createRoom(host);
 });

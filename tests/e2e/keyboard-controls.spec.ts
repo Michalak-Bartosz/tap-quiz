@@ -30,7 +30,7 @@ test('the card menu opens with ArrowDown, moves with arrows, closes with Escape 
 test('Setup: arrows switch the game mode and a Select works with Enter, arrows and Escape', async ({ page }) => {
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Keys quiz' }).locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await expect(page.locator('h1:focus')).toBeVisible();
 
   const solo = page.getByRole('radio', { name: /Everyone for themselves/ });

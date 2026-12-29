@@ -48,7 +48,7 @@ test('shows koala and beaver artwork on their quiz cards and setup summary', asy
   await expect(beaverCard.locator('.quiz-art svg[data-species="beaver"]')).toBeVisible();
 
   await beaverCard.locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await expect(page.locator('.setup-quiz-card .quiz-art svg[data-species="beaver"]')).toBeVisible();
 });
 
@@ -92,11 +92,11 @@ test('assigns an icon and color while creating a quiz', async ({ page }) => {
 test('returns from the Player join screen to the library and clears the invite URL', async ({ page }) => {
   const roomId = '550e8400-e29b-41d4-a716-446655440000';
   await page.goto(`/?join=${roomId}#key=${'A'.repeat(43)}`);
-  const backButton = page.getByRole('button', { name: 'Back to library' });
-  await expect(backButton).toBeVisible();
-  await backButton.click();
+  // A working invitation offers no way off the screen; the browser's Back still leads to the library.
+  await expect(page.getByLabel('Your name')).toBeVisible();
+  await page.goBack();
 
-  await expect(page.getByRole('button', { name: 'Set up a Room' })).toBeVisible();
+  await expect(page.locator('.quiz-card.selected .quiz-launch')).toBeVisible();
   expect(new URL(page.url()).search).toBe('');
   expect(new URL(page.url()).hash).toBe('');
 });
@@ -104,7 +104,7 @@ test('returns from the Player join screen to the library and clears the invite U
 test('offers a retry action when initial signaling fails', async ({ page }) => {
   await blockSignaling(page);
   await page.reload();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.getByRole('button', { name: /Create Room/ }).click();
 
   await expect(page.getByRole('alert')).toContainText('Could not reach the signaling relays', { timeout: 20_000 });
@@ -125,7 +125,7 @@ test('preserves a saved Host room and retries transient signaling errors on resu
   await page.reload();
 
   await expect(page.getByText('You have a Room in progress')).toBeVisible();
-  await page.getByRole('button', { name: 'Set up a Room' }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await expect(page.locator('.resume-banner')).toContainText('Saved Room Quiz');
   const setupRoomActions = page.locator('.setup-room-actions');
   await expect(setupRoomActions.getByRole('button', { name: 'Resume Room' })).toBeEnabled();
@@ -277,21 +277,21 @@ test('uses a secure invitation link without asking for the same code again', asy
   await expect(page.locator('.player-shell .topbar')).toBeVisible();
   await expect(page.locator('.mobile-preferences')).toHaveCount(0);
   await expect(page.getByLabel('Invitation link')).toHaveCount(0);
-  await expect(page.getByText('Invitation link detected. Just enter your name.')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Paste a different link' }).click();
-  await expect(page.getByLabel('Invitation link')).toBeVisible();
+  // Nothing but the name is asked for: no notice about the link and no way off the screen to distract.
+  await expect(page.getByLabel('Your name')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Paste a different link' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Back to library' })).toHaveCount(0);
 });
 
 test('defaults team rooms to player-selected teams', async ({ page }) => {
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.locator('.radio-card').nth(1).click();
 
   await expect(page.getByRole('button', { name: /Team assignment/ })).toContainText('Players choose when joining');
 });
 
 test('the custom select is keyboard accessible and styled', async ({ page }) => {
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   const scoring = page.getByRole('button', { name: /Scoring mode/ });
   await expect(scoring).toContainText('Dynamic');
   await scoring.focus();
@@ -398,8 +398,7 @@ test('joins through an invitation link pasted with surrounding text', async ({ p
 });
 
 test('rejects the short display Room ID as an invitation', async ({ page }) => {
-  await page.getByRole('button', { name: 'More ways to add a quiz' }).click();
-  await page.getByRole('menuitem', { name: 'Join with an invitation link' }).click();
+  await page.getByRole('button', { name: 'Join a game' }).click();
   await page.getByLabel('Invitation link').fill('550e8400');
   await page.getByLabel('Your name').fill('Alex');
   await page.getByRole('button', { name: 'Join Room' }).click();
@@ -772,7 +771,7 @@ test('Host lobby has copy and share link buttons and no manual room code', async
     Object.defineProperty(navigator, 'share', { value: (data: unknown) => { shared.push(data); return Promise.resolve(); }, configurable: true });
   });
   await page.goto('./');
-  await page.getByRole('button', { name: /Set up a Room/i }).first().click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.getByRole('button', { name: /Create Room/i }).first().click();
   await expect(page.getByRole('heading', { name: 'Bring your people in.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();

@@ -20,7 +20,7 @@ async function openRoom(browser: Browser, questions: unknown[]) {
   await host.addInitScript(recordRoutes);
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Device quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await host.getByRole('button', { name: /Create Room/ }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   return { host, link };

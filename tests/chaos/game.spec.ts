@@ -103,7 +103,7 @@ class Game {
     const host = this.host;
     await host.goto('./');
     await host.locator('.quiz-card').filter({ hasText: quiz.title }).locator('.quiz-select').click();
-    await host.getByRole('button', { name: en.setUpRoom }).click();
+    await host.locator('.quiz-card.selected .quiz-launch').click();
     if (teams) {
       await host.getByRole('radio', { name: new RegExp(en.teamMode) }).click();
       await choose(host, en.numberOfTeams, new RegExp(`^${teams.count} `));

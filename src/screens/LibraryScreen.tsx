@@ -17,8 +17,11 @@ import { ConfirmDialog } from '../ui/notify';
 const SEARCH_FROM = 6;
 
 export function LibraryScreen({ app }: { app: AppModel }) {
-  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setEditorAi, removeQuizEntry, selectedQuizId, setJoinError, setRoomCodeInput, setPracticeQuiz, setScreen, setSelectedQuizId, t } = app;
+  const { allQuizzes, customQuizzes, duplicateQuiz, editQuiz, exportQuiz, exportQuizWithMedia, importQuiz, locale, setEditorAi, removeQuizEntry, selectedQuizId, setJoinError, setRoomCodeInput, setPlayerError, setPracticeQuiz, setScreen, setSelectedQuizId, setShowRoomCodeInput, t } = app;
   const practice = (quiz: Quiz) => { setPracticeQuiz(quiz); setScreen('practice'); };
+  const setUpRoom = (quiz: Quiz) => { setSelectedQuizId(quiz.id); setScreen('setup'); };
+  // What an earlier game left on the Join screen (a closed Room, a refused name) is no business of the next one.
+  const joinGame = () => { setRoomCodeInput(''); setShowRoomCodeInput(false); setJoinError(null); setPlayerError(null); setScreen('join'); };
   /** A new quiz in the editor; with `ai` the AI helper is already open on that tab. */
   const createQuiz = async (ai?: 'build' | 'paste') => {
     // A new quiz still being written in another tab is not an abandoned draft.
@@ -90,8 +93,8 @@ export function LibraryScreen({ app }: { app: AppModel }) {
           <ActionMenu label={t('moreWaysToAdd')} items={[
             { label: t('importQuiz'), icon: 'upload', onSelect: () => fileInput.current?.click() },
             { label: t('aiPasteButton'), icon: 'contentCopy', onSelect: () => void createQuiz('paste') },
-            { label: t('joinWithCode'), icon: 'qr', onSelect: () => { setRoomCodeInput(''); setJoinError(null); setScreen('join'); } },
           ]} />
+          <button className="button button-quiet library-join" onClick={joinGame}><Icon name="qr" /> {t('joinGame')}</button>
           <button className="button button-quiet" onClick={() => void createQuiz('build')}><Icon name="sparkle" /> {t('aiGenerate')}</button>
           <button className="button button-primary" onClick={() => void createQuiz()}><Icon name="add" /> {t('createQuiz')}</button>
         </div>
@@ -119,7 +122,7 @@ export function LibraryScreen({ app }: { app: AppModel }) {
                 <span className="quiz-description">{quiz.description || t('customQuizReady')}</span>
                 {quiz.pendingMediaUploads?.length ? <span className="quiz-badge-warning">{t('missingFilesBadge', { count: quiz.pendingMediaUploads.length })}</span> : null}
               </button>
-              {selectedQuizId === quiz.id && <button className="button button-primary quiz-launch" onClick={() => setScreen('setup')}>{t('setUpRoom')} <Icon name="arrowForward" /></button>}
+              <button className={`button ${selectedQuizId === quiz.id ? 'button-primary' : 'button-quiet'} quiz-launch`} onClick={() => setUpRoom(quiz)} aria-label={t('setUpRoomLabel', { name: quiz.title || t('untitledQuiz') })}>{t('setUpRoom')} <Icon name="arrowForward" /></button>
               <div className="quiz-card-footer">
                 <button className="text-button" onClick={() => practice(quiz)} aria-label={t('practiceSoloLabel', { name: quiz.title })}>{t('practiceSolo')}</button>
                 <button className="text-button" onClick={() => editQuiz(quiz)} aria-label={t('editQuizLabel', { name: quiz.title })}>{t('editQuiz')}</button>

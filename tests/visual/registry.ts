@@ -78,7 +78,7 @@ export const STATES = {
   'editor-conflict': { no: 114, walk: 'editor', title: 'Edytor: quiz zapisany w innej karcie', ready: '[role="alertdialog"]', who: 'any', shows: ['ui/notify/ConfirmDialog'] },
 
   // Joining
-  'join': { no: 27, walk: 'entry', title: 'Dołączanie z zaproszenia', ready: '.join-page .invite-link-note', who: 'player', shows: ['screens/JoinScreen'] },
+  'join': { no: 27, walk: 'entry', title: 'Dołączanie z zaproszenia', ready: '.join-page .join-card .eyebrow', who: 'player', shows: ['screens/JoinScreen'] },
   'join-code': { no: 28, walk: 'entry', title: 'Dołączanie kodem', ready: '.join-page .join-card', who: 'player', shows: ['screens/JoinScreen'] },
   'join-error': { no: 29, walk: 'entry', title: 'Dołączanie: brak Hosta', ready: '.connection-help', who: 'player', shows: ['components/ConnectionHelp'] },
 

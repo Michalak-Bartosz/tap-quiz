@@ -97,7 +97,7 @@ export class Stage {
   async openSetup(quiz: Quiz): Promise<Page> {
     const host = await this.open('host');
     await host.locator('.quiz-card').filter({ hasText: quiz.quiz.title }).locator('.quiz-select').click();
-    await this.button(host, 'setUpRoom').click();
+    await host.locator('.quiz-card.selected .quiz-launch').click();
     return host;
   }
 

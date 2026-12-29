@@ -12,7 +12,7 @@ async function openGame(context: BrowserContext): Promise<{ host: Page; players:
   const host = await context.newPage();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Phone layout' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: 'Set up a Room' }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await host.getByRole('button', { name: 'Create Room' }).click();
   const link = await host.getByRole('textbox', { name: 'Your room link' }).inputValue();
   const players: Page[] = [];

@@ -54,7 +54,7 @@ test('a lone tab offers a plain resume when no other tab is hosting', async ({ p
   });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.getByRole('button', { name: /Create Room/ }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tapquiz_host_session_v1'))).not.toBeNull();
 

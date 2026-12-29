@@ -7,8 +7,8 @@ import { ConfirmDialog } from '../../ui/notify';
 import type { RulesTranslate } from './types';
 
 /** The ready-made and saved sets of rules of a mode, the one-line summary and the form that saves the current rules. */
-export function RulePresets({ mode, options, timed, summary, onChange, t }: {
-  mode: RulesMode; options: RoomOptions; timed: boolean; summary: string | null;
+export function RulePresets({ mode, options, timed, summary, note, onChange, t }: {
+  mode: RulesMode; options: RoomOptions; timed: boolean; summary: string | null; note: string | null;
   onChange: (options: RoomOptions, timed?: boolean) => void; t: RulesTranslate;
 }) {
   const [saved, setSaved] = useState<SavedPreset[]>(readSavedPresets);
@@ -37,6 +37,7 @@ export function RulePresets({ mode, options, timed, summary, onChange, t }: {
             onClick={() => choose(keepingAccess(ROOM_PRESETS[presetId], options), true)}>{t(ROOM_PRESET_LABELS[presetId])}</button>
         ))}
       </div>
+      {note && <p className="small-note suggested-rules-note">{note}</p>}
       {saved.length > 0 && (
         <div className="room-presets" role="group" aria-label={t('customPresets')}>
           <span className="field-caption">{t('customPresets')}</span>
@@ -48,7 +49,7 @@ export function RulePresets({ mode, options, timed, summary, onChange, t }: {
           ))}
         </div>
       )}
-      {summary && <p className="rules-summary" role="status" data-preset={preset ?? 'custom'}>{summary}</p>}
+      {summary && <p className="rules-summary" role="status" data-preset={preset ?? 'custom'}><strong>{t('rulesInForce')}</strong> {summary}</p>}
       {timed && !readyMade && !savedMatch && (naming === null
         ? <button type="button" className="text-button save-rules" onClick={() => setNaming('')}>{t('saveRules')}</button>
         : (

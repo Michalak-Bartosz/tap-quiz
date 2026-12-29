@@ -2,6 +2,7 @@
 .lobby-buttons { display: grid; gap: var(--space-1h); text-align: start; }
 .lobby-buttons:empty { display: none; }
 .lobby-buttons-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1h) var(--space-3); }
+.lobby-buttons-connect { display: inline-flex; align-items: center; gap: var(--space-1); }
 .lobby-buttons p { margin: 0; text-align: start; }
 .lobby-buttons-row p { color: var(--muted); font-size: var(--fs-sm); }
 .lobby-buttons p.lobby-buttons-trouble { font-size: var(--fs-sm); }

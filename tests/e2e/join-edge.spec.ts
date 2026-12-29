@@ -69,20 +69,21 @@ test('a refused name after a pasted link asks for another name, not for the link
   await phone.evaluate(() => {
     Object.keys(localStorage).filter((key) => key.startsWith('tapquiz_player_session_v2:')).forEach((key) => localStorage.removeItem(key));
   });
-  await phone.getByRole('button', { name: 'More ways to add a quiz' }).click();
-  await phone.getByRole('menuitem', { name: 'Join with an invitation link' }).click();
+  await phone.getByRole('button', { name: 'Join a game' }).click();
   await phone.getByLabel(/^Invitation link/).fill(link);
   await phone.getByLabel('Your name').fill('Ola');
   await phone.getByRole('button', { name: /Join Room/ }).click();
   await expect(phone.getByRole('alert')).toContainText('already in this Room', { timeout: 10_000 });
-  await expect(phone.getByText('Invitation link detected. Just enter your name.')).toBeVisible();
+  // The invitation is still known: no link is asked for, and another one can be pasted.
+  await expect(phone.getByLabel(/^Invitation link/)).toHaveCount(0);
+  await expect(phone.getByRole('button', { name: 'Paste a different link' })).toBeVisible();
   await phone.getByLabel('Your name').fill('Ala');
   await phone.getByRole('button', { name: /Join Room/ }).click();
   await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
 });
 
 for (const [name, leave] of [
-  ['the Back link', (page: Page) => page.getByRole('button', { name: 'Back to library' }).click()],
+  ['the Cancel button', (page: Page) => page.getByRole('button', { name: 'Cancel' }).click()],
   ['the browser Back button', (page: Page) => page.goBack()],
 ] as const) {
   test(`a connection attempt can be given up with ${name}`, async ({ context }) => {

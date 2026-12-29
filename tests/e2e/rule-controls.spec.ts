@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('every rule of the Host setup is remembered with the Room that is made', async ({ page }) => {
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.locator('.room-advanced > summary').click();
   const rules = page.locator('.room-advanced-body');
   await choose(rules, 'Time per question', '45 s for every question');
@@ -44,7 +44,7 @@ test('every rule of the Host setup is remembered with the Room that is made', as
 });
 
 test('a listbox works from the keyboard: arrows, typing, Escape and Tab', async ({ page }) => {
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.locator('.room-advanced > summary').click();
   const rules = page.locator('.room-advanced-body');
   const who = rules.locator('.field-label', { has: page.getByText('Who answers', { exact: true }) }).locator('.select-trigger');
@@ -78,6 +78,7 @@ test('a listbox works from the keyboard: arrows, typing, Escape and Tab', async 
 
 test('the solo rules change the saved practice rules', async ({ page }) => {
   await card(page).getByRole('button', { name: 'Practice solo: Rules quiz' }).click();
+  await page.locator('.room-advanced > summary').click();
   const rules = page.locator('.room-advanced-body');
   await choose(rules, 'Time per question', '30 s for every question');
   await choose(rules, 'Lives', '2');
@@ -89,6 +90,7 @@ test('the solo rules change the saved practice rules', async ({ page }) => {
   await page.getByRole('button', { name: /^Start/ }).click();
   await page.reload();
   await card(page).getByRole('button', { name: 'Practice solo: Rules quiz' }).click();
+  await page.locator('.room-advanced > summary').click();
   await expect(rules.getByLabel('Countdown timer')).not.toBeChecked();
   await expect(rules.getByRole('button', { name: /50% of the question/ })).toBeVisible();
 });

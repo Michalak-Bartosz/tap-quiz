@@ -33,7 +33,9 @@ test('Players answer slider and short text questions', async ({ context }) => {
   await expect(phone.getByRole('button', { name: 'Answer sent' })).toBeDisabled();
   await expect(phone.locator('.result-page')).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByText('You got it')).toBeVisible();
-  await expect(host.locator('.correct-reveal')).toContainText('Warsaw / Warszawa');
+  // One spelling on the screen; the other accepted ones only mark answers.
+  await expect(host.locator('.correct-reveal')).toContainText('Warsaw');
+  await expect(host.locator('.correct-reveal')).not.toContainText('Warszawa');
 
   // A near miss on a slider that pays for closeness: half way to the close range, so half the points of a hit.
   await host.getByRole('button', { name: /Next question/ }).click();
@@ -56,7 +58,7 @@ test('a Polish game shows slider numbers with a decimal comma', async ({ context
   const host = await context.newPage();
   await host.goto('./');
   await host.locator('.quiz-card').filter({ hasText: 'Liczby' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: 'Skonfiguruj pokój' }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   await host.getByRole('button', { name: 'Utwórz pokój' }).click();
   const link = await host.locator('.link-field').first().inputValue();
   const phone = await joinPhone(context, link, 'Ola', { nameLabel: 'Twoje imię', joinLabel: /Dołącz/ });

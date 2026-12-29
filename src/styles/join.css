@@ -22,13 +22,9 @@
 .join-card label .nickname-counter { text-align: right; font-family: var(--font-mono); }
 .join-card > .small-note { text-align: center; }
 
-.invite-link-note { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2h); border-radius: var(--radius-base); padding: var(--space-2h); color: var(--muted); background: var(--low); font-size: var(--fs-2xs); line-height: 1.4; }
-.invite-link-note .text-button { flex: 0 0 auto; }
 
 /* The team picker is a native <select> in some paths; match it to the text inputs. */
 .join-card select { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) var(--space-3h); color: var(--ink); background: var(--surface); font-size: var(--fs-sm); }
 
 @media (max-width: 30rem) { .join-page { padding-top: var(--space-5); } .join-card { padding: var(--space-4h) var(--space-4); } .join-head { padding-right: var(--space-6); } }
 
-.invite-link-note { gap: var(--space-0h); }
-.invite-link-note .text-button { min-height: 0; padding: var(--space-1h) 0; }
