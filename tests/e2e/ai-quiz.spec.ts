@@ -289,3 +289,25 @@ test('a saved icon or colour that no longer exists does not break the page when 
   await expect(page.locator('.ai-section .quiz-appearance')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sparkle' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('the check of the links stays as it is when something else changes in the app', async ({ page, context }) => {
+  let requests = 0;
+  await page.route('https://media.example.com/**', (route) => { requests += 1; return route.fulfill({ status: 404, body: '' }); });
+  await openFromMenu(page, 'Paste from AI');
+  await page.getByLabel('Paste the assistant’s reply').fill(JSON.stringify({ title: 'Songs', questions: [
+    { id: 'q1', text: 'Which song is it?', options: ['a', 'b'], correctOptionIndex: 0, audioSourceType: 'url', audioUrl: 'https://media.example.com/gone.mp3' },
+  ] }));
+  const report = page.locator('.ai-media-summary');
+  await expect(report).toHaveText('Links that do not work: 1 of 1.', { timeout: 15_000 });
+  const tried = requests;
+
+  // Another tab saves a quiz, so the app here renders again with the new library.
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByRole('button', { name: 'More actions for Koala quiz', exact: true }).click();
+  await other.getByRole('menuitem', { name: /Duplicate/ }).click();
+  await expect(other.getByText('Koala quiz (copy)')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(report).toHaveText('Links that do not work: 1 of 1.', { timeout: 1 });
+  expect(requests).toBe(tried);
+});
