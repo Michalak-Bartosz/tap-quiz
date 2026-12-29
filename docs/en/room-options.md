@@ -19,7 +19,7 @@ Practice uses the same panel with the rules that make sense for one Player (orde
 
 A one-sentence summary of the current rules is always shown under the presets. Pick a preset and then adjust single options; the label switches to **Custom**.
 
-If you tune the rules yourself, **Save these rules** keeps them under a name next to the presets (on this device only; the little × deletes a saved set). A quiz can also carry **Suggested room rules** (set under *Quiz details* in the editor): they are selected for you when you set up a Room with that quiz, and you can change them.
+If you tune the rules yourself, **Save these rules** keeps them under a name next to the presets (on this device only; the little × deletes a saved set). The list holds 12 sets: before one more pushes out the oldest, you are asked. A quiz can also carry **Suggested room rules** (set under *Quiz details* in the editor): they are selected for you when you set up a Room with that quiz, and you can change them.
 
 ## Advanced
 
