@@ -7,7 +7,7 @@ import type { Random } from './random';
 const label = (...keys: Array<keyof typeof en>) => keys.map((key) => en[key]);
 
 /** Buttons that end the game or leave the page: only the script presses these, when it means to. */
-const NEVER_HOST = label('endQuestion', 'nextQuestion', 'nextQuestionSkipMedia', 'seeFinalPodium', 'startGame', 'closeRoom', 'exportThisQuiz', 'exitToLibrary', 'playAgain', 'shareLink', 'copyLink', 'connectButtons', 'backToLibrary', 'resumeRoom', 'fixInEditor', 'retryHosting');
+const NEVER_HOST = label('endQuestion', 'nextQuestion', 'nextQuestionSkipMedia', 'seeFinalPodium', 'startGame', 'closeRoom', 'exportThisQuiz', 'exitToLibrary', 'playAgain', 'changeQuiz', 'changeRules', 'shareLink', 'copyLink', 'connectButtons', 'backToLibrary', 'resumeRoom', 'fixInEditor', 'retryHosting');
 const NEVER_PHONE = label('leaveRoom', 'leaveRoomConfirm', 'backToJoin', 'backToLibrary', 'leave');
 
 const starts = (control: Control, texts: readonly string[]) => texts.some((text) => control.text.startsWith(text));

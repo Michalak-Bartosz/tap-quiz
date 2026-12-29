@@ -30,6 +30,12 @@ export const room: Walk = async (stage) => {
   await ola.locator('.reaction-button').first().click();
   await stage.visit(host, 'host-lobby');
   await stage.visit(ola, 'player-lobby');
+  await stage.button(host, 'changeQuiz').click();
+  await stage.visit(host, 'host-pick-quiz');
+  await host.keyboard.press('Escape');
+  await stage.button(host, 'changeRules').click();
+  await stage.visit(host, 'host-room-rules');
+  await host.keyboard.press('Escape');
 
   await host.locator('.lobby-start .button-primary').click();
   // The countdown lasts three seconds: one look at each side.

@@ -18,11 +18,11 @@
   /* The plate behind the seconds would bite into the ring around them. */
   .timer-orb > span { forced-color-adjust: none; color: CanvasText; }
   /* Which toggle or tab is chosen is told by its fill alone. The outline stays free for the keyboard focus. */
-  :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true']) {
+  :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true'], .pick-quiz[aria-current]) {
     forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText;
   }
   /* Badges inside give up their own fill too: white words stayed on the light one ("base" on the chosen language). */
-  :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true']) * { color: HighlightText; background-color: transparent; }
+  :is(button[aria-pressed='true']:not(.answer-option, .quiz-select, .quiz-icon-option, .quiz-color-option), [role='tab'][aria-selected='true'], .pick-quiz[aria-current]) * { color: HighlightText; background-color: transparent; }
   /* Rows pinned over scrolling content fade in with a gradient; without it they need a plain fill. */
   .result-page > .reaction-bar, .player-podium > .reaction-bar, .lobby-start, .answering-page .order-actions { background: Canvas; }
   /* Time left, progress and "now playing" are bars drawn by a background, which high contrast paints over. */

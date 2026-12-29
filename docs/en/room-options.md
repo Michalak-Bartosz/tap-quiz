@@ -1,6 +1,6 @@
 # Room options
 
-The Room setup screen has the big choices (solo or teams, scoring mode, language) and an **Advanced** panel with rules for the Room. TapQuiz remembers your last settings for the next game.
+The Room setup screen has the big choices (solo or teams, scoring mode, language) and an **Advanced** panel with rules for the Room. TapQuiz remembers your last settings for the next game. In an open Room, **Change rules** in the lobby shows the same choices, so you can change them between games without anyone joining again.
 
 {{shot:setup-advanced|The Advanced panel in the Room setup}}
 

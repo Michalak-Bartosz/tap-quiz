@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- **Another game without scanning again**: the lobby has **Change quiz** and **Change rules** (also teams, scoring and language), and the connected phones stay in the Room. **Play again** and **End** stay pinned to the bottom of the podium instead of hiding under the standings.
+
 - Music and video clips start almost at once: the Host screen loads the clip behind the 3-2-1, and a YouTube clip buffers its beginning without sound, so it plays the moment the question opens.
 - YouTube clips past the first minute: when YouTube sends a browser only the first minute of a video (seen since December 2026), the clip now starts again by itself in a session without cookies and goes on from where it stopped. If that fails too, the Host can play a part of the same length from the first minute.
 - **Generate with AI**: the check of the links in a pasted answer no longer starts over when something else changes in the app, for example a quiz saved in another tab. An answer with typographic quotes and a comment right after a text is imported.

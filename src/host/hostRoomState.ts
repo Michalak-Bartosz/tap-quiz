@@ -1,20 +1,30 @@
-import { localizeQuiz, removePlayerFromPodium, resolveQuizLanguage, type RoomSnapshot } from '../domain';
+import { localizeQuiz, removePlayerFromPodium, resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, type RoomSnapshot, type ScoringMode, type TeamAssignmentMode } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
-import { applyRoomOptionsToQuiz } from '../game/roomOptions';
+import { applyRoomOptionsToQuiz, type RoomOptions } from '../game/roomOptions';
 import { makeTeams } from '../app/teams';
 import type { SavedHostSession } from '../app/types';
 import { pauseForRestore } from '../round/pauseRound';
 
-type NewRoomSettings = Pick<RoomSnapshot, 'teamMode' | 'teamAssignment' | 'scoringMode' | 'options' | 'playerLanguage'> & {
+/** What the Host chooses for a Room: the quiz as the library holds it, the rules, the teams and the languages. */
+export type RoomSettings = {
   quiz: RoomSnapshot['quiz'];
-  roomLanguage: Parameters<typeof resolveQuizLanguage>[1];
+  teamMode: boolean;
   teamCount: number;
+  teamAssignment: TeamAssignmentMode;
+  scoringMode: ScoringMode;
+  options: RoomOptions;
+  roomLanguage: QuizLanguage;
+  playerLanguage: PlayerLanguageMode;
 };
+
+/** The quiz as the Room plays it: in the Room's language, shuffled and timed the way its rules ask. */
+const quizForRoom = ({ quiz, roomLanguage, options }: RoomSettings, random?: () => number) =>
+  applyRoomOptionsToQuiz(localizeQuiz(quiz, resolveQuizLanguage(quiz, roomLanguage)), options, random);
 
 const offline = (players: RoomSnapshot['players']) => players.map((person) => ({ ...person, connected: false }));
 
 /** The Room as the Host opens it: a fresh lobby, or the saved one with every Player offline, an interrupted clip pending and a running clock paused. */
-export function initialHostSnapshot(restored: SavedHostSession | undefined, settings: NewRoomSettings, now = Date.now()): RoomSnapshot {
+export function initialHostSnapshot(restored: SavedHostSession | undefined, settings: RoomSettings, now = Date.now()): RoomSnapshot {
   if (restored) {
     // Requests to join belong to connections that are gone: the phones ask again by themselves, under the same names.
     const snapshot: RoomSnapshot = { ...restored.snapshot, ...(restored.snapshot.pendingJoins ? { pendingJoins: [] } : {}) };
@@ -24,16 +34,40 @@ export function initialHostSnapshot(restored: SavedHostSession | undefined, sett
     const room = { ...snapshot, players: offline(snapshot.players), ...(clipWaits ? { audioClipActive: false, clipPending: true, endsAt: undefined } : {}) };
     return pauseForRestore(room, Math.min(restored.lastActiveTimestamp, now), now);
   }
-  const { quiz, roomLanguage, teamCount, ...rest } = settings;
+  const { quiz: _quiz, teamCount, ...rest } = settings;
   return {
+    ...rest,
     phase: 'LOBBY',
-    quiz: applyRoomOptionsToQuiz(localizeQuiz(quiz, resolveQuizLanguage(quiz, roomLanguage)), rest.options!),
+    quiz: quizForRoom(settings),
     questionIndex: 0,
     players: [],
     teams: rest.teamMode ? makeTeams(teamCount) : [],
-    ...rest,
     roundAnswers: 0,
   };
+}
+
+/**
+ * The lobby with another quiz or other rules: the same Players stay connected. Whoever still has their team keeps it, the
+ * others go to the smallest one. Any other phase is left alone: a game is played to the end by the rules it started with.
+ */
+export function reconfiguredSnapshot(snapshot: RoomSnapshot, settings: RoomSettings, random?: () => number): RoomSnapshot {
+  if (snapshot.phase !== 'LOBBY') return snapshot;
+  const { quiz: _quiz, teamCount, ...rest } = settings;
+  const teams = !rest.teamMode ? [] : snapshot.teams.length === teamCount ? snapshot.teams : makeTeams(teamCount);
+  const sizes = new Map(teams.map((team) => [team.id, 0]));
+  const kept = (teamId: string | undefined) => (teamId !== undefined && sizes.has(teamId) ? teamId : undefined);
+  const grow = (teamId: string) => sizes.set(teamId, sizes.get(teamId)! + 1);
+  for (const person of snapshot.players) if (kept(person.teamId)) grow(person.teamId!);
+  const players = snapshot.players.map(({ teamId, lives: _lives, returningLives: _returning, ...person }) => {
+    if (!teams.length) return person;
+    const own = kept(teamId);
+    if (own) return { ...person, teamId: own };
+    const smallest = teams.reduce((best, team) => (sizes.get(team.id)! < sizes.get(best.id)! ? team : best));
+    grow(smallest.id);
+    return { ...person, teamId: smallest.id };
+  });
+  const { departed: _departed, ...room } = snapshot;
+  return { ...room, ...rest, quiz: quizForRoom(settings, random), questionIndex: 0, teams, players };
 }
 
 /**
