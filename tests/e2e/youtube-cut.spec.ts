@@ -100,3 +100,19 @@ test('a clip the Host started by hand after a reload goes on playing when it is 
   await expect.poll(async () => (await youtube(host).read()).created).toBe(2);
   await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
 });
+
+// On the real YouTube a cut start reports neither playing nor buffering before the error.
+test('a clip cut before it ever began, after the Host pressed for it, is started in the next session without another press', async ({ context }) => {
+  const host = await startClip(context, { currentTime: 90, manual: true });
+  await expect(host.locator('.youtube-player')).toBeVisible();
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).click();
+  await host.getByRole('button', { name: 'Enable sound' }).click();
+  expect((await youtube(host).read()).playRequests).toBe(1);
+  await youtube(host).cut();
+  await expect.poll(async () => (await youtube(host).read()).created).toBe(2);
+  await expect.poll(async () => (await youtube(host).read()).playRequests).toBeGreaterThan(1);
+  await youtube(host).start();
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await expect(host.locator('.youtube-cut-notice')).toHaveCount(0);
+});
