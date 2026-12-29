@@ -83,8 +83,11 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   const preloadFailed = snapshot.phase === 'LOBBY' && mediaPreload.status === 'error' && mediaPreload.key === mediaPreloadKey && !mediaPreload.continueAnyway;
   const pendingJoins = (compact: boolean) => <PendingJoins joins={snapshot.pendingJoins ?? []} compact={compact} onApprove={approveJoin} onReject={rejectJoin} t={t} />;
   const canShareLink = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  // What an open question puts on the screen: the 3-2-1, then the question with or without media.
+  const questionLayout = snapshot.phase !== 'QUESTION_ACTIVE' ? ''
+    : `host-room-question ${readySeconds > 0 ? 'host-room-countdown' : currentMedia ? 'host-room-media' : ''}`;
   return (
-    <main className={`page host-room-page ${readySeconds > 0 ? 'host-room-countdown' : snapshot.phase === 'QUESTION_ACTIVE' && currentMedia ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
+    <main className={`page host-room-page ${questionLayout} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
         {snapshot.phase !== 'LOBBY' && pendingJoins(true)}
