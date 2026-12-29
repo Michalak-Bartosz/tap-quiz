@@ -77,6 +77,18 @@ describe('extractQuizJson', () => {
 });
 
 describe('normalizeAiQuiz', () => {
+  it('takes the file behind a Jamendo or Wikimedia page', () => {
+    const made = normalizeAiQuiz({ questions: [
+      { audioSourceType: 'url', audioUrl: 'https://www.jamendo.com/track/168/j-m-en-fous' },
+      { audioUrl: 'https://commons.wikimedia.org/wiki/File:Church_bell.ogg', imageUrl: 'https://pl.wikipedia.org/wiki/Plik:Wawel zamek.jpg' },
+      { audioSourceType: 'url', audioUrl: 'https://prod-1.storage.jamendo.com/?trackid=168&format=mp31', imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Wawel.jpg?width=1280' },
+    ] }) as { questions: Array<Record<string, unknown>> };
+    expect(made.questions.map((question) => [question.audioSourceType, question.audioUrl, question.imageUrl])).toEqual([
+      ['url', 'https://prod-1.storage.jamendo.com/?trackid=168&format=mp32', undefined],
+      ['url', 'https://commons.wikimedia.org/wiki/Special:FilePath/Church_bell.ogg', 'https://pl.wikipedia.org/wiki/Special:FilePath/Wawel%20zamek.jpg'],
+      ['url', 'https://prod-1.storage.jamendo.com/?trackid=168&format=mp31', 'https://commons.wikimedia.org/wiki/Special:FilePath/Wawel.jpg?width=1280'],
+    ]);
+  });
   it('fills ids, kinds and defaults and drops nulls and wrong translations', () => {
     const normalized = normalizeAiQuiz({
       title: 'T', language: 'en', description: null,
