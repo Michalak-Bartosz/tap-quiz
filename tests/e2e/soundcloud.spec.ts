@@ -19,6 +19,8 @@ test('the editor takes a SoundCloud track and says why it refuses another link',
   ]) {
     await pasteLink(page, link);
     await expect(page.getByText(reason)).toBeVisible();
+    // Refused after the address or after SoundCloud was asked: either way the link is there to correct.
+    await expect(page.getByRole('textbox', { name: 'Paste a link' })).toHaveValue(link);
   }
   await pasteLink(page, `${TRACK}?utm_source=clipboard&si=abc`);
   await expect(clipSource(page)).toContainText('SoundCloud');
@@ -85,4 +87,19 @@ test('a link SoundCloud does not answer about is not called a wrong link', async
   await pasteLink(page, TRACK);
   await expect(page.getByText('SoundCloud did not answer')).toBeVisible();
   await expect(clipSource(page)).toHaveCount(0);
+});
+
+test('a short link in an assistant’s reply is checked and becomes the track behind it', async ({ page }) => {
+  await useEnglish(page);
+  await stubSoundCloud(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await page.getByRole('tab', { name: '2. Paste the answer' }).click();
+  await page.getByLabel('Paste the assistant’s reply').fill(JSON.stringify({ title: 'Short links', questions: [
+    { id: 'q1', text: 'Name the song', options: ['a', 'b'], correctOptionIndex: 0, audioSourceType: 'url', audioUrl: 'https://on.soundcloud.com/AbC123' },
+  ] }));
+  await expect(page.getByText('All links work (1).')).toBeVisible();
+  await page.getByRole('button', { name: 'Use in the editor' }).click();
+  await expect(clipSource(page)).toContainText('SoundCloud');
+  await expect(clipSource(page).getByRole('link')).toHaveAttribute('href', 'https://api.soundcloud.com/tracks/123');
 });

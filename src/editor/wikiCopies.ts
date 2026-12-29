@@ -5,7 +5,8 @@
  * plays everywhere, as the editor's link field does.
  */
 import type { Question, Quiz } from '../domain';
-import { fileBehindPage, readWikimediaRedirect } from './linkService';
+import { fileBehindPage, readLink, readWikimediaRedirect } from './linkService';
+import { resolveLink } from './linkProbe';
 import { findWikimediaFile } from './wikimedia';
 
 export type WikiLink = { id: string; key: 'audioUrl' | 'imageUrl'; url: string; file: string };
@@ -37,13 +38,21 @@ export function playableCopy(link: string): Promise<string> {
   return answer;
 }
 
-/** The quizzes with their wiki links replaced by the copies to play. */
+/** A recording's link as the question should hold it: a short link of SoundCloud becomes the track behind it. */
+async function playableClip(url: string): Promise<Partial<Question>> {
+  const link = readLink(url);
+  if (link.service !== 'soundcloud') return { audioUrl: await playableCopy(url) };
+  const found = await resolveLink(url, link);
+  return found && typeof found === 'object' && found.kind === 'soundcloud' ? { audioSourceType: 'soundcloud', audioUrl: found.url } : {};
+}
+
+/** The quizzes with their wiki links replaced by the copies to play, and SoundCloud's short links by their tracks. */
 export function withPlayableCopies(quizzes: Quiz[]): Promise<Quiz[]> {
   return Promise.all(quizzes.map(async (quiz) => ({
     ...quiz,
     questions: await Promise.all(quiz.questions.map(async (question) => ({
       ...question,
-      ...(question.audioSourceType === 'url' && question.audioUrl ? { audioUrl: await playableCopy(question.audioUrl) } : {}),
+      ...(question.audioSourceType === 'url' && question.audioUrl ? await playableClip(question.audioUrl) : {}),
       ...(question.imageUrl ? { imageUrl: await playableCopy(question.imageUrl) } : {}),
     }))),
   })));
