@@ -58,3 +58,20 @@ test('confirm dialog traps focus, Escape cancels, and focus returns to the trigg
   await expect(card).toHaveCount(1);
   await expect(trigger).toBeFocused();
 });
+
+// The bar on the toast's side and on top of a dialog is what tells a failure and a destructive choice apart at a glance.
+test('toasts and dialogs keep the colour of their tone on the edge', async ({ page }) => {
+  const token = (name: string) => page.evaluate((property) => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = `var(${property})`;
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, name);
+  await cardAction(page.locator('.quiz-card').first(), 'Duplicate');
+  await expect(page.locator('.toast-item[data-tone="success"]')).toHaveCSS('border-left-color', await token('--success'));
+  await importBroken(page);
+  await expect(page.locator('.toast-item[data-tone="error"]')).toHaveCSS('border-left-color', await token('--danger'));
+  await cardAction(page.locator('.quiz-card').filter({ hasText: /copy/i }).first(), 'Delete');
+  await expect(page.getByRole('alertdialog')).toHaveCSS('border-top-color', await token('--danger'));
+});

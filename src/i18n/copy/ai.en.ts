@@ -45,7 +45,7 @@ export const aiEn = {
   aiMediaRecording: 'Recording',
   aiMediaPicture: 'Picture',
   aiMediaMissing: 'does not exist or does not load',
-  aiMediaBlocked: 'cannot be played outside YouTube',
+  aiMediaBlocked: 'cannot be played outside {service}',
   aiMediaUnknown: 'could not be checked',
   aiMediaSilent: 'A music quiz, but some of its questions play nothing ({count}):',
   aiMediaListen: 'The assistant cannot hear the clips: play them in the editor and adjust where they start.',

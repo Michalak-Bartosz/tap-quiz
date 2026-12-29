@@ -5,9 +5,10 @@
  */
 import type { Quiz } from '../domain';
 import { loadsAsClip, loadsAsImage } from '../editor/linkProbe';
+import { checkTrack } from '../media/soundcloud';
 import { checkVideo } from '../media/youtubeCheck';
 
-export type MediaLink = { key: string; question: number; questionId: string; text: string; kind: 'youtube' | 'image' | 'file'; link: string };
+export type MediaLink = { key: string; question: number; questionId: string; text: string; kind: 'youtube' | 'soundcloud' | 'image' | 'file'; link: string };
 export type MediaResult = { state: 'ok' | 'blocked' | 'missing' | 'unknown'; title?: string };
 
 const AT_ONCE = 4;
@@ -19,6 +20,7 @@ export function mediaLinks(quizzes: Quiz[]): MediaLink[] {
   return quizzes.flatMap((quiz) => quiz.questions).flatMap((question, index) => {
     const found: [MediaLink['kind'], string | undefined][] = [
       ['youtube', question.audioSourceType === 'youtube' ? question.youtubeVideoId : undefined],
+      ['soundcloud', question.audioSourceType === 'soundcloud' ? question.audioUrl : undefined],
       ['file', question.audioSourceType === 'url' ? question.audioUrl : undefined],
       ['image', question.imageUrl?.startsWith('https:') ? question.imageUrl : undefined],
     ];
@@ -34,8 +36,16 @@ async function loads(kind: 'image' | 'file', link: string): Promise<MediaResult>
   return { state: loaded ? 'ok' : loaded === undefined || !navigator.onLine ? 'unknown' : 'missing' };
 }
 
+/** A track of SoundCloud; a link to a profile or a playlist is as useless as a missing one. */
+async function track(link: string): Promise<MediaResult> {
+  const check = await checkTrack(link);
+  if (check.state === 'ok') return { state: 'ok', title: check.title };
+  return { state: check.state === 'notTrack' ? 'missing' : check.state };
+}
+
 async function checkLink({ kind, link }: MediaLink, cancelled: () => boolean): Promise<MediaResult> {
   if (kind === 'youtube') return checkVideo(link);
+  if (kind === 'soundcloud') return track(link);
   let result = await loads(kind, link);
   for (const wait of RETRY_MS) {
     if (result.state !== 'missing' || cancelled()) break;
@@ -76,12 +86,15 @@ export function silentQuestions(quizzes: Quiz[]): { question: number; questionId
   });
 }
 
-const KIND_NAME: Record<MediaLink['kind'], string> = { youtube: 'youtubeVideoId', file: 'audioUrl', image: 'imageUrl' };
+const KIND_NAME: Record<MediaLink['kind'], string> = { youtube: 'youtubeVideoId', soundcloud: 'audioUrl', file: 'audioUrl', image: 'imageUrl' };
+
+/** The service that keeps a link to itself, for a link its owner lets play only there. */
+export const serviceOf = (kind: MediaLink['kind']): string => kind === 'soundcloud' ? 'SoundCloud' : 'YouTube';
 
 /** The request that sends the assistant back for the links that do not work and the clips that are not there. */
 export function mediaFixRequest(broken: (MediaLink & { state: MediaResult['state'] })[], silent: { questionId: string; text: string }[], docsUrl: string): string {
   const lines = [
-    ...broken.map((item) => `- question ${item.questionId} ("${item.text}"): ${KIND_NAME[item.kind]} "${item.link}" ${item.state === 'blocked' ? 'does not allow playing outside YouTube' : 'does not exist or does not load'}`),
+    ...broken.map((item) => `- question ${item.questionId} ("${item.text}"): ${KIND_NAME[item.kind]} "${item.link}" ${item.state === 'blocked' ? `does not allow playing outside ${serviceOf(item.kind)}` : 'does not exist or does not load'}`),
     ...silent.map((item) => `- question ${item.questionId} ("${item.text}"): no recording, so the players hear nothing`),
   ];
   return `The quiz you gave me for TapQuiz needs working media:\n${lines.join('\n')}\n\nSearch the web and give each of these questions a link copied from a result you actually found (never from memory): for a song "audioSourceType":"youtube" with "youtubeVideoId", "youtubeMode":"audio", "audioStartSec" at the recognisable part and "audioDurationSec" of 8-20. Keep the other questions; if there is no working link for a question, change the question. Reply with the complete corrected quiz as one JSON object in a single \`\`\`json code block, as described at ${docsUrl}format/`;

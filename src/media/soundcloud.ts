@@ -191,10 +191,10 @@ export function loadSoundCloudApi(): Promise<YouTubeApi> {
 }
 
 /**
- * Asks SoundCloud's oEmbed endpoint what a link holds. `track` is the address the widget plays for it. `unknown` when there
- * is no answer to go by (offline, a blocked request, a server fault).
+ * Asks SoundCloud's oEmbed endpoint what a link holds. `track` is the address the widget plays for it, `title` what SoundCloud
+ * calls it. `unknown` when there is no answer to go by (offline, a blocked request, a server fault).
  */
-export type TrackCheck = { state: 'ok'; track: string } | { state: 'blocked' | 'missing' | 'notTrack' | 'unknown' };
+export type TrackCheck = { state: 'ok'; track: string; title?: string } | { state: 'blocked' | 'missing' | 'notTrack' | 'unknown' };
 
 export async function checkTrack(link: string, signal?: AbortSignal): Promise<TrackCheck> {
   try {
@@ -202,12 +202,12 @@ export async function checkTrack(link: string, signal?: AbortSignal): Promise<Tr
     if (response.status === 403) return { state: 'blocked' };
     if (response.status === 404) return { state: 'missing' };
     if (!response.ok) return { state: 'unknown' };
-    const { html } = await response.json() as { html?: string };
+    const { html, title } = await response.json() as { html?: string; title?: string };
     const player = /src="([^"]+)"/.exec(html ?? '')?.[1];
     const track = player ? new URL(player.replace(/&amp;/g, '&')).searchParams.get('url') : null;
     if (!track) return { state: 'unknown' };
     // A profile or a playlist has a player too.
-    return /\/tracks\/\d+$/.test(track) ? { state: 'ok', track } : { state: 'notTrack' };
+    return /\/tracks\/\d+$/.test(track) ? { state: 'ok', track, title } : { state: 'notTrack' };
   } catch {
     return { state: 'unknown' };
   }
