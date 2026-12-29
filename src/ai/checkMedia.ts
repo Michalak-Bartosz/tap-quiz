@@ -7,6 +7,7 @@ import type { Quiz } from '../domain';
 import { loadsAsClip, loadsAsImage } from '../editor/linkProbe';
 import { checkTrack } from '../media/soundcloud';
 import { checkVideo } from '../media/youtubeCheck';
+import { playableCopy } from './wikiCopies';
 
 export type MediaLink = { key: string; question: number; questionId: string; text: string; kind: 'youtube' | 'soundcloud' | 'image' | 'file'; link: string };
 export type MediaResult = { state: 'ok' | 'blocked' | 'missing' | 'unknown'; title?: string };
@@ -32,7 +33,9 @@ export function mediaLinks(quizzes: Quiz[]): MediaLink[] {
 
 /** A picture or a recording, loaded far enough to know it is one. Slow or offline is not broken. */
 async function loads(kind: 'image' | 'file', link: string): Promise<MediaResult> {
-  const loaded = await (kind === 'image' ? loadsAsImage(link) : loadsAsClip(link));
+  // What is tried is what the quiz will hold.
+  const address = await playableCopy(link);
+  const loaded = await (kind === 'image' ? loadsAsImage(address) : loadsAsClip(address));
   return { state: loaded ? 'ok' : loaded === undefined || !navigator.onLine ? 'unknown' : 'missing' };
 }
 

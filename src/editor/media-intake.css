@@ -24,8 +24,10 @@
 /* The widget's one row of title, wave and play button. */
 .clip-trimmer-embed.is-soundcloud { aspect-ratio: auto; height: 10.375rem; }
 
+/* Offline the thumbnail does not load: the button keeps the picture's shape, so its label stays on it. */
 .clip-trimmer-open {
   position: relative;
+  aspect-ratio: 16 / 9;
   display: grid;
   justify-items: center;
   width: 100%;
@@ -33,7 +35,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
-  background: none;
+  background: var(--line);
   cursor: pointer;
 }
 .clip-trimmer-open .youtube-thumb { display: block; width: 100%; margin: 0; }

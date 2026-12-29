@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { wav } from './helpers/media';
 
 test.beforeEach(async ({ page, context, browserName }) => {
   // Only Chromium knows these permissions; the other engines run everything that does not read the clipboard back.
@@ -63,6 +64,18 @@ test('imports a quiz pasted from a chat reply, including prose and a code fence'
   await expect(page.getByRole('textbox', { name: 'Quiz title' })).toHaveValue('Solar System Basics');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Solar System Basics' })).toBeVisible();
+});
+
+test('a Wikimedia file page in the reply becomes the copy the wiki offers for playing', async ({ page }) => {
+  const copy = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a1/Film.ogv/Film.ogv.480p.vp9.webm';
+  const info = { url: 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Film.ogv', mime: 'application/ogg', derivatives: [{ src: copy, type: 'video/webm; codecs="vp9"', height: 480 }] };
+  await page.route('https://commons.wikimedia.org/w/api.php**', (route) => route.fulfill({ json: { query: { pages: [{ videoinfo: [info] }] } }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.route(copy, (route) => route.fulfill({ body: wav(1), contentType: 'audio/wav' }));
+  const reply = { title: 'Films', questions: [{ id: 'q1', text: 'What happens?', options: ['a', 'b'], correctOptionIndex: 0, audioSourceType: 'url', audioUrl: 'https://commons.wikimedia.org/wiki/File:Film.ogv' }] };
+  await openFromMenu(page, 'Paste from AI');
+  await page.getByLabel('Paste the assistant’s reply').fill(JSON.stringify(reply));
+  await page.getByRole('button', { name: 'Use in the editor' }).click();
+  await expect(page.locator('.clip-trimmer video')).toHaveAttribute('src', copy);
 });
 
 test('explains what is wrong and offers a fix request for the assistant', async ({ page }) => {
