@@ -26,9 +26,10 @@
 .save-rules { align-self: flex-start; }
 .save-rules-form { display: flex; gap: var(--space-2); align-items: center; }
 .save-rules-form input { flex: 1; min-width: 0; }
-/* Very large text on a phone: the current preset and a waiting Player's buttons move to a second line. */
-@media (max-width: 17rem) {
-  .room-advanced > summary { flex-wrap: wrap; }
+/* Very large text on a phone: the current preset moves to a second line. */
+@media (max-width: 17rem) { .room-advanced > summary { flex-wrap: wrap; } }
+/* On a phone a waiting Player's buttons go under the name: beside them it was cut to a few letters. */
+@media (max-width: 30rem) {
   .pending-join { flex-wrap: wrap; }
   .pending-join strong { flex-basis: 100%; }
   .pending-join .button { flex: 1 1 auto; }

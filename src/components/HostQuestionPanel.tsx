@@ -216,7 +216,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // From here on the 3-2-1 of a clip question shares the tree with the open question, so the player that loads behind it is
   // the one that plays. Nothing else of the question is on the page until it opens.
   return (
-    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && snapshot.players.length >= 4)) ? 'is-split' : ''} ${!active && crowd ? 'is-crowd' : ''}`}>
+    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= 4))) ? 'is-split' : ''} ${!active && crowd ? 'is-crowd' : ''}`}>
       {getReady}
       {!active && stageHeader}
       {!gettingReady && <NextTargetNote snapshot={snapshot} t={t} />}

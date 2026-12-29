@@ -16,3 +16,7 @@
   .active-player-list[data-density='roomy']:has(> li:nth-child(9)) > li.has-lives .active-player-name { flex: 1 1 auto; }
   .active-player-list[data-density='roomy']:has(> li:nth-child(9)) > li.has-lives > .lives { flex: 0 0 auto; order: 0; padding-left: 0; }
 }
+/* On a 720p screen those rows also stand closer: ten long names wrap to four of them. */
+@media (min-width: 50.0625rem) and (max-height: 45rem) {
+  .active-player-list[data-density='roomy']:has(> li:nth-child(9)) { row-gap: var(--space-1); }
+}
