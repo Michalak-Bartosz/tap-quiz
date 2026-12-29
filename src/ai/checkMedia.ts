@@ -7,7 +7,7 @@ import type { Quiz } from '../domain';
 import { loadsAsClip, loadsAsImage } from '../editor/linkProbe';
 import { checkTrack } from '../media/soundcloud';
 import { checkVideo } from '../media/youtubeCheck';
-import { playableCopy } from './wikiCopies';
+import { playableCopy } from '../editor/wikiCopies';
 
 export type MediaLink = { key: string; question: number; questionId: string; text: string; kind: 'youtube' | 'soundcloud' | 'image' | 'file'; link: string };
 export type MediaResult = { state: 'ok' | 'blocked' | 'missing' | 'unknown'; title?: string };

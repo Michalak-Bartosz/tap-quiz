@@ -57,3 +57,46 @@ test('a cut after the clip is over leaves it finished, without an error', async 
   await host.keyboard.press('r');
   await expect(controls).toHaveClass(/is-playing/);
 });
+
+// Every session that is cut costs about 20 s, so the way out is offered at the first one.
+test('after the first cut the Host is told, and the word goes away once the next session plays', async ({ context }) => {
+  const host = await startClip(context, { cut: 1, currentTime: 90, manual: true });
+  const notice = host.locator('.youtube-cut-notice');
+  await expect(notice.getByRole('status')).toHaveText('YouTube is cutting this clip short. Still trying…');
+  await expect(notice.getByRole('button', { name: 'Play a part from the first minute' })).toBeVisible();
+  await expect(host.locator('.youtube-cover-label')).toHaveCount(0);
+  await youtube(host).start();
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await expect(notice).toHaveCount(0);
+  expect((await youtube(host).read()).embeds).toHaveLength(2);
+});
+
+test('the part from the first minute is played at once, and no further session is tried', async ({ context }) => {
+  const host = await startClip(context, { cut: 1, currentTime: 28, manual: true });
+  await host.getByRole('button', { name: 'Play a part from the first minute' }).click();
+  await expect.poll(async () => (await youtube(host).read()).embeds.map((embed) => embed.start)).toEqual([90, 90, 28]);
+  await youtube(host).start();
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await expect(host.locator('.youtube-cut-notice')).toHaveCount(0);
+  await host.waitForTimeout(500);
+  expect((await youtube(host).read()).created).toBe(3);
+});
+
+test('a clip inside the first minute is tried again without a word', async ({ context }) => {
+  const host = await startClip(context, { cut: 1, currentTime: 20, manual: true }, { ...clip, audioStartSec: 20 });
+  await expect.poll(async () => (await youtube(host).read()).created).toBe(2);
+  await expect(host.locator('.youtube-cover-label')).toBeVisible();
+  await expect(host.locator('.youtube-cut-notice')).toHaveCount(0);
+});
+
+test('a clip the Host started by hand after a reload goes on playing when it is cut', async ({ context }) => {
+  const host = await startClip(context, { currentTime: 65 }, { ...clip, audioStartSec: 40 });
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).click();
+  await host.getByRole('button', { name: 'Enable sound' }).click();
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await youtube(host).cut();
+  await expect.poll(async () => (await youtube(host).read()).created).toBe(2);
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+});

@@ -7,6 +7,11 @@ import type { YouTubeApi, YouTubePlayerInstance, YouTubePlayerOptions } from './
 const WIDGET = 'https://w.soundcloud.com/player/';
 const SCRIPT = `${WIDGET}api.js`;
 const LOAD_MS = 15_000;
+/**
+ * The widget's page is over a megabyte, and taking it down throws away what has arrived, so that "Try again" starts over:
+ * on a slow line it must be left to finish (about 18 s at 1.5 Mbit/s).
+ */
+const READY_MS = 45_000;
 const STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
 
 type Progress = { currentPosition: number };
@@ -72,7 +77,7 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
     events.onError({ data: 0 });
   };
   // A widget the network keeps out says nothing at all.
-  const silent = window.setTimeout(fail, LOAD_MS);
+  const silent = window.setTimeout(fail, READY_MS);
   widget.bind(factory.Events.READY, () => {
     // A track that is gone or private reports an error and then says it is ready all the same.
     if (failed) return;

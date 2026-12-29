@@ -135,6 +135,7 @@ export const playerEn = {
   youtubeVideoLoadError: 'The YouTube video could not be loaded. Check the link or the connection.',
   youtubeCutError: 'YouTube gives this browser only the first minute of the video.',
   youtubePlayFirstMinute: 'Play a part from the first minute',
+  youtubeCutRetrying: 'YouTube is cutting this clip short. Still trying…',
   mediaLoadError: 'The audio/video file could not be loaded.',
   audioLoadError: 'The audio file could not be loaded.',
   mediaLoading: 'Loading the media file…',

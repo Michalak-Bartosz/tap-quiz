@@ -10,8 +10,11 @@ import { withClipSource, withImage, withNewClip, withYouTube } from './mediaPatc
 import { embedImage, resolveLink } from './linkProbe';
 import { readLink } from './linkService';
 import { linkProblem } from './linkProblem';
+import { playableCopy, wikiLinks, type WikiLink } from './wikiCopies';
 
 type Options = {
+  /** While the author is asked about a draft, the quiz is left as it is. */
+  paused: boolean;
   /** The quiz as it is now, for work that finishes later. */
   latestQuiz: () => Quiz;
   setQuiz: (update: (quiz: Quiz) => Quiz) => void;
@@ -33,7 +36,7 @@ const slotValue = (question: Question, slot: Slot) => slot === 'image' ? questio
 type Claim = (slot: Slot, update: (question: Question) => Question) => boolean;
 
 /** Fills a question's picture and clip from files and links, wherever they came from. */
-export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offerUndo, uploadClip, t, tx }: Options) {
+export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGroup, offerUndo, uploadClip, t, tx }: Options) {
   const notify = useNotify();
   /** Linked pictures whose site would not let them be copied into the quiz. */
   const [keptLinks, setKeptLinks] = useState<ReadonlySet<string>>(new Set());
@@ -195,6 +198,37 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
   const settled = async () => { await Promise.allSettled([...running.current]); };
 
   const busy = () => running.current.size > 0;
+
+  /**
+   * A wiki link put in while the wiki could not be asked (pasted offline) may not play. Its copy takes its place once the
+   * wiki answers: when the connection comes back, or when the quiz is opened again. Not as the links change: the picture
+   * field changes with every key.
+   */
+  const copied = useRef(new Set<string>());
+  const takeCopy = async ({ id, key, url, file }: WikiLink) => {
+    const found = await playableCopy(file);
+    if (found === file) return;
+    // A picture is copied into the quiz, as a pasted one is.
+    const value = key === 'imageUrl' ? await copyOf(found) ?? found : found;
+    if (!alive.current || find(id)?.[key] !== url) return;
+    // Not a second time, once the author has undone it.
+    copied.current.add(`${id} ${url}`);
+    breakHistoryGroup();
+    change(id, (question) => question[key] === url ? { ...question, [key]: value } : question);
+    offerUndo(tx('intakeCopyTaken'), 'success');
+  };
+  useEffect(() => {
+    if (paused) return undefined;
+    const ask = () => {
+      if (!navigator.onLine) return;
+      for (const link of latestQuiz().questions.flatMap(wikiLinks)) if (!copied.current.has(`${link.id} ${link.url}`)) void track(takeCopy(link));
+    };
+    ask();
+    window.addEventListener('online', ask);
+    return () => window.removeEventListener('online', ask);
+    // The quiz is read when asked, so the functions of the first render do.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused]);
 
   return { add, track, settled, busy, pickImage, pickClip, embedLinkedImage, keptLinks };
 }
