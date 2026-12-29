@@ -59,3 +59,32 @@ test('a team game with lives and a judge fits a 720p Host screen, in the lobby a
   await expect(host.locator('.active-player-list > li.has-lives')).toHaveCount(8);
   await expect.poll(overflow).toBeLessThanOrEqual(1);
 });
+
+// Ten long names with hearts took two lines each, and the text for screen readers in a team tile stretched the page.
+test('ten Players with long names fit a team lobby and an open question, from a 1024x768 projector to 1080p', async ({ context }) => {
+  test.setTimeout(150_000);
+  const long = 'Which of these writers was given the Nobel Prize in Literature for a long epic novel about the peasants of one village?';
+  const host = await openSetup(context, [
+    question(long, { options: ['Wladyslaw Stanislaw Reymont of Lipce', 'Henryk Sienkiewicz of Quo Vadis fame', 'Stefan Zeromski of The Homeless', 'Boleslaw Prus of The Doll and Pharaoh'] }),
+    question('Say it aloud', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 }),
+  ], { rules: { autoEndWhenAllAnswered: false, lives: 3 } });
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  const names = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Katarzyna Nowakowska', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Krzysztof Wozniakows', 'Weronika Szymanska', 'Przemyslaw Mazurek', 'Gabriela Jankowska', 'Sebastian Kaminski'];
+  for (const [index, name] of names.entries()) await joinPhone(context, link, name, { viewport: TALL_PHONE, team: index % 3 });
+  await host.bringToFront();
+  await expect(host.locator('.judge-invite')).toBeVisible();
+  const overflow = () => host.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  const sizes = [[1024, 768], [1280, 720], [1920, 1080]] as const;
+  const expectFits = async () => {
+    for (const [width, height] of sizes) {
+      await host.setViewportSize({ width, height });
+      await expect.poll(overflow, { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
+    }
+  };
+  await expectFits();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li.has-lives')).toHaveCount(10);
+  await expectFits();
+});

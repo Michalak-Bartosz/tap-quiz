@@ -104,8 +104,15 @@
   .host-room-page .host-question-body:not(.has-media) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(6rem, 1fr); }
   /* Hearts make every Player's tile two lines: a long question and the answer tiles give that height back. */
   .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .stage-question h2[data-long] { font-size: clamp(1.25rem, 2vw, 1.75rem); }
-  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(4.5rem, 1fr); }
-  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 4.5rem; padding-block: var(--space-2h); }
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(4.25rem, 1fr); }
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 4.25rem; padding-block: var(--space-2h); }
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives):has(h2[data-long]) .answer-board .answer-option-text { font-size: clamp(1rem, 1.6vw, 1.25rem); line-height: 1.2; }
+  .host-room-page .host-question-body:not(.has-media):has(h2[data-long]) .active-player-list > li.has-lives { padding-block: var(--space-0h); }
+}
+
+/* The same on a tall screen, where the type grows with the window: a long question above a list with hearts steps down. */
+@media (min-width: 62.5rem) and (min-height: 48.8125rem) {
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .stage-question h2[data-long] { font-size: clamp(1.5rem, 1.6vw, 1.875rem); }
 }
 
 /* A portrait tablet (700-899 px) read the Host results at phone sizes; it gets the desktop sizes from 700 px up. */

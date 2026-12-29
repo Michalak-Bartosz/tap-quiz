@@ -14,7 +14,9 @@ export function RoomRulesDialog({ initial, quiz, onApply, onDismiss, locale, t }
   return (
     <Modal labelledBy="room-rules-title" className="room-rules-dialog" initialFocus={cancel} onDismiss={onDismiss}>
       <h2 id="room-rules-title">{t('roomRulesTitle')}</h2>
-      <RoomSetupFields value={value} onChange={(patch) => setValue((previous) => ({ ...previous, ...patch }))} quiz={quiz} locale={locale} t={t} />
+      <div className="room-rules-fields">
+        <RoomSetupFields value={value} onChange={(patch) => setValue((previous) => ({ ...previous, ...patch }))} quiz={quiz} locale={locale} t={t} />
+      </div>
       <div className="dialog-actions">
         <button ref={cancel} type="button" className="button button-quiet" onClick={onDismiss}>{t('cancel')}</button>
         <button type="button" className="button button-primary" onClick={() => onApply(value)}>{t('applyRules')}</button>

@@ -11,8 +11,24 @@
   .room-heading > .lobby-plan { order: 1; flex-basis: 100%; justify-content: space-between; }
   .lobby-plan-text { text-align: start; }
 }
+/* A 1024 px projector: beside the heading the plan would be a narrow column as tall as half the screen. */
+@media (min-width: 50.0625rem) and (max-width: 74.999rem) {
+  :root[data-projector='on'] .room-heading:has(> .lobby-plan) { flex-wrap: wrap; }
+  :root[data-projector='on'] .room-heading > .lobby-plan { order: 1; flex-basis: 100%; justify-content: space-between; }
+  :root[data-projector='on'] .lobby-plan-text { text-align: start; }
+}
 
 .dialog-card.pick-quiz-dialog, .dialog-card.room-rules-dialog { width: min(40rem, 100%); }
+/* The rules scroll between the title and the buttons, so applying them never needs scrolling to the end. */
+.dialog-card.room-rules-dialog { display: flex; flex-direction: column; overflow: hidden; }
+.room-rules-dialog > :not(.room-rules-fields) { flex: none; }
+/* The padding leaves room for the focus rings, which the scroll box would cut off. */
+.room-rules-fields { display: grid; grid-auto-rows: max-content; gap: var(--space-3); min-height: 0; overflow: auto; margin: calc(-1 * var(--space-1)); padding: var(--space-1); }
+/* A window too low even for that (a phone on its side with very large text): the whole dialog scrolls again. */
+@media (max-height: 30rem) {
+  .dialog-card.room-rules-dialog { overflow: auto; }
+  .room-rules-fields { flex: none; overflow: visible; }
+}
 .pick-quiz-list { display: grid; gap: var(--space-2); max-height: 50vh; overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
 .pick-quiz { display: flex; align-items: center; gap: var(--space-3); width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--ink); background: var(--surface); font: inherit; text-align: start; cursor: pointer; }
 .pick-quiz:hover { border-color: var(--primary); }

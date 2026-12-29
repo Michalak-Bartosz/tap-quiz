@@ -35,7 +35,7 @@ Press **Create Room**. The lobby shows a **QR code** and a link; Players join wi
 
 {{shot:lobby|The lobby with a QR code and three Players}}
 
-You can remove a Player with the button next to their name. Above the list you see what the next game will be: **Change quiz** and **Change rules** (teams, scoring and language too) work right here, and the Players stay connected. When everyone is in, press **Start game**.
+You can remove a Player with the button next to their name. Above the list you see what the next game will be: **Change quiz** and **Change rules** (teams, scoring and language too) work right here, and the Players stay connected. A Player limit and join approval you set for this Room stay, even when the new quiz brings its own rules. When everyone is in, press **Start game**.
 
 ## 4. Run the questions
 
