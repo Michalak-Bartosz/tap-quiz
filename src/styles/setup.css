@@ -40,7 +40,7 @@
 }
 /* Room setup: every hint sits under its field on the left, and a long choice wraps instead of being cut. */
 .setup-options .select-value { white-space: normal; }
-.setup-options :is(.suggested-rules-note, .room-options > .small-note) { text-align: left; }
+.setup-options .room-options > .small-note { text-align: left; }
 /* Very large text on a phone: "Change" goes under the chosen quiz, whose title would be cut to three letters. */
 @media (max-width: 17rem) {
   .setup-quiz-card { flex-wrap: wrap; }

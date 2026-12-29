@@ -8,3 +8,7 @@
   /* Focus scrolling stops above the pinned button. */
   :root:has(.start-bar) { scroll-padding-bottom: 6rem; }
 }
+/* A phone toast sits at the bottom (ui/notify/toast-phone.css): the pinned button moves up and leaves it that room. */
+@media (max-width: 40rem) and (min-height: 30rem) {
+  body:has(.toast-item) .start-bar { bottom: 7rem; }
+}

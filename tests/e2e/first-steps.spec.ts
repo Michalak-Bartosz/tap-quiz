@@ -53,3 +53,45 @@ test('a phone whose Room was closed sees the game has ended, with nothing to fil
   await phone.getByRole('button', { name: 'Back to library' }).click();
   await expect(phone.getByRole('heading', { name: 'Your quiz library' })).toBeVisible();
 });
+
+test('a toast on a phone stays above the pinned start button', async ({ page }) => {
+  await useEnglish(page);
+  await page.setViewportSize({ width: 390, height: 740 });
+  for (const [open, start] of [[/Set up a Room/, /Create Room/], [/Practice solo/, /Start practice/]]) {
+    await page.goto('./');
+    await page.locator('.quiz-card').first().getByRole('button', { name: open }).click();
+    const button = page.getByRole('button', { name: start });
+    await button.scrollIntoViewIfNeeded();
+    // The "new version" toast stays until it is answered; it is drawn here without waiting for a new version.
+    const toast = await page.evaluate(() => {
+      const viewport = document.createElement('div');
+      viewport.className = 'toast-viewport';
+      viewport.innerHTML = '<div class="toast-item"><span class="toast-message">A new version of TapQuiz is ready.</span></div>';
+      document.querySelector('.app-shell')!.appendChild(viewport);
+      return { top: viewport.getBoundingClientRect().top, bottom: viewport.getBoundingClientRect().bottom };
+    });
+    const box = (await button.boundingBox())!;
+    expect(toast.bottom <= box.y || toast.top >= box.y + box.height).toBe(true);
+  }
+});
+
+test('joining from the library starts at the link; an invitation starts at the name', async ({ context }) => {
+  const { link } = await openRoom(context);
+  const page = await context.newPage();
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Join a game' }).click();
+  await expect(page.getByLabel(/^Invitation link/)).toBeFocused();
+  await page.goto(link);
+  await expect(page.getByLabel('Your name')).toBeFocused();
+});
+
+test('the ending fills a phone held sideways', async ({ context }) => {
+  const host = await openSetup(context);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 844, height: 390 } });
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
+  const back = phone.getByRole('button', { name: 'Back to library' });
+  await expect(back).toBeVisible();
+  const [card, button] = await Promise.all([phone.locator('.join-card').boundingBox(), back.boundingBox()]);
+  expect(button!.width).toBeGreaterThan(card!.width * 0.8);
+});
