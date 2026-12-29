@@ -52,8 +52,9 @@
   mask-image: radial-gradient(closest-side, var(--black) 20%, transparent);
 }
 
-.mvp-callout { display: flex; justify-content: center; gap: var(--space-2h); margin: 0 0 var(--space-4); color: var(--primary); font-size: var(--fs-sm); }
-.mvp-callout strong { font: 700 var(--fs-2xs) var(--font-mono); }
+.mvp-callout { display: flex; align-items: baseline; justify-content: center; gap: var(--space-2h); margin: 0 0 var(--space-4); color: var(--primary); font-size: var(--fs-sm); }
+.mvp-callout strong { flex: none; font: 700 var(--fs-2xs) var(--font-mono); }
+.mvp-callout span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Nobody scored: a neutral note instead of medals for a shared 0. */
 .podium-nobody { display: grid; justify-items: center; gap: var(--space-2); max-width: 31.25rem; margin: var(--space-5) auto; padding: var(--space-5); text-align: center; border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--muted); }

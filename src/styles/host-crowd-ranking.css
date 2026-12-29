@@ -3,7 +3,7 @@
  * (the split layout of host-team-results.css) it takes the wider column and reads down two columns of compact rows.
  */
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
-  .host-stage.is-crowd.is-split:has(> .summary-ranking) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .host-stage.is-crowd.is-split:has(.summary-ranking) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .host-stage.is-crowd .stage-scores[data-crowd] {
     display: grid;
     grid-auto-flow: column;
@@ -39,7 +39,7 @@
   .host-stage.is-crowd .stage-scores[data-crowd] > div > .total-score { margin-left: auto; min-width: 0; }
   .host-stage.is-crowd .answer-distribution { grid-template-columns: minmax(0, 1fr); }
   /* Long nicknames keep whole words only with the wider share of so narrow a screen. */
-  .host-stage.is-crowd.is-split:has(> .summary-ranking):has(.stage-scores strong[data-long]) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .host-stage.is-crowd.is-split:has(.summary-ranking):has(.stage-scores strong[data-long]) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }
 
 /* The same names in one column of a 720p or 1024x768 screen: a long one steps down and the numbers keep to what they need. */
