@@ -89,3 +89,11 @@ test('a phone that has lost the Host offers no reactions on the podium either', 
   await ola.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ restore: () => void }> }).__tapquizMockNet.forEach((net) => net.restore()));
   await expect(ola.locator('.player-podium .reaction-bar')).toBeVisible({ timeout: 25_000 });
 });
+
+test('on a 320 px phone all six reactions keep to one row', async ({ context }) => {
+  const { link } = await startRoom(context, { autoEndWhenAllAnswered: false });
+  const ola = await joinPhone(context, link, 'Ola', { viewport: { width: 320, height: 568 } });
+  const buttons = ola.locator('.reaction-bar .reaction-button');
+  await expect(buttons).toHaveCount(6);
+  await expect.poll(() => buttons.evaluateAll((all) => new Set(all.map((button) => Math.round(button.getBoundingClientRect().top))).size)).toBe(1);
+});

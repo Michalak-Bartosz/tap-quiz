@@ -14,7 +14,7 @@
 }
 .reaction-bar[data-resting] .reaction-button { opacity: 0.55; }
 /* The narrowest phones: all six stay in one row. */
-@media (max-width: 22.5rem) { .reaction-bar { gap: var(--space-1); } .reaction-bar .reaction-button { padding: 0; } }
+@media (max-width: 22.5rem) { .reaction-bar { gap: var(--space-0h); } .reaction-bar .reaction-button { padding: 0; } }
 .reaction-button {
   display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: var(--space-1);
   border: 0; border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--elev-1);

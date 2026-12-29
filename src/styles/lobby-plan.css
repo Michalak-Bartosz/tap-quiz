@@ -3,8 +3,15 @@
 .lobby-plan-text { display: grid; flex: 1 1 8rem; min-width: 0; gap: var(--space-1); text-align: end; overflow-wrap: anywhere; }
 .lobby-plan-text strong { font-size: var(--fs-md); }
 .lobby-plan-text small { color: var(--muted); font-size: var(--fs-xs); }
+/* Two lines each at most: a long title beside the buttons grew into a column of words and pushed the lobby off a 1024x768 screen. */
+.lobby-plan-text :is(strong, small) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
 .lobby-plan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .lobby-plan-actions .button { min-height: 2.75rem; }
+/* A narrow laptop or a 1024 px projector: the heading and the two buttons give the title more of the line. */
+@media (min-width: 62.5rem) and (max-width: 74.999rem) {
+  .room-heading:has(> .lobby-plan) h1 { font-size: var(--fs-29); }
+  .lobby-plan-actions .ui-icon { display: none; }
+}
 /* A narrow screen: the plan takes its own line under the heading. */
 @media (max-width: 50rem) {
   .room-heading:has(> .lobby-plan) { flex-wrap: wrap; }

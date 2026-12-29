@@ -67,7 +67,11 @@ test('ten Players with long names fit a team lobby and an open question, from a 
   const host = await openSetup(context, [
     question(long, { options: ['Wladyslaw Stanislaw Reymont of Lipce', 'Henryk Sienkiewicz of Quo Vadis fame', 'Stefan Zeromski of The Homeless', 'Boleslaw Prus of The Doll and Pharaoh'] }),
     question('Say it aloud', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 }),
-  ], { rules: { autoEndWhenAllAnswered: false, lives: 3 } });
+  ], {
+    // A title this long, with every rule spelled out under it, is what the lobby's heading has the least room for.
+    title: 'The greatest hits of the eighties for the last night of the year',
+    rules: { autoEndWhenAllAnswered: false, lives: 3 },
+  });
   await host.setViewportSize({ width: 1280, height: 720 });
   await host.getByRole('radio', { name: /Team up/ }).click();
   const link = await createRoom(host);

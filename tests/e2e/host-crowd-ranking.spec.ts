@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { TALL_PHONE, createRoom, joinPhone, openSetup, question } from './helpers/room';
 
+const LONG_NAMES = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Katarzyna Nowakowska', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Krzysztof Wozniakows', 'Weronika Szymanska', 'Przemyslaw Mazurek', 'Gabriela Jankowska', 'Sebastian Kaminski'];
+
 test('the ranking of twelve Players fits a 720p Host screen', async ({ context }) => {
   test.setTimeout(180_000);
   const host = await openSetup(context, [question('2 + 2?'), question('3 + 3?')]);
@@ -30,11 +32,11 @@ test('the results of long questions fit a 720p Host screen beside the ranking, a
       kind: 'ORDERING', correctOptionIndex: 0,
       options: ['The printing press of Gutenberg in Mainz', 'The steam engine as improved by James Watt', 'The telephone patented by Graham Bell', 'The World Wide Web invented at CERN'],
     }),
-  ]);
+  ], { rules: { autoEndWhenAllAnswered: false, lives: 3 } });
   await host.setViewportSize({ width: 1280, height: 720 });
   const link = await createRoom(host);
-  // The most Players who still read down one column.
-  for (let index = 1; index <= 8; index += 1) await joinPhone(context, link, `Player ${index}`, { viewport: TALL_PHONE });
+  // The most Players who still read down one column, with nicknames of the longest kind and hearts beside them.
+  for (const name of LONG_NAMES.slice(0, 8)) await joinPhone(context, link, name, { viewport: TALL_PHONE });
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   for (const last of [false, true]) {
@@ -77,6 +79,31 @@ test('long names keep the lobby tiles apart, and long texts keep the results on 
     for (const [width, height] of [[1280, 720], [1024, 768], [1920, 1080]] as const) {
       await host.setViewportSize({ width, height });
       await expect.poll(() => host.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { message: `${width}x${height}${projector ? ' projector' : ''}` }).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+// Hearts and two numbers beside a long nickname left it a few letters of width: it broke letter by letter.
+test('a crowd with long names and lives keeps whole names and one screen, also in projector mode', async ({ context }) => {
+  test.setTimeout(240_000);
+  const host = await openSetup(context, [question('2 + 2?'), question('3 + 3?')], { rules: { autoEndWhenAllAnswered: false, lives: 5 } });
+  await host.setViewportSize({ width: 1280, height: 720 });
+  const link = await createRoom(host);
+  const names = [...LONG_NAMES, ...LONG_NAMES.map((name) => `${name.slice(0, 18)} 2`)];
+  for (const name of names) await joinPhone(context, link, name, { viewport: TALL_PHONE });
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  const rows = host.locator('.stage-scores > div');
+  await expect(rows).toHaveCount(20);
+  for (const projector of [false, true]) {
+    if (projector) await host.getByRole('button', { name: 'Projector mode' }).click();
+    for (const [width, height] of [[1280, 720], [1024, 768], [1920, 1080]] as const) {
+      await host.setViewportSize({ width, height });
+      const size = `${width}x${height}${projector ? ' projector' : ''}`;
+      await expect.poll(() => host.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { message: size }).toBeLessThanOrEqual(1);
+      // A name is never cut off: two lines at most hold all of it.
+      await expect.poll(() => rows.locator('strong').evaluateAll((all) => all.filter((name) => name.scrollHeight > name.clientHeight + 1).length), { message: size }).toBe(0);
     }
   }
 });

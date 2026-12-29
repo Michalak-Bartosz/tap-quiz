@@ -16,9 +16,35 @@
   .host-stage.is-crowd .stage-scores[data-crowd] > div > .total-score { min-width: 4.5rem; }
 }
 
+/*
+ * Long nicknames beside hearts and two numbers broke letter by letter and pushed half of the ranking off a 720p screen.
+ * A crowded ranking gives the name the room: a smaller size for a long one, at most two lines, and the round's points stay
+ * on the phones when hearts take their place. The heading steps aside, as it does for a picture or a clip.
+ */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .host-room-page:has(.host-stage.is-crowd) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-stage.is-crowd) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-stage.is-crowd .stage-scores[data-crowd] { row-gap: var(--space-0h); }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div { gap: var(--space-1h); padding-block: var(--space-0h); line-height: 1.15; }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-overflow: ellipsis; }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div > strong[data-long] { font-size: var(--fs-sm); }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div:has(> .lives-compact) > .round-delta { display: none; }
+  .host-stage.is-crowd .stage-scores[data-crowd] > div:has(> .lives-compact) > .total-score { margin-left: auto; min-width: 0; }
+  .host-stage.is-crowd .stage-scores[data-crowd] .player-menu-trigger { width: 2rem; height: 2.25rem; }
+}
+
 /* A narrow window (a 1024 px projector) has no room for both numbers beside a name: the round's points stay on the phones. */
 @media (min-width: 62.5rem) and (max-width: 74.999rem) and (min-aspect-ratio: 4/3) {
   .host-stage.is-crowd .stage-scores[data-crowd] > div > .round-delta { display: none; }
   .host-stage.is-crowd .stage-scores[data-crowd] > div > .total-score { margin-left: auto; min-width: 0; }
   .host-stage.is-crowd .answer-distribution { grid-template-columns: minmax(0, 1fr); }
+  /* Long nicknames keep whole words only with the wider share of so narrow a screen. */
+  .host-stage.is-crowd.is-split:has(> .summary-ranking):has(.stage-scores strong[data-long]) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+
+/* The same names in one column of a 720p or 1024x768 screen: a long one steps down and the numbers keep to what they need. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-stage.is-split:not(.is-crowd) .stage-scores > div:has(> strong[data-long]) { gap: var(--space-1h); padding-block: var(--space-0h); line-height: 1.15; }
+  .host-stage.is-split:not(.is-crowd) .stage-scores > div > strong[data-long] { font-size: var(--fs-base); }
+  .host-stage.is-split:not(.is-crowd) .stage-scores > div:has(> strong[data-long]) > .total-score { min-width: 4.5rem; }
 }
