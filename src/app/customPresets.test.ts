@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateQuiz } from '../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
-import { deleteSavedPreset, readSavedPresets, savePreset } from './customPresets';
+import { deleteSavedPreset, MAX_SAVED_PRESETS, presetPushedOutBy, readSavedPresets, savePreset } from './customPresets';
 
 describe('saved rule sets', () => {
   beforeEach(() => {
@@ -22,6 +22,17 @@ describe('saved rule sets', () => {
     savePreset('Theirs', DEFAULT_ROOM_OPTIONS);
     expect(savePreset('Also mine', DEFAULT_ROOM_OPTIONS).map((entry) => entry.name)).toEqual(['Mine', 'Theirs', 'Also mine']);
     expect(deleteSavedPreset(mine.id).map((entry) => entry.name)).toEqual(['Theirs', 'Also mine']);
+  });
+  it('name the oldest set before a full list loses it', () => {
+    for (let index = 1; index < MAX_SAVED_PRESETS; index++) savePreset(`Set ${index}`, DEFAULT_ROOM_OPTIONS);
+    expect(presetPushedOutBy('The last free place')).toBeUndefined();
+    savePreset('Set 12', DEFAULT_ROOM_OPTIONS);
+    expect(presetPushedOutBy('One more')?.name).toBe('Set 1');
+    // A name used before only replaces its own set, and a blank one saves nothing.
+    expect(presetPushedOutBy(' set 5 ')).toBeUndefined();
+    expect(presetPushedOutBy('  ')).toBeUndefined();
+    const names = savePreset('One more', DEFAULT_ROOM_OPTIONS).map((entry) => entry.name);
+    expect([names.length, names[0], names[names.length - 1]]).toEqual([MAX_SAVED_PRESETS, 'Set 2', 'One more']);
   });
   it('ignore unreadable storage', () => {
     localStorage.setItem('tapquiz_rule_presets_v1', '{not json');

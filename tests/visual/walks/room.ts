@@ -10,6 +10,18 @@ export const room: Walk = async (stage) => {
   await stage.visit(host, 'setup');
   await host.locator('details.room-advanced > summary').click();
   await stage.visit(host, 'setup-advanced');
+  // A full list of saved rules: saving one more asks before the oldest goes. The list is read again at the save.
+  await host.evaluate((oldest) => {
+    const options = JSON.parse(localStorage.getItem('tapquiz_room_options_v1')!);
+    const sets = Array.from({ length: 12 }, (_, index) => ({ id: `id${index}`, name: index ? `Set ${index}` : oldest, options }));
+    localStorage.setItem('tapquiz_rule_presets_v1', JSON.stringify(sets));
+  }, stage.profile.longText ? 'W'.repeat(30) : 'Piątkowy wieczór');
+  await host.locator('.save-rules').click();
+  await host.locator('.save-rules-form input').fill('Quiz');
+  await host.locator('.save-rules-form button').click();
+  await stage.visit(host, 'setup-rules-full');
+  await host.getByRole('alertdialog').getByRole('button', { name: stage.exact('confirmCancel') }).click();
+  await host.evaluate(() => localStorage.removeItem('tapquiz_rule_presets_v1'));
   const link = await stage.createRoom(host);
   await stage.visit(host, 'host-lobby-empty');
   const ola = await stage.join(link, 'Ola');
