@@ -271,7 +271,7 @@ export function PromptBuilder({ locale, t, scope, target, edited, onEdited, onCo
 
       <aside className="ai-prompt" aria-label={t('aiPromptTitle')}>
         <div className="ai-prompt-head"><h2>{t('aiPromptTitle')}</h2>
-          <a className="text-button" href={docsUrl()} target="_blank" rel="noopener noreferrer">{t('aiDocsLink')} <Icon name="arrowOutward" /></a></div>
+          <a className="text-button" href={docsUrl(locale === 'pl' ? 'pl/ai/' : 'ai/')} target="_blank" rel="noopener noreferrer">{t('aiDocsLink')} <Icon name="arrowOutward" /></a></div>
         <textarea className="ai-prompt-text" value={prompt} aria-label={t('aiPromptTitle')} rows={16} spellCheck={false}
           onChange={(event) => onEdited(event.target.value === generated ? null : event.target.value)} />
         <div className="ai-prompt-meta">

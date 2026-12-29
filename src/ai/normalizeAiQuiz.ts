@@ -191,6 +191,14 @@ export function clampQuizText(raw: unknown): unknown {
   return quiz;
 }
 
+/** Translations get the same forgiveness as the base texts: `null` is left out, and a bare year or number is text. */
+function asWritten(value: unknown): unknown {
+  if (typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return value.map((entry) => entry === null ? '' : asWritten(entry));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== null).map(([key, entry]) => [key, asWritten(entry)]));
+}
+
 function normalizeOne(raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
   const quiz: Record_ = {};
@@ -204,7 +212,7 @@ function normalizeOne(raw: unknown): unknown {
   if (Array.isArray(quiz.questions)) quiz.questions = quiz.questions.map(normalizeQuestion);
   if (isRecord(quiz.translations)) {
     const base: QuizLanguage = baseLanguageOf({ language: quiz.language as QuizLanguage | undefined });
-    const translations = { ...quiz.translations };
+    const translations = asWritten(quiz.translations) as Record_;
     delete translations[base];
     quiz.translations = translations;
   }

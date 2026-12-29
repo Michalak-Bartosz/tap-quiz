@@ -353,7 +353,8 @@ export const quizPackageSchema = z.object({
         context.addIssue({ code: 'custom', path, params: { code: 'translationQuestion' }, message: 'Translation refers to a question that does not exist.' });
       } else if (entry.options.length !== 0 && entry.options.length !== question.options.length) {
         context.addIssue({ code: 'custom', path: [...path, 'options'], params: { code: 'translationOptions' }, message: 'A translation needs the same number of answers as the question.' });
-      } else if (entry.acceptedAnswers && questionKindOf(question) !== 'TEXT') {
+      } else if (entry.acceptedAnswers?.some(Boolean) && questionKindOf(question) !== 'TEXT') {
+        // An empty list says nothing: the documented shape of a translation shows it on every question.
         context.addIssue({ code: 'custom', path: [...path, 'acceptedAnswers'], params: { code: 'translationAccepted' }, message: 'Only text questions have accepted answers.' });
       }
     }

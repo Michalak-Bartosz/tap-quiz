@@ -96,3 +96,12 @@ test('the reply can be pasted from the clipboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Paste from clipboard' }).click();
   await expect(page.locator('.ai-ready')).toContainText('From the clipboard');
 });
+
+test('the documentation link follows the language of the app', async ({ page }) => {
+  const link = page.locator('.ai-prompt-head a');
+  await expect(link).toHaveAttribute('href', /\/docs\/ai\/$/);
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('button', { name: 'PL – Polski' }).click();
+  await page.getByRole('button', { name: 'Generuj z AI' }).first().click();
+  await expect(link).toHaveAttribute('href', /\/docs\/pl\/ai\/$/);
+});
