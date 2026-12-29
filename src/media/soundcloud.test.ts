@@ -138,6 +138,14 @@ describe('the SoundCloud player', () => {
     expect(sc.widget.setVolume.mock.calls.map(([volume]) => volume)).toEqual([60, 0, 30]);
   });
 
+  it('leaves a slow widget to load, and gives up on one that never answers', async () => {
+    vi.useFakeTimers();
+    const sc = await createPlayer();
+    vi.advanceTimersByTime(40_000);
+    expect(sc.on.onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(5_000);
+    expect(sc.on.onError).toHaveBeenCalledTimes(1);
+  });
   it('reports a track that is gone, and not that it is ready', async () => {
     const sc = await createPlayer();
     sc.error();

@@ -1,11 +1,21 @@
 /**
- * An assistant links a Wikimedia file page, or the wiki's redirect to the file behind it, which both stand for the original:
- * a film there may be one Chromium does not play (Ogg Theora) or far larger than a screen needs, a recording one an older
- * Safari does not play. The wiki is asked for the copy that plays everywhere, as the editor's link field does.
+ * A wiki's file page, and its redirect to the file behind it, both stand for the original: a film there may be one Chromium
+ * does not play (Ogg Theora) or far larger than a screen needs, a recording one an older Safari does not play. Where a quiz
+ * got such a link without the wiki being asked (an AI reply, a link pasted offline), the wiki is asked for the copy that
+ * plays everywhere, as the editor's link field does.
  */
-import type { Quiz } from '../domain';
-import { readWikimediaRedirect } from '../editor/linkService';
-import { findWikimediaFile } from '../editor/wikimedia';
+import type { Question, Quiz } from '../domain';
+import { fileBehindPage, readWikimediaRedirect } from './linkService';
+import { findWikimediaFile } from './wikimedia';
+
+export type WikiLink = { id: string; key: 'audioUrl' | 'imageUrl'; url: string; file: string };
+
+/** The wiki links left in a question's recording and picture, each with the redirect that names its file. */
+export const wikiLinks = (question: Question): WikiLink[] =>
+  ([['audioUrl', question.audioSourceType === 'url' ? question.audioUrl : undefined], ['imageUrl', question.imageUrl]] as const).flatMap(([key, url]) => {
+    const file = url ? fileBehindPage(url) ?? url : '';
+    return url && readWikimediaRedirect(file) ? [{ id: question.id, key, url, file }] : [];
+  });
 
 /** The link check and the quiz that is used ask for the same files. */
 const asked = new Map<string, Promise<string>>();

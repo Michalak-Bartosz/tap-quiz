@@ -138,6 +138,7 @@ export const playerPl: Record<keyof typeof playerEn, string> = {
   youtubeVideoLoadError: 'Nie udało się wczytać filmu YouTube. Sprawdź link albo połączenie.',
   youtubeCutError: 'YouTube daje tej przeglądarce tylko pierwszą minutę filmu.',
   youtubePlayFirstMinute: 'Zagraj fragment z pierwszej minuty',
+  youtubeCutRetrying: 'YouTube ucina ten klip. Próbuję dalej…',
   mediaLoadError: 'Nie udało się wczytać pliku audio/wideo.',
   audioLoadError: 'Nie udało się wczytać pliku audio.',
   mediaLoading: 'Wczytywanie pliku multimedialnego…',

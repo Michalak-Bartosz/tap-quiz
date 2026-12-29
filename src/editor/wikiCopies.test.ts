@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateQuiz } from '../domain';
-import { playableCopy, withPlayableCopies } from './wikiCopies';
+import { playableCopy, wikiLinks, withPlayableCopies } from './wikiCopies';
 
 const UPLOAD = 'https://upload.wikimedia.org/wikipedia/commons';
 const redirect = (name: string) => `https://commons.wikimedia.org/wiki/Special:FilePath/${name}`;
@@ -31,6 +31,14 @@ describe('the copy a wiki offers for a file', () => {
     expect(await playableCopy(redirect('Later.ogg'))).toBe(`${UPLOAD}/b/b1/Later.ogg`);
     vi.stubGlobal('fetch', wiki(null));
     expect(await playableCopy(redirect('Gone.ogg'))).toBe(redirect('Gone.ogg'));
+  });
+
+  it('is looked for behind the redirects and file pages left in a question', () => {
+    const question = validateQuiz({ title: 'T', language: 'en', questions: [{ id: 'q1', text: 'What is it?', options: ['a', 'b'], correctOptionIndex: 0 }] }).quiz!.questions[0];
+    expect(wikiLinks({ ...question, audioSourceType: 'url', audioUrl: redirect('Film.ogv'), imageUrl: 'https://commons.wikimedia.org/wiki/File:Pic.jpg' }))
+      .toEqual([{ id: 'q1', key: 'audioUrl', url: redirect('Film.ogv'), file: redirect('Film.ogv') },
+        { id: 'q1', key: 'imageUrl', url: 'https://commons.wikimedia.org/wiki/File:Pic.jpg', file: redirect('Pic.jpg') }]);
+    expect(wikiLinks({ ...question, audioSourceType: 'url', audioUrl: 'https://example.com/a.ogv', imageUrl: `${UPLOAD}/a/a1/Pic.jpg` })).toEqual([]);
   });
 
   it('is put into the recording and the picture of a quiz', async () => {
