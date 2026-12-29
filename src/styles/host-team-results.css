@@ -22,6 +22,12 @@
   .host-stage.is-split .host-summary-body > .reveal-image { grid-column: 1; grid-row: 3; position: static; margin-bottom: var(--space-3); --media-h: max(9rem, min(calc(var(--fit-h) - 35.5rem), 12.5rem), calc(var(--fit-h) - 42rem)); }
   .host-stage.is-split:has(> .host-summary-body) .answer-distribution { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
   .host-stage.is-split:has(> .host-summary-body) .summary-answer { grid-row: 4; }
+  /* Up to five rows of ranking leave room above them in the right column: the picture stands there. Under the question it
+   * pushed the last answer bars behind the pinned buttons. */
+  .host-stage.is-split:has(.stage-scores):not(:has(.stage-scores > div:nth-child(6))):has(> .host-summary-body) {
+    > .host-summary-body > .reveal-image { grid-column: 2; grid-row: 2; --media-h: max(9rem, min(calc(var(--fit-h) - 36rem), calc(var(--fit-h) * .3))); }
+    .summary-answer, .summary-ranking { grid-row: 3 / span 2; }
+  }
   .host-stage.is-split > .single-host { grid-column: 1 / -1; grid-row: 1; margin-bottom: var(--space-2); }
   .host-stage.is-split > .stage-question { grid-column: 1; grid-row: 2; margin-bottom: var(--space-3); }
   .host-stage.is-split .summary-answer { grid-column: 1; grid-row: 3 / span 2; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }

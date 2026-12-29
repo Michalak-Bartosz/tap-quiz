@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A question's result with a picture fits the Host screen with up to five Players: the picture stands above the ranking, so long answers no longer hide behind the bottom buttons.
 - On the Host screen the "Everyone has answered" note takes the answered counter's place in the bottom bar. Under a picture it slid behind that bar and made a 720p screen scroll.
 - A question's result fits a 720p screen with three Players too (two under a long question): the ranking stands beside the answer.
 - When four to six share a podium place, a phone shows them three to a row instead of on top of each other.
