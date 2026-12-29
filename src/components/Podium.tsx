@@ -1,5 +1,5 @@
 import { EmptyState } from '../ui/Skeleton';
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { playSound } from '../audio/sfx';
 import { Confetti } from './Confetti';
 import { CountUp } from './CountUp';
@@ -69,7 +69,7 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
   const winners = places.filter((entry) => entry.rank === 1).length;
   const hasWinner = winners > 0;
   // One or two places keep the width a place has on a full podium instead of stretching across the page.
-  const columns = { gridTemplateColumns: `repeat(${places.length}, minmax(0, 17rem))` };
+  const columns = { '--places': places.length } as CSSProperties;
   useEffect(() => {
     if (!hasWinner) return;
     const ranks = new Set(places.map((entry) => entry.rank));
@@ -86,11 +86,11 @@ function PodiumStage({ players, teams, teamMode, totalQuestions, finalPodium, lo
       {hasWinner && <Confetti count={48} burst={40} delayMs={REVEAL_MS[1]} />}
       {teamMode && <div className="mvp-callout"><strong>{t('teamMvp')}</strong><span>{finalPodium?.mvp ? finalPodium.mvp.nickname : t('noMvp')}</span></div>}
       {scoreless && <div className="podium-nobody" role="status"><Icon name="info" /><strong>{t('nobodyScored')}</strong><span>{t('nobodyScoredHint')}</span></div>}
-      {!scoreless && <div className="podium-cards" style={columns}>{places.map((entry) => (
+      {!scoreless && <div className="podium-cards" data-crowded={places.length > 3 || undefined} style={columns}>{places.map((entry) => (
         <article className={`podium-card place-${entry.rank}`} key={entry.id}>
           <div className="podium-figure">
             {entry.rank === 1 && <span className="champion-ribbon">{t(teamMode || winners > 1 ? 'champions' : 'champion')}</span>}
-            <span className="podium-avatar" style={entry.color ? { ['--avatar-color' as string]: entry.color } : undefined}>
+            <span className="podium-avatar" style={entry.color ? { '--avatar-color': entry.color } as CSSProperties : undefined}>
               <span aria-hidden="true">{nicknameInitial(entry.name)}</span>
               <span className="podium-medal"><Icon name={entry.rank === 1 ? 'trophy' : 'medal'} /></span>
             </span>

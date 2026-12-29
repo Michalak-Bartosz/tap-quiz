@@ -1,4 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { pageOverflow } from './helpers/host-fit';
+import { png } from './helpers/media';
 import { askToRemove, joinPhone, openRoom, question } from './helpers/room';
 
 function startRoom(context: BrowserContext, autoEnd?: boolean) {
@@ -50,4 +52,15 @@ test('with the option off the question waits for the timer or the Host', async (
   await expect(ola.locator('.result-page')).toHaveCount(0);
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(ola.locator('.result-page')).toBeVisible({ timeout: 10_000 });
+});
+
+test('the closing note stands in the pinned footer, so a picture question does not start to scroll', async ({ context }) => {
+  const { host, link } = await openRoom(context, [question('2 + 2?', { imageUrl: png(64, 48) })], { rules: { autoEndWhenAllAnswered: true, getReady: false } });
+  await host.setViewportSize({ width: 1280, height: 720 });
+  const ola = await joinPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await ola.locator('.answer-option').nth(1).click();
+  const note = host.locator('.stage-footer .auto-end-note');
+  await expect(note).toBeInViewport({ ratio: 1 });
+  expect(await pageOverflow(host)).toBeLessThanOrEqual(0);
 });

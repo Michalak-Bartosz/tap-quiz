@@ -208,6 +208,8 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
           </div>
     </>
   );
+  // In the pinned footer, where it takes no row of its own; cinema mode hides the footer, so there it stays with the question.
+  const autoEndNote = !gettingReady && autoEndMs != null && <p className="auto-end-note" role="status" style={{ '--auto-end-ms': `${autoEndMs}ms` } as CSSProperties}>{t('autoEndNote')}<span className="auto-end-bar" aria-hidden="true" /></p>;
   const getReady = gettingReady && (
     <>
       <GetReady seconds={readySeconds} title={t('getReadyTitle')} caption={t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
@@ -218,7 +220,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // From here on the 3-2-1 of a clip question shares the tree with the open question, so the player that loads behind it is
   // the one that plays. Nothing else of the question is on the page until it opens.
   return (
-    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= 4))) ? 'is-split' : ''} ${!active && crowd ? 'is-crowd' : ''}`}>
+    <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= (question.text.length > 80 ? 2 : 3)))) ? 'is-split' : ''} ${!active && crowd ? 'is-crowd' : ''}`}>
       {getReady}
       {!active && stageHeader}
       {!gettingReady && <NextTargetNote snapshot={snapshot} t={t} />}
@@ -228,7 +230,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
           <div className={gettingReady ? 'host-clip-warmup' : `host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}
             style={hasMedia ? { '--roster-rows': Math.ceil(snapshot.players.length / namesPerRow) } as CSSProperties : undefined}>
             {!gettingReady && stageHeader}
-            {!gettingReady && autoEndMs != null && <p className="auto-end-note" role="status" style={{ '--auto-end-ms': `${autoEndMs}ms` } as CSSProperties}>{t('autoEndNote')}<span className="auto-end-bar" aria-hidden="true" /></p>}
+            {cinema && autoEndNote}
             {hasMedia && <div className="host-question-media">
           {(question.imageUrl || question.audioSourceType) &&
             <HostMediaPlayer
@@ -289,10 +291,10 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
             })}
           </ul>}
           </div>
-          {!gettingReady && <div className="stage-footer">{isBuzzer ? <span className="stage-progress"><OverturnVerdict snapshot={snapshot} t={t} onCorrect={onCorrect} /></span> : <span className="stage-progress" role="status">{t('answeredProgress', {
+          {!gettingReady && <div className="stage-footer"><div className="stage-status">{isBuzzer ? <span className="stage-progress"><OverturnVerdict snapshot={snapshot} t={t} onCorrect={onCorrect} /></span> : <span className="stage-progress" role="status">{t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             total: new Intl.NumberFormat(locale).format(answeringPlayers.length),
-          })}</span>}<span className="stage-actions">
+          })}</span>}{!cinema && autoEndNote}</div><span className="stage-actions">
             {(canPause(snapshot) || paused) && <button className="button button-quiet" onClick={onPause} aria-keyshortcuts="P" title="P"><Icon name={paused ? 'playArrow' : 'pause'} /> {t(paused ? 'resumeQuestion' : 'pauseQuestion')}</button>}
             <button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></span></div>}
         </>

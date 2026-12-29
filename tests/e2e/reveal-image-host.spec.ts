@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { pageOverflow } from './helpers/host-fit';
 import { expectZoomedOut, recordReveal } from './helpers/reveal';
 import { createRoom, openPhone, openQuiz, seedQuiz } from './helpers/room';
 import { png } from './helpers/media';
@@ -60,4 +61,21 @@ test('a question can open its picture in cinema mode and keep it zoomed after th
   // Longer than the pause before a zoom-out starts and the glide itself.
   await host.waitForTimeout(2500);
   expect(await picture.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a)).toBeCloseTo(3, 1);
+});
+
+// Regression: under the question, the revealed picture pushed the last answer bars behind the pinned buttons.
+test('a result with a zoomed picture and long answers fits the Host screen', async ({ context }) => {
+  const options = ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney, Australia', 'Big Ben in London, United Kingdom'];
+  await seedQuiz(context, [{ id: 'z', text: 'Which of these famous landmarks is shown in this photograph, and in which city is it located?', options, correctOptionIndex: 1, timeLimit: 60, imageUrl: png(200, 500), imageZoom: 3 }], { title: 'Tall zoom quiz', rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const host = await openQuiz(context, 'Tall zoom quiz', (page) => page.setViewportSize({ width: 1024, height: 768 }));
+  const link = await createRoom(host);
+  for (const name of ['Ola', 'Bob']) await openPhone(context, link, name);
+  await expect(host.locator('.roster-player')).toHaveCount(2);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.reveal-image img')).toBeVisible();
+  for (const [width, height] of [[1024, 768], [1366, 768], [1920, 1080]]) {
+    await host.setViewportSize({ width, height });
+    await expect.poll(() => pageOverflow(host), { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
+  }
 });
