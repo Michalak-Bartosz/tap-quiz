@@ -354,6 +354,8 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
             }
             disposed = true;
             nextSession();
+            // A clip cut on its way or while it played goes on in the next embed, also when only the Host's hand had started it.
+            if (!clipEndedRef.current && (lastState === api.PlayerState.PLAYING || lastState === api.PlayerState.BUFFERING)) setWanted(true);
             // A clip that is over keeps its finished state: the new embed only waits for a replay.
             if (clipEndedRef.current) reachedRef.current = undefined;
             if (switchesRef.current + 1 >= sessionCount()) {

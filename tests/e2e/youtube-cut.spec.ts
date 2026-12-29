@@ -88,3 +88,15 @@ test('a clip inside the first minute is tried again without a word', async ({ co
   await expect(host.locator('.youtube-cover-label')).toBeVisible();
   await expect(host.locator('.youtube-cut-notice')).toHaveCount(0);
 });
+
+test('a clip the Host started by hand after a reload goes on playing when it is cut', async ({ context }) => {
+  const host = await startClip(context, { currentTime: 65 }, { ...clip, audioStartSec: 40 });
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).click();
+  await host.getByRole('button', { name: 'Enable sound' }).click();
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+  await youtube(host).cut();
+  await expect.poll(async () => (await youtube(host).read()).created).toBe(2);
+  await expect(host.locator('.youtube-controls')).toHaveClass(/is-playing/);
+});
