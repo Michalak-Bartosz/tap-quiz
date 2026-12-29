@@ -1,0 +1,22 @@
+/* While a question is on, the Host card reaches the bottom of the window at every size: during the 3-2-1 and after it, with a
+ * picture, a clip or text alone. */
+.app-shell:has(> .host-room-question) { display: flex; flex-direction: column; }
+/* A flex item with auto side margins shrinks to its content unless it is given the width. */
+.host-room-page.host-room-question { display: flex; flex: 1 0 auto; flex-direction: column; width: 100%; }
+.host-room-question > .room-layout-playing { flex: 1; grid-template-rows: 1fr; }
+/* The card's free height goes to the answers: the tiles grow, what has no tiles (buzzer, slider, ordering) stays in the middle. */
+.host-room-page.host-room-question .host-question-body:not(.is-cinema) { flex: 1; grid-template-areas: 'head' 'media' 'answers' 'players'; grid-template-rows: auto auto 1fr auto; }
+.host-room-page.host-room-question .host-question-body:not(.has-media) { grid-template-areas: 'head' 'answers' 'players'; grid-template-rows: auto 1fr auto; }
+.host-room-question .host-question-answers { justify-content: center; }
+.host-room-question .host-question-answers > .answer-board { flex: 1; }
+/* Beside the answers (the two columns of host-media-layout.css) the picture or clip stands in the middle of the height. */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) { grid-template-areas: 'media head' 'media answers' 'media players'; grid-template-rows: auto 1fr auto; }
+  .host-room-question .host-question-body.has-media:not(.is-cinema) > .host-question-media { align-self: center; }
+}
+/* A phone held sideways: the 3-2-1 still fits without scrolling. */
+@media (max-height: 30rem) {
+  .host-room-page.host-room-countdown { padding-block: var(--space-2); }
+  .host-room-countdown .roster-panel { padding-block: var(--space-2); }
+  .host-room-countdown .get-ready { gap: var(--space-1); }
+}

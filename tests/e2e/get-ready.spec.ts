@@ -54,24 +54,40 @@ test('a phone whose clock runs ahead never gets stuck on "Get ready" when the co
   await expect(phone.locator('.answer-option').first()).toBeEnabled();
 });
 
-// The panel around the number used to end right under it before a picture or a clip, and in a narrow or low window.
+/** Whether the Host's card ends at the bottom of the window, which then needs no scrolling. */
+async function expectFullCard(host: Page, sizes: ReadonlyArray<readonly [number, number]>) {
+  for (const [width, height] of sizes) {
+    await host.setViewportSize({ width, height });
+    await expect.poll(() => host.evaluate(() => {
+      const gap = innerHeight - document.querySelector('.roster-panel')!.getBoundingClientRect().bottom;
+      const scroll = document.documentElement.scrollHeight - innerHeight;
+      return gap >= 0 && gap <= innerHeight * 0.05 && scroll <= 0 ? 'full' : `gap ${Math.round(gap)}, scroll ${scroll}`;
+    }), { message: `${width}x${height}` }).toBe('full');
+  }
+}
+
+// The panel around the number used to end right under it before a picture or a clip, and in a narrow or low window; the
+// question after it ended under its content.
 for (const [name, extra] of [['a text', {}], ['a picture', { imageUrl: png(600, 200) }]] as const) {
-  test(`the countdown before ${name} question fills the Host window at every size`, async ({ context }) => {
+  test(`the Host card fills the window during the countdown and ${name} question after it`, async ({ context }) => {
     const { host, link } = await openRoom(context, [question('2 + 2?', extra)], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
     await joinPhone(context, link, 'Ola');
     await host.bringToFront();
     // The Host's clock stands still, so the countdown stays on screen while the window changes.
-    await host.evaluate(() => { const now = Date.now(); Date.now = () => now; });
+    await host.evaluate(() => {
+      const real = Date.now;
+      const now = real();
+      Date.now = () => now;
+      Object.assign(window, { resume: () => { Date.now = real; } });
+    });
     await host.getByRole('button', { name: /Start game/ }).click();
     await expect(host.locator('.get-ready')).toBeVisible();
-    for (const [width, height] of [[1920, 1080], [1280, 600], [800, 600], [390, 844], [844, 390]]) {
-      await host.setViewportSize({ width, height });
-      await expect.poll(() => host.evaluate(() => {
-        const gap = innerHeight - document.querySelector('.roster-panel')!.getBoundingClientRect().bottom;
-        const scroll = document.documentElement.scrollHeight - innerHeight;
-        return gap >= 0 && gap <= innerHeight * 0.05 && scroll <= 0 ? 'full' : `gap ${Math.round(gap)}, scroll ${scroll}`;
-      }), { message: `${width}x${height}` }).toBe('full');
-    }
+    await expectFullCard(host, [[1920, 1080], [1280, 600], [800, 600], [390, 844], [844, 390]]);
+
+    await host.evaluate(() => (window as unknown as { resume: () => void }).resume());
+    await expect(host.locator('.host-question-body')).toBeVisible();
+    // Sizes the question fits without scrolling.
+    await expectFullCard(host, [[1920, 1080], [1280, 720], [1024, 768], [768, 1024]]);
   });
 }
 
