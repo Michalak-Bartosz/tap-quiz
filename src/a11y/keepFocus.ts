@@ -15,6 +15,8 @@ type Held = { element: HTMLElement; label: string; main: HTMLElement | null; pla
 
 const labelOf = (element: HTMLElement) => (element.getAttribute('aria-label') ?? element.textContent ?? '').trim();
 const destructive = (element: HTMLElement) => element.matches('.danger, .button-danger');
+/** An "i" opens its tip the moment it has the focus. */
+const tip = (element: HTMLElement) => element.matches('.info-tip');
 
 const usable = (element: HTMLElement) => element.isConnected && !element.matches(':disabled') && !element.closest('[inert]')
   && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
@@ -42,7 +44,7 @@ export function focusScreenHeading(): boolean {
 
 /**
  * The control that now stands where the lost one did, in the closest container that is still on the page: one of the same
- * name (the next "Duplicate question"), else the one at the same place, never a delete button in place of something else.
+ * name (the next "Duplicate question"), else the one at the same place, never a delete button or an "i" in place of something else.
  */
 function successor({ element, label, main, place }: Held): HTMLElement | undefined {
   // Another screen: App moves the focus to its heading.
@@ -57,7 +59,7 @@ function successor({ element, label, main, place }: Held): HTMLElement | undefin
     const distance = (control: HTMLElement) => Math.abs(controls.indexOf(control) - at);
     const nearest = (of: HTMLElement[]) => of.sort((a, b) => distance(a) - distance(b))[0];
     const found = nearest(controls.filter((control) => label && labelOf(control) === label))
-      ?? nearest(controls.filter((control) => destructive(element) || !destructive(control)));
+      ?? nearest(controls.filter((control) => (destructive(element) || !destructive(control)) && (tip(element) || !tip(control))));
     if (found) return found;
   }
   return undefined;

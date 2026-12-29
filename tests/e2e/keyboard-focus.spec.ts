@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
+import { wav } from './helpers/media';
 import { createRoom, joinPhone, openQuiz, openRoom, seedQuiz } from './helpers/room';
 import { stubYouTube } from './helpers/youtube';
 
@@ -177,6 +178,13 @@ test('the focus stays in place when a control of the editor removes itself', asy
 
   await press('Add media');
   await expect(page.locator('main :focus')).toHaveCount(1);
+
+  // A clip with no address to open: the focus goes past the card's "i", whose tip would cover the card.
+  await page.getByRole('textbox', { name: 'Paste a link' }).fill(`data:audio/wav;base64,${wav(1).toString('base64')}`);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.clip-source')).toBeVisible();
+  await expect(page.locator('.media-card :focus:not(.info-tip)')).toHaveCount(1);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
 
   await page.locator('.add-ai').focus();
   await page.keyboard.press('Enter');
