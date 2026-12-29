@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The Player limit and join approval you set now also stay on the **Room setup** screen, when the quiz brings its own rules or you pick a ready-made set. An AI answer with a link to a Jamendo track or a Wikimedia file page plays it, like the same link in the editor, and a linked `.mov`, `.m4v` or `.ogv` film is shown instead of only heard.
 - SoundCloud on Android: a clip that starts later in a track no longer lets a moment of the track’s beginning be heard first. In the editor, a clip that cannot be played for lack of internet says so, instead of blaming the link, and loads once you are back online.
 - The coloured bar of a message or a question (red before something is deleted) shows again. **Change rules** in the lobby fits a narrow phone, and Tab stays in a question asked over that dialog. A pasted AI answer has its SoundCloud links checked too, the key of a private track is kept, and a link SoundCloud does not answer about is no longer called a wrong link.
 
