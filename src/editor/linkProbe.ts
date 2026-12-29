@@ -1,7 +1,7 @@
 /** Asks the browser what a link really holds, and copies linked pictures into the quiz where the site allows it. */
 import { imageFileToDataUrl } from '../media/imageFile';
 import { linkKind } from './mediaIntake';
-import { jamendoStream, type LinkService } from './linkService';
+import { jamendoStream, wikimediaRedirect, type LinkService } from './linkService';
 import { findWikimediaFile, type WikimediaFile } from './wikimedia';
 import { checkTrack } from '../media/soundcloud';
 
@@ -74,8 +74,8 @@ export async function resolveLink(url: string, link: LinkService): Promise<Resol
   if (link.service === 'wikimedia') {
     const found = navigator.onLine ? await findWikimediaFile(link.host, link.title) : null;
     if (found) return found;
-    // The wiki's own redirect to the file; it plays and shows, only the picture cannot be copied into the quiz.
-    const redirect = `https://${link.host}/wiki/Special:FilePath/${encodeURIComponent(link.title.slice(link.title.indexOf(':') + 1))}`;
+    // Without the wiki's answer only the picture cannot be copied into the quiz.
+    const redirect = wikimediaRedirect(link.host, link.title);
     const kind = await probeLink(redirect, linkKind(redirect) === 'image' ? 'image' : 'clip');
     return kind && { kind, url: redirect };
   }
