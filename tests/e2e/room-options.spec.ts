@@ -116,6 +116,48 @@ test('rules the Host tuned can be saved under a name, chosen again and deleted',
   await expect(host.getByRole('button', { name: 'My rules', exact: true })).toHaveCount(0);
 });
 
+test('a full list of saved rules loses its oldest set only after the Host agrees', async ({ context }) => {
+  const host = await setUp(context);
+  await host.locator('.room-advanced > summary').click();
+  await host.getByLabel('Lives per Player').click();
+  await host.getByRole('option', { name: '2' }).click();
+  const save = async (name: string) => {
+    await host.getByRole('button', { name: 'Save these rules' }).click();
+    await host.locator('.save-rules-form input').fill(name);
+    await host.locator('.save-rules-form input').press('Enter');
+  };
+  const saved = host.getByRole('group', { name: 'Saved rules' }).locator('.chip');
+  await host.evaluate(() => {
+    const options = JSON.parse(localStorage.getItem('tapquiz_room_options_v1')!);
+    const sets = Array.from({ length: 12 }, (_, index) => ({ id: `id${index + 1}`, name: `Set ${index + 1}`, options: { ...options, lives: 5 } }));
+    localStorage.setItem('tapquiz_rule_presets_v1', JSON.stringify(sets));
+  });
+
+  await save('One more');
+  const dialog = host.getByRole('alertdialog', { name: 'Delete the oldest saved rules?' });
+  await expect(dialog).toContainText('Saving “One more” deletes the oldest one: “Set 1”.');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  // The typed name stays, and nothing was saved or deleted.
+  await expect(host.locator('.save-rules-form input')).toHaveValue('One more');
+  expect(await host.evaluate(() => localStorage.getItem('tapquiz_rule_presets_v1'))).not.toContain('One more');
+
+  await host.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Delete and save' }).click();
+  await expect(saved).toHaveCount(12);
+  await expect(saved.first()).toHaveText('Set 2');
+  await expect(saved.last()).toHaveText('One more');
+
+  // Saving under a name that is already there only replaces that set, without a question.
+  // The current rules are a saved set by now, so they have to change before they can be saved again.
+  await host.getByLabel('Lives per Player').click();
+  await host.getByRole('option', { name: '3' }).click();
+  await save('set 5');
+  await expect(dialog).toHaveCount(0);
+  await expect(saved).toHaveCount(12);
+  await expect(saved.last()).toHaveText('set 5');
+});
+
 test('a set of rules saved in another tab survives saving and deleting in this one', async ({ context }) => {
   // Lives are not part of a ready-made set, so the Room's rules can be saved.
   const tune = async (tab: Page) => {
