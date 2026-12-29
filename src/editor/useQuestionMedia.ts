@@ -126,6 +126,7 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     notify.dismiss('media-intake');
     if (found === 'missing') return fail(tx('intakeMissing'));
     if (found === 'blocked') return fail(tx('intakeBlocked'));
+    if (found === 'noAnswer') return fail(tx('intakeNoAnswer'));
     if (!found) return fail(tx(navigator.onLine ? 'intakeNotMedia' : 'intakeOffline'));
     if (found.kind === 'soundcloud') return clip((question) => ({ ...withNewClip(question, 'soundcloud'), audioUrl: found.url }));
     if (found.kind === 'clip') return clip((question) => ({ ...withNewClip(question, 'url'), audioUrl: found.url }));

@@ -75,3 +75,14 @@ test('a SoundCloud track that is gone says so and does not hold the question', a
   await expect(page.locator('.answer-board')).toBeVisible();
   await context.close();
 });
+
+test('a link SoundCloud does not answer about is not called a wrong link', async ({ page }) => {
+  await useEnglish(page);
+  await page.route('https://soundcloud.com/oembed**', (route) => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create quiz' }).first().click();
+  await page.getByRole('button', { name: 'Add media' }).click();
+  await pasteLink(page, TRACK);
+  await expect(page.getByText('SoundCloud did not answer')).toBeVisible();
+  await expect(clipSource(page)).toHaveCount(0);
+});

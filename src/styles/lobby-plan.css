@@ -17,13 +17,14 @@
 .dialog-card.room-rules-dialog { display: flex; flex-direction: column; overflow: hidden; }
 .room-rules-dialog > :not(.room-rules-fields) { flex: none; }
 /* The padding leaves room for the focus rings, which the scroll box would cut off. */
-.room-rules-fields { display: grid; grid-auto-rows: max-content; gap: var(--space-3); min-height: 0; overflow: auto; margin: calc(-1 * var(--space-1)); padding: var(--space-1); }
+.room-rules-fields { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--space-3); min-height: 0; overflow: auto; margin: calc(-1 * var(--space-1)); padding: var(--space-1); }
 /* A window too low even for that (a phone on its side with very large text): the whole dialog scrolls again. */
 @media (max-height: 30rem) {
   .dialog-card.room-rules-dialog { overflow: auto; }
   .room-rules-fields { flex: none; overflow: visible; }
 }
-.pick-quiz-list { display: grid; gap: var(--space-2); max-height: 50vh; overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
+/* The list gives way on a low screen, so Cancel stays in sight below it. */
+.pick-quiz-list { display: grid; gap: var(--space-2); max-height: max(7rem, min(50vh, calc(92vh - 13.5rem))); overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
 .pick-quiz { display: flex; align-items: center; gap: var(--space-3); width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--ink); background: var(--surface); font: inherit; text-align: start; cursor: pointer; }
 .pick-quiz:hover { border-color: var(--primary); }
 .pick-quiz[aria-current] { border-color: var(--primary); background: var(--primary-soft); }

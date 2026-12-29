@@ -182,3 +182,37 @@ test('a set of rules saved in another tab survives saving and deleting in this o
   await first.getByRole('button', { name: 'Delete saved rules From the first tab' }).click();
   await expect(first.getByRole('button', { name: 'From the second tab', exact: true })).toBeVisible();
 });
+
+test('Tab stays in a question asked over the rules dialog of the lobby', async ({ context }) => {
+  const host = await setUp(context);
+  await createRoom(host);
+  await host.getByRole('button', { name: 'Change rules' }).click();
+  const rules = host.getByRole('dialog', { name: 'Room rules' });
+  await rules.locator('.room-advanced > summary').click();
+  await rules.getByLabel('Lives per Player').click();
+  await host.getByRole('option', { name: '2' }).click();
+  await host.evaluate(() => {
+    const options = { lives: 5 };
+    localStorage.setItem('tapquiz_rule_presets_v1', JSON.stringify(Array.from({ length: 12 }, (_, index) => ({ id: `id${index}`, name: `Set ${index}`, options }))));
+  });
+  await rules.getByRole('button', { name: 'Save these rules' }).click();
+  await rules.locator('.save-rules-form input').fill('One more');
+  await rules.locator('.save-rules-form input').press('Enter');
+  const question = host.getByRole('alertdialog');
+  await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  for (const [key, name] of [['Tab', 'Delete and save'], ['Tab', 'Cancel'], ['Shift+Tab', 'Delete and save'], ['Shift+Tab', 'Cancel']]) {
+    await host.keyboard.press(key);
+    await expect(question.getByRole('button', { name })).toBeFocused();
+  }
+});
+
+test('the rules dialog of the lobby fits a narrow phone', async ({ context }) => {
+  const host = await setUp(context);
+  await host.setViewportSize({ width: 320, height: 568 });
+  await createRoom(host);
+  await host.getByRole('button', { name: 'Change rules' }).click();
+  const rules = host.getByRole('dialog', { name: 'Room rules' });
+  await rules.locator('.room-advanced > summary').click();
+  // A list's long closed label must not stretch the dialog: everything past its edge would be cut off.
+  expect(await rules.evaluate((card) => card.scrollWidth - card.clientWidth)).toBe(0);
+});

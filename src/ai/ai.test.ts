@@ -114,6 +114,14 @@ describe('a SoundCloud link given as a plain link', () => {
     expect(made.questions.map((question) => question.audioSourceType)).toEqual(['soundcloud', 'url', 'url']);
     expect(made.questions[0].audioUrl).toBe('https://soundcloud.com/a/b');
   });
+
+  it('keeps the key of a private track and writes a named SoundCloud clip the same way', () => {
+    const made = normalizeAiQuiz({ questions: [
+      { audioSourceType: 'url', audioUrl: 'https://soundcloud.com/a/b/s-Xyz12?si=1' },
+      { audioSourceType: 'soundcloud', audioUrl: 'www.soundcloud.com/a/b?utm_source=x' },
+    ] }) as { questions: Array<Record<string, unknown>> };
+    expect(made.questions.map((question) => question.audioUrl)).toEqual(['https://soundcloud.com/a/b/s-Xyz12', 'https://soundcloud.com/a/b']);
+  });
 });
 
 describe('quiz problems', () => {

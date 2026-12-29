@@ -3,7 +3,8 @@
    editor save bar. It falls back to the plain card where backdrop-filter is missing, in projector mode and in forced colours. */
 
 /* Floating layers share the glass recipe. Toasts and dialogs carry sentences, so they use a denser tint (--glass-tint-text) that keeps muted text readable over anything. */
-.select-menu, .toast-item, .dialog-card, .studio-footer {
+/* Toasts and dialogs take the glass edge in notify.css: a border-color here would paint over their tone bar. */
+.select-menu, .studio-footer {
   border-color: var(--glass-edge);
 }
 @supports (backdrop-filter: blur(var(--hairline))) {
