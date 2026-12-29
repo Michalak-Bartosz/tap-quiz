@@ -7,7 +7,7 @@
 .podium-empty { max-width: 31.25rem; min-height: 7.5rem; margin: var(--space-5) auto; }
 
 /* Steps stand side by side on one floor; the figures rest on them. */
-.podium-cards { display: grid; grid-template-columns: repeat(3, 1fr); justify-content: center; align-items: end; gap: var(--space-1h); border-bottom: 0.25rem solid var(--line); }
+.podium-cards { display: grid; grid-template-columns: repeat(var(--places), minmax(0, 17rem)); justify-content: center; align-items: end; gap: var(--space-1h); border-bottom: 0.25rem solid var(--line); }
 .podium-card { min-width: 0; display: flex; flex-direction: column; text-align: center; }
 .podium-card.place-1 { --medal: var(--medal-gold); --step-h: 8.5rem; --avatar-size: 6rem; --reveal-delay: 2.2s; }
 .podium-card.place-2 { --medal: var(--medal-silver); --step-h: 6rem; --avatar-size: 4.75rem; --reveal-delay: .9s; }
@@ -107,6 +107,9 @@
   .podium-card.place-1 .podium-avatar::before { width: 11rem; height: 11rem; top: calc(50% - 5.5rem); left: calc(50% - 5.5rem); }
   .podium-actions { flex-direction: column; align-items: stretch; }
 }
+
+/* Four to six share the places (a tie): on a phone they stand three to a row, or the figures and their ribbons overlap. */
+@media (max-width: 35rem) { .podium-cards[data-crowded] { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-4); } }
 
 /* The narrowest phones: a ten-letter first name keeps to one line in its third of the width. */
 @media (max-width: 22.5rem) { .podium-figure h2, .place-1 .podium-figure h2 { font-size: var(--fs-sm); } }

@@ -15,3 +15,9 @@
 }
 @keyframes auto-end-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .auto-end-bar { animation: none; } }
+/* In the pinned footer it takes the answered counter's place ("everyone" says as much), so the footer keeps its height and
+ * nothing moves. */
+.stage-status { min-width: 0; }
+.stage-status:has(.auto-end-note) > .stage-progress[role='status'] { display: none; }
+.stage-footer .auto-end-note { margin: 0; line-height: 1.2; }
+.stage-footer .auto-end-bar { margin-top: var(--space-1); }

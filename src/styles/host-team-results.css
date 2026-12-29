@@ -1,7 +1,8 @@
 /*
  * Round summary on a TV, projector or laptop (landscape): the answer and its distribution sit on the left, the ranking on the
  * right, and the button that moves on spans the bottom. Stacked, the screen grows with every team or Player and scrolls at 720p.
- * A team game always does this; without teams it takes four ranked Players, or any ranking beside a picture.
+ * A team game always does this; without teams it takes three ranked Players (two under a long question), or any ranking beside
+ * a picture.
  * Below this width or in portrait the groups stay in one column (`display: contents`).
  */
 .summary-answer, .summary-ranking { display: contents; }

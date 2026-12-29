@@ -4,6 +4,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On the Host screen the "Everyone has answered" note takes the answered counter's place in the bottom bar. Under a picture it slid behind that bar and made a 720p screen scroll.
+- A question's result fits a 720p screen with three Players too (two under a long question): the ranking stands beside the answer.
+- When four to six share a podium place, a phone shows them three to a row instead of on top of each other.
 - On a phone a new screen now starts at its top. It used to keep the scroll of the screen before, so a Practice question opened with its number and clock already scrolled away, and a result opened halfway down.
 - In a team lobby, or one with a judge link, the roster takes the height left on the screen before it cuts anybody off.
 - **Fix in quiz editor** in the lobby now leads back to the lobby, with the corrected quiz: **Save & use in Room** or **Back to the Room**. Before, the editor ended in the library, the fix never reached the open Room, and **Resume Room** left the phones on a connection that no longer played.
