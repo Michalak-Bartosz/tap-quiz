@@ -73,6 +73,16 @@ test('a phone whose Room was closed sees the game has ended, with nothing to fil
   await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
   await expect(phone.getByRole('heading', { name: 'Game over.' })).toBeVisible();
   await expect(phone.getByRole('textbox')).toHaveCount(0);
+  // The decoration in the corner covers no letter of the heading, with large browser text either.
+  const cdp = await context.newCDPSession(phone);
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 24 } });
+  await phone.setViewportSize({ width: 390, height: 780 });
+  expect(await phone.locator('.join-head h1').evaluate((title) => {
+    const star = document.querySelector('.player-illustration svg')!.getBoundingClientRect();
+    const letters = document.createRange();
+    letters.selectNodeContents(title);
+    return [...letters.getClientRects()].some((line) => line.right > star.left && line.left < star.right && line.bottom > star.top && line.top < star.bottom);
+  })).toBe(false);
   await phone.getByRole('button', { name: 'Back to library' }).click();
   await expect(phone.getByRole('heading', { name: 'Your quiz library' })).toBeVisible();
 });

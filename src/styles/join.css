@@ -4,7 +4,8 @@
 .join-card > * { min-width: 0; }
 .join-card .player-illustration { position: absolute; top: var(--space-3); right: var(--space-4h); color: var(--illustration-warm); font-size: var(--fs-45); }
 
-.join-head { display: grid; gap: var(--space-2); padding-right: var(--space-7); }
+/* The heading leaves the whole width of the decoration (one `--fs-45` square) free, so no line runs under it. */
+.join-head { display: grid; gap: var(--space-2); padding-right: var(--fs-45); }
 .join-head > * { margin: 0; }
 .join-head .eyebrow { margin-bottom: var(--space-1); }
 .join-head h1 { font: 800 clamp(2rem, 8vw, 2.375rem) / 1.08 var(--font-display); letter-spacing: -0.0625rem; text-wrap: balance; overflow-wrap: anywhere; }
@@ -26,5 +27,7 @@
 /* The team picker is a native <select> in some paths; match it to the text inputs. */
 .join-card select { width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) var(--space-3h); color: var(--ink); background: var(--surface); font-size: var(--fs-sm); }
 
-@media (max-width: 30rem) { .join-page { padding-top: var(--space-5); } .join-card { padding: var(--space-4h) var(--space-4); } .join-head { padding-right: var(--space-6); } }
+@media (max-width: 30rem) { .join-page { padding-top: var(--space-5); } .join-card { padding: var(--space-4h) var(--space-4); } }
+/* A narrow phone for its text size has no room to spare for a decoration: the heading gets the whole line. */
+@media (max-width: 19rem) { .join-card .player-illustration { display: none; } .join-head { padding-right: 0; } }
 
