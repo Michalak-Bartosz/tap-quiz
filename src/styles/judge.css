@@ -2,7 +2,7 @@
 .judge-head { display: flex; align-items: center; gap: var(--space-2); }
 .judge-head h1 { font-size: var(--fs-lg); margin: 0; }
 .judge-question { font-size: var(--fs-lg); margin: 0; }
-.judge-note { opacity: 0.8; display: flex; gap: var(--space-2); align-items: center; }
+.judge-note { opacity: 0.8; display: flex; gap: var(--space-2); align-items: center; min-width: 0; overflow-wrap: anywhere; }
 .judge-answers ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
 .judge-answers li { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); border: var(--hairline) solid var(--line); }
 .judge-answers li strong { font-size: var(--fs-xl); overflow-wrap: anywhere; }

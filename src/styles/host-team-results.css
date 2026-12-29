@@ -1,13 +1,13 @@
 /*
  * Round summary on a TV, projector or laptop (landscape): the answer and its distribution sit on the left, the ranking on the
  * right, and the button that moves on spans the bottom. Stacked, the screen grows with every team or Player and scrolls at 720p.
- * A team game always does this; without teams it takes four ranked Players.
+ * A team game always does this; without teams it takes four ranked Players, or any ranking beside a picture.
  * Below this width or in portrait the groups stay in one column (`display: contents`).
  */
 .summary-answer, .summary-ranking { display: contents; }
 
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
-  .host-stage.is-split:has(> .summary-ranking) {
+  .host-stage.is-split:has(.summary-ranking) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr auto;
@@ -15,10 +15,16 @@
     row-gap: 0;
     align-content: start;
   }
+  /* A question with a picture: the picture joins the answer on the left. Beside both, the ranking was a column too narrow
+   * for a name. */
+  .host-stage.is-split > .host-summary-body, .host-stage.is-split .host-summary-info { display: contents; }
+  .host-stage.is-split .host-summary-body > .reveal-image { grid-column: 1; grid-row: 3; position: static; margin-bottom: var(--space-3); --media-h: max(9rem, min(calc(var(--fit-h) - 35.5rem), 12.5rem), calc(var(--fit-h) - 42rem)); }
+  .host-stage.is-split:has(> .host-summary-body) .answer-distribution { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+  .host-stage.is-split:has(> .host-summary-body) .summary-answer { grid-row: 4; }
   .host-stage.is-split > .single-host { grid-column: 1 / -1; grid-row: 1; margin-bottom: var(--space-2); }
   .host-stage.is-split > .stage-question { grid-column: 1; grid-row: 2; margin-bottom: var(--space-3); }
-  .host-stage.is-split > .summary-answer { grid-column: 1; grid-row: 3 / span 2; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-  .host-stage.is-split > .summary-ranking { grid-column: 2; grid-row: 2 / span 3; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .host-stage.is-split .summary-answer { grid-column: 1; grid-row: 3 / span 2; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .host-stage.is-split .summary-ranking { grid-column: 2; grid-row: 2 / span 3; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
   .host-stage.is-split > .summary-actions:last-child { grid-column: 1 / -1; grid-row: 5; margin-top: var(--space-3); }
   /* The question was read while it was open: in half a column a long one steps down, so the bars stay above the buttons. */
   .host-stage.is-split > .stage-question h2[data-long] { font-size: clamp(var(--fs-lg), 1.6vw, var(--fs-2xl)); line-height: 1.2; }
@@ -38,13 +44,15 @@
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
   .host-stage.is-split > .stage-question { margin-bottom: var(--space-2); }
   .host-stage.is-split > .stage-question .timer-orb { width: 3.5rem; height: 3.5rem; flex-basis: 3.5rem; font-size: var(--fs-xl); }
-  .host-stage.is-split > .summary-answer { gap: var(--space-2); }
+  .host-stage.is-split .summary-answer { gap: var(--space-2); }
   .host-stage.is-split > .summary-actions:last-child { margin-top: var(--space-2); }
   .host-stage.is-split .host-order-list { grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--space-1); margin: 0; }
   .host-stage.is-split .host-order-list li { gap: var(--space-2); padding: var(--space-1) var(--space-2); font-size: var(--fs-base); }
   .host-stage.is-split .host-order-list li::before { width: 1.5rem; height: 1.5rem; }
   .host-stage.is-split .stage-scores { gap: var(--space-1h); }
   .host-stage.is-split .stage-scores > div { min-height: 2.5rem; }
+  /* Five or six teams in projector type still end above the buttons. */
+  .host-stage.is-split .team-standings:has(> div:nth-child(5)) > div { padding-block: var(--space-1); }
   :root[data-projector='on'] .host-stage.is-split .answer-distribution > .distribution-row { padding-block: var(--space-1); }
   .host-stage.is-split .host-order-list:has([data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .host-stage.is-split :is(.host-order-list, .host-multi-list) li[data-long] { font-size: var(--fs-md); line-height: 1.2; }

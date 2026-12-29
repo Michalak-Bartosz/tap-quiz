@@ -14,3 +14,11 @@
 @media (min-width: 62.5rem) {
   .room-heading:has(.pending-joins) > div:first-child { flex: none; }
 }
+/* In the lobby a long queue scrolls within itself, so that the invitation and the start button stay on the screen. */
+@media (min-width: 37.5rem) and (min-height: 30rem) {
+  .pending-joins:not([data-compact]) { flex: none; max-height: max(10rem, calc(100vh / var(--host-zoom, 1) - 34rem)); overflow-y: auto; }
+  /* Somebody is at the door: the note that nobody has come yet leaves the room to the queue. */
+  .roster-panel:has(> .pending-joins) > .empty-roster { display: none; }
+  .roster-panel:has(> .pending-joins) > :is(.player-list, .team-lobby) { min-height: 7rem; }
+  .pending-joins:not([data-compact]) .pending-joins-head { position: sticky; top: calc(-1 * var(--space-3)); margin-top: calc(-1 * var(--space-3)); padding-top: var(--space-3); background: var(--primary-soft); }
+}

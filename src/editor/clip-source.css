@@ -8,3 +8,11 @@
   .clip-source button { grid-area: 3 / 1 / auto / -1; justify-self: end; }
 }
 .clip-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* The address is a link: on touch it needs a hit area (a block keeps the ellipsis, a flex box would lose it). */
+@media (pointer: coarse) {
+  a.clip-source-name { min-height: 2.75rem; align-content: center; }
+}
+/* Large letters on a small phone leave a few letters of a one-line address: it takes the whole card and wraps. */
+@media (max-width: 17rem) {
+  .clip-source-name { grid-column: 1 / -1; font-size: min(var(--fs-xs), 4vw); white-space: normal; overflow-wrap: anywhere; }
+}

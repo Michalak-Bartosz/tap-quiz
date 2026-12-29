@@ -50,6 +50,20 @@ export const editor: Walk = async (stage) => {
   await stage.visit(page, 'editor-crop');
   await page.keyboard.press('Escape');
 
+  await page.route('https://prod-1.storage.jamendo.com/**', (route) => route.fulfill({ body: silence(), contentType: 'audio/wav' }));
+  const link = async (url: string) => {
+    await page.locator('.quick-link input').fill(url);
+    await page.locator('.quick-link input').press('Enter');
+  };
+  await link('https://www.jamendo.com/track/1884527/sunny-morning');
+  await stage.visit(page, 'editor-link');
+  await page.locator('.clip-source .danger').click();
+  // The pointer stays where the button was, which may now be a tooltip's "i".
+  await page.mouse.move(0, 0);
+  await link('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT');
+  await stage.visit(page, 'editor-link-refused');
+  await page.locator('.quick-link input').fill('');
+
   await page.locator('.clip-file input[type="file"]').setInputFiles({ name: 'sound.wav', mimeType: 'audio/wav', buffer: silence() });
   await stage.visit(page, 'editor-clip');
 
