@@ -18,6 +18,10 @@ describe('links of a pasted quiz', () => {
   it('lists them by question', () => {
     expect(mediaLinks([quiz]).map(({ question: number, kind }) => [number, kind])).toEqual([[1, 'youtube'], [3, 'youtube'], [3, 'image']]);
   });
+  it('asks SoundCloud about its short link, which the reply keeps as a plain one', () => {
+    const linked = { ...quiz, questions: [{ ...quiz.questions[1], audioSourceType: 'url' as const, audioUrl: 'https://on.soundcloud.com/AbC123' }] };
+    expect(mediaLinks([linked]).map(({ kind, link }) => [kind, link])).toEqual([['soundcloud', 'https://on.soundcloud.com/AbC123']]);
+  });
   it('reads what YouTube says about a video', async () => {
     vi.stubGlobal('fetch', answer(200, { title: 'Song' }));
     expect(await checkVideo('dQw4w9WgXcQ')).toEqual({ state: 'ok', title: 'Song' });

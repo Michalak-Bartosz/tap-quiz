@@ -24,6 +24,11 @@ describe('readQuizFile', () => {
     expect(result.firstProblem).toContain('importErrQuiz');
   });
 
+  it('keeps the quiz of a ZIP whose list of clips is broken', async () => {
+    const zip = zipSync({ 'quiz.json': strToU8(JSON.stringify(quiz('Zipped'))), 'manifest.json': strToU8('{"version":1,') });
+    expect((await read(file(zip, 'quiz.zip'))).valid[0].title).toBe('Zipped');
+  });
+
   it('reads a ZIP package', async () => {
     const zip = zipSync({ 'quiz.json': strToU8(JSON.stringify(quiz('Zipped'))) });
     expect((await read(file(zip, 'quiz.zip'))).valid[0].title).toBe('Zipped');

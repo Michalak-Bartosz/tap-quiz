@@ -55,8 +55,9 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
     }
   };
   const brokenText = (kind: 'noJson' | 'syntax' | 'truncated', detail?: string) => kind === 'noJson' ? t('aiErrNoJson') : kind === 'truncated' ? t('aiErrTruncated') : t('aiErrSyntax', { detail: detail ?? '' });
+  const openQuote = locale === 'pl' ? '„' : '“';
   const describe = (summary: ReplySummary[]) => summary.map((entry) =>
-    `“${entry.title}”: ${formatQuestionCount(entry.questions, locale)} (${entry.kinds.map((kind) => t(KIND_LABELS[kind])).join(', ')})`).join('; ');
+    `${openQuote}${entry.title}”: ${formatQuestionCount(entry.questions, locale)} (${entry.kinds.map((kind) => t(KIND_LABELS[kind])).join(', ')})`).join('; ');
   const problemsFor = inspection.state === 'invalid' ? inspection : undefined;
   const media = useMediaCheck(inspection.state === 'ready' ? inspection.quizzes : problemsFor?.salvage?.quizzes, problemsFor?.salvage?.dropped);
   // With links to fix, asking for new ones is the main action.

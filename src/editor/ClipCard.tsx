@@ -49,7 +49,7 @@ function useEmbedCheck(videoId: string | undefined): 'blocked' | 'missing' | nul
 }
 
 /** The one field every link goes into; which service it is, the app reads from the address. */
-function LinkField({ tx, onLink }: { tx: EditorText; onLink: (url: string) => void }) {
+function LinkField({ tx, onLink }: { tx: EditorText; onLink: (url: string) => Promise<boolean> }) {
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState('');
   const submit = (text: string) => {
@@ -58,7 +58,8 @@ function LinkField({ tx, onLink }: { tx: EditorText; onLink: (url: string) => vo
     setProblem(wrong);
     if (!url || wrong) return;
     setValue('');
-    onLink(url);
+    // A link refused only after it was asked about comes back, to be corrected or tried again.
+    void onLink(url).then((taken) => { if (!taken) setValue((typed) => typed || url); });
   };
   return (
     <>
@@ -117,7 +118,7 @@ type Props = {
   onUploadMedia: (file: File) => void;
   /** Takes the clip away, leaving the field for another one. */
   onRemove: () => void;
-  onLink: (url: string) => void;
+  onLink: (url: string) => Promise<boolean>;
 };
 
 export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx, onChange, onUploadMedia, onRemove, onLink }: Props) {

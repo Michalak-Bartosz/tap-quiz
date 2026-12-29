@@ -5,6 +5,7 @@
  */
 import type { Quiz } from '../domain';
 import { loadsAsClip, loadsAsImage } from '../editor/linkProbe';
+import { readLink } from '../editor/linkService';
 import { checkTrack } from '../media/soundcloud';
 import { checkVideo } from '../media/youtubeCheck';
 import { playableCopy } from '../editor/wikiCopies';
@@ -19,10 +20,13 @@ const RETRY_MS = [1_500, 4_000];
 /** Every link of the quizzes, in question order (files stored in the quiz itself cannot be broken). */
 export function mediaLinks(quizzes: Quiz[]): MediaLink[] {
   return quizzes.flatMap((quiz) => quiz.questions).flatMap((question, index) => {
+    const file = question.audioSourceType === 'url' ? question.audioUrl : undefined;
+    // A short link of SoundCloud names no track, so the reply keeps it as a plain link; SoundCloud is asked about it all the same.
+    const short = file && readLink(file).service === 'soundcloud' ? file : undefined;
     const found: [MediaLink['kind'], string | undefined][] = [
       ['youtube', question.audioSourceType === 'youtube' ? question.youtubeVideoId : undefined],
-      ['soundcloud', question.audioSourceType === 'soundcloud' ? question.audioUrl : undefined],
-      ['file', question.audioSourceType === 'url' ? question.audioUrl : undefined],
+      ['soundcloud', question.audioSourceType === 'soundcloud' ? question.audioUrl : short],
+      ['file', short ? undefined : file],
       ['image', question.imageUrl?.startsWith('https:') ? question.imageUrl : undefined],
     ];
     return found.flatMap(([kind, link]) => link
