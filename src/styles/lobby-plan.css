@@ -11,12 +11,6 @@
   .room-heading > .lobby-plan { order: 1; flex-basis: 100%; justify-content: space-between; }
   .lobby-plan-text { text-align: start; }
 }
-/* A 1024 px projector: beside the heading the plan would be a narrow column as tall as half the screen. */
-@media (min-width: 50.0625rem) and (max-width: 74.999rem) {
-  :root[data-projector='on'] .room-heading:has(> .lobby-plan) { flex-wrap: wrap; }
-  :root[data-projector='on'] .room-heading > .lobby-plan { order: 1; flex-basis: 100%; justify-content: space-between; }
-  :root[data-projector='on'] .lobby-plan-text { text-align: start; }
-}
 
 .dialog-card.pick-quiz-dialog, .dialog-card.room-rules-dialog { width: min(40rem, 100%); }
 /* The rules scroll between the title and the buttons, so applying them never needs scrolling to the end. */

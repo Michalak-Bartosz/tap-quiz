@@ -10,7 +10,9 @@
 .active-player-list > li.out-of-game .active-player-name { text-decoration: line-through; }
 .lives-compact { gap: var(--space-0h); font-weight: 700; font-variant-numeric: tabular-nums; }
 /* The kick button floats over the tile's corner (as in a crowded Room) so the nickname keeps the whole first row. */
-/* A tile as wide as its content has room for the hearts beside the name: every row of Players saves a line. */
-.active-player-list[data-density='roomy'] > li.has-lives { flex-wrap: nowrap; }
-.active-player-list[data-density='roomy'] > li.has-lives .active-player-name { flex: 1 1 auto; }
-.active-player-list[data-density='roomy'] > li.has-lives > .lives { flex: 0 0 auto; order: 0; padding-left: 0; }
+/* More than eight Players on a wide screen: the hearts stand beside the name, so every row of the roster saves a line. */
+@media (min-width: 50.0625rem) {
+  .active-player-list[data-density='roomy']:has(> li:nth-child(9)) > li.has-lives { flex-wrap: nowrap; }
+  .active-player-list[data-density='roomy']:has(> li:nth-child(9)) > li.has-lives .active-player-name { flex: 1 1 auto; }
+  .active-player-list[data-density='roomy']:has(> li:nth-child(9)) > li.has-lives > .lives { flex: 0 0 auto; order: 0; padding-left: 0; }
+}
