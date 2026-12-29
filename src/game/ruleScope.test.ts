@@ -17,6 +17,10 @@ describe('rule scope', () => {
     expect(matchingPresetIn('host', buzzerLesson)).toBeNull();
   });
 
+  it('keeps a ready-made set its name whoever may join', () => {
+    expect(matchingPresetIn('host', { ...ROOM_PRESETS.LESSON, maxPlayers: 20, manualApproval: true })).toBe('LESSON');
+  });
+
   it('does not call a run without the countdown a preset', () => {
     expect(matchingPresetIn('solo', ROOM_PRESETS.SPRINT, true)).toBe('SPRINT');
     expect(matchingPresetIn('solo', ROOM_PRESETS.SPRINT, false)).toBeNull();
