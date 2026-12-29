@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { deleteSavedPreset, PRESET_NAME_MAX_LENGTH, readSavedPresets, savePreset, type SavedPreset } from '../../app/customPresets';
+import { deleteSavedPreset, MAX_SAVED_PRESETS, PRESET_NAME_MAX_LENGTH, presetPushedOutBy, readSavedPresets, savePreset, type SavedPreset } from '../../app/customPresets';
 import type { RoomOptions } from '../../game/roomOptions';
 import { applyRulesIn, matchingPresetIn, presetIdsFor, sameRulesIn, type RulesMode } from '../../game/ruleScope';
 import { ROOM_PRESET_LABELS, ROOM_PRESETS } from '../../game/rulePresets';
+import { ConfirmDialog } from '../../ui/notify';
 import type { RulesTranslate } from './types';
 
 /** The ready-made and saved sets of rules of a mode, the one-line summary and the form that saves the current rules. */
@@ -13,9 +14,18 @@ export function RulePresets({ mode, options, timed, summary, onChange, t }: {
   const preset = matchingPresetIn(mode, options, timed);
   const [saved, setSaved] = useState<SavedPreset[]>(readSavedPresets);
   const [naming, setNaming] = useState<string | null>(null);
+  const [pushedOut, setPushedOut] = useState<SavedPreset | null>(null);
   const savedMatch = timed ? saved.find((entry) => sameRulesIn(mode, entry.options, options)) : undefined;
   // A solo run keeps its own countdown choice: presets turn it on, saved sets (made of Room rules) leave it alone.
   const choose = (chosen: RoomOptions, fromPreset: boolean) => onChange(applyRulesIn(mode, options, chosen), fromPreset && mode === 'solo' ? true : undefined);
+  // A full list loses its oldest set: the Host agrees to that one by name (another tab may have changed which it is).
+  const save = (name: string, agreed?: string) => {
+    const oldest = presetPushedOutBy(name);
+    if (oldest && oldest.id !== agreed) { setPushedOut(oldest); return; }
+    setSaved(savePreset(name, options));
+    setNaming(null);
+    setPushedOut(null);
+  };
   return (
     <>
       <div className="room-presets" role="group" aria-label={t('roomOptionsPresets')}>
@@ -40,11 +50,15 @@ export function RulePresets({ mode, options, timed, summary, onChange, t }: {
       {timed && preset === null && !savedMatch && (naming === null
         ? <button type="button" className="text-button save-rules" onClick={() => setNaming('')}>{t('saveRules')}</button>
         : (
-          <form className="save-rules-form" onSubmit={(event) => { event.preventDefault(); setSaved(savePreset(naming, options)); setNaming(null); }}>
+          <form className="save-rules-form" onSubmit={(event) => { event.preventDefault(); save(naming); }}>
             <input value={naming} maxLength={PRESET_NAME_MAX_LENGTH} onChange={(event) => setNaming(event.target.value)} placeholder={t('saveRulesName')} aria-label={t('saveRulesName')} autoFocus />
             <button type="submit" className="button button-quiet" disabled={naming.trim() === ''}>{t('saveRulesConfirm')}</button>
           </form>
         ))}
+      {pushedOut && naming !== null && (
+        <ConfirmDialog tone="danger" title={t('replaceOldestRulesTitle')} body={t('replaceOldestRulesBody', { max: MAX_SAVED_PRESETS, name: naming.trim(), oldest: pushedOut.name })}
+          cancelLabel={t('confirmCancel')} confirmLabel={t('replaceOldestRulesConfirm')} onConfirm={() => save(naming, pushedOut.id)} onCancel={() => setPushedOut(null)} />
+      )}
     </>
   );
 }

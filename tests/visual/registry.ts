@@ -90,6 +90,7 @@ export const STATES = {
   // A game: Host display and two phones
   'setup': { no: 35, walk: 'room', title: 'Host: ustawienia pokoju', ready: '.setup-page .setup-options', who: 'host', shows: ['screens/SetupScreen', 'components/rules/RulesPanel', 'ui/RadioCards', 'ui/Select'] },
   'setup-advanced': { no: 36, walk: 'room', title: 'Host: opcje zaawansowane', ready: 'details.room-advanced[open]', who: 'host', shows: ['components/rules/RulesPanel', 'components/rules/RuleFields', 'components/rules/RulePresets', 'ui/CheckRow'] },
+  'setup-rules-full': { no: 117, walk: 'room', title: 'Host: pełna lista zapisanych zasad', ready: '[role="alertdialog"]', who: 'host', shows: ['ui/notify/ConfirmDialog'] },
   'host-lobby-empty': { no: 37, walk: 'room', title: 'Host: pusta poczekalnia', ready: '.invite-panel', who: 'host', shows: ['screens/HostRoomScreen', 'ui/Skeleton'], tv: true },
   'host-lobby': { no: 38, walk: 'room', title: 'Host: poczekalnia z graczami', ready: '.roster-player', who: 'host', shows: ['screens/HostRoomScreen', 'components/RosterButton', 'components/ReactionLayer'], tv: true },
   'player-lobby': { no: 39, walk: 'room', title: 'Gracz: poczekalnia', ready: '.player-waiting', who: 'player', shows: ['screens/PlayerLobbyScreen', 'components/ReactionBar', 'components/LeaveRoomButton'] },
@@ -224,6 +225,7 @@ export const DIALOGS: Record<string, StateId[]> = {
   'screens/EditorScreen': ['editor-draft', 'editor-discard', 'editor-conflict'],
   'screens/HostRoomScreen': ['host-close-confirm'],
   'components/SavedRoomBanner': ['library-close-room'],
+  'components/rules/RulePresets': ['setup-rules-full'],
   'practice/PracticeScreen': ['practice-exit'],
   'components/RoundCorrections': ['host-corrections'],
   'editor/ImageCropper': ['editor-crop'],
