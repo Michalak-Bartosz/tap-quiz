@@ -324,3 +324,15 @@ test('the check of the links stays as it is when something else changes in the a
   await expect(report).toHaveText('Links that do not work: 1 of 1.', { timeout: 1 });
   expect(requests).toBe(tried);
 });
+
+test('one long word of the reply’s title wraps on a phone, between Polish quotes in Polish', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole('button', { name: 'PL – Polski' }).click();
+  await page.getByRole('button', { name: 'Generuj z AI' }).click();
+  await page.getByRole('tab', { name: '2. Wklej odpowiedź' }).click();
+  const title = 'Konstantynopolitańczykowianeczka'.repeat(2);
+  await page.locator('.ai-paste').fill(JSON.stringify({ title, questions: [{ id: 'q1', text: 'Pytanie?', options: ['a', 'b'], correctOptionIndex: 0 }] }));
+  const ready = page.locator('.ai-ready');
+  await expect(ready).toContainText(`„${title}”`);
+  await expect.poll(() => ready.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+});

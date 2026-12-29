@@ -48,7 +48,9 @@ export async function readQuizFile(file: File, t: Translate, storedIds: string[]
       parsed = parseJsonText(strFromU8(archiveFiles[quizPath]));
       const manifestFile = findArchiveEntry(archiveFiles, quizPath, 'manifest.json');
       if (manifestFile) {
-        const manifest: unknown = parseJsonText(strFromU8(manifestFile));
+        let manifest: unknown;
+        // A broken list of clips costs only the clips (they are asked for again), not a quiz that reads fine.
+        try { manifest = parseJsonText(strFromU8(manifestFile)); } catch { manifest = undefined; }
         if (manifest && typeof manifest === 'object' && 'media' in manifest && Array.isArray(manifest.media)) {
           archiveManifest = manifest.media.flatMap((item): Array<{ questionIndex: number; fileName: string; path: string; mimeType: string }> => {
             if (!item || typeof item !== 'object' || !('questionIndex' in item) ||

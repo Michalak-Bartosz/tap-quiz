@@ -81,7 +81,8 @@ export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGrou
     change(id, update);
     offerUndo(tx(message), 'success');
   };
-  const fail = (message: string) => notify.show({ id: 'media-intake', message, tone: 'error' });
+  /** Says why a file or link was refused; `false` tells whoever handed it over that it was not taken. */
+  const fail = (message: string) => { notify.show({ id: 'media-intake', message, tone: 'error' }); return false; };
 
   /** The picture behind a link as a Data URL; a site that does not let it be copied is remembered, so the card can say so. */
   const copyOf = async (url: string) => {
@@ -112,7 +113,7 @@ export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGrou
     change(id, (question) => question.imageUrl === url ? { ...question, imageUrl: data } : question);
   };
 
-  const addLink = async (accept: Claim, id: string, url: string) => {
+  const addLink = async (accept: Claim, id: string, url: string): Promise<boolean | void> => {
     const image = (address: string) => put(accept, id, 'image', (question) => withImage(question, address), 'intakeImageAdded');
     const clip = (update: (question: Question) => Question) => put(accept, id, 'clip', update, 'intakeClipAdded');
     const link = readLink(url);
@@ -150,7 +151,7 @@ export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGrou
   /** The claim on the clip box for a recording that gets its id only once it is stored. */
   const uploadedClip = (accept: Claim) => (storedId: string) => accept('clip', (question) => ({ ...withClipSource(question, 'upload'), uploadedMediaId: storedId }));
 
-  const addOne = async (id: string, item: Intake) => {
+  const addOne = async (id: string, item: Intake): Promise<boolean | void> => {
     const accept = claim(id);
     if (item.kind === 'link') return addLink(accept, id, item.url);
     if (item.kind === 'clipFile') {
@@ -159,12 +160,15 @@ export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGrou
       return;
     }
     const refused = await placeImageFile(item.file, (data) => put(accept, id, 'image', (question) => withImage(question, data), 'intakeImageAdded'));
-    if (refused) fail(t(refused));
+    if (refused) return fail(t(refused));
   };
 
-  const addAll = async (id: string, result: IntakeResult) => {
-    if (!result) { fail(tx('intakeWrongFile')); return; }
-    for (const item of result) await addOne(id, item);
+  /** Resolves whether everything handed over was taken. */
+  const addAll = async (id: string, result: IntakeResult): Promise<boolean> => {
+    if (!result) return fail(tx('intakeWrongFile'));
+    let taken = true;
+    for (const item of result) if (await addOne(id, item) === false) taken = false;
+    return taken;
   };
 
   /**
@@ -177,7 +181,7 @@ export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGrou
     return job;
   };
 
-  const add = (id: string, result: IntakeResult): Promise<void> => track(addAll(id, result));
+  const add = (id: string, result: IntakeResult): Promise<boolean> => track(addAll(id, result));
 
   const embedLinkedImage = (id: string, url: string) => track(copyIntoQuestion(id, url));
 
