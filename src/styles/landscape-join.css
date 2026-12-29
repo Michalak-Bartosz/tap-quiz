@@ -7,6 +7,8 @@
   .join-card > :is(.player-resume, .inline-alert) { grid-column: 1 / -1; }
   .join-card:has(> :is(.player-resume, .inline-alert)) > form { grid-row: auto / span 8; }
   .join-card .player-illustration { display: none; }
+  /* The ending has nothing to fill in: one column, or the right side of the card stays empty. */
+  .join-card:not(:has(> form)) { grid-template-columns: minmax(0, 1fr); }
   /* A team room adds the team picker: the button that joins stays on screen while the form scrolls under it. */
   .join-card { overflow: visible; }
   .join-card > form > .button-primary { position: sticky; bottom: var(--space-2); z-index: var(--z-sticky); }

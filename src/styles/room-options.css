@@ -1,4 +1,6 @@
 /* Host Room options: presets, collapsible advanced rules, and lobby approvals. */
+/* The quiz's suggestion belongs to the sets above it, so it starts where they do (Practice and the Room alike). */
+.room-options > .suggested-rules-note { text-align: start; }
 .room-options { display: flex; flex-direction: column; gap: var(--space-3); }
 .room-presets .field-caption { width: 100%; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
 .room-advanced { border: var(--hairline) solid var(--line); border-radius: var(--radius-md); background: var(--surface); }

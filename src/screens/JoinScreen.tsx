@@ -23,6 +23,7 @@ export function JoinScreen({ app }: { app: AppModel }) {
     setPlayerError(null);
     setScreen('library');
   };
+  const askLink = showRoomCodeInput || !inviteKnown;
   // The Host ended the Room before the game was over: there is nothing left to join, so no form is offered.
   const closed = playerError?.kind === 'protocol' && playerError.code === 'HOST_ENDED_EARLY';
   // A link or QR code that works needs only a name. The way out and the way to another link appear when something is off.
@@ -54,11 +55,11 @@ export function JoinScreen({ app }: { app: AppModel }) {
           </div>}
           {playerError && !(joinError && joinErrorMessage === playerErrorMessage) && <div className="inline-alert" role="alert">{playerErrorMessage}</div>}
           <form onSubmit={submitJoin}>
-            {(showRoomCodeInput || !inviteKnown) && <label>{t('roomCodeOrLink')}<input autoCapitalize="off" autoComplete="url" spellCheck={false} value={roomCodeInput}
+            {askLink && <label>{t('roomCodeOrLink')}<input autoFocus autoCapitalize="off" autoComplete="url" spellCheck={false} value={roomCodeInput}
                 onChange={(event) => { setRoomCodeInput(event.target.value); setJoinError(null); }} placeholder={t('roomCodePlaceholder')} />
                 <small className="small-note">{t('roomCodeHelp')}</small>
               </label>}
-            <label>{t('yourName')}<input autoComplete="nickname" autoFocus maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} />
+            <label>{t('yourName')}<input autoComplete="nickname" autoFocus={!askLink} maxLength={20} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder={t('nicknamePlaceholder')} />
               <small className="small-note nickname-counter">{nickname.length} / 20</small></label>
             {joinTeams.length > 0 && <>
               <div className="field-group"><span id="join-team-label">{t('chooseTeam')}</span><TeamSelector labelledBy="join-team-label" required locale={locale} teams={joinTeams} value={selectedTeamId} label={t('chooseTeam')}
