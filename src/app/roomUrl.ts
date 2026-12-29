@@ -31,7 +31,8 @@ export function clearRoomAccessFromUrl(): void {
   if (!url.searchParams.has('join') && !url.hash) return;
   url.searchParams.delete('join');
   url.hash = '';
-  window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+  // The state stays: it marks the entry the app's Back handling added.
+  window.history.replaceState(window.history.state ?? null, '', `${url.pathname}${url.search}`);
 }
 
 /** What a typed or pasted invitation leads to. A judge link carries `judge`: it opens the judge's page, not a seat in the game. */

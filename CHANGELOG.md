@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- After leaving a closed Room, pressing Back in the library no longer brings the old invitation back to the address, so **Join a game** asks for a new link instead of offering the Room that is gone.
 - A clip cut by YouTube before it began now starts by itself in the next session after the Host has pressed for it (autoplay is off after a reload). On a 720p screen a picture with a sound-only clip no longer pushes the last answer and the names behind the bottom bar.
 - When YouTube cuts a clip past the first minute, the Host is told after the first cut and can play a part from the first minute at once, while other sessions are still being tried.
 - A Wikimedia link pasted into the editor without internet now gets the copy that plays once the connection is back, or when the quiz is next opened in the editor. SoundCloud on a slow connection is given longer to load, so it no longer fails again and again.
