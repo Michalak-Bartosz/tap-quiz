@@ -41,7 +41,7 @@
 .invite-link-note { flex-direction: column; align-items: flex-start; }
 /* The item uses the slot's own padding, so a filled slot is as tall as an empty one and the pool below does not move while tapping. */
 .order-slot-item { flex: 1; min-height: 2.5rem; margin-block: calc(var(--space-2) * -1); padding-block: var(--space-1h); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-.order-slot-item:disabled { cursor: default; }
+.order-slot-item[aria-disabled='true'] { cursor: default; }
 .order-slot-item svg { flex: none; opacity: .6; }
 @media (max-width: 22.5rem) { .player-question-text { font-size: var(--fs-base); } }
 @media (max-height: 40rem) { .player-question-text { -webkit-line-clamp: 2; line-clamp: 2; margin-bottom: var(--space-1h); } }

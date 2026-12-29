@@ -13,7 +13,8 @@
 }
 
 .dialog-card.pick-quiz-dialog, .dialog-card.room-rules-dialog { width: min(40rem, 100%); }
-.pick-quiz-list { display: grid; gap: var(--space-2); max-height: 50vh; overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
+/* The list gives way on a low screen, so Cancel stays in sight below it. */
+.pick-quiz-list { display: grid; gap: var(--space-2); max-height: max(7rem, min(50vh, calc(92vh - 13.5rem))); overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
 .pick-quiz { display: flex; align-items: center; gap: var(--space-3); width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--ink); background: var(--surface); font: inherit; text-align: start; cursor: pointer; }
 .pick-quiz:hover { border-color: var(--primary); }
 .pick-quiz[aria-current] { border-color: var(--primary); background: var(--primary-soft); }

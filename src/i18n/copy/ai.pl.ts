@@ -47,7 +47,7 @@ export const aiPl: Record<keyof typeof aiEn, string> = {
   aiMediaRecording: 'Nagranie',
   aiMediaPicture: 'Obraz',
   aiMediaMissing: 'nie istnieje albo się nie wczytuje',
-  aiMediaBlocked: 'nie da się go odtworzyć poza YouTube',
+  aiMediaBlocked: 'nie da się go odtworzyć poza {service}',
   aiMediaUnknown: 'nie udało się sprawdzić',
   aiMediaSilent: 'To quiz muzyczny, a pytania bez nagrania ({count}):',
   aiMediaListen: 'Asystent nie słyszy nagrań: odsłuchaj fragmenty w edytorze i w razie potrzeby popraw ich początek.',
