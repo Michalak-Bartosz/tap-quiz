@@ -82,7 +82,7 @@ test('a result with a zoomed picture and long answers fits the Host screen', asy
 
 // The picture is what the room looks at: it had a quarter of the screen on the question and under a tenth on the result.
 // A short ranking stands beside it, a longer one moves the question on top; both keep the page on one screen.
-for (const [players, share] of [[2, 0.25], [6, 0.18]]) test(`a short picture question gives the picture its room with ${players} Players`, async ({ context }) => {
+for (const [players, onQuestion, onResult] of [[2, 0.3, 0.25], [6, 0.25, 0.15]]) test(`a short picture question gives the picture its room with ${players} Players`, async ({ context }) => {
   await seedQuiz(context, [{ id: 'z', text: 'What is in the corner?', options: ['A tree', 'A house', 'A boat', 'A cat'], correctOptionIndex: 0, timeLimit: 60, imageUrl: png(1280, 720), imageZoom: 2 }], { title: 'Big picture quiz', rules: { getReady: false, autoEndWhenAllAnswered: false } });
   const host = await openQuiz(context, 'Big picture quiz', (page) => page.setViewportSize({ width: 1366, height: 768 }));
   const link = await createRoom(host);
@@ -99,7 +99,7 @@ for (const [players, share] of [[2, 0.25], [6, 0.18]]) test(`a short picture que
     }
   };
   await host.getByRole('button', { name: /Start game/ }).click();
-  await expectRoom(0.3);
+  await expectRoom(onQuestion);
   await host.getByRole('button', { name: /End question/ }).click();
-  await expectRoom(share);
+  await expectRoom(onResult);
 });

@@ -158,7 +158,9 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   const shortResult = revealImage && !isBuzzer && !isOrdering && !isMulti
     && question.text.length <= 80 && question.options.every((option) => option.length <= 45);
   const rankingRows = !showRanking ? 0 : snapshot.teamMode ? rankedTeams.length : snapshot.players.length;
-  const pictureLayout = shortResult ? rankingRows <= 4 ? 'is-picture-first' : 'is-split is-picture-wide' : undefined;
+  // Long names with hearts beside them wrap in the one column next to a big picture: they take the wider one under the question.
+  const crampedRows = hasLives(snapshot) && snapshot.players.some((person) => person.nickname.length > 12);
+  const pictureLayout = shortResult ? rankingRows <= 4 && !crampedRows ? 'is-picture-first' : 'is-split is-picture-wide' : undefined;
   // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
   const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > 8;
   // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row.
