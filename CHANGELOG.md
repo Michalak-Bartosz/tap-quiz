@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- SoundCloud on Android: a clip that starts later in a track no longer lets a moment of the track’s beginning be heard first. In the editor, a clip that cannot be played for lack of internet says so, instead of blaming the link, and loads once you are back online.
 - **Another game without scanning again**: the lobby has **Change quiz** and **Change rules** (also teams, scoring and language), and the connected phones stay in the Room. **Play again** and **End** stay pinned to the bottom of the podium instead of hiding under the standings.
 
 - Music and video clips start almost at once: the Host screen loads the clip behind the 3-2-1, and a YouTube clip buffers its beginning without sound, so it plays the moment the question opens.

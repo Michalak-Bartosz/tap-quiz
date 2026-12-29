@@ -53,6 +53,11 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
   let asked = false;
   let cancelled = false;
   let last = Infinity;
+  // A widget that has made no sound yet can drop a seek and begin at 0:00 (seen on Android), so such a start is silent until
+  // it is where the clip begins.
+  let sounded = false;
+  let hushed = false;
+  const loudness = () => widget.setVolume(muted || hushed ? 0 : volume);
   const state = (data: number) => events.onStateChange({ data });
   const seekTo = (seconds: number) => {
     position = seconds;
@@ -74,6 +79,8 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
     widget.getDuration((milliseconds) => {
       window.clearTimeout(silent);
       duration = milliseconds / 1000;
+      // Said anew, in case the widget remembers a volume from an embed taken down while it was silent.
+      loudness();
       if (start) seekTo(start);
       events.onReady();
     });
@@ -96,6 +103,11 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
       return;
     }
     running = true;
+    sounded = true;
+    if (hushed) {
+      hushed = false;
+      loudness();
+    }
     asked = false;
     position = currentPosition / 1000;
     state(STATE.PLAYING);
@@ -104,7 +116,8 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
     armed = false;
     running = false;
     last = Infinity;
-    target = 0;
+    // A start stopped before any sound has still to reach the clip.
+    if (sounded) target = 0;
     state(data);
   };
   widget.bind(factory.Events.PLAY, () => { armed = true; });
@@ -116,6 +129,10 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
       armed = true;
       asked = true;
       cancelled = false;
+      if (!sounded && target > 0) {
+        hushed = true;
+        loudness();
+      }
       widget.play();
     },
     pauseVideo: () => {
@@ -128,10 +145,10 @@ function createPlayer(factory: Factory, slot: HTMLElement, { videoId: track, pla
     cueVideoById: (_track, seconds = 0) => seekTo(seconds),
     getCurrentTime: () => position,
     getDuration: () => duration,
-    mute: () => { muted = true; widget.setVolume(0); },
-    unMute: () => { muted = false; widget.setVolume(volume); },
+    mute: () => { muted = true; loudness(); },
+    unMute: () => { muted = false; loudness(); },
     isMuted: () => muted,
-    setVolume: (next) => { volume = next; if (!muted) widget.setVolume(next); },
+    setVolume: (next) => { volume = next; if (!muted) loudness(); },
     getVolume: () => volume,
     setPlaybackRate: () => undefined,
     getAvailablePlaybackRates: () => [1],
