@@ -10,6 +10,7 @@ import { useGetReadySeconds } from '../components/GetReady';
 import { hasRevealImage } from '../components/RevealImage';
 import { TeamLobby } from '../components/TeamLobby';
 import { LobbyButtons } from '../components/LobbyButtons';
+import { LobbyPlan } from '../components/lobby/LobbyPlan';
 import { RosterButton } from '../components/RosterButton';
 import { questionKindOf, type RoomSnapshot } from '../domain';
 import { getJudgeUrl } from '../app/roomUrl';
@@ -23,7 +24,7 @@ import { useCopyLink } from '../ui/useCopyLink';
 import { useOwnClicks } from '../ui/pressGuard';
 
 export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: RoomSnapshot }) {
-  const { autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, selectedQuiz, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
+  const { allQuizzes, autoEndMs, buttons, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, advanceHost, approveJoin, rejectJoin, balanceTeams, canStartAfterPreload, connectedPlayersCount, countdown, editQuiz, endAudioClip, endHostRoom, finishRound, togglePause, hostRef, hostRuntime, kickPlayer, locale, markAudioClipStarted, mediaPreload, mediaPreloadKey, mediaPreloadQuestions, missingMediaQuestions, movePlayerToTeam, peerError, peerErrorMessage, peerStatus, peerStatusKey, reactions, retryHosting, roomId, roomUrl, setMediaPreload, setShowIndividualStandings, showIndividualStandings, startQuestion, t } = app;
   const notify = useNotify();
   useOwnClicks(`host:${snapshot.phase}:${snapshot.questionIndex}:${snapshot.buzz?.step}:${snapshot.buzz?.attempt}`);
   const invite = useCopyLink(roomUrl);
@@ -43,6 +44,8 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
     // Asked alone, a named tile is tapped by the Host, so only the other kinds need the judge.
     return delivery === 'buzzer' || (delivery === 'single' && kind !== 'CHOICE' && kind !== 'TRUE_FALSE');
   });
+  // The quiz as the library holds it: the Room's own copy is shuffled and in one language.
+  const sourceQuiz = allQuizzes.find((quiz) => quiz.id === snapshot.quiz.id) ?? snapshot.quiz;
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
   const readySeconds = useGetReadySeconds(snapshot);
@@ -118,6 +121,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
         <section className="panel roster-panel">
           {/* Floats over the roster only, so it never covers the QR code or the room link. */}
           {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} contained />}
+          {snapshot.phase === 'LOBBY' && <LobbyPlan app={app} snapshot={snapshot} quiz={sourceQuiz} />}
           {snapshot.phase === 'LOBBY' && pendingJoins(false)}
           {snapshot.options && snapshot.players.length >= snapshot.options.maxPlayers && <p className="limit-note" role="status">{t('playerLimitReached', { count: snapshot.options.maxPlayers })}</p>}
           {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
@@ -157,7 +161,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           )}
           {snapshot.phase === 'LOBBY' ? <div className="lobby-start">
             {snapshot.teamMode && snapshot.players.length > 0 && <div className="team-control-row"><button className="button button-quiet" onClick={() => balanceTeams(false)}>{t('balanceTeams')}</button><button className="button button-quiet" onClick={() => balanceTeams(true)}>{t('shuffleTeams')}</button></div>}
-            {missingMediaQuestions.length > 0 && <div className="room-warning">{t(missingMediaQuestions.length === 1 ? 'missingUploadedMedia' : 'missingUploadedMediaPlural')} {missingMediaQuestions.join(', ')}.<button className="text-button" onClick={() => editQuiz(selectedQuiz)}>{t('fixInEditor')}</button></div>}
+            {missingMediaQuestions.length > 0 && <div className="room-warning">{t(missingMediaQuestions.length === 1 ? 'missingUploadedMedia' : 'missingUploadedMediaPlural')} {missingMediaQuestions.join(', ')}.<button className="text-button" onClick={() => editQuiz(sourceQuiz)}>{t('fixInEditor')}</button></div>}
             {/* Inline, next to Start game: a toast in the top corner sat over the Close Room button. */}
             {preloadFailed && <div className="room-warning" role="status">{t('preloadFailed')} {mediaPreload.failedQuestion}.<button className="text-button" onClick={() => setMediaPreload((current) => ({ ...current, continueAnyway: true }))}>{t('continueDespiteError')}</button></div>}
             {mediaPreloadQuestions.length > 0 && mediaPreload.key === mediaPreloadKey && mediaPreload.status === 'loading' &&

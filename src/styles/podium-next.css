@@ -1,0 +1,5 @@
+/* "Play again" and "End" stay on the screen however long the standings and statistics under the podium are. */
+.podium-next { position: sticky; z-index: var(--z-dropdown); bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2h); margin-top: var(--space-4); border-top: var(--hairline) solid var(--line); padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom)); background: var(--surface); }
+.podium-next .button { min-height: 2.75rem; }
+.podium-next .button-primary { min-width: min(18rem, 100%); }
+@media (max-width: 35rem) { .podium-next .button-primary { flex: 1; min-width: 0; } }

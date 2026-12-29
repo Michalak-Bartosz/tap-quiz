@@ -1,19 +1,14 @@
 import { useEffect } from 'react';
-import { formatQuestionCount, formatTeamCount } from '../i18n';
+import { formatQuestionCount } from '../i18n';
 import { quizIconFor, quizColorFor } from '../app/quizVisuals';
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import { CloseSavedRoomButton, SavedRoomInfo } from '../components/SavedRoomBanner';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
-import { RadioCards } from '../ui/RadioCards';
-import { Select } from '../ui/Select';
-import { hasTranslations, playableLanguages } from '../domain';
-import { languageName } from '../editor/translationText';
 import { useErrorToast } from '../ui/notify';
-import { RulesPanel } from '../components/rules/RulesPanel';
-import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../game/rulePresets';
-import { LabelWithTip } from '../ui/InfoTip';
+import { ROOM_PRESETS } from '../game/rulePresets';
+import { RoomSetupFields } from '../components/rules/RoomSetupFields';
 
 export function SetupScreen({ app }: { app: AppModel }) {
   const { beginHostRoom, hostBusy, locale, otherTabActive, peerError, peerErrorMessage, roomOptions, setRoomOptions, savedHostSession, scoringMode, selectedQuiz, setScoringMode, roomLanguage, setRoomLanguage, playerLanguage, setPlayerLanguage, setScreen, setTeamAssignment, setTeamCount, setTeamMode, t, teamAssignment, teamCount, teamMode } = app;
@@ -68,17 +63,17 @@ export function SetupScreen({ app }: { app: AppModel }) {
         </section>
         <section className="panel setup-options">
           <div><p className="eyebrow">{t('playMode')}</p><h2>{t('chooseGameMode')}</h2></div>
-          <RadioCards label={t('chooseGameMode')} value={teamMode} onChange={setTeamMode} options={[
-            { value: false, title: t('soloMode'), hint: t('soloSubtitle'), icon: <Icon name="person" size="1.4em" /> },
-            { value: true, title: t('teamMode'), hint: t('teamSubtitle'), icon: <Icon name="group" size="1.4em" /> },
-          ]} />
-          {teamMode && <div className="field-label"><LabelWithTip id="setup-teams-label" label={t('numberOfTeams')} tip={t('tipNumberOfTeams')} /><Select labelledBy="setup-teams-label" value={teamCount} onChange={setTeamCount} options={[2, 3, 4, 5, 6].map((number) => ({ value: number, label: formatTeamCount(number, locale) }))} /></div>}
-          {teamMode && <div className="field-label"><LabelWithTip id="setup-assignment-label" label={t('teamAssignment')} tip={t('tipTeamAssignment')} /><Select labelledBy="setup-assignment-label" value={teamAssignment} onChange={setTeamAssignment} options={[{ value: 'AUTO', label: t('autoBalance') }, { value: 'MANUAL', label: t('manualTeams') }]} /></div>}
-          <div className="field-label"><LabelWithTip id="setup-scoring-label" label={t('scoringMode')} tip={t('tipScoringMode')} /><Select labelledBy="setup-scoring-label" value={scoringMode} onChange={setScoringMode} options={[{ value: 'DYNAMIC', label: t('dynamicMode') }, { value: 'FIXED', label: t('fixedMode') }]} /></div>
-          {suggested && matchingPreset(roomOptions) === suggested && <p className="small-note suggested-rules-note">{t('suggestedRulesNote', { name: t(ROOM_PRESET_LABELS[suggested]) })}</p>}
-          <RulesPanel mode="host" options={roomOptions} onChange={setRoomOptions} t={t} />
-          {hasTranslations(selectedQuiz) && <div className="field-label"><LabelWithTip id="setup-language-label" label={t('roomLanguage')} tip={t('tipRoomLanguage')} /><Select labelledBy="setup-language-label" value={roomLanguage} onChange={setRoomLanguage} options={playableLanguages(selectedQuiz).map((language) => ({ value: language, label: languageName(language, locale) }))} /></div>}
-          {hasTranslations(selectedQuiz) && <div className="field-label"><LabelWithTip id="setup-player-language-label" label={t('playerLanguageMode')} tip={t('tipPlayerLanguage')} /><Select labelledBy="setup-player-language-label" value={playerLanguage} onChange={setPlayerLanguage} options={[{ value: 'OWN', label: t('playerLanguageOwn') }, { value: 'ROOM', label: t('playerLanguageRoom') }]} /></div>}
+          <RoomSetupFields quiz={selectedQuiz} locale={locale} t={t}
+            value={{ teamMode, teamCount, teamAssignment, scoringMode, options: roomOptions, roomLanguage, playerLanguage }}
+            onChange={(patch) => {
+              if (patch.teamMode !== undefined) setTeamMode(patch.teamMode);
+              if (patch.teamCount !== undefined) setTeamCount(patch.teamCount);
+              if (patch.teamAssignment !== undefined) setTeamAssignment(patch.teamAssignment);
+              if (patch.scoringMode !== undefined) setScoringMode(patch.scoringMode);
+              if (patch.options !== undefined) setRoomOptions(patch.options);
+              if (patch.roomLanguage !== undefined) setRoomLanguage(patch.roomLanguage);
+              if (patch.playerLanguage !== undefined) setPlayerLanguage(patch.playerLanguage);
+            }} />
           <div className="privacy-note"><span><Icon name="lock" size="1.4em" /></span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>
           <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : peerError ? <>{t('retryHosting')} <Icon name="refresh" /></> : <>{t('createRoom')} <Icon name="arrowForward" /></>}</button>
           <p className="small-note">{t('roomLinkReady')}</p>

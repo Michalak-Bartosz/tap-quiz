@@ -1,0 +1,22 @@
+/* What the next game will be, above the roster: the quiz and rules on the left, the two changes beside them. */
+.lobby-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3h); border-bottom: var(--hairline) solid var(--line); padding-bottom: var(--space-3); }
+.lobby-plan-text { display: grid; flex: 1 1 12rem; min-width: 0; gap: var(--space-1); overflow-wrap: anywhere; }
+.lobby-plan-text .eyebrow { margin: 0; }
+.lobby-plan-text strong { font-size: var(--fs-md); }
+.lobby-plan-text small { color: var(--muted); font-size: var(--fs-xs); }
+.lobby-plan-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lobby-plan-actions .button { min-height: 2.75rem; }
+
+/* The roster gives up the height the plan takes, so a 720p screen still shows the lobby whole. */
+@media (min-width: 35.0625rem) {
+  .roster-panel:has(> .lobby-plan):not(:has(> .judge-invite)) .player-list { min-height: 11rem; }
+}
+
+.dialog-card.pick-quiz-dialog, .dialog-card.room-rules-dialog { width: min(40rem, 100%); }
+.pick-quiz-list { display: grid; gap: var(--space-2); max-height: 50vh; overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
+.pick-quiz { display: flex; align-items: center; gap: var(--space-3); width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--ink); background: var(--surface); font: inherit; text-align: start; cursor: pointer; }
+.pick-quiz:hover { border-color: var(--primary); }
+.pick-quiz[aria-current] { border-color: var(--primary); background: var(--primary-soft); }
+.pick-quiz > .quiz-art { flex: none; width: 2.75rem; height: 2.75rem; font-size: var(--fs-md); }
+.pick-quiz > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pick-quiz small { color: var(--muted); font-size: var(--fs-xs); }

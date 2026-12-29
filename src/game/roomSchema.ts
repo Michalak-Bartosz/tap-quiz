@@ -138,6 +138,8 @@ export type RoomSnapshot = {
   /** See `round/departedLives.ts`; never sent to Players. */
   departed?: DepartedLives[];
   playerLanguage?: PlayerLanguageMode;
+  /** The language the Host chose for the quiz; only the Host needs it, to set the Room up again. */
+  roomLanguage?: QuizLanguage;
   endsAt?: number;
   correctOptionIndex?: number;
   roundAnswers: number;
@@ -539,6 +541,7 @@ const roundReviewSchema = z.object({
 const hostStateExtrasSchema = z.object({
   quizId: z.string().check(z.minLength(1)),
   options: z.optional(roomOptionsSchema),
+  roomLanguage: z.optional(z.enum(QUIZ_LANGUAGES)),
   audioClipPending: z.optional(z.boolean()),
   pausedAt: z.optional(z.number()),
   finalPodium: z.optional(finalPodiumSchema),

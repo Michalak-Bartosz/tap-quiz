@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEMO_QUIZ, type Player, type RoomSnapshot } from '../domain';
 import { removeRoomPlayer } from '../game/roomSnapshots';
-import { initialHostSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
+import { DEFAULT_ROOM_OPTIONS } from '../game/roomOptions';
+import { initialHostSnapshot, reconfiguredSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer } from './hostRoomState';
 import type { SavedHostSession } from '../app/types';
 
 const ada: Player = { id: 'p1', token: 't1', nickname: 'Ada', score: 5, connected: true, correctAnswers: 1, reactionMs: 0 };
@@ -83,5 +84,38 @@ describe('rematchSnapshot', () => {
     expect(again.finalPodium).toBeUndefined();
     expect(again.endsAt).toBeUndefined();
     expect(again.players).toEqual([{ id: 'p1', token: 't1', nickname: 'Ola', connected: true, teamId: 'a', score: 0, correctAnswers: 0, reactionMs: 0 }]);
+  });
+});
+
+describe('reconfiguredSnapshot', () => {
+  const lobby: RoomSnapshot = { ...room, phase: 'LOBBY', answers: {}, roundAnswers: 0 };
+  const settings = {
+    quiz: DEFAULT_DEMO_QUIZ, roomLanguage: 'en' as const, teamCount: 2, teamMode: false, teamAssignment: 'AUTO' as const,
+    scoringMode: 'FIXED' as const, options: DEFAULT_ROOM_OPTIONS, playerLanguage: 'ROOM' as const,
+  };
+  const teamsOf = (snapshot: RoomSnapshot) => snapshot.players.map((person) => person.teamId);
+
+  it('takes the new quiz and rules and keeps the Players', () => {
+    const quiz = { ...DEFAULT_DEMO_QUIZ, id: 'other', title: 'Other' };
+    const next = reconfiguredSnapshot(lobby, { ...settings, quiz });
+    expect(next).toMatchObject({ phase: 'LOBBY', questionIndex: 0, scoringMode: 'FIXED', playerLanguage: 'ROOM', roomLanguage: 'en', quiz: { id: 'other' } });
+    expect(next.players).toEqual(lobby.players);
+  });
+  it('spreads the Players over new teams and forgets the teams of a solo game', () => {
+    const teamed = reconfiguredSnapshot(lobby, { ...settings, teamMode: true });
+    expect(teamed.teams).toHaveLength(2);
+    expect(teamsOf(teamed)).toEqual(['team-1', 'team-2']);
+    const solo = reconfiguredSnapshot(teamed, settings);
+    expect(solo.teams).toEqual([]);
+    expect(solo.players.every((person) => !('teamId' in person))).toBe(true);
+  });
+  it('leaves Players in the team they have when it stays', () => {
+    const both = reconfiguredSnapshot(lobby, { ...settings, teamMode: true, teamCount: 3 });
+    const together = { ...both, players: both.players.map((person) => ({ ...person, teamId: 'team-3' })) };
+    expect(teamsOf(reconfiguredSnapshot(together, { ...settings, teamMode: true, teamCount: 3 }))).toEqual(['team-3', 'team-3']);
+    expect(teamsOf(reconfiguredSnapshot(together, { ...settings, teamMode: true, teamCount: 2 }))).toEqual(['team-1', 'team-2']);
+  });
+  it('does not touch a game that is being played', () => {
+    expect(reconfiguredSnapshot(room, settings)).toBe(room);
   });
 });

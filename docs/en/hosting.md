@@ -35,7 +35,7 @@ Press **Create Room**. The lobby shows a **QR code** and a link; Players join wi
 
 {{shot:lobby|The lobby with a QR code and three Players}}
 
-You can remove a Player with the button next to their name. When everyone is in, press **Start game**.
+You can remove a Player with the button next to their name. Above the list you see what the next game will be: **Change quiz** and **Change rules** (teams, scoring and language too) work right here, and the Players stay connected. When everyone is in, press **Start game**.
 
 ## 4. Run the questions
 
@@ -57,7 +57,7 @@ Pictures work the same way: click or tap the picture (or press **F**) to fill th
 
 ## 5. Podium, statistics and export
 
-After the last question the **podium** shows the winners with the full standings. Below it you find the [quiz statistics and the results export](results.md). **Play again** takes the same Players back to the lobby with fresh scores, so another game starts without anyone rejoining; **End** closes the Room.
+After the last question the **podium** shows the winners with the full standings. Below it you find the [quiz statistics and the results export](results.md). **Play again** takes the same Players back to the lobby with fresh scores, so nobody has to scan the code again; there you can also [pick another quiz or other rules](#3-open-the-lobby). It stays at the bottom of the screen together with **End**, which closes the Room.
 
 {{shot:podium|The final podium}}
 
