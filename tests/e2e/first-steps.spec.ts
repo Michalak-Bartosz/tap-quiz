@@ -24,6 +24,22 @@ test('the start buttons are on screen without scrolling', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Start practice/ })).toBeInViewport({ ratio: 1 });
 });
 
+test('a toast on a phone sits above the pinned start button', async ({ page }) => {
+  await useEnglish(page);
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('./');
+  // An error toast stays until it is dismissed, so it follows the visitor to the next screen.
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{nope') });
+  await expect(page.locator('.toast-item')).toBeVisible();
+  await page.locator('.quiz-card').first().getByRole('button', { name: /Set up a Room/ }).click();
+  const button = page.getByRole('button', { name: /Create Room/ });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => {
+    const [toast, box] = [await page.locator('.toast-item').boundingBox(), await button.boundingBox()];
+    return toast && box ? box.y - (toast.y + toast.height) : -1;
+  }).toBeGreaterThanOrEqual(0);
+});
+
 test('joining is offered on the library itself', async ({ page }) => {
   await useEnglish(page);
   await page.goto('./');
@@ -50,6 +66,16 @@ test('a phone whose Room was closed sees the game has ended, with nothing to fil
   await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
   await expect(phone.getByRole('heading', { name: 'Game over.' })).toBeVisible();
   await expect(phone.getByRole('textbox')).toHaveCount(0);
+  // The decoration in the corner covers no letter of the heading, with large browser text either.
+  const cdp = await context.newCDPSession(phone);
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 24, fixed: 24 } });
+  await phone.setViewportSize({ width: 390, height: 780 });
+  expect(await phone.locator('.join-head h1').evaluate((title) => {
+    const star = document.querySelector('.player-illustration svg')!.getBoundingClientRect();
+    const letters = document.createRange();
+    letters.selectNodeContents(title);
+    return [...letters.getClientRects()].some((line) => line.right > star.left && line.left < star.right && line.bottom > star.top && line.top < star.bottom);
+  })).toBe(false);
   await phone.getByRole('button', { name: 'Back to library' }).click();
   await expect(phone.getByRole('heading', { name: 'Your quiz library' })).toBeVisible();
 });

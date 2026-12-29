@@ -46,3 +46,22 @@ test('a picture with a sound-only clip fits the Host screen at 720p', async ({ c
   await expect(host.locator('.youtube-player.is-mode-audio')).toBeVisible();
   await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: 'picture and sound' }, 'question');
 });
+
+// Beside a picture on a short screen with many names, the sound strip is about 100px tall: its art stood taller than that.
+test('the short sound strip shows its note and wave whole, above the controls', async ({ context }) => {
+  const both = question('Which film is this tune from?', { imageUrl: png(600, 400), audioSourceType: 'youtube', youtubeVideoId: 'aqz-KE-bpKQ', youtubeMode: 'audio', audioStartSec: 10, audioDurationSec: 20 });
+  await stubYouTube(context, { currentTime: 11 });
+  const host = await openSetup(context, [both], { rules: { getReady: false } });
+  const link = await createRoom(host);
+  for (const name of NAMES) await openPhone(context, link, name);
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const strip = host.locator('.youtube-player.is-mode-audio');
+  await expect(strip.locator('.youtube-note')).toBeVisible();
+  await expect.poll(() => strip.evaluate((player) => {
+    const top = player.getBoundingClientRect().top;
+    const controls = player.querySelector('.youtube-controls-button')!.getBoundingClientRect().top;
+    return [...player.querySelectorAll('.youtube-cover > *')].map((art) => art.getBoundingClientRect())
+      .every((box) => box.top >= top && box.bottom <= controls);
+  })).toBe(true);
+});
