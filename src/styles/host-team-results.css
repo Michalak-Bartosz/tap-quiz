@@ -24,7 +24,7 @@
   .host-stage.is-split:has(> .host-summary-body) .summary-answer { grid-row: 4; }
   /* Up to five rows of ranking leave room above them in the right column: the picture stands there. Under the question it
    * pushed the last answer bars behind the pinned buttons. */
-  .host-stage.is-split:has(.stage-scores):not(:has(.stage-scores > div:nth-child(6))):has(> .host-summary-body) {
+  .host-stage.is-split:not(.is-picture-wide):has(.stage-scores):not(:has(.stage-scores > div:nth-child(6))):has(> .host-summary-body) {
     > .host-summary-body > .reveal-image { grid-column: 2; grid-row: 2; --media-h: max(9rem, min(calc(var(--fit-h) - 36rem), calc(var(--fit-h) * .3))); }
     .summary-answer, .summary-ranking { grid-row: 3 / span 2; }
   }

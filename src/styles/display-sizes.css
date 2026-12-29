@@ -18,9 +18,9 @@
   body:has(.host-room-page, .podium-page, .practice-page, .practice-play, .practice-feedback) .topbar { zoom: var(--display-zoom); padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 75rem) / 2 + var(--page-gutter))); }
   .host-room-page { max-width: 75rem; padding-top: 1.625rem; }
   /* With a picture or clip the Host page is wider, but still inside the 5% edge strip that TVs may crop (overscan). */
-  .host-room-page.host-room-media { max-width: 90rem; }
+  .host-room-page:is(.host-room-media, .host-room-reveal) { max-width: 90rem; }
   .practice-play.has-media:not(.is-cinema) { width: min(100%, 90rem); }
-  body:has(.host-room-media, .practice-play.has-media:not(.is-cinema)) .topbar { padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 90rem) / 2 + var(--page-gutter))); }
+  body:has(.host-room-media, .host-room-reveal, .practice-play.has-media:not(.is-cinema)) .topbar { padding-inline: max(var(--page-gutter), calc((100vw / var(--display-zoom) - 90rem) / 2 + var(--page-gutter))); }
   .podium-page { max-width: 68.75rem; padding-top: var(--space-4); }
 
   /* Secondary labels are the first thing lost from across a room: nothing under 13px (before zoom) on the Host. */

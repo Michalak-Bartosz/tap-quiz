@@ -29,6 +29,11 @@
   .practice-feedback-info > :is(.result-answers, .result-stats, .result-timing, .button) { order: 0; }
   .practice-feedback-body > .reveal-image { order: 0; margin: 0; }
 }
+/* A wide window: the picture takes about two thirds of almost the whole width. */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .player-page.practice-feedback:has(.practice-feedback-body) { max-width: 90rem; }
+  .practice-feedback-body { grid-template-columns: minmax(0, 2fr) minmax(18.75rem, 1fr); }
+}
 
 /* A TV is zoomed in, so a two-line question and the buttons take more of its height: a tall picture leaves them that room. */
 @media (min-width: 93.75rem) and (min-aspect-ratio: 4/3) {
