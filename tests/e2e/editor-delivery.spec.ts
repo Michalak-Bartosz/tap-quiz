@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { openMedia, storedLibrary } from './fixtures';
+import { pasteLink, serveClip } from './helpers/media';
 
 const panel = (page: Page) => page.locator('.delivery-panel');
 const who = (page: Page) => panel(page).getByRole('group', { name: 'Who answers' });
@@ -34,8 +35,8 @@ test('buzzer settings are saved with the question and shown again', async ({ pag
   // An auction needs a clip with an end; the reason is said next to the switch.
   await expect(panel(page).getByLabel('Auction before the clip')).toBeDisabled();
   await openMedia(page);
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' }).click();
-  await page.getByLabel('Audio/video URL').fill('https://example.com/song.mp3');
+  await serveClip(page);
+  await pasteLink(page, 'https://example.com/song.mp3');
   await page.getByLabel('Length (s)').fill('8');
   await panel(page).getByLabel('Time to answer').fill('12');
   await chips(page, 'After a wrong answer').getByRole('button', { name: 'Clip goes on' }).click();
@@ -78,8 +79,8 @@ test('one picked Player: in turns, random or the Host picks', async ({ page }) =
 
 test('asking one Player keeps "answering starts with the clip"', async ({ page }) => {
   await openMedia(page);
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' }).click();
-  await page.getByLabel('Audio/video URL').fill('https://example.com/song.mp3');
+  await serveClip(page);
+  await pasteLink(page, 'https://example.com/song.mp3');
   const fromStart = page.getByLabel('Answer from the start of the clip');
   await expect(fromStart).toBeChecked();
   await who(page).getByRole('button', { name: 'One picked Player' }).click();

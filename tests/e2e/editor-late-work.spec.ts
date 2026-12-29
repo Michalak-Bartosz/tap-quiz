@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction, openMedia } from './fixtures';
 import { useEnglish } from './helpers/app';
-import { png, wav } from './helpers/media';
+import { clipSource, pasteLink, png, wav } from './helpers/media';
 
 /** Work that ends after the author has moved on changes nothing, and leaving with work in hand asks first. */
 
@@ -18,7 +18,6 @@ async function hold(page: Page, url: string, answer?: { contentType: string; bod
 
 const file = (name: string, mimeType: string, buffer: Buffer) => ({ name, mimeType, buffer });
 const picture = (width: number, height: number) => Buffer.from(png(width, height).split(',')[1], 'base64');
-const source = (page: Page, name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name, exact: true });
 const preview = (page: Page) => page.getByRole('img', { name: 'Question image preview' });
 const discard = (page: Page) => page.getByRole('alertdialog', { name: 'Discard unsaved changes?' });
 
@@ -35,20 +34,21 @@ test.beforeEach(async ({ page }) => {
 test('a link still being checked does not replace the clip source picked meanwhile', async ({ page }) => {
   const release = await hold(page, 'https://media.test/slow.wav', { contentType: 'audio/wav', body: wav(1) });
   await newQuestion(page);
-  const link = page.getByRole('textbox', { name: /Or paste a link/ });
+  const link = page.getByRole('textbox', { name: /Paste a link/ });
   await link.fill('https://media.test/slow.wav');
   await link.press('Enter');
   await expect(page.getByText('Checking the link')).toBeVisible();
-  await source(page, 'YouTube').click();
+  await page.route(/youtube\.com|ytimg\.com/, (route) => route.abort());
+  await pasteLink(page, 'https://youtu.be/dQw4w9WgXcQ');
   release();
   await expect(page.getByText('Checking the link')).toHaveCount(0);
-  await expect(source(page, 'YouTube')).toHaveAttribute('aria-pressed', 'true');
+  await expect(clipSource(page)).toContainText('YouTube');
 });
 
 test('a slow picture link does not replace the picture chosen after it', async ({ page }) => {
   const release = await hold(page, 'https://media.test/slow.png', { contentType: 'image/png', body: picture(40, 20) });
   await newQuestion(page);
-  const link = page.getByRole('textbox', { name: /Or paste a link/ });
+  const link = page.getByRole('textbox', { name: /Paste a link/ });
   await link.fill('https://media.test/slow.png');
   await link.press('Enter');
   await page.locator('.image-drop input[type="file"]').setInputFiles(file('chosen.png', 'image/png', picture(60, 30)));

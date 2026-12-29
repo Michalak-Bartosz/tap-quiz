@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { stubYouTube } from './helpers/youtube';
-import { wav } from './helpers/media';
+import { clipFile, clipSource, pasteLink, removeClip, wav } from './helpers/media';
 
 /** A picture drawn by the browser, big enough to survive re-encoding checks. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
@@ -26,7 +26,6 @@ const picture = { name: 'a.png', type: 'image/png', body: PNG };
 const song = { name: 'song.wav', type: 'audio/wav', body: wav(4, 16) };
 const prompt = '.question-editor textarea';
 const preview = (page: Page) => page.getByRole('img', { name: 'Question image preview' });
-const source = (page: Page, name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name, exact: true });
 const toast = (page: Page, text: string | RegExp) => page.getByText(text);
 
 test.beforeEach(async ({ page }) => {
@@ -39,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 test('files dropped anywhere on the editor go to the open question, and Undo takes them back', async ({ page }) => {
   expect(await hand(page, 'drop', prompt, { files: [picture, song] })).toBe(true);
   await expect(preview(page)).toHaveAttribute('src', /^data:image\//);
-  await expect(page.getByText('Saved: song.wav')).toBeVisible();
+  await expect(clipSource(page)).toContainText('song.wav');
   // On the picture that is already there, and on the clip's card.
   const before = await preview(page).getAttribute('src');
   const other = await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 30, height: 20 }).toDataURL('image/png').split(',')[1]!);
@@ -68,7 +67,7 @@ test('without a question open, a drop is refused with a word about it', async ({
 test('a pasted YouTube link with a moment sets the clip and where it starts', async ({ page }) => {
   await page.route('https://www.youtube.com/oembed**', (route) => route.abort());
   await hand(page, 'paste', 'body', { data: { 'text/plain': 'https://youtu.be/dQw4w9WgXcQ?t=95' } });
-  await expect(page.getByLabel('YouTube video ID or URL')).toHaveValue('dQw4w9WgXcQ');
+  await expect(clipSource(page)).toContainText('youtu.be/dQw4w9WgXcQ');
   await expect(page.getByLabel('Start', { exact: true })).toHaveValue('1:35');
 });
 
@@ -84,7 +83,7 @@ test('a linked picture is copied into the quiz when its site allows it, and stay
   // The picture shows, but the site does not let a script read it.
   await page.route('https://closed.example.test/**', (route) => route.request().resourceType() === 'fetch' ? route.abort() : route.fulfill({ body: PNG, contentType: 'image/png' }));
   await page.getByRole('button', { name: 'Add media' }).click();
-  const quick = page.getByLabel('Or paste a link');
+  const quick = page.getByLabel('Paste a link');
   await quick.fill('https://open.example.test/a.png');
   await quick.press('Enter');
   await expect(preview(page)).toHaveAttribute('src', /^data:image\/png/);
@@ -105,8 +104,7 @@ test('a linked picture is copied into the quiz when its site allows it, and stay
 
 test('the fragment of a recording is marked while listening to it', async ({ page }) => {
   await page.getByRole('button', { name: 'Add media' }).click();
-  await source(page, 'File').click();
-  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(4, 16) });
+  await clipFile(page).setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(4, 16) });
   const player = page.locator('audio.media-preview-player');
   const seek = (seconds: number) => player.evaluate((audio: HTMLAudioElement, at) => { audio.currentTime = at; }, seconds);
   const startHere = page.getByRole('button', { name: 'Start here' });
@@ -140,24 +138,23 @@ test('YouTube is loaded only on request, then marks the fragment from where it s
   await page.reload();
   await page.getByRole('button', { name: /Create quiz/ }).click();
   await page.getByRole('button', { name: 'Add media' }).click();
-  await source(page, 'YouTube').click();
-  await page.getByLabel('YouTube video ID or URL').fill('dQw4w9WgXcQ');
+  await pasteLink(page, 'https://youtu.be/dQw4w9WgXcQ');
   await page.getByRole('button', { name: 'Listen and trim' }).click();
   await page.getByRole('button', { name: 'Start here' }).click();
   await expect(page.getByLabel('Start', { exact: true })).toHaveValue('1:15');
 });
 
-test('Base64 is offered only to a question that already uses it', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add media' }).click();
-  await expect(source(page, 'Base64')).toHaveCount(0);
+test('a pasted audio Data URL is a clip like any other, and can be removed', async ({ page }) => {
   await hand(page, 'paste', 'body', { data: { 'text/plain': 'data:audio/wav;base64,UklGRg==' } });
-  await expect(source(page, 'Base64')).toHaveAttribute('aria-pressed', 'true');
+  await expect(clipSource(page)).toContainText('data:audio/wav;base64,');
+  await removeClip(page);
+  await expect(clipSource(page)).toHaveCount(0);
 });
 
 test('without internet a link is taken by its ending instead of being called neither a picture nor a recording', async ({ page, context }) => {
   await context.setOffline(true);
   await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/song.mp3' } });
-  await expect(page.getByRole('textbox', { name: 'Audio/video URL' })).toHaveValue('https://files.example.test/song.mp3');
+  await expect(clipSource(page)).toContainText('files.example.test/song.mp3');
   await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/cat.png' } });
   await expect(page.getByRole('textbox', { name: 'Image URL or Data URL' })).toHaveValue('https://files.example.test/cat.png');
   await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/page' } });

@@ -38,7 +38,7 @@ type Props = {
   /** Focus left a section: show what is still missing there. */
   onTouchSection: (section: IssueSection) => void;
   pendingMedia?: PendingMediaUpload;
-  /** A picture question starts with the picture card open. */
+  /** A picture or clip question starts with the media cards open. */
   startWithMedia: boolean;
   t: Translate;
   tx: EditorText;

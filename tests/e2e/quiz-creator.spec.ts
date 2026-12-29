@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction, mockDemoMedia, openMedia, silentMp3, storedLibrary } from './fixtures';
 import { useEnglish } from './helpers/app';
+import { clipSource, pasteLink, serveClip } from './helpers/media';
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(
@@ -58,11 +59,10 @@ test('built-in demo quizzes open in the editor with their kinds and linked media
   await expect(page.locator('.editor-image-preview')).toHaveCount(1);
   await page.locator('.sidebar-select').nth(4).click();
   await expect(kind('Put in order')).toHaveAttribute('aria-pressed', 'true');
-  const source = (name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name });
   await page.locator('.sidebar-select').nth(7).click();
-  await expect(source('Link')).toHaveAttribute('aria-pressed', 'true');
+  await expect(clipSource(page)).toContainText('Wikimedia Commons');
   await page.locator('.sidebar-select').nth(8).click();
-  await expect(source('YouTube')).toHaveAttribute('aria-pressed', 'true');
+  await expect(clipSource(page)).toContainText('YouTube');
 });
 
 test('keeps the editor open and explains it when browser storage is full', async ({ page }) => {
@@ -130,7 +130,7 @@ test('missing media follows its question after the quiz is reordered or trimmed'
     mimeType: 'audio/mpeg',
     buffer: silentMp3(2),
   });
-  await expect(page.getByText('Saved: q1-clip.mp3')).toBeVisible();
+  await expect(clipSource(page)).toContainText('q1-clip.mp3');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: title }).locator('.quiz-badge-warning')).toHaveCount(0);
 });
@@ -234,12 +234,12 @@ test('a new clip answers from its start by default, the switch can be turned off
   const title = `Tune ${Date.now()}`;
   await createQuiz(page, title);
   await page.getByRole('button', { name: 'Add media' }).click();
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' }).click();
+  await serveClip(page);
+  await pasteLink(page, 'https://example.com/song.mp3');
   const toggle = page.getByRole('checkbox', { name: /Answer from the start of the clip/ });
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
   await toggle.check();
-  await page.getByPlaceholder('https://…').fill('https://example.com/song.mp3');
   await page.getByRole('button', { name: 'Save quiz', exact: true }).click();
   const stored = await page.evaluate(async () => {
     const open = indexedDB.open('tapquiz_library_v1');

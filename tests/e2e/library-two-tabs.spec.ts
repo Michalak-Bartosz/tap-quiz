@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { cardAction, openMedia, silentMp3, storedClips } from './fixtures';
+import { clipSource } from './helpers/media';
 
 // The library and its clips are shared by every tab of the browser: what one tab deletes, another may still be editing.
 
@@ -17,12 +18,11 @@ async function deleteWhileEdited(editing: Page): Promise<Page> {
   await editing.getByPlaceholder('Answer A').fill('A bell');
   await editing.getByPlaceholder('Answer B').fill('A drum');
   await openMedia(editing);
-  await editing.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await editing.locator('input[type="file"][accept*=".mp3"]').setInputFiles({ name: 'clip.mp3', mimeType: 'audio/mpeg', buffer: silentMp3(0) });
-  await expect(editing.getByText('Saved: clip.mp3')).toBeVisible();
+  await expect(clipSource(editing)).toContainText('clip.mp3');
   await editing.getByRole('button', { name: 'Save quiz' }).click();
   await card(editing).getByRole('button', { name: 'Edit quiz' }).click();
-  await expect(editing.getByText('Saved: clip.mp3')).toBeVisible();
+  await expect(clipSource(editing)).toContainText('clip.mp3');
 
   const other = await editing.context().newPage();
   await other.goto('/');
@@ -44,7 +44,7 @@ test('keeps the clip of a quiz deleted in another tab while this one still edits
 
   await other.reload();
   await card(other).getByRole('button', { name: 'Edit quiz' }).click();
-  await expect(other.getByText('Saved: clip.mp3')).toBeVisible();
+  await expect(clipSource(other)).toContainText('clip.mp3');
   expect(await storedClips(other)).toBe(1);
 });
 

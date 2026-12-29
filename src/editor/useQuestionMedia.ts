@@ -5,9 +5,11 @@ import { ImageFileError, imageFileToDataUrl } from '../media/imageFile';
 import type { Quiz } from '../quiz/quizSchema';
 import { useNotify } from '../ui/notify/NotifyProvider';
 import type { EditorText, EditorTextKey } from './editorText';
-import { linkKind, type Intake, type IntakeResult } from './mediaIntake';
+import type { Intake, IntakeResult } from './mediaIntake';
 import { withClipSource, withImage, withNewClip, withYouTube } from './mediaPatch';
-import { embedImage, probeLink } from './linkProbe';
+import { embedImage, resolveLink } from './linkProbe';
+import { readLink } from './linkService';
+import { linkProblem } from './linkProblem';
 
 type Options = {
   /** The quiz as it is now, for work that finishes later. */
@@ -85,9 +87,19 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     return data;
   };
 
-  const copyIntoQuestion = async (id: string, url: string) => {
-    if (!/^https?:\/\//i.test(url) || keptLinks.has(url)) return;
+  const copyIntoQuestion = async (id: string, typed: string) => {
+    if (!/^https?:\/\//i.test(typed) || keptLinks.has(typed)) return;
     const ticket = ++arrived.current;
+    let url = typed;
+    const link = readLink(typed);
+    if (link.service === 'wikimedia') {
+      // The page of a picture stands for the picture.
+      const found = await resolveLink(typed, link);
+      if (!alive.current || !found || found === 'missing' || found.kind !== 'image' || find(id)?.imageUrl !== typed) return;
+      url = found.url;
+      breakHistoryGroup();
+      change(id, (question) => question.imageUrl === typed ? { ...question, imageUrl: url } : question);
+    }
     const data = await copyOf(url);
     // The copy replaces the link only while the question still shows it.
     if (!alive.current || !data || find(id)?.imageUrl !== url) return;
@@ -98,21 +110,24 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
   };
 
   const addLink = async (accept: Claim, id: string, url: string) => {
-    const image = () => put(accept, id, 'image', (question) => withImage(question, url), 'intakeImageAdded');
+    const image = (address: string) => put(accept, id, 'image', (question) => withImage(question, address), 'intakeImageAdded');
     const clip = (update: (question: Question) => Question) => put(accept, id, 'clip', update, 'intakeClipAdded');
-    const guess = linkKind(url);
-    if (guess === 'youtube') return clip((question) => withYouTube(withNewClip(question, 'youtube'), url));
-    if (/^data:image\//i.test(url)) return image();
+    const link = readLink(url);
+    if (link.service === 'youtube') return clip((question) => withYouTube(withNewClip(question, 'youtube'), url));
+    if (/^data:image\//i.test(url)) return image(url);
     if (/^data:/i.test(url)) return clip((question) => ({ ...withNewClip(question, 'base64'), audioUrl: url }));
+    const problem = linkProblem(link, tx);
+    if (problem) return fail(problem);
     // Asking the server can take seconds, in which nothing else would show that the link arrived.
     notify.show({ id: 'media-intake', message: tx('intakeChecking') });
-    const kind = await probeLink(url, guess);
-    const copy = kind === 'image' ? await copyOf(url) : null;
+    const found = await resolveLink(url, link);
+    const copy = found && found !== 'missing' && found.kind === 'image' ? await copyOf(found.url) : null;
     if (!alive.current) return;
     notify.dismiss('media-intake');
-    if (!kind) return fail(tx(navigator.onLine ? 'intakeNotMedia' : 'intakeOffline'));
-    if (kind === 'clip') return clip((question) => ({ ...withNewClip(question, 'url'), audioUrl: url }));
-    put(accept, id, 'image', (question) => withImage(question, copy ?? url), 'intakeImageAdded');
+    if (found === 'missing') return fail(tx('intakeMissing'));
+    if (!found) return fail(tx(navigator.onLine ? 'intakeNotMedia' : 'intakeOffline'));
+    if (found.kind === 'clip') return clip((question) => ({ ...withNewClip(question, 'url'), audioUrl: found.url }));
+    image(copy ?? found.url);
   };
 
   /** A picture file into the question as it is by then; resolves with why it was refused. */

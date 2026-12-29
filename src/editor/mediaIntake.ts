@@ -2,6 +2,7 @@
 import { imageMimeType } from '../media/imageFile';
 import { normalizedMimeType } from '../media/media';
 import { normalizeYouTubeVideoId } from '../domain';
+import { readLink } from './linkService';
 
 export type Incoming = { files: File[]; html: string; uriList: string; text: string };
 
@@ -21,7 +22,9 @@ export function linkIn(text: string): string {
   const value = text.trim();
   if (!value || /\s/.test(value)) return '';
   if (/^(https?:\/\/|data:(image|audio|video)\/)/i.test(value)) return value;
-  return isYouTubeLink(value) ? `https://${value}` : '';
+  // An address of a known service is often copied without its `https://`.
+  const known = isYouTubeLink(value) || (/^[\w-]+(\.[\w-]+)+\/\S/.test(value) && readLink(value).service !== 'file');
+  return known ? `https://${value}` : '';
 }
 
 const firstImageSource = (html: string): string => {

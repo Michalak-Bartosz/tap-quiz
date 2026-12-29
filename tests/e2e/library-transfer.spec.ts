@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { cardAction, GREEN_PICTURE, openMedia, silentMp3, storedLibrary } from './fixtures';
+import { clipFile, clipSource } from './helpers/media';
 
 const card = (page: Page, title: string) => page.locator('.quiz-card').filter({ hasText: title });
 const fileInput = (page: Page) => page.locator('input[type="file"][accept*=".zip"]');
@@ -26,9 +27,8 @@ async function createQuizWithClipAndPicture(page: Page, title: string) {
   await openMedia(page);
   await page.locator('input[type="file"][accept^="image/"]').first().setInputFiles({ name: 'green.png', mimeType: 'image/png', buffer: GREEN_PICTURE });
   await expect(page.getByRole('img', { name: 'Question image preview' })).toBeVisible();
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File', exact: true }).click();
-  await page.locator('.media-upload input[type="file"]').setInputFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: silentMp3(1) });
-  await expect(page.getByText('Saved: song.mp3')).toBeVisible();
+  await clipFile(page).setInputFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: silentMp3(1) });
+  await expect(clipSource(page)).toContainText('song.mp3');
   await page.getByRole('button', { name: 'Save quiz' }).click();
   await expect(card(page, title)).toBeVisible();
 }
@@ -55,7 +55,7 @@ test('a ZIP carries the uploaded clip and picture to a library that never had th
   await fileInput(page).setInputFiles({ name: 'travel.zip', mimeType: 'application/zip', buffer: zip });
   await expect(card(page, 'Travelling quiz')).toBeVisible();
   await openInEditor(page, 'Travelling quiz');
-  await expect(page.getByText('Saved: song.mp3')).toBeVisible();
+  await expect(clipSource(page)).toContainText('song.mp3');
   await expect(page.locator('.clip-trimmer audio, .clip-trimmer video')).toHaveCount(1);
 });
 

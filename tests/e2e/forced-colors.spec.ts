@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { openMedia } from './fixtures';
 import { openPhone, openRoom, question, TALL_PHONE } from './helpers/room';
+import { pasteLink, removeClip } from './helpers/media';
 
 // Windows High Contrast replaces every colour of the app, so whatever was told by a colour alone is gone.
 test.use({ contextOptions: { forcedColors: 'active' } });
@@ -45,8 +46,10 @@ test('the chosen option of a toggle, a tab and a list stands out in high contras
   await expectChosenToStandOut(kinds.getByRole('button', { name: 'Multiple choice' }), kinds.getByRole('button', { name: 'Short answer' }));
   await expectChosenToStandOut(page.locator('.correct-picker:has(input:checked)'), page.locator('.correct-picker:has(input:not(:checked))').first());
   await openMedia(page);
-  const source = page.getByRole('group', { name: 'Audio/video source' });
-  await expectChosenToStandOut(source.getByRole('button', { name: 'None' }), source.getByRole('button', { name: 'YouTube' }));
+  await pasteLink(page, 'https://youtu.be/dQw4w9WgXcQ');
+  const modes = page.getByRole('group', { name: 'What the players get' });
+  await expectChosenToStandOut(modes.getByRole('button', { name: 'Picture and sound' }), modes.getByRole('button', { name: 'Picture only' }));
+  await removeClip(page);
   await page.getByRole('button', { name: 'Generate with AI' }).first().click();
   await expectChosenToStandOut(page.getByRole('tab', { name: /Build the prompt/ }), page.getByRole('tab', { name: /Paste the answer/ }));
   await page.getByRole('combobox', { name: 'Quiz language' }).or(page.getByRole('button', { name: /Quiz language/ })).first().press('ArrowDown');

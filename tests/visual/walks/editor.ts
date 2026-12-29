@@ -50,8 +50,7 @@ export const editor: Walk = async (stage) => {
   await stage.visit(page, 'editor-crop');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('group', { name: stage.t('audioVideoSource') }).getByRole('button', { name: stage.tx('avUpload') }).click();
-  await page.locator('.media-upload input[type="file"]').setInputFiles({ name: 'sound.wav', mimeType: 'audio/wav', buffer: silence() });
+  await page.locator('.clip-file input[type="file"]').setInputFiles({ name: 'sound.wav', mimeType: 'audio/wav', buffer: silence() });
   await stage.visit(page, 'editor-clip');
 
   await pane(page, 2);

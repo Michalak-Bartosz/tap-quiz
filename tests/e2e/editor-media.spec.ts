@@ -1,12 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { openMedia, storedClips, storedLibrary } from './fixtures';
-import { wav } from './helpers/media';
+import { clipFile, clipSource, pasteLink, removeClip, serveClip, wav } from './helpers/media';
 
 // An 8x4 picture, wide enough for the crop window to have somewhere to move.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
 
-const source = (page: Page, name: string) => page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name, exact: true });
 const picture = (page: Page) => page.getByRole('img', { name: 'Question image preview' });
 const picker = (page: Page) => page.locator('.image-focus-pick');
 
@@ -171,8 +170,8 @@ test('a picture from a link, and a link that does not load', async ({ page }) =>
 test('a clip has a start and either an end or a length', async ({ page }) => {
   await newQuiz(page);
   await openMedia(page);
-  await source(page, 'Link').click();
-  await page.getByLabel('Audio/video URL').fill('https://example.com/song.mp3');
+  await serveClip(page);
+  await pasteLink(page, 'https://example.com/song.mp3');
   await expect(page.locator('audio.media-preview-player')).toBeVisible();
   const start = page.getByLabel('Start', { exact: true });
   const end = page.getByLabel('End', { exact: true });
@@ -198,15 +197,14 @@ test('a clip has a start and either an end or a length', async ({ page }) => {
 test('an uploaded clip can be heard in the editor and replaced', async ({ page }) => {
   await newQuiz(page);
   await openMedia(page);
-  await source(page, 'File').click();
-  const file = page.getByLabel('Upload audio/video');
+  const file = clipFile(page);
   await file.setInputFiles({ name: 'first.wav', mimeType: 'audio/wav', buffer: wav(0.1, 16) });
-  await expect(page.getByText('Saved: first.wav')).toBeVisible();
+  await expect(clipSource(page)).toContainText('first.wav');
   const player = page.locator('audio.media-preview-player');
   await expect(player).toHaveAttribute('src', /^blob:/);
   await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => audio.duration)).toBeGreaterThan(0);
   await file.setInputFiles({ name: 'second.wav', mimeType: 'audio/wav', buffer: wav(0.1, 16) });
-  await expect(page.getByText('Saved: second.wav')).toBeVisible();
+  await expect(clipSource(page)).toContainText('second.wav');
   expect((await saved(page)).questions[0]).toMatchObject({ uploadedMediaName: 'second.wav' });
 });
 
@@ -219,14 +217,14 @@ test('says when a YouTube video does not exist or must not be embedded', async (
   });
   await newQuiz(page);
   await openMedia(page);
-  await source(page, 'YouTube').click();
-  const field = page.getByLabel('YouTube video ID or URL');
   const warning = page.locator('.media-card [role="alert"]');
   for (const [id, message] of [['aaaaaaaaaaa', /not found/], ['bbbbbbbbbbb', /not found/], ['ccccccccccc', /does not allow/]] as const) {
-    await field.fill(id);
+    await pasteLink(page, `https://youtu.be/${id}`);
     await expect(warning).toContainText(message);
+    await removeClip(page);
   }
-  await field.fill('ddddddddddd');
+  await pasteLink(page, 'https://youtu.be/ddddddddddd');
+  await expect(clipSource(page)).toContainText('youtu.be/ddddddddddd');
   await expect(warning).toHaveCount(0);
 });
 
@@ -265,11 +263,12 @@ test('cinema mode is on by default for a film only, and the zoom-out after the a
   await zoomOut.uncheck();
   await cinema.check();
 
-  await source(page, 'YouTube').click();
+  await page.route(/ytimg\.com|youtube\.com\/oembed/, (route) => route.abort());
+  await pasteLink(page, 'https://youtu.be/dQw4w9WgXcQ');
   await expect(cinema).toBeChecked(); // a film follows its own default again
   await page.getByRole('group', { name: 'What the players get' }).getByRole('button', { name: 'Sound only' }).click();
   await expect(cinema).not.toBeChecked();
-  await source(page, 'None').click();
+  await removeClip(page);
   await cinema.check();
   const question = (await saved(page)).questions[0];
   expect(question).toMatchObject({ autoCinema: true, imageRevealZoomOut: false, imageZoom: 2 });
@@ -279,7 +278,7 @@ test('a link still in its field, or still being checked, is part of the quiz tha
   await page.goto('./');
   await newQuiz(page);
   await openMedia(page);
-  const field = page.getByRole('textbox', { name: 'Or paste a link' });
+  const field = page.getByRole('textbox', { name: 'Paste a link' });
 
   // Typed, never confirmed with Enter, and saved from the keyboard: the field was never left.
   await field.pressSequentially('https://youtu.be/dQw4w9WgXcQ');
@@ -295,8 +294,7 @@ test('a link still in its field, or still being checked, is part of the quiz tha
     await route.fulfill({ body: wav(1), contentType: 'audio/wav' });
   });
   await page.getByRole('button', { name: /Edit.*Media quiz/ }).click();
-  await source(page, 'None').click();
-  await openMedia(page);
+  await removeClip(page);
   await field.fill('https://slow.test/song.wav');
   await field.press('Enter');
   await page.getByRole('button', { name: 'Save quiz' }).click();
@@ -310,7 +308,7 @@ test('a typed link stays with its question when a shortcut adds the next one', a
   await page.goto('./');
   await newQuiz(page);
   await openMedia(page);
-  await page.getByRole('textbox', { name: 'Or paste a link' }).pressSequentially('https://youtu.be/dQw4w9WgXcQ');
+  await page.getByRole('textbox', { name: 'Paste a link' }).pressSequentially('https://youtu.be/dQw4w9WgXcQ');
   await page.keyboard.press('Control+d');
   await page.getByRole('button', { name: 'Save quiz' }).click();
   await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
@@ -350,8 +348,7 @@ test('a picture and a clip still being stored are part of the quiz that gets sav
   await newQuiz(page);
   await openMedia(page);
   await page.locator('.image-drop input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
-  await source(page, 'File').click();
-  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(1) });
+  await clipFile(page).setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(1) });
   await page.keyboard.press('Control+s');
   await expect(page.locator('.quiz-card').filter({ hasText: 'Media quiz' })).toBeVisible();
   const [question] = (await storedLibrary(page))[0].quiz.questions;
@@ -372,8 +369,7 @@ test('a clip still being stored when the editor is left is not kept in the brows
   await page.goto('./');
   await page.getByRole('button', { name: /Create quiz/ }).click();
   await openMedia(page);
-  await source(page, 'File').click();
-  await page.getByLabel('Upload audio/video').setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(1) });
+  await clipFile(page).setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(1) });
   await page.getByRole('button', { name: 'Back' }).first().click();
   const discard = page.getByRole('button', { name: /Discard/ });
   if (await discard.isVisible()) await discard.click();
@@ -400,7 +396,7 @@ test('editing shortcuts stay in the link field: only those that save or move lea
   await page.goto('./');
   await newQuiz(page);
   await openMedia(page);
-  const field = page.getByRole('textbox', { name: 'Or paste a link' });
+  const field = page.getByRole('textbox', { name: 'Paste a link' });
   await field.pressSequentially('not a link yet');
   await page.keyboard.press('Control+a');
   await expect(field).toBeFocused();
@@ -425,7 +421,7 @@ test('leaving asks while a link is still in its field or still being checked', a
   // Typed, never confirmed, and left with the browser's or the phone's Back: the field keeps the focus.
   await edit();
   await openMedia(page);
-  await page.getByRole('textbox', { name: 'Or paste a link' }).pressSequentially('https://youtu.be/dQw4w9WgXcQ');
+  await page.getByRole('textbox', { name: 'Paste a link' }).pressSequentially('https://youtu.be/dQw4w9WgXcQ');
   await page.goBack();
   await keep();
   await page.getByRole('button', { name: 'Back to library' }).click();
@@ -434,13 +430,64 @@ test('leaving asks while a link is still in its field or still being checked', a
   // Nothing is in the quiz yet while the site is slow to say what the link holds.
   await edit();
   await openMedia(page);
-  const field = page.getByRole('textbox', { name: 'Or paste a link' });
+  const field = page.getByRole('textbox', { name: 'Paste a link' });
   await field.fill('https://slow.test/song.wav');
   await field.press('Enter');
   await page.getByRole('button', { name: 'Back to library' }).click();
   await keep();
   answer();
-  await expect(page.getByRole('textbox', { name: 'Or paste a link' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Paste a link' })).toHaveCount(0);
   await saved(page);
   expect((await storedLibrary(page))[0].quiz.questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: 'https://slow.test/song.wav' });
+});
+
+/** An answer of the wiki's API about one file. */
+const wikiAnswer = (info: object) => ({ body: JSON.stringify({ query: { pages: [{ videoinfo: [info] }] } }), contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } });
+
+test('a Wikimedia file page stands for its file, a recording as its MP3 copy', async ({ page }) => {
+  const mp3 = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c8/Big_bell.ogg/Big_bell.ogg.mp3';
+  const asked: string[] = [];
+  await page.route('https://commons.wikimedia.org/w/api.php**', (route) => {
+    asked.push(new URL(route.request().url()).searchParams.get('titles')!);
+    return route.fulfill(wikiAnswer({ url: 'https://upload.wikimedia.org/wikipedia/commons/c/c8/Big_bell.ogg', mime: 'application/ogg', derivatives: [{ src: mp3, type: 'audio/mpeg' }] }));
+  });
+  await serveClip(page, mp3);
+  await newQuiz(page);
+  await openMedia(page);
+  await pasteLink(page, 'https://commons.wikimedia.org/wiki/File:Big_bell.ogg');
+  await expect(clipSource(page)).toContainText('Wikimedia Commons');
+  await expect(clipSource(page).getByRole('link', { name: 'Big_bell.ogg' })).toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Big_bell.ogg');
+  await expect(page.locator('audio.media-preview-player')).toBeVisible();
+  expect(asked).toEqual(['File:Big_bell.ogg']);
+  expect((await saved(page)).questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: mp3 });
+});
+
+test('a Wikimedia picture page typed into the picture field becomes the picture', async ({ page }) => {
+  const file = 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Dot.png';
+  await page.route('https://commons.wikimedia.org/w/api.php**', (route) => route.fulfill(wikiAnswer({ url: file, thumburl: file, mime: 'image/png' })));
+  await page.route(file, (route) => route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }));
+  await newQuiz(page);
+  await openMedia(page);
+  await page.getByRole('button', { name: 'Or use a link' }).click();
+  await page.getByLabel('Image URL or Data URL').fill('https://commons.wikimedia.org/wiki/File:Dot.png');
+  await page.getByLabel('Image URL or Data URL').blur();
+  await expect(picture(page)).toHaveAttribute('src', /^data:image\/png/);
+});
+
+test('a Jamendo track link plays its stream; a missing track and another service are refused with the reason', async ({ page }) => {
+  await page.route('https://prod-1.storage.jamendo.com/**', (route) => new URL(route.request().url()).searchParams.get('trackid') === '7'
+    ? route.fulfill({ body: wav(1), contentType: 'audio/wav' })
+    : route.fulfill({ status: 404, body: '' }));
+  await newQuiz(page);
+  await openMedia(page);
+  const field = page.getByRole('textbox', { name: 'Paste a link' });
+  await pasteLink(page, 'https://open.spotify.com/track/abc');
+  await expect(page.getByRole('alert').filter({ hasText: 'Spotify is not supported' })).toBeVisible();
+  // The refused link stays in the field to be corrected.
+  await expect(field).toHaveValue('https://open.spotify.com/track/abc');
+  await pasteLink(page, 'https://www.jamendo.com/track/8/nothing');
+  await expect(page.getByText('There is no such file or track.')).toBeVisible();
+  await pasteLink(page, 'https://www.jamendo.com/track/7/bells');
+  await expect(clipSource(page)).toContainText('Jamendo');
+  expect((await saved(page)).questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: 'https://prod-1.storage.jamendo.com/?trackid=7&format=mp32' });
 });
