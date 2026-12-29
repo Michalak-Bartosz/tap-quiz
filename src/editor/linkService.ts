@@ -16,7 +16,7 @@ export type LinkService =
   | { service: 'file' };
 
 /** A link that points straight at a picture or a recording. */
-const MEDIA_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|mp3|mpeg|ogg|oga|ogv|wav|webm|mp4|m4a|aac|flac|mov|mid)$/i;
+const MEDIA_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|mp3|mpeg|ogg|oga|ogv|wav|webm|mp4|m4v|m4a|aac|flac|mov|mid)$/i;
 
 const UNSUPPORTED: ReadonlyArray<[host: RegExp, name: string, path?: RegExp]> = [
   [/(^|\.)(spotify\.com|spotify\.link)$/, 'Spotify'],
