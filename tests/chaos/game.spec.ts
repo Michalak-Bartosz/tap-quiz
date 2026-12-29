@@ -454,9 +454,10 @@ class Game {
     await press(en.restoreQuestion);
     await press(en.correctionsSave);
     const after = standing(await this.session());
+    // Somebody who left meanwhile changes their team's average: only a Room with the same people has to come back exactly.
+    const names = (standings: object) => Object.keys(standings).sort().join('\n');
+    if (names(after) !== names(before)) return;
     for (const [name, value] of Object.entries(before)) {
-      // Somebody who left meanwhile changes their team's average: only an unchanged Room has to come back exactly.
-      if (Object.keys(after).length !== Object.keys(before).length) return;
       if (after[name] !== value) this.fail(`question ${round} cancelled and restored: ${name} had ${value}, now ${after[name]}`);
     }
   }
