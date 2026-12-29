@@ -48,7 +48,7 @@ export function repairJson(text: string): string {
 const isTypographicQuote = (char: string): boolean => char === '\u201C' || char === '\u201D' || char === '\u201E';
 
 /** What can follow the quote that ends a JSON string; a comma or a colon inside a sentence is followed by words instead. */
-const AFTER_STRING = /^\s*(?:$|[\]}]|[,:]\s*(?:$|["\u201C\u201D\u201E{[\]}\d-]|true\b|false\b|null\b|\/[/*]))/;
+const AFTER_STRING = /^\s*(?:$|[\]}]|\/[/*]|[,:]\s*(?:$|["\u201C\u201D\u201E{[\]}\d-]|true\b|false\b|null\b|\/[/*]))/;
 
 /**
  * Word processors and some chat clients turn the straight quotes of JSON into typographic ones. Only those that open or
