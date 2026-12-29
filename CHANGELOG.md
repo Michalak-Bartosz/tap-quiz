@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- YouTube clips past the first minute: when YouTube sends a browser only the first minute of a video (seen since December 2026), the clip now starts again by itself in a session without cookies and goes on from where it stopped. If that fails too, the Host can play a part of the same length from the first minute.
 - **Generate with AI**: the check of the links in a pasted answer no longer starts over when something else changes in the app, for example a quiz saved in another tab. An answer with typographic quotes and a comment right after a text is imported.
 - Editor: the question list names every type in full also in Polish on a narrow column, a long points multiplier no longer spills off the picture, and **Several correct** questions have a coloured picture. A choice list opened near the foot of a touch screen no longer covers its button or runs off the screen, and a long explanation stays on screen with large text. A hand-written quiz file whose question ids are words such as `__proto__` no longer crashes the library on import.
 - A phone that has lost the Host no longer offers what it cannot send: the reactions on the final podium are hidden and the team picker in the lobby is greyed out until the connection is back.
