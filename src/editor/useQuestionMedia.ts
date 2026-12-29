@@ -95,7 +95,7 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     if (link.service === 'wikimedia') {
       // The page of a picture stands for the picture.
       const found = await resolveLink(typed, link);
-      if (!alive.current || !found || found === 'missing' || found.kind !== 'image' || find(id)?.imageUrl !== typed) return;
+      if (!alive.current || !found || typeof found !== 'object' || found.kind !== 'image' || find(id)?.imageUrl !== typed) return;
       url = found.url;
       breakHistoryGroup();
       change(id, (question) => question.imageUrl === typed ? { ...question, imageUrl: url } : question);
@@ -121,11 +121,13 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     // Asking the server can take seconds, in which nothing else would show that the link arrived.
     notify.show({ id: 'media-intake', message: tx('intakeChecking') });
     const found = await resolveLink(url, link);
-    const copy = found && found !== 'missing' && found.kind === 'image' ? await copyOf(found.url) : null;
+    const copy = found && typeof found === 'object' && found.kind === 'image' ? await copyOf(found.url) : null;
     if (!alive.current) return;
     notify.dismiss('media-intake');
     if (found === 'missing') return fail(tx('intakeMissing'));
+    if (found === 'blocked') return fail(tx('intakeBlocked'));
     if (!found) return fail(tx(navigator.onLine ? 'intakeNotMedia' : 'intakeOffline'));
+    if (found.kind === 'soundcloud') return clip((question) => ({ ...withNewClip(question, 'soundcloud'), audioUrl: found.url }));
     if (found.kind === 'clip') return clip((question) => ({ ...withNewClip(question, 'url'), audioUrl: found.url }));
     image(copy ?? found.url);
   };

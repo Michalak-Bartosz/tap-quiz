@@ -108,6 +108,14 @@ describe('a YouTube link given as a plain link', () => {
   });
 });
 
+describe('a SoundCloud link given as a plain link', () => {
+  it('becomes a SoundCloud clip when it is the link of one track', () => {
+    const made = normalizeAiQuiz({ questions: ['https://m.soundcloud.com/a/b?si=1', 'https://soundcloud.com/a/sets/b', 'https://soundcloud.com/a'].map((audioUrl) => ({ audioSourceType: 'url', audioUrl })) }) as { questions: Array<Record<string, unknown>> };
+    expect(made.questions.map((question) => question.audioSourceType)).toEqual(['soundcloud', 'url', 'url']);
+    expect(made.questions[0].audioUrl).toBe('https://soundcloud.com/a/b');
+  });
+});
+
 describe('quiz problems', () => {
   it('lists precise, localised problems and builds an English fix request', () => {
     const bad = { title: 'T', questions: [{ id: 'q1', text: 'ok?', options: ['only'], correctOptionIndex: 0 }] };

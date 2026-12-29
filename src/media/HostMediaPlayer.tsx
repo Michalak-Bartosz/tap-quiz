@@ -5,7 +5,7 @@ import { translate, type Locale, type TranslationKey } from '../i18n';
 import { getUploadedMedia } from './media';
 import { clipEndOf, clipSecondsOf, firstMinuteOf } from './mediaClip';
 import { ImageStage } from './ImageStage';
-import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from './youtubeApi';
+import { callYouTubePlayer, loadSoundCloud, loadYouTubeApi, type YouTubePlayerInstance, type YouTubePlayerOptions } from './youtubeApi';
 import { MediaClipBar, MediaFrame } from './MediaClipBar';
 import { pressWithoutFocus, useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
@@ -185,8 +185,13 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     };
   }, [question.audioSourceType, question.audioUrl, question.uploadedMediaId]);
 
+  // A SoundCloud track plays through the same covered player as a YouTube clip heard only.
+  const soundcloud = question.audioSourceType === 'soundcloud';
+  const embedId = soundcloud ? question.audioUrl : question.audioSourceType === 'youtube' ? question.youtubeVideoId : undefined;
+  const youtubeMode = soundcloud ? 'audio' : question.youtubeMode ?? 'both';
+
   useEffect(() => {
-    if (question.audioSourceType !== 'youtube' || !question.youtubeVideoId || !containerRef.current) return;
+    if (!embedId || !containerRef.current) return;
     let disposed = false;
     let interval = 0;
     let shown = false;
@@ -197,7 +202,8 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     const unmuteAfterWarmUp = () => {
       if (!warmUp?.keepMuted && question.youtubeMode !== 'video') callYouTubePlayer(playerRef.current, 'unMute');
     };
-    void loadYouTubeApi().then((api) => {
+    const loadError = soundcloud ? 'soundcloudLoadError' : 'youtubeVideoLoadError';
+    void (soundcloud ? loadSoundCloud() : loadYouTubeApi()).then((api) => {
       if (disposed || !containerRef.current) return;
       const clipEnd = clipEndOf(question);
       const clipIsRunning = () => {
@@ -277,8 +283,8 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
         // An embed that is already playing (an ad, a slow warm-up) reports no new state.
         if (lastState === api.PlayerState.PLAYING) onState(lastState);
       };
-      playerRef.current = createSessionPlayer(api, containerRef.current, {
-        videoId: question.youtubeVideoId!,
+      const options: YouTubePlayerOptions = {
+        videoId: embedId,
         playerVars: {
           start: Math.floor(from),
           ...(clipEnd !== undefined ? { end: Math.ceil(clipEnd) } : {}),
@@ -324,7 +330,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
               callYouTubePlayer(playerRef.current, 'seekTo', from, true);
               callYouTubePlayer(playerRef.current, 'playVideo');
             } else if (!Number.isInteger(from)) {
-              callYouTubePlayer(playerRef.current, 'cueVideoById', question.youtubeVideoId!, from);
+              callYouTubePlayer(playerRef.current, 'cueVideoById', embedId, from);
             }
           },
           onStateChange: ({ data }) => {
@@ -342,8 +348,8 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
           },
           onError: ({ data }) => {
             if (disposed) return;
-            if (data !== YOUTUBE_STREAM_ERROR) {
-              setMediaError(t('youtubeVideoLoadError'));
+            if (soundcloud || data !== YOUTUBE_STREAM_ERROR) {
+              setMediaError(t(loadError));
               return;
             }
             disposed = true;
@@ -361,9 +367,11 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
           },
           onAutoplayBlocked: () => setAutoplayBlocked(true),
         },
-      });
+      };
+      // YouTube's sessions are about its own cut clips.
+      playerRef.current = soundcloud ? new api.Player(containerRef.current, options) : createSessionPlayer(api, containerRef.current, options);
     }).catch(() => {
-      if (!disposed) setMediaError(t('youtubeVideoLoadError'));
+      if (!disposed) setMediaError(t(loadError));
     });
     return () => {
       disposed = true;
@@ -374,11 +382,10 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
-  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, stirChrome, restartPlayer, locale, attempt]);
+  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, embedId, soundcloud, question.youtubeMode, finishClip, stirChrome, restartPlayer, locale, attempt]);
 
   const clipEnd = clipEndOf(question);
-  const isYouTube = question.audioSourceType === 'youtube';
-  const youtubeMode = question.youtubeMode ?? 'both';
+  const isEmbed = soundcloud || question.audioSourceType === 'youtube';
   const video = mediaIsVideo(question, mimeType);
   const requestPlayback = () => {
     const element = audioRef.current ?? videoRef.current;
@@ -403,7 +410,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     onReplay?.();
     setClipEnded(false);
     reachedRef.current = undefined;
-    if (isYouTube) {
+    if (isEmbed) {
       const player = playerRef.current;
       if (!youtubeReady || !player) return;
       stirChrome();
@@ -433,21 +440,22 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     ? { label: t('youtubePlayFirstMinute'), run: () => { reachedRef.current = undefined; setEarly(true); setClipEnded(false); retryClip(); } }
     : undefined;
   // The clip is due and has not begun: the embed loads, or an ad or a blocked autoplay stands in front of it.
-  const youtubeWaiting = isYouTube && !youtubeStarted && autoStart && !held && !mediaError;
+  const youtubeWaiting = isEmbed && !youtubeStarted && autoStart && !held && !mediaError;
   const waitingReady = youtubeWaiting && youtubeReady;
   useEffect(() => {
     setSlowStart(false);
     if (!waitingReady) return undefined;
     const id = window.setTimeout(() => setSlowStart(true), SLOW_START_MS);
     return () => window.clearTimeout(id);
-  }, [waitingReady, question.youtubeVideoId]);
+  }, [waitingReady, embedId]);
   useEffect(() => {
     if (!youtubePlaying) return undefined;
     const id = window.setTimeout(() => setClearRound(chromeRound), CHROME_MS);
     return () => window.clearTimeout(id);
   }, [youtubePlaying, chromeRound]);
   // After a cut, only an embed that plays something (an ad) opens by itself: a stalled one would show its thumbnail and title.
-  const playerOpen = youtubeReady && !held && !stopPlayback && !warming && (reveal ?? (youtubeWaiting && slowStart && (switches === 0 || youtubePlaying)));
+  // SoundCloud has no ads and its widget names the track, so it opens only by the Host's hand.
+  const playerOpen = youtubeReady && !held && !stopPlayback && !warming && (reveal ?? (!soundcloud && youtubeWaiting && slowStart && (switches === 0 || youtubePlaying)));
   const adActive = youtubeWaiting || playerOpen;
   const soundOnly = youtubeMode === 'audio' || held;
   const onAdChangeRef = useRef(onAdChange);
@@ -458,7 +466,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
   }, [adActive]);
   const toggleClip = () => {
     if (held) return;
-    if (isYouTube) {
+    if (isEmbed) {
       if (!youtubeReady) return;
       if (clipEnded) replayClip();
       else callYouTubePlayer(playerRef.current, youtubePlaying ? 'pauseVideo' : 'playVideo');
@@ -471,26 +479,26 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
   };
   const seekToClipSecond = (secondsIntoClip: number) => {
     // Seeking a clip that never started would start it.
-    if (held || (isYouTube && stopPlayback && !youtubeStarted)) return;
+    if (held || (isEmbed && stopPlayback && !youtubeStarted)) return;
     const target = question.audioStartSec + Math.max(0, secondsIntoClip);
     const limit = clipEnd !== undefined ? clipEnd - 0.1 : undefined;
     const position = limit !== undefined ? Math.min(target, limit) : target;
     if (limit !== undefined && target >= limit) {
       // Seeking to the very end finishes the clip, exactly like playing it out.
-      if (isYouTube) callYouTubePlayer(playerRef.current, 'pauseVideo');
+      if (isEmbed) callYouTubePlayer(playerRef.current, 'pauseVideo');
       else mediaElement()?.pause();
       finishClip();
       return;
     }
     setClipEnded(false);
-    if (isYouTube) {
+    if (isEmbed) {
       stirChrome();
       callYouTubePlayer(playerRef.current, 'seekTo', position, true);
     }
     else if (mediaElement()) mediaElement()!.currentTime = position;
   };
   const seekByClip = (delta: number) => {
-    if (isYouTube) {
+    if (isEmbed) {
       try {
         seekToClipSecond((playerRef.current?.getCurrentTime() ?? question.audioStartSec) + delta - question.audioStartSec);
       } catch {
@@ -502,7 +510,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     if (element) seekToClipSecond(element.currentTime + delta - question.audioStartSec);
   };
   const toggleMute = () => {
-    if (isYouTube) {
+    if (isEmbed) {
       if (youtubeMode === 'video') return;
       callYouTubePlayer(playerRef.current, muted ? 'unMute' : 'mute');
       setMuted(!muted);
@@ -534,7 +542,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     setCaptions(!captions);
   };
   // Keys and commands reach a clip only once its question is open.
-  const hasClip = !warming && (isYouTube ? youtubeReady : !!mediaUrl && !mediaError);
+  const hasClip = !warming && (isEmbed ? youtubeReady : !!mediaUrl && !mediaError);
   useEffect(() => {
     if (warming) return;
     endWarmUpRef.current();
@@ -561,7 +569,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
       // The Host hears the end of the restarted clip again.
       clipEndedRef.current = false;
       reachedRef.current = undefined;
-      if (isYouTube) {
+      if (isEmbed) {
         stirChrome();
         callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
         callYouTubePlayer(playerRef.current, 'playVideo');
@@ -570,7 +578,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
       const element = mediaElement();
       if (element) element.currentTime = question.audioStartSec;
     }
-    if (isYouTube) callYouTubePlayer(playerRef.current, 'playVideo');
+    if (isEmbed) callYouTubePlayer(playerRef.current, 'playVideo');
     else requestPlayback();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clipCommand?.id]);
@@ -609,7 +617,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
         wheelZoom={imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
       />}
-      {isYouTube && mediaError ? <MediaFrame video failed text={mediaError} retry={retry} other={playEarlier} /> : isYouTube ? (
+      {isEmbed && mediaError ? <MediaFrame video failed text={mediaError} retry={retry} other={playEarlier} /> : isEmbed ? (
         <>
           <div key={attempt} className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
@@ -637,7 +645,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
                 onReplay={replayClip}
                 onSeek={seekToClipSecond}
                 extras={{
-                  muted, volume, rate, captions, silent: youtubeMode === 'video',
+                  muted, volume, rate, captions, silent: youtubeMode === 'video', soundOnlySource: soundcloud,
                   onToggleMute: toggleMute, onVolume: changeVolume, onCycleRate: cycleRate, onToggleCaptions: toggleCaptions,
                   labels: { mute: t('mediaMute'), unmute: t('mediaUnmute'), volume: t('mediaVolume'), speed: t('mediaSpeed'), captions: t('mediaCaptions') },
                 }}
@@ -659,19 +667,19 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
       {question.audioSourceType && <MediaClipBar
         ended={clipEnded}
         finishedLabel={t('mediaClipFinished')}
-        loadingLabel={youtubeWaiting && playerOpen ? t('youtubeLoadingHint') : undefined}
+        loadingLabel={youtubeWaiting && playerOpen ? t(soundcloud ? 'youtubeCoverLoading' : 'youtubeLoadingHint') : undefined}
         replayLabel={t('mediaReplayClip')}
         // YouTube has its own replay button inside the player.
-        onReplay={!isYouTube && hasClip && !held ? replayClip : undefined}
+        onReplay={!isEmbed && hasClip && !held ? replayClip : undefined}
         hint={hasClip && !held && !mediaError ? t(cinemaKey ? 'mediaShortcutsHintCinema' : 'mediaShortcutsHint') : ''}
       >
-        {isYouTube && youtubeReady && !held && !clipEnded && !stopPlayback && !mediaError && (
+        {isEmbed && youtubeReady && !held && !clipEnded && !stopPlayback && !mediaError && (
           <button type="button" className="button button-quiet youtube-reveal-toggle" aria-pressed={playerOpen} onClick={() => setReveal(!playerOpen)}>
-            {t(playerOpen ? 'youtubeHidePlayer' : 'youtubeRevealPlayer')}
+            {t(playerOpen ? 'youtubeHidePlayer' : soundcloud ? 'soundcloudRevealPlayer' : 'youtubeRevealPlayer')}
           </button>
         )}
-        {isYouTube && youtubeReady && !stopPlayback && !youtubeStarted && (slowStart || autoplayBlocked || !autoPlay) && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
-        {(needsUserGesture || (!autoPlay && !isYouTube)) && !stopPlayback && <button type="button" className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
+        {isEmbed && youtubeReady && !stopPlayback && !youtubeStarted && (slowStart || autoplayBlocked || !autoPlay) && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+        {(needsUserGesture || (!autoPlay && !isEmbed)) && !stopPlayback && <button type="button" className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
         {actions}
       </MediaClipBar>}
     </div>

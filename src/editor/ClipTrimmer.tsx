@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadYouTubeApi, callYouTubePlayer, type YouTubePlayerInstance } from '../media/youtubeApi';
+import { loadYouTubeApi, loadSoundCloud, callYouTubePlayer, type YouTubePlayerInstance } from '../media/youtubeApi';
 import { formatClock } from '../media/mediaClip';
 import { Icon } from '../ui/Icon';
 import type { EditorText } from './editorText';
 
 type TrimSource =
   | { kind: 'file'; url: string; video: boolean; label?: string }
-  | { kind: 'youtube'; videoId: string };
+  | { kind: 'youtube'; videoId: string }
+  | { kind: 'soundcloud'; track: string };
 
 type Props = {
   source: TrimSource;
@@ -37,16 +38,17 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
   const [previewing, setPreviewing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(0);
-  const videoId = source.kind === 'youtube' ? source.videoId : '';
+  const soundcloud = source.kind === 'soundcloud';
+  const videoId = source.kind === 'youtube' ? source.videoId : source.kind === 'soundcloud' ? source.track : '';
 
-  // YouTube is loaded only when the author asks for it: every question opened would otherwise call it.
+  // YouTube and SoundCloud are loaded only when the author asks: every question opened would otherwise call them.
   useEffect(() => {
     const box = host.current;
     if (!open || !videoId || !box) return undefined;
     let disposed = false;
     let player: YouTubePlayerInstance | null = null;
     const target = box.appendChild(document.createElement('div'));
-    loadYouTubeApi().then((api) => {
+    (soundcloud ? loadSoundCloud() : loadYouTubeApi()).then((api) => {
       if (disposed) return;
       player = new api.Player(target, {
         videoId,
@@ -72,7 +74,7 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
       callYouTubePlayer(player, 'destroy');
       box.replaceChildren();
     };
-  }, [open, videoId]);
+  }, [open, videoId, soundcloud]);
 
   // The embed reports no position by itself, and a fragment has to stop on time.
   useEffect(() => {
@@ -114,15 +116,15 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
       {source.kind === 'file' && (source.video
         ? <video className="media-preview-player" ref={media} src={source.url} controls preload="metadata" aria-label={source.label} {...mediaEvents} />
         : <audio className="media-preview-player" ref={media} src={source.url} controls preload="metadata" aria-label={source.label} {...mediaEvents} />)}
-      {source.kind === 'youtube' && (open
-        ? <div className="clip-trimmer-embed" ref={host} />
-        : (
+      {source.kind !== 'file' && (open
+        ? <div className={`clip-trimmer-embed${soundcloud ? ' is-soundcloud' : ''}`} ref={host} />
+        : source.kind === 'youtube' ? (
           <button type="button" className="clip-trimmer-open" onClick={() => setOpen(true)}>
             <img className="youtube-thumb" src={`https://i.ytimg.com/vi/${source.videoId}/mqdefault.jpg`} alt="" />
             <span><Icon name="playArrow" /> {tx('trimOpen')}</span>
           </button>
-        ))}
-      {failed && <small className="form-error" role="alert">{tx(source.kind === 'youtube' ? 'trimVideoError' : 'trimLinkError')}</small>}
+        ) : <button type="button" className="button button-quiet" onClick={() => setOpen(true)}><Icon name="playArrow" size="1em" /> {tx('trimOpen')}</button>)}
+      {failed && <small className="form-error" role="alert">{tx(source.kind === 'file' ? 'trimLinkError' : soundcloud ? 'trimTrackError' : 'trimVideoError')}</small>}
       {ready && !failed && (
         <div className="clip-trimmer-actions">
           <button type="button" className="button button-quiet" onClick={preview}><Icon name={previewing ? 'pause' : 'playArrow'} size="1em" /> {tx(previewing ? 'trimStop' : 'trimPlay')}</button>

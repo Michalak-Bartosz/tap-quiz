@@ -30,9 +30,19 @@ describe('reading a link', () => {
     expect(readLink('https://www.jamendo.com/artist/5/both')).toEqual({ service: 'wrongPage', page: 'jamendo' });
   });
 
+  it('finds a SoundCloud track and leaves out what tracks the sharer', () => {
+    for (const link of ['https://soundcloud.com/a/b?si=1&utm_source=x', 'soundcloud.com/a/b', 'https://m.soundcloud.com/a/b#t=0:12']) {
+      expect(readLink(link)).toEqual({ service: 'soundcloud', url: 'https://soundcloud.com/a/b' });
+    }
+    expect(readLink('https://soundcloud.com/a/b/s-Xyz12')).toEqual({ service: 'soundcloud', url: 'https://soundcloud.com/a/b/s-Xyz12' });
+    expect(readLink('https://on.soundcloud.com/AbC1')).toEqual({ service: 'soundcloud', url: 'https://on.soundcloud.com/AbC1' });
+    for (const link of ['https://soundcloud.com/a', 'https://soundcloud.com/a/sets', 'https://soundcloud.com/a/sets/b']) {
+      expect(readLink(link)).toEqual({ service: 'wrongPage', page: 'soundcloud' });
+    }
+  });
+
   it('names a service it cannot play, but not a file that sits on its domain', () => {
     expect(readLink('https://open.spotify.com/track/abc')).toEqual({ service: 'unsupported', name: 'Spotify' });
-    expect(readLink('https://soundcloud.com/a/b')).toEqual({ service: 'unsupported', name: 'SoundCloud' });
     expect(readLink('https://drive.google.com/file/d/abc/view')).toEqual({ service: 'unsupported', name: 'Google Drive' });
     expect(readLink('https://cdn.vimeo.com/clip.mp4')).toEqual({ service: 'file' });
     expect(readLink('https://example.com/play?id=1')).toEqual({ service: 'file' });

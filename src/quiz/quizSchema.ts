@@ -181,7 +181,7 @@ export const questionSchema = z.object({
   imageRevealZoomOut: z.optional(z.boolean()),
   /** The media opens in cinema mode on the Host and in Practice; left out, only a film does (see `startsInCinema`). */
   autoCinema: z.optional(z.boolean()),
-  audioSourceType: z.optional(z.enum(['url', 'youtube', 'base64', 'upload'])),
+  audioSourceType: z.optional(z.enum(['url', 'youtube', 'soundcloud', 'base64', 'upload'])),
   audioUrl: audioUrlSchema,
   youtubeVideoId: z.optional(z.pipe(
     optionalNonEmptyString,
@@ -311,6 +311,9 @@ export const questionSchema = z.object({
   }
   if (question.audioSourceType === 'url' && (!question.audioUrl || !isHttpUrl(question.audioUrl))) {
     context.addIssue({ code: 'custom', path: ['audioUrl'], params: { code: 'audioUrl' }, message: 'Add an HTTP(S) audio/video URL.' });
+  }
+  if (question.audioSourceType === 'soundcloud' && !/^https:\/\/(api\.)?soundcloud\.com\/./i.test(question.audioUrl ?? '')) {
+    context.addIssue({ code: 'custom', path: ['audioUrl'], params: { code: 'audioUrl' }, message: 'Add the link of a SoundCloud track.' });
   }
   if (question.audioSourceType === 'base64' &&
     (!question.audioUrl || !dataUrlIsValid(question.audioUrl, audioMimeTypes))) {

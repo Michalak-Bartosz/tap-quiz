@@ -41,6 +41,9 @@ declare global {
   }
 }
 
+/** The SoundCloud player behind the same shape, fetched only when a quiz uses it. */
+export const loadSoundCloud = (): Promise<YouTubeApi> => import('./soundcloud').then((module) => module.loadSoundCloudApi());
+
 /**
  * A YouTube Player object only gets its methods once the embedded iframe reports ready, so calling one earlier
  * (for instance Skip audio on a slow connection) throws and would take the whole Host screen down.

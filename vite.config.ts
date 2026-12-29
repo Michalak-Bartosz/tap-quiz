@@ -11,12 +11,12 @@ const customSignaling = [process.env.VITE_NOSTR_RELAY_URLS, process.env.VITE_MQT
   .flatMap((value) => (value ?? '').split(',')).map((url) => url.trim()).filter((url) => url.startsWith('ws://'));
 const csp = [
   "default-src 'self'",
-  "script-src 'self' https://www.youtube.com https://s.ytimg.com",
+  "script-src 'self' https://www.youtube.com https://s.ytimg.com https://w.soundcloud.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
-  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://w.soundcloud.com",
   ['connect-src', "'self'", 'wss:', 'https:', ...customSignaling].join(' '),
   "worker-src 'self' blob:",
   "object-src 'none'",
