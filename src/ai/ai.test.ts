@@ -544,6 +544,26 @@ describe('pictures, films and music the assistant finds itself', () => {
       { id: 'q2', kind: 'TEXT', text: 'How many?', acceptedAnswers: [7] }] }));
     expect(result.quiz?.questions.map((question) => [question.options, question.acceptedAnswers])).toEqual([[['1989', '1990'], undefined], [[], ['7']]]);
   });
+  it('reads bare numbers and nulls in translations too', () => {
+    const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'pl', questions: [
+      { id: 'q1', text: 'Który rok?', options: [1989, 1990], correctOptionIndex: 0 },
+      { id: 'q2', kind: 'TEXT', text: 'Ile to?', acceptedAnswers: [7] },
+      { id: 'q3', kind: 'ORAL', text: 'Która piosenka?', parts: [{ id: 'p1', label: 'Rok', value: 1978 }] },
+    ], translations: { en: { title: 'T', description: null, questions: {
+      q1: { text: 'Which year?', options: [1989, 1990] },
+      q2: { text: 'How many?', options: null, acceptedAnswers: [7] },
+      q3: { text: 'Which song?', parts: { p1: { label: 'Year', value: 1978 } } },
+    } } } }));
+    expect(result.error).toBeUndefined();
+    const translated = result.quiz?.translations?.en?.questions;
+    expect([translated?.q1.options, translated?.q2.acceptedAnswers, translated?.q3.parts?.p1.value]).toEqual([['1989', '1990'], ['7'], '1978']);
+  });
+  it('accepts the empty lists of the documented translation shape on a choice question', () => {
+    const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'pl', questions: [
+      { id: 'q1', text: 'Który rok?', options: ['1989', '1990'], correctOptionIndex: 0 },
+    ], translations: { en: { title: 'T', questions: { q1: { text: 'Which year?', options: ['1989', '1990'], acceptedAnswers: [] } } } } }));
+    expect(result.error).toBeUndefined();
+  });
   it('reads links the chat wrapped in Markdown or angle brackets', () => {
     const question = { text: 'Question?', options: ['a', 'b'], correctOptionIndex: 0 };
     const result = validateQuiz(normalizeAiQuiz({ title: 'T', language: 'en', questions: [
