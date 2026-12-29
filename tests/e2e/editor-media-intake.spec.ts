@@ -71,6 +71,18 @@ test('a pasted YouTube link with a moment sets the clip and where it starts', as
   await expect(page.getByLabel('Start', { exact: true })).toHaveValue('1:35');
 });
 
+test('a YouTube clip whose thumbnail does not load keeps the button that opens its trimmer', async ({ page }) => {
+  await page.route('https://www.youtube.com/oembed**', (route) => route.abort());
+  await page.route('https://i.ytimg.com/**', (route) => route.abort());
+  await hand(page, 'paste', 'body', { data: { 'text/plain': 'https://youtu.be/dQw4w9WgXcQ' } });
+  const button = page.locator('.clip-trimmer-open');
+  await button.scrollIntoViewIfNeeded();
+  const box = (await button.boundingBox())!;
+  const label = (await button.locator('span').boundingBox())!;
+  expect(label.y).toBeGreaterThanOrEqual(box.y);
+  expect(label.y + label.height).toBeLessThanOrEqual(box.y + box.height);
+});
+
 test('a link to a web page says it is neither a picture nor a recording', async ({ page }) => {
   await page.route('https://pages.example.test/**', (route) => route.fulfill({ body: '<p>page</p>', contentType: 'text/html' }));
   await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://pages.example.test/song' } });

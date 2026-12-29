@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Quiz } from '../../domain';
 import type { Locale, TranslationKey } from '../../i18n';
 import { formatQuestionCount } from '../../i18n';
@@ -7,6 +7,7 @@ import { docsUrl } from '../../ai/quizFormat';
 import { MediaReport, mediaFix } from './MediaReport';
 import { useMediaCheck } from './useMediaCheck';
 import { isBroken } from '../../ai/checkMedia';
+import { withPlayableCopies } from '../../ai/wikiCopies';
 import { Icon } from '../../ui/Icon';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
@@ -32,6 +33,19 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
   const inspection = useMemo(() => inspectReply(deferredPasted, t, docsUrl()), [deferredPasted, t]);
   const settled = deferredPasted === pasted;
   const ready = settled && inspection.state === 'ready' ? inspection.quizzes : undefined;
+
+  // A wiki's copies are asked for first; nothing is applied from a sheet closed in the meantime.
+  const [applying, setApplying] = useState(false);
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => { shown.current = false; };
+  }, []);
+  const apply = async (quizzes: Quiz[]) => {
+    setApplying(true);
+    const copied = await withPlayableCopies(quizzes);
+    if (shown.current) onApply(copied);
+  };
 
   const pasteFromClipboard = async () => {
     try {
@@ -75,7 +89,7 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
           <div className="button-row">
             <button className="button button-primary" onClick={() => onCopy([fixRequest, mediaFix(media)].filter(Boolean).join('\n\n'), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
             {problemsFor?.salvage && settled && (
-              <button className="button button-quiet" onClick={() => onApply(problemsFor.salvage!.quizzes)}>
+              <button className="button button-quiet" disabled={applying} onClick={() => void apply(problemsFor.salvage!.quizzes)}>
                 {t('aiImportValid', { kept: problemsFor.salvage.summary[0].questions, skipped: problemsFor.salvage.dropped.length })}
               </button>
             )}
@@ -86,7 +100,7 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
       {/* With problems above, their button asks for the links too: two buttons would each copy half. */}
       <MediaReport check={media} t={t} onCopy={problemsFor ? undefined : onCopy} />
       <div className="button-row">
-        <button className={`button ${brokenLinks ? 'button-quiet' : 'button-primary'}`} onClick={() => ready && onApply(ready)} disabled={!ready}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
+        <button className={`button ${brokenLinks ? 'button-quiet' : 'button-primary'}`} onClick={() => ready && void apply(ready)} disabled={!ready || applying}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
         <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>
         <button className="button button-quiet" onClick={onBack}><Icon name="arrowBack" /> {t('aiTabBuild')}</button>
       </div>

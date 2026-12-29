@@ -112,6 +112,14 @@ export const jamendoStream = (trackId: string): string => `https://${JAMENDO_STR
 export const wikimediaRedirect = (host: string, title: string): string =>
   `https://${host}/wiki/Special:FilePath/${encodeURIComponent(title.slice(title.indexOf(':') + 1))}`;
 
+/** The wiki and the file's title behind such a redirect; `null` for any other link, and for a redirect with options. */
+export function readWikimediaRedirect(link: string): { host: string; title: string } | null {
+  const url = parse(link);
+  if (!url || url.search || !WIKI_HOST.test(url.hostname)) return null;
+  const name = /^\/wiki\/Special:FilePath\/(.+)$/i.exec(decoded(url.pathname))?.[1];
+  return name ? { host: url.hostname, title: `File:${name}` } : null;
+}
+
 /** The address of the file behind the page of a Jamendo track or of a Wikimedia file; `null` for any other link. */
 export function fileBehindPage(link: string): string | null {
   const read = readLink(link);

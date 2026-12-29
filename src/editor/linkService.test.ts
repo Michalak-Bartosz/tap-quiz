@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipOrigin, jamendoStream, readLink } from './linkService';
+import { clipOrigin, jamendoStream, readLink, readWikimediaRedirect, wikimediaRedirect } from './linkService';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -10,6 +10,14 @@ describe('reading a link', () => {
     }
     expect(readLink('https://www.youtube.com/@somebody')).toEqual({ service: 'wrongPage', page: 'youtube' });
     expect(readLink('information')).toEqual({ service: 'file' });
+  });
+
+  it('reads back the redirect it makes to a wiki file', () => {
+    const redirect = wikimediaRedirect('pl.wikipedia.org', 'Plik:Wawel zamek.ogv');
+    expect(readWikimediaRedirect(redirect)).toEqual({ host: 'pl.wikipedia.org', title: 'File:Wawel zamek.ogv' });
+    for (const other of [`${redirect}?width=300`, 'https://commons.wikimedia.org/wiki/File:Bell.ogg', 'https://example.com/wiki/Special:FilePath/Bell.ogg']) {
+      expect(readWikimediaRedirect(other)).toBeNull();
+    }
   });
 
   it('finds the file behind a Wikimedia or Wikipedia page', () => {
