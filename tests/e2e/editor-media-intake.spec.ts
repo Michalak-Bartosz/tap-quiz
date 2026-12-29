@@ -160,3 +160,17 @@ test('without internet a link is taken by its ending instead of being called nei
   await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/page' } });
   await expect(toast(page, /No internet, so the link cannot be checked/)).toBeVisible();
 });
+
+test('without internet the trimmer does not blame the link, and plays it once the connection is back', async ({ page, context }) => {
+  let online = false;
+  await page.route('https://files.example.test/song.wav', (route) => (online ? route.fulfill({ body: wav(1), contentType: 'audio/wav' }) : route.abort()));
+  await context.setOffline(true);
+  await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/song.wav' } });
+  await expect(toast(page, /No internet, so the recording cannot be played here/)).toBeVisible();
+  await expect(toast(page, /may lead to a web page/)).toHaveCount(0);
+
+  online = true;
+  await context.setOffline(false);
+  await expect(page.getByRole('button', { name: 'Set as start' }).or(page.getByRole('button', { name: 'Start here' }))).toBeVisible();
+  await expect(toast(page, /No internet, so the recording/)).toHaveCount(0);
+});

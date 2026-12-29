@@ -77,6 +77,47 @@ describe('the SoundCloud player', () => {
     expect(sc.states()).toEqual([]);
   });
 
+  it('is silent while a widget that dropped the first seek plays from 0:00', async () => {
+    const sc = await createPlayer(60);
+    sc.ready();
+    sc.player.playVideo();
+    expect(sc.widget.setVolume).toHaveBeenLastCalledWith(0);
+    // An unmute or the slider must not open it either.
+    sc.player.unMute();
+    sc.player.setVolume(80);
+    sc.at(0.1);
+    sc.at(0.3);
+    expect(sc.widget.seekTo).toHaveBeenLastCalledWith(60_000);
+    expect(sc.widget.setVolume).toHaveBeenLastCalledWith(0);
+    sc.at(60);
+    sc.at(60.1);
+    expect(sc.widget.setVolume).toHaveBeenLastCalledWith(80);
+    expect(sc.states()).toEqual([1]);
+    // Once it has sounded, a later start is heard at once.
+    sc.player.pauseVideo();
+    sc.pause();
+    sc.widget.setVolume.mockClear();
+    sc.player.seekTo(20, true);
+    sc.player.playVideo();
+    expect(sc.widget.setVolume).not.toHaveBeenCalled();
+  });
+
+  it('keeps a muted player silent once the clip is reached, and still looks for the clip after an early pause', async () => {
+    const sc = await createPlayer(60);
+    sc.ready();
+    sc.player.mute();
+    sc.player.playVideo();
+    sc.player.pauseVideo();
+    sc.pause();
+    sc.player.playVideo();
+    sc.at(0.1);
+    sc.at(0.3);
+    expect(sc.widget.seekTo).toHaveBeenCalledTimes(2);
+    sc.at(60);
+    sc.at(60.1);
+    expect(sc.widget.setVolume).toHaveBeenLastCalledWith(0);
+  });
+
   it('pauses a start that was taken back before any sound', async () => {
     const sc = await createPlayer();
     sc.ready();
