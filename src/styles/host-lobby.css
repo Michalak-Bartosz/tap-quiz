@@ -29,8 +29,16 @@
 /* Lobby on a big screen: a larger QR code (scanned from across a room) and the roster as tiles. */
 @media (min-width: 53.8125rem) {
   .qr-wrap svg { width: min(100%, 16.875rem); height: auto; }
-  .roster-panel .player-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr)); align-content: start; gap: var(--space-2); }
+  /* Rows as tall as their names: the list scrolls, it never squeezes a tile to its least height. */
+  .roster-panel .player-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr)); grid-auto-rows: max-content; align-content: start; gap: var(--space-2); }
   .roster-panel .roster-player { font-size: var(--fs-lg); }
+}
+/* A 1024 px projector leaves a tile too narrow for a name beside the state: the state goes under the name. */
+@media (min-width: 53.8125rem) and (max-width: 74.999rem) {
+  .roster-panel .player-list > .roster-player { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
+  .roster-panel .player-list > .roster-player > * { grid-row: 1 / span 2; }
+  .roster-panel .player-list > .roster-player > :is(strong, .roster-rename) { grid-column: 2; grid-row: 1; align-self: end; }
+  .roster-panel .player-list > .roster-player > .connection-state { grid-column: 2; grid-row: 2; align-self: start; }
 }
 @media (min-width: 93.75rem) and (min-height: 59.375rem) {
   .qr-wrap svg { width: 18rem; height: 18rem; }

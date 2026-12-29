@@ -38,3 +38,24 @@ test('joining a team game on a phone held sideways keeps the team picker clear o
   await expect(picker).toBeVisible();
   expect(await bottom(picker)).toBeLessThanOrEqual(await top(phone.getByRole('button', { name: /Join/ })));
 });
+
+// A spoken question adds the judge's link under Start game, and lives add a row of hearts to every Player's tile.
+test('a team game with lives and a judge fits a 720p Host screen, in the lobby and while a long question is open', async ({ context }) => {
+  test.setTimeout(150_000);
+  const words = 'which of these towns lies furthest to the north of the equator '.repeat(3);
+  const host = await openSetup(context, [
+    question(words.slice(0, 150), { options: ['A', 'B', 'C', 'D'].map((letter) => `${letter} ${words}`.slice(0, 60)) }),
+    question('Say it aloud', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 }),
+  ], { rules: { autoEndWhenAllAnswered: false, lives: 3 } });
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of ['Ada', 'Ben', 'Cleo', 'Dan', 'Eve', 'Finn', 'Gina', 'Hugo'].entries()) await joinPhone(context, link, name, { viewport: TALL_PHONE, team: index % 2 });
+  await host.bringToFront();
+  await expect(host.locator('.judge-invite')).toBeVisible();
+  const overflow = () => host.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li.has-lives')).toHaveCount(8);
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
+});
