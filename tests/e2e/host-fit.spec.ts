@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, pictureQuestions, startFitGame } from './helpers/host-fit';
 import { png } from './helpers/media';
 import { createRoom, openPhone, openSetup, question } from './helpers/room';
+import { stubYouTube } from './helpers/youtube';
 
 const NAMES = ['Aleksandra', 'Bartłomiej', 'Cecylia', 'Dominik', 'Eleonora', 'Franciszek', 'Grażyna', 'Henryk', 'Izabela', 'Joachim', 'Katarzyna', 'Leopold'];
 
@@ -32,4 +33,16 @@ for (const [count, lives] of [[6, 3], [12, 0]]) test(`a picture question keeps $
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.active-player-list > li')).toHaveCount(count);
   await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: 'picture' }, `question with ${count} Players`);
+});
+
+// The sound-only player kept its full height beside a picture, so at 720p the last answer and the names went behind the footer.
+test('a picture with a sound-only clip fits the Host screen at 720p', async ({ context }) => {
+  const both = question('Which film is this tune from?', { imageUrl: png(600, 400), audioSourceType: 'youtube', youtubeVideoId: 'aqz-KE-bpKQ', youtubeMode: 'audio', audioStartSec: 10, audioDurationSec: 20 });
+  await stubYouTube(context, {});
+  const host = await openSetup(context, [both], { rules: { getReady: false } });
+  const link = await createRoom(host);
+  await openPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.youtube-player.is-mode-audio')).toBeVisible();
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: 'picture and sound' }, 'question');
 });

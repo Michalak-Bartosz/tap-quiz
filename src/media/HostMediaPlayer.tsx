@@ -406,6 +406,11 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     autoPlayedRef.current = mediaUrl;
     requestPlayback();
   };
+  /**
+   * The Host's own press for a clip that has not begun (autoplay is off after a reload): if this embed is cut before the clip
+   * runs, the next one starts it without another press. YouTube need not have reported any state by then.
+   */
+  const askForClip = () => { if (!youtubeStarted) setWanted(true); };
   const replayClip = () => {
     if (held) return;
     if (Date.now() - clipEndedAtRef.current < REPLAY_GUARD_MS) return;
@@ -415,6 +420,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     if (isEmbed) {
       const player = playerRef.current;
       if (!youtubeReady || !player) return;
+      askForClip();
       stirChrome();
       try {
         player.seekTo(question.audioStartSec, true);
@@ -473,7 +479,8 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     if (isEmbed) {
       if (!youtubeReady) return;
       if (clipEnded) replayClip();
-      else callYouTubePlayer(playerRef.current, youtubePlaying ? 'pauseVideo' : 'playVideo');
+      else if (youtubePlaying) callYouTubePlayer(playerRef.current, 'pauseVideo');
+      else { askForClip(); callYouTubePlayer(playerRef.current, 'playVideo'); }
       return;
     }
     const element = mediaElement();
@@ -689,7 +696,7 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
             {t(playerOpen ? 'youtubeHidePlayer' : soundcloud ? 'soundcloudRevealPlayer' : 'youtubeRevealPlayer')}
           </button>
         )}
-        {isEmbed && youtubeReady && !stopPlayback && !youtubeStarted && (slowStart || autoplayBlocked || !autoPlay) && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => callYouTubePlayer(playerRef.current, 'playVideo')}>{t('enableSound')}</button>}
+        {isEmbed && youtubeReady && !stopPlayback && !youtubeStarted && (slowStart || autoplayBlocked || !autoPlay) && youtubeMode !== 'video' && !mediaError && <button type="button" className="button button-quiet" onClick={() => { askForClip(); callYouTubePlayer(playerRef.current, 'playVideo'); }}>{t('enableSound')}</button>}
         {(needsUserGesture || (!autoPlay && !isEmbed)) && !stopPlayback && <button type="button" className="button button-quiet" onClick={requestPlayback}>{t('enableSound')}</button>}
         {actions}
       </MediaClipBar>}
