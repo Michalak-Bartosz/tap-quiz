@@ -1,0 +1,106 @@
+/*
+ * A picture or a film is what the room looks at, so on a wide Host screen its column is as wide as the height of the
+ * window lets the media grow, and the other column keeps only the room it needs.
+ */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  /* A question with short texts: the tiles read well in a narrow column. Long ones, a buzzer panel, a sound alone or a
+   * picture stacked on a film keep the columns of host-media-layout.css and host-fit.css. */
+  .host-room-page .host-question-body.has-media:not(.is-cinema):has(.image-stage, video, .youtube-player:not(.is-mode-audio)):not(:has(.buzzer-host, .single-host, h2[data-long], .host-question-answers [data-long], .image-stage ~ video, .image-stage ~ .youtube-player:not(.is-mode-audio), video ~ .image-stage, .youtube-player:not(.is-mode-audio) ~ .image-stage)) {
+    /* The media box has a frame around the picture: 1.5rem of the column. Never under half: the names stand below the media,
+     * and in a big Room a narrow column wraps them into more rows. */
+    grid-template-columns: minmax(0, max(51%, calc(var(--media-h) * 16 / 9 + 1.5rem))) minmax(22.5rem, 1fr);
+  }
+}
+
+/*
+ * The result with a revealed picture and short texts (HostQuestionPanel.tsx picks the layout by the length of the ranking).
+ * `--picture-h` is what the window leaves the picture, so it grows and shrinks with the screen.
+ */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
+  /* A short ranking (`is-picture-first`): the picture on the left over the whole height; the question, the answer and the
+   * ranking beside it; the button that moves on across the bottom. */
+  .host-stage.is-picture-first {
+    /* What the top bar, the question number, the pinned buttons and the card's padding leave of the window. */
+    --picture-h: max(12rem, calc(var(--fit-h) - 18rem));
+    display: grid;
+    grid-template-columns: minmax(0, calc(var(--picture-h) * 16 / 9)) minmax(clamp(22.5rem, 34%, 34rem), 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: var(--space-5);
+    row-gap: var(--space-2);
+    align-content: start;
+  }
+  .host-stage.is-picture-first > .host-summary-body, .host-stage.is-picture-first .host-summary-info { display: contents; }
+  .host-stage.is-picture-first .host-summary-body > .reveal-image { grid-column: 1; grid-row: 2 / span 3; position: static; align-self: center; --media-h: var(--picture-h); }
+  .host-stage.is-picture-first > .single-host { grid-column: 1 / -1; grid-row: 1; }
+  .host-stage.is-picture-first > .stage-question { grid-column: 2; grid-row: 2; margin: 0; }
+  .host-stage.is-picture-first .summary-answer { grid-column: 2; grid-row: 3; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .host-stage.is-picture-first .summary-ranking { grid-column: 2; grid-row: 4; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .host-stage.is-picture-first .answer-distribution { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+  .host-stage.is-picture-first > .summary-actions:last-child { grid-column: 1 / -1; grid-row: 5; }
+
+  /* A longer ranking (`is-picture-wide`, over the two columns of host-team-results.css): a band on top with the question, the
+   * correct answer and how everybody answered; under it the picture on the left and the ranking on the right. */
+  .host-stage.is-split.is-picture-wide:has(.summary-ranking) {
+    /* The height left under that band. */
+    --picture-h: max(9rem, calc(var(--fit-h) - 27.75rem));
+    grid-template-columns: minmax(0, calc(var(--picture-h) * 16 / 9)) minmax(28rem, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    row-gap: var(--space-2);
+  }
+  .host-stage.is-split.is-picture-wide .summary-answer { display: contents; }
+  .host-stage.is-split.is-picture-wide > .stage-question { grid-column: 1; grid-row: 2; margin: 0; align-self: center; }
+  .host-stage.is-split.is-picture-wide .correct-reveal { grid-column: 2; grid-row: 2; align-self: center; }
+  .host-stage.is-split.is-picture-wide .answer-distribution { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin: 0; }
+  .host-stage.is-split.is-picture-wide .host-summary-body > .reveal-image { grid-column: 1; grid-row: 4; align-self: start; margin: 0; --media-h: var(--picture-h); }
+  .host-stage.is-split.is-picture-wide .summary-ranking { grid-column: 2; grid-row: 4; }
+
+  /* In both the question's number (also in the heading above the card) and the heading itself leave their room to the
+   * picture; the heading stays for assistive tech, as it does beside a picture on a short screen. */
+  .host-stage:is(.is-picture-first, .is-picture-wide) > .stage-question .timer-orb { display: none; }
+  .host-stage:is(.is-picture-first, .is-picture-wide) > .stage-question h2 { font-size: var(--fs-xl); line-height: 1.2; }
+  /* The page's own air is trimmed as beside a question's picture: `--picture-h` counts on it. */
+  .host-room-page:has(.host-stage:is(.is-picture-first, .is-picture-wide)) { padding-top: var(--space-3); padding-bottom: var(--space-2); }
+  .host-room-page:has(.host-stage:is(.is-picture-first, .is-picture-wide)) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-stage:is(.is-picture-first, .is-picture-wide)) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+}
+
+/* A short window (720p, 1024x768 projectors): the rows beside the picture give up some air. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-stage:is(.is-picture-first, .is-picture-wide) > .stage-question h2 { font-size: var(--fs-lg); }
+  .host-stage:is(.is-picture-first, .is-picture-wide) .correct-reveal { padding-block: var(--space-1h); }
+  .host-stage:is(.is-picture-first, .is-picture-wide) .answer-distribution > .distribution-row { padding-block: var(--space-1h); }
+  .host-stage:is(.is-picture-first, .is-picture-wide) .stage-scores { gap: var(--space-1); }
+  .host-stage:is(.is-picture-first, .is-picture-wide) .stage-scores > div { min-height: 2.25rem; padding-block: var(--space-1); }
+}
+
+/* A TV is zoomed in and keeps its labels large, so the band takes more of its height. */
+@media (min-width: 93.75rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-split.is-picture-wide:has(.summary-ranking) { --picture-h: max(15rem, calc(var(--fit-h) - 29rem)); }
+}
+
+/* Ten rows of a big Room's ranking are taller than the picture: they close up. */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-picture-wide.is-crowd .stage-scores[data-crowd] { gap: var(--space-0h) var(--space-2); }
+  .host-stage.is-picture-wide.is-crowd .stage-scores[data-crowd] > div { min-height: 2rem; padding-block: var(--space-0h); }
+}
+
+/* 600 px high (1024x600): four rows of ranking need a wider column, so texts wrap less, and the line above the question. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+  .host-stage.is-picture-first { grid-template-columns: minmax(0, calc(var(--picture-h) * 16 / 9)) minmax(50%, 1fr); }
+  .host-stage.is-picture-first > .stage-question .eyebrow { display: none; }
+  .host-stage.is-picture-first .stage-scores > div { min-height: 2rem; padding-block: var(--space-0h); }
+}
+/* Projector type on a 4:3 or 600 px high screen: the same rows close up. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  :root[data-projector='on'] .host-stage.is-picture-first .stage-scores > div { min-height: 2rem; padding-block: var(--space-0h); }
+}
+
+/* Projector type at 600 px: the answer's caption (the green mark says it) and some air give way to the fourth row. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+  :root[data-projector='on'] .host-stage.is-picture-first .correct-reveal small { position: absolute; width: var(--hairline); height: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[data-projector='on'] .host-stage.is-picture-first { row-gap: var(--space-1); }
+  :root[data-projector='on'] .host-stage.is-picture-first > .stage-question h2 { font-size: var(--fs-base); }
+  :root[data-projector='on'] .host-stage.is-picture-first .answer-distribution { gap: var(--space-1); }
+  :root[data-projector='on'] .host-stage.is-picture-first .answer-distribution > .distribution-row { padding-block: var(--space-0h); }
+  :root[data-projector='on'] .host-stage.is-picture-first .stage-scores { gap: var(--space-0h); }
+}
