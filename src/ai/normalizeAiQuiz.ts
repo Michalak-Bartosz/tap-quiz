@@ -143,6 +143,10 @@ function normalizeQuestion(raw: unknown, index: number): unknown {
       delete question.audioUrl;
     }
   }
+  // The same for a SoundCloud track: two names, the artist's and the track's.
+  const track = question.audioSourceType === 'url' && typeof question.audioUrl === 'string'
+    ? /^(?:https?:\/\/)?(?:(?:www|m)\.)?soundcloud\.com\/([^/?#\s]+\/(?!sets(?:[/?#]|$))[^/?#\s]+)/i.exec(question.audioUrl.trim()) : null;
+  if (track) Object.assign(question, { audioSourceType: 'soundcloud', audioUrl: `https://soundcloud.com/${track[1]}` });
   // AI assistants cannot supply files, only links.
   if (question.audioSourceType === 'upload' || question.audioSourceType === 'base64') {
     delete question.audioSourceType;

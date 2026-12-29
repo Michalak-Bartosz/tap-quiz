@@ -3,6 +3,7 @@ import { imageFileToDataUrl } from '../media/imageFile';
 import { linkKind } from './mediaIntake';
 import { jamendoStream, type LinkService } from './linkService';
 import { findWikimediaFile, type WikimediaFile } from './wikimedia';
+import { checkTrack } from '../media/soundcloud';
 
 const PROBE_MS = 8000;
 const LINKED_IMAGE_LIMIT_BYTES = 15 * 1024 * 1024;
@@ -47,7 +48,7 @@ async function probeLink(url: string, guess: 'image' | 'clip' | 'unknown'): Prom
   return null;
 }
 
-export type ResolvedLink = WikimediaFile | 'missing' | null;
+export type ResolvedLink = WikimediaFile | { kind: 'soundcloud'; url: string } | 'missing' | 'blocked' | null;
 
 /**
  * What a link puts into a question: the address that shows or plays it, and as what. A page of Wikimedia or Jamendo stands
@@ -58,6 +59,15 @@ export async function resolveLink(url: string, link: LinkService): Promise<Resol
     const stream = jamendoStream(link.trackId);
     if (!navigator.onLine) return { kind: 'clip', url: stream };
     return await loadsAsClip(stream) === false ? 'missing' : { kind: 'clip', url: stream };
+  }
+  if (link.service === 'soundcloud') {
+    const check = navigator.onLine ? await checkTrack(link.url) : { state: 'unknown' as const };
+    if (check.state === 'missing' || check.state === 'blocked') return check.state;
+    if (check.state === 'notTrack') return null;
+    // A short link says nothing by itself, so the track behind it is kept; a full one stays readable.
+    const short = new URL(link.url).host === 'on.soundcloud.com';
+    if (check.state === 'ok') return { kind: 'soundcloud', url: short ? check.track : link.url };
+    return navigator.onLine || short ? null : { kind: 'soundcloud', url: link.url };
   }
   if (link.service === 'wikimedia') {
     const found = navigator.onLine ? await findWikimediaFile(link.host, link.title) : null;

@@ -87,12 +87,12 @@ function LinkField({ tx, onLink }: { tx: EditorText; onLink: (url: string) => vo
 }
 
 const ORIGIN_ICONS: Record<ClipOrigin['kind'] | 'upload', IconName> = {
-  youtube: 'playArrow', jamendo: 'musicNote', wikimedia: 'link', data: 'link', link: 'link', upload: 'upload',
+  youtube: 'playArrow', soundcloud: 'musicNote', jamendo: 'musicNote', wikimedia: 'link', data: 'link', link: 'link', upload: 'upload',
 };
 
 /** What the clip is and where it comes from, with the one way to take it away. */
 function ClipSource({ kind, name, href, tx, onRemove }: { kind: ClipOrigin['kind'] | 'upload'; name: string; href?: string; tx: EditorText; onRemove: () => void }) {
-  const service = kind === 'youtube' ? 'YouTube' : kind === 'jamendo' ? 'Jamendo' : kind === 'wikimedia' ? 'Wikimedia Commons'
+  const service = kind === 'youtube' ? 'YouTube' : kind === 'soundcloud' ? 'SoundCloud' : kind === 'jamendo' ? 'Jamendo' : kind === 'wikimedia' ? 'Wikimedia Commons'
     : tx(kind === 'upload' ? 'clipFromDevice' : kind === 'data' ? 'clipFromData' : 'clipFromLink');
   return (
     <div className="clip-source">
@@ -133,7 +133,7 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
 
   const trimmer = (from: Parameters<typeof ClipTrimmer>[0]['source']) => (
     <ClipTrimmer
-      key={from.kind === 'youtube' ? from.videoId : from.url}
+      key={from.kind === 'youtube' ? from.videoId : from.kind === 'soundcloud' ? from.track : from.url}
       source={from}
       start={question.audioStartSec}
       end={clipEndOf(question)}
@@ -181,6 +181,7 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
         </div>
       )}
       {videoId && trimmer({ kind: 'youtube', videoId })}
+      {source === 'soundcloud' && origin && trimmer({ kind: 'soundcloud', track: address! })}
       {uploaded && trimmer({ kind: 'file', url: uploaded.url, video: uploaded.video, label: question.uploadedMediaName })}
       {linked && trimmer({ kind: 'file', url: address!, video: mediaIsVideo(question) })}
       {filled && (

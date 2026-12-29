@@ -12,6 +12,8 @@ export type ClipExtras = {
   captions: boolean;
   /** Picture-only clips are always muted, so the sound controls stay out. */
   silent?: boolean;
+  /** SoundCloud has neither speeds nor captions. */
+  soundOnlySource?: boolean;
   onToggleMute: () => void;
   onVolume: (volume: number) => void;
   onCycleRate: () => void;
@@ -140,10 +142,12 @@ export function YouTubeIdleControls({ playerRef, playing, waiting, ended, clipSt
             style={{ '--seek-progress': `${extras.muted ? 0 : extras.volume}%` } as CSSProperties}
             onChange={(event) => { extras.onVolume(Number(event.currentTarget.value)); wake(); }} />
         </div>}
-        <button type="button" className="youtube-controls-button youtube-controls-speed" onClick={press(extras.onCycleRate)}
-          aria-label={`${extras.labels.speed}: ${extras.rate}×`} title={extras.labels.speed}>{extras.rate}×</button>
-        <button type="button" className="youtube-controls-button youtube-controls-cc" onClick={press(extras.onToggleCaptions)}
-          aria-pressed={extras.captions} aria-label={`CC: ${extras.labels.captions}`} title={extras.labels.captions}>CC</button>
+        {!extras.soundOnlySource && <>
+          <button type="button" className="youtube-controls-button youtube-controls-speed" onClick={press(extras.onCycleRate)}
+            aria-label={`${extras.labels.speed}: ${extras.rate}×`} title={extras.labels.speed}>{extras.rate}×</button>
+          <button type="button" className="youtube-controls-button youtube-controls-cc" onClick={press(extras.onToggleCaptions)}
+            aria-pressed={extras.captions} aria-label={`CC: ${extras.labels.captions}`} title={extras.labels.captions}>CC</button>
+        </>}
         {!ended && (
           <button type="button" className="youtube-controls-button" onClick={press(onReplay)} aria-label={labels.replay} title={labels.replay}>
             <Icon name="replay" size="1.25em" />

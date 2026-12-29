@@ -6,10 +6,12 @@ export type LinkService =
   /** A file's page on Wikimedia Commons or Wikipedia; `title` is the page name, e.g. `File:Bell.ogg`. */
   | { service: 'wikimedia'; host: string; title: string }
   | { service: 'jamendo'; trackId: string }
+  /** A SoundCloud track, or a short link that may lead to one; `url` carries no tracking parameters. */
+  | { service: 'soundcloud'; url: string }
   /** A service whose links are pages that cannot be played here. */
   | { service: 'unsupported'; name: string }
   /** A supported service, but not the page of one video, track or file. */
-  | { service: 'wrongPage'; page: 'youtube' | 'jamendo' | 'wikimedia' }
+  | { service: 'wrongPage'; page: 'youtube' | 'jamendo' | 'wikimedia' | 'soundcloud' }
   /** Any other address: the browser finds out what it holds. */
   | { service: 'file' };
 
@@ -17,7 +19,6 @@ export type LinkService =
 const MEDIA_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|mp3|mpeg|ogg|oga|ogv|wav|webm|mp4|m4a|aac|flac|mov|mid)$/i;
 
 const UNSUPPORTED: ReadonlyArray<[host: RegExp, name: string, path?: RegExp]> = [
-  [/(^|\.)(soundcloud\.com|snd\.sc)$/, 'SoundCloud'],
   [/(^|\.)(spotify\.com|spotify\.link)$/, 'Spotify'],
   [/^music\.apple\.com$/, 'Apple Music'],
   [/(^|\.)(deezer\.com|deezer\.page\.link)$/, 'Deezer'],
@@ -31,6 +32,7 @@ const UNSUPPORTED: ReadonlyArray<[host: RegExp, name: string, path?: RegExp]> = 
 ];
 
 const YOUTUBE_HOST = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/;
+const SOUNDCLOUD_HOST = /^((www|m|on)\.)?soundcloud\.com$|^api\.soundcloud\.com$/;
 const WIKI_HOST = /(^|\.)(wikimedia|wikipedia)\.org$/;
 const JAMENDO_HOST = /^(www\.)?jamendo\.com$/;
 const JAMENDO_STREAM_HOST = 'prod-1.storage.jamendo.com';
@@ -69,6 +71,16 @@ const jamendoTrack = (url: URL): string | null => {
   return JAMENDO_HOST.test(url.hostname) ? /^\/(?:[a-z]{2}\/)?track\/(\d+)/.exec(url.pathname)?.[1] ?? null : null;
 };
 
+/** The link of one track, a private one with its key included, or a short link; `null` for a profile or a playlist. */
+function soundCloudTrack(url: URL): string | null {
+  const parts = url.pathname.split('/').filter(Boolean);
+  const host = url.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  const one = host === 'on.soundcloud.com' ? parts.length === 1
+    : host === 'api.soundcloud.com' ? parts.length === 2 && parts[0] === 'tracks'
+      : parts.length === 2 ? parts[1] !== 'sets' : parts.length === 3 && parts[1] !== 'sets' && parts[2].startsWith('s-');
+  return one ? `https://${host}/${parts.join('/')}` : null;
+}
+
 export function readLink(link: string): LinkService {
   const value = link.trim();
   if (normalizeYouTubeVideoId(value) && /[./]/.test(value)) return { service: 'youtube' };
@@ -85,6 +97,10 @@ export function readLink(link: string): LinkService {
     if (title) return { service: 'wikimedia', host, title };
     return MEDIA_FILE.test(url.pathname) ? { service: 'file' } : { service: 'wrongPage', page: 'wikimedia' };
   }
+  if (SOUNDCLOUD_HOST.test(host) && !MEDIA_FILE.test(url.pathname)) {
+    const track = soundCloudTrack(url);
+    return track ? { service: 'soundcloud', url: track } : { service: 'wrongPage', page: 'soundcloud' };
+  }
   const unsupported = UNSUPPORTED.find(([pattern, , path]) => pattern.test(host) && (!path || path.test(url.pathname)));
   return unsupported && !MEDIA_FILE.test(url.pathname) ? { service: 'unsupported', name: unsupported[1] } : { service: 'file' };
 }
@@ -93,7 +109,7 @@ export function readLink(link: string): LinkService {
 export const jamendoStream = (trackId: string): string => `https://${JAMENDO_STREAM_HOST}/?trackid=${trackId}&format=mp32`;
 
 export type ClipOrigin = {
-  kind: 'youtube' | 'jamendo' | 'wikimedia' | 'data' | 'link';
+  kind: 'youtube' | 'soundcloud' | 'jamendo' | 'wikimedia' | 'data' | 'link';
   /** What tells this clip from another, for the author to read. */
   name: string;
   /** The page it can be seen on. */
@@ -101,8 +117,12 @@ export type ClipOrigin = {
 };
 
 /** Where a stored clip address comes from. */
-export function clipOrigin(source: 'youtube' | 'url' | 'base64', value: string): ClipOrigin {
+export function clipOrigin(source: 'youtube' | 'soundcloud' | 'url' | 'base64', value: string): ClipOrigin {
   if (source === 'youtube') return { kind: 'youtube', name: `youtu.be/${value}`, href: `https://www.youtube.com/watch?v=${encodeURIComponent(value)}` };
+  if (source === 'soundcloud') {
+    const track = /^https:\/\/(api\.)?soundcloud\.com\//i.test(value) ? parse(value) : null;
+    return track ? { kind: 'soundcloud', name: `${track.host}${decoded(track.pathname)}`, href: track.href } : { kind: 'soundcloud', name: value };
+  }
   if (/^data:/i.test(value)) return { kind: 'data', name: value.slice(0, value.indexOf(',') + 1 || 40) };
   const url = /^https?:\/\//i.test(value) ? parse(value) : null;
   if (!url) return { kind: 'link', name: value };
