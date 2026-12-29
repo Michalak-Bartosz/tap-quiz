@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createRoom, joinPhone, openQuiz, question, seedQuiz } from './helpers/room';
+import { createRoom, joinPhone, openPhone, openQuiz, question, seedQuiz } from './helpers/room';
 
 test('"Play again" brings the same Players back to the lobby with fresh scores', async ({ context }) => {
   await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 }], { title: 'Again quiz' });
@@ -151,7 +151,11 @@ test('the lobby changes the quiz and the rules while the phones stay connected',
 
   await host.getByRole('button', { name: 'Change rules' }).click();
   await host.getByRole('dialog').getByRole('radio', { name: /Team up/ }).click();
-  await host.getByRole('dialog').getByRole('button', { name: 'Use these rules' }).click();
+  // With teams the rules are taller than a 720p window: they scroll, and the buttons stay on screen.
+  await host.setViewportSize({ width: 1280, height: 720 });
+  const apply = host.getByRole('dialog').getByRole('button', { name: 'Use these rules' });
+  await expect(apply).toBeInViewport({ ratio: 1 });
+  await apply.click();
   await expect(host.locator('.lobby-plan')).toContainText('3 teams');
   for (const phone of phones) await expect(phone.locator('.player-team-change')).toBeVisible({ timeout: 10_000 });
 
@@ -164,4 +168,24 @@ test('the lobby changes the quiz and the rules while the phones stay connected',
 
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(phones[0].locator('.answering-page')).toContainText('Second quiz asks?', { timeout: 15_000 });
+});
+
+test('rules that come with another quiz leave the Room’s approval of joins on', async ({ context }) => {
+  await context.addInitScript((quizzes) => {
+    if (localStorage.getItem('tapquiz_custom_quizzes_v1')) return;
+    localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(quizzes));
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+    localStorage.setItem('tapquiz_room_options_v1', JSON.stringify({ manualApproval: true, maxPlayers: 20 }));
+  }, [{ title: 'First quiz' }, { title: 'Second quiz', suggestedRules: 'LESSON' }]
+    .map((quiz) => ({ storageId: quiz.title, quiz: { ...quiz, description: '', questions: [question('2 + 2?')] } })));
+  const host = await openQuiz(context, 'First quiz');
+  const link = await createRoom(host);
+  await host.getByRole('button', { name: 'Change quiz' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: /Second quiz/ }).click();
+  await expect(host.locator('.lobby-plan')).toContainText('Lesson');
+
+  const phone = await openPhone(context, link, 'Ola');
+  await host.getByRole('button', { name: 'Accept' }).click();
+  await expect(phone.locator('.player-waiting')).toBeVisible({ timeout: 10_000 });
+  expect(await host.evaluate(() => JSON.parse(localStorage.getItem('tapquiz_room_options_v1')!))).toMatchObject({ manualApproval: true, maxPlayers: 20 });
 });

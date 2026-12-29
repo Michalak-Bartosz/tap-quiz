@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppModel } from '../../app/useAppModel';
 import { hasTranslations, resolveQuizLanguage, type Quiz, type RoomSnapshot } from '../../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../../game/roomOptions';
-import { matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../../game/rulePresets';
+import { keepingAccess, matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../../game/rulePresets';
 import { describeRules } from '../../game/rulesSummary';
 import type { RoomSettings } from '../../host/hostRoomState';
 import { formatQuestionCount, formatTeamCount } from '../../i18n';
@@ -25,7 +25,8 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
     roomLanguage: resolveQuizLanguage(quiz, snapshot.roomLanguage ?? locale),
     playerLanguage: snapshot.playerLanguage ?? 'OWN',
   };
-  const preset = matchingPreset(options);
+  // A limit or an approval the Host set for this Room does not turn a ready-made set into the Host's own.
+  const preset = matchingPreset(keepingAccess(options, DEFAULT_ROOM_OPTIONS));
   // With no preset the rules are spelled out, unless they say nothing more than "as the quiz's author set them".
   const described = describeRules(options, t);
   const rules = preset ? t(ROOM_PRESET_LABELS[preset]) : described === `${t('sumTurnQuiz')}.` ? null : described;
@@ -46,7 +47,7 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
     if (picked.id === snapshot.quiz.id) { setOpen(null); return; }
     const suggested = picked.suggestedRules;
     // A quiz without translations gave the Host no language to choose: the next one follows the language of the app.
-    apply({ ...current, quiz: picked, roomLanguage: hasTranslations(quiz) ? current.roomLanguage : locale, ...(suggested ? { options: ROOM_PRESETS[suggested] } : {}) });
+    apply({ ...current, quiz: picked, roomLanguage: hasTranslations(quiz) ? current.roomLanguage : locale, ...(suggested ? { options: keepingAccess(ROOM_PRESETS[suggested], current.options) } : {}) });
     setNotice(suggested ? t('quizChangedWithRules', { title: picked.title, name: t(ROOM_PRESET_LABELS[suggested]) }) : t('quizChanged', { title: picked.title }), 'success');
   };
   return (
