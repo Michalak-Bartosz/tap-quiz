@@ -107,6 +107,9 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // media on the left, question and answers on the right. A picture can be zoomed and panned there.
   const hasClip = hasCinemaMedia(question);
   const stageMedia = hasStageMedia(question);
+  const gettingReady = active && readySeconds > 0;
+  // A clip loads behind the 3-2-1, out of sight, so it plays as soon as the question opens. An auction's clip waits for the bids.
+  const warming = gettingReady && Boolean(question.audioSourceType) && !auctionOpen;
   const clipRunning = snapshot.clipPending === true || snapshot.audioClipActive === true;
   const cinemaByItself = startsInCinema(question) && (question.audioSourceType ? clipRunning : true);
   // Someone has the floor: the stage leaves cinema mode so the whole room sees who answers. The key changes too, so an
@@ -115,7 +118,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // A Player without a phone who is asked alone or has the floor says the answer.
   const spokenBy = spokenTarget(snapshot) ?? spokenHolder(snapshot);
   // They have only this screen: cinema mode would take the question's answers and the Host's verdict off it.
-  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && stageMedia && !auctionOpen, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: cinemaByItself && !floorHeld && !auctionOpen && !spokenBy });
+  const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && stageMedia && !auctionOpen && !gettingReady, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: cinemaByItself && !floorHeld && !auctionOpen && !spokenBy });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
   const paused = active && snapshot.pausedAt !== undefined;
   const voided = !active && snapshot.review?.voided === true;
@@ -132,7 +135,6 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   const overdue = timed && spokenBy !== undefined && countdown <= 0 && Date.now() >= snapshot.endsAt!;
   const ringTotal = questionClockSeconds(snapshot);
   useCountdownSound(countdown, timed && !clipRunning && !paused && stopped === undefined, { timeUp: true });
-  const gettingReady = active && readySeconds > 0;
   useEffect(() => { if (gettingReady) playSound('tick'); }, [gettingReady, readySeconds]);
   // The start of a question sounds when it opens, after its countdown.
   useEffect(() => { if (!gettingReady) playSound(active ? 'start' : 'reveal'); }, [active, gettingReady, snapshot.questionIndex]);
@@ -204,28 +206,31 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
           </div>
     </>
   );
-  if (gettingReady) {
-    return (
-      <div className="host-stage">
-        <GetReady seconds={readySeconds} title={t('getReadyTitle')} caption={t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
-        {paused && <button type="button" className="button button-primary button-wide" onClick={onPause} aria-keyshortcuts="P"><Icon name="playArrow" /> {t('resumeQuestion')}</button>}
-      </div>
-    );
-  }
+  const getReady = gettingReady && (
+    <>
+      <GetReady seconds={readySeconds} title={t('getReadyTitle')} caption={t('getReadyQuestion', { number: snapshot.questionIndex + 1, total: snapshot.quiz.questions.length })} />
+      {paused && <button type="button" className="button button-primary button-wide" onClick={onPause} aria-keyshortcuts="P"><Icon name="playArrow" /> {t('resumeQuestion')}</button>}
+    </>
+  );
+  if (gettingReady && !warming) return <div className="host-stage">{getReady}</div>;
+  // From here on the 3-2-1 of a clip question shares the tree with the open question, so the player that loads behind it is
+  // the one that plays. Nothing else of the question is on the page until it opens.
   return (
     <div className={`host-stage ${!active && (snapshot.teamMode || (showRanking && snapshot.players.length >= 4)) ? 'is-split' : ''} ${!active && crowd ? 'is-crowd' : ''}`}>
+      {getReady}
       {!active && stageHeader}
-      <NextTargetNote snapshot={snapshot} t={t} />
-      <SpokenNomination snapshot={snapshot} locale={locale} t={t} onNominate={onNominate} />
+      {!gettingReady && <NextTargetNote snapshot={snapshot} t={t} />}
+      {!gettingReady && <SpokenNomination snapshot={snapshot} locale={locale} t={t} onNominate={onNominate} />}
       {active ? (
         <>
-          <div className={`host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
-            {stageHeader}
-            {autoEndMs != null && <p className="auto-end-note" role="status" style={{ '--auto-end-ms': `${autoEndMs}ms` } as CSSProperties}>{t('autoEndNote')}<span className="auto-end-bar" aria-hidden="true" /></p>}
+          <div className={gettingReady ? 'host-clip-warmup' : `host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
+            {!gettingReady && stageHeader}
+            {!gettingReady && autoEndMs != null && <p className="auto-end-note" role="status" style={{ '--auto-end-ms': `${autoEndMs}ms` } as CSSProperties}>{t('autoEndNote')}<span className="auto-end-bar" aria-hidden="true" /></p>}
             {hasMedia && <div className="host-question-media">
           {(question.imageUrl || question.audioSourceType) &&
             <HostMediaPlayer
               key={`${snapshot.questionIndex}:${question.id}:${auctionOpen ? 'auction' : 'play'}:${bidSeconds ?? 0}`}
+              warming={warming}
               question={bidSeconds !== undefined ? { ...question, audioEndSec: undefined, audioDurationSec: bidSeconds } : question}
               autoPlay={autoPlay && !auctionOpen}
               held={auctionOpen}
@@ -240,11 +245,11 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
               onImageActivate={() => setCinema(!cinema)}
               imageWheelZoom={cinema}
               locale={locale}
-              actions={!auctionOpen && clipRunning && <button type="button" className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
+              actions={!auctionOpen && !gettingReady && clipRunning && <button type="button" className="button button-quiet" onClick={onSkipAudio}><Icon name="skipNext" /> {t('skipAudio')}</button>}
             />}
-              {stageMedia && !auctionOpen && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
+              {stageMedia && !auctionOpen && !gettingReady && <CinemaToggle cinema={cinema} onChange={setCinema} cinemaLabel={t('cinemaMode')} answersLabel={t('showAnswersView')} />}
             </div>}
-            <div className="host-question-answers">
+            {!gettingReady && <div className="host-question-answers">
           {snapshot.target && snapshot.phase === 'QUESTION_ACTIVE' && <SingleHostBanner snapshot={snapshot} locale={locale} t={t} onRetarget={onRetarget} onSpoken={onSpoken} />}
           {isBuzzer
             ? <>
@@ -262,8 +267,8 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
               {!spokenBy && <p className="order-hint">{t('tapInOrder')}</p>}
             </div>
             : <div className="answer-board">{question.options.map(tile)}</div>}
-            </div>
-          <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
+            </div>}
+          {!gettingReady && <ul className="active-player-list" data-density={snapshot.players.length > 40 ? 'dense' : snapshot.players.length > 16 ? 'medium' : 'roomy'} aria-label={t('playersInRoom')}>
             {snapshot.players.map((person) => {
               const team = snapshot.teamMode ? snapshot.teams.find((candidate) => candidate.id === person.teamId) : undefined;
               return (
@@ -279,14 +284,14 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
               </li>
               );
             })}
-          </ul>
+          </ul>}
           </div>
-          <div className="stage-footer">{isBuzzer ? <span className="stage-progress"><OverturnVerdict snapshot={snapshot} t={t} onCorrect={onCorrect} /></span> : <span className="stage-progress" role="status">{t('answeredProgress', {
+          {!gettingReady && <div className="stage-footer">{isBuzzer ? <span className="stage-progress"><OverturnVerdict snapshot={snapshot} t={t} onCorrect={onCorrect} /></span> : <span className="stage-progress" role="status">{t('answeredProgress', {
             answered: new Intl.NumberFormat(locale).format(answeredPlayers),
             total: new Intl.NumberFormat(locale).format(answeringPlayers.length),
           })}</span>}<span className="stage-actions">
             {(canPause(snapshot) || paused) && <button className="button button-quiet" onClick={onPause} aria-keyshortcuts="P" title="P"><Icon name={paused ? 'playArrow' : 'pause'} /> {t(paused ? 'resumeQuestion' : 'pauseQuestion')}</button>}
-            <button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></span></div>
+            <button className="button button-primary" onClick={onEnd}>{t('endQuestion')} <Icon name="arrowForward" /></button></span></div>}
         </>
       ) : (
         <>

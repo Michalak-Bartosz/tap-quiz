@@ -26,13 +26,18 @@ const SLOW_START_MS = 5000;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
+export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, warming = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
   stopPlayback?: boolean;
   /** The clip must not start by any route (button, key, native controls): the buzzer's auction is still open. */
   held?: boolean;
+  /**
+   * The question has not opened yet (its 3-2-1): the clip loads out of sight and a YouTube clip buffers its start, muted,
+   * so it plays the moment the countdown ends.
+   */
+  warming?: boolean;
   /** `clipSeconds` is the length of the clip when it is known at the start (else undefined). */
   onClipStarted: (clipSeconds?: number) => void;
   onClipEnded?: () => void;
@@ -72,10 +77,16 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const autoStartRef = useRef(false);
   const heldRef = useRef(held);
   heldRef.current = held;
+  const warmingRef = useRef(warming);
+  warmingRef.current = warming;
+  // Ends the muted warm-up of the current YouTube embed; does nothing when there was none.
+  const endWarmUpRef = useRef<() => void>(() => undefined);
   onClipStartedRef.current = onClipStarted;
   onClipEndedRef.current = onClipEnded;
   onPlaybackEndRef.current = onPlaybackEnd;
-  autoStartRef.current = autoPlay && !stopPlayback;
+  const playsWhenOpenRef = useRef(false);
+  playsWhenOpenRef.current = autoPlay && !stopPlayback;
+  autoStartRef.current = playsWhenOpenRef.current && !warming;
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
@@ -110,8 +121,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     onClipEndedRef.current?.();
   }, []);
 
-  // A clip that cannot play has nothing to wait for: the answers and the clock must not hang on it.
-  useEffect(() => { if (mediaError) onClipEndedRef.current?.(); }, [mediaError]);
+  // A clip that cannot play has nothing to wait for: the answers and the clock must not hang on it. A question that has not
+  // opened yet has no answer window to start.
+  useEffect(() => { if (mediaError && !warming) onClipEndedRef.current?.(); }, [mediaError, warming]);
 
   useEffect(() => {
     let active = true;
@@ -158,9 +170,90 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     let interval = 0;
     clipEndedRef.current = false;
     let shown = false;
+    // The muted warm-up behind the 3-2-1; `keepMuted` is what the embed remembered before it.
+    let warmUp: { keepMuted: boolean } | null = null;
+    let lastState: number | undefined;
+    const unmuteAfterWarmUp = () => {
+      if (!warmUp?.keepMuted && question.youtubeMode !== 'video') callYouTubePlayer(playerRef.current, 'unMute');
+    };
     void loadYouTubeApi().then((api) => {
       if (disposed || !containerRef.current) return;
       const clipEnd = clipEndOf(question);
+      const clipIsRunning = () => {
+        const player = playerRef.current;
+        if (!player) return false;
+        // Ads report PLAYING too; a clip that starts after 0:00 is only running once the player is near its start.
+        if (question.audioStartSec <= 2) return true;
+        try {
+          return player.getCurrentTime() >= question.audioStartSec - CLIP_ENTRY_SLACK_SEC;
+        } catch {
+          return true;
+        }
+      };
+      const onState = (data: number) => {
+        if (heldRef.current && data === api.PlayerState.PLAYING) {
+          callYouTubePlayer(playerRef.current, 'pauseVideo');
+          return;
+        }
+        // Buffering in the middle of a clip is not a pause; only YouTube's drawings come back with it.
+        if (data === api.PlayerState.BUFFERING) {
+          stirChrome();
+          return;
+        }
+        setYoutubePlaying(data === api.PlayerState.PLAYING);
+        if (data !== api.PlayerState.PLAYING) {
+          window.clearInterval(interval);
+          interval = 0;
+        }
+        if (data === api.PlayerState.PLAYING) {
+          stirChrome();
+          if (question.youtubeMode === 'video') callYouTubePlayer(playerRef.current, 'mute');
+          // YouTube turns subtitles on by its own settings, and they can spell out the answer.
+          if (!captionsRef.current) callYouTubePlayer(playerRef.current, 'unloadModule', 'captions');
+          window.clearInterval(interval);
+          let begun = false;
+          const begin = () => {
+            begun = true;
+            // The player revealed for an ad goes back under cover once the clip is reached; a clip from 0:00 cannot be told apart.
+            if (!shown && question.audioStartSec > CLIP_ENTRY_SLACK_SEC) setReveal(null);
+            shown = true;
+            setYoutubeStarted(true);
+            setClipEnded(false);
+            let total: number | undefined;
+            try { total = playerRef.current?.getDuration(); } catch { /* length unknown */ }
+            onClipStartedRef.current(clipSecondsOf(question, total));
+          };
+          if (clipIsRunning()) begin();
+          interval = window.setInterval(() => {
+            const player = playerRef.current;
+            if (!begun && clipIsRunning()) begin();
+            if (begun && clipEnd !== undefined && player && player.getCurrentTime() >= clipEnd) {
+              player.pauseVideo();
+              window.clearInterval(interval);
+              interval = 0;
+              finishClip();
+            }
+          }, 150);
+        }
+        if (data === api.PlayerState.ENDED) {
+          window.clearInterval(interval);
+          interval = 0;
+          callYouTubePlayer(playerRef.current, 'pauseVideo');
+          finishClip();
+        }
+      };
+      endWarmUpRef.current = () => {
+        if (!warmUp) return;
+        unmuteAfterWarmUp();
+        warmUp = null;
+        setAutoplayBlocked(false);
+        // A clip that ran on unheard (not settled in time) goes back; an ad in front of it is left alone.
+        if (lastState === api.PlayerState.PLAYING && clipIsRunning()) callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
+        if (!autoStartRef.current) return;
+        callYouTubePlayer(playerRef.current, 'playVideo');
+        // An embed that is already playing (an ad, a slow warm-up) reports no new state.
+        if (lastState === api.PlayerState.PLAYING) onState(lastState);
+      };
       playerRef.current = new api.Player(containerRef.current, {
         videoId: question.youtubeVideoId!,
         playerVars: {
@@ -192,6 +285,15 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               setMuted(true);
             }
             setYoutubeReady(true);
+            if (warmingRef.current && playsWhenOpenRef.current) {
+              let keepMuted = false;
+              try { keepMuted = playerRef.current?.isMuted() === true; } catch { /* sound is on */ }
+              warmUp = { keepMuted };
+              callYouTubePlayer(playerRef.current, 'mute');
+              callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
+              callYouTubePlayer(playerRef.current, 'playVideo');
+              return;
+            }
             // A real embed starts playing on seekTo unless it is paused, so a clip that has to wait is only cued (and only when
             // `start`, which takes whole seconds, is not exact enough).
             if (autoStartRef.current) {
@@ -203,67 +305,17 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             }
           },
           onStateChange: ({ data }) => {
-            if (heldRef.current && data === api.PlayerState.PLAYING) {
-              callYouTubePlayer(playerRef.current, 'pauseVideo');
+            lastState = data;
+            if (!warmUp) {
+              onState(data);
               return;
             }
-            // Buffering in the middle of a clip is not a pause; only YouTube's drawings come back with it.
-            if (data === api.PlayerState.BUFFERING) {
-              stirChrome();
-              return;
-            }
-            setYoutubePlaying(data === api.PlayerState.PLAYING);
-            if (data !== api.PlayerState.PLAYING) {
-              window.clearInterval(interval);
-              interval = 0;
-            }
-            if (data === api.PlayerState.PLAYING) {
-              stirChrome();
-              if (question.youtubeMode === 'video') callYouTubePlayer(playerRef.current, 'mute');
-              // YouTube turns subtitles on by its own settings, and they can spell out the answer.
-              if (!captionsRef.current) callYouTubePlayer(playerRef.current, 'unloadModule', 'captions');
-              window.clearInterval(interval);
-              let begun = false;
-              const clipIsRunning = () => {
-                const player = playerRef.current;
-                if (!player) return false;
-                // Ads report PLAYING too; a clip that starts after 0:00 is only running once the player is near its start.
-                if (question.audioStartSec <= 2) return true;
-                try {
-                  return player.getCurrentTime() >= question.audioStartSec - CLIP_ENTRY_SLACK_SEC;
-                } catch {
-                  return true;
-                }
-              };
-              const begin = () => {
-                begun = true;
-                // The player revealed for an ad goes back under cover once the clip is reached; a clip from 0:00 cannot be told apart.
-                if (!shown && question.audioStartSec > CLIP_ENTRY_SLACK_SEC) setReveal(null);
-                shown = true;
-                setYoutubeStarted(true);
-                setClipEnded(false);
-                let total: number | undefined;
-                try { total = playerRef.current?.getDuration(); } catch { /* length unknown */ }
-                onClipStartedRef.current(clipSecondsOf(question, total));
-              };
-              if (clipIsRunning()) begin();
-              interval = window.setInterval(() => {
-                const player = playerRef.current;
-                if (!begun && clipIsRunning()) begin();
-                if (begun && clipEnd !== undefined && player && player.getCurrentTime() >= clipEnd) {
-                  player.pauseVideo();
-                  window.clearInterval(interval);
-                  interval = 0;
-                  finishClip();
-                }
-              }, 150);
-            }
-            if (data === api.PlayerState.ENDED) {
-              window.clearInterval(interval);
-              interval = 0;
-              callYouTubePlayer(playerRef.current, 'pauseVideo');
-              finishClip();
-            }
+            // A clip that starts after 0:00 and is not there yet has an ad in front: it runs out, unheard, behind the countdown.
+            if (data !== api.PlayerState.PLAYING || !clipIsRunning()) return;
+            // Played once: from here it waits, paused, at its start.
+            lastState = undefined;
+            callYouTubePlayer(playerRef.current, 'pauseVideo');
+            callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
           },
           onError: () => setMediaError(t('youtubeVideoLoadError')),
           onAutoplayBlocked: () => setAutoplayBlocked(true),
@@ -275,6 +327,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     return () => {
       disposed = true;
       window.clearInterval(interval);
+      // YouTube remembers a mute for the next embed: a warm-up cut short must not leave it silent.
+      if (warmUp) unmuteAfterWarmUp();
+      endWarmUpRef.current = () => undefined;
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
@@ -333,7 +388,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
   const retry = { label: t('imageLoadRetry'), run: retryClip };
   // The clip is due and has not begun: the embed loads, or an ad or a blocked autoplay stands in front of it.
-  const youtubeWaiting = isYouTube && !youtubeStarted && autoPlay && !stopPlayback && !held && !mediaError;
+  const youtubeWaiting = isYouTube && !youtubeStarted && autoPlay && !stopPlayback && !held && !warming && !mediaError;
   const waitingReady = youtubeWaiting && youtubeReady;
   useEffect(() => {
     setSlowStart(false);
@@ -346,7 +401,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     const id = window.setTimeout(() => setClearRound(chromeRound), CHROME_MS);
     return () => window.clearTimeout(id);
   }, [youtubePlaying, chromeRound]);
-  const playerOpen = youtubeReady && !held && !stopPlayback && (reveal ?? (youtubeWaiting && slowStart));
+  const playerOpen = youtubeReady && !held && !stopPlayback && !warming && (reveal ?? (youtubeWaiting && slowStart));
   const adActive = youtubeWaiting || playerOpen;
   const soundOnly = youtubeMode === 'audio' || held;
   const onAdChangeRef = useRef(onAdChange);
@@ -432,7 +487,17 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     callYouTubePlayer(playerRef.current, captions ? 'unloadModule' : 'loadModule', 'captions');
     setCaptions(!captions);
   };
-  const hasClip = isYouTube ? youtubeReady : !!mediaUrl && !mediaError;
+  // Keys and commands reach a clip only once its question is open.
+  const hasClip = !warming && (isYouTube ? youtubeReady : !!mediaUrl && !mediaError);
+  useEffect(() => {
+    if (warming) return;
+    endWarmUpRef.current();
+    // A file that buffered behind the countdown has had its `canplay` already.
+    const element = mediaElement();
+    if (autoPlay && !stopPlayback && element && element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) startOnce();
+    // Only the end of the warm-up matters here; a clip that loads later starts from its own `canplay`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [warming]);
   useClipShortcuts({
     toggle: () => { if (hasClip) toggleClip(); },
     replay: () => { if (hasClip) replayClip(); },
@@ -475,7 +540,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     controls: !held,
     preload: 'auto',
     onLoadedMetadata: (event: SyntheticEvent<HTMLMediaElement>) => { event.currentTarget.currentTime = question.audioStartSec; },
-    onCanPlay: autoPlay && !stopPlayback ? startOnce : undefined,
+    onCanPlay: autoPlay && !stopPlayback && !warming ? startOnce : undefined,
     onPlay: (event: SyntheticEvent<HTMLMediaElement>) => { if (held) { event.currentTarget.pause(); return; } setNeedsUserGesture(false); setClipEnded(false); onClipStarted(clipSecondsOf(question, event.currentTarget.duration)); },
     onTimeUpdate: (event: SyntheticEvent<HTMLMediaElement>) => {
       if (clipEnd !== undefined && event.currentTarget.currentTime >= clipEnd) {
@@ -513,7 +578,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 art={!clipEnded && (youtubePlaying || !youtubeReady || held)}
               />
             )}
-            {youtubeReady && !held && (
+            {youtubeReady && !held && !warming && (
               <YouTubeIdleControls
                 playerRef={playerRef}
                 playing={youtubePlaying}

@@ -20,6 +20,9 @@ export type YouTubeProbe = {
   starts: number;
   seeks: number[];
   mutes: number;
+  /** What the embed does right now: whether it plays, and whether it would be heard. */
+  playing: boolean;
+  muted: boolean;
   vars?: Record<string, number | string>;
   start: () => void;
   end: () => void;
@@ -34,7 +37,7 @@ export type YouTubeProbe = {
 export async function stubYouTube(target: BrowserContext | Page, options: Options = {}): Promise<void> {
   await target.addInitScript(({ duration = 30, currentTime = 1, manual, neverReady, broken }: Options) => {
     const UNSTARTED = -1, ENDED = 0, PLAYING = 1, PAUSED = 2, BUFFERING = 3, CUED = 5;
-    const probe: YouTubeProbe = { created: 0, playRequests: 0, starts: 0, seeks: [], mutes: 0, start: () => undefined, end: () => undefined, buffer: () => undefined };
+    const probe: YouTubeProbe = { created: 0, playRequests: 0, starts: 0, seeks: [], mutes: 0, playing: false, muted: false, start: () => undefined, end: () => undefined, buffer: () => undefined };
     const w = window as unknown as { __yt: YouTubeProbe; YT: unknown };
     w.__yt = probe;
     w.YT = {
@@ -47,6 +50,7 @@ export async function stubYouTube(target: BrowserContext | Page, options: Option
         const enter = (next: number) => {
           if (destroyed || state === next) return;
           state = next;
+          if (!preloader) probe.playing = next === PLAYING;
           if (!preloader && next === PLAYING) probe.starts += 1;
           config.events.onStateChange({ data: next });
         };
@@ -73,9 +77,9 @@ export async function stubYouTube(target: BrowserContext | Page, options: Option
           };
           this.getCurrentTime = () => currentTime;
           this.getDuration = () => duration;
-          this.mute = () => { probe.mutes += 1; };
-          this.unMute = () => undefined;
-          this.isMuted = () => false;
+          this.mute = () => { probe.mutes += 1; probe.muted = true; };
+          this.unMute = () => { probe.muted = false; };
+          this.isMuted = () => probe.muted;
           this.getVolume = () => 100;
           this.setVolume = () => undefined;
         }
@@ -97,7 +101,7 @@ export const youtube = (page: Page) => ({
   end: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.end()),
   buffer: () => page.evaluate(() => (window as unknown as ProbeWindow).__yt.buffer()),
   read: () => page.evaluate(() => {
-    const { created, playRequests, starts, seeks, mutes, vars } = (window as unknown as ProbeWindow).__yt;
-    return { created, playRequests, starts, seeks, mutes, vars };
+    const { created, playRequests, starts, seeks, mutes, playing, muted, vars } = (window as unknown as ProbeWindow).__yt;
+    return { created, playRequests, starts, seeks, mutes, playing, muted, vars };
   }),
 });
