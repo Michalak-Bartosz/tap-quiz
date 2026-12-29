@@ -3,13 +3,14 @@ import { mediaIsVideo } from './mediaKind';
 import type { Question } from '../domain';
 import { translate, type Locale, type TranslationKey } from '../i18n';
 import { getUploadedMedia } from './media';
-import { clipEndOf, clipSecondsOf } from './mediaClip';
+import { clipEndOf, clipSecondsOf, firstMinuteOf } from './mediaClip';
 import { ImageStage } from './ImageStage';
 import { callYouTubePlayer, loadYouTubeApi, type YouTubePlayerInstance } from './youtubeApi';
 import { MediaClipBar, MediaFrame } from './MediaClipBar';
 import { pressWithoutFocus, useClipShortcuts } from './useClipShortcuts';
 import { YouTubeIdleControls } from './YouTubeIdleControls';
 import { YouTubeStage } from './YouTubeStage';
+import { createSessionPlayer, nextSession, sessionCount, YOUTUBE_SERVED_SEC, YOUTUBE_STREAM_ERROR } from './youtubeSessions';
 
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const REPLAY_GUARD_MS = 800;
@@ -26,7 +27,7 @@ const SLOW_START_MS = 5000;
 /** A pre-roll ad plays from 0:00, so a clip that starts later is only really running once the player has reached it. */
 const CLIP_ENTRY_SLACK_SEC = 1.5;
 
-export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
+export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback = false, held = false, onClipStarted, onClipEnded, onReplay, onPlaybackEnd, onAdChange, clipCommand, cinemaKey = false, onImageActivate, imageWheelZoom = false, actions, locale }: {
   question: Question;
   locale: Locale;
   autoPlay?: boolean;
@@ -57,6 +58,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   actions?: ReactNode;
 }) {
   const t = (key: TranslationKey) => translate(locale, key);
+  // Where YouTube gives only the first minute, the Host may play an earlier fragment of the same length instead.
+  const [early, setEarly] = useState(false);
+  const question = early ? firstMinuteOf(asked, YOUTUBE_SERVED_SEC) : asked;
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -70,17 +74,25 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   const onClipEndedRef = useRef(onClipEnded);
   const onPlaybackEndRef = useRef(onPlaybackEnd);
   const autoStartRef = useRef(false);
+  // A press on a failed clip's button asks for the clip, even after the question stopped waiting for it.
+  const [wanted, setWanted] = useState(false);
   const heldRef = useRef(held);
   heldRef.current = held;
   onClipStartedRef.current = onClipStarted;
   onClipEndedRef.current = onClipEnded;
   onPlaybackEndRef.current = onPlaybackEnd;
-  autoStartRef.current = autoPlay && !stopPlayback;
+  const autoStart = wanted || (autoPlay && !stopPlayback);
+  autoStartRef.current = autoStart;
   const [mediaUrl, setMediaUrl] = useState('');
   const [mimeType, setMimeType] = useState('');
   const [mediaError, setMediaError] = useState('');
   // YouTube also reports passing faults as errors, so a clip that failed can be loaded again.
   const [attempt, setAttempt] = useState(0);
+  // A cut clip moves to another YouTube session by itself and goes on from where it stopped.
+  const [switches, setSwitches] = useState(0);
+  const reachedRef = useRef<number | undefined>(undefined);
+  const switchesRef = useRef(switches);
+  switchesRef.current = switches;
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
   const [youtubeReady, setYoutubeReady] = useState(false);
   const [youtubePlaying, setYoutubePlaying] = useState(false);
@@ -108,6 +120,14 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     if (clipEndedRef.current) return;
     clipEndedRef.current = true;
     onClipEndedRef.current?.();
+  }, []);
+
+  /** Takes the embed down and builds a new one. */
+  const restartPlayer = useCallback(() => {
+    setYoutubeReady(false);
+    setYoutubePlaying(false);
+    setYoutubeStarted(false);
+    setAttempt((value) => value + 1);
   }, []);
 
   // A clip that cannot play has nothing to wait for: the answers and the clock must not hang on it.
@@ -156,15 +176,15 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     if (question.audioSourceType !== 'youtube' || !question.youtubeVideoId || !containerRef.current) return;
     let disposed = false;
     let interval = 0;
-    clipEndedRef.current = false;
     let shown = false;
+    const from = reachedRef.current ?? question.audioStartSec;
     void loadYouTubeApi().then((api) => {
       if (disposed || !containerRef.current) return;
       const clipEnd = clipEndOf(question);
-      playerRef.current = new api.Player(containerRef.current, {
+      playerRef.current = createSessionPlayer(api, containerRef.current, {
         videoId: question.youtubeVideoId!,
         playerVars: {
-          start: Math.floor(question.audioStartSec),
+          start: Math.floor(from),
           ...(clipEnd !== undefined ? { end: Math.ceil(clipEnd) } : {}),
           playsinline: 1,
           // YouTube's own bar never auto-hides in a paused or covered embed, so the Host draws its own idle-hiding controls.
@@ -196,10 +216,10 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
             // `start`, which takes whole seconds, is not exact enough).
             if (autoStartRef.current) {
               // The Host or player just pressed a button to get here, so the browser allows sound; a blocked start leaves the play button.
-              callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
+              callYouTubePlayer(playerRef.current, 'seekTo', from, true);
               callYouTubePlayer(playerRef.current, 'playVideo');
-            } else if (!Number.isInteger(question.audioStartSec)) {
-              callYouTubePlayer(playerRef.current, 'cueVideoById', question.youtubeVideoId!, question.audioStartSec);
+            } else if (!Number.isInteger(from)) {
+              callYouTubePlayer(playerRef.current, 'cueVideoById', question.youtubeVideoId!, from);
             }
           },
           onStateChange: ({ data }) => {
@@ -228,9 +248,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
                 const player = playerRef.current;
                 if (!player) return false;
                 // Ads report PLAYING too; a clip that starts after 0:00 is only running once the player is near its start.
-                if (question.audioStartSec <= 2) return true;
+                if (from <= 2) return true;
                 try {
-                  return player.getCurrentTime() >= question.audioStartSec - CLIP_ENTRY_SLACK_SEC;
+                  return player.getCurrentTime() >= from - CLIP_ENTRY_SLACK_SEC;
                 } catch {
                   return true;
                 }
@@ -238,10 +258,11 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               const begin = () => {
                 begun = true;
                 // The player revealed for an ad goes back under cover once the clip is reached; a clip from 0:00 cannot be told apart.
-                if (!shown && question.audioStartSec > CLIP_ENTRY_SLACK_SEC) setReveal(null);
+                if (!shown && from > CLIP_ENTRY_SLACK_SEC) setReveal(null);
                 shown = true;
                 setYoutubeStarted(true);
                 setClipEnded(false);
+                setWanted(false);
                 let total: number | undefined;
                 try { total = playerRef.current?.getDuration(); } catch { /* length unknown */ }
                 onClipStartedRef.current(clipSecondsOf(question, total));
@@ -250,6 +271,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               interval = window.setInterval(() => {
                 const player = playerRef.current;
                 if (!begun && clipIsRunning()) begin();
+                if (begun && player) reachedRef.current = player.getCurrentTime();
                 if (begun && clipEnd !== undefined && player && player.getCurrentTime() >= clipEnd) {
                   player.pauseVideo();
                   window.clearInterval(interval);
@@ -265,7 +287,25 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
               finishClip();
             }
           },
-          onError: () => setMediaError(t('youtubeVideoLoadError')),
+          onError: ({ data }) => {
+            if (disposed) return;
+            if (data !== YOUTUBE_STREAM_ERROR) {
+              setMediaError(t('youtubeVideoLoadError'));
+              return;
+            }
+            disposed = true;
+            nextSession();
+            // A clip that is over keeps its finished state: the new embed only waits for a replay.
+            if (clipEndedRef.current) reachedRef.current = undefined;
+            if (switchesRef.current + 1 >= sessionCount()) {
+              if (clipEndedRef.current) return;
+              setMediaError(t((clipEnd ?? Infinity) > YOUTUBE_SERVED_SEC ? 'youtubeCutError' : 'youtubeVideoLoadError'));
+              return;
+            }
+            switchesRef.current += 1;
+            setSwitches(switchesRef.current);
+            restartPlayer();
+          },
           onAutoplayBlocked: () => setAutoplayBlocked(true),
         },
       });
@@ -278,7 +318,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
       callYouTubePlayer(playerRef.current, 'destroy');
       playerRef.current = null;
     };
-  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, stirChrome, locale, attempt]);
+  }, [question.audioSourceType, question.audioStartSec, question.audioEndSec, question.audioDurationSec, question.youtubeVideoId, question.youtubeMode, finishClip, stirChrome, restartPlayer, locale, attempt]);
 
   const clipEnd = clipEndOf(question);
   const isYouTube = question.audioSourceType === 'youtube';
@@ -306,6 +346,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     if (Date.now() - clipEndedAtRef.current < REPLAY_GUARD_MS) return;
     onReplay?.();
     setClipEnded(false);
+    reachedRef.current = undefined;
     if (isYouTube) {
       const player = playerRef.current;
       if (!youtubeReady || !player) return;
@@ -325,15 +366,18 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
   };
   const retryClip = () => {
     setMediaError('');
-    setYoutubeReady(false);
-    setYoutubePlaying(false);
-    setYoutubeStarted(false);
+    setSwitches(0);
+    setWanted(true);
     autoPlayedRef.current = '';
-    setAttempt((value) => value + 1);
+    restartPlayer();
   };
   const retry = { label: t('imageLoadRetry'), run: retryClip };
+  // Only a clip that reaches past the served minute has an earlier fragment to offer.
+  const playEarlier = !early && mediaError === t('youtubeCutError')
+    ? { label: t('youtubePlayFirstMinute'), run: () => { reachedRef.current = undefined; setEarly(true); setClipEnded(false); retryClip(); } }
+    : undefined;
   // The clip is due and has not begun: the embed loads, or an ad or a blocked autoplay stands in front of it.
-  const youtubeWaiting = isYouTube && !youtubeStarted && autoPlay && !stopPlayback && !held && !mediaError;
+  const youtubeWaiting = isYouTube && !youtubeStarted && autoStart && !held && !mediaError;
   const waitingReady = youtubeWaiting && youtubeReady;
   useEffect(() => {
     setSlowStart(false);
@@ -346,7 +390,8 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     const id = window.setTimeout(() => setClearRound(chromeRound), CHROME_MS);
     return () => window.clearTimeout(id);
   }, [youtubePlaying, chromeRound]);
-  const playerOpen = youtubeReady && !held && !stopPlayback && (reveal ?? (youtubeWaiting && slowStart));
+  // After a cut, only an embed that plays something (an ad) opens by itself: a stalled one would show its thumbnail and title.
+  const playerOpen = youtubeReady && !held && !stopPlayback && (reveal ?? (youtubeWaiting && slowStart && (switches === 0 || youtubePlaying)));
   const adActive = youtubeWaiting || playerOpen;
   const soundOnly = youtubeMode === 'audio' || held;
   const onAdChangeRef = useRef(onAdChange);
@@ -449,6 +494,7 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
     if (clipCommand.mode === 'restart') {
       // The Host hears the end of the restarted clip again.
       clipEndedRef.current = false;
+      reachedRef.current = undefined;
       if (isYouTube) {
         stirChrome();
         callYouTubePlayer(playerRef.current, 'seekTo', question.audioStartSec, true);
@@ -497,9 +543,9 @@ export function HostMediaPlayer({ question, autoPlay = true, stopPlayback = fals
         wheelZoom={imageWheelZoom}
         labels={{ error: t('questionImageLoadError'), retry: t('imageLoadRetry'), reset: t('imageZoomReset') }}
       />}
-      {isYouTube && mediaError ? <MediaFrame video failed text={mediaError} retry={retry} /> : isYouTube ? (
+      {isYouTube && mediaError ? <MediaFrame video failed text={mediaError} retry={retry} other={playEarlier} /> : isYouTube ? (
         <>
-          <div className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
+          <div key={attempt} className={`youtube-player is-mode-${youtubeMode}${youtubePlaying ? ' is-playing' : ''}${playerOpen ? ' is-open' : ''}`} data-clip-mode={youtubeMode}>
             <div ref={containerRef} />
             {!playerOpen && (
               // Neither a thumbnail nor a title may give the answer away: the cover stays until the clip runs, and for good on
