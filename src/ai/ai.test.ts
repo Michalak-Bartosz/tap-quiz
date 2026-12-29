@@ -64,6 +64,11 @@ describe('extractQuizJson', () => {
     expect(extractQuizJson('Here it is:\n```json\n' + cut)).toEqual({ ok: false, reason: 'truncated' });
   });
   it('accepts typographic quotes', () => expect(extractQuizJson('{\u201Ctitle\u201D: \u201CX\u201D, \u201Cquestions\u201D: []}')).toEqual({ ok: true, value: { title: 'X', questions: [] } }));
+  it('keeps the quoted words inside a text when the JSON itself has typographic quotes', () => {
+    const texts = ['Kto śpiewa „Hej”?', 'Po „Hej”, co dalej?', '„Hej”: czyje to?', 'Znasz „Hej”', 'He said "no", didn’t he?'];
+    const reply = `{\u201Ctitle\u201D: \u201EX\u201D, \u201Cquestions\u201D: [${texts.map((text) => `\u201C${text}\u201D`).join(', ')}],}`;
+    expect(extractQuizJson(reply)).toEqual({ ok: true, value: { title: 'X', questions: texts } });
+  });
   it('repairs only outside strings', () => expect(repairJson('{"a": "x,}"}')).toBe('{"a": "x,}"}'));
 });
 
