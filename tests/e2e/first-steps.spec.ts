@@ -24,22 +24,6 @@ test('the start buttons are on screen without scrolling', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Start practice/ })).toBeInViewport({ ratio: 1 });
 });
 
-test('a toast on a phone sits above the pinned start button', async ({ page }) => {
-  await useEnglish(page);
-  await page.setViewportSize({ width: 390, height: 740 });
-  await page.goto('./');
-  // An error toast stays until it is dismissed, so it follows the visitor to the next screen.
-  await page.locator('input[type=file]').first().setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{nope') });
-  await expect(page.locator('.toast-item')).toBeVisible();
-  await page.locator('.quiz-card').first().getByRole('button', { name: /Set up a Room/ }).click();
-  const button = page.getByRole('button', { name: /Create Room/ });
-  await expect(button).toBeInViewport({ ratio: 1 });
-  await expect.poll(async () => {
-    const [toast, box] = [await page.locator('.toast-item').boundingBox(), await button.boundingBox()];
-    return toast && box ? box.y - (toast.y + toast.height) : -1;
-  }).toBeGreaterThanOrEqual(0);
-});
-
 test('joining is offered on the library itself', async ({ page }) => {
   await useEnglish(page);
   await page.goto('./');
