@@ -28,10 +28,12 @@ import type { Correction } from '../round/correction';
 import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 import { canPause, stoppedSeconds } from '../round/pauseRound';
-import { GetReady, useGetReadySeconds } from './GetReady';
+import { GetReady } from './GetReady';
 
-export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, onCorrect, locale }: {
+export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, onCorrect, locale }: {
   snapshot: RoomSnapshot;
+  /** Seconds left of the 3-2-1, or 0; counted by the screen, which lays itself out by it. */
+  readySeconds: number;
   locale: Locale;
   countdown: number;
   /** Pause left before the question closes because everyone answered, or null when not closing. */
@@ -71,7 +73,6 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   const answeredPlayers = answeringPlayers.filter((person) => person.lastAnswer !== undefined).length;
   const kind = questionKindOf(question);
   const isBuzzer = snapshot.buzz !== undefined;
-  const readySeconds = useGetReadySeconds(snapshot);
   const showRanking = snapshot.options?.showRoundRanking !== false;
   const rankedTeams = rankTeams(playedTeams(snapshot.teams, snapshot.players), snapshot.players);
   const teamsScoreless = nobodyScored(rankedTeams.map((entry) => ({ score: entry.score, lives: teamLives(snapshot.players, entry.team.id) })));
@@ -133,7 +134,8 @@ export function HostQuestionPanel({ snapshot, countdown, autoEndMs, autoPlay, sh
   useCountdownSound(countdown, timed && !clipRunning && !paused && stopped === undefined, { timeUp: true });
   const gettingReady = active && readySeconds > 0;
   useEffect(() => { if (gettingReady) playSound('tick'); }, [gettingReady, readySeconds]);
-  useEffect(() => { playSound(active ? 'start' : 'reveal'); }, [active && !gettingReady, snapshot.questionIndex]);
+  // The start of a question sounds when it opens, after its countdown.
+  useEffect(() => { if (!gettingReady) playSound(active ? 'start' : 'reveal'); }, [active, gettingReady, snapshot.questionIndex]);
   // P pauses and resumes, unless the Host is typing somewhere or a dialog is open.
   const pauseRef = useRef(onPause);
   pauseRef.current = onPause;

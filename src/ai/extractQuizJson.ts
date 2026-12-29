@@ -45,6 +45,40 @@ export function repairJson(text: string): string {
   return out;
 }
 
+const isTypographicQuote = (char: string): boolean => char === '\u201C' || char === '\u201D' || char === '\u201E';
+
+/** What can follow the quote that ends a JSON string; a comma or a colon inside a sentence is followed by words instead. */
+const AFTER_STRING = /^\s*(?:$|[\]}]|\/[/*]|[,:]\s*(?:$|["\u201C\u201D\u201E{[\]}\d-]|true\b|false\b|null\b|\/[/*]))/;
+
+/**
+ * Word processors and some chat clients turn the straight quotes of JSON into typographic ones. Only those that open or
+ * close a string are turned back: a quoted title inside a text (common in Polish: „Hej”) stays as written.
+ */
+function straightenQuotes(text: string): string {
+  let out = '';
+  let open: 'none' | 'straight' | 'typographic' = 'none';
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const quote = char === '"' || isTypographicQuote(char);
+    if (open === 'none') {
+      if (quote) open = char === '"' ? 'straight' : 'typographic';
+      out += quote ? '"' : char;
+    } else if (char === '\\') {
+      out += char + (text[i + 1] ?? '');
+      i += 1;
+    } else if (open === 'straight') {
+      out += char;
+      if (char === '"') open = 'none';
+    } else if (quote && AFTER_STRING.test(text.slice(i + 1, i + 40))) {
+      out += '"';
+      open = 'none';
+    } else {
+      out += char === '"' ? '\\"' : char;
+    }
+  }
+  return out;
+}
+
 /** Substrings that start at `{` or `[` and end at the matching bracket (string-aware), left to right, non-overlapping. */
 function balancedSpans(text: string): string[] {
   const spans: string[] = [];
@@ -99,9 +133,8 @@ function tryParse(text: string): { value: unknown } | { error: string } {
     try {
       return { value: JSON.parse(repairJson(text)) };
     } catch {
-      // Word processors and some chat clients turn straight quotes into typographic ones.
       try {
-        return { value: JSON.parse(repairJson(text.replace(/[\u201C\u201D\u201E]/g, '"').replace(/[\u2018\u2019]/g, "'"))) };
+        return { value: JSON.parse(repairJson(straightenQuotes(text))) };
       } catch {
         return { error: first instanceof Error ? first.message : String(first) };
       }

@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { createRoom, halfMinute, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { png } from './helpers/media';
+import { createRoom, halfMinute, joinPhone, openQuiz, openRoom, question, seedQuiz } from './helpers/room';
 
 async function room(context: BrowserContext, options: object, phoneClockSkewMs = 0) {
   const questions = halfMinute('2 + 2?', '3 + 3?');
@@ -51,4 +52,75 @@ test('a phone whose clock runs ahead never gets stuck on "Get ready" when the co
   await expect(phone.locator('.answer-option').first()).toBeVisible({ timeout: 10_000 });
   await expect(phone.locator('.get-ready')).toHaveCount(0);
   await expect(phone.locator('.answer-option').first()).toBeEnabled();
+});
+
+// The panel around the number used to end right under it before a picture or a clip, and in a narrow or low window.
+for (const [name, extra] of [['a text', {}], ['a picture', { imageUrl: png(600, 200) }]] as const) {
+  test(`the countdown before ${name} question fills the Host window at every size`, async ({ context }) => {
+    const { host, link } = await openRoom(context, [question('2 + 2?', extra)], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
+    await joinPhone(context, link, 'Ola');
+    await host.bringToFront();
+    // The Host's clock stands still, so the countdown stays on screen while the window changes.
+    await host.evaluate(() => { const now = Date.now(); Date.now = () => now; });
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await expect(host.locator('.get-ready')).toBeVisible();
+    for (const [width, height] of [[1920, 1080], [1280, 600], [800, 600], [390, 844], [844, 390]]) {
+      await host.setViewportSize({ width, height });
+      await expect.poll(() => host.evaluate(() => {
+        const gap = innerHeight - document.querySelector('.roster-panel')!.getBoundingClientRect().bottom;
+        const scroll = document.documentElement.scrollHeight - innerHeight;
+        return gap >= 0 && gap <= innerHeight * 0.05 && scroll <= 0 ? 'full' : `gap ${Math.round(gap)}, scroll ${scroll}`;
+      }), { message: `${width}x${height}` }).toBe('full');
+    }
+  });
+}
+
+test('the next question stays out of the Host page during its countdown, and the start sounds when it opens', async ({ context }) => {
+  const { host } = await room(context, { autoEndWhenAllAnswered: false });
+  await host.evaluate(() => {
+    const events: string[] = [];
+    Object.assign(window, { events });
+    // Everything put on the page counts, also what one render adds and the next takes back.
+    new MutationObserver((records) => {
+      for (const node of records.flatMap((record) => [...record.addedNodes])) {
+        if (!(node instanceof Element)) continue;
+        for (const name of ['get-ready', 'host-question-body']) if (node.matches(`.${name}`) || node.querySelector(`.${name}`)) events.push(name);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    // The second note of the "start" sound (C6): no other sound has it.
+    const create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function (this: AudioContext) {
+      const oscillator = create.call(this);
+      const set = oscillator.frequency.setValueAtTime.bind(oscillator.frequency);
+      oscillator.frequency.setValueAtTime = (frequency, time) => {
+        if (frequency === 1046.5) events.push('start sound');
+        return set(frequency, time);
+      };
+      return oscillator;
+    };
+  });
+  const events = () => host.evaluate(() => (window as unknown as { events: string[] }).events);
+  const clearEvents = () => host.evaluate(() => { (window as unknown as { events: string[] }).events.length = 0; });
+  const opened = ['get-ready', 'host-question-body', 'start sound'];
+
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.host-question-body')).toBeVisible();
+  await expect.poll(events).toEqual(opened);
+
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.getByRole('button', { name: /Next question/ })).toBeVisible();
+  await clearEvents();
+  await host.getByRole('button', { name: /Next question/ }).click();
+  await expect(host.locator('.host-question-body')).toBeVisible();
+  await expect.poll(events).toEqual(opened);
+});
+
+test('projector mode draws no ring around the heading that takes the focus at the countdown', async ({ context }) => {
+  const { host } = await room(context, { autoEndWhenAllAnswered: false });
+  await host.getByRole('button', { name: 'Projector mode' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.get-ready')).toBeVisible();
+  const heading = host.getByRole('heading', { level: 1 });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS('outline-style', 'none');
 });

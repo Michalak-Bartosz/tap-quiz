@@ -9,7 +9,7 @@
     justify-content: center; opacity: 1; border-color: var(--white-a35);
   }
   .host-question-body.is-cinema .media-clip-actions {
-    top: auto; bottom: calc(var(--space-5) + 3.5rem + env(safe-area-inset-bottom)); left: var(--space-4); right: var(--space-4);
+    top: auto; bottom: calc(var(--space-5) + min(3.5rem, 18vw) + env(safe-area-inset-bottom)); left: var(--space-4); right: var(--space-4);
     flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center;
   }
 }

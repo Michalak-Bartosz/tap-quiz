@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPlayerCount } from '../i18n';
 import { HostQuestionPanel } from '../components/HostQuestionPanel';
+import { useGetReadySeconds } from '../components/GetReady';
 import { hasRevealImage } from '../components/RevealImage';
 import { TeamLobby } from '../components/TeamLobby';
 import { LobbyButtons } from '../components/LobbyButtons';
@@ -44,6 +45,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   });
   const activeQuestion = snapshot.quiz.questions[snapshot.questionIndex];
   const currentMedia = Boolean(activeQuestion?.imageUrl || activeQuestion?.audioSourceType);
+  const readySeconds = useGetReadySeconds(snapshot);
   const [pendingAction, setPendingAction] = useState<{ type: 'close' } | { type: 'kick'; id: string } | null>(null);
   const requestClose = () => {
     if (closesWithoutAsking(snapshot)) endHostRoom(true);
@@ -82,7 +84,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
   const pendingJoins = (compact: boolean) => <PendingJoins joins={snapshot.pendingJoins ?? []} compact={compact} onApprove={approveJoin} onReject={rejectJoin} t={t} />;
   const canShareLink = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
-    <main className={`page host-room-page ${snapshot.phase === 'QUESTION_ACTIVE' && (currentMedia) ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
+    <main className={`page host-room-page ${readySeconds > 0 ? 'host-room-countdown' : snapshot.phase === 'QUESTION_ACTIVE' && currentMedia ? 'host-room-media' : ''} ${snapshot.phase === 'ROUND_SUMMARY' && activeQuestion && hasRevealImage(activeQuestion) ? 'host-room-reveal' : ''}`}>
       <div className="room-heading">
         <div><p className="eyebrow">{snapshot.phase === 'LOBBY' ? t('roomOpen') : `${t('questionOf')} ${snapshot.questionIndex + 1} / ${snapshot.quiz.questions.length}`}</p><h1>{snapshot.phase === 'LOBBY' ? t('bringPeopleIn') : snapshot.phase === 'QUESTION_ACTIVE' ? t('roomPlaying') : t('roundLanded')}</h1></div>
         {snapshot.phase !== 'LOBBY' && pendingJoins(true)}
@@ -163,7 +165,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
             <p>{snapshot.players.length ? t('everyoneHere') : t('startReady')}</p>
             <button className="button button-primary button-wide" disabled={!snapshot.players.length || !canStartAfterPreload} onClick={() => startQuestion(missingMediaQuestions.length > 0)}>{t('startGame')}{missingMediaQuestions.length > 0 ? ` ${t('skipMissingMedia')}` : ''}{snapshot.players.length > 0 && <span className="lobby-start-count">· {formatPlayerCount(snapshot.players.length, locale)}</span>} <Icon name="arrowForward" /></button>
           </div> : (
-            <HostQuestionPanel snapshot={snapshot} countdown={countdown} autoEndMs={autoEndMs} autoPlay={!hostRuntime?.suppressAutoplay}
+            <HostQuestionPanel snapshot={snapshot} readySeconds={readySeconds} countdown={countdown} autoEndMs={autoEndMs} autoPlay={!hostRuntime?.suppressAutoplay}
               showIndividualStandings={showIndividualStandings} onToggleStandings={() => setShowIndividualStandings((value) => !value)}
               onEnd={() => hostRef.current && finishRound(hostRef.current)} onPause={togglePause} onAdvance={advanceHost} onKick={requestKick}
               onMoveTeam={movePlayerToTeam} onBalanceTeams={balanceTeams} onClipStarted={markAudioClipStarted}

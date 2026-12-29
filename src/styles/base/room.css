@@ -2,7 +2,7 @@
 .room-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4h); margin-bottom: var(--space-5); }
 .room-heading h1 { margin: 0; font: 800 var(--fs-38)/1.05 var(--font-display); letter-spacing: -0.08125rem; }
 .room-heading .eyebrow { margin-bottom: var(--space-2); }
-.resume-error { flex: 1; min-width: 0; color: var(--danger); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
+.resume-error { flex: 1; min-width: min(100%, 12rem); color: var(--danger); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
 .room-layout { display: grid; grid-template-columns: minmax(18.75rem, .87fr) minmax(25rem, 1.2fr); gap: var(--space-4h); align-items: stretch; }
 .room-layout.room-layout-playing { grid-template-columns: minmax(0, 1fr); }
 .invite-panel, .roster-panel { padding: var(--space-5); }

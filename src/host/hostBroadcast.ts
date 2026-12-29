@@ -10,6 +10,10 @@ import type { HostRuntime } from '../app/types';
 const send = (runtime: HostRuntime, connection: Parameters<typeof sendSecure>[0], message: unknown) =>
   sendSecure(connection, message, runtime.key, runtime.peer.id);
 
+/** Phones that are connected but not in the Room yet: waiting for approval, choosing a team, or both in turn. */
+const waitingConnections = (runtime: HostRuntime) =>
+  new Set([...[...runtime.pendingJoins.values()].map((entry) => entry.connection), ...(runtime.teamWatchers?.keys() ?? [])]);
+
 /** The judge's phone gets what it needs to hear the answer and decide; it is not a Player and receives no Player snapshot. */
 export function pushJudgeState(runtime: HostRuntime): void {
   if (runtime.judges.size === 0) return;
@@ -44,10 +48,9 @@ export function broadcastPlayerStates(runtime: HostRuntime, sync: HostSync): voi
   }
 }
 
-/** Tells everyone, including judges and Players still waiting for approval, that the Host ended the room. Resolves once all sends settled. */
+/** Tells everyone, including judges and phones still waiting for approval or choosing a team, that the Host ended the room. Resolves once all sends settled. */
 export function announceRoomEnded(runtime: HostRuntime): Promise<unknown> {
-  const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
-  return Promise.allSettled([...runtime.connections.values(), ...waiting, ...runtime.judges].map((connection) =>
+  return Promise.allSettled([...runtime.connections.values(), ...waitingConnections(runtime), ...runtime.judges].map((connection) =>
     send(runtime, connection, { type: 'SESSION_ENDED', reason: 'HOST_ENDED_EARLY' })));
 }
 
@@ -64,8 +67,7 @@ export function sendKick(runtime: HostRuntime, connection: Parameters<typeof sen
  * alive, and its absence that they have to connect again.
  */
 export function pingWaiting(runtime: HostRuntime, now: number): void {
-  const waiting = [...runtime.pendingJoins.values()].map((entry) => entry.connection);
-  for (const connection of [...waiting, ...(runtime.teamWatchers?.keys() ?? [])]) {
+  for (const connection of waitingConnections(runtime)) {
     if (connection.open) void send(runtime, connection, { type: 'PING', timestamp: now });
   }
 }

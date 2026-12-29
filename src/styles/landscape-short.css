@@ -61,3 +61,14 @@
   .host-room-page:has(.room-layout-playing) .room-heading { margin-bottom: var(--space-2); }
   .host-room-page:has(.room-layout-playing) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 }
+
+/* Sideways with the browser's largest text (the height is then only 15rem): the question takes smaller letters and the tiles less
+   height, so the second row of answers is still on screen. */
+@media (orientation: landscape) and (max-height: 17rem) {
+  .answering-page .player-topline { min-height: 0; }
+  .answering-page .player-progress { margin: var(--space-0h) 0; }
+  .answering-page .player-question-text { margin: 0; font-size: var(--fs-sm); line-height: 1.2; }
+  .answering-page .answer-status { margin: 0; font-size: var(--fs-2xs); }
+  .player-page.answering-page .answer-board, .player-page.answering-page .answer-board.is-true-false { grid-auto-rows: minmax(2.25rem, auto); gap: var(--space-1); margin-block: var(--space-0h); }
+  .player-page.answering-page .answer-option { min-height: 2.25rem; padding-block: 0; }
+}

@@ -14,5 +14,5 @@
   .cinema-toggle kbd { display: none; }
 }
 @media (pointer: coarse) {
-  :is(.host-question-media, .practice-media) > .cinema-toggle { min-height: 2.75rem; }
+  :is(.host-question-media, .practice-media) > .cinema-toggle { min-height: min(2.75rem, 16vw); }
 }

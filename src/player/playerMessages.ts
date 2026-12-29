@@ -250,6 +250,9 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     clearPlayerSession();
     setSavedPlayerAtStart(null);
     setPlayerError({ kind: 'protocol', code: 'HOST_ENDED_EARLY' });
+    // A phone that was still choosing a team has nothing left to choose from.
+    setJoinTeams([]);
+    setSelectedTeamId('');
     setPlayerConnectionState('disconnected');
     playerReconnectEnabledRef.current = false;
     const activeRuntime = playerRef.current;
@@ -261,6 +264,11 @@ export function handlePlayerMessage(ctx: PlayerMessageContext, message: WireMess
     // Reconnecting would take the seat back and start a tug of war with the other tab, so only the Player may ask for it.
     clearHandshakeTimer();
     playerReconnectEnabledRef.current = false;
+    // A request that still waited for the Host has no seat to come back to: the Join screen says where it went.
+    if (!readSavedPlayer()?.token) {
+      setAwaitingHost(false);
+      setJoinError({ kind: 'copy', key: 'joinMovedTabs' });
+    }
     setPlayerConnectionState('replaced');
     setPlayerBusy(false);
     playerRef.current = null;

@@ -39,6 +39,12 @@ test('the Host moves, evens out and mixes teams, and a phone changes its own tea
   await ann.bringToFront();
   await expect(ann.locator('.player-team-change .team-picker button')).toBeEnabled();
   await expect(ann.getByRole('alert')).toHaveCount(0);
+
+  // Without the Host a pick would be lost without a word, so there is nothing to pick.
+  await ann.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ drop: () => void }> }).__tapquizMockNet.forEach((net) => net.drop()));
+  await expect(ann.locator('.player-team-change .team-picker button')).toBeDisabled();
+  await ann.evaluate(() => (window as unknown as { __tapquizMockNet: Array<{ restore: () => void }> }).__tapquizMockNet.forEach((net) => net.restore()));
+  await expect(ann.locator('.player-team-change .team-picker button')).toBeEnabled({ timeout: 25_000 });
 });
 
 test('the Host copies the room link, and gets it selected when the clipboard is closed', async ({ context }) => {

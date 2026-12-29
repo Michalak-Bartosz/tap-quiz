@@ -34,6 +34,8 @@ export function loadsAsClip(url: string): Promise<boolean | undefined> {
 
 /** `null`: neither a picture nor a recording. A server too slow to tell gets the benefit of the address's ending. */
 export async function probeLink(url: string, guess: 'image' | 'clip' | 'unknown'): Promise<'image' | 'clip' | null> {
+  // Offline nothing can be tried, and a failed load says nothing about the link: its ending is all there is to go by.
+  if (!navigator.onLine) return guess === 'clip' || guess === 'image' ? guess : null;
   const order = guess === 'clip' ? ['clip', 'image'] as const : ['image', 'clip'] as const;
   for (const kind of order) {
     const loads = await (kind === 'image' ? loadsAsImage(url) : loadsAsClip(url));

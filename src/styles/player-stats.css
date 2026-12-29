@@ -11,3 +11,4 @@
 .player-stats-table thead th { color: var(--muted); font-size: var(--fs-15-2); font-weight: 600; white-space: nowrap; }
 .player-stats-table tbody th { font-weight: 700; }
 .player-stats-note { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--fs-15-2); }
+@media (max-width: 17rem) { .player-stats-highlights { grid-template-columns: minmax(0, 1fr); } }

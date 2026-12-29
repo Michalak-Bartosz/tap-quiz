@@ -27,3 +27,5 @@
   /* The dot is a gradient, which high contrast drops. */
   .radio-card.is-selected::after { forced-color-adjust: none; border-color: Highlight; background: Highlight; box-shadow: inset 0 0 0 0.1875rem Canvas; }
 }
+/* Very large text on a phone: the words take the picture's room instead of running under the radio dot. */
+@media (max-width: 17rem) { .radio-card-icon { display: none; } }

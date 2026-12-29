@@ -37,7 +37,7 @@ export type HostMessageContext = {
   sendJoinFailure: (connection: RoomConnection, errorCode: string, errorMessage: string, closeAfterSend?: boolean) => void;
   queueJoin: (connection: RoomConnection, message: WireMessage, player: Player) => void;
   /** Drops the request this phone already has waiting for approval, which a new one replaces. */
-  replaceRequest: (message: WireMessage) => void;
+  replaceRequest: (connection: RoomConnection, message: WireMessage) => void;
   completeJoin: (connection: RoomConnection, joined: Player, reconnect: boolean) => void;
   /** Settles the collected buzzer claims `delayMs` from now (the Host hook owns the timer). */
   scheduleBuzzSettle: (runtime: HostRuntime, delayMs: number) => void;
@@ -94,7 +94,7 @@ export function handleHostMessage(context: HostMessageContext, connection: RoomC
     const isPending = [...runtime.pendingJoins.values()].some((entry) => entry.connection === connection);
     if (isPending || linkedId !== undefined || runtime.judges.has(connection)) return;
     if (typeof message.tab === 'string') connectionTabs.set(connection, message.tab);
-    if (message.type === 'JOIN') replaceRequest(message);
+    if (message.type === 'JOIN') replaceRequest(connection, message);
     const decision = admitPlayer(runtime.snapshot, message);
     if (!decision.ok) {
       sendJoinFailure(connection, decision.errorCode, decision.errorMessage, decision.closeAfterSend);

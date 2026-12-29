@@ -6,7 +6,8 @@ import { usePopupDismiss } from './usePopupDismiss';
 /** `swatch` is a colour dot before the label (teams). */
 export type SelectOption<V extends string | number> = { value: V; label: string; disabled?: boolean; swatch?: string };
 
-type MenuPosition = { top: number; left: number; width: number; maxHeight: number };
+/** A menu above its trigger hangs from its bottom edge: its height is only known once the labels have wrapped. */
+type MenuPosition = { top?: number; bottom?: number; left: number; width: number; maxHeight: number };
 
 /**
  * Accessible single-choice listbox that replaces the native `<select>` (whose open menu cannot be styled).
@@ -46,10 +47,9 @@ export function Select<V extends string | number>({ options, value, onChange, la
     const above = Math.max(0, rect.top - 8);
     const opensAbove = below < desired && above > below;
     const maxHeight = Math.max(48, Math.min(280, (opensAbove ? above : below) - 5));
-    const height = Math.min(desired, maxHeight);
     const width = Math.min(rect.width, window.innerWidth - 16);
     return {
-      top: Math.max(8, opensAbove ? rect.top - height - 5 : rect.bottom + 5),
+      ...(opensAbove ? { bottom: window.innerHeight - rect.top + 5 } : { top: Math.max(8, rect.bottom + 5) }),
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
       width,
       maxHeight,
@@ -140,7 +140,7 @@ export function Select<V extends string | number>({ options, value, onChange, la
           aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : ariaLabel}
           aria-required={required || undefined}
           aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
-          style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}
+          style={{ top: position.top, bottom: position.bottom, left: position.left, width: position.width, maxHeight: position.maxHeight }}
           onKeyDown={onMenuKeyDown}>
           {options.map((option, index) => (
             <div key={String(option.value)} id={optionId(index)} role="option" aria-selected={index === selectedIndex}

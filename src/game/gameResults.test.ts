@@ -43,6 +43,13 @@ describe('game results export', () => {
     expect(data.questions[1].played).toBe(false);
   });
 
+  it('lists the teams that played, as the podium does: not one nobody joined', () => {
+    const base = snapshot();
+    const teams = [{ id: 'red', name: 'Red', color: '#f00' }, { id: 'blue', name: 'Blue', color: '#00f' }];
+    const data = buildResultsExport({ ...base, teamMode: true, teams, players: base.players.map((person) => ({ ...person, teamId: 'red' })) });
+    expect(data.teams.map((team) => team.name)).toEqual(['Red']);
+  });
+
   it('writes an Excel-friendly CSV: BOM, CRLF, locale separator, quoting and formula guard', () => {
     const data = buildResultsExport(snapshot());
     const pl = resultsToCsv(data, 'pl');

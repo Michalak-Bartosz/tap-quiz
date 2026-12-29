@@ -6,7 +6,9 @@
 .player-progress span { height: 100%; display: block; border-radius: inherit; background: var(--primary); transition: width var(--dur-1000) linear, background-color var(--dur-300); }
 .player-round-label { margin-bottom: var(--space-2h); }
 .answer-status { min-height: 2.0625rem; display: flex; align-items: center; margin-bottom: var(--space-2); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); letter-spacing: 0.04375rem; }
-.player-score-line { display: flex; justify-content: space-between; margin-top: var(--space-3h); color: var(--muted); font-size: var(--fs-2xs); }
+.player-score-line { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3h); color: var(--muted); font-size: var(--fs-2xs); }
+/* A nickname can be one very long word: it breaks instead of pushing the score off the screen. */
+.player-score-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .player-score-line strong { color: var(--ink); font: 700 var(--fs-2xs) var(--font-mono); }
 .result-page { display: flex; flex-direction: column; align-items: stretch; padding-top: var(--space-4); }
 .result-mark { width: 4.5rem; height: 4.5rem; display: grid; place-items: center; align-self: center; margin: var(--space-7) auto var(--space-4h); border-radius: var(--radius-xl); color: var(--white); font-size: var(--fs-43); }

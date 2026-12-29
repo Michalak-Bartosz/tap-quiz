@@ -53,6 +53,14 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
     }
   };
 
+  /** Two tabs of one Player would take the seat, or the request for it, from each other: the older one is told to stop. */
+  const closeSuperseded = (earlier: RoomConnection, connection: RoomConnection) => {
+    const before = connectionTabs.get(earlier);
+    const now = connectionTabs.get(connection);
+    if (before && now && before !== now) void sendReplaced(runtime, earlier).finally(() => earlier.close());
+    else earlier.close();
+  };
+
   const completeJoin = (connection: RoomConnection, joined: Player, reconnect: boolean) => {
     const players = reconnect
       ? runtime.snapshot.players.map((person) => person.id === joined.id ? joined : person)
@@ -68,13 +76,7 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
       runtime.lastPong.delete(joined.id);
       markDisconnected(joined.id);
     });
-    if (previousConnection && previousConnection !== connection) {
-      const before = connectionTabs.get(previousConnection);
-      const now = connectionTabs.get(connection);
-      // Two tabs with one session would take the seat from each other for ever: tell the older one to stop.
-      if (before && now && before !== now) void sendReplaced(runtime, previousConnection).finally(() => previousConnection.close());
-      else previousConnection.close();
-    }
+    if (previousConnection && previousConnection !== connection) closeSuperseded(previousConnection, connection);
     const next = { ...runtime.snapshot, players };
     const playerSnapshot = toPlayerSnapshot(next, joined.token);
     // Everyone else learns about the new Player through one coalesced broadcast instead of one STATE each.
@@ -103,16 +105,17 @@ export function createJoinFlow({ runtime, saveSnapshot, updatePlayerConnections,
 
   /**
    * A phone that asks again while its earlier request still waits (its connection died without the Host noticing) takes the
-   * old request's place, or its own name would be refused as already taken.
+   * old request's place, or its own name would be refused as already taken. When that earlier request is another tab's and
+   * still alive, the tab is told to stop: it would otherwise connect again and take the place back.
    */
-  const replaceRequest = (message: WireMessage) => {
+  const replaceRequest = (connection: RoomConnection, message: WireMessage) => {
     const { device, nickname } = message;
     if (typeof device !== 'string' || !device || typeof nickname !== 'string') return;
     for (const [id, entry] of runtime.pendingJoins) {
       if (entry.message.device !== device || entry.message.nickname !== nickname) continue;
       runtime.pendingJoins.delete(id);
       runtime.snapshot = { ...runtime.snapshot, pendingJoins: (runtime.snapshot.pendingJoins ?? []).filter((person) => person.id !== id) };
-      entry.connection.close();
+      closeSuperseded(entry.connection, connection);
     }
   };
 

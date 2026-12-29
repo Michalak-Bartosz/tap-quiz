@@ -22,6 +22,8 @@
 .setup-room-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .setup-room-actions .button { width: auto; white-space: nowrap; }
 .setup-room-actions .button-primary { flex: 1; }
+/* Large text on a phone: a long action wraps inside its button rather than stick out of it. */
+@media (max-width: 22rem) { .setup-room-actions .button { white-space: normal; max-width: 100%; } }
 
 /* The same width splits the columns and pins the explanation, so a stacked layout can never pin it over the form. */
 @media (min-width: 60.0625rem) and (min-height: 37.5rem) {
@@ -39,3 +41,8 @@
 /* Room setup: every hint sits under its field on the left, and a long choice wraps instead of being cut. */
 .setup-options .select-value { white-space: normal; }
 .setup-options :is(.suggested-rules-note, .room-options > .small-note) { text-align: left; }
+/* Very large text on a phone: "Change" goes under the chosen quiz, whose title would be cut to three letters. */
+@media (max-width: 17rem) {
+  .setup-quiz-card { flex-wrap: wrap; }
+  .setup-quiz-card > div { flex-basis: 6rem; }
+}

@@ -39,3 +39,5 @@
 @media (max-width: 42rem) {
   .quiz-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* Very large text on a phone: the two create buttons take a row each rather than squeeze their words. */
+@media (max-width: 17rem) { .library-actions .button-quiet, .library-actions .button-primary { flex: 1 1 auto; } }

@@ -78,10 +78,10 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
   };
   const fail = (message: string) => notify.show({ id: 'media-intake', message, tone: 'error' });
 
-  /** The picture behind a link as a Data URL; a link that cannot be copied is remembered, so the card can say so. */
+  /** The picture behind a link as a Data URL; a site that does not let it be copied is remembered, so the card can say so. */
   const copyOf = async (url: string) => {
     const data = await embedImage(url);
-    if (!data) setKeptLinks((previous) => new Set(previous).add(url));
+    if (!data && navigator.onLine) setKeptLinks((previous) => new Set(previous).add(url));
     return data;
   };
 
@@ -110,7 +110,7 @@ export function useQuestionMedia({ latestQuiz, setQuiz, breakHistoryGroup, offer
     const copy = kind === 'image' ? await copyOf(url) : null;
     if (!alive.current) return;
     notify.dismiss('media-intake');
-    if (!kind) return fail(tx('intakeNotMedia'));
+    if (!kind) return fail(tx(navigator.onLine ? 'intakeNotMedia' : 'intakeOffline'));
     if (kind === 'clip') return clip((question) => ({ ...withNewClip(question, 'url'), audioUrl: url }));
     put(accept, id, 'image', (question) => withImage(question, copy ?? url), 'intakeImageAdded');
   };

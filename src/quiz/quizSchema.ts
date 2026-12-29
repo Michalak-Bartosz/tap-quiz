@@ -393,13 +393,24 @@ export type StoredQuizEntry = {
  */
 export function withQuestionIds(value: unknown): unknown {
   if (!value || typeof value !== 'object' || !('questions' in value) || !Array.isArray(value.questions)) return value;
+  // Translations are looked up by id in plain objects, where "__proto__" or "constructor" would find what every object has.
   const needsId = (question: unknown) => !!question && typeof question === 'object' && !Array.isArray(question) &&
-    !(typeof (question as { id?: unknown }).id === 'string' && (question as { id: string }).id.trim());
+    !(typeof (question as { id?: unknown }).id === 'string' && (question as { id: string }).id.trim() && !((question as { id: string }).id in Object.prototype));
   if (!value.questions.some(needsId)) return value;
-  return {
-    ...value,
-    questions: value.questions.map((question: unknown) => needsId(question) ? { ...(question as object), id: crypto.randomUUID() } : question),
-  };
+  const renamed = new Map<string, string>();
+  const questions = value.questions.map((question: unknown) => {
+    if (!needsId(question)) return question;
+    const id = crypto.randomUUID();
+    const from = (question as { id?: unknown }).id;
+    if (typeof from === 'string' && from.trim()) renamed.set(from, id);
+    return { ...(question as object), id };
+  });
+  if (!renamed.size || !('translations' in value) || !value.translations || typeof value.translations !== 'object') return { ...value, questions };
+  const translations = Object.fromEntries(Object.entries(value.translations).map(([language, entry]) => [language,
+    entry && typeof entry === 'object' && 'questions' in entry && entry.questions && typeof entry.questions === 'object'
+      ? { ...entry, questions: Object.fromEntries(Object.entries(entry.questions).map(([id, text]) => [renamed.get(id) ?? id, text])) }
+      : entry]));
+  return { ...value, questions, translations };
 }
 
 /** Judged parts are told apart, and translated, by id: a repeated one gets its own. Returns the same list when none repeats. */

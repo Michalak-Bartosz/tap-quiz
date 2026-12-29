@@ -12,3 +12,8 @@
 .button-quiet.button-quiet-danger:hover { border-color: var(--danger); background: var(--danger-soft); }
 .room-heading .button-quiet-danger:focus-visible { outline-color: var(--danger); }
 .room-heading .button { min-height: 2.75rem; }
+/* Very large text on a phone: the QR code shrinks to its card instead of widening the lobby. */
+@media (max-width: 17rem) {
+  .invite-panel > .qr-wrap { width: auto; }
+  .invite-panel .qr-wrap svg { display: block; width: 100%; max-width: 10.9375rem; height: auto; margin: 0 auto; }
+}

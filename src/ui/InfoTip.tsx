@@ -29,9 +29,12 @@ export function InfoTip({ text, className = '' }: { text: ReactNode; className?:
     if (!anchor) return;
     const width = Math.min(TIP_WIDTH, window.innerWidth - EDGE * 2);
     const height = tip.current?.offsetHeight ?? 0;
-    const below = anchor.bottom + height + 10 <= window.innerHeight || anchor.top - height - 10 < EDGE;
+    const fitsBelow = anchor.bottom + height + 10 <= window.innerHeight;
+    const fitsAbove = anchor.top - height - 10 >= EDGE;
     const left = Math.max(EDGE, Math.min(anchor.left + anchor.width / 2 - width / 2, window.innerWidth - width - EDGE));
-    setPlace({ top: below ? anchor.bottom + 6 : Math.max(EDGE, anchor.top - height - 6), left, width, below });
+    // With large letters on a phone sideways neither side may have room: the bubble then covers its button, and stays on screen.
+    const top = fitsBelow ? anchor.bottom + 6 : fitsAbove ? anchor.top - height - 6 : Math.max(EDGE, window.innerHeight - height - EDGE);
+    setPlace({ top, left, width, below: fitsBelow || !fitsAbove });
   }, []);
 
   useLayoutEffect(() => { if (open) position(); else setPlace(null); }, [open, position, text]);

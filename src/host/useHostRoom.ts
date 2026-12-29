@@ -76,6 +76,8 @@ export function useHostRoom(state: HostRoomState) {
    * presence) pass `deferred` so a burst is rendered, persisted and broadcast once instead of once per event.
    */
   const saveSnapshot = useCallback((runtime: HostRuntime, changed: RoomSnapshot, deferred = false) => {
+    // A connection that drops, or a timer, can still report to a Room that was closed or taken over: saving would bring it back.
+    if (hostRef.current !== runtime) return;
     const sync = syncOf(runtime);
     const next = runtime.turnAwayClosed(changed);
     runtime.snapshot = next;

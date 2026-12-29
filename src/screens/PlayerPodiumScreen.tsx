@@ -17,7 +17,7 @@ export function PlayerPodiumScreen({ app, snapshot }: { app: AppModel; snapshot:
       <Podium players={orderedPlayers} teams={snapshot.teams} teamMode={snapshot.teamMode} locale={locale}
         totalQuestions={snapshot.quiz.questions.length} finalPodium={snapshot.finalPodium} selfId={snapshot.self.id} selfTeamId={snapshot.self.teamId} />
       <div className="player-self-score"><span>{t('yourFinalScore')}</span><strong>{new Intl.NumberFormat(locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong>{!snapshot.teamMode && player?.rank !== undefined && <small>{nobodyScored(snapshot.players) ? t('youFinishedTiedAll') : t('youFinished', { rank: player.rank, total: snapshot.players.length })}</small>}</div>
-      {snapshot.reactionsOpen && !roomClosed && <ReactionBar onReact={sendReaction} t={t} />}
+      {snapshot.reactionsOpen && app.playerConnectionState === 'connected' && <ReactionBar onReact={sendReaction} t={t} />}
       <p className="small-note" role={roomClosed ? 'status' : undefined}>{roomClosed ? localizeError(locale, { kind: 'protocol', code: 'HOST_ENDED_EARLY' }) : t('podiumStayHint')}</p>
       <button className="button button-quiet button-wide" onClick={() => leaveRoom('join')}>{t('backToJoin')}</button>
     </main>

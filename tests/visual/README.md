@@ -20,8 +20,8 @@ Locally without the bundled browser: `PW_CHROMIUM_PATH=/path/to/chromium npm run
 `registry.ts` names every screen and state, the components it shows and the sizes and rules that are special to it.
 `walks/` plays the app and calls `stage.visit(page, id)` for each. Everything else reads that list:
 
-- `layout.spec.ts` checks every state: desktop and TVs (English, light), phones and tablets (Polish, dark), and very long
-  words. A walk that skips one of its states fails. Its rules live in `checks.ts`: among them, labels named by a state's
+- `layout.spec.ts` checks every state: desktop and TVs (English, light), phones and tablets (Polish, dark), large and very large
+  browser text, and very long words. A walk that skips one of its states fails. Its rules live in `checks.ts`: among them, labels named by a state's
   `oneLine` stay on one line, a time bar covers no text and a one-line toast is no taller than its line.
 - `gallery.spec.ts` takes a picture of each, for a person to judge before a release ("Prepare release" attaches them; the
   `Visual` workflow can take them any time).

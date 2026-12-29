@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { setSoundEnabled as setSfxEnabled } from '../../audio/sfx';
 import { getBrowserLocale, isLocaleLoaded, loadLocale, translate, type Locale, type TranslationKey } from '../../i18n';
 import { SETTINGS_KEY } from '../constants';
@@ -27,7 +27,8 @@ export function useSettingsState() {
       () => { if (wantedLocale.current === next) setLocaleFailure((previous) => ({ attempt: (previous?.attempt ?? 0) + 1 })); },
     );
   };
-  const t = (key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values);
+  // The same function until the language changes: what is derived from it (the check of a pasted AI reply) is not redone on every render.
+  const t = useCallback((key: TranslationKey, values?: Record<string, string | number>) => translate(locale, key, values), [locale]);
 
   /** What this tab last stored: only what it changed since is written, so another tab's choices stay. */
   const stored = useRef<Record<string, unknown> | null>(null);

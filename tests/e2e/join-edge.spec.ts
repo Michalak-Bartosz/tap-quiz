@@ -196,3 +196,39 @@ for (const [when, lockJoinAfterStart, questions] of [['the game starts', true, 2
     await expect(host.locator('.pending-joins')).toHaveCount(0);
   });
 }
+
+test('a second tab takes over a request waiting for approval, and the first one says so and stops', async ({ context }) => {
+  const host = await openSetup(context, halfMinute('2 + 2?'), { rules: { manualApproval: true } });
+  const link = await createRoom(host);
+  const first = await openPhone(context, link, 'Ola');
+  await expect(host.locator('.pending-join')).toHaveCount(1);
+  const second = await openPhone(context, link, 'Ola');
+  await expect(first.getByRole('alert')).toHaveText('Your request to join now waits in another tab.');
+  await expect(first.getByRole('button', { name: 'Join Room' })).toBeEnabled();
+  await expect(host.locator('.pending-join')).toHaveCount(1);
+  await host.locator('.pending-join').getByRole('button', { name: 'Accept' }).click();
+  await expect(second.locator('.player-waiting')).toBeVisible();
+  await expect(host.locator('.roster-player')).toHaveCount(1);
+});
+
+test('closing the Room tells a phone that waits for approval, and the Room stays closed', async ({ context }) => {
+  const host = await openSetup(context, halfMinute('2 + 2?'), { rules: { manualApproval: true } });
+  const phone = await openPhone(context, await createRoom(host), 'Ola');
+  await expect(host.locator('.pending-join')).toHaveCount(1);
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await expect(phone.getByRole('alert')).toHaveText('The Host has closed this Room.');
+  // The phone dropping its connection must not save the closed Room back.
+  await host.reload();
+  await expect(host.getByRole('heading', { name: 'Your quiz library' })).toBeVisible();
+  await expect(host.getByText('You have a Room in progress')).toHaveCount(0);
+});
+
+test('closing the Room tells a phone that is choosing a team', async ({ context }) => {
+  const host = await openSetup(context, halfMinute('2 + 2?'));
+  await host.locator('.radio-card').nth(1).click();
+  const phone = await openPhone(context, await createRoom(host), 'Ela');
+  await expect(phone.getByRole('button', { name: /Choose your team/ })).toBeVisible();
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await expect(phone.getByRole('alert')).toHaveText('The Host has closed this Room.');
+  await expect(phone.getByRole('button', { name: /Choose your team/ })).toHaveCount(0);
+});
