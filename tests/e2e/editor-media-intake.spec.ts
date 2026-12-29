@@ -153,3 +153,13 @@ test('Base64 is offered only to a question that already uses it', async ({ page 
   await hand(page, 'paste', 'body', { data: { 'text/plain': 'data:audio/wav;base64,UklGRg==' } });
   await expect(source(page, 'Base64')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('without internet a link is taken by its ending instead of being called neither a picture nor a recording', async ({ page, context }) => {
+  await context.setOffline(true);
+  await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/song.mp3' } });
+  await expect(page.getByRole('textbox', { name: 'Audio/video URL' })).toHaveValue('https://files.example.test/song.mp3');
+  await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/cat.png' } });
+  await expect(page.getByRole('textbox', { name: 'Image URL or Data URL' })).toHaveValue('https://files.example.test/cat.png');
+  await hand(page, 'drop', '.studio-main', { data: { 'text/uri-list': 'https://files.example.test/page' } });
+  await expect(toast(page, /No internet, so the link cannot be checked/)).toBeVisible();
+});

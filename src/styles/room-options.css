@@ -18,7 +18,9 @@
 .pending-join .button { min-height: 2.25rem; padding: var(--space-1h) var(--space-3); }
 .limit-note { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
 .rules-summary { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
-.saved-preset { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* A name is one long word as often as not: it breaks inside its chip instead of widening the page. */
+.saved-preset { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; max-width: 100%; }
+.saved-preset .chip { min-width: 0; overflow-wrap: anywhere; }
 .saved-preset-delete { min-width: 2.75rem; min-height: 2.75rem; border: 0; background: transparent; color: var(--muted); font-size: var(--fs-lg); cursor: pointer; }
 .saved-preset-delete:hover { color: var(--ink); }
 .save-rules { align-self: flex-start; }

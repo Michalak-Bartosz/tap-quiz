@@ -20,6 +20,8 @@ export function SetupScreen({ app }: { app: AppModel }) {
   // A quiz can recommend a set of rules: it is selected when the Host sets up a Room with it (and they can still change it).
   const suggested = selectedQuiz.suggestedRules;
   const roomInProgress = Boolean(savedHostSession);
+  // The estimate follows a time per question picked in the rules, not only the quiz's own limits.
+  const minutes = Math.ceil(selectedQuiz.questions.reduce((sum, item) => sum + (roomOptions.timeLimitOverride ?? item.timeLimit), 0) / 60);
   // The picked quiz was deleted in another tab: a Room opened now would quietly play a demo instead.
   const quizGone = !roomInProgress && !app.allQuizzes.some((quiz) => quiz.id === app.selectedQuizId);
   useEffect(() => {
@@ -58,7 +60,7 @@ export function SetupScreen({ app }: { app: AppModel }) {
           <p className="eyebrow">{t('roomSetup')}</p>
           <h1>{t('setupHeadline')}</h1>
           <p className="lede">{t('setupDescription')}</p>
-          <div className="setup-quiz-card"><span className="quiz-art" data-color={quizColorFor(selectedQuiz)}><QuizArtworkIcon icon={quizIconFor(selectedQuiz)} /></span><div><small>{t('selectedQuiz')}</small><strong>{selectedQuiz.title}</strong><span>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('aboutMinutes')} {new Intl.NumberFormat(locale).format(Math.ceil(selectedQuiz.questions.reduce((sum, item) => sum + item.timeLimit, 0) / 60))} {t('minutesUnit')}</span></div><button className="text-button" onClick={() => setScreen('library')}>{t('change')}</button></div>
+          <div className="setup-quiz-card"><span className="quiz-art" data-color={quizColorFor(selectedQuiz)}><QuizArtworkIcon icon={quizIconFor(selectedQuiz)} /></span><div><small>{t('selectedQuiz')}</small><strong>{selectedQuiz.title}</strong><span>{formatQuestionCount(selectedQuiz.questions.length, locale)} · {t('aboutMinutes')} {new Intl.NumberFormat(locale).format(minutes)} {t('minutesUnit')}</span></div><button className="text-button" onClick={() => setScreen('library')}>{t('change')}</button></div>
           <div className="setup-steps">
             <h2>{t('setupStepsTitle')}</h2>
             <ol>{(['setupStep1', 'setupStep2', 'setupStep3'] as const).map((key) => <li key={key}>{t(key)}</li>)}</ol>
