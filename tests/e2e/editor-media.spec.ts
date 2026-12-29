@@ -392,6 +392,18 @@ test('a picture link saved from the keyboard while still in its field is copied 
   expect((await storedLibrary(page))[0].quiz.questions[0].imageUrl).toMatch(/^data:image\/png/);
 });
 
+test('a picture link pasted with spaces around it still shows and is copied', async ({ page }) => {
+  await page.route('https://pictures.test/**', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
+  await page.goto('./');
+  await newQuiz(page);
+  await openMedia(page);
+  await page.getByRole('button', { name: 'Or use a link' }).click();
+  await page.getByLabel('Image URL or Data URL').fill('  https://pictures.test/good.png ');
+  await expect(picture(page)).toBeVisible();
+  await page.getByLabel('Image URL or Data URL').blur();
+  await expect(picture(page)).toHaveAttribute('src', /^data:image\/png/);
+});
+
 test('editing shortcuts stay in the link field: only those that save or move leave it', async ({ page }) => {
   await page.goto('./');
   await newQuiz(page);

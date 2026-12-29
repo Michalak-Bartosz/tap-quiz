@@ -124,8 +124,14 @@ export function ImageCard({ onBlur, question, index, issue, kept, t, tx, onChang
       {issue && <small className="form-error field-error" role="alert">{issue}</small>}
       {!isData && (
         <div className="image-url">
+          {/* A link copied from a message often brings a space: left ahead of it, the picture would not show. */}
           {!showUrl && !image ? <button type="button" className="text-button" onClick={() => setShowUrl(true)}>{tx('imageUrlToggle')}</button> : (
-            <label>{t('imageUrlOrDataUrl')}<input value={image ?? ''} onChange={(event) => { setImageError(''); setBrokenImage(''); typedLink.current = true; onChange({ ...question, imageUrl: event.target.value }); }} onBlur={(event) => { if (typedLink.current) onLinked(event.target.value); typedLink.current = false; }} placeholder={t('imageUrlPlaceholder')} /></label>
+            <label>{t('imageUrlOrDataUrl')}<input value={image ?? ''} onChange={(event) => { setImageError(''); setBrokenImage(''); typedLink.current = true; onChange({ ...question, imageUrl: event.target.value.trimStart() }); }} onBlur={(event) => {
+              const url = event.target.value.trim();
+              if (url !== event.target.value) onChange({ ...question, imageUrl: url });
+              if (typedLink.current) onLinked(url);
+              typedLink.current = false;
+            }} placeholder={t('imageUrlPlaceholder')} /></label>
           )}
         </div>
       )}
