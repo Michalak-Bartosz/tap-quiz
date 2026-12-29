@@ -17,8 +17,11 @@ export type EditorSessionState = Pick<AppState, 'screen' | 'setScreen' | 'locale
 /** What the open editor has that is not in the quiz yet: a link typed into its field, files and links still being prepared. */
 export type EditorPageWork = { handOver: () => void; busy: () => boolean };
 
+/** Takes the author back to the Room the editor was opened from, if one is open, with what was saved. */
+export type ReturnToRoom = (saved?: Quiz) => boolean;
+
 /** One editing session: unsaved-changes tracking, open/leave/discard/save, and the clips uploaded meanwhile. */
-export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'withFreeTitles' | 'releaseMedia' | 'latestLibraryRef'>) {
+export function useEditorSession(state: EditorSessionState, library: Pick<LibraryPersistence, 'enqueue' | 'persistQuizzes' | 'withFreeTitles' | 'releaseMedia' | 'latestLibraryRef'>, returnToRoom: ReturnToRoom) {
   const { screen, setScreen, locale, setSelectedQuizId, editingQuiz, setEditingQuiz, setEditorError, setEditorIssues, editorBaseline, setEditorBaseline, setConfirmDiscard, setNotice, t, editingQuizIcon, editingQuizColor } = state;
   const { enqueue, persistQuizzes, withFreeTitles, releaseMedia, latestLibraryRef } = library;
   /**
@@ -67,7 +70,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
     if (pageWorkRef.current) clearEditorDraft(editingQuiz.id);
     setConfirmDiscard(false);
     endMediaSession();
-    setScreen('library');
+    if (!returnToRoom()) setScreen('library');
   };
   /** The author does not want the draft back: what was uploaded only for it goes too. */
   const dropDraft = (draft: Quiz) => {
@@ -134,7 +137,7 @@ export function useEditorSession(state: EditorSessionState, library: Pick<Librar
       clearEditorDraft(quiz.id);
       setSelectedQuizId(saved.id);
       setConfirmDiscard(false);
-      setScreen(thenSetup ? 'setup' : 'library');
+      if (!returnToRoom(saved)) setScreen(thenSetup ? 'setup' : 'library');
       if (libraryIsVolatile()) setNotice(t('libraryNotPersisted'), 'warning');
       else if (!keepNewer) setNotice(t('quizSavedNotice'), 'success');
     });

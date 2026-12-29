@@ -127,3 +127,25 @@ test('the header menu of a phone-sized Host switches projector mode', async ({ c
   await host.getByRole('menuitemcheckbox', { name: 'Projector mode' }).click();
   await expect(host.locator('html')).toHaveAttribute('data-projector', 'on');
 });
+
+test('the editor opened from the lobby closes back into the Room, which plays what was saved', async ({ context }) => {
+  const host = await openSetup(context, [question('2 + 2?'), question('Music?', { audioSourceType: 'upload', audioFileName: 'song.mp3' })]);
+  const ola = await joinPhone(context, await createRoom(host), 'Ola');
+
+  // Left without a change: the lobby is back, with the phone still in it.
+  await host.getByRole('button', { name: 'Fix in quiz editor' }).click();
+  await expect(host.getByRole('button', { name: 'Save quiz' })).toHaveCount(0);
+  await host.getByRole('button', { name: 'Back to the Room' }).click();
+  await expect(host.getByText('Missing uploaded media')).toBeVisible();
+
+  await host.getByRole('button', { name: 'Fix in quiz editor' }).click();
+  await host.locator('.studio-sidebar').getByText('Music?').click();
+  await host.getByRole('button', { name: 'Remove clip' }).click();
+  await host.getByRole('button', { name: /use in Room/ }).click();
+
+  await expect(host.getByRole('button', { name: /Start game/ })).toBeEnabled();
+  await expect(host.getByText('Missing uploaded media')).toHaveCount(0);
+  await expect(host.getByRole('button', { name: /Start game/ })).not.toContainText('skip');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
+});

@@ -8,7 +8,7 @@ import { pickWinner, tappedAt } from '../game/buzzer';
 import { scoreRound } from '../round/scoreRound';
 import { correctRound, correctRoundAll, overturnWrong, type Correction } from '../round/correction';
 import { pauseForRestore, pauseRound, resumeRound } from '../round/pauseRound';
-import type { BuzzAnswer, Phase, Player, RoomSnapshot } from '../domain';
+import type { BuzzAnswer, Phase, Player, Quiz, RoomSnapshot } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
 import { createOrderedReceiver, generateRoomKey, importRoomKey, payloadEncryptionEnabled } from '../net/transport';
 import type { WireMessage, HostRuntime, SavedHostSession } from '../app/types';
@@ -19,7 +19,7 @@ import { createCoalescer, disposeHostSync, hostSyncFor, PERSIST_COALESCE_MS, STA
 import { handleHostMessage } from './hostMessages';
 import { announceRoomEnded, broadcastPlayerStates, sendKick } from './hostBroadcast';
 import { createJoinFlow } from './hostJoinFlow';
-import { initialHostSnapshot, reconfiguredSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer, type RoomSettings } from './hostRoomState';
+import { roomSettingsOf, initialHostSnapshot, reconfiguredSnapshot, rematchSnapshot, screenForPhase, snapshotWithoutPlayer, type RoomSettings } from './hostRoomState';
 import { canRetarget } from '../round/singleRound';
 import { withDepartedLives } from '../round/departedLives';
 import { endsRound, releaseDeparted } from '../round/departure';
@@ -415,6 +415,15 @@ export function useHostRoom(state: HostRoomState) {
     saveSnapshot(runtime, reconfiguredSnapshot(runtime.snapshot, settings));
   };
 
+  /** The editor opened over the lobby ("Fix in quiz editor") closes back into the Room, which plays what was saved. */
+  const returnToRoom = (saved?: Quiz) => {
+    const runtime = hostRef.current;
+    if (!runtime) return false;
+    const { snapshot } = runtime;
+    if (saved) saveSnapshot(runtime, reconfiguredSnapshot(snapshot, roomSettingsOf(snapshot, saved, { locale, teamCount, teamAssignment })));
+    setScreen(screenForPhase(snapshot.phase));
+    return true;
+  };
   const endHostRoom = (announce = true, preserveSession = false) => {
     const runtime = hostRef.current;
     if (runtime && announce) {
@@ -499,6 +508,6 @@ export function useHostRoom(state: HostRoomState) {
   const approveJoin = (id: string) => hostRef.current?.approveJoin(id);
   const rejectJoin = (id: string) => hostRef.current?.rejectJoin(id);
 
-  return { changeRoomSetup, buttons, reactions, autoEndMs, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams };
+  return { returnToRoom, changeRoomSetup, buttons, reactions, autoEndMs, judgeBuzz, correctVerdict, retargetSingle, answerAloud, nominateFor, approveJoin, rejectJoin, finishRound, togglePause, beginHostRoom, markAudioClipStarted, endAudioClip, startQuestion, advanceHost, playAgain, endHostRoom, retryHosting, closeSavedHostRoom, kickPlayer, movePlayerToTeam, balanceTeams };
 }
 

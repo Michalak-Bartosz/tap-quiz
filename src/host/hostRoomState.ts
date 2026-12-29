@@ -1,6 +1,6 @@
 import { localizeQuiz, removePlayerFromPodium, resolveQuizLanguage, type PlayerLanguageMode, type QuizLanguage, type RoomSnapshot, type ScoringMode, type TeamAssignmentMode } from '../domain';
 import { countRoundAnswers } from '../game/roomSnapshots';
-import { applyRoomOptionsToQuiz, type RoomOptions } from '../game/roomOptions';
+import { applyRoomOptionsToQuiz, DEFAULT_ROOM_OPTIONS, type RoomOptions } from '../game/roomOptions';
 import { makeTeams } from '../app/teams';
 import type { SavedHostSession } from '../app/types';
 import { pauseForRestore } from '../round/pauseRound';
@@ -16,6 +16,20 @@ export type RoomSettings = {
   roomLanguage: QuizLanguage;
   playerLanguage: PlayerLanguageMode;
 };
+
+/** What the open Room was last set to, with `quiz` to play; `fallback` covers what a solo Room does not record. */
+export function roomSettingsOf(snapshot: RoomSnapshot, quiz: RoomSnapshot['quiz'], fallback: Pick<RoomSettings, 'teamCount' | 'teamAssignment'> & { locale: QuizLanguage }): RoomSettings {
+  return {
+    quiz,
+    options: snapshot.options ?? DEFAULT_ROOM_OPTIONS,
+    teamMode: snapshot.teamMode,
+    teamCount: snapshot.teams.length || fallback.teamCount,
+    teamAssignment: snapshot.teamAssignment ?? fallback.teamAssignment,
+    scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
+    roomLanguage: resolveQuizLanguage(quiz, snapshot.roomLanguage ?? fallback.locale),
+    playerLanguage: snapshot.playerLanguage ?? 'OWN',
+  };
+}
 
 /** The quiz as the Room plays it: in the Room's language, shuffled and timed the way its rules ask. */
 const quizForRoom = ({ quiz, roomLanguage, options }: RoomSettings, random?: () => number) =>

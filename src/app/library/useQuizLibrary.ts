@@ -3,7 +3,7 @@ import { formatImportedQuizzes, type TranslationKey } from '../../i18n';
 import { MediaError } from '../../media/media';
 import type { AppState } from '../useAppState';
 import { useLibraryPersistence, type LibraryPersistenceState } from './useLibraryPersistence';
-import { useEditorSession, type EditorSessionState } from './useEditorSession';
+import { useEditorSession, type EditorSessionState, type ReturnToRoom } from './useEditorSession';
 import { exportQuiz, exportQuizWithMedia, mediaErrorMessage } from './quizExport';
 import { ImportError, readQuizFile } from './quizImport';
 
@@ -13,10 +13,10 @@ export type QuizLibraryState = LibraryPersistenceState & EditorSessionState & Pi
  * The library controller the UI uses: persistence (save, delete, duplicate), the editor session, and
  * file import/export. Each concern lives in its own module; this wires them together.
  */
-export function useQuizLibrary(state: QuizLibraryState) {
+export function useQuizLibrary(state: QuizLibraryState, returnToRoom: ReturnToRoom) {
   const { locale, customQuizzes, setSelectedQuizId, setNotice, t } = state;
   const persistence = useLibraryPersistence(state);
-  const editor = useEditorSession(state, persistence);
+  const editor = useEditorSession(state, persistence, returnToRoom);
   const latest = useRef(state);
   latest.current = state;
 
