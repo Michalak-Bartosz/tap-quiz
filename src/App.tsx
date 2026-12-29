@@ -90,7 +90,7 @@ function App() {
   // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.
   const focusKey = `${screen}|${snapshot?.phase ?? ''}|${snapshot?.questionIndex ?? ''}`;
-  void useScrollToTop; // TEMP diagnostic: iPhone slider drag
+  useScrollToTop(focusKey);
   const firstFocusKey = useRef(focusKey);
   useEffect(() => {
     if (firstFocusKey.current === focusKey) return;
