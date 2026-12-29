@@ -18,3 +18,8 @@
 :is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage):has(> .youtube-player.is-mode-audio) > .youtube-player.is-mode-audio {
   --media-h: min(12.5rem, calc((var(--media-shared) - 4.5rem) / 2));
 }
+/* A short strip holds its note and wave (or the loading spinner and its words) side by side, clear of the controls below. */
+@media (max-height: 50rem) {
+  :is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage) > .youtube-player.is-mode-audio .youtube-cover { flex-direction: row; gap: var(--space-2); padding-bottom: var(--space-7); }
+  :is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage) > .youtube-player.is-mode-audio .youtube-note { flex: none; width: 2.75rem; height: 2.75rem; }
+}
