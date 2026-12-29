@@ -34,6 +34,7 @@ import {
 } from './practiceEngine';
 import { formatCorrectAnswer, formatPracticeAnswer } from './practiceFormat';
 import { practiceLimitSeconds } from '../media/clipAnswerWindow';
+import { useScrollToTop } from '../ui/useScrollToTop';
 
 
 type Phase = 'options' | 'playing' | 'feedback' | 'summary';
@@ -59,7 +60,9 @@ export function PracticeScreen({ app, quiz }: { app: AppModel; quiz: Quiz }) {
     begin(buildPracticeQuestions(quiz, options));
   };
   const [confirmingExit, setConfirmingExit] = useState(false);
-  useOwnClicks(`practice:${phase}:${index}:${results.length}`);
+  const viewKey = `practice:${phase}:${index}:${results.length}`;
+  useOwnClicks(viewKey);
+  useScrollToTop(viewKey);
   const exit = () => setScreen('library');
   const askExit = () => setConfirmingExit(true);
   // The rules decide when a run is over: out of lives or a target score reached end it before the last question.

@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { joinPhone, seedQuiz } from './helpers/room';
+import { createRoom, joinPhone, openSetup, question, seedQuiz } from './helpers/room';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
 
@@ -55,4 +55,37 @@ test('on a phone the judge link stays out of the way, names stay readable and th
   await host.getByRole('button', { name: /final podium/ }).click();
   await expect(host.locator('.final-standing-row')).toHaveCount(2);
   expect(await width(host, '.final-standing-row strong')).toBeGreaterThan(140);
+});
+
+test.describe('a new screen on a phone', () => {
+  const long = 'This answer is long enough to wrap onto a few lines on a narrow phone, so the page has to scroll to it';
+  const questions = [1, 2].map((n) => question(`Question ${n}: which of these very long answers is the right one, when the question itself takes several lines?`,
+    { options: ['A', 'B', 'C', 'D'].map((letter) => `${long} ${letter}`) }));
+  const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+  test('opens at its top, not where the last tap was, in a game', async ({ context }) => {
+    const host = await openSetup(context, questions);
+    const ola = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 320, height: 568 } });
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await ola.locator('.answer-option').nth(3).click();
+    expect(await scrolled(ola)).toBeGreaterThan(0);
+    await host.getByRole('button', { name: /End question/ }).click();
+    await expect(ola.locator('.result-page')).toBeVisible();
+    await expect.poll(() => scrolled(ola)).toBe(0);
+  });
+
+  test('opens at its top, not where the last tap was, in Practice', async ({ context }) => {
+    await seedQuiz(context, questions);
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 320, height: 568 });
+    await phone.goto('./');
+    await phone.locator('.quiz-card').filter({ hasText: 'Room quiz' }).getByRole('button', { name: /Practice/ }).click();
+    await phone.getByRole('button', { name: /Start practice/ }).click();
+    await expect(phone.locator('.answer-option').first()).toBeVisible();
+    await expect.poll(() => scrolled(phone)).toBe(0);
+    await phone.locator('.answer-option').nth(3).click();
+    await phone.getByRole('button', { name: /Next/ }).click();
+    await expect(phone.getByText(/Question 2: which/)).toBeVisible();
+    await expect.poll(() => scrolled(phone)).toBe(0);
+  });
 });

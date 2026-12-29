@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a phone a new screen now starts at its top. It used to keep the scroll of the screen before, so a Practice question opened with its number and clock already scrolled away, and a result opened halfway down.
+- In a team lobby, or one with a judge link, the roster takes the height left on the screen before it cuts anybody off.
 - **Fix in quiz editor** in the lobby now leads back to the lobby, with the corrected quiz: **Save & use in Room** or **Back to the Room**. Before, the editor ended in the library, the fix never reached the open Room, and **Resume Room** left the phones on a connection that no longer played.
 - **Close Room** on a saved Room, after the Host screen was reloaded, now tells the phones: they show **Game over** instead of looking for the Host for good.
 - On a 4K screen a control reached with **Tab** no longer stops behind the pinned **Create Room**, **Start practice** or other bottom button.

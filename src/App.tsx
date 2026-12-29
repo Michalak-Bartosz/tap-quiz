@@ -18,6 +18,7 @@ import { useLiveAnnouncements } from './a11y/useLiveAnnouncements';
 import { usePwa } from './pwa/usePwa';
 import { BACK_EXIT_BUTTON, useBackButton } from './app/useBackButton';
 import { dismissTopOverlay } from './ui/overlayStack';
+import { useScrollToTop } from './ui/useScrollToTop';
 import { focusScreenHeading, useKeepFocus } from './a11y/keepFocus';
 
 const EditorScreen = lazyScreen(() => import('./screens/EditorScreen'), 'EditorScreen');
@@ -89,6 +90,7 @@ function App() {
   // A screen change removes the button that had focus, which drops keyboard and screen-reader users back at
   // the top of the page. Move focus to the new screen's heading, unless something already holds it.
   const focusKey = `${screen}|${snapshot?.phase ?? ''}|${snapshot?.questionIndex ?? ''}`;
+  useScrollToTop(focusKey);
   const firstFocusKey = useRef(focusKey);
   useEffect(() => {
     if (firstFocusKey.current === focusKey) return;

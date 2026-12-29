@@ -149,3 +149,15 @@ test('the editor opened from the lobby closes back into the Room, which plays wh
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(ola.locator('.answering-page')).toBeVisible({ timeout: 10_000 });
 });
+
+test('the team lobby takes the height left on the screen before it hides anybody', async ({ context }) => {
+  const host = await openSetup(context);
+  await host.locator('.radio-card').nth(1).click();
+  const link = await createRoom(host);
+  for (const name of ['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay']) await joinPhone(context, link, name, { team: 0 });
+  await host.bringToFront();
+  await host.setViewportSize({ width: 1366, height: 768 });
+  // More rows than fit: nothing but the page's own margin is left under the panels.
+  await expect.poll(() => host.locator('.team-lobby').evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
+  await expect.poll(() => host.locator('.room-layout').evaluate((layout) => window.innerHeight - layout.getBoundingClientRect().bottom)).toBeLessThan(40);
+});

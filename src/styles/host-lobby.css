@@ -5,6 +5,14 @@
   .roster-panel:has(> .judge-invite) .player-list { min-height: 9rem; }
 }
 
+/*
+ * A roster that scrolls (teams, the judge's link under it, a long line of names) takes the height left on the screen
+ * before it cuts anybody off.
+ */
+@media (min-width: 53.75rem) and (min-height: 38.75rem) {
+  .host-room-page > .room-layout:has(.team-lobby, .judge-invite, .player-list > :nth-child(9)) { flex: 1 0 auto; }
+}
+
 /* The lobby shows nicknames whole: a long one takes a second line instead of being cut. */
 .roster-panel .roster-player > strong { white-space: normal; overflow-wrap: anywhere; }
 
