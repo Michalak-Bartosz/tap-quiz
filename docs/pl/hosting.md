@@ -35,7 +35,7 @@ Kliknij **Utwórz pokój**. W poczekalni zobaczysz **kod QR** i link; Gracze do�
 
 {{shot:lobby|Poczekalnia z kodem QR i trzema Graczami}}
 
-Gracza możesz usunąć przyciskiem obok jego imienia. Gdy wszyscy są na miejscu, kliknij **Rozpocznij grę**.
+Gracza możesz usunąć przyciskiem obok jego imienia. Nad listą widać, co będzie grane: **Zmień quiz** i **Zmień zasady** (także drużyny, punktacja i język) działają od razu, a gracze zostają w pokoju. Gdy wszyscy są na miejscu, kliknij **Rozpocznij grę**.
 
 ## 4. Prowadź pytania
 
@@ -57,7 +57,7 @@ Obrazy działają tak samo: kliknij lub stuknij obraz (albo **F**), by wypełni�
 
 ## 5. Podium, statystyki i eksport
 
-Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md). **Zagraj jeszcze raz** wraca z tymi samymi graczami do lobby z wyzerowanymi wynikami, więc kolejna gra zaczyna się bez ponownego dołączania; **Zakończ** zamyka pokój.
+Po ostatnim pytaniu **podium** pokazuje zwycięzców i pełny ranking. Niżej znajdziesz [statystyki quizu i eksport wyników](results.md). **Zagraj jeszcze raz** wraca z tymi samymi graczami do poczekalni z wyzerowanymi wynikami, więc nikt nie skanuje kodu od nowa; tam możesz też [wybrać inny quiz lub zasady](#3-otworz-poczekalnie). Przycisk jest zawsze na dole ekranu, obok **Zakończ**, które zamyka pokój.
 
 {{shot:podium|Podium końcowe}}
 

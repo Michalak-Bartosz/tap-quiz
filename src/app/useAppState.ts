@@ -115,7 +115,7 @@ export function useAppState() {
     playerConnectionStatusKey, peerStatusKey,
     hostQuiz, player: self, playerTeam, orderedPlayers,
     currentQuestion: snapshot?.quiz.questions[snapshot.questionIndex],
-    roomUrl: host.roomId ? getRoomUrl(host.roomId, host.roomKeyText, { title: hostQuiz.title, teamMode: roomSetup.teamMode }) : '',
+    roomUrl: host.roomId ? getRoomUrl(host.roomId, host.roomKeyText, { title: hostQuiz.title, teamMode: snapshot && !('self' in snapshot) ? snapshot.teamMode : roomSetup.teamMode }) : '',
     missingMediaQuestions,
   };
 }

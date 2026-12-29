@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { createRoom, joinPhone, openQuiz, question, seedQuiz } from './helpers/room';
 
 test('"Play again" brings the same Players back to the lobby with fresh scores', async ({ context }) => {
   await seedQuiz(context, [{ id: 'a', text: 'Pick four?', options: ['3', '4', '5', '6'], correctOptionIndex: 1, timeLimit: 30 }], { title: 'Again quiz' });
@@ -123,4 +123,45 @@ test('tiles ticked but never sent are not left ticked on the same question of th
 
   await expect(ola.locator('.answering-page')).not.toContainText(/locked/i, { timeout: 25_000 });
   await expect(ola.locator('.answer-option[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('the lobby changes the quiz and the rules while the phones stay connected', async ({ context }) => {
+  await context.addInitScript((quizzes) => {
+    if (!localStorage.getItem('tapquiz_custom_quizzes_v1')) localStorage.setItem('tapquiz_custom_quizzes_v1', JSON.stringify(quizzes));
+  }, ['First quiz', 'Second quiz'].map((title) => ({ storageId: title, quiz: { title, description: '', questions: [question(`${title} asks?`)] } })));
+  await context.addInitScript(() => {
+    localStorage.setItem('tapquiz_settings_v1', JSON.stringify({ locale: 'en', theme: 'light', hapticsEnabled: false }));
+  });
+  const host = await openQuiz(context, 'First quiz');
+  // The way to another game stays on the screen, however long the standings are.
+  await host.setViewportSize({ width: 1366, height: 768 });
+  const link = await createRoom(host);
+  const phones = [await joinPhone(context, link, 'Ola'), await joinPhone(context, link, 'Kuba')];
+  await host.getByRole('button', { name: /Start game/ }).click();
+  for (const phone of phones) await phone.locator('.answer-option').nth(1).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.getByRole('button', { name: /See final podium/ }).click();
+  const again = host.getByRole('button', { name: 'Play again' });
+  await expect(again).toBeInViewport({ ratio: 1 });
+  await again.click();
+
+  await host.getByRole('button', { name: 'Change quiz' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: /Second quiz/ }).click();
+  await expect(host.locator('.lobby-plan')).toContainText('Second quiz');
+
+  await host.getByRole('button', { name: 'Change rules' }).click();
+  await host.getByRole('dialog').getByRole('radio', { name: /Team up/ }).click();
+  await host.getByRole('dialog').getByRole('button', { name: 'Use these rules' }).click();
+  await expect(host.locator('.lobby-plan')).toContainText('3 teams');
+  for (const phone of phones) await expect(phone.locator('.player-team-change')).toBeVisible({ timeout: 10_000 });
+
+  // A reload of the Host keeps what the lobby was changed to.
+  await host.reload();
+  await host.getByRole('button', { name: /Resume Room/ }).click();
+  await expect(host.locator('.lobby-plan')).toContainText('Second quiz');
+  await expect(host.locator('.lobby-plan')).toContainText('3 teams');
+  for (const phone of phones) await expect(phone.locator('.player-connection-status')).toHaveAttribute('data-status', 'connected', { timeout: 30_000 });
+
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phones[0].locator('.answering-page')).toContainText('Second quiz asks?', { timeout: 15_000 });
 });

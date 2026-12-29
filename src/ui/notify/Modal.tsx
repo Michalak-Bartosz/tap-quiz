@@ -26,10 +26,12 @@ export function Modal({ labelledBy, describedBy, role = 'dialog', tone = 'defaul
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const root = document.getElementById('root');
+    // A dialog opened over another one leaves the page inert when it closes: the first one is still up.
+    const wasInert = root?.hasAttribute('inert');
     root?.setAttribute('inert', '');
     initialFocus.current?.focus();
     return () => {
-      root?.removeAttribute('inert');
+      if (!wasInert) root?.removeAttribute('inert');
       if (previous?.isConnected) previous.focus();
     };
   }, [initialFocus]);

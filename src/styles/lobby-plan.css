@@ -1,0 +1,27 @@
+/* What the next game will be, beside the heading: the lobby loses no height to it on a television or a laptop. */
+.lobby-plan { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-3); min-width: 0; }
+.lobby-plan-text { display: grid; flex: 1 1 8rem; min-width: 0; gap: var(--space-1); text-align: end; overflow-wrap: anywhere; }
+.lobby-plan-text strong { font-size: var(--fs-md); }
+.lobby-plan-text small { color: var(--muted); font-size: var(--fs-xs); }
+.lobby-plan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.lobby-plan-actions .button { min-height: 2.75rem; }
+/* A narrow screen: the plan takes its own line under the heading. */
+@media (max-width: 50rem) {
+  .room-heading:has(> .lobby-plan) { flex-wrap: wrap; }
+  .room-heading > .lobby-plan { order: 1; flex-basis: 100%; justify-content: space-between; }
+  .lobby-plan-text { text-align: start; }
+}
+
+.dialog-card.pick-quiz-dialog, .dialog-card.room-rules-dialog { width: min(40rem, 100%); }
+.pick-quiz-list { display: grid; gap: var(--space-2); max-height: 50vh; overflow: auto; margin: 0; padding: var(--space-1); list-style: none; }
+.pick-quiz { display: flex; align-items: center; gap: var(--space-3); width: 100%; border: var(--hairline) solid var(--line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--ink); background: var(--surface); font: inherit; text-align: start; cursor: pointer; }
+.pick-quiz:hover { border-color: var(--primary); }
+.pick-quiz[aria-current] { border-color: var(--primary); background: var(--primary-soft); }
+.pick-quiz > .quiz-art { flex: none; width: 2.75rem; height: 2.75rem; font-size: var(--fs-md); }
+.pick-quiz > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pick-quiz small { color: var(--muted); font-size: var(--fs-xs); }
+/* A very narrow screen or very large text: the title gets the whole row, so its words stay whole. */
+@media (max-width: 19.9rem) {
+  .pick-quiz { padding-inline: var(--space-2); }
+  .pick-quiz > .quiz-art { display: none; }
+}
