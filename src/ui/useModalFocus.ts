@@ -6,11 +6,14 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textar
 /** Keeps Tab inside `root`: from the last control it goes to the first, and back. */
 export function trapTab(event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'preventDefault'>, root: HTMLElement | null) {
   if (event.key !== 'Tab' || !root) return;
+  const active = document.activeElement;
+  // A dialog opened from this one is its child in React, so its keys bubble here; while focus is in that one, it is its to trap.
+  const holder = active?.closest('[aria-modal="true"]');
+  if (holder && holder !== root) return;
   const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0);
   if (!items.length) return;
   const first = items[0];
   const last = items[items.length - 1];
-  const active = document.activeElement;
   const outside = active === root || !root.contains(active);
   if (event.shiftKey && (active === first || outside)) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && (active === last || !root.contains(active))) { event.preventDefault(); first.focus(); }

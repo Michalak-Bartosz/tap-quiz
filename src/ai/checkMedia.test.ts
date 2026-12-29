@@ -57,3 +57,28 @@ describe('links of a pasted quiz', () => {
     expect(request).toContain('never from memory');
   });
 });
+
+describe('SoundCloud links of a pasted quiz', () => {
+  const tracks = validateQuiz({ title: 'T', language: 'en', questions: [
+    { id: 's1', ...question, audioSourceType: 'soundcloud', audioUrl: 'https://soundcloud.com/a/b' },
+  ] }).quiz!;
+  const check = async (fetch: ReturnType<typeof answer>) => {
+    vi.stubGlobal('fetch', fetch);
+    const results: MediaResult[] = [];
+    await checkMediaLinks(mediaLinks([tracks]), (_key, result) => { results.push(result); }, () => false);
+    return results[0];
+  };
+
+  it('are tried like the videos and listed by what SoundCloud calls them', async () => {
+    const player = '<iframe src="https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F5&amp;a=1"></iframe>';
+    expect(await check(answer(200, { html: player, title: 'Song by Band' }))).toEqual({ state: 'ok', title: 'Song by Band' });
+    expect(await check(answer(404))).toEqual({ state: 'missing' });
+    expect(await check(answer(403))).toEqual({ state: 'blocked' });
+    expect(await check(answer(503))).toEqual({ state: 'unknown' });
+  });
+
+  it('are asked for again by name of their service', () => {
+    const [link] = mediaLinks([tracks]);
+    expect(mediaFixRequest([{ ...link, state: 'blocked' }], [], 'https://x/')).toContain('audioUrl "https://soundcloud.com/a/b" does not allow playing outside SoundCloud');
+  });
+});

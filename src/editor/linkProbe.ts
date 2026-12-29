@@ -48,11 +48,12 @@ async function probeLink(url: string, guess: 'image' | 'clip' | 'unknown'): Prom
   return null;
 }
 
-export type ResolvedLink = WikimediaFile | { kind: 'soundcloud'; url: string } | 'missing' | 'blocked' | null;
+export type ResolvedLink = WikimediaFile | { kind: 'soundcloud'; url: string } | 'missing' | 'blocked' | 'noAnswer' | null;
 
 /**
  * What a link puts into a question: the address that shows or plays it, and as what. A page of Wikimedia or Jamendo stands
- * for its file. `missing`: the service has no such file; `null`: neither a picture nor a recording, or nobody to ask.
+ * for its file. `missing`: the service has no such file; `noAnswer`: SoundCloud could not be asked; `null`: neither a picture
+ * nor a recording, or nobody to ask.
  */
 export async function resolveLink(url: string, link: LinkService): Promise<ResolvedLink> {
   if (link.service === 'jamendo') {
@@ -67,7 +68,8 @@ export async function resolveLink(url: string, link: LinkService): Promise<Resol
     // A short link says nothing by itself, so the track behind it is kept; a full one stays readable.
     const short = new URL(link.url).host === 'on.soundcloud.com';
     if (check.state === 'ok') return { kind: 'soundcloud', url: short ? check.track : link.url };
-    return navigator.onLine || short ? null : { kind: 'soundcloud', url: link.url };
+    if (navigator.onLine) return 'noAnswer';
+    return short ? null : { kind: 'soundcloud', url: link.url };
   }
   if (link.service === 'wikimedia') {
     const found = navigator.onLine ? await findWikimediaFile(link.host, link.title) : null;

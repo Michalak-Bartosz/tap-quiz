@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The coloured bar of a message or a question (red before something is deleted) shows again. **Change rules** in the lobby fits a narrow phone, and Tab stays in a question asked over that dialog. A pasted AI answer has its SoundCloud links checked too, the key of a private track is kept, and a link SoundCloud does not answer about is no longer called a wrong link.
+
 - **Another game without scanning again**: the lobby has **Change quiz** and **Change rules** (also teams, scoring and language), and the connected phones stay in the Room. **Play again** and **End** stay pinned to the bottom of the podium instead of hiding under the standings.
 
 - Music and video clips start almost at once: the Host screen loads the clip behind the 3-2-1, and a YouTube clip buffers its beginning without sound, so it plays the moment the question opens.
