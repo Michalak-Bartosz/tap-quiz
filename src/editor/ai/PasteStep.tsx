@@ -7,7 +7,7 @@ import { docsUrl } from '../../ai/quizFormat';
 import { MediaReport, mediaFix } from './MediaReport';
 import { useMediaCheck } from './useMediaCheck';
 import { isBroken } from '../../ai/checkMedia';
-import { withPlayableCopies } from '../../ai/wikiCopies';
+import { withPlayableCopies } from '../wikiCopies';
 import { Icon } from '../../ui/Icon';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;

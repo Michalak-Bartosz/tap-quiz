@@ -168,6 +168,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
   }, [editorIssues, notify]);
 
   const media = useQuestionMedia({
+    paused: Boolean(draftOffer),
     latestQuiz: () => latest.current.quiz,
     setQuiz: setEditingQuiz,
     breakHistoryGroup: history.breakGroup,

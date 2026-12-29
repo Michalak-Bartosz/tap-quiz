@@ -474,6 +474,52 @@ test('a Wikimedia file page stands for its file, a recording as its MP3 copy', a
   expect((await saved(page)).questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: mp3 });
 });
 
+test('a Wikimedia film pasted without internet gets the copy that plays once the connection is back, or the quiz is opened again', async ({ page, context }) => {
+  const copy = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a1/Film.ogv/Film.ogv.480p.vp9.webm';
+  const redirect = 'https://commons.wikimedia.org/wiki/Special:FilePath/Film.ogv';
+  let answers = false;
+  await page.route('https://commons.wikimedia.org/w/api.php**', (route) => answers
+    ? route.fulfill(wikiAnswer({ url: 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Film.ogv', mime: 'application/ogg', derivatives: [{ src: copy, type: 'video/webm; codecs="vp9"', height: 480 }] }))
+    : route.abort());
+  await page.route(redirect, (route) => route.abort());
+  await serveClip(page, copy);
+  await newQuiz(page);
+  await openMedia(page);
+  await context.setOffline(true);
+  await pasteLink(page, 'https://commons.wikimedia.org/wiki/File:Film.ogv');
+  const film = page.locator('video.media-preview-player');
+  await expect(film).toHaveAttribute('src', redirect);
+
+  // The connection is back, but the wiki does not answer yet: the link stays, and is saved as it is.
+  await context.setOffline(false);
+  expect((await saved(page)).questions[0]).toMatchObject({ audioUrl: redirect });
+
+  answers = true;
+  await page.getByRole('button', { name: 'Edit quiz: Media quiz' }).click();
+  await expect(film).toHaveAttribute('src', copy);
+  await expect(page.getByText('A Wikimedia link now points at the copy that works everywhere')).toBeVisible();
+  // Undone, it stays as the author wants it.
+  await page.getByRole('button', { name: 'Undo' }).last().click();
+  await expect(film).toHaveAttribute('src', redirect);
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect(film).toHaveAttribute('src', redirect);
+});
+
+test('a Wikimedia link left by a paste without internet is taken care of when the connection comes back', async ({ page, context }) => {
+  const mp3 = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c8/Big_bell.ogg/Big_bell.ogg.mp3';
+  await page.route('https://commons.wikimedia.org/w/api.php**', (route) => route.fulfill(wikiAnswer({ url: 'https://upload.wikimedia.org/wikipedia/commons/c/c8/Big_bell.ogg', mime: 'application/ogg', derivatives: [{ src: mp3, type: 'audio/mpeg' }] })));
+  await serveClip(page, mp3);
+  await newQuiz(page);
+  await openMedia(page);
+  await context.setOffline(true);
+  await pasteLink(page, 'https://commons.wikimedia.org/wiki/File:Big_bell.ogg');
+  await expect(clipSource(page)).toContainText('Wikimedia Commons');
+  await context.setOffline(false);
+  await expect(page.locator('audio.media-preview-player')).toHaveAttribute('src', mp3);
+  expect((await saved(page)).questions[0]).toMatchObject({ audioSourceType: 'url', audioUrl: mp3 });
+});
+
 test('a Wikimedia picture page typed into the picture field becomes the picture', async ({ page }) => {
   const file = 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Dot.png';
   await page.route('https://commons.wikimedia.org/w/api.php**', (route) => route.fulfill(wikiAnswer({ url: file, thumburl: file, mime: 'image/png' })));
