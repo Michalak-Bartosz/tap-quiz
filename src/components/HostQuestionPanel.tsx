@@ -17,7 +17,7 @@ import { CorrectAnswer } from './CorrectAnswer';
 import { RankMove } from './RankMove';
 import { nobodyScored, rankLabel, rankMovement, roundTotal } from '../game/standings';
 import { Lives, LivesLeft, livesTotal } from './Lives';
-import { isAlive, teamLives } from '../round/lives';
+import { hasLives, isAlive, teamLives } from '../round/lives';
 import { bidSecondsToPlay, isAuctionOpen, questionClockSeconds } from '../round/buzzRound';
 import { NextTargetNote, SingleHostBanner, SpokenNomination } from './SingleHostBanner';
 import { namesTile, spokenHolder, spokenTarget, type SpokenAnswer } from '../round/spoken';
@@ -154,6 +154,8 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   }, [active]);
   // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
   const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > 8;
+  // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row.
+  const namesPerRow = snapshot.players.length > 40 ? 6 : snapshot.players.length > 16 ? 4 : hasLives(snapshot) ? 2 : 3;
   const stageHeader = (
     <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? isMulti ? `${t('timeLeft')} · ${t('multiHostHint')}` : t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
   );
@@ -223,7 +225,8 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
       {!gettingReady && <SpokenNomination snapshot={snapshot} locale={locale} t={t} onNominate={onNominate} />}
       {active ? (
         <>
-          <div className={gettingReady ? 'host-clip-warmup' : `host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}>
+          <div className={gettingReady ? 'host-clip-warmup' : `host-question-body ${hasMedia ? 'has-media' : ''} ${cinema ? 'is-cinema' : ''}`}
+            style={hasMedia ? { '--roster-rows': Math.ceil(snapshot.players.length / namesPerRow) } as CSSProperties : undefined}>
             {!gettingReady && stageHeader}
             {!gettingReady && autoEndMs != null && <p className="auto-end-note" role="status" style={{ '--auto-end-ms': `${autoEndMs}ms` } as CSSProperties}>{t('autoEndNote')}<span className="auto-end-bar" aria-hidden="true" /></p>}
             {hasMedia && <div className="host-question-media">

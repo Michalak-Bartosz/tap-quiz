@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, pictureQuestions, startFitGame } from './helpers/host-fit';
+import { png } from './helpers/media';
+import { createRoom, openPhone, openSetup, question } from './helpers/room';
+
+const NAMES = ['Aleksandra', 'Bartłomiej', 'Cecylia', 'Dominik', 'Eleonora', 'Franciszek', 'Grażyna', 'Henryk', 'Izabela', 'Joachim', 'Katarzyna', 'Leopold'];
 
 // Regression: a question with a picture made the Host page scroll even though the answers had room: the picture's height reserve was ~20px short of the real page chrome, and four stacked tiles did not shrink with the window height.
 // The game is played once and the window is resized at every question (the rules are CSS), instead of one game per size.
@@ -16,4 +20,16 @@ for (const sizes of [fitSizes('1280x720,1366x768', true), fitSizes('1920x1080,38
     await host.getByRole('button', { name: /Next question/ }).click();
   }
   await close();
+});
+
+// The names stood under the answers, so from six Players on a 720p screen they went behind the pinned footer.
+for (const [count, lives] of [[6, 3], [12, 0]]) test(`a picture question keeps ${count} Players${lives ? ' with lives' : ''} on the Host screen`, async ({ context }) => {
+  const picture = question('Which of these famous landmarks is shown in this photograph?', { options: ['The Eiffel Tower', 'The Colosseum', 'The Opera House', 'Big Ben'], imageUrl: png(600, 400) });
+  const host = await openSetup(context, [picture], { rules: { getReady: false, lives } });
+  const link = await createRoom(host);
+  for (const name of NAMES.slice(0, count)) await openPhone(context, link, name);
+  await expect(host.locator('.roster-player')).toHaveCount(count);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(count);
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: 'picture' }, `question with ${count} Players`);
 });
