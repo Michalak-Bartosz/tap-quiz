@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- When YouTube cuts a clip past the first minute, the Host is told after the first cut and can play a part from the first minute at once, while other sessions are still being tried.
 - A Wikimedia link pasted into the editor without internet now gets the copy that plays once the connection is back, or when the quiz is next opened in the editor. SoundCloud on a slow connection is given longer to load, so it no longer fails again and again.
 - A film from a Wikimedia file page in an AI answer now plays: the editor takes the copy Wikimedia offers for playing instead of the original file, which some browsers cannot show. Offline, the **Listen and trim** button of a YouTube clip no longer covers the text above it.
 - The Player limit and join approval you set now also stay on the **Room setup** screen, when the quiz brings its own rules or you pick a ready-made set. An AI answer with a link to a Jamendo track or a Wikimedia file page plays it, like the same link in the editor, and a linked `.mov`, `.m4v` or `.ogv` film is shown instead of only heard.

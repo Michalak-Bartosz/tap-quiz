@@ -435,10 +435,12 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
     restartPlayer();
   };
   const retry = { label: t('imageLoadRetry'), run: retryClip };
+  const takeEarlier = () => { reachedRef.current = undefined; setEarly(true); setClipEnded(false); retryClip(); };
   // Only a clip that reaches past the served minute has an earlier fragment to offer.
-  const playEarlier = !early && mediaError === t('youtubeCutError')
-    ? { label: t('youtubePlayFirstMinute'), run: () => { reachedRef.current = undefined; setEarly(true); setClipEnded(false); retryClip(); } }
-    : undefined;
+  const playEarlier = !early && mediaError === t('youtubeCutError') ? { label: t('youtubePlayFirstMinute'), run: takeEarlier } : undefined;
+  // Trying every session takes close to a minute: after the first cut the Host is told, and need not wait it out.
+  const cutRetrying = !early && switches > 0 && (clipEndOf(question) ?? Infinity) > YOUTUBE_SERVED_SEC
+    && !youtubeStarted && !clipEnded && !mediaError && !warming && (!stopPlayback || wanted);
   // The clip is due and has not begun: the embed loads, or an ad or a blocked autoplay stands in front of it.
   const youtubeWaiting = isEmbed && !youtubeStarted && autoStart && !held && !mediaError;
   const waitingReady = youtubeWaiting && youtubeReady;
@@ -628,9 +630,9 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
                 covered={soundOnly || !youtubeStarted}
                 soundOnly={soundOnly}
                 masked={!youtubePlaying || clearRound !== chromeRound}
-                loadingLabel={youtubeWaiting ? t('youtubeCoverLoading') : undefined}
+                loadingLabel={youtubeWaiting && !cutRetrying ? t('youtubeCoverLoading') : undefined}
                 // Once the clip is over or paused, the replay or play button takes this place.
-                art={!clipEnded && (youtubePlaying || !youtubeReady || held)}
+                art={!cutRetrying && !clipEnded && (youtubePlaying || !youtubeReady || held)}
               />
             )}
             {youtubeReady && !held && !warming && (
@@ -651,6 +653,13 @@ export function HostMediaPlayer({ question: asked, autoPlay = true, stopPlayback
                 }}
                 labels={{ play: t('mediaPlayClip'), pause: t('mediaPauseClip'), replay: t('mediaReplayClip'), finished: t('mediaClipFinished'), progress: t('mediaClipProgress') }}
               />
+            )}
+            {cutRetrying && (
+              <div className="youtube-cut-notice">
+                <span className="youtube-spinner" aria-hidden="true" />
+                <p role="status">{t('youtubeCutRetrying')}</p>
+                <button type="button" className="button button-quiet" onClick={takeEarlier}>{t('youtubePlayFirstMinute')}</button>
+              </div>
             )}
           </div>
         </>

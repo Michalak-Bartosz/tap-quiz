@@ -1,0 +1,17 @@
+/*
+ * While a cut clip is tried in another session: what is going on, and the way out. It lies on the cover (above the controls,
+ * short of their bar), so nothing under the player moves and nothing of YouTube's shows.
+ */
+.youtube-cut-notice {
+  position: absolute; inset: 0 0 3rem; z-index: calc(var(--z-raised) + 3); pointer-events: none;
+  display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: var(--space-1h) var(--space-3);
+  padding: var(--space-2); color: var(--white-a9); text-align: center; font-size: var(--fs-sm); font-weight: 700;
+}
+.youtube-cut-notice p { margin: 0; }
+.youtube-cut-notice .youtube-spinner { flex: none; width: 1.5rem; height: 1.5rem; border-width: 0.1875rem; }
+.youtube-cut-notice .button { pointer-events: auto; margin: 0; border-color: transparent; color: var(--white); background: var(--white-a22); font-size: var(--fs-xs); }
+.youtube-cut-notice .button:hover { background: var(--white-a35); }
+
+/* Over a bare embed (an ad in front of the next try) it keeps to a strip at the top, where YouTube writes the title. */
+.youtube-player.is-open .youtube-cut-notice { bottom: auto; background: var(--black); }
+.youtube-player.is-open .youtube-cut-notice .youtube-spinner { display: none; }
