@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { choose, useEnglish } from './helpers/app';
 
 // The explanation on the Setup screen may only stay pinned while it has its own column; stacked over the form it must scroll away.
 for (const { width, height, pinned } of [
@@ -30,4 +31,18 @@ test('a saved rule set with a one-word name stays inside a narrow phone', async 
   await page.getByRole('button', { name: /Set up a Room/ }).click();
   await expect(page.locator('.saved-preset')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('the length estimate follows the time per question picked in the rules', async ({ page }) => {
+  await useEnglish(page);
+  await page.goto('./');
+  await page.locator('.quiz-card .quiz-select').first().click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  const card = page.locator('.setup-quiz-card');
+  const questions = Number(/(\d+) questions/.exec(await card.innerText())![1]);
+  await page.locator('.room-advanced > summary').click();
+  for (const seconds of [10, 60]) {
+    await choose(page, 'Time per question', `${seconds} s for every question`);
+    await expect(card).toContainText(`about ${Math.ceil(questions * seconds / 60)} min`);
+  }
 });
