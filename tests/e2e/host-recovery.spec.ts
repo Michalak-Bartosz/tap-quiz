@@ -47,6 +47,18 @@ test('the Setup screen offers a Room left in another visit, to take back or to c
   await ann.close();
 });
 
+test('a Room closed after a reload, without resuming it, tells its phones', async ({ context }) => {
+  test.slow();
+  const host = await openSetup(context);
+  const ann = await joinPhone(context, await createRoom(host), 'Ann', { viewport: TALL_PHONE });
+  await host.close();
+  const again = await openQuiz(context, 'Room quiz');
+  await again.getByRole('button', { name: /Close Room/ }).click();
+  await again.getByRole('alertdialog').getByRole('button', { name: /Close Room/ }).click();
+  await expect(again.getByRole('button', { name: /Create Room/ })).toBeVisible();
+  await expect(ann.getByRole('heading', { name: 'Game over.' })).toBeVisible({ timeout: 45_000 });
+});
+
 test('the judge phone says it is reconnecting and comes back on its own', async ({ context }) => {
   const host = await openSetup(context, [question('Name the river', { kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', parts: [{ id: 'name', label: 'Name', value: 'Vistula' }] })]);
   await createRoom(host);

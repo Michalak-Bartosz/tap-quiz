@@ -5,8 +5,8 @@
 .start-bar { display: grid; }
 @media (min-height: 30rem) {
   .start-bar { position: sticky; bottom: 0; z-index: var(--z-dropdown); padding: var(--space-3) 0 max(var(--space-2), env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--card) var(--space-3)); }
-  /* Focus scrolling stops above the pinned button. */
-  :root:has(.start-bar) { scroll-padding-bottom: 6rem; }
+  /* Focus scrolling stops above the pinned button, which grows with the page on a very large screen. */
+  :root:has(.start-bar) { scroll-padding-bottom: calc(6rem * var(--display-zoom, 1)); }
 }
 /* A phone toast sits at the bottom (ui/notify/toast-phone.css): the pinned button moves up and leaves it that room. */
 @media (max-width: 40rem) and (min-height: 30rem) {

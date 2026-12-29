@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { TranslationKey } from '../i18n';
 import { dismissTopOverlay } from '../ui/overlayStack';
+import { clearRoomAccessFromUrl } from './roomUrl';
 import type { Screen } from './types';
 
 /** Screens where a stray Back must not drop the Room or unsaved work: the button is absorbed and a hint is shown. */
@@ -37,6 +38,8 @@ export function useBackButton({ screen, setScreen, leaveEditor, onBlocked }: Opt
 
   useEffect(() => {
     const inLibrary = screen === 'library';
+    // The library belongs to no Room: an invitation left in the address would make the next join offer that old Room.
+    if (inLibrary) clearRoomAccessFromUrl();
     if (!inLibrary && !guarded.current) {
       window.history.pushState({ tapquizGuard: true }, '');
       guarded.current = true;
@@ -51,6 +54,8 @@ export function useBackButton({ screen, setScreen, leaveEditor, onBlocked }: Opt
 
   useEffect(() => {
     const onPop = () => {
+      // Stepping back off the guard lands on an older entry, which may still carry an invitation.
+      if (latest.current.screen === 'library') clearRoomAccessFromUrl();
       if (ignorePop.current) { ignorePop.current = false; return; }
       const current = latest.current;
       if (!guarded.current) return;

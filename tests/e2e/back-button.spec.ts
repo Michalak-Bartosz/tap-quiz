@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { useEnglish } from './helpers/app';
+import { joinPhone, openRoom } from './helpers/room';
 
 test('the browser Back button returns to the library instead of leaving the app', async ({ page }) => {
   await page.goto('./');
@@ -44,4 +46,18 @@ test('Back closes an open list or menu first, not what it stands on', async ({ p
   await page.goBack();
   await expect(sheet).toHaveCount(0);
   await expect(page.locator('.editor-studio')).toBeVisible();
+});
+
+test('after a closed Room, a Back in the library does not bring its invitation back', async ({ context }) => {
+  await useEnglish(context);
+  const { host, link } = await openRoom(context);
+  // The phone had the app open before it followed the link.
+  const phone = await joinPhone(context, link, 'Ola', { before: (tab) => tab.goto('./') });
+  await host.getByRole('button', { name: 'Close Room' }).click();
+  await host.getByRole('alertdialog').getByRole('button', { name: 'Close Room' }).click();
+  await phone.getByRole('button', { name: 'Back to library' }).click();
+  await phone.goBack();
+  await expect(phone).not.toHaveURL(/join=/);
+  await phone.getByRole('button', { name: 'Join a game' }).click();
+  await expect(phone.getByLabel(/^Invitation link/)).toBeVisible();
 });

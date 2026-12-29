@@ -33,11 +33,11 @@ import { useHostButtons } from './useHostButtons';
 import { useHostPresence, type HostPresenceState } from './useHostPresence';
 import { useAnswerTimeout, useHostCountdown, useHostHeartbeat, useRoundClock, type HostCountdownState, type HostHeartbeatState, type RoundClockState } from './useHostTimers';
 
-export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setNotice' | 'hostRuntime' | 'setHostRuntime' | 'hostRef' | 'hostChannelRef' | 'clockOffsetRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setPeerError' | 'setPeerConnectionState' | 'setHostBusy' | 'setSavedHostSession' | 'setCountdown' | 'teamMode' | 'teamCount' | 'teamAssignment' | 'scoringMode' | 'roomOptions' | 'roomLanguage' | 'playerLanguage' | 't' | 'selectedQuiz'> &
+export type HostRoomState = Pick<AppState, 'screen' | 'setScreen' | 'locale' | 'setNotice' | 'hostRuntime' | 'setHostRuntime' | 'hostRef' | 'hostChannelRef' | 'clockOffsetRef' | 'setSnapshot' | 'setRoomKeyText' | 'setRoomId' | 'setPeerError' | 'setPeerConnectionState' | 'setHostBusy' | 'setSavedHostSession' | 'setCountdown' | 'teamMode' | 'teamCount' | 'teamAssignment' | 'scoringMode' | 'roomOptions' | 'roomLanguage' | 'playerLanguage' | 't' | 'selectedQuiz' | 'otherTabActive'> &
   HostPresenceState & HostCountdownState & RoundClockState & HostHeartbeatState;
 
 export function useHostRoom(state: HostRoomState) {
-  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz } = state;
+  const { screen, setScreen, locale, setNotice, hostRuntime, setHostRuntime, hostRef, hostChannelRef, clockOffsetRef, setSnapshot, setRoomKeyText, setRoomId, setPeerError, setPeerConnectionState, setHostBusy, setSavedHostSession, setCountdown, teamMode, teamCount, teamAssignment, scoringMode, roomOptions, roomLanguage, playerLanguage, t, selectedQuiz, otherTabActive } = state;
   // Saved again on the way out, so a restored Room knows when its clock was left.
   useHostPresence(state, () => endHostRoom(true), (runtime) => persistNow(runtime));
   useHostCountdown(state);
@@ -447,7 +447,12 @@ export function useHostRoom(state: HostRoomState) {
   const closeSavedHostRoom = () => {
     const returnToSetup = screen === 'setup';
     const saved = readSavedHostSession();
-    if (saved && !hostRef.current) hostChannelRef.current?.postMessage({ type: 'CLOSE', roomId: saved.roomId });
+    if (saved && !hostRef.current) {
+      // The tab that still hosts it tells its phones itself; with none, they are told from here (offline, nobody can be).
+      hostChannelRef.current?.postMessage({ type: 'CLOSE', roomId: saved.roomId });
+      // Loaded only when needed, to keep it out of the start of the app.
+      if (!otherTabActive) void import('./farewellRoom').then(({ farewellRoom }) => farewellRoom(saved)).catch(() => undefined);
+    }
     endHostRoom(true);
     setPeerError(null);
     if (returnToSetup) setScreen('setup');

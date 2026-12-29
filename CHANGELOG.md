@@ -4,6 +4,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- **Close Room** on a saved Room, after the Host screen was reloaded, now tells the phones: they show **Game over** instead of looking for the Host for good.
+- On a 4K screen a control reached with **Tab** no longer stops behind the pinned **Create Room**, **Start practice** or other bottom button.
+- After leaving a closed Room, pressing Back in the library no longer brings the old invitation back to the address, so **Join a game** asks for a new link instead of offering the Room that is gone.
 - The Join screen's decoration no longer covers its heading; on a short screen the sound strip beside a picture shows its note and wave whole.
 - A clip cut by YouTube before it began now starts by itself in the next session after the Host has pressed for it (autoplay is off after a reload). On a 720p screen a picture with a sound-only clip no longer pushes the last answer and the names behind the bottom bar.
 - When YouTube cuts a clip past the first minute, the Host is told after the first cut and can play a part from the first minute at once, while other sessions are still being tried.

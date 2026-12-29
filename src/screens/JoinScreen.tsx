@@ -1,5 +1,4 @@
 import { readSavedPlayer } from '../app/storage';
-import { clearRoomAccessFromUrl } from '../app/roomUrl';
 import type { AppModel } from '../app/useAppModel';
 import { BackLink } from '../ui/BackLink';
 import { Icon } from '../ui/Icon';
@@ -19,7 +18,6 @@ export function JoinScreen({ app }: { app: AppModel }) {
   // Connecting and waiting for the Host can both be given up. A join that never got a token is withdrawn; a saved game stays
   // for the resume card.
   const back = () => {
-    clearRoomAccessFromUrl();
     if (savedPlayerAtStart && !savedPlayerAtStart.token) return leaveRoom('library');
     cancelConnect();
     setPlayerError(null);

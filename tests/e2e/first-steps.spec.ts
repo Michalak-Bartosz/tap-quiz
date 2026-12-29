@@ -24,6 +24,29 @@ test('the start buttons are on screen without scrolling', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Start practice/ })).toBeInViewport({ ratio: 1 });
 });
 
+test('on a 4K screen a control reached by Tab is not left behind the pinned start button', async ({ page }) => {
+  await useEnglish(page);
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.goto('./');
+  await page.locator('.quiz-card.selected .quiz-launch').click();
+  await page.locator('.room-advanced > summary').click();
+  for (let step = 0; step < 30; step++) {
+    await page.keyboard.press('Tab');
+    const behind = await page.evaluate(() => {
+      const focused = document.activeElement!;
+      const bar = document.querySelector('.start-bar')!;
+      if (!focused.closest('.start-bar')?.isSameNode(bar) && focused.closest('main')) {
+        // The top of the bar is a see-through fade.
+        const button = bar.querySelector('button')!.getBoundingClientRect();
+        const at = focused.getBoundingClientRect();
+        if (at.right > button.left && at.left < button.right && at.bottom > button.top) return focused.outerHTML.slice(0, 80);
+      }
+      return null;
+    });
+    expect(behind).toBeNull();
+  }
+});
+
 test('joining is offered on the library itself', async ({ page }) => {
   await useEnglish(page);
   await page.goto('./');
