@@ -14,6 +14,13 @@ export function clipSecondsOf(question: Question, mediaDurationSec?: number): nu
   return seconds > 0 ? seconds : undefined;
 }
 
+/** The same question with a fragment of its clip's length that ends by `limitSec`, the video's start at the earliest. */
+export function firstMinuteOf(question: Question, limitSec: number): Question {
+  const seconds = Math.min(limitSec, clipSecondsOf(question) ?? limitSec);
+  const start = Math.min(question.audioStartSec, limitSec - seconds);
+  return { ...question, audioStartSec: start, audioDurationSec: undefined, audioEndSec: start + seconds };
+}
+
 /** m:ss for clip positions; negative or non-finite input reads as 0:00. */
 export function formatClock(seconds: number): string {
   const whole = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;

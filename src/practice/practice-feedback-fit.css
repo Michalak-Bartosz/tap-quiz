@@ -14,6 +14,19 @@
   .practice-feedback .result-stats > div { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
 }
 
+/* Long answers on a wide screen: side by side in a wider column, so "Next question" stays in view. */
+@media (min-width: 56.25rem) {
+  .practice-feedback:has(.correct-answer strong[data-long]) { width: min(100%, 62rem); max-width: 62rem; }
+  .practice-feedback .result-answers:has(strong[data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .practice-feedback .result-answers:has(strong[data-long]) > :only-child { grid-column: 1 / -1; }
+  .practice-feedback .correct-answer strong[data-long] { font-size: var(--fs-base); line-height: 1.3; }
+}
+
+/* The longest ones on a laptop or 1080p screen: the decorative mark gives way, the heading says the same. */
+@media (min-width: 56.25rem) and (max-height: 67.5rem) {
+  .practice-feedback:has(.correct-answer strong[data-long]) .result-mark { display: none; }
+}
+
 /* A phone held sideways: the decorative mark and the question recap give way, the answer and the button stay. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .practice-feedback .result-mark, .practice-feedback .practice-question-recap { display: none; }

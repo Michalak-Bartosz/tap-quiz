@@ -227,6 +227,10 @@ function QuestionView({ question, index, total, score, hearts, timed, haptics, p
   );
 }
 
+/** A long answer (a whole order, several correct ones) is set smaller so the result stays one screen. */
+const AnswerCard = ({ label, text }: { label: string; text: string }) =>
+  <div className="correct-answer"><span className="correct-label">{label}</span><strong data-long={text.length > 90 || undefined}>{text}</strong></div>;
+
 function FeedbackView({ question, result, index, total, score, hearts, last, locale, t, onNext, onExit }: {
   question: Question; result: PracticeResult; index: number; total: number; score: number; hearts: Hearts; last: boolean; locale: Locale; t: T; onNext: () => void; onExit: () => void;
 }) {
@@ -242,8 +246,8 @@ function FeedbackView({ question, result, index, total, score, hearts, last, loc
       <h1 ref={headingRef} tabIndex={-1}>{result.timedOut ? t('practiceTimeUp') : result.correct ? t('practiceCorrect') : close ? t(partly ? 'partlyTitle' : 'closeTitle') : t('practiceWrong')}</h1>
       <p className="practice-question-recap">{question.text}</p>
       <div className="result-answers">
-        <div className="correct-answer"><span className="correct-label">{t('yourAnswer')}</span><strong>{formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), locale, { knew: t('practiceKnew'), missed: t('practiceMissed') })}</strong></div>
-        {!result.correct && <div className="correct-answer"><span className="correct-label">{t('correctAnswer')}</span><strong>{formatCorrectAnswer(question, t, locale)}</strong></div>}
+        <AnswerCard label={t('yourAnswer')} text={formatPracticeAnswer(question, result.answer, t('practiceNoAnswer'), locale, { knew: t('practiceKnew'), missed: t('practiceMissed') })} />
+        {!result.correct && <AnswerCard label={t('correctAnswer')} text={formatCorrectAnswer(question, t, locale)} />}
       </div>
       <div className="result-stats">
         <div><span>{t('roundPoints')}</span><strong>{formatRoundPoints(result.points, locale)}</strong></div>

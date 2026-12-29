@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clipEndOf, clipSecondsOf, eventBelongsToOtherControl, formatClock } from './mediaClip';
+import { clipEndOf, clipSecondsOf, eventBelongsToOtherControl, firstMinuteOf, formatClock } from './mediaClip';
 import type { Question } from '../domain';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -79,5 +79,23 @@ describe('clipSecondsOf', () => {
     expect(clipSecondsOf(q, 65)).toBe(60);
     expect(clipSecondsOf(q, Number.NaN)).toBeUndefined();
     expect(clipSecondsOf(q)).toBeUndefined();
+  });
+});
+
+describe('firstMinuteOf', () => {
+  const part = (extra: Partial<Question>) => {
+    const { audioStartSec, audioEndSec } = firstMinuteOf(question(extra), 58);
+    return [audioStartSec, audioEndSec];
+  };
+  it('keeps the length and ends at the limit', () => {
+    expect(part({ audioStartSec: 90, audioDurationSec: 30 })).toEqual([28, 58]);
+    expect(part({ audioStartSec: 90, audioEndSec: 100 })).toEqual([48, 58]);
+  });
+  it('keeps a start that is early enough', () => {
+    expect(part({ audioStartSec: 10, audioDurationSec: 60 })).toEqual([0, 58]);
+    expect(part({ audioStartSec: 40, audioDurationSec: 30 })).toEqual([28, 58]);
+  });
+  it('takes the whole served part for a clip without an end', () => {
+    expect(part({ audioStartSec: 90 })).toEqual([0, 58]);
   });
 });
