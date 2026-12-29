@@ -9,10 +9,19 @@
 .host-room-page.host-room-question .host-question-body:not(.has-media) { grid-template-areas: 'head' 'answers' 'players'; grid-template-rows: auto 1fr auto; }
 .host-room-question .host-question-answers { justify-content: center; }
 .host-room-question .host-question-answers > .answer-board { flex: 1; }
-/* Beside the answers (the two columns of host-media-layout.css) the picture or clip stands in the middle of the height. */
+/* Beside the answers (the two columns of host-media-layout.css) the picture or clip stands in the middle of the height, with the
+ * names under it: under the answers they went behind the pinned footer from six Players on a 720p screen. The picture gives up
+ * a row of its height for every row of names (`--roster-rows`, HostQuestionPanel.tsx). */
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
-  .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) { grid-template-areas: 'media head' 'media answers' 'media players'; grid-template-rows: auto 1fr auto; }
+  .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) {
+    grid-template-areas: 'media head' 'media answers' 'players answers'; grid-template-rows: auto 1fr auto;
+    --media-h: max(12rem, calc(var(--fit-h) - 17.75rem - var(--roster-rows, 0) * 2.375rem));
+  }
   .host-room-question .host-question-body.has-media:not(.is-cinema) > .host-question-media { align-self: center; }
+  /* One line a name, hearts included, as in a crowded Room. */
+  .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list > li.has-lives { flex-wrap: nowrap; }
+  .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list > li.has-lives .active-player-name { flex: 1 1 auto; }
+  .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list > li.has-lives > .lives { flex: 0 0 auto; order: 0; padding-left: 0; }
 }
 /* A phone held sideways: the 3-2-1 still fits without scrolling. */
 @media (max-height: 30rem) {
