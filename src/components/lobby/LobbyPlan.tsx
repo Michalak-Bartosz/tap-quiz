@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { AppModel } from '../../app/useAppModel';
-import { hasTranslations, resolveQuizLanguage, type Quiz, type RoomSnapshot } from '../../domain';
+import { hasTranslations, type Quiz, type RoomSnapshot } from '../../domain';
 import { DEFAULT_ROOM_OPTIONS } from '../../game/roomOptions';
 import { keepingAccess, matchingPreset, ROOM_PRESET_LABELS, ROOM_PRESETS } from '../../game/rulePresets';
 import { describeRules } from '../../game/rulesSummary';
-import type { RoomSettings } from '../../host/hostRoomState';
+import { roomSettingsOf, type RoomSettings } from '../../host/hostRoomState';
 import { formatQuestionCount, formatTeamCount } from '../../i18n';
 import { Icon } from '../../ui/Icon';
 import { QuizPickerDialog } from './QuizPickerDialog';
@@ -15,16 +15,7 @@ export function LobbyPlan({ app, snapshot, quiz }: { app: AppModel; snapshot: Ro
   const { allQuizzes, changeRoomSetup, locale, setNotice, t } = app;
   const [open, setOpen] = useState<'quiz' | 'rules' | null>(null);
   const options = snapshot.options ?? DEFAULT_ROOM_OPTIONS;
-  const current: RoomSettings = {
-    quiz,
-    options,
-    teamMode: snapshot.teamMode,
-    teamCount: snapshot.teams.length || app.teamCount,
-    teamAssignment: snapshot.teamAssignment ?? app.teamAssignment,
-    scoringMode: snapshot.scoringMode ?? 'DYNAMIC',
-    roomLanguage: resolveQuizLanguage(quiz, snapshot.roomLanguage ?? locale),
-    playerLanguage: snapshot.playerLanguage ?? 'OWN',
-  };
+  const current = roomSettingsOf(snapshot, quiz, { locale, teamCount: app.teamCount, teamAssignment: app.teamAssignment });
   const preset = matchingPreset(options);
   // With no preset the rules are spelled out, unless they say nothing more than "as the quiz's author set them".
   const described = describeRules(options, t);

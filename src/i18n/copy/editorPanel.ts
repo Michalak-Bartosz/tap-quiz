@@ -4,6 +4,7 @@ import { defineCopy } from '../defineCopy';
 export const editorPanelCopy = defineCopy(
   {
     editorHeading: 'Quiz editor',
+    backToRoom: 'Back to the Room',
     tabQuestions: 'Questions',
     tabEdit: 'Edit',
     tabPreview: 'Preview',
@@ -268,6 +269,7 @@ export const editorPanelCopy = defineCopy(
   },
   {
     editorHeading: 'Edytor quizu',
+    backToRoom: 'Wróć do pokoju',
     tabQuestions: 'Pytania',
     tabEdit: 'Edycja',
     tabPreview: 'Podgląd',

@@ -39,7 +39,7 @@ type Pane = 'list' | 'edit' | 'preview';
 const KIND_LABEL: Record<QuestionKind, TranslationKey> = { CHOICE: 'kindChoice', MULTI: 'kindMulti', TRUE_FALSE: 'kindTrueFalse', ORDERING: 'kindOrdering', SLIDER: 'kindSlider', TEXT: 'kindText', ORAL: 'kindOral' };
 
 export function EditorScreen({ app }: { app: AppModel }) {
-  const { confirmDiscard, discardEditor, dismissSaveConflict, dropDraft, saveConflict, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, pageWorkRef, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
+  const { confirmDiscard, hostRuntime, discardEditor, dismissSaveConflict, dropDraft, saveConflict, editorDirty: dirty, editingQuiz: quiz, editingQuizColor: color, editingQuizIcon: icon, editorBaseline, editorAi, editorError, editorIssues, leaveEditor, locale, pageWorkRef, saveEditedQuiz, setConfirmDiscard, setEditingQuiz, setEditorAi, t, uploadPendingMediaFiles, uploadQuestionMedia } = app;
   const tx = useEditorText(locale);
   const tl = useTranslationText(locale);
   const [languageChoice, setLanguageChoice] = useState<QuizLanguage | null>(null);
@@ -420,7 +420,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       )}
 
       <header className="studio-bar">
-        <BackLink label={t('backToLibrary')} onClick={leaveEditor} />
+        <BackLink label={hostRuntime ? tx('backToRoom') : t('backToLibrary')} onClick={leaveEditor} />
         <div className="studio-title">
           <span className="quiz-art" data-color={color} aria-hidden="true"><QuizArtworkIcon icon={icon} /></span>
           <label className="studio-title-field">
@@ -511,7 +511,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
 
       <footer ref={footerRef} className="studio-footer">
         <span className={`schema-status ${statusClass}`} role="status">{statusText}</span>
-        <button type="button" className="button button-quiet" onClick={() => void save(false)}>{t('saveQuiz')}</button>
+        {/* Over an open Room every save goes back to it. */}
+        {!hostRuntime && <button type="button" className="button button-quiet" onClick={() => void save(false)}>{t('saveQuiz')}</button>}
         <button type="button" className="button button-primary" onClick={() => void save(true)}>{t('saveAndUseInRoom')} <Icon name="arrowForward" /></button>
       </footer>
 
