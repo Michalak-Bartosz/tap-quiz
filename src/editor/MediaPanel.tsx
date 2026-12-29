@@ -8,6 +8,7 @@ import { hasStageMedia, isFilm, startsInCinema } from '../media/mediaKind';
 import type { EditorText } from './editorText';
 import { ImageCard } from './ImageCard';
 import { ClipCard } from './ClipCard';
+import { withoutClip } from './mediaPatch';
 import type { QuestionMedia } from './useQuestionMedia';
 
 type Props = {
@@ -40,7 +41,7 @@ export function MediaPanel({ onBlur, question, index, pendingMedia, startOpen, i
   return (
     <div className="media-grid">
       <ImageCard onBlur={onBlur} question={question} index={index} issue={imageIssue} kept={Boolean(question.imageUrl && media.keptLinks.has(question.imageUrl))} t={t} tx={tx} onChange={onChange} onPickFile={(file) => media.pickImage(question.id, file)} onLinked={(url) => void media.embedLinkedImage(question.id, url)} />
-      <ClipCard onBlur={onBlur} question={question} index={index} pendingMedia={pendingMedia} issues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={(file) => void media.pickClip(question.id, file)} onLink={(url) => void media.add(question.id, [{ kind: 'link', url }])} />
+      <ClipCard onBlur={onBlur} question={question} index={index} pendingMedia={pendingMedia} issues={mediaIssues} t={t} tx={tx} onChange={onChange} onUploadMedia={(file) => void media.pickClip(question.id, file)} onRemove={() => { setExpanded(true); onChange(withoutClip(question)); }} onLink={(url) => void media.add(question.id, [{ kind: 'link', url }])} />
       {hasStageMedia(question) && <CheckRow card className="media-cinema" checked={startsInCinema(question)}
         // Only a choice that differs from the default is stored, so the question keeps following its media.
         onChange={(checked) => onChange({ ...question, autoCinema: checked === isFilm(question) ? undefined : checked })}

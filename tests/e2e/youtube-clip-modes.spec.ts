@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 import { stubYouTube, youtube } from './helpers/youtube';
 import { createRoom, joinPhone, openQuiz, seedQuiz } from './helpers/room';
 import { useEnglish } from './helpers/app';
+import { clipSource, pasteLink } from './helpers/media';
 
 type Mode = 'both' | 'audio' | 'video';
 const MODES: Mode[] = ['both', 'audio', 'video'];
@@ -71,15 +72,14 @@ for (const mode of MODES) {
   });
 }
 
-test('The editor picks the clip mode, recognises YouTube Music and warns when embedding is not allowed', async ({ page }) => {
+test('The editor picks the clip mode, takes a YouTube Music link as sound only and warns when embedding is not allowed', async ({ page }) => {
   await useEnglish(page);
   await page.route('https://www.youtube.com/oembed**', (route) => route.fulfill({ status: 401, body: 'Unauthorized' }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Create quiz' }).first().click();
   await page.getByRole('button', { name: 'Add media' }).click();
-  await page.getByRole('button', { name: 'YouTube', exact: true }).click();
-  await page.getByLabel(/YouTube video ID or URL/).fill('https://music.youtube.com/watch?v=dQw4w9WgXcQ');
-  await expect(page.getByText('Recognised: YouTube Music')).toBeVisible();
+  await pasteLink(page, 'https://music.youtube.com/watch?v=dQw4w9WgXcQ');
+  await expect(clipSource(page)).toContainText('YouTube');
   // A music link starts as sound only.
   await expect(page.getByRole('button', { name: 'Sound only' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/does not allow this video to be embedded/)).toBeVisible();

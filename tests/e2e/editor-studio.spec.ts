@@ -47,7 +47,7 @@ test('adds typed questions from the menu and switches kinds', async ({ page }) =
   await expect(page.locator('.order-row')).toHaveCount(3);
   await page.getByRole('button', { name: 'More question types' }).click();
   await page.getByRole('menuitem', { name: /Audio \/ video question/ }).click();
-  await expect(page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'Link' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('textbox', { name: 'Paste a link' })).toBeVisible();
 });
 
 test('a click lands even when leaving an empty field shows its error', async ({ page }) => {

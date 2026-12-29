@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { savedHostSession } from './fixtures';
+import { clipSource, pasteLink, removeClip } from './helpers/media';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -147,13 +148,12 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   await page.getByPlaceholder('Answer A').fill('A bell');
   await page.getByPlaceholder('Answer B').fill('A drum');
   await openMedia(page);
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'clip.mp3',
     mimeType: 'audio/mpeg',
     buffer: silentMp3(0),
   });
-  await expect(page.getByText('Saved: clip.mp3')).toBeVisible();
+  await expect(clipSource(page)).toContainText('clip.mp3');
   await page.getByRole('button', { name: 'Save quiz' }).click();
 
   const card = page.locator('.quiz-card').filter({ hasText: title });
@@ -200,7 +200,7 @@ test('uploaded media survives reload and round-trips through JSON and ZIP export
   const refreshedImportedCards = page.locator('.quiz-card').filter({ hasText: title });
   await expect(refreshedImportedCards).toHaveCount(2);
   await refreshedImportedCards.last().getByRole('button', { name: 'Edit quiz' }).click();
-  await expect(page.getByText('Saved: clip.mp3')).toBeVisible();
+  await expect(clipSource(page)).toContainText('clip.mp3');
 });
 
 test('missing uploaded media stays targeted and can be restored by question filename', async ({ page }) => {
@@ -236,7 +236,7 @@ test('missing uploaded media stays targeted and can be restored by question file
     buffer: silentMp3(1),
   });
   await expect(page.locator('.inline-alert')).toHaveCount(0);
-  await expect(page.getByText('Saved: q1-restored.mp3')).toBeVisible();
+  await expect(clipSource(page)).toContainText('q1-restored.mp3');
   await page.getByRole('button', { name: 'Save quiz' }).click();
   // Saving is asynchronous (IndexedDB) and the library appears only once it is written: reloading earlier loses it.
   await expect(card).toBeVisible();
@@ -245,7 +245,7 @@ test('missing uploaded media stays targeted and can be restored by question file
   await page.reload();
   const restoredCard = page.locator('.quiz-card').filter({ hasText: title });
   await restoredCard.getByRole('button', { name: 'Edit quiz' }).click();
-  await expect(page.getByText('Saved: q1-restored.mp3')).toBeVisible();
+  await expect(clipSource(page)).toContainText('q1-restored.mp3');
 });
 
 test('rejects invalid quiz packages without adding them to the library', async ({ page }) => {
@@ -312,7 +312,6 @@ test('the custom select is keyboard accessible and styled', async ({ page }) => 
 test('rejects uploaded media larger than 10 MiB with a visible validation error', async ({ page }) => {
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await openMedia(page);
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   await page.locator('input[type="file"][accept*=".mp3"]').setInputFiles({
     name: 'oversized.mp3',
     mimeType: 'audio/mpeg',
@@ -321,7 +320,7 @@ test('rejects uploaded media larger than 10 MiB with a visible validation error'
   await expect(page.getByRole('alert')).toHaveText('Audio and video uploads must be 10 MiB or smaller.');
 });
 
-test('normalizes YouTube URLs in the editor and validates video IDs', async ({ page }) => {
+test('takes the video id out of a YouTube link and refuses a link without one', async ({ page }) => {
   const title = `YouTube URL quiz ${Date.now()}`;
   const videoId = 'abcDEF123_-';
   await page.getByRole('button', { name: 'Create quiz' }).click();
@@ -330,19 +329,19 @@ test('normalizes YouTube URLs in the editor and validates video IDs', async ({ p
   await page.getByPlaceholder('Answer A').fill('First');
   await page.getByPlaceholder('Answer B').fill('Second');
   await openMedia(page);
-  await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'YouTube' }).click();
-  const videoInput = page.getByLabel('YouTube video ID or URL');
-  await videoInput.fill(`https://www.youtube.com/watch?v=${videoId}&t=15`);
-  await expect(videoInput).toHaveValue(videoId);
+  await pasteLink(page, `https://www.youtube.com/watch?v=${videoId}&t=15`);
+  await expect(clipSource(page)).toContainText(`youtu.be/${videoId}`);
+  await expect(page.getByLabel('Start', { exact: true })).toHaveValue('15');
   await page.getByRole('button', { name: 'Save quiz' }).click();
 
   const card = page.locator('.quiz-card').filter({ hasText: title });
   await expect(card).toBeVisible();
   await card.getByRole('button', { name: 'Edit quiz' }).click();
-  const savedVideoInput = page.getByLabel('YouTube video ID or URL');
-  await expect(savedVideoInput).toHaveValue(videoId);
-  await savedVideoInput.fill('RB1tu5nGkkIi');
-  await expect(page.getByText('Enter a valid YouTube video ID (11 characters) or video URL.')).toBeVisible();
+  await expect(clipSource(page)).toContainText(`youtu.be/${videoId}`);
+  // A video id one character too long is not a link.
+  await removeClip(page);
+  await pasteLink(page, 'https://youtu.be/RB1tu5nGkkIi');
+  await expect(page.getByRole('alert').filter({ hasText: 'not of a channel or a playlist' })).toBeVisible();
 });
 
 test('requires a valid key before attempting to join a production Room', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cardAction, openMedia, savedHostSession, silentMp3, storedClips } from './fixtures';
+import { clipSource } from './helpers/media';
 
 /** The editor never changes or drops what the author typed, and its messages end with the edit they are about. */
 const open = async (page: Page, locale: 'en' | 'pl') => {
@@ -202,10 +203,9 @@ const uploadClip = async (page: Page, variant: number) => {
   const file = page.locator('input[type="file"][accept*=".mp3"]');
   if (!await file.count()) {
     if (await page.getByRole('button', { name: 'Add media' }).count()) await openMedia(page);
-    await page.getByRole('group', { name: 'Audio/video source' }).getByRole('button', { name: 'File' }).click();
   }
   await file.setInputFiles({ name: `clip-${variant}.mp3`, mimeType: 'audio/mpeg', buffer: silentMp3(variant) });
-  await expect(page.getByText(`Saved: clip-${variant}.mp3`)).toBeVisible();
+  await expect(clipSource(page)).toContainText(`clip-${variant}.mp3`);
 };
 /** The draft is written a moment after the last change. */
 const draftSaved = (page: Page, id: string) => page.waitForFunction((name) => Object.entries(localStorage).some(([key, value]) => key.startsWith('tapquiz_editor_draft') && String(value).includes(name)), id);

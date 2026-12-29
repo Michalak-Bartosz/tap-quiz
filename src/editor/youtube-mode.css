@@ -1,3 +1,2 @@
-/* Editor: mode picker and the embed warning under the link field. */
+/* Editor: the YouTube mode picker. */
 .youtube-mode { display: grid; gap: var(--space-2); }
-.youtube-source-tag { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }

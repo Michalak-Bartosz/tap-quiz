@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openMedia } from './fixtures';
+import { clipSource, pasteLink } from './helpers/media';
 
 // 8x4 solid PNG.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
@@ -63,14 +64,12 @@ test('the buzzer hint says how this type of question is answered', async ({ page
   await expect(page.locator('.delivery-panel')).toContainText('answers aloud and you judge');
 });
 
-test('a YouTube address pasted as a media link moves to the YouTube source', async ({ page }) => {
+test('a YouTube address in the one link field is recognised as YouTube', async ({ page }) => {
   await page.route(/youtube\.com|ytimg\.com/, (route) => route.abort());
   await openMedia(page);
-  const source = page.getByRole('group', { name: 'Audio/video source' });
-  await source.getByRole('button', { name: 'Link' }).click();
-  await page.getByLabel('Audio/video URL').fill('https://youtu.be/dQw4w9WgXcQ');
-  await expect(source.getByRole('button', { name: 'YouTube' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByLabel(/YouTube video/)).toHaveValue('dQw4w9WgXcQ');
+  await pasteLink(page, 'youtu.be/dQw4w9WgXcQ');
+  await expect(clipSource(page)).toContainText('YouTube');
+  await expect(page.getByRole('group', { name: 'What the players get' })).toBeVisible();
 });
 
 test('the starting zoom stays usable and type and delivery rows stay even while the window narrows', async ({ page }) => {

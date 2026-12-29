@@ -32,7 +32,7 @@ describe('question operations', () => {
   });
   it('creates preset questions', () => {
     expect(createQuestion('TRUE_FALSE', labels).kind).toBe('TRUE_FALSE');
-    expect(createQuestion('MEDIA', labels).audioSourceType).toBe('url');
+    expect(createQuestion('MEDIA', labels).audioSourceType).toBeUndefined();
   });
   it('duplicates with a new id', () => {
     const q = newQuestion();
@@ -66,12 +66,8 @@ describe('question operations: presets, delivery and edit tracking', () => {
     expect(createQuestion('TRUE_FALSE', labels).options).toEqual(['True', 'False']);
     expect(createQuestion('ORDERING', labels).options).toEqual(['', '', '']);
     expect(createQuestion('ORDERING', labels).kind).toBe('ORDERING');
-    expect(createQuestion('MEDIA', labels).audioSourceType).toBe('url');
     expect(createQuestion('ORAL', labels).kind).toBe('ORAL');
     expect(createQuestion('IMAGE', labels).kind ?? 'CHOICE').toBe('CHOICE');
-  });
-  it('gives the media preset a clip that answers from its start, like a clip added later', () => {
-    expect(createQuestion('MEDIA', labels).answerFromClipStart).toBe(true);
   });
   it('moves the correct answer with a removed option and never past the end', () => {
     expect(removeOption(choice, 0).correctOptionIndex).toBe(0);

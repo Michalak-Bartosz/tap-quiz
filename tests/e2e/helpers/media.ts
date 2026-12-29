@@ -1,4 +1,5 @@
 import { deflateSync } from 'node:zlib';
+import type { Page } from '@playwright/test';
 
 /** Test media built in the test, so no asset has to be committed. */
 
@@ -31,3 +32,21 @@ export function wav(seconds: number, bits: 8 | 16 = 8): Buffer {
   file.write('data', 36); file.writeUInt32LE(size, 40);
   return file;
 }
+
+/** The editor's one link field, confirmed as with the keyboard. */
+export async function pasteLink(page: Page, link: string) {
+  const field = page.getByRole('textbox', { name: 'Paste a link' });
+  await field.fill(link);
+  await field.press('Enter');
+}
+
+/** The file input of the open question's clip, whether it has one already or not. */
+export const clipFile = (page: Page) => page.locator('.clip-file input[type="file"], .media-upload input[type="file"]');
+
+/** What the clip card says the clip is: its service and its name. */
+export const clipSource = (page: Page) => page.locator('.clip-source');
+
+/** Serves a short recording at the address, for a link typed into the editor to lead somewhere. */
+export const serveClip = (page: Page, link = 'https://example.com/song.mp3') => page.route(link, (route) => route.fulfill({ body: wav(1), contentType: 'audio/wav' }));
+
+export const removeClip = (page: Page) => page.getByRole('button', { name: 'Remove clip' }).click();

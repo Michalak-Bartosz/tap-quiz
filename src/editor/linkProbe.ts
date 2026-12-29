@@ -1,5 +1,8 @@
 /** Asks the browser what a link really holds, and copies linked pictures into the quiz where the site allows it. */
 import { imageFileToDataUrl } from '../media/imageFile';
+import { linkKind } from './mediaIntake';
+import { jamendoStream, type LinkService } from './linkService';
+import { findWikimediaFile, type WikimediaFile } from './wikimedia';
 
 const PROBE_MS = 8000;
 const LINKED_IMAGE_LIMIT_BYTES = 15 * 1024 * 1024;
@@ -33,7 +36,7 @@ export function loadsAsClip(url: string): Promise<boolean | undefined> {
 }
 
 /** `null`: neither a picture nor a recording. A server too slow to tell gets the benefit of the address's ending. */
-export async function probeLink(url: string, guess: 'image' | 'clip' | 'unknown'): Promise<'image' | 'clip' | null> {
+async function probeLink(url: string, guess: 'image' | 'clip' | 'unknown'): Promise<'image' | 'clip' | null> {
   // Offline nothing can be tried, and a failed load says nothing about the link: its ending is all there is to go by.
   if (!navigator.onLine) return guess === 'clip' || guess === 'image' ? guess : null;
   const order = guess === 'clip' ? ['clip', 'image'] as const : ['image', 'clip'] as const;
@@ -42,6 +45,31 @@ export async function probeLink(url: string, guess: 'image' | 'clip' | 'unknown'
     if (loads || (loads === undefined && guess === kind)) return kind;
   }
   return null;
+}
+
+export type ResolvedLink = WikimediaFile | 'missing' | null;
+
+/**
+ * What a link puts into a question: the address that shows or plays it, and as what. A page of Wikimedia or Jamendo stands
+ * for its file. `missing`: the service has no such file; `null`: neither a picture nor a recording, or nobody to ask.
+ */
+export async function resolveLink(url: string, link: LinkService): Promise<ResolvedLink> {
+  if (link.service === 'jamendo') {
+    const stream = jamendoStream(link.trackId);
+    if (!navigator.onLine) return { kind: 'clip', url: stream };
+    return await loadsAsClip(stream) === false ? 'missing' : { kind: 'clip', url: stream };
+  }
+  if (link.service === 'wikimedia') {
+    const found = navigator.onLine ? await findWikimediaFile(link.host, link.title) : null;
+    if (found) return found;
+    // The wiki's own redirect to the file; it plays and shows, only the picture cannot be copied into the quiz.
+    const redirect = `https://${link.host}/wiki/Special:FilePath/${encodeURIComponent(link.title.slice(link.title.indexOf(':') + 1))}`;
+    const kind = await probeLink(redirect, linkKind(redirect) === 'image' ? 'image' : 'clip');
+    return kind && { kind, url: redirect };
+  }
+  const guess = linkKind(url);
+  const kind = await probeLink(url, guess === 'youtube' ? 'unknown' : guess);
+  return kind && { kind, url };
 }
 
 /** The linked picture as a Data URL, or `null` when the site does not let it be read or it cannot be embedded. */

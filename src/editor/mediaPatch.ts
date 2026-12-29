@@ -30,6 +30,10 @@ export function withClipSource(question: Question, source: ClipSource | undefine
 export const withNewClip = (question: Question, source: ClipSource): Question =>
   ({ ...withClipSource(question, source), audioStartSec: 0, audioEndSec: undefined, audioDurationSec: undefined });
 
+/** The question without its clip, ready for any other. */
+export const withoutClip = (question: Question): Question =>
+  ({ ...withClipSource(question, undefined), audioStartSec: 0, audioEndSec: undefined, audioDurationSec: undefined });
+
 /** What was typed or pasted as a YouTube video. A link that points at a moment starts the fragment there. */
 export function withYouTube(question: Question, value: string): Question {
   const base = question.audioSourceType === 'youtube' ? question : withClipSource(question, 'youtube');

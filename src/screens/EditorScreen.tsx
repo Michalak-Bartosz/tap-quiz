@@ -102,8 +102,8 @@ export function EditorScreen({ app }: { app: AppModel }) {
     return codes !== undefined && [...codes].some((code) => submitted || touched.has(`${question.id}:${code}`));
   }).map((question) => question.id)), [quiz.questions, issuesById, submitted, touched]);
   const [titleTouched, setTitleTouched] = useState(false);
-  /** The question added as a "picture question": its picture card starts open. */
-  const [pictureQuestion, setPictureQuestion] = useState('');
+  /** The question added as a picture or a clip question: its media cards start open. */
+  const [mediaQuestion, setMediaQuestion] = useState('');
   const afterPress = useAfterPress();
   const titleIssue = liveIssues.some((issue) => issue.code === 'title') && (submitted || titleTouched);
 
@@ -308,7 +308,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
       questions.splice(at >= 0 ? at + 1 : questions.length, 0, created);
       return { ...c, questions };
     });
-    if (preset === 'IMAGE') setPictureQuestion(created.id);
+    if (preset === 'IMAGE' || preset === 'MEDIA') setMediaQuestion(created.id);
     focusPrompt.current = true;
     // A new question is written in the base language; the translation view has nowhere to put it.
     setLanguageChoice(null);
@@ -490,7 +490,7 @@ export function EditorScreen({ app }: { app: AppModel }) {
                   const now = latest.current.quiz.questions.find((question) => question.id === current.id);
                   if (section === 'prompt' || !now || questionKindOf(now) === questionKindOf(current)) touch(current.id, issueCodesOf(section));
                 })}
-                startWithMedia={current.id === pictureQuestion}
+                startWithMedia={current.id === mediaQuestion}
                 pendingMedia={pendingUploads.find((item) => item.questionId === current.id)}
                 t={t}
                 tx={tx}

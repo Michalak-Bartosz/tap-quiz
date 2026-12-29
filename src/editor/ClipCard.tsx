@@ -1,27 +1,22 @@
 import { useEffect, useState, type FocusEventHandler } from 'react';
-import { Icon } from '../ui/Icon';
+import { Icon, type IconName } from '../ui/Icon';
 import { CheckRow } from '../ui/CheckRow';
+import { InfoTip, LabelWithTip } from '../ui/InfoTip';
 import { getUploadedMedia } from '../media/media';
 import { clipEndOf } from '../media/mediaClip';
 import { mediaIsVideo } from '../media/mediaKind';
 import { checkVideo } from '../media/youtubeCheck';
-import { normalizeYouTubeVideoId, youtubeLinkSource, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
+import { normalizeYouTubeVideoId, YOUTUBE_CLIP_MODES, type PendingMediaUpload, type Question } from '../domain';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { TipField } from './TipField';
-import { LabelWithTip } from '../ui/InfoTip';
 import { ClipTrimmer } from './ClipTrimmer';
 import { linkIn } from './mediaIntake';
-import { withClipSource, withYouTube, type ClipSource } from './mediaPatch';
+import { clipOrigin, readLink, type ClipOrigin } from './linkService';
+import { linkProblem } from './linkProblem';
 
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
-
-const SOURCES: ReadonlyArray<{ id: ClipSource | ''; label: 'avNone' | 'avLink' | 'avYoutube' | 'avUpload' | 'avBase64' }> = [
-  { id: '', label: 'avNone' }, { id: 'url', label: 'avLink' }, { id: 'youtube', label: 'avYoutube' }, { id: 'upload', label: 'avUpload' }, { id: 'base64', label: 'avBase64' },
-];
-/** Long enough not to load a half typed address. */
-const SETTLE_MS = 600;
 
 function useUploadedUrl(id: string | undefined) {
   const [state, setState] = useState<{ id: string; url: string; video: boolean } | null>(null);
@@ -39,39 +34,29 @@ function useUploadedUrl(id: string | undefined) {
   return state && state.id === id ? state : null;
 }
 
-function useSettled(value: string): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(value), SETTLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [value]);
-  return settled;
-}
-
 /** Whether the video may be embedded; a network failure says nothing, so it stays silent. */
 function useEmbedCheck(videoId: string | undefined): 'blocked' | 'missing' | null {
   const [result, setResult] = useState<{ id: string; state: 'blocked' | 'missing' } | null>(null);
   useEffect(() => {
-    if (!videoId || !normalizeYouTubeVideoId(videoId)) return undefined;
+    if (!videoId) return undefined;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void checkVideo(videoId, controller.signal).then(({ state }) => {
-        if (state === 'blocked' || state === 'missing') setResult({ id: videoId, state });
-      });
-    }, SETTLE_MS);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    void checkVideo(videoId, controller.signal).then(({ state }) => {
+      if (state === 'blocked' || state === 'missing') setResult({ id: videoId, state });
+    });
+    return () => controller.abort();
   }, [videoId]);
   return result && result.id === videoId ? result.state : null;
 }
 
-/** One field for any link while there is no clip: a phone has no dragging, and nowhere else to paste. */
-function QuickLink({ tx, onLink }: { tx: EditorText; onLink: (url: string) => void }) {
+/** The one field every link goes into; which service it is, the app reads from the address. */
+function LinkField({ tx, onLink }: { tx: EditorText; onLink: (url: string) => void }) {
   const [value, setValue] = useState('');
-  const [wrong, setWrong] = useState(false);
+  const [problem, setProblem] = useState('');
   const submit = (text: string) => {
     const url = linkIn(text);
-    setWrong(Boolean(text.trim()) && !url);
-    if (!url) return;
+    const wrong = !text.trim() ? '' : url ? linkProblem(readLink(url), tx) : tx('intakeNotMedia');
+    setProblem(wrong);
+    if (!url || wrong) return;
     setValue('');
     onLink(url);
   };
@@ -83,19 +68,40 @@ function QuickLink({ tx, onLink }: { tx: EditorText; onLink: (url: string) => vo
           inputMode="url"
           value={value}
           placeholder={tx('quickLinkPlaceholder')}
-          onChange={(event) => { setValue(event.target.value); setWrong(false); }}
+          aria-invalid={problem ? true : undefined}
+          onChange={(event) => { setValue(event.target.value); setProblem(''); }}
           onPaste={(event) => {
             const text = event.clipboardData.getData('text/plain');
             if (!linkIn(text)) return;
             event.preventDefault();
+            setValue(text.trim());
             submit(text);
           }}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(value); } }}
           onBlur={() => submit(value)}
         />
       </label>
-      {wrong && <small className="form-error" role="alert">{tx('intakeNotMedia')}</small>}
+      {problem && <small className="form-error" role="alert">{problem}</small>}
     </>
+  );
+}
+
+const ORIGIN_ICONS: Record<ClipOrigin['kind'] | 'upload', IconName> = {
+  youtube: 'playArrow', jamendo: 'musicNote', wikimedia: 'link', data: 'link', link: 'link', upload: 'upload',
+};
+
+/** What the clip is and where it comes from, with the one way to take it away. */
+function ClipSource({ kind, name, href, tx, onRemove }: { kind: ClipOrigin['kind'] | 'upload'; name: string; href?: string; tx: EditorText; onRemove: () => void }) {
+  const service = kind === 'youtube' ? 'YouTube' : kind === 'jamendo' ? 'Jamendo' : kind === 'wikimedia' ? 'Wikimedia Commons'
+    : tx(kind === 'upload' ? 'clipFromDevice' : kind === 'data' ? 'clipFromData' : 'clipFromLink');
+  return (
+    <div className="clip-source">
+      <Icon name={ORIGIN_ICONS[kind]} />
+      <strong>{service}</strong>
+      {/* Before the button: after adding with the keyboard the focus lands on the address, not on an info tip. */}
+      {href ? <a className="clip-source-name" href={href} target="_blank" rel="noreferrer">{name}</a> : <span className="clip-source-name">{name}</span>}
+      <button type="button" className="text-button danger" onClick={onRemove}>{tx('clipRemove')}</button>
+    </div>
   );
 }
 
@@ -109,22 +115,22 @@ type Props = {
   tx: EditorText;
   onChange: (question: Question) => void;
   onUploadMedia: (file: File) => void;
+  /** Takes the clip away, leaving the field for another one. */
+  onRemove: () => void;
   onLink: (url: string) => void;
 };
 
-export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx, onChange, onUploadMedia, onLink }: Props) {
-  const [linkSource, setLinkSource] = useState<'youtube' | 'music' | null>(null);
-  const source = question.audioSourceType ?? '';
+export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx, onChange, onUploadMedia, onRemove, onLink }: Props) {
+  const source = question.audioSourceType;
   const mode = question.youtubeMode ?? 'both';
-  const embedState = useEmbedCheck(source === 'youtube' ? question.youtubeVideoId : undefined);
+  const videoId = source === 'youtube' && question.youtubeVideoId && normalizeYouTubeVideoId(question.youtubeVideoId) ? question.youtubeVideoId : '';
+  const embedState = useEmbedCheck(videoId || undefined);
   const uploaded = useUploadedUrl(source === 'upload' ? question.uploadedMediaId : undefined);
-  const address = useSettled(question.audioUrl?.trim() ?? '');
-  const videoId = question.youtubeVideoId && normalizeYouTubeVideoId(question.youtubeVideoId) ? question.youtubeVideoId : '';
+  const address = source === 'youtube' ? question.youtubeVideoId?.trim() : question.audioUrl?.trim();
+  const origin = source && source !== 'upload' && address ? clipOrigin(source, address) : null;
+  /** An upload is a clip even while its file is missing. */
+  const filled = source === 'upload' || Boolean(origin);
 
-  const setYouTube = (value: string) => {
-    setLinkSource(youtubeLinkSource(value));
-    onChange(withYouTube(question, value));
-  };
   const trimmer = (from: Parameters<typeof ClipTrimmer>[0]['source']) => (
     <ClipTrimmer
       key={from.kind === 'youtube' ? from.videoId : from.url}
@@ -137,31 +143,28 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
       onEnd={(seconds) => onChange({ ...question, audioEndSec: seconds, audioDurationSec: undefined })}
     />
   );
-  const linked = (source === 'url' || source === 'base64') && /^(https?:\/\/[^/\s]+\.[^/\s]|data:(audio|video)\/)/i.test(address);
+  const linked = (source === 'url' || source === 'base64') && /^(https?:\/\/[^/\s]+\.[^/\s]|data:(audio|video)\/)/i.test(address ?? '');
+  const chooseFile = (label: string) => (
+    <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {label}<input type="file" accept=".mp3,.mpeg,.ogg,.wav,.webm,.mp4,audio/*,video/mp4,video/webm" onChange={(event) => { const file = event.target.files?.[0]; if (file) onUploadMedia(file); event.target.value = ''; }} /></label>
+  );
 
   return (
     <section className="editor-card media-card" aria-labelledby={`av-h-${index}`} onBlur={onBlur}>
       <h3 id={`av-h-${index}`}><Icon name="volumeUp" /> <LabelWithTip label={tx('avTitle')} tip={tx('sourceTip')} /></h3>
-      <p className="field-title"><span id={`src-l-${index}`}>{t('audioVideoSource')}</span></p>
-      <div className="segmented" role="group" aria-labelledby={`src-l-${index}`}>
-        {/* Base64 is how some imported quizzes carry a clip, not something to pick by hand. */}
-        {SOURCES.filter((item) => item.id !== 'base64' || source === 'base64').map((item) => <button key={item.id || 'none'} type="button" aria-pressed={source === item.id} onClick={() => source !== item.id && onChange(withClipSource(question, item.id || undefined))}>{tx(item.label)}</button>)}
-      </div>
-      {!source && <QuickLink tx={tx} onLink={onLink} />}
-      {source === 'url' && <>
-        <label>{t('audioVideoUrl')}<input type="url" value={question.audioUrl ?? ''} onChange={(event) => {
-          // A YouTube page is not a media file: such a link moves to the YouTube source instead of failing in the game.
-          if (/^https?:/i.test(event.target.value) && normalizeYouTubeVideoId(event.target.value)) setYouTube(event.target.value);
-          else onChange({ ...question, audioUrl: event.target.value });
-        }} placeholder="https://…" /></label>
-        <small className="field-hint">{tx('avLinkHint')}</small>
-      </>}
-      {source === 'youtube' && <>
-        <label>{t('youtubeVideoId')}<input required value={question.youtubeVideoId ?? ''} onChange={(event) => setYouTube(event.target.value)} placeholder={t('videoIdPlaceholder')} /></label>
-        {question.youtubeVideoId && !videoId
-          ? <small className="form-error">{t('invalidYoutubeVideoId')}</small>
-          : <small className="field-hint">{tx('avYoutubeHint')}</small>}
-        {linkSource && <small className="youtube-source-tag">{tx(linkSource === 'music' ? 'avYoutubeSourceMusic' : 'avYoutubeSourceYoutube')}</small>}
+      {filled
+        ? <ClipSource
+            kind={origin?.kind ?? 'upload'}
+            name={origin?.name ?? question.uploadedMediaName ?? pendingMedia?.expectedName ?? ''}
+            href={origin?.href}
+            tx={tx}
+            onRemove={onRemove}
+          />
+        : <>
+            <LinkField tx={tx} onLink={onLink} />
+            <div className="clip-file">{chooseFile(tx('avChooseFile'))}<InfoTip text={tx('avUploadHint')} /></div>
+          </>}
+      {source === 'youtube' && filled && <>
+        {!videoId && <small className="form-error">{t('invalidYoutubeVideoId')}</small>}
         {embedState && <small className="form-error" role="alert">{tx(embedState === 'blocked' ? 'embedBlocked' : 'embedMissing')}</small>}
         <div className="youtube-mode">
           <LabelWithTip id={`mode-l-${index}`} label={tx('clipModeLabel')} tip={tx('clipModeTip')} />
@@ -171,23 +174,16 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
           <small className="field-hint">{tx(mode === 'both' ? 'clipModeHintBoth' : mode === 'audio' ? 'clipModeHintAudio' : 'clipModeHintVideo')}</small>
         </div>
       </>}
-      {source === 'base64' && <>
-        <label>{t('audioVideoDataUrl')}<textarea value={question.audioUrl ?? ''} onChange={(event) => onChange({ ...question, audioUrl: event.target.value })} placeholder="data:audio/mpeg;base64,…" rows={3} /></label>
-        <small className="field-hint">{tx('avBase64Hint')}</small>
-      </>}
       {source === 'upload' && (
         <div className="media-upload">
-          {pendingMedia
-            ? <p className="inline-alert">{t('missingMediaForQuestion', { name: pendingMedia.expectedName })} {index + 1}.</p>
-            : <p>{question.uploadedMediaName ? tx('avSaved', { name: question.uploadedMediaName }) : tx('avNoFile')}</p>}
-          <label className="button button-quiet file-button"><Icon name="upload" size="1em" /> {question.uploadedMediaId ? tx('avReplaceFile') : tx('avChooseFile')}<input type="file" accept=".mp3,.mpeg,.ogg,.wav,.webm,.mp4,audio/*,video/mp4,video/webm" aria-label={t('uploadAudioVideo')} onChange={(event) => { const file = event.target.files?.[0]; if (file) onUploadMedia(file); event.target.value = ''; }} /></label>
-          <small className="field-hint">{tx('avUploadHint')}</small>
+          {pendingMedia && <p className="inline-alert">{t('missingMediaForQuestion', { name: pendingMedia.expectedName })} {index + 1}.</p>}
+          {chooseFile(tx(question.uploadedMediaId ? 'avReplaceFile' : 'avChooseFile'))}
         </div>
       )}
-      {videoId && source === 'youtube' && trimmer({ kind: 'youtube', videoId })}
+      {videoId && trimmer({ kind: 'youtube', videoId })}
       {uploaded && trimmer({ kind: 'file', url: uploaded.url, video: uploaded.video, label: question.uploadedMediaName })}
-      {linked && trimmer({ kind: 'file', url: address, video: mediaIsVideo({ ...question, audioUrl: address }) })}
-      {source && (
+      {linked && trimmer({ kind: 'file', url: address!, video: mediaIsVideo(question) })}
+      {filled && (
         <fieldset className="clip-settings">
           <legend>{tx('clipTitle')}</legend>
           <TipField id={`clip-start-${index}`} label={tx('clipStart')} tip={tx('clipStartTip')}><NumberInput id={`clip-start-${index}`} time min={0} step="any" value={question.audioStartSec} onCommit={(value) => value !== undefined && onChange({ ...question, audioStartSec: value })} /></TipField>
