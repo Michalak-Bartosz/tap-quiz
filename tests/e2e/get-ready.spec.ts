@@ -56,9 +56,17 @@ test('a phone whose clock runs ahead never gets stuck on "Get ready" when the co
   await expect(phone.locator('.answer-option').first()).toBeEnabled();
 });
 
+const CLIP = 'https://media.test/clip.webm';
+/** Serves the short test video at `CLIP`. */
+const serveClip = (context: BrowserContext) => {
+  const file = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
+  return context.route(CLIP, (route) => route.fulfill({ body: file, contentType: 'video/webm' }));
+};
+
 // The panel around the number used to end right under it before a picture or a clip, and in a narrow or low window.
-for (const [name, extra] of [['a text', {}], ['a picture', { imageUrl: png(600, 200) }], ['a clip', { audioSourceType: 'url', audioUrl: 'https://media.test/clip.webm', audioStartSec: 0 }]] as const) {
+for (const [name, extra] of [['a text', {}], ['a picture', { imageUrl: png(600, 200) }], ['a clip', { audioSourceType: 'url', audioUrl: CLIP, audioStartSec: 0 }]] as const) {
   test(`the countdown before ${name} question fills the Host window at every size`, async ({ context }) => {
+    await serveClip(context);
     const { host, link } = await openRoom(context, [question('2 + 2?', extra)], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
     await joinPhone(context, link, 'Ola');
     await host.bringToFront();
@@ -138,34 +146,36 @@ async function holdClock(host: Page) {
   return () => host.evaluate(() => (window as unknown as { release: () => void }).release());
 }
 
-test('a YouTube clip loads and buffers unheard behind the countdown, and the same player plays it when the question opens', async ({ context }) => {
-  await stubYouTube(context);
-  const clip = question('Which song?', { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioEndSec: 15 });
-  const { host, link } = await openRoom(context, [clip], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
-  await joinPhone(context, link, 'Ola');
-  await host.bringToFront();
-  const release = await holdClock(host);
-  await host.getByRole('button', { name: /Start game/ }).click();
-  await expect(host.locator('.get-ready')).toBeVisible();
-  // It played once, muted, and waits at its start.
-  await expect.poll(() => youtube(host).read()).toMatchObject({ created: 1, playing: false, muted: true });
-  expect((await youtube(host).read()).starts).toBeGreaterThan(0);
-  await expect(host.locator('.youtube-player')).toBeHidden();
-  await expect(host.locator('.stage-question')).toHaveCount(0);
-  await expect(host.getByRole('button', { name: /Skip audio|Cinema mode|Show answers/ })).toHaveCount(0);
-  // The clip's keys wait for the question too.
-  await host.keyboard.press('Space');
-  expect((await youtube(host).read()).playing).toBe(false);
+// The second run: YouTube cuts the first embed short (error 5) while it warms up, and the next one warms up in its place.
+for (const cut of [0, 1]) {
+  test(`a YouTube clip loads and buffers unheard behind the countdown, and that player plays it when the question opens (cut embeds: ${cut})`, async ({ context }) => {
+    await stubYouTube(context, { cut });
+    const clip = question('Which song?', { audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', audioStartSec: 0, audioEndSec: 15 });
+    const { host, link } = await openRoom(context, [clip], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
+    await joinPhone(context, link, 'Ola');
+    await host.bringToFront();
+    const release = await holdClock(host);
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await expect(host.locator('.get-ready')).toBeVisible();
+    // It played once, muted, and waits at its start.
+    await expect.poll(() => youtube(host).read()).toMatchObject({ created: 1 + cut, playing: false, muted: true });
+    expect((await youtube(host).read()).starts).toBeGreaterThan(0);
+    await expect(host.locator('.youtube-player')).toBeHidden();
+    await expect(host.locator('.stage-question')).toHaveCount(0);
+    await expect(host.getByRole('button', { name: /Skip audio|Cinema mode|Show answers/ })).toHaveCount(0);
+    // The clip's keys wait for the question too.
+    await host.keyboard.press('Space');
+    expect((await youtube(host).read()).playing).toBe(false);
 
-  await release();
-  await expect(host.locator('.youtube-player.is-playing')).toBeVisible();
-  await expect.poll(() => youtube(host).read()).toMatchObject({ created: 1, playing: true, muted: false });
-});
+    await release();
+    await expect(host.locator('.youtube-player.is-playing')).toBeVisible();
+    await expect.poll(() => youtube(host).read()).toMatchObject({ created: 1 + cut, playing: true, muted: false });
+  });
+}
 
 test('a video file loads behind the countdown and plays when the question opens', async ({ context }) => {
-  const file = readFileSync(new URL('./assets/red-clip.webm', import.meta.url));
-  await context.route('https://media.test/clip.webm', (route) => route.fulfill({ body: file, contentType: 'video/webm' }));
-  const clip = question('Which film?', { audioSourceType: 'url', audioUrl: 'https://media.test/clip.webm', audioStartSec: 0 });
+  await serveClip(context);
+  const clip = question('Which film?', { audioSourceType: 'url', audioUrl: CLIP, audioStartSec: 0 });
   const { host, link } = await openRoom(context, [clip], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
   await joinPhone(context, link, 'Ola');
   await host.bringToFront();

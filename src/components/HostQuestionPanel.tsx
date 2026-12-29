@@ -167,7 +167,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
             {(correctVersusOther ? groups.map(([, label]) => label) : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
               const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
               const isRight = correctVersusOther ? index === 0 : correctOptions(question).includes(index);
-              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? groups[index][0] : index} style={{ '--share': `${share}%` } as CSSProperties}><span>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} <span className="distribution-share">({share}%)</span></strong></div>;
+              return <div key={index} className={`distribution-row ${isRight ? 'is-right' : ''}`} data-option={correctVersusOther ? groups[index][0] : index} style={{ '--share': `${share}%` } as CSSProperties}><span data-long={label.length > 45 || undefined}>{isRight && !correctVersusOther && <Icon name="check" size="1em" />}{label}</span><strong>{answerCounts[index]} <span className="distribution-share">({share}%)</span></strong></div>;
             })}
           </div></>}
           </div>
@@ -263,7 +263,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
             </div>
             : isOrdering
             ? <div className="host-answer-frame">
-              <ul className="host-order-pool">{playerOptions(question).map((option, index) => <li key={index} data-long={option.length > 60 || undefined}>{option}</li>)}</ul>
+              <ul className="host-order-pool">{playerOptions(question).map((option, index) => <li key={index} data-long={option.length > 45 || undefined}>{option}</li>)}</ul>
               {!spokenBy && <p className="order-hint">{t('tapInOrder')}</p>}
             </div>
             : <div className="answer-board">{question.options.map(tile)}</div>}

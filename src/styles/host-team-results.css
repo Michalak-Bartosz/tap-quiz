@@ -22,6 +22,16 @@
   .host-stage.is-split > .summary-actions:last-child { grid-column: 1 / -1; grid-row: 5; margin-top: var(--space-3); }
   /* The question was read while it was open: in half a column a long one steps down, so the bars stay above the buttons. */
   .host-stage.is-split > .stage-question h2[data-long] { font-size: clamp(var(--fs-lg), 1.6vw, var(--fs-2xl)); line-height: 1.2; }
+  /* Texts as long as the editor allows give more way: the question's number (also in the heading) leaves them the width, they
+   * are set smaller and each bar keeps to two lines of an option that is read whole in the answer above. */
+  .host-stage.is-split > .stage-question:has(h2[data-long]) .timer-orb { display: none; }
+  .host-stage.is-split > .stage-question h2[data-long='xl'] { font-size: clamp(var(--fs-base), 1.4vw, var(--fs-xl)); }
+  .host-stage.is-split .correct-reveal strong[data-long] { font-size: clamp(var(--fs-base), 1.4vw, var(--fs-lg)); line-height: 1.25; }
+  .host-stage.is-split .correct-reveal:has([data-long]) > .ui-icon { display: none; }
+  .host-stage.is-split .summary-answer:has([data-long]) > .answer-distribution { margin: 0; }
+  .host-stage.is-split .correct-reveal:has([data-long]) { padding-block: var(--space-2); }
+  .host-stage.is-split .answer-distribution:has(> .distribution-row > span[data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-stage.is-split .answer-distribution > .distribution-row > span[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: 1.2; }
 }
 
 /* A 720p or 1024x768 screen: the big question number, some air, the order's rows and the ranking's rows give way too. */
@@ -36,4 +46,6 @@
   .host-stage.is-split .stage-scores { gap: var(--space-1h); }
   .host-stage.is-split .stage-scores > div { min-height: 2.5rem; }
   :root[data-projector='on'] .host-stage.is-split .answer-distribution > .distribution-row { padding-block: var(--space-1); }
+  .host-stage.is-split .host-order-list:has([data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .host-stage.is-split :is(.host-order-list, .host-multi-list) li[data-long] { font-size: var(--fs-md); line-height: 1.2; }
 }

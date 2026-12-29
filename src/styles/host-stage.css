@@ -102,6 +102,10 @@
 /* Where the stage fills the height (above 620px), a question of two lines and more must not push the players and the buttons off a 720p screen. */
 @media (min-width: 62.5rem) and (min-height: 38.75rem) and (max-height: 48.75rem) {
   .host-room-page .host-question-body:not(.has-media) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(6rem, 1fr); }
+  /* Hearts make every Player's tile two lines: a long question and the answer tiles give that height back. */
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .stage-question h2[data-long] { font-size: clamp(1.25rem, 2vw, 1.75rem); }
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(4.5rem, 1fr); }
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 4.5rem; padding-block: var(--space-2h); }
 }
 
 /* A portrait tablet (700-899 px) read the Host results at phone sizes; it gets the desktop sizes from 700 px up. */
