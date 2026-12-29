@@ -16,7 +16,6 @@
   .language-option { min-width: 1.75rem; padding: var(--space-1h) var(--space-1h); }
   .topbar .secure-pill { display: none; }
   .invite-panel .secure-pill { gap: var(--space-1h); padding: var(--space-1h) var(--space-2); font-size: var(--fs-2xs); letter-spacing: 0; }
-  .invite-panel .room-code { padding: var(--space-1h) var(--space-1h); font-size: var(--fs-2xs); letter-spacing: 0.01563rem; }
   .invite-panel .panel-title { gap: var(--space-1h); }
   .page { padding: var(--space-5) var(--space-4) var(--space-4); }
     .welcome-row { min-height: 15.125rem; padding: var(--space-5) var(--space-4h); }

@@ -5,7 +5,7 @@ async function openSetup(page: Page, locale: 'en' | 'pl' = 'en') {
   await seedQuiz(page.context(), halfMinute('2 + 2?', '3 + 1?'), { title: 'Tip quiz', rules: null, locale });
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Tip quiz' }).locator('.quiz-select').click();
-  await page.getByRole('button', { name: locale === 'pl' ? /Skonfiguruj pokój|Utwórz pokój/ : /Set up a Room/ }).first().click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.locator('.room-advanced > summary').click();
 }
 

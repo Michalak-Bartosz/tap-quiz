@@ -130,7 +130,7 @@ test('an open Room leaves no settings that would not apply, and closing it appli
   }, savedHostSession());
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Buzzer round' }).locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await expect(page.getByRole('heading', { name: 'Finish the last game first.' })).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(0);
   await page.getByRole('button', { name: 'Close Room' }).click();

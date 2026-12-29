@@ -3,11 +3,14 @@ import { QUIZ_TEMPLATES, templateLabel, type QuizTemplate } from '../templates/q
 import { QuizArtworkIcon } from '../components/QuizArtworkIcon';
 import type { EditorText } from './editorText';
 
-/** Shown only while a new quiz is still blank: a few ready quizzes to start from, so nobody begins with an empty page. */
+/**
+ * Shown only while a new quiz is still blank: a few ready quizzes to start from, so nobody begins with an empty page.
+ * One folded line, so the first question stays on screen for those who just start writing.
+ */
 export function TemplateStrip({ locale, tx, onPick }: { locale: Locale; tx: EditorText; onPick: (template: QuizTemplate) => void }) {
   return (
-    <section className="template-strip" aria-labelledby="template-strip-title">
-      <h2 id="template-strip-title">{tx('templateHeading')}</h2>
+    <details className="template-strip">
+      <summary className="disclosure"><h2>{tx('templateHeading')}</h2></summary>
       <p>{tx('templateHint')}</p>
       <ul>
         {QUIZ_TEMPLATES.map((template) => {
@@ -22,6 +25,6 @@ export function TemplateStrip({ locale, tx, onPick }: { locale: Locale; tx: Edit
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 }

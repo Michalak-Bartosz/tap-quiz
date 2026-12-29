@@ -19,6 +19,8 @@
   .library-actions .action-menu-trigger { flex: none; width: 2.75rem; height: 2.75rem; }
   .library-actions .button-quiet { flex: 1; min-width: 0; }
   .library-actions .button-primary { flex: 1.2; }
+  /* On a phone, joining somebody else's game is a likely reason to be here: a row of its own, above the creating buttons. */
+  .library-actions .library-join { order: -1; flex-basis: 100%; }
 }
 
 /* Library: the selected card carries the main action, so no separate "up next" bar is needed. */

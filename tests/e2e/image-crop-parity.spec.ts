@@ -60,7 +60,7 @@ for (const picture of PICTURES) {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/');
     await card.locator('.quiz-select').click();
-    await page.getByRole('button', { name: /Set up a Room/ }).click();
+    await page.locator('.quiz-card.selected .quiz-launch').click();
     const link = await createRoom(page);
     await openPhone(context, link, 'Ola');
     await expect(page.locator('.roster-player')).toHaveCount(1);

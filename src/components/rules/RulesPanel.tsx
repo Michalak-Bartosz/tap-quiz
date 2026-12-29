@@ -12,18 +12,18 @@ import type { RulesTranslate } from './types';
  * collapsible "Advanced" groups. `timed` is only passed in solo mode, where the run can also be played without a countdown.
  * `onChange` receives the whole new set of rules (and the new countdown choice in solo mode).
  */
-export function RulesPanel({ mode, options, timed = true, onChange, t, defaultOpen = false }: {
+export function RulesPanel({ mode, options, timed = true, onChange, t, note = null }: {
   mode: RulesMode; options: RoomOptions; timed?: boolean;
   onChange: (options: RoomOptions, timed?: boolean) => void; t: RulesTranslate;
-  /** Opens the "Advanced" groups at the start (practice has little else on its page). */
-  defaultOpen?: boolean;
+  /** Said under the ready-made sets: which of them the quiz itself suggests. */
+  note?: string | null;
 }) {
   const preset = matchingPresetIn(mode, options, timed);
   const summary = mode === 'solo' ? describePracticeRules(practiceRulesOf(options, timed), t) : describeRules(options, t);
   return (
     <div className="room-options">
-      <RulePresets mode={mode} options={options} timed={timed} summary={summary} onChange={onChange} t={t} />
-      <details className="room-advanced" open={defaultOpen || undefined}>
+      <RulePresets mode={mode} options={options} timed={timed} summary={summary} note={note} onChange={onChange} t={t} />
+      <details className="room-advanced">
         <summary className="disclosure">{t('advancedOptions')}{preset === null && <small>{t('presetCustom')}</small>}</summary>
         <div className="room-advanced-body">
           <RuleFields mode={mode} options={options} timed={timed} onChange={onChange} t={t} />

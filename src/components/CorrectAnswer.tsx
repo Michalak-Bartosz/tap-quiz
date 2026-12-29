@@ -22,7 +22,8 @@ export function CorrectAnswer({ question, locale, t }: { question: Question; loc
       return <strong>{tolerance > 0 ? t('sliderCorrectRange', { value, tolerance: formatNumberText(tolerance, locale) }) : value}</strong>;
     }
     case 'TEXT':
-      return <Words text={(question.acceptedAnswers ?? []).join(' / ')} />;
+      // The other accepted spellings are for marking answers; the screen shows the answer itself, as the phones do.
+      return <Words text={question.acceptedAnswers?.[0] ?? ''} />;
     default:
       return <Words text={question.options[question.correctOptionIndex]} />;
   }

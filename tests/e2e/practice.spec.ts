@@ -39,6 +39,7 @@ test('practice solo plays a whole quiz offline-style, then retries the missed qu
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
   await expect(page.getByRole('heading', { name: /Koala quiz/ })).toBeVisible();
+  await page.locator('.room-advanced > summary').click();
   await page.getByLabel(/Shuffle question order/).check();
   await page.getByLabel(/Shuffle answer order/).check();
   await page.getByRole('button', { name: /Start practice/ }).click();
@@ -75,6 +76,7 @@ test('practice from the launch banner works untimed in Polish on a phone', async
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
   await page.locator('.quiz-card.selected').getByRole('button', { name: /Ćwicz solo/ }).click();
+  await page.locator('.room-advanced > summary').click();
   await page.getByLabel(/Odliczanie czasu/).uncheck();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await expect(page.locator('[role=timer]')).toHaveCount(0);
@@ -149,6 +151,7 @@ test('Polish practice times use a decimal comma; untimed practice shows no avera
   await expect(page.locator('.practice-summary .result-stats')).toContainText(/\d,\d s/);
   await page.getByRole('button', { name: 'Wróć do biblioteki' }).click();
   await start();
+  await page.locator('.room-advanced > summary').click();
   await page.getByLabel(/Odliczanie czasu/).uncheck();
   await page.getByRole('button', { name: /Zacznij ćwiczyć/ }).click();
   await finish();
@@ -177,6 +180,7 @@ test('practice shows the video, YouTube and image of media questions', async ({ 
   await stubYouTube(page);
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.locator('.room-advanced > summary').click();
   await page.getByLabel(/Shuffle question order/).uncheck();
   await page.getByLabel(/Countdown/).uncheck();
   await page.getByRole('button', { name: /Start practice/ }).click();
@@ -285,14 +289,15 @@ test('practice remembers its rules', async ({ page }) => {
   await page.reload();
   await open();
   await expect(page.getByRole('button', { name: 'Sprint' })).toHaveAttribute('aria-pressed', 'true');
-  // The extra rules open by themselves when one of them is in use.
-  await expect(page.locator('.room-advanced')).toHaveJSProperty('open', true);
+  // The extra rules stay folded, so the start button is not pushed off a phone; the summary names what is in use.
+  await expect(page.locator('.room-advanced')).toHaveJSProperty('open', false);
   await expect(page.locator('.room-advanced')).toContainText('10 s for every question');
 });
 
 test('practice saves its own rules and brings them back with one tap', async ({ page }) => {
   await page.goto('/');
   await page.locator('.quiz-card').filter({ hasText: 'Koala quiz' }).getByRole('button', { name: /Practice solo/ }).click();
+  await page.locator('.room-advanced > summary').click();
   await page.getByLabel('Lives', { exact: true }).click();
   await page.getByRole('option', { name: '2', exact: true }).click();
   await page.getByRole('button', { name: 'Save these rules' }).click();

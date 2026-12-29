@@ -121,6 +121,7 @@
 @import url('./page-grid.css') layer(screens);
 @import url('./setup.css') layer(screens);
 @import url('./setup-saved-room.css') layer(screens);
+@import url('./start-bar.css') layer(screens);
 @import url('./host-stage.css') layer(screens);
 @import url('./host-clip-warmup.css') layer(screens);
 @import url('./host-question-fill.css') layer(screens);

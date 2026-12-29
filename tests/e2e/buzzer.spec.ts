@@ -125,8 +125,8 @@ test('a judge on a phone sees the answer, gives the verdict, and a wrong link ge
 
   // Pasted into the join field instead of opened, the judge link still leads to the judge's page, not to a seat.
   const pasted = await context.newPage();
-  await pasted.goto(link);
-  await pasted.getByRole('button', { name: 'Paste a different link' }).click();
+  await pasted.goto('./');
+  await pasted.getByRole('button', { name: 'Join a game' }).click();
   await pasted.getByLabel('Invitation link').fill(judgeLink);
   await pasted.getByRole('button', { name: 'Join Room' }).click();
   await expect(pasted.locator('.judge-page')).toHaveAttribute('data-status', 'live', { timeout: 10_000 });

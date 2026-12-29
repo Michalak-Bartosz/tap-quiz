@@ -26,7 +26,7 @@ test('a game survives reloads, network drops and a Host reload and everyone reac
   host.on('pageerror', (error) => errors.push(`host: ${error.message}`));
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Chaos quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   const link = await createRoom(host);
 
   const phones: Page[] = [];

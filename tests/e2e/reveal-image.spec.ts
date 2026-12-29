@@ -60,7 +60,7 @@ for (const shape of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }
     await seed(host);
     await host.goto('/');
     await host.locator('.quiz-card').filter({ hasText: 'Reveal picture quiz' }).locator('.quiz-select').click();
-    await host.getByRole('button', { name: /Set up a Room/ }).click();
+    await host.locator('.quiz-card.selected .quiz-launch').click();
     const link = await createRoom(host);
     await openPhone(context, link, 'Ola');
     await expect(host.locator('.roster-player')).toHaveCount(1);

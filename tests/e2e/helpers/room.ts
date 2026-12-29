@@ -39,7 +39,7 @@ export async function openQuiz(context: BrowserContext, title: string | RegExp, 
   await host.goto('./');
   const card = typeof title === 'string' ? { hasText: title } : { has: host.locator('strong', { hasText: title }) };
   await host.locator('.quiz-card').filter(card).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   return host;
 }
 
@@ -97,8 +97,8 @@ export async function openPhone(context: BrowserContext, link: string, name: str
 export async function joinPhone(context: BrowserContext, link: string, name: string, options: Phone = {}): Promise<Page> {
   const phone = await openPhone(context, link, name, options);
   if (options.team !== undefined) {
-    // The invitation note must survive the first click (the link leaves the address bar).
-    await expect(phone.getByText('Invitation link detected')).toBeVisible();
+    // The invitation must survive the first click (the link leaves the address bar): no link is asked for.
+    await expect(phone.getByLabel(/^Invitation link/)).toHaveCount(0);
     await phone.getByRole('button', { name: /Choose your team/ }).click();
     await phone.getByRole('listbox').getByRole('option').nth(options.team).click();
     await phone.getByRole('button', { name: /Join/ }).click();

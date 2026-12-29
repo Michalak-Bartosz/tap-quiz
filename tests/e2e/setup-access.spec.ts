@@ -14,7 +14,7 @@ test('rules suggested by a quiz and ready-made sets leave the Player limit and j
 
   const lesson = host.getByRole('button', { name: 'Lesson', exact: true });
   await expect(lesson).toHaveAttribute('aria-pressed', 'true');
-  await expect(host.getByText('Rules suggested by the quiz: Lesson')).toBeVisible();
+  await expect(host.getByText('The quiz suggests the “Lesson” rules.')).toBeVisible();
 
   await host.getByRole('button', { name: 'Party', exact: true }).click();
   await expect(host.getByRole('button', { name: 'Party', exact: true })).toHaveAttribute('aria-pressed', 'true');

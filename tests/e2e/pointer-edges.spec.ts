@@ -49,7 +49,7 @@ test('a card and its button stay under a pointer on their edges', async ({ page 
   const card = page.locator('.quiz-card').first();
   await card.locator('.quiz-select').click();
   await expectHitAreaToStay(card, () => page.mouse.move(0, 0));
-  const launch = page.locator('.quiz-launch');
+  const launch = card.locator('.quiz-launch');
   // The card is already lifted while the pointer is on its title.
   await expectHitAreaToStay(launch, () => card.locator('strong').hover());
   await expectClickOnTopEdge(page, launch);

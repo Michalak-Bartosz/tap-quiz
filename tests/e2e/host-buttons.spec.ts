@@ -13,7 +13,7 @@ async function openRoom(context: BrowserContext, fakeClock = false): Promise<{ h
   if (fakeClock) await host.clock.install();
   await host.goto('/');
   await host.locator('.quiz-card').filter({ hasText: 'Fruit quiz' }).locator('.quiz-select').click();
-  await host.getByRole('button', { name: /Set up a Room/ }).click();
+  await host.locator('.quiz-card.selected .quiz-launch').click();
   const link = await createRoom(host);
   return { host, link };
 }

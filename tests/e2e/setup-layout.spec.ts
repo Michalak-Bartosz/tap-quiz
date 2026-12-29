@@ -11,7 +11,7 @@ for (const { width, height, pinned } of [
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.locator('.quiz-card .quiz-select').first().click();
-    await page.getByRole('button', { name: /Set up a Room/ }).click();
+    await page.locator('.quiz-card.selected .quiz-launch').click();
     const copy = page.locator('.setup-copy');
     const form = page.locator('.setup-options');
     await expect(copy).toHaveCSS('position', pinned ? 'sticky' : 'static');
@@ -28,7 +28,7 @@ test('a saved rule set with a one-word name stays inside a narrow phone', async 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./');
   await page.locator('.quiz-card .quiz-select').first().click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await expect(page.locator('.saved-preset')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
@@ -37,7 +37,7 @@ test('the length estimate follows the time per question picked in the rules', as
   await useEnglish(page);
   await page.goto('./');
   await page.locator('.quiz-card .quiz-select').first().click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   const card = page.locator('.setup-quiz-card');
   const questions = Number(/(\d+) questions/.exec(await card.innerText())![1]);
   await page.locator('.room-advanced > summary').click();

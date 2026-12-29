@@ -16,7 +16,7 @@ const PROFILES: Profile[] = [
 /** What changes between runs: room ids and links, QR codes, timers and scores that depend on speed. */
 const volatile = (page: Page) => [
   '.timer-orb, .countdown-ring, .player-clock, .player-progress, .room-qr, .qr-code, svg[role="img"][aria-label*="QR" i], canvas',
-  '.stage-scores, .player-self-score, .result-stats, .score-value, .link-field, .room-code, .room-id',
+  '.stage-scores, .player-self-score, .result-stats, .score-value, .link-field, .room-id',
 ].map((selector) => page.locator(selector));
 
 async function shot(page: Page, name: string) {

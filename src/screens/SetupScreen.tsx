@@ -74,8 +74,9 @@ export function SetupScreen({ app }: { app: AppModel }) {
               if (patch.roomLanguage !== undefined) setRoomLanguage(patch.roomLanguage);
               if (patch.playerLanguage !== undefined) setPlayerLanguage(patch.playerLanguage);
             }} />
-          <div className="privacy-note"><span><Icon name="lock" size="1.4em" /></span><p><strong>{t('privacyHeadline')}</strong> {t('privacyDescription')}</p></div>
-          <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : peerError ? <>{t('retryHosting')} <Icon name="refresh" /></> : <>{t('createRoom')} <Icon name="arrowForward" /></>}</button>
+          <div className="start-bar">
+            <button className="button button-primary button-wide" disabled={hostBusy} onClick={() => void beginHostRoom()}>{hostBusy ? <><span className="spinner" /> {t('startingRoom')}</> : peerError ? <>{t('retryHosting')} <Icon name="refresh" /></> : <>{t('createRoom')} <Icon name="arrowForward" /></>}</button>
+          </div>
           <p className="small-note">{t('roomLinkReady')}</p>
         </section>
       </div>

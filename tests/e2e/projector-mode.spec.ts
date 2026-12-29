@@ -11,7 +11,7 @@ test('projector mode is a per-device Host setting, off the Host screens and inde
   // The library has no projector toggle: it is a Host-display setting.
   await expect(page.locator('.projector-toggle')).toHaveCount(0);
   await page.locator('.quiz-card').first().locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   await page.getByRole('button', { name: /Create Room/ }).click();
   const toggle = page.getByRole('button', { name: 'Projector mode' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');

@@ -27,7 +27,7 @@ async function practiceAndRoom(context: BrowserContext) {
   await expect(page.locator('.practice-feedback')).toBeVisible();
   await page.goto('/');
   await page.locator('.quiz-card').first().locator('.quiz-select').click();
-  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await page.locator('.quiz-card.selected .quiz-launch').click();
   const link = await createRoom(page);
   return { page, link, errors };
 }

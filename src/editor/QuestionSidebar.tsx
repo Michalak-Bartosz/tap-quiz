@@ -86,6 +86,9 @@ export function QuestionSidebar({ questions, selected, invalid, icon, color, qui
     const gap = parseFloat(getComputedStyle(list).paddingTop);
     if (at.top < box.top + gap) list.scrollTop -= box.top + gap - at.top;
     else if (at.bottom > bottom - gap) list.scrollTop += at.bottom - bottom + gap;
+    // At its very end the list can still reach under the save bar while the page is not scrolled: the page has to move then.
+    const hidden = row.getBoundingClientRect().bottom - (bottom - gap);
+    if (hidden > 1) window.scrollBy(0, hidden);
   }, [selected, questions.length]);
 
   // Moving a row down takes its DOM node, and the keyboard focus with it.
