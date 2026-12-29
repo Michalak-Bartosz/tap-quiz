@@ -21,3 +21,13 @@ for (const { width, height, pinned } of [
     expect(overlap).toBe(false);
   });
 }
+
+test('a saved rule set with a one-word name stays inside a narrow phone', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tapquiz_rule_presets_v1', JSON.stringify([{ id: 'long', name: 'W'.repeat(30), options: {} }])));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  await page.locator('.quiz-card .quiz-select').first().click();
+  await page.getByRole('button', { name: /Set up a Room/ }).click();
+  await expect(page.locator('.saved-preset')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
