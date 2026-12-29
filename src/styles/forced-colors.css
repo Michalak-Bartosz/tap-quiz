@@ -1,7 +1,8 @@
 /* Windows High Contrast / forced-colors: box-shadows, gradients and fills are replaced by system colours, so any state
  * that is shown only through them disappears. Give those states real borders and outlines, and keep focus rings. */
 @media (forced-colors: active) {
-  :focus-visible { outline: 0.1875rem solid Highlight; outline-offset: 0.125rem; }
+  /* A screen's heading is focused by the app, not a control: no ring (see focus.css). */
+  :focus-visible:not(h1[tabindex='-1']) { outline: 0.1875rem solid Highlight; outline-offset: 0.125rem; }
   /* Answer fields have no ring of their own: their row shows the focus by its border colour, which is repainted. */
   .editor-option:focus-within, .order-row:focus-within { outline: 0.1875rem solid Highlight; }
   .button, .button-primary, .answer-option, .icon-button { border: 0.125rem solid ButtonText; }

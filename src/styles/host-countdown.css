@@ -1,0 +1,13 @@
+/* The 3-2-1 is the whole screen on the Host too: the panel around it reaches the bottom of the window at every size and looks
+ * the same before every question. It does not follow the question's layout, which stretches only on a wide window without
+ * media and left the panel ending right under the number. */
+.app-shell:has(> .host-room-countdown) { display: flex; flex-direction: column; }
+/* A flex item with auto side margins shrinks to its content unless it is given the width. */
+.host-room-page.host-room-countdown { display: flex; flex: 1 0 auto; flex-direction: column; width: 100%; }
+.host-room-countdown > .room-layout-playing { flex: 1; grid-template-rows: 1fr; }
+/* A phone held sideways: the number still fits without scrolling. */
+@media (max-height: 30rem) {
+  .host-room-page.host-room-countdown { padding-block: var(--space-2); }
+  .host-room-countdown .roster-panel { padding-block: var(--space-2); }
+  .host-room-countdown .get-ready { gap: var(--space-1); }
+}

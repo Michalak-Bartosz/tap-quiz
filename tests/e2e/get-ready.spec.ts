@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { createRoom, halfMinute, joinPhone, openQuiz, seedQuiz } from './helpers/room';
+import { png } from './helpers/media';
+import { createRoom, halfMinute, joinPhone, openQuiz, openRoom, question, seedQuiz } from './helpers/room';
 
 async function room(context: BrowserContext, options: object, phoneClockSkewMs = 0) {
   const questions = halfMinute('2 + 2?', '3 + 3?');
@@ -51,4 +52,35 @@ test('a phone whose clock runs ahead never gets stuck on "Get ready" when the co
   await expect(phone.locator('.answer-option').first()).toBeVisible({ timeout: 10_000 });
   await expect(phone.locator('.get-ready')).toHaveCount(0);
   await expect(phone.locator('.answer-option').first()).toBeEnabled();
+});
+
+// The panel around the number used to end right under it before a picture or a clip, and in a narrow or low window.
+for (const [name, extra] of [['a text', {}], ['a picture', { imageUrl: png(600, 200) }]] as const) {
+  test(`the countdown before ${name} question fills the Host window at every size`, async ({ context }) => {
+    const { host, link } = await openRoom(context, [question('2 + 2?', extra)], { rules: { getReady: true, autoEndWhenAllAnswered: false } });
+    await joinPhone(context, link, 'Ola');
+    await host.bringToFront();
+    // The Host's clock stands still, so the countdown stays on screen while the window changes.
+    await host.evaluate(() => { const now = Date.now(); Date.now = () => now; });
+    await host.getByRole('button', { name: /Start game/ }).click();
+    await expect(host.locator('.get-ready')).toBeVisible();
+    for (const [width, height] of [[1920, 1080], [1280, 600], [800, 600], [390, 844], [844, 390]]) {
+      await host.setViewportSize({ width, height });
+      await expect.poll(() => host.evaluate(() => {
+        const gap = innerHeight - document.querySelector('.roster-panel')!.getBoundingClientRect().bottom;
+        const scroll = document.documentElement.scrollHeight - innerHeight;
+        return gap >= 0 && gap <= innerHeight * 0.05 && scroll <= 0 ? 'full' : `gap ${Math.round(gap)}, scroll ${scroll}`;
+      }), { message: `${width}x${height}` }).toBe('full');
+    }
+  });
+}
+
+test('projector mode draws no ring around the heading that takes the focus at the countdown', async ({ context }) => {
+  const { host } = await room(context, { autoEndWhenAllAnswered: false });
+  await host.getByRole('button', { name: 'Projector mode' }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.get-ready')).toBeVisible();
+  const heading = host.getByRole('heading', { level: 1 });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS('outline-style', 'none');
 });
