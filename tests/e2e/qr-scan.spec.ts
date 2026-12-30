@@ -59,3 +59,17 @@ test('a device without a camera offers no scanning', async ({ context }) => {
   const phone = await openJoinByHand(context, 'none');
   await expect(phone.getByRole('button', { name: 'Scan QR code' })).toHaveCount(0);
 });
+
+// The button to scan made the form taller: on a phone held sideways the pinned "Join Room" lay over the name field.
+test('a phone held sideways shows the name field above the pinned button', async ({ context }) => {
+  const phone = await openJoinByHand(context, 'working');
+  await expect(phone.getByRole('button', { name: 'Scan QR code' })).toBeVisible();
+  for (const [width, height] of [[844, 390], [740, 360], [667, 375]]) {
+    await phone.setViewportSize({ width, height });
+    await expect.soft.poll(async () => {
+      const name = (await phone.getByLabel('Your name').boundingBox())!;
+      const join = (await phone.getByRole('button', { name: /Join Room/ }).boundingBox())!;
+      return name.y + name.height - join.y;
+    }, { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
+  }
+});
