@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { APP_URL, appServer, expectOptions, MOCK_URL, mockServer, recording } from './playwright.shared';
+import { MOCK_TRANSPORT_SPECS } from './tests/e2e/mockTransportSpecs';
 
 /**
  * Cross-browser and device emulation: the engines and screens that Chromium on a desktop does not cover (iOS Safari,
@@ -13,12 +14,7 @@ const chromiumPath = process.env.PW_CHROMIUM_PATH;
 const chromium = chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {};
 
 /** Specs that need a working Room run against the in-browser transport stub, as in the main config; the rest use the app as it ships. */
-const mockTransportSpecs = new Set([
-  'auto-end', 'answer-lock', 'live-game', 'join-edge', 'host-takeover', 'player-flow', 'question-types', 'multi-answer', 'host-flow', 'demo-quizzes', 'free-answers',
-  'many-players', 'translations-play', 'room-options', 'host-keyboard', 'host-tv', 'host-podium-edge', 'host-reveal', 'host-tv-media', 'player-edge',
-  'player-resume', 'edge-flow', 'chaos-game', 'youtube-controls', 'youtube-practice', 'practice-media-slot', 'youtube-clip-modes', 'youtube-ad-cover', 'practice-answer-size',
-  'media-preload-toast', 'host-media-layout', 'countdown-haptics', 'back-button', 'forced-colors', 'large-text', 'long-names', 'host-result-fit',
-]);
+const mockTransportSpecs = new Set(MOCK_TRANSPORT_SPECS);
 
 /**
  * WebKit on a shared runner paints in software: with the Host's running animations a page gets one or two animation frames a
