@@ -83,7 +83,6 @@ test('a phone plays every kind of question, leaving the browser and reloading on
     await join(phone, host, link, { locale: 'en', theme: 'light' });
     console.log('phone:', await phone.evaluate<string>('return `${innerWidth}x${innerHeight} @${devicePixelRatio} ${navigator.userAgent}`;'));
 
-    if (test.info().retry > 0) await phone.evaluate('window.scrollTo = () => {}; return null;');
     await host.getByRole('button', { name: /Start game/ }).click();
     await phone.waitFor('.answer-option', { timeout: 30_000 });
     await phone.screenshot('en-10-choice');
@@ -99,18 +98,7 @@ test('a phone plays every kind of question, leaving the browser and reloading on
     await host.getByRole('button', { name: /Next question/ }).click();
     await phone.waitFor('.slider-input', { timeout: 30_000 });
     await expectOnScreen(phone, '.slider-input, .slider-answer .button');
-    // TEMP diagnostic (do not merge): the first try runs the app as it is, the retry without any window.scrollTo.
-    await phone.evaluate(`
-      window.seen = [];
-      const note = (e) => window.seen.push(e.type + ':' + (e.target.className || e.target.tagName) + (e.touches && e.touches[0] ? '@' + Math.round(e.touches[0].clientX) + ',' + Math.round(e.touches[0].clientY) : '') + (e.type === 'input' ? '=' + e.target.value : ''));
-      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointercancel', 'input', 'click', 'scroll']) document.addEventListener(type, note, { capture: true, passive: true });
-      return null;`);
-    const where = () => phone.evaluate<string>('const r = document.querySelector(".slider-input").getBoundingClientRect(); const v = window.visualViewport; return JSON.stringify({ y: scrollY, h: document.documentElement.scrollHeight, inner: innerHeight, vv: [v.offsetTop, v.height, v.scale], slider: [r.x, r.y, r.width, r.height].map(Math.round), seen: window.seen.slice(0, 40) });');
-    console.log('slider before:', await where(), 'retry', test.info().retry);
     await phone.drag('.slider-input', 0.5, 0.8);
-    console.log('slider after first drag:', await where());
-    await phone.drag('.slider-input', 0.5, 0.8);
-    console.log('slider after second drag:', await where());
     const picked = await phone.evaluate<number>('return Number(document.querySelector(".slider-value").textContent);');
     expect.soft(picked, 'a finger drag moves the slider').toBeGreaterThan(12);
     await phone.screenshot('en-20-slider');
