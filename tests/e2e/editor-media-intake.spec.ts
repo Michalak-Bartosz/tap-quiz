@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
-import { stubYouTube } from './helpers/youtube';
+import { stubYouTube, youtube } from './helpers/youtube';
 import { clipFile, clipSource, pasteLink, removeClip, wav } from './helpers/media';
 
 /** A picture drawn by the browser, big enough to survive re-encoding checks. */
@@ -114,46 +114,87 @@ test('a linked picture is copied into the quiz when its site allows it, and stay
   await expect(preview(page)).toHaveAttribute('src', 'https://closed.example.test/a.png');
 });
 
-test('the fragment of a recording is marked while listening to it', async ({ page }) => {
+/** Pulls a handle of the fragment slider, or the fragment itself, sideways by so many seconds. */
+async function pull(page: Page, what: Locator, seconds: number, duration: number) {
+  await what.scrollIntoViewIfNeeded();
+  const rail = (await page.locator('.clip-slider-rail').boundingBox())!;
+  const box = (await what.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + (seconds / duration) * rail.width, y, { steps: 5 });
+  await page.mouse.up();
+}
+
+test('the fragment of a recording is set with the two handles of its slider', async ({ page }) => {
   await page.getByRole('button', { name: 'Add media' }).click();
   await clipFile(page).setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(4, 16) });
   const player = page.locator('audio.media-preview-player');
-  const seek = (seconds: number) => player.evaluate((audio: HTMLAudioElement, at) => { audio.currentTime = at; }, seconds);
-  const startHere = page.getByRole('button', { name: 'Start here' });
-  const endHere = page.getByRole('button', { name: 'End here' });
-  await seek(1);
-  await expect(page.getByText('Now: 0:01')).toBeVisible();
-  await startHere.click();
-  await expect(page.getByLabel('Start', { exact: true })).toHaveValue('1');
-  await expect(endHere).toBeDisabled();
-  await seek(2);
-  await endHere.click();
-  await expect(page.getByLabel('End', { exact: true })).toHaveValue('2');
+  const at = () => player.evaluate((audio: HTMLAudioElement) => ({ paused: audio.paused, time: audio.currentTime }));
+  const startHandle = page.getByRole('slider', { name: 'Fragment start' });
+  const endHandle = page.getByRole('slider', { name: 'Fragment end' });
+  const start = page.getByLabel('Start', { exact: true });
+  const end = page.getByLabel('End', { exact: true });
+  await expect(endHandle).toHaveAttribute('aria-valuenow', '4');
+
+  await pull(page, startHandle, 1, 4);
+  await expect(start).toHaveValue('1');
+  // A clip with no end keeps running to the end of the recording.
+  await expect(end).toHaveValue('');
+  await pull(page, endHandle, -2, 4);
+  await expect(end).toHaveValue('2');
+  // The player stands where the handle was let go, to check it by eye and ear.
+  expect(await at()).toEqual({ paused: true, time: 2 });
+
+  // Between the handles the fragment moves whole.
+  await pull(page, page.locator('.clip-slider-range'), 1, 4);
+  await expect(start).toHaveValue('2');
+  await expect(end).toHaveValue('3');
+  await expect(page.locator('.clip-slider-scale strong')).toHaveText('0:02–0:03 · 1 s');
+  // A tap beside it brings it there.
+  const rail = (await page.locator('.clip-slider-rail').boundingBox())!;
+  await page.mouse.click(rail.x + rail.width / 8, rail.y + rail.height / 2);
+  await expect(start).toHaveValue('0.5');
+  await expect(end).toHaveValue('1.5');
+
+  await endHandle.press('ArrowRight');
+  await expect(end).toHaveValue('2.5');
+  await endHandle.press('Shift+ArrowLeft');
+  await expect(end).toHaveValue('2.4');
+  // A handle never passes the other one.
+  await startHandle.press('End');
+  await expect(start).toHaveValue('1.9');
+  await startHandle.press('Home');
+  await expect(start).toHaveValue('0');
+
+  await endHandle.press('Home');
+  await endHandle.press('ArrowRight');
   await page.getByRole('button', { name: 'Play the fragment' }).click();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-  // It stops by itself at the marked end.
+  // It stops by itself at the end of the fragment.
   await expect(page.getByRole('button', { name: 'Play the fragment' })).toBeVisible();
-  const at = await player.evaluate((audio: HTMLAudioElement) => ({ paused: audio.paused, time: audio.currentTime }));
-  expect(at.paused).toBe(true);
-  expect(at.time).toBeGreaterThanOrEqual(2);
-  expect(at.time).toBeLessThan(3);
-  // Marking a start past the end drops the end.
-  await seek(3);
-  await startHere.click();
-  await expect(page.getByLabel('End', { exact: true })).toHaveValue('');
+  const stopped = await at();
+  expect(stopped.paused).toBe(true);
+  expect(stopped.time).toBeGreaterThanOrEqual(1.5);
+  expect(stopped.time).toBeLessThan(2.5);
 });
 
-test('YouTube is loaded only on request, then marks the fragment from where it stands', async ({ page }) => {
-  await stubYouTube(page, { currentTime: 75 });
+test('YouTube is loaded only on request, and its slider does not start the video', async ({ page }) => {
+  await stubYouTube(page, { duration: 300 });
   await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
   await page.route('https://www.youtube.com/oembed**', (route) => route.abort());
   await page.reload();
   await page.getByRole('button', { name: /Create quiz/ }).click();
   await page.getByRole('button', { name: 'Add media' }).click();
   await pasteLink(page, 'https://youtu.be/dQw4w9WgXcQ');
+  await expect(page.getByRole('slider')).toHaveCount(0);
   await page.getByRole('button', { name: 'Listen and trim' }).click();
-  await page.getByRole('button', { name: 'Start here' }).click();
-  await expect(page.getByLabel('Start', { exact: true })).toHaveValue('1:15');
+  await pull(page, page.getByRole('slider', { name: 'Fragment end' }), -240, 300);
+  await expect(page.getByLabel('End', { exact: true })).toHaveValue(/^(59(\.\d)?|1:00(\.\d)?)$/);
+  await page.getByRole('slider', { name: 'Fragment start' }).press('PageUp');
+  await expect(page.getByLabel('Start', { exact: true })).toHaveValue('10');
+  expect((await youtube(page).read()).playRequests).toBe(0);
 });
 
 test('a pasted audio Data URL is a clip like any other, and can be removed', async ({ page }) => {
@@ -183,6 +224,6 @@ test('without internet the trimmer does not blame the link, and plays it once th
 
   online = true;
   await context.setOffline(false);
-  await expect(page.getByRole('button', { name: 'Set as start' }).or(page.getByRole('button', { name: 'Start here' }))).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play the fragment' })).toBeVisible();
   await expect(toast(page, /No internet, so the recording/)).toHaveCount(0);
 });

@@ -41,9 +41,10 @@
 .media-preview-player { width: 100%; }
 .media-upload { display: grid; gap: var(--space-2); }
 .media-upload p { margin: 0; font-size: var(--fs-xs); }
-.clip-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--space-2); margin: var(--space-1) 0 0; padding: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
+.clip-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--space-2); margin: var(--space-1) 0 0; padding: var(--space-3); border: var(--hairline) solid var(--line); border-radius: var(--radius-md); }
 .clip-settings legend { padding: 0 var(--space-1h); color: var(--muted); font: 700 var(--fs-2xs) var(--font-mono); }
 .clip-settings :is(.field-hint, .check-row) { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 19.9rem) { .clip-settings { grid-template-columns: 1fr; } }
 
 /* Answers */
 .editor-options { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2h); }
@@ -91,7 +92,6 @@
 
 @media (max-width: 47.4375rem) {
   .editor-options { grid-template-columns: 1fr; }
-  .clip-settings { grid-template-columns: 1fr; }
   .editor-head h2 { font-size: var(--fs-xl); }
   .editor-card { padding: var(--space-3); }
 }

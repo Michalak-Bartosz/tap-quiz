@@ -167,7 +167,7 @@ test('a picture from a link, and a link that does not load', async ({ page }) =>
   expect((await saved(page)).questions[0].imageUrl).toMatch(/^data:image\/png/);
 });
 
-test('a clip has a start and either an end or a length', async ({ page }) => {
+test('a clip has a start and an end, or runs to the end of its recording', async ({ page }) => {
   await newQuiz(page);
   await openMedia(page);
   await serveClip(page);
@@ -175,13 +175,8 @@ test('a clip has a start and either an end or a length', async ({ page }) => {
   await expect(page.locator('audio.media-preview-player')).toBeVisible();
   const start = page.getByLabel('Start', { exact: true });
   const end = page.getByLabel('End', { exact: true });
-  const length = page.getByLabel('Length (s)');
   await start.fill('3');
-  await end.fill('12');
-  await length.fill('5');
-  await expect(end).toHaveValue('');
   await end.fill('10.5');
-  await expect(length).toHaveValue('');
   expect((await saved(page)).questions[0]).toMatchObject({ audioStartSec: 3, audioEndSec: 10.5 });
   await page.getByRole('button', { name: 'Edit quiz: Media quiz' }).click();
   await expect(start).toHaveValue('3');

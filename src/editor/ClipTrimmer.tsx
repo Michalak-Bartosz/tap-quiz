@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadYouTubeApi, loadSoundCloud, callYouTubePlayer, type YouTubePlayerInstance } from '../media/youtubeApi';
-import { formatClock } from '../media/mediaClip';
 import { Icon } from '../ui/Icon';
+import { InfoTip } from '../ui/InfoTip';
+import { ClipSlider } from './ClipSlider';
+import type { ClipPart, ClipRange } from './clipRange';
 import type { EditorText } from './editorText';
 
 type TrimSource =
@@ -14,21 +16,29 @@ type Props = {
   start: number;
   end: number | undefined;
   tx: EditorText;
-  onStart: (seconds: number) => void;
-  onEnd: (seconds: number) => void;
+  onRange: (part: ClipPart, range: ClipRange) => void;
 };
 
-type Playback = { now: () => number; play: (from: number) => void; pause: () => void };
+type Playback = {
+  now: () => number;
+  /** 0 or not finite while the player cannot tell. */
+  duration: () => number;
+  play: (from: number) => void;
+  pause: () => void;
+  /** Stands at a moment without playing, to see and check it. */
+  show: (at: number, settled: boolean) => void;
+};
 
 const POLL_MS = 100;
 const YOUTUBE_PAUSED = 2;
-const tenth = (seconds: number) => Math.round(seconds * 10) / 10;
+/** Playing, paused and buffering: a seek in any other state would start the video. */
+const SEEKABLE = [1, YOUTUBE_PAUSED, 3];
 
 /**
- * The recording itself, to find the fragment by ear: listen, then mark where it starts and ends.
+ * The recording itself, to find the fragment by ear: listen, and pull the handles to where it starts and ends.
  * Key it by the source, so another recording starts from a clean state.
  */
-export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
+export function ClipTrimmer({ source, start, end, tx, onRange }: Props) {
   const playback = useRef<Playback | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const startAt = useRef(start);
@@ -40,6 +50,11 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
   /** Counts the reloads after the connection came back. */
   const [round, setRound] = useState(0);
   const [now, setNow] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const measure = useCallback(() => {
+    const length = playback.current?.duration() ?? 0;
+    if (Number.isFinite(length) && length > 0) setDuration(length);
+  }, []);
   const soundcloud = source.kind === 'soundcloud';
   const videoId = source.kind === 'youtube' ? source.videoId : source.kind === 'soundcloud' ? source.track : '';
   // Offline, a recording on the web says nothing about its link.
@@ -59,6 +74,7 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
     if (!open || !videoId || !box) return undefined;
     let disposed = false;
     let player: YouTubePlayerInstance | null = null;
+    let state = -1;
     const target = box.appendChild(document.createElement('div'));
     (soundcloud ? loadSoundCloud() : loadYouTubeApi()).then((api) => {
       if (disposed) return;
@@ -70,12 +86,19 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
             const current = player!;
             playback.current = {
               now: () => { try { return current.getCurrentTime() || 0; } catch { return 0; } },
+              duration: () => { try { return current.getDuration() || 0; } catch { return 0; } },
               play: (from) => { callYouTubePlayer(current, 'seekTo', from, true); callYouTubePlayer(current, 'playVideo'); },
               pause: () => callYouTubePlayer(current, 'pauseVideo'),
+              show: (at, settled) => {
+                if (!SEEKABLE.includes(state)) return;
+                callYouTubePlayer(current, 'pauseVideo');
+                if (settled) callYouTubePlayer(current, 'seekTo', at, true);
+              },
             };
             setReady(true);
+            measure();
           },
-          onStateChange: ({ data }) => { if (data === api.PlayerState.ENDED || data === YOUTUBE_PAUSED) setPreviewing(false); },
+          onStateChange: ({ data }) => { state = data; if (data === api.PlayerState.ENDED || data === YOUTUBE_PAUSED) setPreviewing(false); },
           onError: fail,
         },
       });
@@ -86,7 +109,7 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
       callYouTubePlayer(player, 'destroy');
       box.replaceChildren();
     };
-  }, [open, videoId, soundcloud, round, fail]);
+  }, [open, videoId, soundcloud, round, fail, measure]);
 
   // The embed reports no position by itself, and a fragment has to stop on time.
   useEffect(() => {
@@ -94,23 +117,27 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
     const timer = window.setInterval(() => {
       const at = playback.current?.now() ?? 0;
       setNow(at);
+      measure();
       if (previewing && end !== undefined && at >= end) {
         playback.current?.pause();
         setPreviewing(false);
       }
     }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [ready, previewing, end, source.kind]);
+  }, [ready, previewing, end, source.kind, measure]);
 
   const media = (element: HTMLMediaElement | null) => {
     playback.current = element && {
       now: () => element.currentTime,
+      duration: () => element.duration,
+      show: (at) => { element.pause(); element.currentTime = at; },
       play: (from) => { element.currentTime = from; void element.play().catch(() => setPreviewing(false)); },
       pause: () => element.pause(),
     };
   };
   const mediaEvents = {
-    onLoadedMetadata: () => setReady(true),
+    onLoadedMetadata: () => { setReady(true); measure(); },
+    onDurationChange: measure,
     onTimeUpdate: () => setNow(playback.current?.now() ?? 0),
     onPause: () => setPreviewing(false),
     onError: fail,
@@ -121,7 +148,10 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
     else playback.current?.play(start);
     setPreviewing(!previewing);
   };
-  const mark = (set: (seconds: number) => void) => set(tenth(playback.current?.now() ?? 0));
+  const show = (at: number, settled: boolean) => {
+    setPreviewing(false);
+    playback.current?.show(at, settled);
+  };
 
   return (
     <div className="clip-trimmer">
@@ -137,14 +167,13 @@ export function ClipTrimmer({ source, start, end, tx, onStart, onEnd }: Props) {
           </button>
         ) : <button type="button" className="button button-quiet" onClick={() => setOpen(true)}><Icon name="playArrow" size="1em" /> {tx('trimOpen')}</button>)}
       {failed && <small className="form-error" role="alert">{tx(failed === 'offline' ? 'trimOfflineError' : source.kind === 'file' ? 'trimLinkError' : soundcloud ? 'trimTrackError' : 'trimVideoError')}</small>}
-      {ready && !failed && (
+      {ready && !failed && <>
+        {duration > 0 && <ClipSlider duration={duration} start={start} end={end} now={now} tx={tx} onChange={onRange} onSeek={show} />}
         <div className="clip-trimmer-actions">
           <button type="button" className="button button-quiet" onClick={preview}><Icon name={previewing ? 'pause' : 'playArrow'} size="1em" /> {tx(previewing ? 'trimStop' : 'trimPlay')}</button>
-          <button type="button" className="button button-quiet" onClick={() => mark(onStart)}>{tx('trimSetStart')}</button>
-          <button type="button" className="button button-quiet" disabled={tenth(now) <= start} onClick={() => mark(onEnd)}>{tx('trimSetEnd')}</button>
-          <small className="clip-trimmer-now">{tx('trimNow', { time: formatClock(now) })}</small>
+          {duration > 0 && <InfoTip text={tx('trimSliderTip')} />}
         </div>
-      )}
+      </>}
     </div>
   );
 }
