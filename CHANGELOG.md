@@ -4,8 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- In the editor a clip's fragment is set on a line as long as the recording: drag its two handles, or the fragment itself. It takes the place of the Start here and End here buttons and the Length field, and on a phone the save bar no longer lets the form show through.
-- **Join a game** can scan the Host's QR code with the camera, on devices that have one. Pasting the link works as before.
+- In the editor a clip's fragment is set on a line as long as the recording: drag its two handles, or the fragment itself. It takes the place of the Start here and End here buttons and the Length field, and on a phone the save bar no longer lets the form show through. An upright video is no longer taller than the screen, and a start past the end of the recording is pointed out.
+- **Join a game** can scan the Host's QR code with the camera, on devices that have one. Pasting the link works as before. On a phone held sideways the camera picture takes the height of the screen.
 - In the browser window of a small laptop (1366x768, about 650 px high) a result with two Players no longer hides the second one under the bottom buttons.
 - In a browser window on a laptop (about 650px high: a 1366x768 or 1280x720 screen with its tabs and bars) the lobby, a result, an ordering or slider question with hearts and a 720p projector's long questions no longer scroll, and the final podium stands above **Play again** instead of under it.
 - On a phone held sideways the name field on the Join screen is no longer hidden under **Join Room** (it was, with the new **Scan QR code** button).

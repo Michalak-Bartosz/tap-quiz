@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 import { stubYouTube, youtube } from './helpers/youtube';
-import { clipFile, clipSource, pasteLink, removeClip, wav } from './helpers/media';
+import { clipFile, clipSource, pasteLink, removeClip, uprightVideo, wav } from './helpers/media';
 
 /** A picture drawn by the browser, big enough to survive re-encoding checks. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAFElEQVR42mP8z8Dwn4EIwDiqkL4KAcT9GO0U4BxoAAAAAElFTkSuQmCC', 'base64');
@@ -178,6 +178,29 @@ test('the fragment of a recording is set with the two handles of its slider', as
   expect(stopped.paused).toBe(true);
   expect(stopped.time).toBeGreaterThanOrEqual(1.5);
   expect(stopped.time).toBeLessThan(2.5);
+});
+
+test('an upright video leaves room for the slider under it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add media' }).click();
+  await clipFile(page).setInputFiles({ name: 'upright.webm', mimeType: 'video/webm', buffer: uprightVideo() });
+  const video = page.locator('video.media-preview-player');
+  await expect(video).toBeVisible();
+  await expect.poll(async () => (await video.boundingBox())!.height).toBeLessThanOrEqual(page.viewportSize()!.height / 2 + 1);
+});
+
+test('a start past the end of the recording is said in words', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add media' }).click();
+  await clipFile(page).setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: wav(4, 16) });
+  await expect(page.getByRole('slider', { name: 'Fragment start' })).toBeVisible();
+  const warning = page.getByText('The fragment starts after the recording ends');
+  await expect(warning).toHaveCount(0);
+  const start = page.getByLabel('Start', { exact: true });
+  await start.fill('9');
+  await start.blur();
+  await expect(warning).toBeVisible();
+  await page.getByRole('slider', { name: 'Fragment start' }).press('Home');
+  await expect(start).toHaveValue('0');
+  await expect(warning).toHaveCount(0);
 });
 
 test('YouTube is loaded only on request, and its slider does not start the video', async ({ page }) => {

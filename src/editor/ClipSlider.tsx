@@ -120,6 +120,8 @@ export function ClipSlider({ duration, start, end, now, tx, onChange, onSeek }: 
         <strong>{tx('trimRange', { from: formatClock(shown.start), to: formatClock(shown.end), length: formatNumberText(Math.round((shown.end - shown.start) * 10) / 10, document.documentElement.lang) })}</strong>
         <span>{formatClock(duration)}</span>
       </div>
+      {/* The line can only draw what the recording holds, so a start typed or imported past its end is said in words. */}
+      {start >= duration && <small className="form-error" role="alert">{tx('trimPastEnd')}</small>}
     </div>
   );
 }
