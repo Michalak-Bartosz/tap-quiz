@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes } from './helpers/host-fit';
-import { png } from './helpers/media';
+import { png, wav } from './helpers/media';
 import { createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
 import { stubYouTube } from './helpers/youtube';
 
@@ -153,4 +153,15 @@ test('a short question and thirteen names fit 720p and 1024x600', async ({ conte
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.active-player-list > li')).toHaveCount(names.length);
   await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'crowd' }, 'question');
+});
+
+// Side by side in the narrow column of a 1024x768 projector the picture was 218px wide under and over empty space.
+test('a picture beside a sound takes its column on a 1024x768 screen', async ({ context }) => {
+  await context.route('https://example.com/sound.wav', (route) => route.fulfill({ body: wav(1), contentType: 'audio/wav' }));
+  const asked = question(LONG_TEXT, { options: LONG_OPTIONS, imageUrl: png(1600, 900), autoCinema: false, audioSourceType: 'url', audioUrl: 'https://example.com/sound.wav' });
+  const host = await hostWith(context, asked, LONG_NAMES.slice(0, 6));
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.host-question-image')).toBeVisible();
+  await expectFitsAtEverySize(host, fitSizes('1024x768', true), { id: 'sound' }, 'question');
+  await expect.poll(async () => (await host.locator('.host-media-player .image-stage').boundingBox())!.height).toBeGreaterThanOrEqual(180);
 });

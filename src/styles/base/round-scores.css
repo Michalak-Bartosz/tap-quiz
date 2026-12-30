@@ -12,6 +12,8 @@
 .answer-distribution > div, .team-standings > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-radius: var(--radius-sm); padding: var(--space-2h) var(--space-2h); background: var(--surface); font-size: var(--fs-2xs); }
 /* An answer takes a second line before it is cut: the room has to read the wrong ones too. */
 .answer-distribution > div > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
+/* A long one keeps one line, as it did: it is read whole in the answer above, and two lines pushed a narrow summary off. */
+.answer-distribution > div > span[data-long] { -webkit-line-clamp: 1; line-clamp: 1; }
 .answer-distribution > div > strong, .team-standings b { flex: 0 0 auto; font: 700 var(--fs-2xs) var(--font-mono); }
 .team-standings { display: grid; gap: var(--space-1h); margin: var(--space-3) 0; }
 .team-standings > div > strong { flex: 1; }

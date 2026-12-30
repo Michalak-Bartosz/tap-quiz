@@ -42,9 +42,9 @@ function normalizeBuzzer(raw: Record_): Record_ {
 
 function normalizePart(raw: unknown, index: number): unknown {
   if (!isRecord(raw)) return raw;
-  // Every field of a part is text: a year or a number the assistant wrote bare is still what the host reads out.
+  // Apart from its weight every field of a part is text: a year or a number the assistant wrote bare is still what the host reads out.
   const part: Record_ = {};
-  for (const [key, value] of Object.entries(raw)) if (value !== null) part[key] = typeof value === 'number' ? String(value) : value;
+  for (const [key, value] of Object.entries(raw)) if (value !== null) part[key] = key === 'weight' ? toNumber(value) : typeof value === 'number' ? String(value) : value;
   if (typeof part.id !== 'string' || !part.id.trim()) part.id = `p${index + 1}`;
   return part;
 }
