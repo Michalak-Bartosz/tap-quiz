@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { animationsDone } from './helpers/settle';
 import { stubYouTube, youtube } from './helpers/youtube';
+import { png, wav } from './helpers/media';
 import { seedQuiz } from './helpers/room';
 
 // Regression: the answer tiles moved (by up to 200px) while a clip loaded or failed, so a Player could tap another answer than the one aimed at.
@@ -95,3 +96,29 @@ for (const size of SIZES) {
     expect(Math.max(...tops.map((top) => Math.abs(top - before)))).toBeLessThanOrEqual(2);
   });
 }
+
+// The picture and the sound of one question shared the little height a phone leaves them: the picture shrank to a
+// thumbnail, or to nothing above an uploaded sound, and the sound strip to a few millimetres.
+const SILENCE = `data:audio/wav;base64,${wav(20).toString('base64')}`;
+const PICTURE_AND_SOUND = {
+  'a YouTube sound': { ...CLIP, youtubeMode: 'audio' },
+  'an uploaded sound': { audioSourceType: 'base64', audioUrl: SILENCE, audioDurationSec: 20 },
+};
+for (const [name, sound] of Object.entries(PICTURE_AND_SOUND)) test(`Practice shows the picture of a question with ${name} on a phone`, async ({ page, context }) => {
+  await stubYouTube(context, { currentTime: 1 });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openPractice(page, { ...sound, imageUrl: png(600, 400) });
+  for (const [width, height] of [[360, 640], [390, 844], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => (await page.locator('.practice-play .image-stage').boundingBox())!.height, { message: `picture ${width}x${height}` }).toBeGreaterThanOrEqual(110);
+    if (!('youtubeMode' in sound)) continue;
+    const strip = page.locator('.practice-play .youtube-player');
+    await expect.poll(async () => (await strip.boundingBox())!.height, { message: `strip ${width}x${height}` }).toBeGreaterThanOrEqual(95);
+    await expect.poll(() => strip.evaluate((player) => {
+      const box = player.getBoundingClientRect();
+      const controls = player.querySelector('.youtube-controls-button')!.getBoundingClientRect().top;
+      return [...player.querySelectorAll('.youtube-cover > *')].map((art) => art.getBoundingClientRect())
+        .every((art) => art.left >= box.left && art.right <= box.right && art.top >= box.top && art.bottom <= controls);
+    }), { message: `art of the strip ${width}x${height}` }).toBe(true);
+  }
+});
