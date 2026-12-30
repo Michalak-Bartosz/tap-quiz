@@ -55,6 +55,10 @@
   /* Five or six teams in projector type still end above the buttons. */
   .host-stage.is-split .team-standings:has(> div:nth-child(5)) > div { padding-block: var(--space-1); }
   :root[data-projector='on'] .host-stage.is-split .answer-distribution > .distribution-row { padding-block: var(--space-1); }
-  .host-stage.is-split .host-order-list:has([data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .host-stage.is-split :is(.host-order-list, .host-multi-list) li[data-long] { font-size: var(--fs-md); line-height: 1.2; }
+}
+
+/* Long items to order stand two to a row on every screen: three slim cards in half the card were five lines high each. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-split .host-order-list:has([data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

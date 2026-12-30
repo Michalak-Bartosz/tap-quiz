@@ -13,11 +13,11 @@ const LONG = ['A', 'B', 'C', 'D'].map((letter) => `${letter} ${'a very long answ
 const MEDIUM = ['An old lighthouse', 'A wooden windmill', 'A stone footbridge', 'A small chapel here'];
 const picture = { imageUrl: png(160, 160), imageZoom: 2 };
 
-type Room = { players: number; longNames?: boolean; names?: readonly string[]; teams?: number; answered?: boolean; text: string; options: string[]; withPicture?: boolean };
+type Room = { players: number; longNames?: boolean; names?: readonly string[]; teams?: number; answered?: boolean; extra?: Record<string, unknown>; lives?: number; text: string; options: string[]; withPicture?: boolean };
 
-async function result(context: BrowserContext, { players, longNames, names, teams, text, options, withPicture = true, answered }: Room): Promise<Page> {
-  const host = await openSetup(context, [question(text, { options, ...(withPicture ? picture : {}) }), question('And the next one?')],
-    { rules: { autoEndWhenAllAnswered: false, getReady: false, lives: longNames || names ? 3 : 0 } });
+async function result(context: BrowserContext, { players, longNames, names, teams, text, options, withPicture = true, answered, extra, lives = longNames || names ? 3 : 0 }: Room): Promise<Page> {
+  const host = await openSetup(context, [question(text, { options, ...(withPicture ? picture : {}), ...extra }), question('And the next one?')],
+    { rules: { autoEndWhenAllAnswered: false, getReady: false, lives } });
   if (teams) {
     await host.locator('.radio-card').nth(1).click();
     await choose(host, 'Number of teams', new RegExp(`^${teams} `));
@@ -107,4 +107,13 @@ test('long names with hearts stay readable in a two-column ranking beside a pict
     await expectFits(host, [size]);
     await expect.poll(cut, { message: size }).toEqual([]);
   }
+});
+
+// The right order with long items stood in three slim cards, and six rows of ranking under the picture passed a 1080p window.
+test('a long correct order beside a picture and six Players', async ({ context }) => {
+  test.slow();
+  const options = ['The Eiffel Tower in Paris, the capital of France', 'The Colosseum in Rome, an ancient amphitheatre', 'The Opera House in Sydney, above the harbour', 'The clock tower of Big Ben in London, England'];
+  const names = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Krzysztof Wozniakows', 'Katarzyna Nowakowska'];
+  const host = await result(context, { players: names.length, names, text: 'Put the landmarks in the order they were built.', options, extra: { kind: 'ORDERING', correctOptionIndex: 0 }, lives: 0 });
+  await expectFits(host, ['1920x1080', '3840x2160', '1024x600', '1280x720']);
 });

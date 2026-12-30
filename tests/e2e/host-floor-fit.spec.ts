@@ -67,3 +67,25 @@ for (const [name, question] of Object.entries(CASES)) {
     }
   });
 }
+
+// Long answers two to a row in half a 1024x768 projector were 150px each: the floor panel and its verdict went under the button.
+test('the floor panel stays above the button with long texts, a picture and eight Players with hearts', async ({ context }) => {
+  test.slow();
+  const options = ['The Eiffel Tower in Paris, the capital of France', 'The Colosseum in Rome, an ancient amphitheatre', 'The Opera House in Sydney, above the harbour', 'The clock tower of Big Ben in London, England'];
+  const text = 'Which of the famous buildings seen in this photograph, taken at sunset from across the river, was the very first one to be completed, and in which city does it still stand?';
+  await seedQuiz(context, [{ ...base, ...picture, id: 'long', text, options }], { title: 'Floor quiz', rules: { getReady: false, lives: 3 } });
+  const host = await openQuiz(context, 'Floor quiz');
+  const link = await createRoom(host);
+  const names = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Ola', 'Bob', 'Kuba', 'Zosia'];
+  const phones: Page[] = [];
+  for (const name of names) phones.push(await openPhone(context, link, name, { viewport: null }));
+  await expect(host.locator('.roster-player')).toHaveCount(names.length);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phones[0].locator('.buzzer-button:not([aria-disabled="true"])').click();
+  await host.bringToFront();
+  await expect(host.locator('.buzzer-holder')).toContainText('has the floor');
+  for (const [width, height] of [[1024, 768], [1024, 600], [1280, 720]]) {
+    await host.setViewportSize({ width, height });
+    await expect.poll(() => pageOverflow(host), { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
+  }
+});
