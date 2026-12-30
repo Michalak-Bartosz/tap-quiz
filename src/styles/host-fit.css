@@ -97,4 +97,10 @@
   .host-room-media .roster-panel, .host-room-reveal .roster-panel { padding: var(--space-2) var(--space-3); }
   .host-room-media .host-stage, .host-room-reveal .host-stage { padding-top: 0; }
   .host-room-media .room-heading, .host-room-reveal .room-heading { margin-bottom: var(--space-1h); }
+  /* A result without a picture too: its heading gives way (kept for assistive tech), or the card ends below the window. */
+  .host-room-page:has(.summary-actions) { padding-block: var(--space-2); }
+  .host-room-page:has(.summary-actions) .roster-panel { padding: var(--space-2) var(--space-3); }
+  .host-room-page:has(.summary-actions) .host-stage { padding-top: 0; }
+  .host-room-page:has(.summary-actions) .room-heading { margin-bottom: var(--space-1h); }
+  .host-room-page:has(.summary-actions) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 }

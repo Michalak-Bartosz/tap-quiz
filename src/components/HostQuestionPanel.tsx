@@ -160,8 +160,10 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
     && question.text.length <= 80 && question.options.every((option) => option.length <= 30)
     && (snapshot.teamMode || snapshot.players.length <= 12);
   const rankingRows = !showRanking ? 0 : snapshot.teamMode ? rankedTeams.length : snapshot.players.length;
+  // Names past a dozen letters fit only two to a row, hearts or not.
+  const longNames = snapshot.players.some((person) => person.nickname.length > 12);
   // Long names with hearts beside them wrap in the one column next to a big picture: they take the wider one under the question.
-  const crampedRows = hasLives(snapshot) && snapshot.players.some((person) => person.nickname.length > 12);
+  const crampedRows = hasLives(snapshot) && longNames;
   const pictureLayout = shortResult ? rankingRows <= 4 && !crampedRows && !snapshot.teamMode ? 'is-picture-first' : 'is-split is-picture-wide' : undefined;
   // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
   // Beside a picture, and with long names that wrap beside hearts, a column holds two rows fewer. Without a picture a long
@@ -169,7 +171,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > (revealImage || (crampedRows && question.text.length <= 80) ? 6 : 8);
   const rankRows = crowd ? Math.ceil(snapshot.players.length / 2) : snapshot.players.length;
   // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row.
-  const namesPerRow = snapshot.players.length > 40 ? 6 : snapshot.players.length > 16 ? 4 : hasLives(snapshot) ? 2 : 3;
+  const namesPerRow = snapshot.players.length > 40 ? 6 : snapshot.players.length > 16 ? 4 : hasLives(snapshot) || longNames ? 2 : 3;
   const stageHeader = (
     <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? isMulti ? `${t('timeLeft')} · ${t('multiHostHint')}` : t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
   );
@@ -234,7 +236,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // From here on the 3-2-1 of a clip question shares the tree with the open question, so the player that loads behind it is
   // the one that plays. Nothing else of the question is on the page until it opens.
   return (
-    <div className={`host-stage ${pictureLayout ?? (!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= (question.text.length > 80 ? 2 : 3)))) ? 'is-split' : '')} ${!active && crowd ? 'is-crowd' : ''}`} style={!active && showRanking ? { '--rank-rows': rankRows } as CSSProperties : undefined}>
+    <div className={`host-stage ${pictureLayout ?? (!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= (question.text.length > 80 ? 1 : 3)))) ? 'is-split' : '')} ${!active && crowd ? 'is-crowd' : ''}`} style={!active && showRanking ? { '--rank-rows': rankRows } as CSSProperties : undefined}>
       {getReady}
       {!active && stageHeader}
       {!gettingReady && <NextTargetNote snapshot={snapshot} t={t} />}

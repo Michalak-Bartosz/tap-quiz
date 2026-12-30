@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, pictureQuestions, startFitGame } from './helpers/host-fit';
 import { png } from './helpers/media';
 import { createRoom, openPhone, openSetup, question } from './helpers/room';
@@ -64,4 +65,70 @@ test('the short sound strip shows its note and wave whole, above the controls', 
     return [...player.querySelectorAll('.youtube-cover > *')].map((art) => art.getBoundingClientRect())
       .every((box) => box.top >= top && box.bottom <= controls);
   })).toBe(true);
+});
+
+const LONG_NAMES = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Katarzyna Nowakowska', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Krzysztof Wozniakows', 'WWWWWWWWWWWWWWWWWWWW', 'Ola'];
+const VIDEO = `data:video/webm;base64,${readFileSync('tests/e2e/assets/red-clip.webm').toString('base64')}`;
+const MID = { text: 'Which of these buildings was the first one to be completed in history?', options: ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, Italy', 'The Opera House in Sydney', 'Big Ben in London, England'] };
+
+/** A started game on one question, with a phone for every name. */
+async function playOne(context: BrowserContext, asked: unknown, names: string[]) {
+  await stubYouTube(context, {});
+  const host = await openSetup(context, [asked], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const link = await createRoom(host);
+  for (const name of names) await openPhone(context, link, name);
+  await expect(host.locator('.roster-player')).toHaveCount(names.length);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.bringToFront();
+  await expect(host.locator('.host-question-answers .answer-option').first()).toBeVisible();
+  return host;
+}
+
+// The row of buttons under a clip was not counted, and long names were counted three to a row where two fit: the last answer
+// and the names went under the pinned footer.
+const WITH_MEDIA = {
+  'a YouTube clip': { audioSourceType: 'youtube', youtubeVideoId: 'aqz-KE-bpKQ', autoCinema: false },
+  'an uploaded film': { audioSourceType: 'upload', audioUrl: VIDEO, autoCinema: false },
+  'a wide picture': { imageUrl: png(1280, 720) },
+};
+for (const [name, media] of Object.entries(WITH_MEDIA)) test(`a question with ${name} and long names fits the Host screen`, async ({ context }) => {
+  test.setTimeout(90_000);
+  const host = await playOne(context, question('What can you see?', media), LONG_NAMES);
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: name }, 'question');
+});
+
+// The column beside a big picture is narrow: a question of two lines took five and pushed the card past a short window.
+test('a mid-length question beside a picture fits 720p and 1024x768', async ({ context }) => {
+  const host = await playOne(context, question(MID.text, { options: MID.options, imageUrl: png(2000, 700) }), LONG_NAMES.slice(0, 6));
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1024x768'), { id: 'mid' }, 'question');
+});
+
+test('a long question beside a picture fits a television and a tall laptop', async ({ context }) => {
+  const text = 'Which of the famous buildings seen in this photograph, taken at sunset from across the river, was the very first one to be completed, and in which city does it still stand today?';
+  const options = ['The Eiffel Tower in Paris, the capital of France', 'The Colosseum in Rome, an ancient amphitheatre', 'The Opera House in Sydney, above the harbour', 'The clock tower of Big Ben in London, England'];
+  const host = await playOne(context, question(text, { options, imageUrl: png(900, 900) }), ['Ola']);
+  await expectFitsAtEverySize(host, fitSizes('1440x900,1920x1080,2560x1440,3840x2160', true), { id: 'long' }, 'question');
+  // The result of one Player under the same question: it takes two columns too.
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.stage-scores')).toBeVisible();
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1920x1080', true), { id: 'long' }, 'result');
+});
+
+test('a result without a picture fits a 1024x600 window', async ({ context }) => {
+  const host = await playOne(context, question(MID.text, { options: MID.options }), ['Ola']);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.stage-scores')).toBeVisible();
+  await expectFitsAtEverySize(host, fitSizes('1024x600'), { id: 'result' }, 'result');
+});
+
+// Stacked, each got half of what was already little: 33px of a video in a narrow window.
+test('a picture and a video of one question never shrink to thumbnails', async ({ context }) => {
+  const both = question('What can you see?', { imageUrl: png(800, 600), audioSourceType: 'youtube', youtubeVideoId: 'aqz-KE-bpKQ', autoCinema: false });
+  const host = await playOne(context, both, ['Ola']);
+  for (const [width, height] of [[960, 700], [1024, 600], [1280, 720]]) {
+    await host.setViewportSize({ width, height });
+    for (const part of ['.image-stage', '.youtube-player']) {
+      await expect.poll(async () => (await host.locator(part).boundingBox())!.height, { message: `${part} ${width}x${height}` }).toBeGreaterThanOrEqual(110);
+    }
+  }
 });
