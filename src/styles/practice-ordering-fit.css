@@ -1,5 +1,7 @@
 /*
- * Practice ordering with a picture: the slots, the pool and the two buttons are twelve rows instead of four answer tiles, so they
+ * Practice ordering. Without media a phone held upright only needs lower rows, so both buttons stay on screen (end of the file).
+ *
+ * With a picture: the slots, the pool and the two buttons are twelve rows instead of four answer tiles, so they
  * follow the window height (--fit-h from practice-fit.css) and sit closer together, like the tiles do. Measured in
  * tests/e2e/practice-fit.spec.ts (the "ordering" rounds).
  */
@@ -22,4 +24,13 @@
 /* A two-column window up to 1200px wide (a 1024x768 projector): long items and questions wrap less when the answers get half of it. */
 @media (min-width: 62.5rem) and (max-width: 75rem) and (min-aspect-ratio: 4/3) {
   .practice-play.has-media:not(.is-cinema):has(.order-answer) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* A phone held upright, no media: four slots, four items and the buttons under the score line. The rows are a little lower. */
+@media (max-width: 37.4375rem) and (orientation: portrait) and (max-height: 46.875rem) {
+  .practice-play:not(.has-media) :is(.order-answer, .order-slots, .order-pool) { gap: var(--space-1); }
+  .practice-play:not(.has-media) .order-slot { min-height: 2.25rem; padding-block: var(--space-0h); }
+  .practice-play:not(.has-media) .order-slot-item { min-height: 1.75rem; }
+  .practice-play:not(.has-media) .order-pool button { min-height: 2.75rem; padding-block: var(--space-1); }
+  .practice-play:not(.has-media):has(.order-answer) .player-progress { margin-block: var(--space-2); }
 }

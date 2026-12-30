@@ -33,6 +33,14 @@
     .host-stage .host-multi-list li { padding-block: var(--space-0h); }
     .host-stage .correct-reveal { padding-block: var(--space-1h); }
     .roster-panel .team-lobby { min-height: 9rem; }
+    /* A quiz with spoken answers also offers the judge's link: it takes one row and the teams give up theirs for it. */
+    .roster-panel:has(> .judge-invite) {
+      .team-lobby { min-height: 7.5rem; }
+      .lobby-start > p:not(.small-note) { display: none; }
+      .roster-head .eyebrow { display: none; }
+      > .judge-invite { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); }
+      .judge-invite-link { flex-wrap: nowrap; }
+    }
     .host-question-body.has-media:not(.is-cinema) {
       .stage-question h2 { font-size: var(--fs-md); line-height: 1.15; }
       .host-question-answers .answer-board { gap: var(--space-1h); }

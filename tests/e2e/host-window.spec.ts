@@ -136,3 +136,17 @@ test('ordinary names are read whole in the bars of a result beside a picture', a
     await expect.soft.poll(() => host.locator('.distribution-row > span:first-child').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).map((label) => label.textContent)), size).toEqual([]);
   }
 });
+
+// A quiz with spoken answers offers the judge's link too: with projector type it stood under the teams, past the window.
+test('a team lobby with the judge’s link fits a laptop window in projector mode', async ({ context }) => {
+  test.slow();
+  const spoken = question('Podaj wykonawcę i tytuł tej piosenki.', { kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer' });
+  const host = await openSetup(context, [spoken], { rules: { lives: 3 } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  await choose(host, 'Number of teams', /^4 /);
+  const link = await createRoom(host);
+  for (const [index, name] of NAMES.entries()) await joinPhone(context, link, name, { team: index % 4 });
+  await host.bringToFront();
+  await expect(host.locator('.judge-invite')).toBeVisible();
+  await expectFits(host, ['1280x610P', '1366x650P'], 'lobby');
+});
