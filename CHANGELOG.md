@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- Pasting a quiz from an AI no longer rejects spoken-answer parts that have a weight, such as a quiz copied from the built-in buzzer round.
 - A question with a picture and a sound shows both on a phone and in a narrow window: the picture no longer shrinks to a thumbnail (or disappears above an uploaded sound), and the sound strip stays readable. The page scrolls there instead.
 - A Room that has reached its player limit says so in the lobby only; during the game the note pushed a question with a picture below the fold.
 - **Practice** with a picture no longer scrolls into an empty page under a question with several correct answers, and a long ordering fits a 1024x768 screen.
