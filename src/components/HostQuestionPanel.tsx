@@ -164,8 +164,9 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   const crampedRows = hasLives(snapshot) && snapshot.players.some((person) => person.nickname.length > 12);
   const pictureLayout = shortResult ? rankingRows <= 4 && !crampedRows && !snapshot.teamMode ? 'is-picture-first' : 'is-split is-picture-wide' : undefined;
   // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
-  // Beside a picture, and with long names that wrap beside hearts, a column holds two rows fewer.
-  const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > (revealImage || crampedRows ? 6 : 8);
+  // Beside a picture, and with long names that wrap beside hearts, a column holds two rows fewer. Without a picture a long
+  // question keeps one column: the wider ranking of a crowd would leave the question too narrow.
+  const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > (revealImage || (crampedRows && question.text.length <= 80) ? 6 : 8);
   const rankRows = crowd ? Math.ceil(snapshot.players.length / 2) : snapshot.players.length;
   // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row.
   const namesPerRow = snapshot.players.length > 40 ? 6 : snapshot.players.length > 16 ? 4 : hasLives(snapshot) ? 2 : 3;
