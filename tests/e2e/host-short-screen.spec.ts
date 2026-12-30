@@ -144,3 +144,13 @@ test('a team lobby with a Player waiting for approval fits 720p and 1024x600', a
   await expect(waiting).toHaveCount(1);
   await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'pending' }, 'lobby');
 });
+
+// Thirteen names take three rows, and a short question had nothing that stepped down for them.
+test('a short question and thirteen names fit 720p and 1024x600', async ({ context }) => {
+  test.slow();
+  const names = ['Kim', 'Lee', 'Max', 'Pia', 'Ala', 'Bob', 'Cyd', 'Dan', 'Ewa', 'Zażółć', 'Ann O’Neil', 'Maximilian von Lange', 'W'.repeat(19)];
+  const host = await hostWith(context, question('2 + 2?'), names);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(names.length);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'crowd' }, 'question');
+});
