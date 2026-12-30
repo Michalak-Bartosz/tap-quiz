@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, pictureQuestions, startFitGame } from './helpers/host-fit';
-import { png } from './helpers/media';
+import { png, wav } from './helpers/media';
 import { createRoom, openPhone, openSetup, question } from './helpers/room';
 import { stubYouTube } from './helpers/youtube';
 
@@ -97,6 +97,22 @@ for (const [name, media] of Object.entries(WITH_MEDIA)) test(`a question with ${
   await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: name }, 'question');
 });
 
+// Under the picture stand the sound player and its row of buttons: with many long names both were counted a few pixels short,
+// and on a short screen the two shrank to thumbnails. There they stand side by side.
+const WITH_SOUND = {
+  'a YouTube sound': { audioSourceType: 'youtube', youtubeVideoId: 'aqz-KE-bpKQ', youtubeMode: 'audio', audioStartSec: 10, audioDurationSec: 20 },
+  'an uploaded sound': { audioSourceType: 'base64', audioUrl: `data:audio/wav;base64,${wav(20).toString('base64')}`, audioDurationSec: 20 },
+};
+for (const [name, sound] of Object.entries(WITH_SOUND)) test(`a picture with ${name} and long names fits the Host screen`, async ({ context }) => {
+  test.setTimeout(90_000);
+  const host = await playOne(context, question('What can you see?', { ...sound, imageUrl: png(600, 400) }), LONG_NAMES);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720,1366x768,1920x1080', true), { id: name }, 'question');
+  for (const [width, height] of [[1024, 600], [1280, 720]]) {
+    await host.setViewportSize({ width, height });
+    await expect.poll(async () => (await host.locator('.image-stage').boundingBox())!.height, { message: `picture ${width}x${height}` }).toBeGreaterThanOrEqual(110);
+  }
+});
+
 // The column beside a big picture is narrow: a question of two lines took five and pushed the card past a short window.
 test('a mid-length question beside a picture fits 720p and 1024x768', async ({ context }) => {
   const host = await playOne(context, question(MID.text, { options: MID.options, imageUrl: png(2000, 700) }), LONG_NAMES.slice(0, 6));
@@ -131,4 +147,24 @@ test('a picture and a video of one question never shrink to thumbnails', async (
       await expect.poll(async () => (await host.locator(part).boundingBox())!.height, { message: `${part} ${width}x${height}` }).toBeGreaterThanOrEqual(110);
     }
   }
+});
+
+// A Room that reached its player limit kept saying so above every question: the line pushed the screen under the fold.
+test('a full Room says so in the lobby only, and its question and result fit the Host screen', async ({ context }) => {
+  test.setTimeout(90_000);
+  const picture = question('What can you see?', { imageUrl: png(600, 400) });
+  const host = await openSetup(context, [picture], { rules: { getReady: false, maxPlayers: 10, autoEndWhenAllAnswered: false } });
+  const link = await createRoom(host);
+  for (const name of NAMES.slice(0, 10)) await openPhone(context, link, name);
+  const note = host.getByText('Player limit reached (10)');
+  await expect(note).toBeVisible();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.bringToFront();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(10);
+  await expect(note).toHaveCount(0);
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: 'full room' }, 'question');
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.stage-scores')).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expectFitsAtEverySize(host, fitSizes('1280x720,1366x768,1920x1080'), { id: 'full room' }, 'result');
 });

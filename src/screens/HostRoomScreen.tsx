@@ -124,7 +124,7 @@ export function HostRoomScreen({ app, snapshot }: { app: AppModel; snapshot: Roo
           {/* Floats over the roster only, so it never covers the QR code or the room link. */}
           {snapshot.phase === 'LOBBY' && <ReactionLayer reactions={reactions} contained />}
           {snapshot.phase === 'LOBBY' && pendingJoins(false)}
-          {snapshot.options && snapshot.players.length >= snapshot.options.maxPlayers && <p className="limit-note" role="status">{t('playerLimitReached', { count: snapshot.options.maxPlayers })}</p>}
+          {snapshot.phase === 'LOBBY' && snapshot.options && snapshot.players.length >= snapshot.options.maxPlayers && <p className="limit-note" role="status">{t('playerLimitReached', { count: snapshot.options.maxPlayers })}</p>}
           {snapshot.phase === 'LOBBY' && <div className="roster-head"><div><p className="eyebrow">{snapshot.players.length ? t('yourLineup') : t('roomRoster')}</p><h2>{formatPlayerCount(snapshot.players.length, locale)}</h2></div><span className="player-count" data-has-connected={connectedPlayersCount > 0}
             aria-label={t('connectedPlayersCount', { count: connectedPlayersCount })}
             title={t('connectedPlayersCount', { count: connectedPlayersCount })} role="img">
