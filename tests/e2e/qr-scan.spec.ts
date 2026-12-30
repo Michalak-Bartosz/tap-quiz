@@ -46,6 +46,15 @@ test('a blocked camera is explained, and the dialog closes back onto its button'
   await expect(scan).toBeFocused();
 });
 
+test('on a phone held sideways the preview takes the height and nothing scrolls', async ({ context }) => {
+  const phone = await openJoinByHand(context, 'working');
+  await phone.setViewportSize({ width: 640, height: 360 });
+  await phone.getByRole('button', { name: 'Scan QR code' }).click();
+  const dialog = phone.getByRole('dialog');
+  await expect.poll(async () => (await dialog.locator('.qr-scan-view').boundingBox())?.height).toBeGreaterThan(180);
+  expect(await dialog.evaluate((card) => card.scrollHeight - card.clientHeight)).toBe(0);
+});
+
 test('closing the scanner gives the camera back', async ({ context }) => {
   const phone = await openJoinByHand(context, 'working');
   await phone.getByRole('button', { name: 'Scan QR code' }).click();
@@ -64,7 +73,7 @@ test('a device without a camera offers no scanning', async ({ context }) => {
 test('a phone held sideways shows the name field above the pinned button', async ({ context }) => {
   const phone = await openJoinByHand(context, 'working');
   await expect(phone.getByRole('button', { name: 'Scan QR code' })).toBeVisible();
-  for (const [width, height] of [[844, 390], [740, 360], [667, 375]]) {
+  for (const [width, height] of [[844, 390], [740, 360], [667, 375], [568, 320]]) {
     await phone.setViewportSize({ width, height });
     await expect.soft.poll(async () => {
       const name = (await phone.getByLabel('Your name').boundingBox())!;
