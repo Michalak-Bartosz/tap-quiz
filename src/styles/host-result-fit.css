@@ -1,0 +1,50 @@
+/*
+ * What keeps a result on one screen, on top of the two columns of host-team-results.css (short texts beside a picture are in
+ * host-big-picture.css).
+ *
+ * A picture beside long texts: under the question and the answers it pushed the last answer bars behind the pinned buttons,
+ * so up to six rows of ranking leave it the room above them in the right column. `--rank-rows` counts them
+ * (HostQuestionPanel.tsx). The picture and the ranking share the area, the ranking below the picture's height: in a row of
+ * its own the picture would stretch the question beside it.
+ */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body):has(.stage-scores):not(.is-crowd:has(.stage-scores > div:nth-child(13))):not(:not(.is-crowd):has(.stage-scores > div:nth-child(7))) {
+    --beside-h: max(7rem, min(calc(var(--fit-h) * .3), calc(var(--fit-h) - 18rem - var(--rank-rows) * 3.5rem)));
+    > .host-summary-body > .reveal-image { grid-column: 2; grid-row: 2 / span 3; align-self: start; margin: 0; --media-h: var(--beside-h); }
+    .summary-ranking { grid-row: 2 / span 3; margin-top: calc(var(--beside-h) + var(--space-2)); }
+    .summary-answer { grid-row: 3 / span 2; }
+  }
+  /* A bigger Room's ranking leaves no such area: under the question the picture takes only what long texts can spare. */
+  .host-stage.is-split:not(.is-picture-wide).is-crowd:has(.stage-scores > div:nth-child(13)) > .host-summary-body > .reveal-image { --media-h: max(6rem, calc(var(--fit-h) - 44rem)); }
+}
+
+/*
+ * A 720p or 1024x768 screen: beside a picture, and in projector type, the heading gives the result its line. There the
+ * correct answer (read in full while the question was open) steps down too, and a picture under the question keeps small.
+ */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-room-page:has(.host-stage.is-split > .host-summary-body) .room-heading,
+  :root[data-projector='on'] .host-room-page:has(.host-stage > .summary-actions) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-stage.is-split > .host-summary-body) .room-heading h1,
+  :root[data-projector='on'] .host-room-page:has(.host-stage > .summary-actions) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body),
+  :root[data-projector='on'] .host-stage.is-split:not(.is-picture-wide) {
+    > .stage-question h2 { font-size: var(--fs-lg); line-height: 1.2; }
+    .correct-reveal strong { font-size: var(--fs-lg); line-height: 1.25; }
+    .correct-reveal strong[data-long] { font-size: var(--fs-base); }
+  }
+  /* A crowded ranking's column is narrow and its bars stand in one column: they close up. */
+  :root[data-projector='on'] .host-stage.is-split.is-crowd {
+    .summary-answer, .answer-distribution { gap: var(--space-1); }
+    .answer-distribution > .distribution-row { padding-block: var(--space-0h); }
+  }
+  .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body) > .host-summary-body > .reveal-image { --media-h: max(5rem, calc(var(--fit-h) - 42rem)); }
+  /* Twenty names leave the column beside them narrow and low: each bar keeps one line of an answer read whole above it. */
+  .host-stage.is-split:not(.is-picture-wide).is-crowd:has(.stage-scores > div:nth-child(13)):has(> .host-summary-body) {
+    > .host-summary-body > .reveal-image { --media-h: max(4rem, calc(var(--fit-h) - 44rem)); }
+    .answer-distribution > .distribution-row > span { -webkit-line-clamp: 1; line-clamp: 1; }
+  }
+  /* A team game beside a picture: four teams and their controls in projector type need the air around the folded list. */
+  :root[data-projector='on'] .host-stage.is-picture-wide .team-assignment-controls { margin: 0; padding-top: 0; }
+  :root[data-projector='on'] .host-stage.is-picture-wide .team-standings > div { padding-block: var(--space-1); }
+}

@@ -23,7 +23,7 @@
   .player-page.buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: min-content; align-content: start; column-gap: var(--space-4); }
   .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > * { grid-column: 1; }
   .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .player-topline { grid-column: 1 / -1; }
-  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .buzzer-button { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.5rem); min-height: 10rem; max-height: 20rem; }
+  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .buzzer-button { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.75rem); margin-bottom: 0; min-height: 10rem; max-height: 20rem; }
 }
 /* The narrowest phones: the shape stands over the letter, so an ordinary word still fits beside them in one piece. */
 @media (max-width: 22.5rem) {

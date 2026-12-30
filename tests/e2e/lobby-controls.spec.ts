@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from './helpers/app';
 import { TALL_PHONE, createRoom, joinPhone, openSetup, question } from './helpers/room';
+import { fakeSerial, type FakeMaster } from './helpers/serial';
 
 const tile = (host: Page, index: number) => host.locator('.team-tile').nth(index);
 
@@ -160,4 +162,24 @@ test('the team lobby takes the height left on the screen before it hides anybody
   // More rows than fit: nothing but the page's own margin is left under the panels.
   await expect.poll(() => host.locator('.team-lobby').evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
   await expect.poll(() => host.locator('.room-layout').evaluate((layout) => window.innerHeight - layout.getBoundingClientRect().bottom)).toBeLessThan(40);
+});
+
+test('with hand-made teams and connected buttons a 720p lobby still needs no scrolling', async ({ context }) => {
+  await context.addInitScript(fakeSerial);
+  const host = await openSetup(context);
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.locator('.radio-card').nth(1).click();
+  await choose(host, 'Number of teams', /^4 /);
+  await choose(host, 'Team assignment', 'Players choose when joining');
+  await createRoom(host);
+  await host.getByRole('button', { name: 'Connect buttons' }).click();
+  await host.getByRole('button', { name: 'Add players by button' }).click();
+  for (const number of [1, 2]) await host.evaluate((pressed) => (window as unknown as { __master: FakeMaster }).__master.press(pressed), number);
+  await host.getByRole('button', { name: 'Done adding' }).click();
+  await expect(host.locator('.team-tile .roster-player')).toHaveCount(2);
+  await expect.poll(() => host.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+
+  // The summary of the rules is cut to two lines: aligned to the end, the dots of the cut need room inside its box.
+  const summary = host.locator('.lobby-plan-text small');
+  expect(await summary.evaluate((element) => parseFloat(getComputedStyle(element).paddingInlineEnd) >= parseFloat(getComputedStyle(element).fontSize))).toBe(true);
 });

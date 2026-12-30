@@ -7,6 +7,12 @@
 .lobby-buttons-row p { color: var(--muted); font-size: var(--fs-sm); }
 .lobby-buttons p.lobby-buttons-trouble { font-size: var(--fs-sm); }
 .lobby-buttons-trouble .ui-icon { color: var(--secondary); }
+/* Connected buttons add their lines above the roster: it gives up their height, so a 720p lobby still needs no scrolling. */
+@media (min-width: 35.0625rem) {
+  .roster-panel:has(> .lobby-buttons p) .player-list { min-height: 14rem; }
+  .roster-panel:has(> .lobby-buttons p) .team-lobby { min-height: 12rem; }
+  .roster-panel:has(> .lobby-buttons p):has(> .judge-invite) :is(.player-list, .team-lobby) { min-height: 7.5rem; }
+}
 .roster-actions > :is(.roster-identify, .roster-menu) { flex: 0 0 2.25rem; margin-left: 0; border-color: transparent; background: transparent; color: var(--muted); }
 .roster-actions > .roster-identify { color: var(--primary); }
 .roster-actions > .roster-identify.is-troubled { color: var(--secondary); }

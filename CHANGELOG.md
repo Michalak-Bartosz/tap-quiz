@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- A question's result fits the Host screen in the cases where answers slid behind the bottom buttons: a picture with longer texts and six or more Players, a picture in a team game, long nicknames, a big Room, and projector type on a 720p or 1024x768 screen. The big picture layout now takes answers of up to 30 characters and up to twelve Players.
+- With teams and connected buttons the lobby no longer scrolls on a 720p screen, a cut rules summary ends with "…", and a phone held sideways buzzes in without scrolling.
 - On an iPhone the slider could ignore a dragging finger right after a new question opened. A new screen is now scrolled to its top only when the screen before was scrolled far enough to hide something.
 - Pictures and films are much bigger on a wide screen. On an open question with short answers their column is as wide as the screen's height allows; on the result the picture takes the left side (beside a short ranking) or stands under the question and the correct answer (beside a longer one); Practice gives it two thirds of the width.
 - A question's result with a picture fits the Host screen with up to five Players: the picture stands above the ranking, so long answers no longer hide behind the bottom buttons.
