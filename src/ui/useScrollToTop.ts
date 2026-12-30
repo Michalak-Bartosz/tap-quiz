@@ -10,6 +10,8 @@ export function useScrollToTop(screenKey: string) {
   useLayoutEffect(() => {
     if (first.current === screenKey) return;
     first.current = '';
-    window.scrollTo(0, 0);
+    // A few dozen pixels hide nothing and stay: the slack Safari's toolbars leave on an iPhone. Scrolling that back by a
+    // script left the next screen's slider deaf to a dragging finger (the iPhone run of the Phones workflow).
+    if (window.scrollY > 48) window.scrollTo(0, 0);
   }, [screenKey]);
 }
