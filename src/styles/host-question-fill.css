@@ -11,13 +11,18 @@
 .host-room-question .host-question-answers > .answer-board { flex: 1; }
 /* Beside the answers (the two columns of host-media-layout.css) the picture or clip stands in the middle of the height, with the
  * names under it: under the answers they went behind the pinned footer from six Players on a 720p screen. The picture gives up
- * a row of its height for every row of names (`--roster-rows`, HostQuestionPanel.tsx). */
+ * a row of its height for every row of names (`--roster-rows`, HostQuestionPanel.tsx), and a clip also the row of buttons
+ * under it (`--clip-bar`): without that a YouTube question hid its last answer under the footer at 720p. */
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) {
     grid-template-areas: 'media head' 'media answers' 'players answers'; grid-template-rows: auto 1fr auto;
-    --media-h: max(12rem, calc(var(--fit-h) - 17.75rem - var(--roster-rows, 0) * 2.375rem));
+    --media-h: max(9rem, calc(var(--fit-h) - 17.75rem - var(--roster-rows, 0) * 2.375rem - var(--clip-bar, 0px)));
   }
+  /* Beside a picture media-with-picture.css already counts that row. */
+  .host-room-question .host-question-body.has-media:has(.media-clip-actions):not(:has(.image-stage)) { --clip-bar: 3.75rem; }
   .host-room-question .host-question-body.has-media:not(.is-cinema) > .host-question-media { align-self: center; }
+  /* Two names to a row at least, as `--roster-rows` counts on: a longer one is cut short. */
+  .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list[data-density='roomy'] > li { max-width: calc(50% - var(--space-1h) / 2); }
   /* One line a name, hearts included, as in a crowded Room. */
   .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list > li.has-lives { flex-wrap: nowrap; }
   .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list > li.has-lives .active-player-name { flex: 1 1 auto; }

@@ -7,7 +7,7 @@
 :is(.host-room-page, .practice-play) .host-media-player:has(> audio) > .image-stage { --media-h: calc(var(--media-shared) - 7rem); }
 /* A film or an online video is a second picture: the two halve the height. */
 :is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage):has(> .youtube-player, > video) > :is(.image-stage, .youtube-player, video) {
-  --media-h: calc((var(--media-shared) - 4rem) / 2);
+  --media-h: max(7rem, calc((var(--media-shared) - 4rem) / 2)); /* never a thumbnail: a short narrow window scrolls instead */
 }
 /* A sound-only player shows nothing to look at: it keeps to a strip and the picture takes the rest. */
 :is(.host-room-page, .practice-play) .host-media-player:has(> .youtube-player.is-mode-audio) > .youtube-player.is-mode-audio { --media-h: 12.5rem; }
