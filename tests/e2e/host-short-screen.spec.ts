@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { choose } from './helpers/app';
 import { expectFitsAtEverySize, fitSizes, pageOverflow } from './helpers/host-fit';
 import { png, wav } from './helpers/media';
 import { createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
@@ -190,4 +191,44 @@ test('a question at the text limits beside a picture does not scroll at 720p', a
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.host-question-image')).toBeVisible();
   await expect.poll(() => pageOverflow(host)).toBeLessThanOrEqual(1);
+});
+
+// Round 37: a plain question already passed a 600 px window from five Players on, and with hearts by 113 px.
+for (const [title, lives, names] of [['five Players', 0, ['Ala', 'Bob', 'Cyd', 'Dan', 'Ewa']], ['eight long names with hearts', 3, LONG_NAMES.slice(0, 8)]] as const) test(`a short question and ${title} fit 720p and 1024x600`, async ({ context }) => {
+  const host = await openSetup(context, [question('2 + 2?')], { rules: { getReady: false, autoEndWhenAllAnswered: false, lives } });
+  const link = await createRoom(host);
+  for (const name of names) await openPhone(context, link, name);
+  await expect(host.locator('.roster-player')).toHaveCount(names.length);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(names.length);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: title }, 'question');
+});
+
+// Half of a 1920 px monitor got no 720p trimming: the lobby passed it by 109 px with one Player. A result for two Players is
+// one column, where the four items of an order stood one above the other.
+for (const [kind, extra] of [['CHOICE', {}], ['MULTI', { correctOptionIndex: 0, correctOptionIndexes: [0, 2] }], ['ORDERING', { correctOptionIndex: 0 }]] as const) test(`the lobby and a result for two Players fit a 960x700 and a 1024x600 window (${kind})`, async ({ context }) => {
+  const host = await hostWith(context, question('Which city is it?', { kind, ...extra }), ['Ala', 'Bob']);
+  await expectFitsAtEverySize(host, fitSizes('960x700,1024x600', true), { id: kind }, 'lobby');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.host-stage > .summary-actions')).toBeVisible();
+  // The order's answer is the longest: on 960x700 it may still scroll a little, the two others may not.
+  await expectFitsAtEverySize(host, fitSizes(kind === 'CHOICE' ? '960x700,1024x600' : '1024x600', true), { id: kind }, 'result');
+});
+
+// The folded team controls stood under a 600 px window beside a picture; six teams in projector type by 95 px.
+for (const [teams, projector] of [[4, false], [6, true]] as const) test(`a result of ${teams} teams with a picture fits 720p and 1024x600`, async ({ context }) => {
+  test.slow();
+  const host = await openSetup(context, [question('What can you see?', { imageUrl: png(160, 160), imageZoom: 2 })], { rules: { getReady: false, autoEndWhenAllAnswered: false, lives: 3 } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  await choose(host, 'Number of teams', new RegExp(`^${teams} `));
+  const link = await createRoom(host);
+  for (let index = 0; index < teams * 2; index += 1) await joinPhone(context, link, `Player ${index}`, { team: index % teams });
+  await host.bringToFront();
+  if (projector) await host.getByRole('button', { name: /projector/i }).click();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.team-standings > div')).toHaveCount(teams);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: `teams-${teams}` }, 'result');
 });

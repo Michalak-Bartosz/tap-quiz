@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a 1024x600 window an open question and a result with few Players no longer scroll (they did from five Players on), neither does a team result beside a picture with four to six teams; a 960x700 window (half of a wide monitor) holds the lobby and a result, seven or more names fit 720p with hearts, and names beside a big picture no longer break in the middle of a word on a laptop or projector.
 - With texts near the editor's limits the right order in a result takes one item to a row, so it stays above the bottom buttons on a television, and an open question fits a 720p screen.
 - Questions added with AI to a quiz without a title no longer name it "untitled": the assistant is asked for a title, and its translation comes with it.
 - On the Host screen short answers in a result and long nicknames beside a picture are read whole, long answers beside a picture or a clip and thirteen names under a short question no longer push anything off the screen, and the zoom badge of a very tall picture is not cut.

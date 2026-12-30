@@ -82,6 +82,12 @@
   .host-stage.is-split.is-picture-wide .answer-distribution { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* On a laptop or a 1024 px projector 22.5rem holds a row's hearts, points and menu but only a few letters of the name, which
+ * broke mid-word: there the picture gives up width. */
+@media (min-width: 56.25rem) and (max-width: 90rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-picture-first { grid-template-columns: minmax(0, calc(var(--picture-h) * 16 / 9)) minmax(29rem, 1fr); }
+}
+
 /* A short window (720p, 1024x768 projectors): the rows beside the picture give up some air. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
   .host-stage:is(.is-picture-first, .is-picture-wide) > .stage-question h2 { font-size: var(--fs-lg); }

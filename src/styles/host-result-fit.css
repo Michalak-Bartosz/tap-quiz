@@ -77,3 +77,22 @@
     > .room-layout-playing { flex: 1; grid-template-rows: minmax(0, 1fr); }
   }
 }
+/* A short window beside a picture: five or six teams read down two columns, or the folded team controls stood under it. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-stage.is-split.is-picture-wide .team-standings:has(> div:nth-child(5)) {
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    > div { position: relative; padding-inline: var(--space-2); line-height: 1.2; }
+    /* Half a column has no room for the head count: the team's name keeps it. */
+    small { position: absolute; width: var(--hairline); height: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+}
+/* 600 px high: four teams left the folded controls 36 px under the window. */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+  .host-stage.is-split.is-picture-wide {
+    .team-assignment-controls { margin: 0; padding-top: 0; }
+    .team-standings { gap: var(--space-0h); }
+    .team-standings > div { padding-block: var(--space-1); }
+  }
+}
