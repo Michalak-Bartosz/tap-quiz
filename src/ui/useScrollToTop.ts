@@ -10,8 +10,6 @@ export function useScrollToTop(screenKey: string) {
   useLayoutEffect(() => {
     if (first.current === screenKey) return;
     first.current = '';
-    // Only when there is something to scroll back: on Safari for iPhone a call that moves nothing still left the next screen's
-    // slider deaf to a dragging finger.
-    if (window.scrollY > 0) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [screenKey]);
 }
