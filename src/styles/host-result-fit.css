@@ -8,14 +8,25 @@
  * its own the picture would stretch the question beside it.
  */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
-  .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body):has(.stage-scores):not(.is-crowd:has(.stage-scores > div:nth-child(13))):not(:not(.is-crowd):has(.stage-scores > div:nth-child(7))) {
+  .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body):has(.stage-scores):not(:has(.team-control-row)):not(.is-crowd:has(.stage-scores > div:nth-child(13))):not(:not(.is-crowd):has(.stage-scores > div:nth-child(7))) {
     --beside-h: max(7rem, min(calc(var(--fit-h) * .3), calc(var(--fit-h) - 18rem - var(--rank-rows) * 3.5rem)));
     > .host-summary-body > .reveal-image { grid-column: 2; grid-row: 2 / span 3; align-self: start; margin: 0; --media-h: var(--beside-h); }
     .summary-ranking { grid-row: 2 / span 3; margin-top: calc(var(--beside-h) + var(--space-2)); }
     .summary-answer { grid-row: 3 / span 2; }
   }
-  /* A bigger Room's ranking leaves no such area: under the question the picture takes only what long texts can spare. */
-  .host-stage.is-split:not(.is-picture-wide).is-crowd:has(.stage-scores > div:nth-child(13)) > .host-summary-body > .reveal-image { --media-h: max(6rem, calc(var(--fit-h) - 44rem)); }
+}
+
+/*
+ * A bigger Room's ranking, or a team game's with its controls, leaves no such area: the picture stands under the question and takes exactly the
+ * height the rest of the window leaves. The stage fills the card, the picture's row is the flexible one and the picture is
+ * sized by that row (`cqh`), so long texts shrink it and short ones let it grow, with no guess at what they take.
+ */
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
+  .host-stage.is-split:not(.is-picture-wide):is(.is-crowd:has(.stage-scores > div:nth-child(13)), :has(.team-control-row), :not(:has(.stage-scores))):has(> .host-summary-body) {
+    flex: 1;
+    grid-template-rows: auto auto minmax(4.75rem, 1fr) auto auto;
+    > .host-summary-body > .reveal-image { container-type: size; align-self: stretch; display: flex; flex-direction: column; justify-content: center; --media-h: 100cqh; }
+  }
 }
 
 /*
@@ -38,11 +49,11 @@
     .summary-answer, .answer-distribution { gap: var(--space-1); }
     .answer-distribution > .distribution-row { padding-block: var(--space-0h); }
   }
-  .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body) > .host-summary-body > .reveal-image { --media-h: max(5rem, calc(var(--fit-h) - 42rem)); }
-  /* Twenty names leave the column beside them narrow and low: each bar keeps one line of an answer read whole above it. */
-  .host-stage.is-split:not(.is-picture-wide).is-crowd:has(.stage-scores > div:nth-child(13)):has(> .host-summary-body) {
-    > .host-summary-body > .reveal-image { --media-h: max(4rem, calc(var(--fit-h) - 44rem)); }
-    .answer-distribution > .distribution-row > span { -webkit-line-clamp: 1; line-clamp: 1; }
+  /* Beside a crowded ranking the bars are narrow: a name of an option wraps to a second line (the picture gives the room),
+   * a long one keeps one, as it is read whole in the answer above. */
+  .host-stage.is-split:not(.is-picture-wide).is-crowd:has(.stage-scores > div:nth-child(13)):has(> .host-summary-body) .answer-distribution > .distribution-row > span {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; line-height: 1.2;
+    &[data-long] { -webkit-line-clamp: 1; line-clamp: 1; }
   }
   /* A team game beside a picture: four teams and their controls in projector type need the air around the folded list. */
   :root[data-projector='on'] .host-stage.is-picture-wide .team-assignment-controls { margin: 0; padding-top: 0; }

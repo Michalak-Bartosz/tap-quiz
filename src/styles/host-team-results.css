@@ -19,7 +19,7 @@
   /* A question with a picture: the picture joins the answer on the left. Beside both, the ranking was a column too narrow
    * for a name. */
   .host-stage.is-split > .host-summary-body, .host-stage.is-split .host-summary-info { display: contents; }
-  .host-stage.is-split .host-summary-body > .reveal-image { grid-column: 1; grid-row: 3; position: static; margin-bottom: var(--space-3); --media-h: max(9rem, min(calc(var(--fit-h) - 35.5rem), 12.5rem), calc(var(--fit-h) - 42rem)); }
+  .host-stage.is-split .host-summary-body > .reveal-image { grid-column: 1; grid-row: 3; position: static; margin-bottom: var(--space-3); }
   .host-stage.is-split:has(> .host-summary-body) .answer-distribution { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
   .host-stage.is-split:has(> .host-summary-body) .summary-answer { grid-row: 4; }
   .host-stage.is-split > .single-host { grid-column: 1 / -1; grid-row: 1; margin-bottom: var(--space-2); }

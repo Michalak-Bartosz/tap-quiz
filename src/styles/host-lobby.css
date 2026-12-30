@@ -13,6 +13,11 @@
   .host-room-page > .room-layout:has(.team-lobby, .judge-invite, .player-list > :nth-child(9)) { flex: 1 0 auto; }
 }
 
+/* 720p with a warning about a missing file above Start: the list's least height gives the warning its line. */
+@media (min-width: 53.75rem) and (min-height: 38.75rem) and (max-height: 48.75rem) {
+  .roster-panel:not(:has(> .judge-invite)) .player-list { min-height: 15rem; }
+}
+
 /* The lobby shows nicknames whole: a long one takes a second line instead of being cut. */
 .roster-panel .roster-player > strong { white-space: normal; overflow-wrap: anywhere; }
 
@@ -65,4 +70,20 @@
   .lobby-start { position: static; padding-bottom: 0; background: none; }
   .lobby-start > .button-primary { position: fixed; z-index: var(--z-dropdown); right: var(--space-4); bottom: max(var(--space-3), env(safe-area-inset-bottom)); left: var(--space-4); width: auto; box-shadow: 0 0 0 var(--space-3) var(--surface); }
   .lobby-start > .button-primary:disabled { opacity: 1; color: var(--muted); background: var(--low); }
+}
+
+/* A 600 px high screen (1024x600) still shows the whole lobby: the two sentences under the code give way, the air shrinks and
+ * the heading is left to assistive tech, as on the other Host screens of this height. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 40rem) {
+  .host-room-page:has(.lobby-start) { padding-block: var(--space-2); }
+  .host-room-page:has(.lobby-start) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.lobby-start) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-room-page .room-layout .panel:is(.invite-panel, .roster-panel) { padding: var(--space-2) var(--space-4); }
+  .host-room-page .invite-panel > :is(p, .small-note) { display: none; }
+  .host-room-page .invite-panel h2 { margin-block: var(--space-1) 0; font-size: var(--fs-lg); }
+  .host-room-page .invite-panel > .qr-wrap { margin-block: var(--space-2); padding: var(--space-1h); }
+  .host-room-page .invite-panel .qr-wrap svg { width: 9.375rem; height: 9.375rem; }
+  .host-room-page .invite-panel .share-link { margin-bottom: var(--space-2); }
+  /* The list gives its least height to the screen: it scrolls in its panel. */
+  .host-room-page .roster-panel .player-list { min-height: 6rem; }
 }
