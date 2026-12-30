@@ -18,12 +18,21 @@
   .buzzer-page .player-progress { margin: var(--space-2) 0; }
 }
 /* A phone held sideways has no height for the button under the question and the options: it stands beside them instead, so
-   nobody has to scroll to buzz in. Holding the floor or bidding there is no big button to place. */
+   nobody has to scroll to buzz in. The floor panel of a spoken answer stands there too; picking a tile or bidding has no
+   such block to place. */
 @media (orientation: landscape) and (max-height: 32.5rem) and (min-width: 35rem) {
-  .player-page.buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: min-content; align-content: start; column-gap: var(--space-4); }
-  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > * { grid-column: 1; }
-  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .player-topline { grid-column: 1 / -1; }
-  .buzzer-page:not([data-buzzer-state='mine'], [data-buzzer-state='auction']) > .buzzer-button { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.75rem); margin-bottom: 0; min-height: 10rem; max-height: 20rem; }
+  .player-page.buzzer-page:is(:not([data-buzzer-state='mine'], [data-buzzer-state='auction']), :has(> .buzzer-floor)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: min-content; align-content: start; column-gap: var(--space-4); }
+  .buzzer-page:is(:not([data-buzzer-state='mine'], [data-buzzer-state='auction']), :has(> .buzzer-floor)) > * { grid-column: 1; }
+  .buzzer-page:is(:not([data-buzzer-state='mine'], [data-buzzer-state='auction']), :has(> .buzzer-floor)) > .player-topline { grid-column: 1 / -1; }
+  .buzzer-page:is(:not([data-buzzer-state='mine'], [data-buzzer-state='auction']), :has(> .buzzer-floor)) > .buzzer-button { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.75rem); margin-bottom: 0; min-height: 10rem; max-height: 20rem; }
+  .buzzer-page > .buzzer-floor { grid-column: 2; grid-row: 2 / span 8; align-self: start; height: calc(100svh - 7.75rem); min-height: 0; max-height: 20rem; margin: 0; padding: var(--space-2); gap: var(--space-2); }
+  .buzzer-page .buzzer-floor-ring { width: 4rem; height: 4rem; }
+}
+/* Sideways with the floor and a tile to pick: the second row of tiles stays on the screen. The clock already says it is this
+   Player's turn (the banner stays for a screen reader), and the score returns with the result. */
+@media (orientation: landscape) and (max-height: 32.5rem) {
+  .buzzer-page[data-buzzer-state='mine']:has(> .answer-board) > .buzzer-status { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .buzzer-page[data-buzzer-state='mine']:has(> .answer-board) > .player-score-line { display: none; }
 }
 /* The narrowest phones: the shape stands over the letter, so an ordinary word still fits beside them in one piece. */
 @media (max-width: 22.5rem) {
