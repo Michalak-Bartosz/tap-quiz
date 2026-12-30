@@ -78,3 +78,14 @@ for (const [name, room] of [
 test('a long question and twelve Players without a picture', async ({ context }) => {
   await expectFits(await result(context, { players: 12, longNames: true, text: QUESTION, options: MEDIUM, withPicture: false }), ['1280x720P', '1024x768P']);
 });
+
+// "Opera w Sydney" ended in an ellipsis in a quarter of a 1024x600 window: the room could not read the wrong answers.
+for (const withPicture of [true, false]) test(`short answers are read whole on a small result ${withPicture ? 'beside a picture' : 'without a picture'}`, async ({ context }) => {
+  const host = await result(context, { players: 6, text: 'What is this?', options: ['The Eiffel Tower', 'The Colosseum', 'Sydney Opera House', 'Big Ben clock'], withPicture });
+  const cut = () => host.locator('.distribution-row > span').evaluateAll((spans) => spans
+    .filter((span) => span.scrollWidth > span.clientWidth + 1 || span.scrollHeight > span.clientHeight + 2).map((span) => span.textContent));
+  for (const size of ['1024x600', '1024x600P', '960x700', '1280x720P']) {
+    await expectFits(host, [size]);
+    await expect.poll(cut, { message: size }).toEqual([]);
+  }
+});

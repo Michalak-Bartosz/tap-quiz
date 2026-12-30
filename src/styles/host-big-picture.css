@@ -101,15 +101,15 @@
 }
 /* Projector type on a 4:3 or 600 px high screen: the same rows close up. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
-  :root[data-projector='on'] .host-stage.is-picture-first .stage-scores > div { min-height: 2rem; padding-block: var(--space-0h); }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) .stage-scores > div { min-height: 2rem; padding-block: var(--space-0h); }
 }
 
-/* Projector type at 600 px: the answer's caption (the green mark says it) and some air give way to the fourth row. */
+/* Projector type at 600 px: the answer's caption (the green mark says it) and some air give way to the ranking's rows. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
-  :root[data-projector='on'] .host-stage.is-picture-first .correct-reveal small { position: absolute; width: var(--hairline); height: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  :root[data-projector='on'] .host-stage.is-picture-first { row-gap: var(--space-1); }
-  :root[data-projector='on'] .host-stage.is-picture-first > .stage-question h2 { font-size: var(--fs-base); }
-  :root[data-projector='on'] .host-stage.is-picture-first .answer-distribution { gap: var(--space-1); }
-  :root[data-projector='on'] .host-stage.is-picture-first .answer-distribution > .distribution-row { padding-block: var(--space-0h); }
-  :root[data-projector='on'] .host-stage.is-picture-first .stage-scores { gap: var(--space-0h); }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) .correct-reveal small { position: absolute; width: var(--hairline); height: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) { row-gap: var(--space-1); }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) > .stage-question h2 { font-size: var(--fs-base); }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) .answer-distribution { gap: var(--space-1); }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) .answer-distribution > .distribution-row { padding-block: var(--space-0h); }
+  :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) .stage-scores { gap: var(--space-0h); }
 }

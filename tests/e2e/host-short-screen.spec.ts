@@ -65,3 +65,16 @@ test('a picture and thirteen long names with hearts fit a 1024x600 window', asyn
   await expect(host.locator('.active-player-list > li')).toHaveCount(LONG_NAMES.length);
   await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'lives' }, 'question');
 });
+
+// A portrait picture on a narrow window was slimmer than its zoom badge, which was cut to "20".
+test('the zoom badge of a very tall picture stays inside it', async ({ context }) => {
+  const host = await hostWith(context, question('What can you see?', { imageUrl: png(400, 900), imageZoom: 2 }), ['Ola']);
+  await host.setViewportSize({ width: 960, height: 700 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const badge = host.locator('.image-stage-reset');
+  await expect(badge).toContainText('200%');
+  await expect.poll(async () => {
+    const [stage, box] = [(await host.locator('.image-stage').boundingBox())!, (await badge.boundingBox())!];
+    return box.x >= stage.x - 0.5 && box.x + box.width <= stage.x + stage.width + 0.5;
+  }).toBe(true);
+});
