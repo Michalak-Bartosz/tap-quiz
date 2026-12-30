@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- The Host screen fits 720p and televisions again with a clip or a picture on: a YouTube or film question no longer hides the last answer and the names under the bottom bar (with long names too), a long or mid-length question beside a picture no longer makes the page scroll, a result fits a 1024x600 window, and a picture with a video no longer shrinks to thumbnails in a small window.
 - On an iPhone the slider could ignore a dragging finger right after a new question opened. A new screen is now scrolled to its top only when the screen before was scrolled far enough to hide something.
 - Pictures and films are much bigger on a wide screen. On an open question with short answers their column is as wide as the screen's height allows; on the result the picture takes the left side (beside a short ranking) or stands under the question and the correct answer (beside a longer one); Practice gives it two thirds of the width.
 - A question's result with a picture fits the Host screen with up to five Players: the picture stands above the ranking, so long answers no longer hide behind the bottom buttons.
