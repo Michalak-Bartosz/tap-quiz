@@ -163,3 +163,9 @@ for (const lives of [0, 3]) test(`ordinary names stay on one line beside a big p
     }).length), size).toBe(0);
   }
 });
+
+// A browser window on a 1366x768 laptop is 650 px high: the second of two Players stood under the pinned buttons.
+test('a result of two Players fits the browser window of a small laptop', async ({ context }) => {
+  const host = await result(context, { players: 2, text: 'Which of these animals are mammals?', options: ['Dolphin', 'Shark', 'Bat', 'Penguin'], withPicture: false, extra: { kind: 'MULTI', correctOptionIndex: 0, correctOptionIndexes: [0, 2] } });
+  await expectFits(host, ['1366x650', '1280x690', '1366x643', '1536x700']);
+});

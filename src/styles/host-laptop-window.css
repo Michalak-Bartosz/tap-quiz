@@ -1,0 +1,13 @@
+/* A browser window on a 1366x768 laptop is 650 to 700 px high: more than 600, less than the 720p the trimming was made for. */
+@media (min-width: 56.25rem) and (min-height: 40.0625rem) and (max-height: 43.75rem) {
+  .host-room-page { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+  .host-room-page .room-heading { margin-bottom: var(--space-2); }
+}
+
+/* A result with two Players, not yet in two columns, needs the heading's line too: the second row stood under the pinned
+ * buttons. The heading is left to screen readers. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 43.75rem) {
+  .host-room-page:has(.host-stage > .summary-actions) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-stage > .summary-actions) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-stage:not(.is-split):has(> .summary-actions) { gap: var(--space-1h); .stage-scores > div { min-height: 2.5rem; } }
+}
