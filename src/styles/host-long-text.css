@@ -9,3 +9,28 @@
   .host-question-body:not(.has-media) .stage-question h2[data-long='xl'] { font-size: clamp(1.25rem, 1.7vw, 1.625rem); }
   .host-question-body:not(.has-media) .host-question-answers .answer-board:has([data-long]) .answer-option-text { font-size: clamp(1rem, 1.4vw, 1.25rem); line-height: 1.25; }
 }
+/* A long question without media on a 1024x600 or 720p screen: the heading, the question and the tiles give up size, or the
+ * last answers and the names stand under the pinned buttons. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 48.75rem) {
+  .host-room-page:has(.host-question-body:not(.has-media) h2[data-long]) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-question-body:not(.has-media) h2[data-long]) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-room-page .host-question-body:not(.has-media):has(h2[data-long]) {
+    gap: var(--space-2);
+    .stage-question h2[data-long] { font-size: clamp(var(--fs-lg), 2vw, var(--fs-2xl)); line-height: 1.2; }
+    .stage-question .timer-orb { width: 4rem; height: 4rem; flex-basis: 4rem; font-size: var(--fs-xl); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(4.25rem, 1fr); gap: var(--space-2); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 4.25rem; padding-block: var(--space-2); }
+    .host-question-answers .answer-option-text { font-size: clamp(var(--fs-base), 1.5vw, var(--fs-lg)); line-height: 1.2; }
+    .active-player-list { --tile-font: var(--fs-sm); row-gap: var(--space-0h); }
+    .active-player-list > li { padding-block: var(--space-0h); }
+  }
+}
+/* 600 px high with more than eight names under a long question: names and tiles close up further. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 40rem) {
+  .host-room-page .host-question-body:not(.has-media):has(h2[data-long]):has(.active-player-list > li:nth-child(9)) {
+    gap: var(--space-1h);
+    .active-player-list { --tile-font: var(--fs-xs); gap: var(--space-0h) var(--space-1h); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(3.5rem, 1fr); gap: var(--space-1h); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 3.5rem; padding-block: var(--space-1); }
+  }
+}

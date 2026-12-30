@@ -61,6 +61,20 @@ test('a picture in a game of four teams', async ({ context }) => {
   await expectFits(await result(context, { players: 8, teams: 4, text: 'What is this?', options: ['Cat', 'Dog', 'Fox', 'Owl'] }), ['1280x720', '1280x720P', '1024x768', '1024x768P']);
 });
 
+// The picture's height was guessed from what long texts take: a Room of thirteen saw a stamp 64px high over empty space.
+for (const [name, room] of [
+  ['thirteen Players', { players: 13, text: 'What is this?', options: MEDIUM }],
+  ['four teams with the individual top five', { players: 8, teams: 4, text: QUESTION, options: MEDIUM }],
+] as const) test(`the revealed picture takes the height a result leaves beside ${name}`, async ({ context }) => {
+  test.slow();
+  const host = await result(context, { ...room, options: [...room.options] });
+  if ('teams' in room) await host.getByRole('button', { name: 'Show individual top 5' }).click();
+  for (const size of ['1280x720', '1024x768']) {
+    await expectFits(host, [size]);
+    await expect.poll(async () => (await host.locator('.reveal-image .image-stage').boundingBox())!.height, { message: size }).toBeGreaterThanOrEqual(150);
+  }
+});
+
 test('a long question and twelve Players without a picture', async ({ context }) => {
   await expectFits(await result(context, { players: 12, longNames: true, text: QUESTION, options: MEDIUM, withPicture: false }), ['1280x720P', '1024x768P']);
 });

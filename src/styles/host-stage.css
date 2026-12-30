@@ -110,9 +110,11 @@
   .host-room-page .host-question-body:not(.has-media):has(h2[data-long]) .active-player-list > li.has-lives { padding-block: var(--space-0h); }
 }
 
-/* The same on a tall screen, where the type grows with the window: a long question above a list with hearts steps down. */
+/* The same on a tall screen, where the type grows with the window: a long question above a list with hearts, or above a
+ * dozen names and more, steps down. */
 @media (min-width: 62.5rem) and (min-height: 48.8125rem) {
-  .host-room-page .host-question-body:not(.has-media):has(li.has-lives) .stage-question h2[data-long] { font-size: clamp(1.5rem, 1.6vw, 1.875rem); }
+  .host-room-page .host-question-body:not(.has-media):has(li.has-lives, .active-player-list > li:nth-child(13)) .stage-question h2[data-long] { font-size: clamp(1.5rem, 1.6vw, 1.875rem); }
+  .host-room-page .host-question-body:not(.has-media):has(h2[data-long]):has(.active-player-list > li:nth-child(13)) .active-player-list { row-gap: var(--space-0h); }
 }
 
 /* A portrait tablet (700-899 px) read the Host results at phone sizes; it gets the desktop sizes from 700 px up. */

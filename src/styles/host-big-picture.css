@@ -16,6 +16,8 @@
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
   .host-room-page .host-question-body.has-media:not(.is-cinema):has(.image-stage, video, .youtube-player:not(.is-mode-audio)):not(:has(.buzzer-host, .single-host, h2[data-long], .host-question-answers [data-long], .image-stage ~ video, .image-stage ~ .youtube-player:not(.is-mode-audio), video ~ .image-stage, .youtube-player:not(.is-mode-audio) ~ .image-stage)) {
     grid-template-columns: minmax(0, max(51%, calc(var(--media-h) * 16 / 9 + 1.5rem))) minmax(25.5rem, 1fr);
+    /* Four lines of a question in full size were a few pixels more than the window had. */
+    .stage-question h2 { font-size: var(--fs-2xl); line-height: 1.15; }
   }
 }
 
