@@ -11,7 +11,7 @@ const Words = ({ text }: { text: string }) => <strong data-long={isLong(text)}>{
 export function CorrectAnswer({ question, locale, t }: { question: Question; locale: Locale; t: (key: TranslationKey, values?: Record<string, string | number>) => string }) {
   switch (questionKindOf(question)) {
     case 'ORDERING':
-      return <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index} data-long={isLong(option)}>{option}</li>)}</ol>;
+      return <ol className="host-order-list" aria-label={t('correctOrderLabel')}>{question.options.map((option, index) => <li key={index} data-long={option.length > 90 ? 'xl' : isLong(option)}>{option}</li>)}</ol>;
     case 'MULTI':
       return <ul className="host-multi-list">{correctOptions(question).map((index) => <li key={index} data-long={isLong(question.options[index])}><b>{String.fromCharCode(65 + index)}</b> <span>{question.options[index]}</span></li>)}</ul>;
     case 'ORAL':

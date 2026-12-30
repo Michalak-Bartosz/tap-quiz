@@ -57,7 +57,10 @@ export function appendGenerated(quiz: Quiz, reply: Quiz): Quiz {
       const empty = emptyTranslation({ title: '', description: '', questions: incoming.map((entry) => entry.question) });
       const questions = Object.fromEntries(Object.entries(existing.questions).filter(([id]) => !dropped.includes(id)));
       for (const { from, question } of incoming) questions[question.id] = written?.questions[from] ?? empty.questions[question.id];
-      return [language, { ...existing, questions }];
+      // A title or description the reply gives the quiz comes with its translation.
+      const title = !quiz.title.trim() && !existing.title.trim() ? written?.title ?? '' : existing.title;
+      const description = !quiz.description.trim() && !existing.description.trim() ? written?.description ?? '' : existing.description;
+      return [language, { ...existing, title, description, questions }];
     }))
     : undefined;
   const { translations: _old, ...rest } = quiz;

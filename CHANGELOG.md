@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- With texts near the editor's limits the right order in a result takes one item to a row, so it stays above the bottom buttons on a television, and an open question fits a 720p screen.
+- Questions added with AI to a quiz without a title no longer name it "untitled": the assistant is asked for a title, and its translation comes with it.
 - On the Host screen short answers in a result and long nicknames beside a picture are read whole, long answers beside a picture or a clip and thirteen names under a short question no longer push anything off the screen, and the zoom badge of a very tall picture is not cut.
 - On a 1024x600 window a team lobby no longer scrolls, also with a Player waiting for approval; a panel of who has the floor and a long right order stay above the bottom buttons.
 - Pasting a quiz from an AI no longer rejects spoken-answer parts that have a weight, such as a quiz copied from the built-in buzzer round.

@@ -25,6 +25,24 @@
     .active-player-list > li { padding-block: var(--space-0h); }
   }
 }
+/* The panel of who has the floor, or who answers, is one row more: under the longest question and answers the names need
+ * its height back. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 48.75rem) {
+  .host-room-page .host-question-body:not(.has-media):has(h2[data-long='xl']):has(.buzzer-host, .single-host):has(.answer-option-text[data-long]) {
+    gap: var(--space-1h);
+    .stage-question h2[data-long] { font-size: var(--fs-md); }
+    .host-question-answers .answer-board { gap: var(--space-1h); }
+    .host-question-answers .answer-board .answer-option { min-height: 3.5rem; padding-block: var(--space-1); }
+    .host-question-answers .answer-board .answer-option-text { font-size: var(--fs-sm); line-height: 1.15; }
+  }
+}
+/* The longest question above long answers beside a picture or a clip: the card stood a line taller than a 720p screen. */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 48.75rem) {
+  .host-room-page .host-question-body.has-media:not(.is-cinema):has(h2[data-long='xl']):has(.answer-option-text[data-long]) {
+    .stage-question h2[data-long] { font-size: var(--fs-md); }
+    .host-question-answers .answer-board { gap: var(--space-1h); }
+  }
+}
 /* 600 px high with more than eight names under a long question: names and tiles close up further. */
 @media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 40rem) {
   .host-room-page .host-question-body:not(.has-media):has(h2[data-long]):has(.active-player-list > li:nth-child(9)) {

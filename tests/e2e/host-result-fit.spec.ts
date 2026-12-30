@@ -134,3 +134,18 @@ test('the revealed picture takes what a result leaves on a 1024x600 screen', asy
   await expectFits(host, ['1024x600']);
   await expect.poll(async () => (await host.locator('.reveal-image .image-stage').boundingBox())!.height).toBeGreaterThanOrEqual(120);
 });
+
+// Three items near the limit stood two to a row on a television, a dozen lines each, and the last went under the buttons.
+test('the correct order of items as long as the editor allows ends above the buttons on a television', async ({ context }) => {
+  const items = ['A', 'B', 'C', 'D'].map((letter) => `${letter} ${'and some more ordinary words '.repeat(6)}`.slice(0, 150));
+  const host = await result(context, { players: 1, text: `${QUESTION} ${QUESTION} ${QUESTION}`.slice(0, 300), options: items, withPicture: false, extra: { kind: 'ORDERING', correctOptionIndex: 0 } });
+  for (const size of ['1920x1080', '1366x768', '1280x720', '1024x768']) {
+    const [width, height] = size.split('x').map(Number);
+    await host.setViewportSize({ width, height });
+    const actions = (await host.locator('.summary-actions').boundingBox())!;
+    await expect.poll(async () => {
+      const last = (await host.locator('.host-order-list li').last().boundingBox())!;
+      return last.y + last.height;
+    }, { message: size }).toBeLessThanOrEqual(actions.y + 1);
+  }
+});
