@@ -51,6 +51,17 @@ describe('applyGenerated', () => {
     expect(result.questions).toHaveLength(1);
   });
 
+  it('takes the translated title and description together with the ones it takes from the reply', () => {
+    const empty = { title: '', description: '', questions: {} };
+    const written = { pl: { title: 'Planety', description: 'O planetach', questions: {} } };
+    const reply = quiz({ title: 'Planets', description: 'About planets', questions: [question('q1', 'Only?')], translations: written });
+    const untitled = appendGenerated(quiz({ title: '', translations: { pl: empty } }), reply);
+    expect(untitled.translations?.pl).toMatchObject({ title: 'Planety', description: 'O planetach' });
+    // What the author wrote stays, in the base text and in its translation.
+    const titled = appendGenerated(quiz({ title: 'Mine', description: 'Own', translations: { pl: empty } }), reply);
+    expect(titled.translations?.pl).toMatchObject({ title: '', description: '' });
+  });
+
   it('extends the translations the quiz already has, with empty entries where the assistant wrote none', () => {
     const base = quiz({ translations: { pl: { title: 'Moj', description: '', questions: { q1: { text: 'Pierwsze?', options: ['a', 'b'] } } } } });
     const generated = quiz({ questions: [question('q1', 'Second?'), question('q2', 'Third?')],

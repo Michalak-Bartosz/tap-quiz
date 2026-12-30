@@ -61,4 +61,7 @@
 /* Long items to order stand two to a row on every screen: three slim cards in half the card were five lines high each. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
   .host-stage.is-split .host-order-list:has([data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Items near the limit take a whole row each in a smaller type: two to a row were a dozen lines high on a television. */
+  .host-stage.is-split .host-order-list:has([data-long='xl']) { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin: 0; }
+  .host-stage.is-split .host-order-list li[data-long='xl'] { font-size: var(--fs-md); line-height: 1.2; padding-block: var(--space-1); }
 }

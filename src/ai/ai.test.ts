@@ -187,6 +187,13 @@ describe('buildPrompt', () => {
     const polish = buildPrompt({ ...base, locale: 'pl', count: 1, addTo: { title: 'Wulkany', questions: [] } });
     expect(polish).toContain('Napisz 1 nowe pytanie');
   });
+  it('asks for a title when questions are added to a quiz that has none, instead of naming a placeholder', () => {
+    for (const locale of ['en', 'pl'] as const) {
+      const prompt = buildPrompt({ ...base, locale, addTo: { title: '  ', questions: ['Where is Etna?'] } });
+      expect(prompt).not.toMatch(/untitled|bez tytułu/);
+      expect(prompt).toContain(locale === 'pl' ? '"title" ustaw na krótki tytuł pasujący do pytań' : '"title" set to a short title that fits the questions');
+    }
+  });
   it('includes the topic, link and embedded format', () => {
     const prompt = buildPrompt(base);
     expect(prompt).toContain('Volcanoes');

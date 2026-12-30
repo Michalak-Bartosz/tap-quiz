@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { expectFitsAtEverySize, fitSizes } from './helpers/host-fit';
+import { expectFitsAtEverySize, fitSizes, pageOverflow } from './helpers/host-fit';
 import { png, wav } from './helpers/media';
 import { createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
 import { stubYouTube } from './helpers/youtube';
@@ -164,4 +164,30 @@ test('a picture beside a sound takes its column on a 1024x768 screen', async ({ 
   await expect(host.locator('.host-question-image')).toBeVisible();
   await expectFitsAtEverySize(host, fitSizes('1024x768', true), { id: 'sound' }, 'question');
   await expect.poll(async () => (await host.locator('.host-media-player .image-stage').boundingBox())!.height).toBeGreaterThanOrEqual(180);
+});
+
+// A question and four answers at the editor's limits, in ordinary Polish words, which run wider than the English ones above.
+const FILLER = ' oraz jeszcze trochę zwyczajnego tekstu, który autor quizu mógłby tu wpisać po polsku, żeby wszystko dokładnie opisać i niczego ważnego nie pominąć';
+const atLimit = (start: string, limit: number) => (start + FILLER.repeat(3)).slice(0, limit).trim();
+const LIMIT_QUESTION = atLimit('Pytanie a: ile to dwa plus dwa?', 298);
+const LIMIT_OPTIONS = ['Trzy', 'Cztery', 'Pięć', 'Sześć'].map((option) => atLimit(option, 148));
+
+test('a question to one Player at the text limits does not scroll at 720p', async ({ context }) => {
+  const host = await openSetup(context, [question(LIMIT_QUESTION, { options: LIMIT_OPTIONS, delivery: 'single', single: { pick: 'rotate' } })], { rules: { getReady: false, lives: 3 } });
+  const link = await createRoom(host);
+  for (const name of ['Ola', 'W'.repeat(20), 'Zosia']) await openPhone(context, link, name);
+  await expect(host.locator('.roster-player')).toHaveCount(3);
+  await host.bringToFront();
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(3);
+  await expect.poll(() => pageOverflow(host)).toBeLessThanOrEqual(1);
+});
+
+test('a question at the text limits beside a picture does not scroll at 720p', async ({ context }) => {
+  const host = await hostWith(context, question(LIMIT_QUESTION, { options: LIMIT_OPTIONS, imageUrl: png(800, 500) }), ['Ola']);
+  await host.setViewportSize({ width: 1280, height: 720 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.host-question-image')).toBeVisible();
+  await expect.poll(() => pageOverflow(host)).toBeLessThanOrEqual(1);
 });
