@@ -22,3 +22,10 @@
   .roster-panel:has(> .pending-joins) > :is(.player-list, .team-lobby) { min-height: 7rem; }
   .pending-joins:not([data-compact]) .pending-joins-head { position: sticky; top: calc(-1 * var(--space-3)); margin-top: calc(-1 * var(--space-3)); padding-top: var(--space-3); background: var(--primary-soft); }
 }
+/* A 720p or 1024x600 window holds the queue, the roster and Start, not the judge's link too: it comes back once the queue is answered. */
+@media (min-width: 56.25rem) and (max-height: 45rem) {
+  .roster-panel:has(> .pending-joins) > .judge-invite { display: none; }
+}
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 38.6875rem) {
+  .roster-panel:has(> .pending-joins) > .team-lobby { min-height: 5.5rem; }
+}

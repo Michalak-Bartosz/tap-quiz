@@ -108,3 +108,39 @@ for (const judge of [false, true]) test(`a team lobby${judge ? ' with the judge\
   await expect(host.locator('.roster-player')).toHaveCount(8);
   await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: `team-lobby-${judge}` }, 'lobby');
 });
+
+// The longest texts the editor takes, beside a picture: the last answers and the names stood under the pinned buttons, up to 4K.
+for (const kind of ['CHOICE', 'ORDERING'] as const) test(`long texts beside a picture fit the Host window (${kind})`, async ({ context }) => {
+  test.slow();
+  const asked = question(`Question ${'with a very long text '.repeat(13)}`.slice(0, 290), {
+    kind, correctOptionIndex: 0, imageUrl: png(1600, 900), imageZoom: 2, autoCinema: false,
+    options: ['alpha', 'bravo', 'charlie', 'delta'].map((word) => `${word} ${'very long answer '.repeat(7)}`.slice(0, 120)),
+  });
+  const host = await hostWith(context, asked, LONG_NAMES.slice(0, 8));
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(8);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1024x768,1280x720,1920x1080', true), { id: kind }, 'question');
+});
+
+// Somebody at the door of a team game with a judge: the queue, the teams, Start and the judge's link were more than the window.
+test('a team lobby with a Player waiting for approval fits 720p and 1024x600', async ({ context }) => {
+  test.slow();
+  const asked = question('Say it aloud', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 });
+  const host = await openSetup(context, [asked], { rules: { manualApproval: true } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of ['Ada', 'Ben', 'Cleo', 'Dan', 'Eve'].entries()) {
+    const phone = await openPhone(context, link, name);
+    await phone.getByRole('button', { name: /Choose your team/ }).click();
+    await phone.getByRole('listbox').getByRole('option').nth(index % 2).click();
+    await phone.getByRole('button', { name: /Join/ }).click();
+  }
+  await host.bringToFront();
+  const waiting = host.locator('.pending-join');
+  for (let left = 5; left > 1; left--) {
+    await expect(waiting).toHaveCount(left);
+    await waiting.first().locator('.button-primary').click();
+  }
+  await expect(waiting).toHaveCount(1);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'pending' }, 'lobby');
+});
