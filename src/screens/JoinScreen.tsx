@@ -15,7 +15,6 @@ const QrScannerDialog = lazyScreen(() => import('../components/QrScannerDialog')
 
 export function JoinScreen({ app }: { app: AppModel }) {
   const { cancelConnect, connectPlayer, joinError, joinErrorMessage, joinInfo, joinRoomId, joinTeamCounts, joinTeams, leaveRoom, nickname, joinPending, playerBusy, playerError, playerErrorMessage, reconnectAttemptsRef, roomCodeInput, savedPlayerAtStart, locale, selectedTeamId, setJoinError, setNickname, setPlayerError, setRoomCodeInput, setScreen, setSelectedTeamId, setShowRoomCodeInput, showRoomCodeInput, snapshot, submitJoin, t } = app;
-  const camera = useHasCamera();
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -47,7 +46,8 @@ export function JoinScreen({ app }: { app: AppModel }) {
     setScreen('library');
   };
   const askLink = showRoomCodeInput || !inviteKnown;
-  const canScan = askLink && camera;
+  // Scanning brings a link, so it is offered where one is asked for.
+  const canScan = useHasCamera(askLink);
   useEffect(() => { if (canScan) QrScannerDialog.preload(); }, [canScan]);
   // The Host ended the Room before the game was over: there is nothing left to join, so no form is offered.
   const closed = playerError?.kind === 'protocol' && playerError.code === 'HOST_ENDED_EARLY';
