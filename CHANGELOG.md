@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- **Practice** with a picture no longer scrolls into an empty page under a question with several correct answers, and a long ordering fits a 1024x768 screen.
 - A question's result fits the Host screen in the cases where answers slid behind the bottom buttons: a picture with longer texts and six or more Players, a picture in a team game, long nicknames, a big Room, and projector type on a 720p or 1024x768 screen. The big picture layout now takes answers of up to 30 characters and up to twelve Players.
 - With teams and connected buttons the lobby no longer scrolls on a 720p screen, a cut rules summary ends with "…", and a phone held sideways buzzes in without scrolling.
 - On an iPhone the slider could ignore a dragging finger right after a new question opened. A new screen is now scrolled to its top only when the screen before was scrolled far enough to hide something.

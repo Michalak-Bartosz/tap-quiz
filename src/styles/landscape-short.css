@@ -20,6 +20,7 @@
   .practice-play.has-media:not(.is-cinema) {
     width: 100%; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); column-gap: var(--space-3);
     align-content: start; align-items: start; min-height: 0; --media-h: max(7.5rem, calc(100svh - 9.375rem));
+    grid-template-rows: repeat(6, auto) 1fr;
   }
   .practice-play.has-media:not(.is-cinema) > * { grid-column: 2; }
   .practice-play.has-media:not(.is-cinema) > :is(.practice-topline, .player-progress, .practice-score) { grid-column: 1 / -1; }
