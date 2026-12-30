@@ -63,7 +63,7 @@ export const STATES = {
   'editor-text': { no: 15, walk: 'editor', title: 'Edytor: wpisywana odpowiedź', ready: '.question-editor', who: 'any', shows: ['editor/QuestionForm'] },
   'editor-oral': { no: 16, walk: 'editor', title: 'Edytor: odpowiedź ustna', ready: '.question-editor', who: 'any', shows: ['editor/QuestionForm'] },
   'editor-media': { no: 17, walk: 'editor', title: 'Edytor: obraz w pytaniu', ready: '.image-preview-wrap', who: 'any', shows: ['editor/MediaPanel', 'editor/ImageCard', 'editor/ClipCard'] },
-  'editor-clip': { no: 110, walk: 'editor', title: 'Edytor: przycinanie nagrania', ready: '.clip-trimmer-actions', who: 'any', shows: ['editor/ClipCard', 'editor/ClipTrimmer'] },
+  'editor-clip': { no: 110, walk: 'editor', title: 'Edytor: przycinanie nagrania', ready: '.clip-trimmer-actions', who: 'any', shows: ['editor/ClipCard', 'editor/ClipTrimmer', 'editor/ClipSlider'] },
   'editor-link': { no: 120, walk: 'editor', title: 'Edytor: nagranie z linku', ready: '.clip-source', who: 'any', shows: ['editor/ClipCard', 'editor/ClipTrimmer'] },
   'editor-link-refused': { no: 121, walk: 'editor', title: 'Edytor: link, którego nie da się odtworzyć', ready: '.media-card .form-error', who: 'any', shows: ['editor/ClipCard'] },
   'editor-crop': { no: 18, walk: 'editor', title: 'Edytor: kadrowanie obrazu', ready: '.crop-viewport img', who: 'any', shows: ['editor/ImageCropper'] },

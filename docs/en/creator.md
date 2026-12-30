@@ -56,7 +56,7 @@ Optional media: an image (click it in the editor to mark where the subject is: z
 
 **Adding media.** Drop or paste a picture, an audio or video file, or a link anywhere in the editor: it goes to the open question, and **Undo** takes it back. A linked picture is copied into the quiz when its site allows that; otherwise it stays a link, and the editor says so. On a phone, paste the link into **Paste a link**.
 
-**Trimming a clip.** Play the recording in the editor (for an online video press **Listen and trim** first) and mark the fragment with **Start here** and **End here**; **Play the fragment** plays just that part. The **Start** and **End** fields take seconds or `1:30`, and a link that points at a moment (`?t=43`) starts the fragment there.
+**Trimming a clip.** Under the player in the editor (for an online video press **Listen and trim** first) the whole recording is a line: drag its two handles to where the fragment starts and ends, or drag the middle to move it whole. **Play the fragment** plays just that part. The **Start** and **End** fields take seconds or `1:30`, an empty **End** plays to the end of the recording, and a link that points at a moment (`?t=43`) starts the fragment there.
 
 ## Translations
 

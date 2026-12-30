@@ -55,4 +55,3 @@
 }
 
 .clip-trimmer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.clip-trimmer-now { font-variant-numeric: tabular-nums; }

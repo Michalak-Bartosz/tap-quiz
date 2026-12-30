@@ -37,13 +37,13 @@ test('buzzer settings are saved with the question and shown again', async ({ pag
   await openMedia(page);
   await serveClip(page);
   await pasteLink(page, 'https://example.com/song.mp3');
-  await page.getByLabel('Length (s)').fill('8');
+  await page.getByLabel('End', { exact: true }).fill('8');
   await panel(page).getByLabel('Time to answer').fill('12');
   await chips(page, 'After a wrong answer').getByRole('button', { name: 'Clip goes on' }).click();
   await panel(page).getByLabel('Wrong tile disappears').check();
   await chips(page, 'Penalty for a wrong answer').getByRole('button', { name: '50%' }).click();
   await panel(page).getByLabel('Auction before the clip').check();
-  expect(await savedQuestion(page)).toMatchObject({ delivery: 'buzzer', audioDurationSec: 8, buzzer: { answerSec: 12, afterWrong: 'resume', dropWrongTile: true, wrongPenalty: 0.5, bid: true } });
+  expect(await savedQuestion(page)).toMatchObject({ delivery: 'buzzer', audioEndSec: 8, buzzer: { answerSec: 12, afterWrong: 'resume', dropWrongTile: true, wrongPenalty: 0.5, bid: true } });
 
   await reopen(page);
   await expect(panel(page).getByLabel('Time to answer')).toHaveValue('12');

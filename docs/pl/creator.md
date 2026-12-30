@@ -56,7 +56,7 @@ Opcjonalne media: obraz (kliknij go w edytorze, by zaznaczyć, gdzie jest temat:
 
 **Dodawanie mediów.** Upuść lub wklej obraz, plik audio lub wideo albo link w dowolnym miejscu edytora: trafi do otwartego pytania, a **Cofnij** to wycofa. Obraz z linku jest kopiowany do quizu, gdy strona na to pozwala; w przeciwnym razie zostaje linkiem i edytor o tym mówi. Na telefonie wklej link w polu **Wklej link**.
 
-**Przycinanie nagrania.** Odtwórz je w edytorze (dla filmu z sieci najpierw naciśnij **Posłuchaj i przytnij**) i zaznacz fragment przyciskami **Początek tutaj** i **Koniec tutaj**; **Odsłuchaj fragment** gra tylko tę część. Pola **Początek** i **Koniec** przyjmują sekundy albo `1:30`, a link wskazujący moment (`?t=43`) zaczyna tam fragment.
+**Przycinanie nagrania.** Pod odtwarzaczem w edytorze (dla filmu z sieci najpierw naciśnij **Posłuchaj i przytnij**) całe nagranie to jedna oś: przeciągnij jej dwa uchwyty tam, gdzie fragment ma się zacząć i skończyć, albo przeciągnij środek, aby przesunąć go w całości. **Odsłuchaj fragment** gra tylko tę część. Pola **Początek** i **Koniec** przyjmują sekundy albo `1:30`, pusty **Koniec** gra do końca nagrania, a link wskazujący moment (`?t=43`) zaczyna tam fragment.
 
 ## Tłumaczenia
 

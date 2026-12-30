@@ -12,6 +12,7 @@ import type { EditorText } from './editorText';
 import { NumberInput } from './NumberInput';
 import { TipField } from './TipField';
 import { ClipTrimmer } from './ClipTrimmer';
+import { withClipRange } from './clipRange';
 import { linkIn } from './mediaIntake';
 import { clipOrigin, readLink, type ClipOrigin } from './linkService';
 import { linkProblem } from './linkProblem';
@@ -129,6 +130,9 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
   const uploaded = useUploadedUrl(source === 'upload' ? question.uploadedMediaId : undefined);
   const address = source === 'youtube' ? question.youtubeVideoId?.trim() : question.audioUrl?.trim();
   const origin = source && source !== 'upload' && address ? clipOrigin(source, address) : null;
+  // A clip told by its length ends somewhere too; the sum of two tenths is kept from showing its binary tail.
+  const end = clipEndOf(question);
+  const shownEnd = end === undefined ? undefined : Math.round(end * 1000) / 1000;
   /** An upload is a clip even while its file is missing. */
   const filled = source === 'upload' || Boolean(origin);
 
@@ -137,11 +141,9 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
       key={from.kind === 'youtube' ? from.videoId : from.kind === 'soundcloud' ? from.track : from.url}
       source={from}
       start={question.audioStartSec}
-      end={clipEndOf(question)}
+      end={end}
       tx={tx}
-      // A start past the end would leave nothing to play.
-      onStart={(seconds) => onChange({ ...question, audioStartSec: seconds, audioEndSec: question.audioEndSec !== undefined && question.audioEndSec <= seconds ? undefined : question.audioEndSec })}
-      onEnd={(seconds) => onChange({ ...question, audioEndSec: seconds, audioDurationSec: undefined })}
+      onRange={(part, range) => onChange(withClipRange(question, part, range))}
     />
   );
   const linked = (source === 'url' || source === 'base64') && /^(https?:\/\/[^/\s]+\.[^/\s]|data:(audio|video)\/)/i.test(address ?? '');
@@ -189,8 +191,7 @@ export function ClipCard({ onBlur, question, index, pendingMedia, issues, t, tx,
         <fieldset className="clip-settings">
           <legend>{tx('clipTitle')}</legend>
           <TipField id={`clip-start-${index}`} label={tx('clipStart')} tip={tx('clipStartTip')}><NumberInput id={`clip-start-${index}`} time min={0} step="any" value={question.audioStartSec} onCommit={(value) => value !== undefined && onChange({ ...question, audioStartSec: value })} /></TipField>
-          <TipField id={`clip-end-${index}`} label={tx('clipEnd')} tip={tx('clipEndTip')}><NumberInput id={`clip-end-${index}`} time min={0} step="any" value={question.audioEndSec} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></TipField>
-          <TipField id={`clip-len-${index}`} label={tx('clipLength')} tip={tx('clipLengthTip')}><NumberInput id={`clip-len-${index}`} min={0.01} step="any" value={question.audioDurationSec} onCommit={(value) => onChange({ ...question, audioDurationSec: value, audioEndSec: undefined })} optional /></TipField>
+          <TipField id={`clip-end-${index}`} label={tx('clipEnd')} tip={tx('clipEndTip')}><NumberInput id={`clip-end-${index}`} time min={0} step="any" value={shownEnd} onCommit={(value) => onChange({ ...question, audioEndSec: value, audioDurationSec: undefined })} optional /></TipField>
           {question.delivery !== 'buzzer' && <CheckRow checked={question.answerFromClipStart === true} onChange={(checked) => onChange({ ...question, answerFromClipStart: checked ? true : undefined })} label={tx('clipAnswerFromStart')} tip={tx('clipAnswerFromStartHint')} />}
         </fieldset>
       )}
