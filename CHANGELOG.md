@@ -4,6 +4,9 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On the Host screen short answers in a result and long nicknames beside a picture are read whole, long answers beside a picture or a clip and thirteen names under a short question no longer push anything off the screen, and the zoom badge of a very tall picture is not cut.
+- On a 1024x600 window a team lobby no longer scrolls, also with a Player waiting for approval; a panel of who has the floor and a long right order stay above the bottom buttons.
+
 - Pasting a quiz from an AI no longer rejects spoken-answer parts that have a weight, such as a quiz copied from the built-in buzzer round.
 - A question's result with a big Room and hearts no longer scrolls on a 720p or 1024x768 screen, and pictures on the Host are no longer tiny there or on a 1024x600 screen while free space is left unused.
 - A question with a picture and a sound shows both on a phone and in a narrow window: the picture no longer shrinks to a thumbnail (or disappears above an uploaded sound), and the sound strip stays readable. The page scrolls there instead.
