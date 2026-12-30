@@ -16,7 +16,7 @@
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) {
     grid-template-areas: 'media head' 'media answers' 'players answers'; grid-template-rows: auto 1fr auto;
-    --media-h: max(9rem, calc(var(--fit-h) - 17.75rem - var(--roster-rows, 0) * 2.375rem - var(--clip-bar, 0px)));
+    --media-h: max(9rem, calc(var(--fit-h) - 17.75rem - var(--roster-rows, 0) * 2.375rem - var(--clip-bar, 0rem)));
   }
   /* Beside a picture media-with-picture.css already counts that row. */
   .host-room-question .host-question-body.has-media:has(.media-clip-actions):not(:has(.image-stage)) { --clip-bar: 3.75rem; }
