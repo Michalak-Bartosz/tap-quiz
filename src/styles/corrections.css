@@ -2,7 +2,7 @@
  * Corrections of a judged answer (Host summary, judge's phone): a row per verdict, who and what on the left, the button that
  * turns it around on the right. On the Host screen they live in a dialog.
  */
-.verdict-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 40vh; overflow-y: auto; }
+.verdict-list { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 40vh; overflow-y: auto; }
 .verdict-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-1h) var(--space-2); border-radius: var(--radius-md); background: var(--card); border: var(--hairline) solid var(--line); }
 .verdict-list li[data-correct='true'] > svg { color: var(--state-correct); }
 .verdict-list li[data-correct='false'] > svg { color: var(--state-wrong); }
@@ -16,7 +16,7 @@
 
 /* The Host's own points: folded away until wanted, one row per Player. */
 .manual-points summary { font-weight: 600; text-align: left; }
-.manual-points ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 30vh; overflow-y: auto; }
+.manual-points ul { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1h); max-height: 30vh; overflow-y: auto; }
 .manual-points li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-2); }
 /* The score sits under the name: side by side they left a phone's name a few letters wide. */
 .manual-points-who { align-self: end; text-align: left; overflow-wrap: anywhere; }

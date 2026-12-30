@@ -129,7 +129,6 @@
 @import url('./host-question-fill.css') layer(screens);
 @import url('./host-big-picture.css') layer(screens);
 @import url('./host-result-fit.css') layer(screens);
-@import url('./host-laptop-window.css') layer(screens);
 @import url('./podium.css') layer(screens);
 @import url('./podium-next.css') layer(screens);
 @import url('./lobby-plan.css') layer(screens);
@@ -171,6 +170,8 @@
 @import url('./result-landscape.css') layer(screens);
 @import url('./watching.css') layer(screens);
 @import url('./host-answer-frame.css') layer(screens);
+@import url('./host-laptop-window.css') layer(screens);
+@import url('./host-narrow-bars.css') layer(screens);
 @import url('./score-rows-narrow.css') layer(screens);
 @import url('./landscape-join.css') layer(screens);
 @import url('../practice/practice-result.css') layer(screens);

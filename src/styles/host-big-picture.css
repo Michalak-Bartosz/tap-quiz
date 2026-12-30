@@ -109,7 +109,7 @@
 }
 
 /* 600 px high (1024x600): four rows of ranking need a wider column, so texts wrap less, and the line above the question. */
-@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 42.5rem) {
   .host-stage.is-picture-first { grid-template-columns: minmax(0, calc(var(--picture-h) * 16 / 9)) minmax(50%, 1fr); }
   .host-stage.is-picture-first > .stage-question .eyebrow { display: none; }
   .host-stage.is-picture-first .stage-scores > div { min-height: 2rem; padding-block: var(--space-0h); }
@@ -120,7 +120,7 @@
 }
 
 /* Projector type at 600 px: the answer's caption (the green mark says it) and some air give way to the ranking's rows. */
-@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 42.5rem) {
   :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) .correct-reveal small { position: absolute; width: var(--hairline); height: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) { row-gap: var(--space-1); }
   :root[data-projector='on'] .host-stage:is(.is-picture-first, .is-picture-wide) > .stage-question h2 { font-size: var(--fs-base); }

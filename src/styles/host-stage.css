@@ -133,7 +133,7 @@
 }
 /* 600 px high: a plain "2 + 2?" with five Players already passed the window. The heading is left to screen readers, the
  * clock, names and tiles close up, and the card fills the window so that the tiles take whatever is left. */
-@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 40rem) {
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 42.5rem) {
   .host-room-page:has(.host-question-body:not(.has-media)) {
     display: flex;
     flex-direction: column;

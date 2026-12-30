@@ -92,7 +92,7 @@
 }
 
 /* A 600 px high window (800x600 projectors): the page padding and the panel give up a little more. */
-@media (min-width: 37.5rem) and (min-height: 30rem) and (max-height: 40rem) {
+@media (min-width: 37.5rem) and (min-height: 30rem) and (max-height: 42.5rem) {
   .host-room-page:is(.host-room-media, .host-room-reveal) { padding-top: var(--space-2); }
   .host-room-media .roster-panel, .host-room-reveal .roster-panel { padding: var(--space-2) var(--space-3); }
   .host-room-media .host-stage, .host-room-reveal .host-stage { padding-top: 0; }

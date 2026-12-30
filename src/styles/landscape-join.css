@@ -18,6 +18,12 @@
   .join-card > form > label:has(+ .field-group) { grid-column: 1; align-self: start; }
   .join-card > form > .field-group { grid-column: 2; align-self: start; }
   .join-card > form > .field-group + .small-note { display: none; }
+  /* Scanning stands beside the link it fills in, so the name field stays above the pinned button. The button says what the hint does. */
+  .join-card > form:has(> .button-quiet) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
+  .join-card > form:has(> .button-quiet) > * { grid-column: 1 / -1; }
+  .join-card > form > .button-quiet + label { grid-column: 1; grid-row: 1; }
+  .join-card > form > .button-quiet { grid-column: 2; grid-row: 1; align-self: end; }
+  .join-card > form > .button-quiet + label > .small-note { display: none; }
   .join-head { padding-right: 0; }
   .join-head h1 { font-size: var(--fs-2xl); }
 

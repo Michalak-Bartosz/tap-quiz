@@ -50,7 +50,7 @@
     .host-question-answers .answer-board .answer-option-badge { height: 1.5rem; }
   }
 }
-@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 42.5rem) {
   .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host):has(.host-question-answers [data-long]) {
     .stage-question :is(.timer-orb, .eyebrow) { display: none; }
     .stage-question h2[data-long] { font-size: var(--fs-base); }
@@ -77,7 +77,7 @@
  * 600 px high windows (1024x600): the panel spans the column, so holder, clock and verdict share a line, and it loses its
  * air and its hint. The hint stays where the tiles are the Host's controls: nothing else says to tap them.
  */
-@media (min-width: 37.5rem) and (max-height: 40rem) {
+@media (min-width: 37.5rem) and (max-height: 42.5rem) {
   .host-question-body:not(.is-cinema) .buzzer-host:not([data-spoken='tile']) .buzzer-hint { display: none; }
   .host-question-body:not(.is-cinema) .buzzer-host { width: 100%; padding-block: 0; }
   .host-question-body:not(.is-cinema) .buzzer-host[data-spoken='tile'] :is(.buzzer-hint, .buzzer-shut-out) { flex-basis: auto; }
