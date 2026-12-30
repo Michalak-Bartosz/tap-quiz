@@ -15,7 +15,6 @@
   .host-stage:not(.is-split):has(> .summary-actions) { gap: var(--space-1h); .stage-scores > div { min-height: 2.5rem; } }
 }
 
-
 /* The lobby fills the window, so the list of Players takes the height that is left instead of scrolling above empty space. */
 @media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 42.5rem) {
   .host-room-page:has(.lobby-start) > .room-layout { flex: 1 0 auto; }
