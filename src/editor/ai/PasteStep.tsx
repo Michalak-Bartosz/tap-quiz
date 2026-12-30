@@ -67,7 +67,7 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
   return (
     <section className="ai-panel" role="tabpanel" id="ai-panel-paste" aria-labelledby="ai-tab-paste">
       <label className="ai-paste-label">{t('aiPasteLabel')}
-        <textarea className="ai-paste" value={pasted} rows={12} spellCheck={false}
+        <textarea className={`ai-paste${inspection.state === 'empty' ? '' : ' is-checked'}`} value={pasted} rows={12} spellCheck={false}
           onChange={(event) => onPasted(event.target.value)} placeholder={t('aiPastePlaceholder')} />
         <small className="small-note">{t('aiPasteHint')}</small>
       </label>
@@ -100,7 +100,7 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
       )}
       {/* With problems above, their button asks for the links too: two buttons would each copy half. */}
       <MediaReport check={media} t={t} onCopy={problemsFor ? undefined : onCopy} />
-      <div className="button-row">
+      <div className={`button-row${inspection.state === 'ready' ? ' is-ready' : ''}`}>
         <button className={`button ${brokenLinks ? 'button-quiet' : 'button-primary'}`} onClick={() => ready && void apply(ready)} disabled={!ready || applying}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
         <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>
         <button className="button button-quiet" onClick={onBack}><Icon name="arrowBack" /> {t('aiTabBuild')}</button>
