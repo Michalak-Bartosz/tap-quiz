@@ -10,7 +10,7 @@
 .lobby-plan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .lobby-plan-actions .button { min-height: 2.75rem; }
 /* A narrow laptop or a 1024 px projector: the heading and the two buttons give the title more of the line. */
-@media (min-width: 62.5rem) and (max-width: 74.999rem) {
+@media (min-width: 56.25rem) and (max-width: 74.999rem) {
   .room-heading:has(> .lobby-plan) h1 { font-size: var(--fs-29); }
   .lobby-plan-actions .ui-icon { display: none; }
 }
