@@ -78,3 +78,20 @@ for (const [name, room] of [
 test('a long question and twelve Players without a picture', async ({ context }) => {
   await expectFits(await result(context, { players: 12, longNames: true, text: QUESTION, options: MEDIUM, withPicture: false }), ['1280x720P', '1024x768P']);
 });
+
+// A sentence of a question and answers of a few words, in the narrow column a crowded ranking leaves them.
+test('a question of a sentence beside thirteen long names with hearts on a small screen', async ({ context }) => {
+  test.slow();
+  const host = await result(context, { players: 13, longNames: true, withPicture: false,
+    text: 'Which of the buildings in the photograph was the first to be finished?',
+    options: ['The Eiffel Tower in Paris, France', 'The Colosseum in Rome, in Italy', 'The Opera House of Sydney, Australia', 'The Big Ben clock tower in London'] });
+  await expectFits(host, ['1280x720', '1024x768', '1280x720P', '1024x768P']);
+});
+
+// Under 620 px the page did not fill the window, so the picture stayed 64 px high above empty space.
+test('the revealed picture takes what a result leaves on a 1024x600 screen', async ({ context }) => {
+  test.slow();
+  const host = await result(context, { players: 13, text: 'What is this?', options: MEDIUM });
+  await expectFits(host, ['1024x600']);
+  await expect.poll(async () => (await host.locator('.reveal-image .image-stage').boundingBox())!.height).toBeGreaterThanOrEqual(120);
+});
