@@ -57,6 +57,41 @@ test('on a phone the judge link stays out of the way, names stay readable and th
   expect(await width(host, '.final-standing-row strong')).toBeGreaterThan(140);
 });
 
+test('a phone held sideways buzzes in without any scrolling', async ({ context }) => {
+  const host = await openSetup(context, [question('Name a city', { kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', buzzer: {} })]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 844, height: 390 } });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(phone.locator('.buzzer-button')).toBeVisible();
+  for (const [wide, high] of [[844, 390], [568, 320]]) {
+    await phone.setViewportSize({ width: wide, height: high });
+    await expect.poll(() => phone.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${wide}x${high}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('a phone held sideways shows all four tiles to whoever has the floor', async ({ context }) => {
+  const host = await openSetup(context, [question('Which city?', { options: ['Paris', 'Rome', 'Oslo', 'Kyiv'], delivery: 'buzzer', buzzer: {} })]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 844, height: 390 } });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.buzzer-button').click();
+  await expect(phone.locator('[data-buzzer-state="mine"] .answer-option')).toHaveCount(4);
+  for (const [wide, high] of [[844, 390], [568, 320]]) {
+    await phone.setViewportSize({ width: wide, height: high });
+    await expect.poll(() => phone.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${wide}x${high}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('a phone held sideways shows the whole floor panel of a spoken answer', async ({ context }) => {
+  const host = await openSetup(context, [question('Name a city', { kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer', buzzer: {} })]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 844, height: 390 } });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phone.locator('.buzzer-button').click();
+  await expect(phone.locator('.buzzer-floor')).toBeVisible();
+  for (const [wide, high] of [[844, 390], [568, 320]]) {
+    await phone.setViewportSize({ width: wide, height: high });
+    await expect.poll(() => phone.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${wide}x${high}`).toBeLessThanOrEqual(0);
+  }
+});
+
 test.describe('a new screen on a phone', () => {
   const long = 'This answer is long enough to wrap onto a few lines on a narrow phone, so the page has to scroll to it';
   const questions = [1, 2].map((n) => question(`Question ${n}: which of these very long answers is the right one, when the question itself takes several lines?`,

@@ -154,17 +154,22 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   }, [active]);
   // A result with short texts gives the screen to the revealed picture (host-big-picture.css): beside a ranking of up to
   // four rows it takes everything but one column; with a longer one the question moves on top and the picture shares the
-  // height with the answer. Long texts, ordering and several correct answers keep the two even columns, which hold more.
+  // height with the answer. Long texts, ordering, several correct answers and more than twelve ranked Players keep the two
+  // even columns, which hold more. A team game has its controls in the ranking's column, so it never gets the one column.
   const shortResult = revealImage && !isBuzzer && !isOrdering && !isMulti
-    && question.text.length <= 80 && question.options.every((option) => option.length <= 45);
+    && question.text.length <= 80 && question.options.every((option) => option.length <= 30)
+    && (snapshot.teamMode || snapshot.players.length <= 12);
   const rankingRows = !showRanking ? 0 : snapshot.teamMode ? rankedTeams.length : snapshot.players.length;
   // Names past a dozen letters fit only two to a row, hearts or not.
   const longNames = snapshot.players.some((person) => person.nickname.length > 12);
   // Long names with hearts beside them wrap in the one column next to a big picture: they take the wider one under the question.
   const crampedRows = hasLives(snapshot) && longNames;
-  const pictureLayout = shortResult ? rankingRows <= 4 && !crampedRows ? 'is-picture-first' : 'is-split is-picture-wide' : undefined;
+  const pictureLayout = shortResult ? rankingRows <= 4 && !crampedRows && !snapshot.teamMode ? 'is-picture-first' : 'is-split is-picture-wide' : undefined;
   // More Players than one column shows on a 720p screen: the ranking takes two columns (team games only list a top five).
-  const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > 8;
+  // Beside a picture, and with long names that wrap beside hearts, a column holds two rows fewer. Without a picture a long
+  // question keeps one column: the wider ranking of a crowd would leave the question too narrow.
+  const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > (revealImage || (crampedRows && question.text.length <= 80) ? 6 : 8);
+  const rankRows = crowd ? Math.ceil(snapshot.players.length / 2) : snapshot.players.length;
   // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row.
   const namesPerRow = snapshot.players.length > 40 ? 6 : snapshot.players.length > 16 ? 4 : hasLives(snapshot) || longNames ? 2 : 3;
   const stageHeader = (
@@ -213,7 +218,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
             </details>
           </>}
           {showRanking && ( !snapshot.teamMode || showIndividualStandings) &&
-            <div className="stage-scores" data-crowd={crowd || undefined} style={crowd ? { '--rank-rows': Math.ceil(snapshot.players.length / 2) } as CSSProperties : undefined}>{rankPlayers(snapshot.players)
+            <div className="stage-scores" data-crowd={crowd || undefined} >{rankPlayers(snapshot.players)
               .slice(0, snapshot.teamMode ? 5 : undefined)
               .map((person) => <div key={person.id}><span className="rank-number">{rankLabel(person.rank, playersScoreless)}</span><strong data-long={person.nickname.length > 12 || undefined}>{person.nickname}<RankMove t={t} change={rankMovement(person)} />{(person.streak ?? 0) >= 3 && <span className="streak-chip"><Icon name="bolt" size="1em" /> {person.streak}</span>}</strong><LivesLeft lives={person.lives} t={t} /><span className="round-delta" data-sign={Math.sign(roundTotal(person))}>{formatRoundPoints(roundTotal(person), locale)}</span><span className="total-score">{new Intl.NumberFormat(locale).format(person.score)} {t('pointsUnit')}</span>{!snapshot.teamMode && <PlayerMenu person={person} t={t} onKick={onKick} />}</div>)}</div>}
           </div>
@@ -231,7 +236,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // From here on the 3-2-1 of a clip question shares the tree with the open question, so the player that loads behind it is
   // the one that plays. Nothing else of the question is on the page until it opens.
   return (
-    <div className={`host-stage ${pictureLayout ?? (!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= (question.text.length > 80 ? 1 : 3)))) ? 'is-split' : '')} ${!active && crowd ? 'is-crowd' : ''}`}>
+    <div className={`host-stage ${pictureLayout ?? (!active && (snapshot.teamMode || (showRanking && (revealImage || snapshot.players.length >= (question.text.length > 80 ? 1 : 3)))) ? 'is-split' : '')} ${!active && crowd ? 'is-crowd' : ''}`} style={!active && showRanking ? { '--rank-rows': rankRows } as CSSProperties : undefined}>
       {getReady}
       {!active && stageHeader}
       {!gettingReady && <NextTargetNote snapshot={snapshot} t={t} />}

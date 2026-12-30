@@ -29,6 +29,9 @@
     width: min(100%, 137.5rem); max-width: none; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(18.75rem, 1fr);
     column-gap: var(--space-4); align-content: start; align-items: start; min-height: 0;
     --media-h: max(15rem, calc(100vh - 16.25rem));
+    /* The media spans past the last row of content: the one flexible row takes its extra height, or the empty rows
+     * under a short column would share it on top of the content and the page would scroll into nothing. */
+    grid-template-rows: repeat(6, auto) 1fr;
   }
   .practice-play.has-media:not(.is-cinema) > * { grid-column: 2; }
   .practice-play.has-media:not(.is-cinema) > :is(.practice-topline, .player-progress, .practice-score) { grid-column: 1 / -1; }

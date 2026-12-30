@@ -18,3 +18,8 @@
     --media-h: clamp(5.625rem, min(calc(var(--fit-h) * .34), calc(var(--fit-h) - 20.625rem - var(--ordering-h))), 32.5rem);
   }
 }
+
+/* A two-column window up to 1200px wide (a 1024x768 projector): long items and questions wrap less when the answers get half of it. */
+@media (min-width: 62.5rem) and (max-width: 75rem) and (min-aspect-ratio: 4/3) {
+  .practice-play.has-media:not(.is-cinema):has(.order-answer) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

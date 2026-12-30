@@ -345,7 +345,9 @@ class Game {
       }
       if (!person.connected) { problems.push(`${phone.name} is open on the ${screen.name} screen but the Host counts them away`); continue; }
       const late = session.review !== undefined && !session.review.before[person.id];
-      const expected = phase === 'LOBBY' ? ['lobby'] : phase === 'FINAL_PODIUM' ? ['podium'] : late ? ['result', 'lobby', 'answering'] : session.finalPodium !== undefined ? ['result', 'podium'] : ['result'];
+      const onResult = late ? ['result', 'lobby', 'answering'] : ['result'];
+      // A result that ends the game offers the podium to everybody in the Room, also to whoever joined after the question was scored.
+      const expected = phase === 'LOBBY' ? ['lobby'] : phase === 'FINAL_PODIUM' ? ['podium'] : session.finalPodium !== undefined ? [...onResult, 'podium'] : onResult;
       if (!expected.includes(screen.name)) { problems.push(`${phone.name} is on the ${screen.name} screen during ${phase}`); continue; }
       if (screen.total !== undefined && screen.total !== person.score) problems.push(`${phone.name} sees total ${screen.total}, the Room has ${person.score}`);
       const roundPoints = (person.roundScore ?? 0) + (person.roundBonus ?? 0);

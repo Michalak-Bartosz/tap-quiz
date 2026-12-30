@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, orderingPictureQuestions, pictureQuestions } from './helpers/host-fit';
+import { png } from './helpers/media';
 import { seedQuiz } from './helpers/room';
 
 // Practice with a picture must not scroll, neither on the question nor on the result (same rules as the Host: host-fit.css).
@@ -38,3 +39,28 @@ for (const zoom of [undefined, 2]) for (const SIZES of GROUPS) {
     await context.close();
   });
 }
+
+// The page used to grow under the content (the empty rows the media column spans shared its height), and a long ordering
+// wrapped too much on a 1024x768 projector. Both need long texts and a tall picture to show.
+test('Practice with several correct answers or a long ordering beside a tall picture fits without scrolling', async ({ browser }) => {
+  const long = {
+    text: 'Pytanie: który z poniższych opisów najlepiej pasuje do tego, o czym mówi autor quizu?',
+    options: ['Stara latarnia morska na wysokim klifie', 'Drewniany wiatrak', 'Kamienny most nad rzeką w dolinie', 'Mała kaplica'],
+    correctOptionIndex: 0, timeLimit: 30, imageUrl: png(120, 210), imageZoom: 2,
+  };
+  const sizes = fitSizes('1280x720,1024x768,1366x768,1920x1080', true);
+  const context = await browser.newContext({ viewport: sizes[0] });
+  await seedQuiz(context, [{ ...long, id: 'multi', kind: 'MULTI', correctOptionIndexes: [0, 2] }, { ...long, id: 'order', kind: 'ORDERING', text: 'Pytanie o kolejności: który z poniższych opisów najlepiej pasuje do tego, o czym mówi autor quizu?' }], { title: 'Fit quiz', rules: null, locale: 'pl' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Fit quiz' }).getByRole('button', { name: /Ćwicz/ }).first().click();
+  await page.getByRole('button', { name: /Zacznij|Rozpocznij|Start/ }).click();
+  await expect(page.locator('.multi-answer')).toBeVisible();
+  await expectFitsAtEverySize(page, sizes, { id: 'multi' }, 'question');
+  await page.locator('.answer-board .answer-option').nth(1).click();
+  await page.locator('.multi-answer .button-primary').click();
+  await page.locator('.practice-feedback .button-primary').click();
+  await expect(page.locator('.order-pool')).toBeVisible();
+  await expectFitsAtEverySize(page, sizes, { id: 'order' }, 'question');
+  await context.close();
+});
