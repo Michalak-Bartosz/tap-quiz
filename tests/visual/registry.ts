@@ -80,6 +80,7 @@ export const STATES = {
   // Joining
   'join': { no: 27, walk: 'entry', title: 'Dołączanie z zaproszenia', ready: '.join-page .join-card .eyebrow', who: 'player', shows: ['screens/JoinScreen'] },
   'join-code': { no: 28, walk: 'entry', title: 'Dołączanie kodem', ready: '.join-page .join-card', who: 'player', shows: ['screens/JoinScreen'] },
+  'join-scan': { no: 122, walk: 'entry', title: 'Dołączanie: skanowanie kodu QR aparatem', ready: '.qr-scan video', who: 'player', shows: ['components/QrScannerDialog', 'ui/notify/Modal'] },
   'join-error': { no: 29, walk: 'entry', title: 'Dołączanie: brak Hosta', ready: '.connection-help', who: 'player', shows: ['components/ConnectionHelp'] },
 
   // Practice
@@ -226,6 +227,7 @@ export const NOT_SCREENS: Record<string, string> = {
 /** One entry per dialog a file opens (ConfirmDialog, Modal or its own role="dialog"): the states that show them. */
 export const DIALOGS: Record<string, StateId[]> = {
   'screens/LibraryScreen': ['library-delete'],
+  'components/QrScannerDialog': ['join-scan'],
   'screens/EditorScreen': ['editor-draft', 'editor-discard', 'editor-conflict'],
   'screens/HostRoomScreen': ['host-close-confirm'],
   'components/SavedRoomBanner': ['library-close-room'],

@@ -65,6 +65,7 @@
 @import url('./connection-help.css') layer(screens);
 @import url('../chunks/chunk-error.css') layer(screens);
 @import url('./join.css') layer(screens);
+@import url('./qr-scan.css') layer(screens);
 @import url('./question-types.css') layer(components);
 @import url('./order-answer-disabled.css') layer(components);
 @import url('./answer-lock.css') layer(components);
@@ -168,7 +169,7 @@
 @import url('./result-landscape.css') layer(screens);
 @import url('./watching.css') layer(screens);
 @import url('./host-answer-frame.css') layer(screens);
-@import url('./host-short-window.css') layer(screens);
+@import url('./host-laptop-window.css') layer(screens);
 @import url('./host-narrow-bars.css') layer(screens);
 @import url('./score-rows-narrow.css') layer(screens);
 @import url('./landscape-join.css') layer(screens);

@@ -14,5 +14,5 @@ export const MOCK_TRANSPORT_SPECS: readonly string[] = [
   'host-lives-roster', 'practice-media-slot', 'host-buttons', 'host-buttons-game', 'game-flow', 'long-names', 'corrections',
   'phone-layout', 'lobby-controls', 'host-recovery', 'player-extras', 'clip-controls', 'rule-controls', 'host-crowd-ranking',
   'team-screens-fit', 'multi-answer', 'projector-fit', 'forced-colors', 'large-text', 'keyboard-focus', 'cinema-picture',
-  'first-steps', 'host-result-fit', 'host-short-screen', 'host-window',
+  'first-steps', 'host-result-fit', 'host-short-screen', 'host-window', 'qr-scan',
 ];
