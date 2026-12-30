@@ -36,6 +36,10 @@
   }
   .dialog-backdrop { background-color: var(--scrim); }
 }
+/* On a phone the save bar is two rows over the form: whatever scrolls under it would read through its own words. */
+@media (max-width: 35rem) {
+  :root .studio-footer, :root[data-theme='dark'] .studio-footer { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card); }
+}
 :root[data-projector='on'] .select-menu, :root[data-projector='on'] .toast-item,
 :root[data-projector='on'] .dialog-card, :root[data-projector='on'] .studio-footer, :root[data-projector='on'] .dialog-backdrop {
   -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--card);

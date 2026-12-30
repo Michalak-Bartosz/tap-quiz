@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- In the editor a clip's fragment is set on a line as long as the recording: drag its two handles, or the fragment itself. It takes the place of the Start here and End here buttons and the Length field, and on a phone the save bar no longer lets the form show through.
 - In the browser window of a small laptop (1366x768, about 650 px high) a result with two Players no longer hides the second one under the bottom buttons.
 - On a 1024x600 window an open question and a result with few Players no longer scroll (they did from five Players on), neither does a team result beside a picture with four to six teams; a 960x700 window (half of a wide monitor) holds the lobby and a result, seven or more names fit 720p with hearts, and names beside a big picture no longer break in the middle of a word on a laptop or projector.
 - With texts near the editor's limits the right order in a result takes one item to a row, so it stays above the bottom buttons on a television, and an open question fits a 720p screen.

@@ -1,0 +1,24 @@
+/* The fragment of a clip on a line as long as its recording. The handles stand outside the fragment (the start one before it,
+   the end one after it), so they never cover each other however short it is; the track keeps room for them at both ends. */
+.clip-slider { --clip-handle: 1.5rem; display: grid; gap: var(--space-1h); min-width: 0; }
+/* A sideways drag is the slider's; an up-and-down one still scrolls the page. */
+.clip-slider-track { padding: var(--space-1) var(--clip-handle); cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.clip-slider-rail { position: relative; height: 3rem; }
+.clip-slider-rail::before { content: ''; position: absolute; inset: 0 calc(var(--clip-handle) * -1); border: var(--hairline) solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.clip-slider-range { position: absolute; top: 0; bottom: 0; border-block: 0.1875rem solid var(--primary); background: var(--primary-soft); cursor: grab; }
+.clip-slider-now { position: absolute; top: -0.25rem; bottom: -0.25rem; width: 0.125rem; background: var(--ink); translate: -50% 0; pointer-events: none; }
+.clip-slider-handle { position: absolute; top: 0; bottom: 0; width: var(--clip-handle); background: var(--primary); cursor: ew-resize; }
+.clip-slider-handle.is-start { border-radius: var(--radius-sm) 0 0 var(--radius-sm); translate: -100% 0; }
+.clip-slider-handle.is-end { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+/* The grip. */
+.clip-slider-handle::after { content: ''; position: absolute; inset: 0; width: 0.1875rem; height: 1rem; margin: auto; border-radius: var(--radius-full); background: var(--card); }
+/* A finger needs more than the handle shows: the area grows away from the fragment, never over the other handle, and no further than the room beside the card. */
+.clip-slider-handle::before { content: ''; position: absolute; top: -0.25rem; bottom: -0.25rem; }
+.clip-slider-handle.is-start::before { right: 0; left: calc(-1 * min(1.25rem, 5vw)); }
+.clip-slider-handle.is-end::before { right: calc(-1 * min(1.25rem, 5vw)); left: 0; }
+.clip-slider-scale { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-2); color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.clip-slider-scale strong { color: var(--ink); }
+@media (forced-colors: active) {
+  .clip-slider-handle, .clip-slider-now { forced-color-adjust: none; background: CanvasText; }
+  .clip-slider-handle::after { background: Canvas; }
+}
