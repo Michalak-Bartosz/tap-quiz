@@ -37,10 +37,11 @@
 /* Long answers beside a picture or a clip: the texts take the wider column in a smaller type, or the last answers and the
  * names stand under the pinned buttons. */
 @media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) {
-  .host-room-page .host-question-body.has-media:not(.is-cinema):has(.answer-option-text[data-long]) {
+  .host-room-page .host-question-body.has-media:not(.is-cinema):has(.answer-option-text[data-long], .host-order-pool li[data-long]) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     .stage-question h2[data-long] { font-size: clamp(var(--fs-lg), 1.5vw, var(--fs-2xl)); line-height: 1.2; }
     .host-question-answers .answer-option-text { font-size: clamp(var(--fs-base), 1.3vw, var(--fs-xl)); line-height: 1.2; }
+    .host-order-pool li[data-long] { padding: var(--space-2) var(--space-3); line-height: 1.2; }
   }
 }
 /* 600 px high under the longest texts: the clock's circle goes and the tiles close up. */
