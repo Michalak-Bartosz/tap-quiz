@@ -9,7 +9,7 @@
 .empty-roster > span { margin-bottom: var(--space-1h); color: var(--primary); font-size: var(--fs-29); }
 .empty-roster strong { font: 700 var(--fs-base) var(--font-display); }
 .empty-roster p { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--fs-2xs); }
-.player-list { display: flex; flex-direction: column; gap: var(--space-2); max-height: 16.25rem; overflow-y: auto; }
+.player-list { position: relative; display: flex; flex-direction: column; gap: var(--space-2); max-height: 16.25rem; overflow-y: auto; }
 .roster-player { display: flex; align-items: center; gap: var(--space-2h); min-height: 2.6875rem; border-radius: var(--radius-base); padding: var(--space-1h) var(--space-2); background: var(--surface); }
 .roster-player > strong { min-width: 0; flex: 1 1 0; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .roster-player .connection-state { flex: 0 0 4.5rem; white-space: nowrap; }

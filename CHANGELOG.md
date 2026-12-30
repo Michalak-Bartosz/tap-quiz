@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- In a browser window on a laptop (about 650px high: a 1366x768 or 1280x720 screen with its tabs and bars) the lobby, a result, an ordering or slider question with hearts and a 720p projector's long questions no longer scroll, and the final podium stands above **Play again** instead of under it.
+- A long lobby list, for example with hardware buttons, no longer adds empty space to scroll into; a queue of Players waiting at a team lobby leaves it on the screen; ordinary names are read whole in the bars of a result beside a picture.
 - On a 1024x600 window an open question and a result with few Players no longer scroll (they did from five Players on), neither does a team result beside a picture with four to six teams; a 960x700 window (half of a wide monitor) holds the lobby and a result, seven or more names fit 720p with hearts, and names beside a big picture no longer break in the middle of a word on a laptop or projector.
 - With texts near the editor's limits the right order in a result takes one item to a row, so it stays above the bottom buttons on a television, and an open question fits a 720p screen.
 - Questions added with AI to a quiz without a title no longer name it "untitled": the assistant is asked for a title, and its translation comes with it.

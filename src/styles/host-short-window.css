@@ -1,0 +1,69 @@
+/*
+ * What a browser window really leaves on a laptop: a 1366x768 or 1280x720 screen gives about 650px once the tabs, the
+ * address bar and the task bar are taken off, a 720p projector with those bars about 610px.
+ */
+
+/* The lobby fills the window, so the list of Players takes the height that is left instead of scrolling above empty space. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 42.5rem) {
+  .host-room-page:has(.lobby-start) > .room-layout { flex: 1 0 auto; }
+}
+
+/* Projector type on such a window: the ranking, a question beside its media and the teams of a lobby close up. */
+@media (min-width: 62.5rem) and (min-height: 30rem) and (max-height: 42.5rem) {
+  :root[data-projector='on'] .host-room-page {
+    padding-bottom: var(--space-1);
+    .host-stage { padding-top: var(--space-2); }
+    .host-stage .stage-scores { gap: var(--space-0h); }
+    .host-stage .team-standings { gap: var(--space-0h); }
+    .host-stage .team-standings > div { padding-block: var(--space-1h); }
+    .host-stage .team-assignment-controls { margin-block: 0; padding-top: var(--space-1); }
+    .host-stage .host-multi-list { gap: var(--space-0h); }
+    .host-stage .host-multi-list li { padding-block: var(--space-0h); }
+    .host-stage .correct-reveal { padding-block: var(--space-1h); }
+    .roster-panel .team-lobby { min-height: 9rem; }
+    .host-question-body.has-media:not(.is-cinema) {
+      .stage-question h2 { font-size: var(--fs-md); line-height: 1.15; }
+      .host-question-answers .answer-board { gap: var(--space-1h); }
+      .host-question-answers .answer-option { min-height: 3.5rem; padding-block: var(--space-1); }
+      .host-question-answers .answer-option-text { font-size: var(--fs-base); line-height: 1.2; }
+      .host-order-pool { gap: var(--space-1h); }
+      .host-order-pool li { padding-block: var(--space-1); font-size: var(--fs-md); line-height: 1.2; }
+    }
+  }
+}
+
+/* Practice ordering beside a picture: nothing was cut, only the page's bottom margin scrolled. */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+  .practice-play.answering-page.has-media:has(.order-pool) { padding-bottom: var(--space-1); }
+}
+
+/* The final podium: the steps stand above "Play again", the winner's included, not under it. */
+@media (min-width: 56.25rem) and (max-height: 48.75rem) {
+  .podium-page {
+    padding-top: var(--space-3);
+    .podium-heading h1 { font-size: var(--fs-32); }
+    .podium-heading > p:last-child { margin-top: var(--space-0h); }
+    .podium-stage { margin-top: var(--space-2); }
+    .podium-card { --avatar-size: 3.75rem; }
+    .podium-card.place-1 { --avatar-size: 4.5rem; --step-h: 4rem; }
+    .podium-card.place-2 { --step-h: 3rem; }
+    .podium-card.place-3 { --step-h: 2.5rem; }
+    .podium-figure h2 { font-size: var(--fs-lg); }
+    .podium-figure { gap: var(--space-0h); padding-bottom: var(--space-1h); }
+    .podium-avatar { margin-bottom: var(--space-1); }
+    .champion-ribbon { margin-bottom: var(--space-1); }
+    .podium-step { padding-top: var(--space-1); font-size: var(--fs-2xl); }
+  }
+}
+@media (min-width: 56.25rem) and (max-height: 40rem) {
+  .podium-page {
+    .podium-card.place-1 { --step-h: 3.25rem; }
+    .podium-card.place-2 { --step-h: 2.5rem; }
+    .podium-card.place-3 { --step-h: 2.25rem; }
+  }
+}
+
+/* A team lobby also holds the team buttons: a queue at the door gives them their line. */
+@media (min-width: 37.5rem) and (min-height: 30rem) and (max-height: 48.75rem) {
+  .roster-panel:has(> .team-lobby) > .pending-joins:not([data-compact]) { max-height: max(7.5rem, calc(100vh / var(--host-zoom, 1) - 38.5rem)); }
+}

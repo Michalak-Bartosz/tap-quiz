@@ -1,0 +1,138 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { choose } from './helpers/app';
+import { pageOverflow } from './helpers/host-fit';
+import { png } from './helpers/media';
+import { createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
+import { fakeSerial, type FakeMaster } from './helpers/serial';
+import { animationsDone } from './helpers/settle';
+
+/**
+ * What a browser window really leaves on a laptop: a 1366x768 or 1280x720 screen gives about 650px once the tabs, the address
+ * bar and the task bar are taken off, a 720p projector with those bars about 610px. Only full screens were measured before,
+ * so the lobby, a result and a question with hearts scrolled there and the podium's steps stood under "Play again".
+ */
+const NAMES = ['Aleksandra', 'Kacper', 'Zuzanna', 'Franciszek', 'Małgorzata', 'Bartek', 'Michał', 'Ola'];
+const ORDER = { kind: 'ORDERING', correctOptionIndex: 0, options: ['Chrzest Polski za Mieszka I', 'Bitwa pod Grunwaldem', 'Uchwalenie Konstytucji 3 maja', 'Odzyskanie niepodległości'] };
+const ASKED = 'Ułóż te wydarzenia z historii Polski od najwcześniejszego do najpóźniejszego.';
+
+/** A Room with the players in the lobby. */
+async function lobby(context: BrowserContext, players: number, { teams = 0, lives = 0, extra = ORDER as Record<string, unknown> } = {}): Promise<Page> {
+  const host = await openSetup(context, [question(ASKED, extra), question('I następne?')], { rules: { getReady: false, autoEndWhenAllAnswered: false, lives } });
+  if (teams) {
+    await host.getByRole('radio', { name: /Team up/ }).click();
+    if (teams > 2) await choose(host, 'Number of teams', new RegExp(`^${teams} `));
+  }
+  const link = await createRoom(host);
+  for (const [index, name] of NAMES.slice(0, players).entries()) await joinPhone(context, link, name, teams ? { team: index % teams } : {});
+  await host.bringToFront();
+  return host;
+}
+
+/** `WxH`, with a `P` for projector type. */
+async function resize(host: Page, size: string) {
+  const [width, height] = size.replace('P', '').split('x').map(Number);
+  await host.setViewportSize({ width, height });
+  const projector = host.getByRole('button', { name: 'Projector mode' });
+  if (await projector.getAttribute('aria-pressed') !== String(size.endsWith('P'))) await projector.click();
+}
+
+async function expectFits(host: Page, sizes: string[], state: string) {
+  for (const size of sizes) {
+    await resize(host, size);
+    await expect.soft.poll(() => pageOverflow(host), `${state} scrolls at ${size}`).toBeLessThanOrEqual(1);
+  }
+}
+
+/** How far the steps of the podium reach under the pinned "Play again". */
+const underButtons = (host: Page) => host.evaluate(() => {
+  window.scrollTo(0, 0);
+  const bar = document.querySelector('.podium-next')!.getBoundingClientRect().top;
+  return Math.max(...[...document.querySelectorAll('.podium-step')].map((step) => Math.round(step.getBoundingClientRect().bottom - bar)));
+});
+
+async function play(host: Page, sizes: { question: string[]; result: string[]; podium: string[] }) {
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.host-question-body')).toBeVisible();
+  await expectFits(host, sizes.question, 'question');
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.summary-actions')).toBeVisible();
+  await expectFits(host, sizes.result, 'result');
+  await host.locator('.summary-actions .button-primary').click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.locator('.summary-actions .button-primary').click();
+  await expect(host.locator('.podium-next')).toBeVisible();
+  await animationsDone(host);
+  for (const size of sizes.podium) {
+    await resize(host, size);
+    await expect.soft.poll(() => underButtons(host), `podium at ${size}`).toBeLessThanOrEqual(1);
+  }
+}
+
+test('a game of eight with hearts fits the window of a laptop', async ({ context }) => {
+  test.slow();
+  const host = await lobby(context, 8, { lives: 3 });
+  await expectFits(host, ['1366x650', '1280x650'], 'lobby');
+  await play(host, { question: ['1366x650', '1280x650'], result: ['1366x650', '1280x650', '1280x610P'], podium: ['1366x650', '1280x610', '1536x730'] });
+});
+
+test('a game of four teams fits the window of a laptop', async ({ context }) => {
+  test.slow();
+  const host = await lobby(context, 8, { teams: 4, lives: 3 });
+  await expectFits(host, ['1366x650', '1280x650'], 'lobby');
+  await play(host, { question: ['1366x650'], result: ['1366x650', '1280x610P'], podium: ['1366x650', '1280x650'] });
+});
+
+test('a long order beside a picture fits a 720p projector with the browser bars', async ({ context }) => {
+  const host = await lobby(context, 3, { extra: { ...ORDER, imageUrl: png(800, 500) } });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.host-question-image')).toBeVisible();
+  await expectFits(host, ['1366x650', '1280x610P'], 'question');
+});
+
+// The text for screen readers in a row of a scrolled list stretched the page: hundreds of pixels of nothing under the lobby.
+test('a lobby of thirteen with hardware buttons does not scroll into empty space', async ({ context }) => {
+  test.slow();
+  await context.addInitScript(fakeSerial);
+  const host = await lobby(context, 8);
+  await host.getByRole('button', { name: 'Connect buttons' }).click();
+  await host.getByRole('button', { name: 'Add players by button' }).click();
+  for (const number of [1, 2, 3, 4, 5]) await host.evaluate((pressed) => (window as unknown as { __master: FakeMaster }).__master.press(pressed), number);
+  await expect(host.locator('.roster-player')).toHaveCount(13);
+  await expectFits(host, ['1024x600', '1366x650'], 'lobby');
+});
+
+test('a queue at the door of a team lobby leaves the lobby on the screen', async ({ context }) => {
+  test.slow();
+  const host = await openSetup(context, [question(ASKED)], { rules: { manualApproval: true } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of NAMES.slice(0, 5).entries()) {
+    const phone = await openPhone(context, link, name);
+    await phone.getByRole('button', { name: /Choose your team/ }).click();
+    await phone.getByRole('listbox').getByRole('option').nth(index % 2).click();
+    await phone.getByRole('button', { name: /Join/ }).click();
+  }
+  await host.bringToFront();
+  await expect(host.locator('.pending-join')).toHaveCount(5);
+  await expectFits(host, ['1366x768', '1280x720', '1366x650'], 'lobby');
+});
+
+// Beside a picture the bars of a result are narrow: the share took the room and an ordinary name was cut to "B · Zygmunt…".
+test('ordinary names are read whole in the bars of a result beside a picture', async ({ context }) => {
+  const options = ['Cyprian Kamil Norwid', 'Zygmunt Krasiński', 'Władysław Reymont', 'Maria Konopnicka'];
+  test.slow();
+  const host = await openSetup(context, [question('Kto napisał „Pana Tadeusza”?', { options, correctOptionIndex: 1, imageUrl: png(500, 800), imageZoom: 2 }), question('I następne?')], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const link = await createRoom(host);
+  const phones: Page[] = [];
+  for (const name of [...NAMES, 'Ania', 'Tomek', 'Zosia', 'Julia', 'Piotrek']) phones.push(await joinPhone(context, link, name));
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  for (const [index, phone] of phones.entries()) await phone.locator('.answer-option').nth(index % 3 ? 0 : 1).dispatchEvent('click');
+  await expect(host.locator('.active-player-list > li.answered')).toHaveCount(phones.length);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.summary-actions')).toBeVisible();
+  for (const size of ['1024x600', '1280x800', '1366x650']) {
+    await resize(host, size);
+    await expect.soft.poll(() => host.locator('.distribution-row > span:first-child').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).map((label) => label.textContent)), size).toEqual([]);
+  }
+});

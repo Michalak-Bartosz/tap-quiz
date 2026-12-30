@@ -29,7 +29,7 @@
   .host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list > li.has-lives > .lives { flex: 0 0 auto; order: 0; padding-left: 0; }
 }
 /* 600 px high: the picture's least height gives one more row of names its line. */
-@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 42.5rem) {
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) { --media-h: max(7.5rem, calc(var(--fit-h) - 17.75rem - var(--roster-rows, 0) * 2.375rem - var(--clip-bar, 0rem))); }
   /* Long texts beside it: the question stands closer to its answers. */
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema):has(h2[data-long]) { row-gap: var(--space-1); }

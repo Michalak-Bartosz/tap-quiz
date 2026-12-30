@@ -16,7 +16,7 @@
 }
 /* In the lobby a long queue scrolls within itself, so that the invitation and the start button stay on the screen. */
 @media (min-width: 37.5rem) and (min-height: 30rem) {
-  .pending-joins:not([data-compact]) { flex: none; max-height: max(10rem, calc(100vh / var(--host-zoom, 1) - 34rem)); overflow-y: auto; }
+  .pending-joins:not([data-compact]) { position: relative; flex: none; max-height: max(10rem, calc(100vh / var(--host-zoom, 1) - 34rem)); overflow-y: auto; }
   /* Somebody is at the door: the note that nobody has come yet leaves the room to the queue. */
   .roster-panel:has(> .pending-joins) > .empty-roster { display: none; }
   .roster-panel:has(> .pending-joins) > :is(.player-list, .team-lobby) { min-height: 7rem; }

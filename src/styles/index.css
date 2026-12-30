@@ -168,6 +168,8 @@
 @import url('./result-landscape.css') layer(screens);
 @import url('./watching.css') layer(screens);
 @import url('./host-answer-frame.css') layer(screens);
+@import url('./host-short-window.css') layer(screens);
+@import url('./host-narrow-bars.css') layer(screens);
 @import url('./score-rows-narrow.css') layer(screens);
 @import url('./landscape-join.css') layer(screens);
 @import url('../practice/practice-result.css') layer(screens);

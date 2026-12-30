@@ -133,7 +133,7 @@
 }
 /* 600 px high: a plain "2 + 2?" with five Players already passed the window. The heading is left to screen readers, the
  * clock, names and tiles close up, and the card fills the window so that the tiles take whatever is left. */
-@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 40rem) {
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 42.5rem) {
   /* A result with two Players, not yet in two columns, needs the heading's line too. */
   .host-room-page:has(.host-stage > .summary-actions) .room-heading { margin-bottom: var(--space-2); }
   .host-room-page:has(.host-stage > .summary-actions) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
