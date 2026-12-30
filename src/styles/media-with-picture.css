@@ -27,8 +27,9 @@
   :is(.host-room-page, .practice-play) .host-media-player:has(> .image-stage) > .youtube-player.is-mode-audio .youtube-wave { gap: var(--space-0h); }
 }
 /* On a short, wide Host screen (600 to 820 px) two halves of the height were two thumbnails over a page that scrolled: the
- * picture and the film (or the sound) stand side by side, each with the whole height, and the buttons under both. */
-@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+ * picture and the film (or the sound) stand side by side, each with the whole height, and the buttons under both. A 4:3
+ * screen as high as 1024x768 has the height for one above the other, and side by side its narrow column made them small. */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 39.99rem), (min-width: 62.5rem) and (min-aspect-ratio: 3/2) and (max-height: 51.25rem) {
   .host-room-page .host-question-body.has-media:not(.is-cinema) .host-media-player:has(> .image-stage):has(> .youtube-player, > video, > audio, > .media-frame) {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; justify-items: center;
     > * { grid-column: 1 / -1; min-width: 0; }

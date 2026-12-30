@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ALL_QUESTION_KINDS, QUESTION_KINDS, QUIZ_COLOR_IDS, QUIZ_ICON_IDS, QUIZ_LANGUAGES, validateQuiz } from '../domain';
 import { copy } from '../i18n';
 import { ROOM_PRESET_IDS } from '../game/rulePresetIds';
+import { portableQuiz } from '../app/library/quizExport';
+import { DEMO_QUIZZES } from '../demo/demoQuizzes';
 import { buildPrompt } from './buildPrompt';
 import { inspectReply } from './inspectReply';
 import { allowedKinds, defaultSettings, sanitizeSettings, settingsToOptions } from './promptSettings';
@@ -376,6 +378,18 @@ describe('prompt structure', () => {
 });
 
 describe('inspectReply', () => {
+  it('takes back every built-in quiz exactly as the library exports it', () => {
+    for (const demo of DEMO_QUIZZES) {
+      const exported = JSON.stringify(portableQuiz(demo));
+      const result = inspectReply(exported, t, 'x');
+      expect(result.state === 'ready' && portableQuiz(result.quizzes[0]!), demo.title).toEqual(JSON.parse(exported));
+    }
+  });
+  it('keeps the weights of spoken-answer parts as numbers, also quoted ones', () => {
+    const parts = [{ id: 'p1', label: 'Year', value: 1975, weight: 2 }, { id: 'p2', label: 'Band', value: 'Queen', weight: '0.5' }];
+    const result = inspectReply(JSON.stringify({ title: 'T', questions: [{ id: 'q1', kind: 'ORAL', text: 'Which song?', options: [], delivery: 'buzzer', parts }] }), t, 'x');
+    expect(result.state === 'ready' && result.quizzes[0]!.questions[0]!.parts).toMatchObject([{ value: '1975', weight: 2 }, { value: 'Queen', weight: 0.5 }]);
+  });
   const good = (id: string) => ({ id, text: 'Which one?', options: ['a', 'b'], correctOptionIndex: 0 });
   const quiz = { title: 'T', questions: [good('q1'), { ...good('q2'), options: ['only'] }, good('q3')], translations: { pl: { title: 'T', questions: { q1: { text: 'x', options: ['a', 'b'] }, q2: { text: 'x', options: ['a'] } } } } };
   it('describes a good reply without saving anything', () => {
