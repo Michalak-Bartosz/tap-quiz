@@ -1,0 +1,7 @@
+/* The camera dialog of the join screen: a square preview, the same part of the frame that is searched for a code. */
+
+.qr-scan-view { position: relative; justify-self: center; width: min(100%, 45vh); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-lg); background: var(--black); }
+.qr-scan-view[hidden] { display: none; }
+.qr-scan-view video { width: 100%; height: 100%; object-fit: cover; }
+/* Where to hold the code. */
+.qr-scan-view::after { content: ''; position: absolute; inset: 12%; border: 0.1875rem solid var(--white); border-radius: var(--radius-md); pointer-events: none; }
