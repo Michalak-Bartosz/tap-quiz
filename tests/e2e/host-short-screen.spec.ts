@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes } from './helpers/host-fit';
 import { png, wav } from './helpers/media';
-import { createRoom, openPhone, openSetup, question } from './helpers/room';
+import { createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
 import { stubYouTube } from './helpers/youtube';
 
 /** A 1024x600 netbook or projector and 720p: the Host screens that a picture with a clip, long texts or the lobby pushed past the window. */
@@ -64,6 +64,95 @@ test('a picture and thirteen long names with hearts fit a 1024x600 window', asyn
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.active-player-list > li')).toHaveCount(LONG_NAMES.length);
   await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'lives' }, 'question');
+});
+
+// A portrait picture on a narrow window was slimmer than its zoom badge, which was cut to "20".
+test('the zoom badge of a very tall picture stays inside it', async ({ context }) => {
+  const host = await hostWith(context, question('What can you see?', { imageUrl: png(400, 900), imageZoom: 2 }), ['Ola']);
+  await host.setViewportSize({ width: 960, height: 700 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const badge = host.locator('.image-stage-reset');
+  await expect(badge).toContainText('200%');
+  await expect.poll(async () => {
+    const [stage, box] = [(await host.locator('.image-stage').boundingBox())!, (await badge.boundingBox())!];
+    return box.x >= stage.x - 0.5 && box.x + box.width <= stage.x + stage.width + 0.5;
+  }).toBe(true);
+});
+
+// A 600 px window sets no card height, so the flexible row of the picture had nothing to grow into: 64 px over 160 px of empty screen.
+test('a picture in a team result uses the height a 1024x600 window has', async ({ context }) => {
+  await stubYouTube(context);
+  const sound = { audioSourceType: 'youtube', audioUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', youtubeVideoId: 'aqz-KE-bpKQ', youtubeMode: 'audio' };
+  const host = await openSetup(context, [question('What can you see?', { imageUrl: png(64, 64), imageZoom: 2, autoCinema: false, delivery: 'buzzer', ...sound })], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of ['Ada', 'Ben', 'Cleo', 'Dan'].entries()) await joinPhone(context, link, name, { team: index % 2 });
+  await host.bringToFront();
+  await host.setViewportSize({ width: 1024, height: 600 });
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  const picture = host.locator('.host-summary-body .image-stage');
+  await expect.poll(async () => (await picture.boundingBox())!.height).toBeGreaterThan(150);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'team-result' }, 'result');
+});
+
+// The team list kept its 15rem and, with the team buttons and the judge's link, pushed the page past a 600 px window.
+for (const judge of [false, true]) test(`a team lobby${judge ? ' with the judge\'s link' : ''} fits a 1024x600 window`, async ({ context }) => {
+  test.slow();
+  const asked = judge ? question('Say it aloud', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 }) : question('2 + 2?');
+  const host = await openSetup(context, [asked]);
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of LONG_NAMES.slice(0, 8).entries()) await joinPhone(context, link, name, { team: index % 2 });
+  await host.bringToFront();
+  await expect(host.locator('.roster-player')).toHaveCount(8);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: `team-lobby-${judge}` }, 'lobby');
+});
+
+// The longest texts the editor takes, beside a picture: the last answers and the names stood under the pinned buttons, up to 4K.
+for (const kind of ['CHOICE', 'ORDERING'] as const) test(`long texts beside a picture fit the Host window (${kind})`, async ({ context }) => {
+  test.slow();
+  const asked = question(`Question ${'with a very long text '.repeat(13)}`.slice(0, 290), {
+    kind, correctOptionIndex: 0, imageUrl: png(1600, 900), imageZoom: 2, autoCinema: false,
+    options: ['alpha', 'bravo', 'charlie', 'delta'].map((word) => `${word} ${'very long answer '.repeat(7)}`.slice(0, 120)),
+  });
+  const host = await hostWith(context, asked, LONG_NAMES.slice(0, 8));
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(8);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1024x768,1280x720,1920x1080', true), { id: kind }, 'question');
+});
+
+// Somebody at the door of a team game with a judge: the queue, the teams, Start and the judge's link were more than the window.
+test('a team lobby with a Player waiting for approval fits 720p and 1024x600', async ({ context }) => {
+  test.slow();
+  const asked = question('Say it aloud', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 });
+  const host = await openSetup(context, [asked], { rules: { manualApproval: true } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of ['Ada', 'Ben', 'Cleo', 'Dan', 'Eve'].entries()) {
+    const phone = await openPhone(context, link, name);
+    await phone.getByRole('button', { name: /Choose your team/ }).click();
+    await phone.getByRole('listbox').getByRole('option').nth(index % 2).click();
+    await phone.getByRole('button', { name: /Join/ }).click();
+  }
+  await host.bringToFront();
+  const waiting = host.locator('.pending-join');
+  for (let left = 5; left > 1; left--) {
+    await expect(waiting).toHaveCount(left);
+    await waiting.first().locator('.button-primary').click();
+  }
+  await expect(waiting).toHaveCount(1);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'pending' }, 'lobby');
+});
+
+// Thirteen names take three rows, and a short question had nothing that stepped down for them.
+test('a short question and thirteen names fit 720p and 1024x600', async ({ context }) => {
+  test.slow();
+  const names = ['Kim', 'Lee', 'Max', 'Pia', 'Ala', 'Bob', 'Cyd', 'Dan', 'Ewa', 'Zażółć', 'Ann O’Neil', 'Maximilian von Lange', 'W'.repeat(19)];
+  const host = await hostWith(context, question('2 + 2?'), names);
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(names.length);
+  await expectFitsAtEverySize(host, fitSizes('1024x600,1280x720', true), { id: 'crowd' }, 'question');
 });
 
 // Side by side in the narrow column of a 1024x768 projector the picture was 218px wide under and over empty space.

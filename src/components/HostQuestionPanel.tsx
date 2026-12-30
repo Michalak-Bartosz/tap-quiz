@@ -170,7 +170,8 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // question keeps one column: the wider ranking of a crowd would leave the question too narrow.
   const crowd = showRanking && !snapshot.teamMode && snapshot.players.length > (revealImage || (crampedRows && question.text.length <= 80) ? 6 : 8);
   const rankRows = crowd ? Math.ceil(snapshot.players.length / 2) : snapshot.players.length;
-  // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row.
+  // Beside the answers the names stand under the picture or clip, which leaves room for this many of them to a row. A row of
+  // hearts there cut long names short, so they show one heart and the count.
   const namesPerRow = snapshot.players.length > 40 ? 6 : snapshot.players.length > 16 ? 4 : hasLives(snapshot) || longNames ? 2 : 3;
   const stageHeader = (
     <div className="stage-question"><div className={`timer-orb ${timed && stopped === undefined && countdown <= 5 ? 'urgent' : ''}`} data-stopped={stopped !== undefined || undefined} aria-live="off">{active && <CountdownRing value={shownSeconds} total={ringTotal} />}<span>{active ? shownSeconds : snapshot.questionIndex + 1}</span></div><div><p className="eyebrow">{paused ? t('questionPausedHost') : stopped !== undefined || (active && floorHeld) ? t('questionClockStopped') : overdue ? t('answerTimeUp') : active ? isMulti ? `${t('timeLeft')} · ${t('multiHostHint')}` : t('timeLeft') : t('roundComplete')}</p><h2 data-long={question.text.length > 180 ? 'xl' : question.text.length > 80 || undefined}>{question.text}</h2></div></div>
@@ -297,7 +298,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
                 <span className={`player-dot ${person.connected ? '' : 'waiting'}`} title={person.connected ? t('here') : t('away')} />
                 <span className="active-player-name">{person.nickname}</span>
                 {team && <span className="sr-only">{teamLabel(team, locale)}</span>}
-                <Lives lives={person.lives} total={livesTotal(snapshot.players)} compact={snapshot.players.length > 40} label={t('livesLeft', { count: person.lives ?? 0 })} />
+                <Lives lives={person.lives} total={livesTotal(snapshot.players)} compact={snapshot.players.length > 40 || (hasMedia && longNames)} label={t('livesLeft', { count: person.lives ?? 0 })} />
                 {person.lastAnswer !== undefined && <Icon name="checkCircle" size="1em" />}
                 {snapshot.buzz?.holder === person.id && <span className="floor-badge" role="img" title={t('buzzerFloorBadge')} aria-label={t('buzzerFloorBadge')}><Icon name="volumeUp" size="1em" /></span>}
                 {snapshot.buzz?.blocked.includes(person.id) && <span className="floor-badge" role="img" title={t('buzzerOutBadge')} aria-label={t('buzzerOutBadge')}><Icon name="lock" size="1em" /></span>}

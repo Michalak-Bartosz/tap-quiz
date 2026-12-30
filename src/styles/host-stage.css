@@ -110,6 +110,30 @@
   .host-room-page .host-question-body:not(.has-media):has(h2[data-long]) .active-player-list > li.has-lives { padding-block: var(--space-0h); }
 }
 
+/* Without media thirteen names take three rows, and without a long question to step down the last one stood under the
+ * buttons on a 720p screen: the clock and the tiles give up size. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 48.75rem) {
+  .host-room-page .host-question-body:not(.has-media):has(.active-player-list > li:nth-child(13)) {
+    gap: var(--space-2);
+    .stage-question .timer-orb { width: 4.5rem; height: 4.5rem; flex-basis: 4.5rem; }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(4.75rem, 1fr); gap: var(--space-2); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 4.75rem; }
+  }
+}
+/* 600 px high: the heading is left to screen readers and names and tiles close up, from nine names on. */
+@media (min-width: 56.25rem) and (min-height: 30rem) and (max-height: 40rem) {
+  .host-room-page:has(.host-question-body:not(.has-media) .active-player-list > li:nth-child(9)) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-question-body:not(.has-media) .active-player-list > li:nth-child(9)) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-room-page .host-question-body:not(.has-media):has(.active-player-list > li:nth-child(9)) {
+    gap: var(--space-1h);
+    .stage-question .timer-orb { width: 3.5rem; height: 3.5rem; flex-basis: 3.5rem; font-size: var(--fs-xl); }
+    .active-player-list { --tile-font: var(--fs-sm); gap: var(--space-0h) var(--space-1h); }
+    .active-player-list > li { padding-block: var(--space-0h); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(3.75rem, 1fr); gap: var(--space-1h); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 3.75rem; padding-block: var(--space-1h); }
+  }
+}
+
 /* The same on a tall screen, where the type grows with the window: a long question above a list with hearts, or above a
  * dozen names and more, steps down. */
 @media (min-width: 62.5rem) and (min-height: 48.8125rem) {

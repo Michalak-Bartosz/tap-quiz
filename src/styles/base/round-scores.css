@@ -10,7 +10,10 @@
 .rank-number { width: 1.1875rem; height: 1.1875rem; display: grid; place-items: center; border-radius: var(--radius-xs); color: var(--primary); background: var(--primary-soft); font: 700 var(--fs-2xs) var(--font-mono); }
 .answer-distribution { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-3h) 0; }
 .answer-distribution > div, .team-standings > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-radius: var(--radius-sm); padding: var(--space-2h) var(--space-2h); background: var(--surface); font-size: var(--fs-2xs); }
-.answer-distribution > div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* An answer takes a second line before it is cut: the room has to read the wrong ones too. */
+.answer-distribution > div > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
+/* A low window too narrow for the two columns of a result (800x600) has no line to spare. */
+@media (max-width: 56.1875rem) and (max-height: 40rem) { .answer-distribution > div > span { -webkit-line-clamp: 1; line-clamp: 1; } }
 .answer-distribution > div > strong, .team-standings b { flex: 0 0 auto; font: 700 var(--fs-2xs) var(--font-mono); }
 .team-standings { display: grid; gap: var(--space-1h); margin: var(--space-3) 0; }
 .team-standings > div > strong { flex: 1; }

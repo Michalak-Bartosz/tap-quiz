@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { png } from './helpers/media';
 import { createRoom, joinPhone, openQuiz, question, seedQuiz } from './helpers/room';
 
 for (const width of [1280, 360]) {
@@ -24,3 +25,17 @@ for (const width of [1280, 360]) {
     expect(await tile.locator('.active-player-name').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 }
+
+// Beside a picture the names stand two to a row in half the width: five hearts cut "Malgorzata Dabrowska" short.
+test('long names stay whole beside a picture in a game with lives', async ({ context }) => {
+  const names = ['Aleksandra Wisniewsk', 'Malgorzata Dabrowska', 'Bartlomiej Kowalski'];
+  await seedQuiz(context, [question('What is this?', { imageUrl: png(800, 600) })], { title: 'Lives quiz', rules: { autoEndWhenAllAnswered: false, getReady: false, lives: 5 } });
+  const host = await openQuiz(context, 'Lives quiz', (page) => page.setViewportSize({ width: 1280, height: 720 }));
+  const link = await createRoom(host);
+  for (const name of names) await joinPhone(context, link, name);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.active-player-list > li')).toHaveCount(names.length);
+  await expect(host.locator('.active-player-list .lives').first()).toHaveAttribute('data-lives', '5');
+  await expect.poll(() => host.locator('.active-player-name').evaluateAll((all) => all.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent))).toEqual([]);
+});

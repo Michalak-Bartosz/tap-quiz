@@ -9,12 +9,16 @@
  */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
   .host-stage.is-split:not(.is-picture-wide):has(> .host-summary-body):has(.stage-scores):not(:has(.team-control-row)):not(.is-crowd:has(.stage-scores > div:nth-child(13))):not(:not(.is-crowd):has(.stage-scores > div:nth-child(7))) {
-    --beside-h: max(7rem, min(calc(var(--fit-h) * .3), calc(var(--fit-h) - 18rem - var(--rank-rows) * 3.5rem)));
+    --beside-h: max(var(--beside-min, 7rem), min(calc(var(--fit-h) * .3), calc(var(--fit-h) - var(--beside-chrome, 18rem) - var(--rank-rows) * var(--beside-row, 3.5rem))));
     > .host-summary-body > .reveal-image { grid-column: 2; grid-row: 2 / span 3; align-self: start; margin: 0; --media-h: var(--beside-h); }
     .summary-ranking { grid-row: 2 / span 3; margin-top: calc(var(--beside-h) + var(--space-2)); }
     .summary-answer { grid-row: 3 / span 2; }
   }
 }
+
+/* What the formula above counts on: a tall window sets larger rows under a heading of its own, a 600 px one has no spare. */
+@media (min-height: 51.3125rem) { .host-stage { --beside-chrome: 20rem; --beside-row: 4.25rem; } }
+@media (max-height: 40rem) { .host-stage { --beside-min: 6rem; } }
 
 /*
  * A bigger Room's ranking, or a team game's with its controls, leaves no such area: the picture stands under the question and takes exactly the

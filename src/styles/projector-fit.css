@@ -12,4 +12,6 @@
 
 /* The larger type needs wider answer bars before the percentage fits beside the label. */
 @container (max-width: 35rem) { :root[data-projector='on'] .distribution-share { position: absolute; width: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* Four bars in a row across the card are no wider each. */
+@container (max-width: 64rem) { :root[data-projector='on'] .is-picture-wide .distribution-share { position: absolute; width: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @container (max-width: 25rem) { :root[data-projector='on'] .answer-distribution > .distribution-row { padding-inline: var(--space-2); gap: var(--space-1); } :root[data-projector='on'] .distribution-row > span .ui-icon { margin-right: var(--space-0h); } }

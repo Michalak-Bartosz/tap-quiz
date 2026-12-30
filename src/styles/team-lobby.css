@@ -7,6 +7,12 @@
   /* The judge's link takes its place from the teams, so a 720p screen still shows the lobby whole. */
   .roster-panel:has(> .judge-invite) .team-lobby { min-height: 9rem; }
 }
+/* A 600 px window: the teams give up a line or two, so the lobby with the team buttons and the judge's link still fits it. */
+@media (min-width: 35.0625rem) and (min-height: 32.5625rem) and (max-height: 38.6875rem) {
+  .roster-panel .team-lobby { min-height: 9rem; }
+  .roster-panel:has(> .judge-invite) .team-lobby { min-height: 6.5rem; }
+  .roster-panel > .judge-invite { margin-top: var(--space-2); padding-top: var(--space-2); }
+}
 .team-tile { --team-color: var(--primary); min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: var(--hairline) solid var(--line); border-top: 0.3125rem solid var(--team-color); border-radius: var(--radius-md); background: var(--card); }
 .team-tile > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
 /* A name keeps a readable width and the count moves under it when the tile is too narrow for both. */

@@ -13,21 +13,27 @@ const LONG = ['A', 'B', 'C', 'D'].map((letter) => `${letter} ${'a very long answ
 const MEDIUM = ['An old lighthouse', 'A wooden windmill', 'A stone footbridge', 'A small chapel here'];
 const picture = { imageUrl: png(160, 160), imageZoom: 2 };
 
-type Room = { players: number; longNames?: boolean; teams?: number; text: string; options: string[]; withPicture?: boolean };
+type Room = { players: number; longNames?: boolean; names?: readonly string[]; teams?: number; answered?: boolean; extra?: Record<string, unknown>; lives?: number; text: string; options: string[]; withPicture?: boolean };
 
-async function result(context: BrowserContext, { players, longNames, teams, text, options, withPicture = true }: Room): Promise<Page> {
-  const host = await openSetup(context, [question(text, { options, ...(withPicture ? picture : {}) }), question('And the next one?')],
-    { rules: { autoEndWhenAllAnswered: false, getReady: false, lives: longNames ? 3 : 0 } });
+async function result(context: BrowserContext, { players, longNames, names, teams, text, options, withPicture = true, answered, extra, lives = longNames || names ? 3 : 0 }: Room): Promise<Page> {
+  const host = await openSetup(context, [question(text, { options, ...(withPicture ? picture : {}), ...extra }), question('And the next one?')],
+    { rules: { autoEndWhenAllAnswered: false, getReady: false, lives } });
   if (teams) {
     await host.locator('.radio-card').nth(1).click();
     await choose(host, 'Number of teams', new RegExp(`^${teams} `));
   }
   const link = await createRoom(host);
+  const phones: Page[] = [];
   for (let index = 0; index < players; index += 1) {
-    await joinPhone(context, link, longNames ? `${'W'.repeat(10)} Konstan${index}`.slice(0, 20) : `Player ${index}`, teams ? { team: index % teams } : {});
+    phones.push(await joinPhone(context, link, names?.[index] ?? (longNames ? `${'W'.repeat(10)} Konstan${index}`.slice(0, 20) : `Player ${index}`), teams ? { team: index % teams } : {}));
   }
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
+  // Points make the two numbers of a ranking row as wide as they get in a real game.
+  if (answered) {
+    for (const phone of phones) await phone.locator('.answer-option').nth(1).dispatchEvent('click');
+    await expect(host.locator('.active-player-list > li.answered')).toHaveCount(players);
+  }
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(host.locator('.summary-actions')).toBeVisible();
   return host;
@@ -77,6 +83,39 @@ for (const [name, room] of [
 
 test('a long question and twelve Players without a picture', async ({ context }) => {
   await expectFits(await result(context, { players: 12, longNames: true, text: QUESTION, options: MEDIUM, withPicture: false }), ['1280x720P', '1024x768P']);
+});
+
+// "Opera w Sydney" ended in an ellipsis in a quarter of a 1024x600 window: the room could not read the wrong answers.
+for (const withPicture of [true, false]) test(`short answers are read whole on a small result ${withPicture ? 'beside a picture' : 'without a picture'}`, async ({ context }) => {
+  const host = await result(context, { players: 6, text: 'What is this?', options: ['The Eiffel Tower', 'The Colosseum', 'Sydney Opera House', 'Big Ben clock'], withPicture });
+  const cut = () => host.locator('.distribution-row > span').evaluateAll((spans) => spans
+    .filter((span) => span.scrollWidth > span.clientWidth + 1 || span.scrollHeight > span.clientHeight + 2).map((span) => span.textContent));
+  for (const size of ['1024x600', '1024x600P', '960x700', '1280x720P']) {
+    await expectFits(host, [size]);
+    await expect.poll(cut, { message: size }).toEqual([]);
+  }
+});
+
+// Beside a picture the ranking of seven or more read down two columns too narrow for a name: "Aleksand ra…" on a 1280x800 laptop.
+test('long names with hearts stay readable in a two-column ranking beside a picture', async ({ context }) => {
+  test.slow();
+  const names = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Katarzyna Nowakowska', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Krzysztof Wozniakows', 'Weronika Szymanska', 'Przemyslaw Mazurek'];
+  const host = await result(context, { players: names.length, names, answered: true, text: 'What is this?', options: ['Cat', 'Dog', 'Fox', 'Owl'] });
+  const cut = () => host.locator('.stage-scores > div > strong').evaluateAll((names) => names
+    .filter((name) => name.scrollHeight > name.clientHeight + 2 || name.scrollWidth > name.clientWidth + 1).map((name) => name.textContent));
+  for (const size of ['1280x720', '1280x800', '1920x1080']) {
+    await expectFits(host, [size]);
+    await expect.poll(cut, { message: size }).toEqual([]);
+  }
+});
+
+// The right order with long items stood in three slim cards, and six rows of ranking under the picture passed a 1080p window.
+test('a long correct order beside a picture and six Players', async ({ context }) => {
+  test.slow();
+  const options = ['The Eiffel Tower in Paris, the capital of France', 'The Colosseum in Rome, an ancient amphitheatre', 'The Opera House in Sydney, above the harbour', 'The clock tower of Big Ben in London, England'];
+  const names = ['Aleksandra Wisniewsk', 'Bartlomiej Kowalski', 'Maksymilian Zielinsk', 'Malgorzata Dabrowska', 'Krzysztof Wozniakows', 'Katarzyna Nowakowska'];
+  const host = await result(context, { players: names.length, names, text: 'Put the landmarks in the order they were built.', options, extra: { kind: 'ORDERING', correctOptionIndex: 0 }, lives: 0 });
+  await expectFits(host, ['1920x1080', '3840x2160', '1024x600', '1280x720']);
 });
 
 // A sentence of a question and answers of a few words, in the narrow column a crowded ranking leaves them.

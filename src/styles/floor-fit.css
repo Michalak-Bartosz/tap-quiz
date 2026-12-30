@@ -38,13 +38,34 @@
 }
 
 /*
+ * Long answers in half a short window (a 1024x768 projector) stacked so high that who has the floor and the verdict went
+ * under the pinned button: the letter moves above its words and everything steps down a size.
+ */
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
+  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host):has(.host-question-answers [data-long]) {
+    .stage-question h2[data-long] { font-size: var(--fs-lg); line-height: 1.15; }
+    .stage-question .timer-orb { width: 3.5rem; height: 3.5rem; flex-basis: 3.5rem; font-size: var(--fs-xl); }
+    .host-question-answers .answer-board .answer-option { flex-direction: column; align-items: flex-start; gap: var(--space-1); min-height: 0; }
+    .host-question-answers .answer-board .answer-option-text { font-size: var(--fs-base); }
+    .host-question-answers .answer-board .answer-option-badge { height: 1.5rem; }
+  }
+}
+@media (min-width: 62.5rem) and (min-aspect-ratio: 4/3) and (max-height: 40rem) {
+  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host):has(.host-question-answers [data-long]) {
+    .stage-question :is(.timer-orb, .eyebrow) { display: none; }
+    .stage-question h2[data-long] { font-size: var(--fs-base); }
+    .host-question-answers .answer-board .answer-option-text { font-size: var(--fs-sm); }
+  }
+}
+
+/*
  * One column (narrow or portrait window): the panel comes before the tiles, so it stays on screen even where the tiles
  * do not fit, and the media gets what is left after the heading, two rows of tiles, the panel and the footer.
  */
 @media (min-width: 37.5rem) and (not ((min-width: 62.5rem) and (min-aspect-ratio: 4/3))) {
   .host-question-body:not(.is-cinema) .buzzer-host { order: -1; }
-  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host) { --media-h: clamp(4.5rem, calc(var(--fit-h) - 37.5rem), 32.5rem); }
-  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host):has(.media-clip-actions) { --media-h: clamp(4.5rem, calc(var(--fit-h) - 44rem), 32.5rem); } /* the clip has its own buttons under it */
+  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host) { --media-h: clamp(5rem, calc(var(--fit-h) - 37.5rem), 32.5rem); }
+  .host-question-body.has-media:not(.is-cinema):has(.buzzer-host, .single-host):has(.media-clip-actions) { --media-h: clamp(5rem, calc(var(--fit-h) - 44rem), 32.5rem); } /* the clip has its own buttons under it */
 }
 
 /* A short window without media: the Room heading stays for assistive tech only, as it does next to media. */
