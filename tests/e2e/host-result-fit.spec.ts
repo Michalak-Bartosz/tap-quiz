@@ -149,3 +149,17 @@ test('the correct order of items as long as the editor allows ends above the but
     }, { message: size }).toBeLessThanOrEqual(actions.y + 1);
   }
 });
+
+// Beside a big picture the ranking kept 22.5rem: on a laptop or a 1024 px projector ordinary names broke mid-word.
+for (const lives of [0, 3]) test(`ordinary names stay on one line beside a big picture${lives ? ' with hearts' : ''}`, async ({ context }) => {
+  const host = await result(context, { players: 3, names: ['Aleksandra', 'Maximilian', 'Zuzanna'], lives, text: 'What is this?', options: ['Cat', 'Dog', 'Fox', 'Owl'] });
+  await expect(host.locator('.host-stage.is-picture-first')).toBeVisible();
+  for (const size of ['1024x768', '960x700', '1024x768P', '1280x720P', '1366x768P']) {
+    await expectFits(host, [size]);
+    await expect.soft.poll(() => host.locator('.stage-scores strong').evaluateAll((names) => names.filter((name) => {
+      const text = document.createRange();
+      text.selectNodeContents(name.firstChild!);
+      return new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size > 1;
+    }).length), size).toBe(0);
+  }
+});
