@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectFitsAtEverySize, fitSizes, orderingPictureQuestions, pageOverflow, pictureQuestions } from './helpers/host-fit';
-import { png } from './helpers/media';
+import { png, wav } from './helpers/media';
 import { seedQuiz } from './helpers/room';
+import { stubYouTube } from './helpers/youtube';
 
 // Practice with a picture must not scroll, neither on the question nor on the result (same rules as the Host: host-fit.css).
 // Ordering has twelve rows (slots, pool, buttons): it fits the TV and desktop windows and tall tablets; phones and windows under 1000 px wide and shorter than 1000 px
@@ -102,7 +103,7 @@ test('Practice with pictures fits a phone with browser bars, and an ordering fit
   const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
   await seedQuiz(context, [
     { ...picture, id: 'choice', text: 'Która z tych rzek przepływa przez Warszawę, Toruń i Grudziądz, a uchodzi do Bałtyku?', options: ['Wisła, najdłuższa rzeka w Polsce', 'Odra', 'Warta', 'Narew'], correctOptionIndex: 0 },
-    { ...picture, id: 'multi', text: 'Które z tych miast leżą nad Wisłą?', kind: 'MULTI', options: ['Kraków', 'Toruń', 'Poznań', 'Łódź'], correctOptionIndex: 0, correctOptionIndexes: [0, 1] },
+    { ...picture, id: 'multi', text: 'Które z poniższych miast były kiedyś stolicą Polski? Zaznacz wszystkie.', kind: 'MULTI', options: ['Kraków', 'Toruń', 'Poznań', 'Łódź'], correctOptionIndex: 0, correctOptionIndexes: [0, 1] },
     { id: 'order', text: 'Ułóż wydarzenia od najwcześniejszego do najpóźniejszego.', kind: 'ORDERING', options: ['Bitwa pod Grunwaldem', 'Unia lubelska', 'Konstytucja 3 maja', 'Powstanie listopadowe'], correctOptionIndex: 0, timeLimit: 60 },
   ], { title: 'Fit quiz', rules: null, locale: 'pl' });
   const page = await context.newPage();
@@ -122,7 +123,7 @@ test('Practice with pictures fits a phone with browser bars, and an ordering fit
   await page.locator('.answer-board .answer-option').first().click();
   await page.locator('.practice-feedback .button-primary').click();
   await expect(page.locator('.multi-answer')).toBeVisible();
-  await fits('a picture with several correct answers', [[412, 800]]);
+  await fits('a picture with several correct answers', phones);
   await page.locator('.answer-board .answer-option').first().click();
   await page.locator('.multi-answer .button-primary').click();
   await page.locator('.practice-feedback .button-primary').click();
@@ -132,5 +133,39 @@ test('Practice with pictures fits a phone with browser bars, and an ordering fit
   await page.locator('.order-actions .button-primary').click();
   await expect(page.locator('.practice-feedback')).toBeVisible();
   await fits('a missed ordering', [[1366, 650], [1280, 610]]);
+  await context.close();
+});
+
+// A clip's player and buttons take far more than a picture: the fourth answer of a music quiz stood below a phone's screen.
+test('Practice with a clip fits a phone with browser bars', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
+  await stubYouTube(context);
+  await seedQuiz(context, [
+    { id: 'music', text: 'Jaka to melodia?', options: ['Dzisiaj w Betlejem', 'Przybieżeli do Betlejem', 'Do szopy, hej pasterze', 'Pójdźmy wszyscy do stajenki'], correctOptionIndex: 0, timeLimit: 60, audioSourceType: 'youtube', youtubeVideoId: 'dQw4w9WgXcQ', youtubeMode: 'audio' },
+    { id: 'multi', text: 'Które z tych utworów nagrał ten sam zespół co ten fragment?', kind: 'MULTI', options: ['Wehikuł czasu', 'Autobiografia', 'Jolka, Jolka', 'Czerwony jak cegła'], correctOptionIndex: 0, correctOptionIndexes: [0, 1], timeLimit: 60, audioSourceType: 'base64', audioUrl: `data:audio/wav;base64,${wav(20).toString('base64')}` },
+  ], { title: 'Fit quiz', rules: null, locale: 'pl' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Fit quiz' }).getByRole('button', { name: /Ćwicz/ }).first().click();
+  await page.getByRole('button', { name: /Zacznij|Rozpocznij|Start/ }).click();
+  const fits = async (what: string) => {
+    for (const [width, height] of [[390, 664], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      await expect.soft.poll(() => pageOverflow(page), `${what} at ${width}x${height}`).toBeLessThanOrEqual(2);
+    }
+    await page.setViewportSize({ width: 390, height: 664 });
+  };
+  await expect(page.locator('.youtube-player')).toBeVisible();
+  await fits('a music question');
+  // The cinema switch shares the row of the clip's buttons without covering one.
+  const toggle = (await page.locator('.cinema-toggle').boundingBox())!;
+  for (const button of await page.locator('.media-clip-actions button').all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width <= toggle.x || box.y + box.height <= toggle.y).toBe(true);
+  }
+  await page.locator('.answer-board .answer-option').first().click();
+  await page.locator('.practice-feedback .button-primary').click();
+  await expect(page.locator('.multi-answer')).toBeVisible();
+  await fits('a clip with several correct answers');
   await context.close();
 });
