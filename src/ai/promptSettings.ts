@@ -12,7 +12,8 @@ export const COUNT_MAX = 40;
 export const ADD_COUNT_MAX = 20;
 export const LINKS_MAX = 30;
 export const TIME_LIMITS = [5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
-const DEFAULT_TIME_LIMITS: Record<PromptKind, number> = { CHOICE: 15, MULTI: 25, TRUE_FALSE: 10, ORDERING: 40, SLIDER: 25, TEXT: 30, ORAL: 30 };
+/** One of `TIME_LIMITS` each: the list of a type shows nothing for any other value. */
+export const DEFAULT_TIME_LIMITS: Record<PromptKind, (typeof TIME_LIMITS)[number]> = { CHOICE: 15, MULTI: 30, TRUE_FALSE: 10, ORDERING: 45, SLIDER: 30, TEXT: 30, ORAL: 30 };
 /** Who answers: everybody at once (the default, stated outright), only by buzzer, only one picked player, or a share of each. */
 export type PromptAnswering = 'everyone' | 'buzzer' | 'single' | 'mix';
 export const PROMPT_ANSWERING: readonly PromptAnswering[] = ['everyone', 'buzzer', 'single', 'mix'];
