@@ -32,6 +32,11 @@
   .practice-feedback:has(.result-answers > :nth-child(2)) .result-mark { display: none; }
 }
 
+/* A small phone with browser bars (360x640): after a miss with long answers "Next question" stood partly below the screen. */
+@media (orientation: portrait) and (max-width: 37.4375rem) and (max-height: 41.25rem) {
+  .practice-feedback:has(.result-answers > :nth-child(2)) .result-mark { display: none; }
+}
+
 /* A phone held sideways: the decorative mark and the question recap give way, the answer and the button stay. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .practice-feedback .result-mark, .practice-feedback .practice-question-recap { display: none; }

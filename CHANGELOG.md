@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On the Host screen an open question that takes two lines, or has such answers, no longer scrolls on a 720p screen or a television (it did from two Players on, and cut the second row of names behind the bottom buttons), and on a laptop a result shows a label of up to three short lines whole. In **Practice** on a 360x640 phone **Next question** is whole after a missed answer with long texts.
 - On a phone with its browser bars a buzzer question with several correct answers keeps the whole buzzer on screen, and after buzzing in all four tiles are on screen under a question of three lines.
 - In projector mode on a small laptop or 720p window a result beside a picture no longer breaks the names of two to four Players into single letters, and on a 1024x600 window without projector mode the fourth Player is no longer behind the bottom buttons.
 - On a phone with its browser bars the fourth of several correct answers is no longer partly hidden under **Send answer** when the question takes three lines.

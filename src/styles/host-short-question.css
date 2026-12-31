@@ -1,0 +1,20 @@
+/*
+ * A question without media on the Host screen that wraps: its own text (41-80 characters) or an answer (over 24). The type
+ * grew with the window's width alone, so from two Players on a 720p, 1600x800 or 1080p screen scrolled and the names stood
+ * cut behind the pinned buttons. It now follows the height as well; longer texts keep their own steps (host-long-text.css).
+ */
+@media (min-width: 62.5rem) and (min-height: 30rem) {
+  .host-room-page .host-question-body:not(.has-media):has(.answer-option-text[data-wraps], h2[data-wraps]) .stage-question h2:not([data-long]) { font-size: clamp(1.5rem, min(3.6vw, 4.8vh / var(--host-zoom, 1)), 3.25rem); }
+  .host-room-page .host-question-body:not(.has-media):has(.answer-option-text[data-wraps]) .host-question-answers .answer-option-text:not([data-long]) { font-size: clamp(1.25rem, min(2.6vw, 3.6vh / var(--host-zoom, 1)), 2.5rem); line-height: 1.2; }
+}
+/* Up to a 900 px window the rest closes up too, and the heading is left to screen readers, as under a long question. */
+@media (min-width: 62.5rem) and (min-height: 38.75rem) and (max-height: 56.25rem) {
+  .host-room-page:has(.host-question-body:not(.has-media) :is(.answer-option-text[data-wraps], h2[data-wraps])) .room-heading { margin-bottom: var(--space-2); }
+  .host-room-page:has(.host-question-body:not(.has-media) :is(.answer-option-text[data-wraps], h2[data-wraps])) .room-heading h1 { position: absolute; width: var(--hairline); height: var(--hairline); margin: -0.0625rem; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .host-room-page .host-question-body:not(.has-media):has(.answer-option-text[data-wraps], h2[data-wraps]) {
+    gap: var(--space-2);
+    .stage-question .timer-orb { width: 4.5rem; height: 4.5rem; flex-basis: 4.5rem; }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-board { grid-auto-rows: minmax(4.25rem, 1fr); gap: var(--space-2); }
+    .host-question-answers:not(:has(.buzzer-host, .single-host)) .answer-option { min-height: 4.25rem; padding-block: var(--space-2); }
+  }
+}
