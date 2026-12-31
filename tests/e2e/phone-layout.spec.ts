@@ -92,6 +92,19 @@ test('a phone held sideways shows the whole floor panel of a spoken answer', asy
   }
 });
 
+test('a song and its artist are read whole on the tiles before the phone buzzes in', async ({ context }) => {
+  const options = ['Chałupy welcome to – Zbigniew Wodecki', 'Genie in a Bottle – Christina Aguilera', 'Kolorowe jarmarki – Janusz Laskowski', 'Windą do nieba – 2 plus 1'];
+  const host = await openSetup(context, [question('Which song is it?', { options, delivery: 'buzzer', buzzer: {} })]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola');
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const texts = phone.locator('.answer-board.is-preview .answer-option-text');
+  await expect(texts).toHaveCount(4);
+  for (const [wide, high] of [[360, 640], [390, 664], [844, 390]]) {
+    await phone.setViewportSize({ width: wide, height: high });
+    await expect.poll(() => texts.evaluateAll((all) => all.filter((el) => el.scrollHeight - el.clientHeight > 3).map((el) => el.textContent)), `${wide}x${high}`).toEqual([]);
+  }
+});
+
 test.describe('a new screen on a phone', () => {
   const long = 'This answer is long enough to wrap onto a few lines on a narrow phone, so the page has to scroll to it';
   const questions = [1, 2].map((n) => question(`Question ${n}: which of these very long answers is the right one, when the question itself takes several lines?`,

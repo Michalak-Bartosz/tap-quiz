@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a phone a song with its artist is read whole on the answer tiles of a buzzer question before anyone buzzes in (on common phones it ended in "…"): a board with long answers sets them a step smaller and gives the words more of the tile.
 - On a phone the editor's **Player phone** preview keeps its answers inside their tiles (long ones lay over each other, and a phone held sideways showed them a letter per line), and the **Host screen** preview on an upright phone shows one answer under another instead of breaking words in two narrow columns.
 
 - On the Host screen the answers in the bars of a result are read whole: they take another line wherever the screen has height for it (a television showed "…" above empty space), and on a low screen they are set a little smaller instead of cut. Ten or more Players stay above the bottom button under a clip on a 720p screen.
