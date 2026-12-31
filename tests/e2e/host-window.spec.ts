@@ -205,3 +205,34 @@ test('a result of four Players beside a picture fits a 1024x600 window', async (
   const host = await result(context, { options: ['Juliusz Słowacki', 'Adam Mickiewicz', 'Henryk Sienkiewicz', 'Bolesław Prus'], correctOptionIndex: 1, imageUrl: png(160, 160), imageZoom: 2 }, 4, { text: 'W którym roku odbyły się pierwsze nowożytne igrzyska olimpijskie?' });
   await expectFits(host, ['1024x600'], 'result');
 });
+
+test('a question whose answers take two lines fits 720p screens and televisions', async ({ context }) => {
+  test.slow();
+  const asked = 'Nowe zasady pisowni od 2026 roku. Jak poprawnie dokończyć zdanie „Mój kuzyn to…”?';
+  const options = ['krakowianin, fan Krakowskiej drużyny', '„Nareszcie” – Męskie Granie Orkiestra', 'Ranny ptaszek, który wstaje razem z kogutem', 'Ktoś, kto pieje z zachwytu nad wszystkim'];
+  const host = await openSetup(context, [question(asked, { options }), question('„Kukiriniarz” to Młodzieżowe Słowo Roku 2026. Kto to taki?', { options })], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const link = await createRoom(host);
+  for (const name of NAMES) await joinPhone(context, link, name);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  const sizes = ['1280x720', '1280x720P', '1280x610P', '1366x650', '1440x900', '1600x800', '1920x960', '1920x1080', '1920x1080P'];
+  await expectFits(host, sizes, 'question');
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.locator('.summary-actions .button-primary').click();
+  await expectFits(host, sizes, 'second question');
+});
+
+test('labels of three short lines are read whole in the bars of a result on a laptop', async ({ context }) => {
+  const options = ['krakowianin, fan Krakowskiej drużyny', 'krakowianin, fan krakowskiej drużyny', 'Krakowianin, fan krakowskiej drużyny', 'Krakowianin, fan Krakowskiej drużyny'];
+  const host = await openSetup(context, [question('Mój kuzyn to…', { options, correctOptionIndex: 2 })], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const link = await createRoom(host);
+  for (const name of NAMES) await joinPhone(context, link, name);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.summary-actions')).toBeVisible();
+  for (const size of ['1366x650', '1280x650', '1366x768']) {
+    await resize(host, size);
+    await expect.soft.poll(() => host.locator('.distribution-row > span').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).length), `cut labels at ${size}`).toBe(0);
+  }
+});
