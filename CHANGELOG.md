@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a phone with its browser bars the fourth item of an ordering question is no longer hidden under the two bottom buttons.
 - In **Practice** on a phone the fourth of several correct answers is no longer hidden under **Send answer**, and both buttons of an ordering question stay on screen.
 - With projector mode on, a team lobby of a quiz with spoken answers fits a laptop window (the judge's link takes one row).
 - On a 720p projector with the browser bars a team result beside a picture and a result of two Players stand above the bottom buttons, and the right answer beside a picture is no longer cut to "C · Władysław…" on a laptop.
