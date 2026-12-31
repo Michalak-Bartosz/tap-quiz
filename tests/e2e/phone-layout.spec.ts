@@ -124,3 +124,20 @@ test.describe('a new screen on a phone', () => {
     await expect.poll(() => scrolled(phone)).toBe(0);
   });
 });
+
+// Safari and Chrome with their bars leave about 390x664: the fourth item of an ordering lay under the two pinned buttons.
+test('on a phone with browser bars every item of an ordering stands above the pinned buttons', async ({ context }) => {
+  const host = await openSetup(context, [question('Ułóż planety od najbliższej Słońcu do najdalszej.', { kind: 'ORDERING', options: ['Merkury', 'Wenus', 'Ziemia', 'Mars'], correctOptionIndex: 0 })]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 390, height: 664 } });
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await expect(phone.locator('.order-pool button')).toHaveCount(4);
+  for (const [width, height] of [[390, 664], [360, 640], [393, 727]]) {
+    await phone.setViewportSize({ width, height });
+    await expect.soft.poll(async () => {
+      const last = (await phone.locator('.order-pool button').last().boundingBox())!;
+      const buttons = (await phone.locator('.order-actions .button-primary').boundingBox())!;
+      return last.y + last.height - buttons.y;
+    }, { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
+  }
+});

@@ -30,7 +30,6 @@
 @media (max-width: 37.4375rem) and (orientation: portrait) and (max-height: 46.875rem) {
   .practice-play:not(.has-media) :is(.order-answer, .order-slots, .order-pool) { gap: var(--space-1); }
   .practice-play:not(.has-media) .order-slot { min-height: 2.25rem; padding-block: var(--space-0h); }
-  .practice-play:not(.has-media) .order-slot-item { min-height: 1.75rem; }
   .practice-play:not(.has-media) .order-pool button { min-height: 2.75rem; padding-block: var(--space-1); }
   .practice-play:not(.has-media):has(.order-answer) .player-progress { margin-block: var(--space-2); }
 }

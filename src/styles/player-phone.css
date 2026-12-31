@@ -42,3 +42,14 @@
 
 /* Where the rows still do not fit, Send and Start over stay pinned to the bottom of the window. */
 .answering-page:not(.practice-play) .order-actions { position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--surface) 30%); }
+
+/* An ordering question in the live game on a phone with browser bars (390x664): the fourth item lay under the two pinned
+ * buttons. The quiz's title gives its line, the hint its air and the empty slots a few pixels; the items keep their 44px. */
+@media (orientation: portrait) and (max-width: 37.4375rem) and (max-height: 46.875rem) {
+  .answering-page:not(.practice-play):has(.order-answer) {
+    > .player-round-label { display: none; }
+    > .answer-status { min-height: 0; margin-bottom: var(--space-1h); }
+    :is(.order-answer, .order-slots, .order-pool) { gap: var(--space-1); }
+    .order-slot { min-height: 2.25rem; padding-block: var(--space-0h); }
+  }
+}
