@@ -4,7 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
-- On a phone the editor's **Player phone** preview keeps its answers inside their tiles (long ones lay over each other, and a phone held sideways showed them a letter per line).
+- On a phone the editor's **Player phone** preview keeps its answers inside their tiles (long ones lay over each other, and a phone held sideways showed them a letter per line), and the **Host screen** preview on an upright phone shows one answer under another instead of breaking words in two narrow columns.
 
 - On the Host screen the answers in the bars of a result are read whole: they take another line wherever the screen has height for it (a television showed "…" above empty space), and on a low screen they are set a little smaller instead of cut. Ten or more Players stay above the bottom button under a clip on a 720p screen.
 - In the editor the **Player phone** preview shows the buzzer button of a buzzer or spoken question again (it was blank), a number slider starts in the middle like on a real phone, and the short-answer hint is no longer cut off.

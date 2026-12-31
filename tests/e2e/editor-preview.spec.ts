@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { useEnglish } from './helpers/app';
 
 const phone = (page: Page) => page.locator('.preview-phone');
@@ -26,9 +26,10 @@ test('the phone preview of a slider starts where the phone does, in the middle',
 });
 
 // The drawn phone is small and upright whatever the editor is open on: the big tiles of a real phone, or the two columns
-// of one held sideways, once spilled its answers over each other.
-for (const [name, width, height] of [['a phone', 390, 664], ['a phone held sideways', 844, 340]] as const) {
-  test(`the drawn phone keeps its answers inside their tiles when the editor is on ${name}`, async ({ page }) => {
+// of one held sideways, once spilled its answers over each other. The drawn Host screen on a narrow phone had two
+// columns of a few letters each.
+for (const [name, width, height] of [['a phone', 360, 780], ['a phone held sideways', 844, 340]] as const) {
+  test(`the previews keep the answers readable when the editor is on ${name}`, async ({ page }) => {
     await page.getByLabel('Your question').fill('How can a beaver gnaw wood under water without swallowing any of it?');
     const answers = ['It has a layer of mud on its muzzle', 'Its lips close behind its front teeth', 'It only gnaws above the surface', 'It drinks first'];
     await page.getByRole('button', { name: 'Add answer' }).click();
@@ -37,9 +38,7 @@ for (const [name, width, height] of [['a phone', 390, 664], ['a phone held sidew
     await page.setViewportSize({ width, height });
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
 
-    const tiles = phone(page).locator('.answer-option');
-    await expect(tiles).toHaveCount(4);
-    const measured = await tiles.evaluateAll((nodes) => nodes.map((tile) => {
+    const measure = (tiles: Locator) => tiles.evaluateAll((nodes) => nodes.map((tile) => {
       const box = tile.getBoundingClientRect();
       const spill = [...tile.querySelectorAll('.answer-option-badge, .answer-option-text')].map((child) => {
         const rect = child.getBoundingClientRect();
@@ -47,7 +46,14 @@ for (const [name, width, height] of [['a phone', 390, 664], ['a phone held sidew
       });
       return { left: Math.round(box.left), spill: Math.max(...spill) };
     }));
-    expect(new Set(measured.map((tile) => tile.left)).size).toBe(1);
-    for (const tile of measured) expect(tile.spill).toBeLessThanOrEqual(0.5);
+    await expect(phone(page).locator('.answer-option')).toHaveCount(4);
+    const drawn = await measure(phone(page).locator('.answer-option'));
+    expect(new Set(drawn.map((tile) => tile.left)).size).toBe(1);
+    for (const tile of drawn) expect(tile.spill).toBeLessThanOrEqual(0.5);
+
+    await page.getByRole('button', { name: 'Host screen' }).click();
+    await expect(page.locator('.preview-host .answer-option')).toHaveCount(4);
+    const host = await measure(page.locator('.preview-host .answer-option'));
+    expect(new Set(host.map((tile) => tile.left)).size).toBe(width < 500 ? 1 : 2);
   });
 }
