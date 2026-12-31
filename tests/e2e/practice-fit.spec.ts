@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectFitsAtEverySize, fitSizes, orderingPictureQuestions, pictureQuestions } from './helpers/host-fit';
+import { expectFitsAtEverySize, fitSizes, orderingPictureQuestions, pageOverflow, pictureQuestions } from './helpers/host-fit';
 import { png } from './helpers/media';
 import { seedQuiz } from './helpers/room';
 
@@ -62,5 +62,34 @@ test('Practice with several correct answers or a long ordering beside a tall pic
   await page.locator('.practice-feedback .button-primary').click();
   await expect(page.locator('.order-pool')).toBeVisible();
   await expectFitsAtEverySize(page, sizes, { id: 'order' }, 'question');
+  await context.close();
+});
+
+// Without media the answer rows followed the window height alone: on a phone the fourth of several correct answers stood under
+// "Send answer", and the buttons of an ordering question were cut off at the bottom.
+test('Practice with several correct answers or an ordering fits a phone, held upright or sideways', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
+  await seedQuiz(context, [
+    { id: 'multi', text: 'Które z tych miast leżą nad Wisłą?', kind: 'MULTI', options: ['Kraków', 'Toruń', 'Poznań', 'Łódź'], correctOptionIndex: 0, correctOptionIndexes: [0, 1], timeLimit: 60 },
+    { id: 'order', text: 'Ułóż planety od najbliższej Słońcu do najdalszej.', kind: 'ORDERING', options: ['Merkury', 'Wenus', 'Ziemia', 'Mars'], correctOptionIndex: 0, timeLimit: 60 },
+  ], { title: 'Fit quiz', rules: null, locale: 'pl' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Fit quiz' }).getByRole('button', { name: /Ćwicz/ }).first().click();
+  await page.getByRole('button', { name: /Zacznij|Rozpocznij|Start/ }).click();
+  await expect(page.locator('.multi-answer')).toBeVisible();
+  for (const [width, height] of [[390, 664], [360, 640], [412, 800], [740, 360], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await expect.soft.poll(() => pageOverflow(page), `several correct answers at ${width}x${height}`).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.locator('.answer-board .answer-option').nth(0).click();
+  await page.locator('.multi-answer .button-primary').click();
+  await page.locator('.practice-feedback .button-primary').click();
+  await expect(page.locator('.order-pool')).toBeVisible();
+  for (const [width, height] of [[390, 664], [360, 640], [412, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expect.soft.poll(() => pageOverflow(page), `ordering at ${width}x${height}`).toBeLessThanOrEqual(1);
+  }
   await context.close();
 });

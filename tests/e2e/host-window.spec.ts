@@ -136,3 +136,55 @@ test('ordinary names are read whole in the bars of a result beside a picture', a
     await expect.soft.poll(() => host.locator('.distribution-row > span:first-child').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).map((label) => label.textContent)), size).toEqual([]);
   }
 });
+
+// A quiz with spoken answers offers the judge's link too: with projector type it stood under the teams, past the window.
+test('a team lobby with the judge’s link fits a laptop window in projector mode', async ({ context }) => {
+  test.slow();
+  const spoken = question('Podaj wykonawcę i tytuł tej piosenki.', { kind: 'ORAL', options: [], correctOptionIndex: 0, delivery: 'buzzer' });
+  const host = await openSetup(context, [spoken], { rules: { lives: 3 } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  await choose(host, 'Number of teams', /^4 /);
+  const link = await createRoom(host);
+  for (const [index, name] of NAMES.entries()) await joinPhone(context, link, name, { team: index % 4 });
+  await host.bringToFront();
+  await expect(host.locator('.judge-invite')).toBeVisible();
+  await expectFits(host, ['1280x610P', '1366x650P'], 'lobby');
+});
+
+/** A question played to its result by phones that each tap one tile. */
+async function result(context: BrowserContext, asked: Record<string, unknown>, players: number, { teams = false, text = ASKED } = {}): Promise<Page> {
+  const host = await openSetup(context, [question(text, asked), question('I następne?')], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  if (teams) await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  const phones: Page[] = [];
+  for (const [index, name] of NAMES.slice(0, players).entries()) phones.push(await joinPhone(context, link, name, teams ? { team: index % 2 } : {}));
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  for (const [index, phone] of phones.entries()) {
+    await phone.locator('.answer-option').nth(index % 4).dispatchEvent('click');
+    if (asked.kind === 'MULTI') await phone.locator('.multi-send').dispatchEvent('click');
+  }
+  await expect(host.locator('.active-player-list > li.answered')).toHaveCount(players);
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.summary-actions')).toBeVisible();
+  return host;
+}
+
+// Two teams leave half of the ranking's column empty, while the picture above the answers was 64px and the bars slid under the buttons.
+test('a team result with a picture and several correct answers stands above the buttons on a 720p projector', async ({ context }) => {
+  const host = await result(context, { kind: 'MULTI', correctOptionIndex: 0, correctOptionIndexes: [0, 1], options: ['Adam Mickiewicz', 'Juliusz Słowacki', 'Henryk Sienkiewicz', 'Bolesław Prus'], imageUrl: png(160, 160), imageZoom: 4 }, 2, { teams: true });
+  await expectFits(host, ['1280x610P', '1366x650P', '1366x650'], 'result');
+  expect((await host.locator('.host-summary-body > .reveal-image').boundingBox())!.height).toBeGreaterThan(130);
+});
+
+test('the right answer is read whole in the bars beside a picture and eight names', async ({ context }) => {
+  test.slow();
+  const host = await result(context, { options: ['Zygmunt Krasiński', 'Cyprian Kamil Norwid', 'Władysław Reymont', 'Maria Konopnicka'], correctOptionIndex: 2, imageUrl: png(160, 160), imageZoom: 2 }, 8);
+  await resize(host, '1366x650');
+  await expect.poll(() => host.locator('.distribution-row > span:first-child').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).map((label) => label.textContent))).toEqual([]);
+});
+
+test('a result of two Players fits a 720p projector with the browser bars', async ({ context }) => {
+  const host = await result(context, { options: ['Maria Konopnicka', 'Cyprian Kamil Norwid', 'Władysław Reymont', 'Zygmunt Krasiński'], correctOptionIndex: 0 }, 2);
+  await expectFits(host, ['1280x610P'], 'result');
+});
