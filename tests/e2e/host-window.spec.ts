@@ -206,11 +206,11 @@ test('a result of four Players beside a picture fits a 1024x600 window', async (
   await expectFits(host, ['1024x600'], 'result');
 });
 
-test('a question whose answers take two lines fits 720p screens and televisions', async ({ context }) => {
+test('a question whose text or answers take two lines fits 720p screens and televisions', async ({ context }) => {
   test.slow();
   const asked = 'Nowe zasady pisowni od 2026 roku. Jak poprawnie dokończyć zdanie „Mój kuzyn to…”?';
   const options = ['krakowianin, fan Krakowskiej drużyny', '„Nareszcie” – Męskie Granie Orkiestra', 'Ranny ptaszek, który wstaje razem z kogutem', 'Ktoś, kto pieje z zachwytu nad wszystkim'];
-  const host = await openSetup(context, [question(asked, { options }), question('„Kukiriniarz” to Młodzieżowe Słowo Roku 2026. Kto to taki?', { options })], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const host = await openSetup(context, [question(asked, { options }), question('„Kukiriniarz” to Młodzieżowe Słowo Roku 2026. Kto to taki?', { options }), question('Który film dostał w marcu 2026 Oscara dla najlepszego filmu?', { options: ['Grzesznicy', 'Hamnet', 'Wielki Marty', 'Jedna bitwa po drugiej'] })], { rules: { getReady: false, autoEndWhenAllAnswered: false } });
   const link = await createRoom(host);
   for (const name of NAMES) await joinPhone(context, link, name);
   await host.bringToFront();
@@ -220,6 +220,9 @@ test('a question whose answers take two lines fits 720p screens and televisions'
   await host.getByRole('button', { name: /End question/ }).click();
   await host.locator('.summary-actions .button-primary').click();
   await expectFits(host, sizes, 'second question');
+  await host.getByRole('button', { name: /End question/ }).click();
+  await host.locator('.summary-actions .button-primary').click();
+  await expectFits(host, sizes, 'two-line question with short answers');
 });
 
 test('labels of three short lines are read whole in the bars of a result on a laptop', async ({ context }) => {
