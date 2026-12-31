@@ -1,0 +1,10 @@
+/* A song with its artist did not fit three lines of half a phone and ended in "…" before the player could buzz: a board with a
+ * long answer gets smaller type and the shape over the letter, which widens the words without taking height. In the `screens`
+ * layer, since the sideways phone's wider badge (landscape-short.css) would otherwise win. */
+@media (max-width: 37.4375rem), (orientation: landscape) and (max-height: 32.5rem) {
+  .player-page.buzzer-page .answer-board.is-preview:has(.answer-option-text[data-wraps]) {
+    .answer-option { padding-inline: var(--space-1h); gap: var(--space-1h); }
+    .answer-option-badge { flex-direction: column; gap: 0; min-width: 1.75rem; height: auto; min-height: 1.75rem; padding: 0 var(--space-1); font-size: var(--fs-2xs); line-height: 1.1; }
+    .answer-option-text { font-size: var(--fs-xs); line-height: 1.2; }
+  }
+}
