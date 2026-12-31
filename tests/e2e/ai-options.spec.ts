@@ -24,6 +24,8 @@ test('every option of the builder reaches the prompt, and can be reset', async (
   for (const part of [/Audience: retired sailors\./, /"pl"/, /easiest to the hardest/, /exactly 3 options/, /"timeLimit":45 /]) await expect(text).toHaveValue(part);
 
   await pick(page, 'Time per question', 'Per question type');
+  // Every type starts with a time of its own: a list whose value is not among its options stands empty.
+  await expect(page.locator('.ai-counts .select-trigger')).toHaveText(['15 s', '30 s', '10 s', '45 s', '30 s', '30 s']);
   await choose(page.locator('.ai-counts'), /Multiple choice/, '60 s');
   await expect(text).toHaveValue(/CHOICE[^\n]*60/);
 

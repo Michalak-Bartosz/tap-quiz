@@ -12,6 +12,8 @@
 .preview-phone { width: 17.5rem; max-width: 100%; margin: 0 auto; padding: var(--space-2h); border: 0.1875rem solid var(--ink); border-radius: var(--radius-34); background: var(--ink); pointer-events: none; user-select: none; }
 .preview-phone-screen.player-page { display: flex; flex-direction: column; width: 100%; min-height: 0; height: 31.25rem; margin: 0; padding: var(--space-4) var(--space-4) var(--space-4); overflow: hidden; border-radius: var(--radius-xl); background: var(--surface); }
 .preview-phone-screen .player-question-text { font-size: var(--fs-base); }
+/* The drawn phone is narrower than a real one: at full size the placeholder was cut off. */
+.preview-phone-screen .text-answer-input { font-size: var(--fs-sm); }
 .preview-facts { display: flex; flex-wrap: wrap; gap: var(--space-1h) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-2xs); font-weight: 600; }
 .preview-facts li { display: inline-flex; align-items: center; gap: var(--space-1); }
 .preview-host .stage-question .eyebrow { font-size: var(--fs-xs); }
