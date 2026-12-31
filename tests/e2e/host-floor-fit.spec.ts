@@ -89,3 +89,16 @@ test('the floor panel stays above the button with long texts, a picture and eigh
     await expect.poll(() => pageOverflow(host), { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
   }
 });
+
+// One title of 48 characters in a music quiz: on a laptop window the clock was gone and all four answers shrank to 13px,
+// although the column beside the clip was wide enough for them.
+test('one long title keeps the clock and readable answers on a laptop window', async ({ context }) => {
+  const options = ['Brother Louie – Modern Talking', 'You Can Win If You Want – Modern Talking', 'Cheri, Cheri Lady – Modern Talking', 'You\'re My Heart, You\'re My Soul – Modern Talking'];
+  const host = await open(context, { ...base, ...clip, id: 'titles', text: 'Which song is it?', options });
+  for (const [width, height] of [[1280, 620], [1366, 650], [1536, 730]]) {
+    await host.setViewportSize({ width, height });
+    await expect(host.locator('.timer-orb')).toBeVisible();
+    for (const text of await host.locator('.host-question-answers .answer-option-text').all()) await expect(text).not.toHaveCSS('font-size', /^1[0-5](\.\d+)?px$/);
+    await expect.poll(() => pageOverflow(host), { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
+  }
+});
