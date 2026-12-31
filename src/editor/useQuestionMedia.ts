@@ -195,8 +195,15 @@ export function useQuestionMedia({ paused, latestQuiz, setQuiz, breakHistoryGrou
     }));
   };
 
-  /** A recording chosen in the question's clip box. */
-  const pickClip = (id: string, file: File) => track(uploadClip(id, file, { wanted: uploadedClip(claim(id)) }));
+  /**
+   * A recording chosen in the question's clip box. In place of another file it starts without the old one's fragment, as a
+   * dropped file does; the same file again, or one an imported quiz is still waiting for, keeps it.
+   */
+  const pickClip = (id: string, file: File) => {
+    const held = find(id);
+    const newClip = Boolean(held?.uploadedMediaId) && file.name !== held?.uploadedMediaName;
+    return track(uploadClip(id, file, { newClip, wanted: uploadedClip(claim(id)) }));
+  };
 
   /** Resolves once every file and link handed over so far is in its question, or has been refused. */
   const settled = async () => { await Promise.allSettled([...running.current]); };
