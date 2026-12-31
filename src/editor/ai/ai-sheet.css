@@ -18,9 +18,9 @@
   .ai-sheet-head .lede { display: none; }
 }
 
-/* The closing row of the paste step wraps instead of squeezing three buttons into one line. */
+/* The closing row of the paste step wraps instead of squeezing its buttons into one line; two share a row even on the narrowest phone. */
 .ai-sheet .ai-panel > .button-row { flex-wrap: wrap; }
-.ai-sheet .ai-panel > .button-row > .button { flex: 1 1 9rem; }
+.ai-sheet .ai-panel > .button-row > .button { flex: 1 1 8rem; }
 
 /* A checked reply needs no reading: it gives its height to what was found in it and to the buttons that act on it. */
 @media (max-height: 56rem) {

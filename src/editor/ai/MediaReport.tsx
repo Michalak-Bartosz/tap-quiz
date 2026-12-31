@@ -15,11 +15,8 @@ export function mediaFix({ links, results, silent }: MediaCheck): string {
   return broken.length || silent.length ? mediaFixRequest(broken, silent, docsUrl()) : '';
 }
 
-/**
- * What became of the links in a pasted quiz: what does not work, then the titles of the videos found. Without `onCopy`
- * the request for working links travels with another one.
- */
-export function MediaReport({ check, t, onCopy }: { check: MediaCheck; t: Translate; onCopy?: (text: string, success: TranslationKey) => void }) {
+/** What became of the links in a pasted quiz: what does not work, then the titles of the videos found. */
+export function MediaReport({ check, t }: { check: MediaCheck; t: Translate }) {
   const { links, results, silent } = check;
   if (!links.length && !silent.length) return null;
 
@@ -50,11 +47,6 @@ export function MediaReport({ check, t, onCopy }: { check: MediaCheck; t: Transl
         })}
       </ul>}
       {links.some((link) => link.kind === 'youtube' || link.kind === 'soundcloud') && <small>{t('aiMediaListen')}</small>}
-      {onCopy && (broken.length > 0 || silent.length > 0) && (
-        <div className="button-row">
-          <button type="button" className="button button-primary" onClick={() => onCopy(mediaFix(check), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>
-        </div>
-      )}
     </div>
   );
 }

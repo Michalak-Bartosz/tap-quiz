@@ -34,6 +34,22 @@ for (const size of [{ width: 1366, height: 650 }, { width: 1280, height: 620 }])
   });
 }
 
+test('a music quiz with a dead link keeps the button that asks for a working one on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.route('https://www.youtube.com/oembed**', (route) => route.request().url().includes('aaaaaaaaaaa')
+    ? route.fulfill({ status: 404, body: '' })
+    : route.fulfill({ json: { title: 'A song' } }));
+  const songs = JSON.stringify({ title: 'Songs', questions: Array.from({ length: 12 }, (_, i) => ({
+    id: `q${i + 1}`, text: `Which song is number ${i + 1}?`, options: ['One', 'Two'], correctOptionIndex: 0,
+    audioSourceType: 'youtube', youtubeVideoId: i === 2 ? 'aaaaaaaaaaa' : `bbbbbbbbb${String(i).padStart(2, '0')}`,
+  })) }, null, 2);
+  await page.getByRole('button', { name: 'Generate with AI' }).click();
+  await page.getByRole('button', { name: 'I have the answer' }).first().click();
+  await page.locator('textarea.ai-paste').fill(songs);
+  await expect(page.locator('.ai-media')).toContainText('Links that do not work: 1 of 12.');
+  await reachable(page, 'Copy fix request');
+});
+
 test('on a phone a checked reply leaves its summary and the button that uses it on screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.getByRole('button', { name: 'Generate with AI' }).click();
