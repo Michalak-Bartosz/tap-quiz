@@ -93,3 +93,44 @@ test('Practice with several correct answers or an ordering fits a phone, held up
   }
   await context.close();
 });
+
+// With a picture the fourth answer stood below a phone's screen (the score line and the cinema switch took their own rows), the
+// Polish way out wrapped under the clock and pushed an ordering's buttons off a 360x640 phone, and after a miss "Next question"
+// was cut off in a laptop's window.
+test('Practice with pictures fits a phone with browser bars, and an ordering fits it and a laptop window', async ({ browser }) => {
+  const picture = { imageUrl: png(240, 135), timeLimit: 60 };
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 } });
+  await seedQuiz(context, [
+    { ...picture, id: 'choice', text: 'Która z tych rzek przepływa przez Warszawę, Toruń i Grudziądz, a uchodzi do Bałtyku?', options: ['Wisła, najdłuższa rzeka w Polsce', 'Odra', 'Warta', 'Narew'], correctOptionIndex: 0 },
+    { ...picture, id: 'multi', text: 'Które z tych miast leżą nad Wisłą?', kind: 'MULTI', options: ['Kraków', 'Toruń', 'Poznań', 'Łódź'], correctOptionIndex: 0, correctOptionIndexes: [0, 1] },
+    { id: 'order', text: 'Ułóż wydarzenia od najwcześniejszego do najpóźniejszego.', kind: 'ORDERING', options: ['Bitwa pod Grunwaldem', 'Unia lubelska', 'Konstytucja 3 maja', 'Powstanie listopadowe'], correctOptionIndex: 0, timeLimit: 60 },
+  ], { title: 'Fit quiz', rules: null, locale: 'pl' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Fit quiz' }).getByRole('button', { name: /Ćwicz/ }).first().click();
+  await page.getByRole('button', { name: /Zacznij|Rozpocznij|Start/ }).click();
+  const phones = [[390, 664], [360, 640], [412, 800]];
+  const fits = async (what: string, sizes: number[][]) => {
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await expect.soft.poll(() => pageOverflow(page), `${what} at ${width}x${height}`).toBeLessThanOrEqual(2);
+    }
+    await page.setViewportSize({ width: 390, height: 664 });
+  };
+  await expect(page.locator('.practice-media img').first()).toBeVisible();
+  await fits('a picture question', phones);
+  await page.locator('.answer-board .answer-option').first().click();
+  await page.locator('.practice-feedback .button-primary').click();
+  await expect(page.locator('.multi-answer')).toBeVisible();
+  await fits('a picture with several correct answers', [[412, 800]]);
+  await page.locator('.answer-board .answer-option').first().click();
+  await page.locator('.multi-answer .button-primary').click();
+  await page.locator('.practice-feedback .button-primary').click();
+  await expect(page.locator('.order-pool')).toBeVisible();
+  await fits('an ordering', phones);
+  for (const item of [0, 2, 3, 1]) await page.locator('.order-pool button').nth(item).click();
+  await page.locator('.order-actions .button-primary').click();
+  await expect(page.locator('.practice-feedback')).toBeVisible();
+  await fits('a missed ordering', [[1366, 650], [1280, 610]]);
+  await context.close();
+});

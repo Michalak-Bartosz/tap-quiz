@@ -27,6 +27,11 @@
   .practice-feedback:has(.correct-answer strong[data-long]) .result-mark { display: none; }
 }
 
+/* A laptop's browser window: a miss shows two answers, and with the mark above them "Next question" was cut off. */
+@media (min-width: 56.25rem) and (max-height: 42.5rem) {
+  .practice-feedback:has(.result-answers > :nth-child(2)) .result-mark { display: none; }
+}
+
 /* A phone held sideways: the decorative mark and the question recap give way, the answer and the button stay. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
   .practice-feedback .result-mark, .practice-feedback .practice-question-recap { display: none; }

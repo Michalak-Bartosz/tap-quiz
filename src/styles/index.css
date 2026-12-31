@@ -159,6 +159,7 @@
 @import url('./landscape-short.css') layer(screens);
 @import url('./display-sizes.css') layer(screens);
 @import url('./practice-fit.css') layer(screens);
+@import url('./practice-phone-fit.css') layer(screens);
 @import url('./practice-ordering-fit.css') layer(screens);
 @import url('./media-slot.css') layer(screens);
 @import url('./media-with-picture.css') layer(screens);

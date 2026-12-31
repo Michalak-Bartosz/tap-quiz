@@ -106,9 +106,9 @@ main.practice-play.answering-page.has-media:not(.is-cinema) .answer-board .answe
   .practice-play.has-media:not(.is-cinema) .image-stage-reset { inset: auto var(--space-0h) var(--space-0h) auto; gap: var(--space-0h); padding: 0 var(--space-1); font-size: var(--fs-2xs); }
 }
 
-/* A phone held upright, no media: the 15svh rows put the fourth answer under "Send answer" (several correct answers). The rows
+/* A phone held upright (or a narrow portrait window), no media: the 15svh rows put the fourth answer under "Send answer" (several correct answers). The rows
    take what the top bar, progress, score, question and button leave. */
-@media (max-width: 37.4375rem) and (orientation: portrait) {
+@media (max-width: 56.1875rem) and (orientation: portrait) {
   main.practice-play.answering-page:not(.has-media) .answer-board:not(.is-true-false) { grid-auto-rows: minmax(min-content, clamp(4rem, (100svh - 24.5rem) / 4, 9.375rem)); }
   main.practice-play.answering-page:not(.has-media) .answer-board:not(.is-true-false) .answer-option { min-height: 4rem; padding-block: var(--space-2); }
 }

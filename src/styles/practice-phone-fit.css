@@ -1,0 +1,20 @@
+/*
+ * Practice on a phone held upright with the browser's bars (390x664, 360x640). Imported after practice-fit.css.
+ * With a picture or clip the fourth answer stood below the screen: the score line leaves the question (it stays in the
+ * result), and the cinema switch of a still picture moves from its own row into the corner as an icon.
+ */
+@media (orientation: portrait) and (max-width: 37.4375rem) and (max-height: 52rem) {
+  .practice-play.has-media:not(.is-cinema) {
+    --fit-pad: var(--space-1h); --fit-gap: var(--space-1h); --media-h: clamp(6.25rem, calc(var(--fit-h) - 36rem), 22.125rem);
+    padding-block: var(--space-2);
+    &:has(.multi-answer) { --media-h: clamp(5rem, calc(var(--fit-h) - 41rem), 22.125rem); }
+    .practice-score { display: none; }
+    .player-progress { margin-block: var(--space-1h) var(--space-2); }
+    .practice-media { margin-bottom: var(--space-2); }
+    .player-question-text { margin-block: 0 var(--space-2); }
+    > .practice-media:has(.image-stage):not(:has(video, audio, .youtube-player)) > .cinema-toggle {
+      position: absolute; top: var(--space-1h); right: var(--space-1h); margin: 0; justify-content: center; gap: 0; min-width: min(2.75rem, 16vw); padding-inline: var(--space-2); font-size: 0;
+      > svg { font-size: var(--fs-base); }
+    }
+  }
+}
