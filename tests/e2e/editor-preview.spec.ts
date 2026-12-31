@@ -24,3 +24,30 @@ test('the phone preview of a slider starts where the phone does, in the middle',
   const value = await phone(page).locator('.slider-value').innerText();
   await expect(phone(page).locator('.slider-input')).toHaveValue(value);
 });
+
+// The drawn phone is small and upright whatever the editor is open on: the big tiles of a real phone, or the two columns
+// of one held sideways, once spilled its answers over each other.
+for (const [name, width, height] of [['a phone', 390, 664], ['a phone held sideways', 844, 340]] as const) {
+  test(`the drawn phone keeps its answers inside their tiles when the editor is on ${name}`, async ({ page }) => {
+    await page.getByLabel('Your question').fill('How can a beaver gnaw wood under water without swallowing any of it?');
+    const answers = ['It has a layer of mud on its muzzle', 'Its lips close behind its front teeth', 'It only gnaws above the surface', 'It drinks first'];
+    await page.getByRole('button', { name: 'Add answer' }).click();
+    await page.getByRole('button', { name: 'Add answer' }).click();
+    for (const [index, answer] of answers.entries()) await page.getByPlaceholder(`Answer ${'ABCD'[index]}`).fill(answer);
+    await page.setViewportSize({ width, height });
+    await page.getByRole('button', { name: 'Preview', exact: true }).click();
+
+    const tiles = phone(page).locator('.answer-option');
+    await expect(tiles).toHaveCount(4);
+    const measured = await tiles.evaluateAll((nodes) => nodes.map((tile) => {
+      const box = tile.getBoundingClientRect();
+      const spill = [...tile.querySelectorAll('.answer-option-badge, .answer-option-text')].map((child) => {
+        const rect = child.getBoundingClientRect();
+        return Math.max(box.top - rect.top, rect.bottom - box.bottom);
+      });
+      return { left: Math.round(box.left), spill: Math.max(...spill) };
+    }));
+    expect(new Set(measured.map((tile) => tile.left)).size).toBe(1);
+    for (const tile of measured) expect(tile.spill).toBeLessThanOrEqual(0.5);
+  });
+}

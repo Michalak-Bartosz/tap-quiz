@@ -1,7 +1,8 @@
-/* Answer tiles on a phone: the tiles are big, so what is in them is too. */
+/* Answer tiles on a phone: the tiles are big, so what is in them is too. The editor's drawn phone is small and upright
+   whatever it is shown on, so the rules that follow the size of the real screen leave it out. */
 @media (max-width: 37.4375rem) and (min-height: 40.0625rem) {
-  .player-page .answer-board:not(.is-preview) .answer-option-badge { min-width: 4rem; height: 3.25rem; font-size: var(--fs-lg); }
-  .player-page .answer-board:not(.is-preview) .answer-option-text:not([data-long]) { font-size: var(--fs-xl); }
+  .player-page:where(:not(.preview-phone-screen)) .answer-board:not(.is-preview) .answer-option-badge { min-width: 4rem; height: 3.25rem; font-size: var(--fs-lg); }
+  .player-page:where(:not(.preview-phone-screen)) .answer-board:not(.is-preview) .answer-option-text:not([data-long]) { font-size: var(--fs-xl); }
 }
 /* True or false: two half-screen tiles, so the mark and the word stand large in the middle of each. */
 .player-page .answer-board.is-true-false:not(.is-preview) .answer-option { flex-direction: column; justify-content: center; gap: var(--space-3h); text-align: center; }
@@ -15,5 +16,5 @@
 }
 /* A phone held sideways has the two tiles side by side and little height: back to one row. */
 @media (orientation: landscape) and (max-height: 32.5rem) {
-  .player-page .answer-board.is-true-false:not(.is-preview) .answer-option { flex-direction: row; }
+  .player-page:where(:not(.preview-phone-screen)) .answer-board.is-true-false:not(.is-preview) .answer-option { flex-direction: row; }
 }
