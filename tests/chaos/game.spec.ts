@@ -438,7 +438,10 @@ class Game {
       `score ${person.score}, lives ${person.lives}, correct ${person.correctAnswers}, ms ${person.reactionMs}, streak ${person.streak ?? 0}, team ${Math.round((person.teamPoints ?? 0) * 1000)}, round ${person.roundScore ?? 0}`]));
     const open = this.host.locator('.round-corrections');
     if (!await open.count()) return;
-    const before = standing(await this.session());
+    // By id: somebody who left and joined again under the same name is a newcomer, who starts from nothing.
+    const people = (session: Session) => Object.values(session.hostState.players).map((person) => person.id).sort().join();
+    const untouched = await this.session();
+    const before = standing(untouched);
     this.note('Host cancels the question and brings it back');
     await open.click({ timeout: 15_000 });
     // Corrections are a draft until saved.
@@ -455,10 +458,10 @@ class Game {
     await open.click({ timeout: 15_000 });
     await press(en.restoreQuestion);
     await press(en.correctionsSave);
-    const after = standing(await this.session());
+    const session = await this.session();
+    const after = standing(session);
     // Somebody who left meanwhile changes their team's average: only a Room with the same people has to come back exactly.
-    const names = (standings: object) => Object.keys(standings).sort().join('\n');
-    if (names(after) !== names(before)) return;
+    if (people(session) !== people(untouched)) return;
     for (const [name, value] of Object.entries(before)) {
       if (after[name] !== value) this.fail(`question ${round} cancelled and restored: ${name} had ${value}, now ${after[name]}`);
     }
