@@ -5,6 +5,7 @@ import { correctOptions, questionKindOf, sliderStepCount, sliderTrackIsValid, sl
 import { formatNumberText } from '../i18n/format';
 import { Icon } from '../ui/Icon';
 import { AnswerOption } from '../components/AnswerOption';
+import { BuzzerDome } from '../components/BuzzerDome';
 import type { TranslationKey } from '../i18n';
 import type { EditorText } from './editorText';
 
@@ -57,7 +58,7 @@ export function QuestionPreview({ question, index, total, quizTitle, tx, t, loca
             <p className="eyebrow player-round-label">{quizTitle.trim() || t('untitledQuiz')}</p>
             <h1 className="player-question-text">{text}</h1>
             {kind === 'ORAL' || question.delivery === 'buzzer' ? (
-              <button type="button" className="buzzer-button" tabIndex={-1}><Icon name="bolt" size="1.4em" /><span>{t('buzzerButton')}</span></button>
+              <button type="button" className="buzzer-button" tabIndex={-1}><BuzzerDome label={t('buzzerButton')} /></button>
             ) : kind === 'SLIDER' && slider ? (
               <div className="free-answer slider-answer"><output className="slider-value">{sliderTrackIsValid(slider) ? formatNumberText(sliderValueAt(slider, Math.round(sliderStepCount(slider) / 2)), locale) : '–'}</output><input type="range" className="slider-input" tabIndex={-1} min={slider.min} max={slider.max} step={slider.step} defaultValue={slider.min} /><div className="slider-bounds"><span>{formatNumberText(slider.min, locale)}</span><span>{formatNumberText(slider.max, locale)}</span></div></div>
             ) : kind === 'TEXT' ? (

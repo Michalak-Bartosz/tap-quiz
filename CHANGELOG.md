@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- In the editor the **Player phone** preview of a buzzer or spoken question shows the buzzer button again (it was blank: light letters without the round button behind them).
+
 - On the Host screen on a 720p screen or a small laptop, a buzzer question (or one asked of a single Player) with two-line answers keeps who has the floor above the bottom button, and the result of a question that takes two lines no longer runs under the buttons in a team game or with several correct answers. In projector mode on 600 px high windows a question with a clip keeps eight names above the bottom button.
 - On the Host screen an open question that takes two lines, or has such answers, no longer scrolls on a 720p screen or a television (it did from two Players on, and cut the second row of names behind the bottom buttons), and on a laptop a result shows a label of up to three short lines whole. In **Practice** on a 360x640 phone **Next question** is whole after a missed answer with long texts.
 - On a phone with its browser bars a buzzer question with several correct answers keeps the whole buzzer on screen, and after buzzing in all four tiles are on screen under a question of three lines.

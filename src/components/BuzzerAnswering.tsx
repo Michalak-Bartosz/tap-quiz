@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AnswerOption } from './AnswerOption';
 import { TextAnswer } from './FreeAnswerInputs';
 import { BidPanel } from './BidPanel';
+import { BuzzerDome } from './BuzzerDome';
 import { Icon } from '../ui/Icon';
 import { PlayerConnectionBanner } from './PlayerConnectionBanner';
 import { answerLockKey } from '../player/answerLock';
@@ -117,12 +118,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
         </section>
       )}
       {!auction && !mine && <button type="button" className="buzzer-button" aria-disabled={offline || state !== 'ready'} aria-pressed={sent || mine} onClick={() => { if (!offline && (state === 'ready' || state === 'reading')) submitBuzz(); }}>
-        <span className="buzzer-stage">
-          <span className="buzzer-dome">
-            <Icon name="bolt" size="2.75em" />
-            <span>{t('buzzerButton')}</span>
-          </span>
-        </span>
+        <BuzzerDome label={t('buzzerButton')} />
       </button>}
       <div className="player-score-line"><span>{player?.nickname}</span><strong>{new Intl.NumberFormat(app.locale).format(player?.score ?? 0)} {t('pointsUnit')}</strong></div>
     </main>

@@ -30,6 +30,16 @@ test.beforeEach(async ({ page }) => {
   await fill(page);
 });
 
+test('the phone preview of a buzzer question shows the buzzer', async ({ page }) => {
+  await who(page).getByRole('button', { name: 'First to buzz in' }).click();
+  await page.getByRole('button', { name: 'Player phone' }).click();
+  // The label is light on the dome's colour: without the dome it is invisible on the preview's background.
+  const dome = page.locator('.preview-phone .buzzer-dome');
+  await expect(dome).toContainText('BUZZ');
+  await expect(dome).not.toHaveCSS('background-image', 'none');
+  expect((await dome.boundingBox())!.width).toBeGreaterThan(120);
+});
+
 test('buzzer settings are saved with the question and shown again', async ({ page }) => {
   await who(page).getByRole('button', { name: 'First to buzz in' }).click();
   // An auction needs a clip with an end; the reason is said next to the switch.
