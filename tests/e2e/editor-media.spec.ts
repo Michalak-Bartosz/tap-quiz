@@ -203,6 +203,30 @@ test('an uploaded clip can be heard in the editor and replaced', async ({ page }
   expect((await saved(page)).questions[0]).toMatchObject({ uploadedMediaName: 'second.wav' });
 });
 
+test('a file that takes the place of another starts without its fragment, the same file again keeps it', async ({ page }) => {
+  await newQuiz(page);
+  await openMedia(page);
+  const file = clipFile(page);
+  const start = page.getByLabel('Start', { exact: true });
+  const end = page.getByLabel('End', { exact: true });
+  const upload = async (name: string, seconds: number) => {
+    await file.setInputFiles({ name, mimeType: 'audio/wav', buffer: wav(seconds) });
+    await expect(clipSource(page)).toContainText(name);
+  };
+  await upload('first.wav', 30);
+  await start.fill('20');
+  await end.fill('25');
+  await end.blur();
+
+  await upload('first.wav', 31);
+  await expect(start).toHaveValue('20');
+  await expect(end).toHaveValue('25');
+
+  await upload('second.wav', 10);
+  await expect(start).toHaveValue('0');
+  await expect(end).toHaveValue('');
+});
+
 test('says when a YouTube video does not exist or must not be embedded', async ({ page }) => {
   await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
   const answers: Record<string, number> = { aaaaaaaaaaa: 400, bbbbbbbbbbb: 404, ccccccccccc: 401, ddddddddddd: 200 };

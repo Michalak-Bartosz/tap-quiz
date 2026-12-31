@@ -5,7 +5,7 @@ Release notes for each version are generated from merged pull requests when a `v
 ## Unreleased
 
 - In **Practice** on a phone with its browser bars a question with a picture shows all four answers without scrolling, the Polish way out is one word (**Zakończ**) so an ordering keeps its buttons on screen, and after a miss in a laptop's window **Next question** is no longer cut off.
-
+- In the editor **Replace file** no longer carries the old recording's Start and End over to a different file, as dropping a file or pasting a link already did not. The same file picked again keeps them.
 - On a phone with its browser bars the fourth item of an ordering question is no longer hidden under the two bottom buttons.
 - In **Practice** on a phone the fourth of several correct answers is no longer hidden under **Send answer**, and both buttons of an ordering question stay on screen.
 - With projector mode on, a team lobby of a quiz with spoken answers fits a laptop window (the judge's link takes one row).
