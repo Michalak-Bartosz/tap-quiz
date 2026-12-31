@@ -98,9 +98,11 @@ export function PasteStep({ locale, scope, t, pasted, onPasted, onApply, onCopy,
           {problemsFor?.salvage && <small className="small-note">{t('aiImportValidHint')}</small>}
         </div>
       )}
-      {/* With problems above, their button asks for the links too: two buttons would each copy half. */}
-      <MediaReport check={media} t={t} onCopy={problemsFor ? undefined : onCopy} />
+      <MediaReport check={media} t={t} />
       <div className={`button-row${inspection.state === 'ready' ? ' is-ready' : ''}`}>
+        {/* Below a long list of recordings it would be off the screen. With problems above, their button asks for the links
+            too: two buttons would each copy half. */}
+        {brokenLinks && !problemsFor && <button type="button" className="button button-primary" onClick={() => onCopy(mediaFix(media), 'aiFixCopied')}><Icon name="contentCopy" /> {t('aiCopyFix')}</button>}
         <button className={`button ${brokenLinks ? 'button-quiet' : 'button-primary'}`} onClick={() => ready && void apply(ready)} disabled={!ready || applying}><Icon name="check" /> {t(scope === 'add' ? 'aiApplyAdd' : 'aiApplyQuiz')}</button>
         <button className="button button-quiet" onClick={() => void pasteFromClipboard()}><Icon name="contentCopy" /> {t('aiPasteClipboard')}</button>
         <button className="button button-quiet" onClick={onBack}><Icon name="arrowBack" /> {t('aiTabBuild')}</button>

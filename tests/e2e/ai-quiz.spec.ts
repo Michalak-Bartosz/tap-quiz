@@ -118,7 +118,7 @@ test('checks the links of a pasted quiz and asks the assistant for working ones'
   await expect(report).toContainText('Question 1 Rick Astley - Never Gonna Give You Up');
   await expect(report).toContainText('Question 2 Video: does not exist or does not load');
   await expect(report).toContainText('Question 3 Picture: does not exist or does not load');
-  await report.getByRole('button', { name: 'Copy fix request' }).click();
+  await page.getByRole('button', { name: 'Copy fix request' }).click();
   const request = await page.evaluate(() => navigator.clipboard.readText());
   expect(request).toContain('question q2 ("Question q2?"): youtubeVideoId "aaaaaaaaaaa"');
   expect(request).not.toContain('dQw4w9WgXcQ');
