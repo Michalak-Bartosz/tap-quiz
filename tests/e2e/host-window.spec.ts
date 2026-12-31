@@ -188,3 +188,20 @@ test('a result of two Players fits a 720p projector with the browser bars', asyn
   const host = await result(context, { options: ['Maria Konopnicka', 'Cyprian Kamil Norwid', 'Władysław Reymont', 'Zygmunt Krasiński'], correctOptionIndex: 0 }, 2);
   await expectFits(host, ['1280x610P'], 'result');
 });
+
+// Beside a picture the ranking has one narrow column; two tiles side by side broke each name into single letters.
+test('a result of two Players beside a picture keeps their names whole on a 720p projector', async ({ context }) => {
+  const host = await result(context, { options: ['Juliusz Słowacki', 'Adam Mickiewicz', 'Henryk Sienkiewicz', 'Bolesław Prus'], correctOptionIndex: 1, imageUrl: png(160, 160), imageZoom: 2 }, 2);
+  for (const size of ['1280x610P', '1366x650P', '1024x600P']) {
+    await resize(host, size);
+    await expect.soft.poll(() => pageOverflow(host), `scrolls at ${size}`).toBeLessThanOrEqual(1);
+    // One line of projector type is under 40 px.
+    await expect.soft.poll(() => host.locator('.stage-scores > div strong').evaluateAll((names) => Math.max(...names.map((name) => name.getBoundingClientRect().height))), size).toBeLessThan(40);
+  }
+});
+
+// Four bars take two rows there, and the fourth Player stood behind the pinned buttons.
+test('a result of four Players beside a picture fits a 1024x600 window', async ({ context }) => {
+  const host = await result(context, { options: ['Juliusz Słowacki', 'Adam Mickiewicz', 'Henryk Sienkiewicz', 'Bolesław Prus'], correctOptionIndex: 1, imageUrl: png(160, 160), imageZoom: 2 }, 4, { text: 'W którym roku odbyły się pierwsze nowożytne igrzyska olimpijskie?' });
+  await expectFits(host, ['1024x600'], 'result');
+});

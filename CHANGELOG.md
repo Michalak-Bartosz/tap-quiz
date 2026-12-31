@@ -4,6 +4,10 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a phone with its browser bars a buzzer question with several correct answers keeps the whole buzzer on screen, and after buzzing in all four tiles are on screen under a question of three lines.
+- In projector mode on a small laptop or 720p window a result beside a picture no longer breaks the names of two to four Players into single letters, and on a 1024x600 window without projector mode the fourth Player is no longer behind the bottom buttons.
+- On a phone with its browser bars the fourth of several correct answers is no longer partly hidden under **Send answer** when the question takes three lines.
+- In the browser window of a 720p projector or small laptop (about 600 px high) the lobby shows all six Players again (it showed one and a half rows above empty space), and in projector mode on 1024x600 the judge's link button stays inside its panel.
 - In **Practice** on a phone with its browser bars a music quiz shows all four answers under the clip, and several correct answers with a picture or a recording stay above **Send answer**.
 - In **Practice** on a phone with its browser bars a question with a picture shows all four answers without scrolling, the Polish way out is one word (**Zakończ**) so an ordering keeps its buttons on screen, and after a miss in a laptop's window **Next question** is no longer cut off.
 - In the editor **Replace file** no longer carries the old recording's Start and End over to a different file, as dropping a file or pasting a link already did not. The same file picked again keeps them.

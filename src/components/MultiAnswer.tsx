@@ -7,7 +7,7 @@ import type { TranslationKey } from '../i18n';
 type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
 /** Several correct answers: tick the tiles, then send; a sent choice stays editable until time is up. */
-export function MultiAnswer({ options, sentCode, locked, secondsLeft = null, hotkeys = false, onSubmit, t }: {
+export function MultiAnswer({ options, sentCode, locked, secondsLeft = null, hotkeys = false, preview = false, onSubmit, t }: {
   options: string[];
   sentCode: number | null;
   locked: boolean;
@@ -15,6 +15,8 @@ export function MultiAnswer({ options, sentCode, locked, secondsLeft = null, hot
   secondsLeft?: number | null;
   /** Number keys tick the tiles and Enter sends (Practice on a computer). */
   hotkeys?: boolean;
+  /** The buzzer's tiles before the floor is won: compact, like those of a single choice. */
+  preview?: boolean;
   onSubmit: (code: number) => void;
   t: Translate;
 }) {
@@ -43,7 +45,7 @@ export function MultiAnswer({ options, sentCode, locked, secondsLeft = null, hot
   }, [hotkeys, options.length]);
   return (
     <div className="multi-answer">
-      <div className="answer-board">
+      <div className={preview ? 'answer-board is-preview' : 'answer-board'}>
         {options.map((option, index) => (
           <AnswerOption key={index} index={index} text={option} className="is-multi" disabled={locked}
             state={picked.includes(index) ? 'selected' : undefined} aria-pressed={picked.includes(index)} onClick={() => toggle(index)} />

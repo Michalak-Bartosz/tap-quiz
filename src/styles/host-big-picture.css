@@ -113,6 +113,11 @@
   .host-stage.is-picture-first { grid-template-columns: minmax(0, calc(var(--picture-h) * 16 / 9)) minmax(50%, 1fr); }
   .host-stage.is-picture-first > .stage-question .eyebrow { display: none; }
   .host-stage.is-picture-first .stage-scores > div { min-height: 2rem; padding-block: var(--space-0h); }
+  /* Three or four bars take two rows: without these the fourth Player stood behind the pinned buttons. */
+  .host-stage.is-picture-first .correct-reveal small { position: absolute; width: var(--hairline); height: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .host-stage.is-picture-first .answer-distribution { gap: var(--space-1); }
+  .host-stage.is-picture-first .answer-distribution > .distribution-row { padding-block: var(--space-0h); }
+  .host-stage.is-picture-first .stage-scores { gap: var(--space-0h); }
 }
 /* Projector type on a 4:3 or 600 px high screen: the same rows close up. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
