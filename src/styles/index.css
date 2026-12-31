@@ -130,6 +130,7 @@
 @import url('./host-short-question.css') layer(screens);
 @import url('./host-big-picture.css') layer(screens);
 @import url('./host-result-fit.css') layer(screens);
+@import url('./result-labels.css') layer(screens);
 @import url('./podium.css') layer(screens);
 @import url('./podium-next.css') layer(screens);
 @import url('./lobby-plan.css') layer(screens);

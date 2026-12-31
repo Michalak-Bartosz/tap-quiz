@@ -38,13 +38,6 @@
   .host-stage.is-split .summary-answer:has([data-long]) > .answer-distribution { margin: 0; }
   .host-stage.is-split .correct-reveal:has([data-long]) { padding-block: var(--space-2); }
   .host-stage.is-split .answer-distribution:has(> .distribution-row > span[data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Half the card is narrow for a label: one of three short lines is read whole where the ranking is not a crowd and no
-   * picture stands above the bars. A question of two lines or more leaves no height for it: the buttons covered the bars. */
-  .host-stage.is-split:not(.is-crowd):not(:has(> .host-summary-body), :has(> .stage-question h2:is([data-wraps], [data-long]))) .answer-distribution > .distribution-row > span:not([data-long]) { -webkit-line-clamp: 3; line-clamp: 3; }
-}
-/* A 4:3 projector has narrower bars still, and the correct one's tick takes a line of its own. */
-@media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (min-height: 45rem) {
-  .host-stage.is-split:not(.is-crowd):not(:has(> .host-summary-body), :has(> .stage-question h2:is([data-wraps], [data-long]))) .answer-distribution > .distribution-row > span:not([data-long]) { -webkit-line-clamp: 4; line-clamp: 4; }
 }
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
   .host-stage.is-split .answer-distribution > .distribution-row > span[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: 1.2; }

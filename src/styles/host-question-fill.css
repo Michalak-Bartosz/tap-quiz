@@ -36,6 +36,12 @@
   /* Seven rows of names with hearts under it close up too. */
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list[data-density='roomy'] { row-gap: var(--space-0h); }
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list[data-density='roomy'] > li { padding-block: var(--space-0h); }
+  /* Ten or more names beside a clip would make a fourth row under the pinned button: they take their own width, in a
+   * smaller type. */
+  .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema):has(.media-clip-actions) > .active-player-list[data-density='roomy']:has(> li:nth-child(10)) {
+    --tile: 0; --tile-font: var(--fs-sm); row-gap: var(--space-0h);
+    > li { padding-block: var(--space-0h); }
+  }
   /* A clip on a 720p projector with the browser bars (610 px): the third row of names went under the pinned button. The
    * clip's buttons keep one line (its keys work without the hint) and the column closes up. */
   :root[data-projector='on'] .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema):has(.media-clip-actions) {

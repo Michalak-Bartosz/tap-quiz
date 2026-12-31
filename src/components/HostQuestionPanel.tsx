@@ -29,6 +29,7 @@ import { BuzzerHostPanel, BuzzerSummary } from './BuzzerHostPanel';
 import { teamLabel } from '../i18n/teamNames';
 import { canPause, stoppedSeconds } from '../round/pauseRound';
 import { GetReady } from './GetReady';
+import { useWholeBarLabels } from './useWholeBarLabels';
 
 export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs, autoPlay, showIndividualStandings, onToggleStandings, onEnd, onPause, onAdvance, onKick, onMoveTeam, onBalanceTeams, onClipStarted, onClipEnded, onSkipAudio, onJudge, onRetarget, onSpoken, onNominate, onCorrect, locale }: {
   snapshot: RoomSnapshot;
@@ -120,6 +121,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
   // They have only this screen: cinema mode would take the question's answers and the Host's verdict off it.
   const { cinema, setCinema, replayCinema, endReplay } = useCinemaMode({ enabled: active && stageMedia && !auctionOpen && !gettingReady, questionKey: floorHeld ? `${snapshot.questionIndex}:floor:${snapshot.buzz?.attempt}` : snapshot.questionIndex, defaultValue: cinemaByItself && !floorHeld && !auctionOpen && !spokenBy });
   useEffect(() => { preloadImage(snapshot.quiz.questions[snapshot.questionIndex + 1]?.imageUrl); }, [snapshot.quiz, snapshot.questionIndex]);
+  const barsRef = useWholeBarLabels();
   const paused = active && snapshot.pausedAt !== undefined;
   const voided = !active && snapshot.review?.voided === true;
   // On a question with tiles the Host taps the one a spoken answer names.
@@ -182,7 +184,7 @@ export function HostQuestionPanel({ snapshot, readySeconds, countdown, autoEndMs
           {voided ? <div className="correct-reveal"><Icon name="info" size="1.6em" /><div><strong>{t('questionVoided')}</strong><small>{t('questionVoidedNote')}</small></div></div>
           : isBuzzer ? <BuzzerSummary snapshot={snapshot} locale={locale} t={t} /> : <>
           <div className="correct-reveal"><Icon name="checkCircle" size="1.6em" /><div><small>{t('correctAnswerLabel')}</small><CorrectAnswer question={question} locale={locale} t={t} /></div></div>
-          <div className="answer-distribution" data-close={closeness || undefined} aria-label={t('answerDistribution')}>
+          <div ref={barsRef} className="answer-distribution" data-close={closeness || undefined} aria-label={t('answerDistribution')}>
             {(correctVersusOther ? groups.map(([, label]) => label) : question.options.map((option, index) => `${String.fromCharCode(65 + index)} · ${option}`)).map((label, index) => {
               const share = answeredCount ? Math.round(answerCounts[index] / answeredCount * 100) : 0;
               const isRight = correctVersusOther ? index === 0 : correctOptions(question).includes(index);
