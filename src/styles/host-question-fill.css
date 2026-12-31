@@ -36,6 +36,14 @@
   /* Seven rows of names with hearts under it close up too. */
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list[data-density='roomy'] { row-gap: var(--space-0h); }
   .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema) > .active-player-list[data-density='roomy'] > li { padding-block: var(--space-0h); }
+  /* A clip on a 720p projector with the browser bars (610 px): the third row of names went under the pinned button. The
+   * clip's buttons keep one line (its keys work without the hint) and the column closes up. */
+  :root[data-projector='on'] .host-room-page.host-room-question .host-question-body.has-media:not(.is-cinema):has(.media-clip-actions) {
+    row-gap: var(--space-2);
+    .media-clip-actions:has(button) .media-clip-hint { display: none; }
+    > .active-player-list[data-density='roomy'] { row-gap: var(--space-0h); }
+    > .active-player-list[data-density='roomy'] > li { min-height: 0; padding-block: 0; }
+  }
 }
 /* A phone held sideways: the 3-2-1 still fits without scrolling. */
 @media (max-height: 30rem) {
