@@ -169,3 +169,18 @@ test('Practice with a clip fits a phone with browser bars', async ({ browser }) 
   await fits('a clip with several correct answers');
   await context.close();
 });
+
+test('a missed order of long titles leaves Next question on a 360x640 phone', async ({ browser }) => {
+  const films = ['Spider-Man: Całkiem nowy dzień', 'Odyseja', 'Toy Story 5', 'Diabeł ubiera się u Prady 2'];
+  const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true });
+  await seedQuiz(context, [{ id: 'films', kind: 'ORDERING', text: 'Ułóż filmy z 2026 roku od największych do najmniejszych wpływów z kin na świecie.', options: films, correctOptionIndex: 0, timeLimit: 40 }], { title: 'Fit quiz', rules: null, locale: 'pl' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.locator('.quiz-card').filter({ hasText: 'Fit quiz' }).getByRole('button', { name: /Ćwicz/ }).first().click();
+  await page.getByRole('button', { name: /Zacznij|Rozpocznij|Start/ }).click();
+  for (const film of [...films].reverse()) await page.locator('.order-pool button', { hasText: film }).click();
+  await page.locator('.order-actions .button-primary').click();
+  await expect(page.locator('.practice-feedback .result-answers > :nth-child(2)')).toBeVisible();
+  await expect.poll(() => pageOverflow(page)).toBeLessThanOrEqual(1);
+  await context.close();
+});
