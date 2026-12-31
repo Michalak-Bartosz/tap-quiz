@@ -6,6 +6,8 @@
 .preview-host { padding: var(--space-4); }
 .preview-host .host-stage { margin-top: 0; border-top: 0; padding-top: 0; gap: var(--space-2h); zoom: .62; }
 .preview-host { --media-h: 12.5rem; }
+/* On an upright phone two tiles side by side leave a few letters a line: one under another there. */
+@media (max-width: 26rem) { .preview-host .answer-board { grid-template-columns: 1fr; } }
 .preview-host .host-question-image { max-width: 100%; border-radius: var(--radius-md); }
 .preview-media-note { display: inline-flex; align-items: center; gap: var(--space-1h); margin: 0; color: var(--muted); font-size: var(--fs-md); }
 .preview-order { margin: 0; }
