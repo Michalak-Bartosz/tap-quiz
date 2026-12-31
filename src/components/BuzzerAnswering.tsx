@@ -97,7 +97,7 @@ export function BuzzerAnswering({ app, snapshot, currentQuestion }: { app: AppMo
       {auction && <BidPanel app={app} snapshot={snapshot} />}
       {isMulti && (
         <div className={`buzzer-multi ${mine ? '' : 'is-preview'}`}>
-          <MultiAnswer key={attemptKey} options={currentQuestion.options} sentCode={mineAnswer?.option ?? null} locked={offline || paused || !settled || !mine || mineAnswer !== null} secondsLeft={mine ? answerSecondsLeft : null} onSubmit={(code) => answer(code)} t={t} />
+          <MultiAnswer key={attemptKey} preview={!mine} options={currentQuestion.options} sentCode={mineAnswer?.option ?? null} locked={offline || paused || !settled || !mine || mineAnswer !== null} secondsLeft={mine ? answerSecondsLeft : null} onSubmit={(code) => answer(code)} t={t} />
         </div>
       )}
       {hasTiles && !isMulti && (

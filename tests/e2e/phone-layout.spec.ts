@@ -157,3 +157,39 @@ test('on a phone with browser bars the fourth of several correct answers stands 
     }, { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
   }
 });
+
+// With several correct answers the preview tiles were full size and the buzzer stood partly below the screen; holding the
+// floor under a question of three lines, the fourth tile did.
+test('on a phone with browser bars the buzzer and, on the floor, the fourth tile stay on the screen', async ({ context }) => {
+  const asked = 'Które z tych rzek przepływa przez Warszawę, Toruń i Grudziądz, a uchodzi do Bałtyku?';
+  const options = ['Wisła', 'Odra', 'Warta', 'Bug'];
+  const host = await openSetup(context, [
+    question(asked, { options, delivery: 'buzzer', kind: 'MULTI', correctOptionIndex: 0, correctOptionIndexes: [0, 1] }),
+    question(`${asked} `, { options, delivery: 'buzzer', correctOptionIndex: 0 }),
+  ]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 390, height: 664 } });
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Start game' }).click();
+  /** How far the element reaches under the bottom of the screen. */
+  const below = async (selector: string) => {
+    const box = (await phone.locator(selector).last().boundingBox())!;
+    return Math.round(box.y + box.height) - phone.viewportSize()!.height;
+  };
+  const sizes = [{ width: 390, height: 664 }, { width: 375, height: 667 }];
+  for (const round of [1, 2]) {
+    await expect(phone.locator('.buzzer-button')).toBeVisible();
+    for (const size of sizes) {
+      await phone.setViewportSize(size);
+      await expect.soft.poll(() => below('.buzzer-button'), `buzzer, question ${round}`).toBeLessThanOrEqual(0);
+    }
+    await phone.locator('.buzzer-button[aria-disabled="false"]').click();
+    await expect(phone.locator('.buzzer-page[data-buzzer-state="mine"]')).toBeVisible();
+    for (const size of sizes) {
+      await phone.setViewportSize(size);
+      await expect.soft.poll(() => below('.answer-option'), `tiles, question ${round}`).toBeLessThanOrEqual(0);
+    }
+    if (round === 2) break;
+    await host.getByRole('button', { name: /End question/ }).click();
+    await host.getByRole('button', { name: /Next question/ }).click();
+  }
+});

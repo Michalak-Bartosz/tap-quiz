@@ -11,11 +11,23 @@
 .buzzer-page .answer-board.is-preview .answer-option-text { font-size: var(--fs-sm); }
 /* A very long answer is cut to three lines in the preview (the Host screen shows it whole, and so does the phone once it holds the floor). */
 .buzzer-page .answer-board.is-preview .answer-option-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+/* Several correct answers: the preview cannot be ticked, and the box left an ordinary word too narrow to stay whole. */
+.buzzer-page .answer-board.is-preview .answer-option.is-multi::after { display: none; }
 .buzzer-page .answer-clock { margin-bottom: var(--space-2); }
 .buzzer-page .answer-board.is-preview.is-true-false { grid-auto-rows: 2.75rem; }
 @media (max-height: 40rem) {
   .buzzer-page .player-question-text { font-size: var(--fs-lg); }
   .buzzer-page .player-progress { margin: var(--space-2) 0; }
+}
+/* The floor with tiles to pick on a phone with browser bars: the answer's clock takes its own rows, and a question of three
+ * lines put the fourth tile under the screen. The quiz's title gives its line, the banner and the clock their air. */
+@media (orientation: portrait) and (max-width: 37.4375rem) and (max-height: 46.875rem) {
+  .buzzer-page[data-buzzer-state='mine']:has(> .answer-board, > .buzzer-multi) {
+    > .player-round-label { display: none; }
+    > .buzzer-status { min-height: 0; margin-bottom: var(--space-1h); padding-block: var(--space-1); }
+    > .answer-clock { margin-bottom: var(--space-1h); }
+    > .player-progress { margin-block: var(--space-2); }
+  }
 }
 /* A phone held sideways has no height for the button under the question and the options: it stands beside them instead, so
    nobody has to scroll to buzz in. The floor panel of a spoken answer stands there too; picking a tile or bidding has no
