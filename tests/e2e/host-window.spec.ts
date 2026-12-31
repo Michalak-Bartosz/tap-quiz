@@ -239,3 +239,37 @@ test('labels of three short lines are read whole in the bars of a result on a la
     await expect.soft.poll(() => host.locator('.distribution-row > span').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).length), `cut labels at ${size}`).toBe(0);
   }
 });
+
+const WORDY = ['krakowianin, fan Krakowskiej drużyny', '„Nareszcie” – Męskie Granie Orkiestra', 'Ranny ptaszek, który wstaje z kogutem', 'Ktoś, kto pieje z zachwytu nad wszystkim'];
+const TWO_LINES = 'Nowe zasady pisowni od 2026 roku. Jak poprawnie dokończyć to zdanie?';
+
+test('two-line answers under a buzzer leave who has the floor on a 720p screen', async ({ context }) => {
+  test.slow();
+  const host = await openSetup(context, [question(TWO_LINES, { options: WORDY })], { rules: { getReady: false, autoEndWhenAllAnswered: false, turn: 'buzzer' } });
+  const link = await createRoom(host);
+  const phones: Page[] = [];
+  for (const name of NAMES) phones.push(await joinPhone(context, link, name));
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await phones[0].getByRole('button', { name: /BUZZ/ }).click();
+  await expect(host.locator('.buzzer-host')).toContainText(NAMES[0]);
+  await expectFits(host, ['1280x720', '1280x720P', '1536x730', '1920x1080'], 'floor');
+});
+
+test('the bars of a result under a two-line question stay above the buttons of a team game', async ({ context }) => {
+  test.slow();
+  const asked = [question(TWO_LINES, { options: WORDY }), question(TWO_LINES + ' ', { kind: 'MULTI', options: WORDY, correctOptionIndex: 0, correctOptionIndexes: [0, 1] })];
+  const host = await openSetup(context, asked, { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  await host.getByRole('radio', { name: /Team up/ }).click();
+  const link = await createRoom(host);
+  for (const [index, name] of NAMES.entries()) await joinPhone(context, link, name, { team: index % 2 });
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.summary-actions')).toBeVisible();
+  await expectFits(host, ['1024x600', '1280x610', '1280x720'], 'result');
+  await host.locator('.summary-actions .button-primary').click();
+  await host.getByRole('button', { name: /End question/ }).click();
+  await expect(host.locator('.host-multi-list')).toBeVisible();
+  await expectFits(host, ['1280x720', '1536x730'], 'result of several correct answers');
+});

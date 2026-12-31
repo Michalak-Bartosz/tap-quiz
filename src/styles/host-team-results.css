@@ -39,12 +39,12 @@
   .host-stage.is-split .correct-reveal:has([data-long]) { padding-block: var(--space-2); }
   .host-stage.is-split .answer-distribution:has(> .distribution-row > span[data-long]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Half the card is narrow for a label: one of three short lines is read whole where the ranking is not a crowd and no
-   * picture stands above the bars. */
-  .host-stage.is-split:not(.is-crowd):not(:has(> .host-summary-body)) .answer-distribution > .distribution-row > span:not([data-long]) { -webkit-line-clamp: 3; line-clamp: 3; }
+   * picture stands above the bars. A question of two lines or more leaves no height for it: the buttons covered the bars. */
+  .host-stage.is-split:not(.is-crowd):not(:has(> .host-summary-body), :has(> .stage-question h2:is([data-wraps], [data-long]))) .answer-distribution > .distribution-row > span:not([data-long]) { -webkit-line-clamp: 3; line-clamp: 3; }
 }
 /* A 4:3 projector has narrower bars still, and the correct one's tick takes a line of its own. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (min-height: 45rem) {
-  .host-stage.is-split:not(.is-crowd):not(:has(> .host-summary-body)) .answer-distribution > .distribution-row > span:not([data-long]) { -webkit-line-clamp: 4; line-clamp: 4; }
+  .host-stage.is-split:not(.is-crowd):not(:has(> .host-summary-body), :has(> .stage-question h2:is([data-wraps], [data-long]))) .answer-distribution > .distribution-row > span:not([data-long]) { -webkit-line-clamp: 4; line-clamp: 4; }
 }
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) {
   .host-stage.is-split .answer-distribution > .distribution-row > span[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; font-size: var(--fs-sm); line-height: 1.2; }
@@ -53,6 +53,8 @@
 /* A 720p or 1024x768 screen: the big question number, some air, the order's rows and the ranking's rows give way too. */
 @media (min-width: 56.25rem) and (min-aspect-ratio: 4/3) and (max-height: 51.25rem) {
   .host-stage.is-split > .stage-question { margin-bottom: var(--space-2); }
+  /* A question of two lines stood three lines high in half the card and pushed the bars under the buttons. */
+  .host-stage.is-split > .stage-question h2[data-wraps] { font-size: clamp(var(--fs-lg), 1.9vw, var(--fs-2xl)); line-height: 1.2; }
   .host-stage.is-split > .stage-question .timer-orb { width: 3.5rem; height: 3.5rem; flex-basis: 3.5rem; font-size: var(--fs-xl); }
   .host-stage.is-split .summary-answer { gap: var(--space-2); }
   .host-stage.is-split > .summary-actions:last-child { margin-top: var(--space-2); }
