@@ -45,8 +45,9 @@
     .host-stage .host-multi-list { gap: var(--space-0h); }
     .host-stage .host-multi-list li { padding-block: var(--space-0h); }
     .host-stage .correct-reveal { padding-block: var(--space-1h); }
-    /* Two Players under four bars, not yet in two columns: they stand side by side, or the card passed the window. */
-    .host-stage:not(.is-split):has(> .summary-actions) {
+    /* Two Players under four bars, not yet in two columns: they stand side by side, or the card passed the window. Beside a
+     * picture the ranking has one narrow column, where two tiles broke each name into single letters. */
+    .host-stage:not(.is-split, .is-picture-first):has(> .summary-actions) {
       .answer-distribution { margin-block: var(--space-1); }
       .stage-scores:has(> div:nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2); }
     }

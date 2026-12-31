@@ -4,6 +4,7 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- In projector mode on a small laptop or 720p window a result beside a picture with two or three Players no longer breaks their names into single letters.
 - On a phone with its browser bars the fourth of several correct answers is no longer partly hidden under **Send answer** when the question takes three lines.
 - In the browser window of a 720p projector or small laptop (about 600 px high) the lobby shows all six Players again (it showed one and a half rows above empty space), and in projector mode on 1024x600 the judge's link button stays inside its panel.
 - In **Practice** on a phone with its browser bars a music quiz shows all four answers under the clip, and several correct answers with a picture or a recording stay above **Send answer**.
