@@ -141,3 +141,19 @@ test('on a phone with browser bars every item of an ordering stands above the pi
     }, { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
   }
 });
+
+test('on a phone with browser bars the fourth of several correct answers stands above Send, under a question of three lines', async ({ context }) => {
+  const host = await openSetup(context, [question('Które z tych piosenek nagrał zespół Perfect w latach osiemdziesiątych? Zaznacz wszystkie, które pamiętasz.', { kind: 'MULTI', options: ['Autobiografia', 'Nie płacz Ewka', 'Dorosłe dzieci', 'Chcemy być sobą'], correctOptionIndex: 0, correctOptionIndexes: [0, 1] })]);
+  const phone = await joinPhone(context, await createRoom(host), 'Ola', { viewport: { width: 390, height: 664 } });
+  await host.bringToFront();
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await expect(phone.locator('.answer-option')).toHaveCount(4);
+  for (const [width, height] of [[390, 664], [375, 667], [393, 727]]) {
+    await phone.setViewportSize({ width, height });
+    await expect.soft.poll(async () => {
+      const last = (await phone.locator('.answer-option').last().boundingBox())!;
+      const send = (await phone.locator('.multi-send').boundingBox())!;
+      return last.y + last.height - send.y;
+    }, { message: `${width}x${height}` }).toBeLessThanOrEqual(0);
+  }
+});

@@ -183,3 +183,30 @@ test('with hand-made teams and connected buttons a 720p lobby still needs no scr
   const summary = host.locator('.lobby-plan-text small');
   expect(await summary.evaluate((element) => parseFloat(getComputedStyle(element).paddingInlineEnd) >= parseFloat(getComputedStyle(element).fontSize))).toBe(true);
 });
+
+// A 720p projector or laptop with the browser's bars leaves about 610 px: the lobby of a quiz with spoken answers showed
+// one and a half rows of six Players above empty space.
+test('six Players and the judge link show whole in a short Host window, also in projector mode', async ({ context }) => {
+  test.setTimeout(90_000);
+  const host = await openSetup(context, [question('2 + 2?', { kind: 'ORAL', delivery: 'buzzer', options: [], correctOptionIndex: 0 })]);
+  const link = await createRoom(host);
+  for (const name of ['Aleksandra', 'Kacper', 'Zuzanna', 'Franciszek', 'Bartek', 'Ola']) await joinPhone(context, link, name, { viewport: TALL_PHONE });
+  await host.bringToFront();
+  await expect(host.locator('.judge-invite')).toBeVisible();
+  for (const projector of [false, true]) {
+    if (projector) await host.getByRole('button', { name: 'Projector mode' }).click();
+    for (const [width, height] of [[1280, 610], [1024, 600]]) {
+      await host.setViewportSize({ width, height });
+      await expect.poll(() => host.evaluate(() => {
+        const list = document.querySelector('.player-list')!;
+        const panel = document.querySelector('.roster-panel')!.getBoundingClientRect();
+        const button = document.querySelector('.judge-invite .button')!.getBoundingClientRect();
+        return {
+          cut: list.scrollHeight - list.clientHeight > 1,
+          outside: button.right > panel.right,
+          page: document.scrollingElement!.scrollHeight - window.innerHeight > 1,
+        };
+      }), { message: `${width}x${height}${projector ? ' projector' : ''}` }).toEqual({ cut: false, outside: false, page: false });
+    }
+  }
+});

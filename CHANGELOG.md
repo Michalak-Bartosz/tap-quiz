@@ -4,6 +4,8 @@ Release notes for each version are generated from merged pull requests when a `v
 
 ## Unreleased
 
+- On a phone with its browser bars the fourth of several correct answers is no longer partly hidden under **Send answer** when the question takes three lines.
+- In the browser window of a 720p projector or small laptop (about 600 px high) the lobby shows all six Players again (it showed one and a half rows above empty space), and in projector mode on 1024x600 the judge's link button stays inside its panel.
 - In **Practice** on a phone with its browser bars a question with a picture shows all four answers without scrolling, the Polish way out is one word (**Zakończ**) so an ordering keeps its buttons on screen, and after a miss in a laptop's window **Next question** is no longer cut off.
 - In the editor **Replace file** no longer carries the old recording's Start and End over to a different file, as dropping a file or pasting a link already did not. The same file picked again keeps them.
 - On a phone with its browser bars the fourth item of an ordering question is no longer hidden under the two bottom buttons.
