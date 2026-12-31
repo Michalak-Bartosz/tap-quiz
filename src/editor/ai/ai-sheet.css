@@ -1,6 +1,6 @@
 /* The AI helper of the editor: a large sheet over the studio holding the prompt builder and the paste step. */
 .ai-sheet-backdrop { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; align-items: start; overflow-y: auto; padding: var(--space-4); background: var(--scrim); }
-.ai-sheet { width: min(var(--page-wide), 100%); max-height: calc(100dvh - 2 * var(--space-4)); overflow: auto; display: grid; align-content: start; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg-plus); background: var(--card); box-shadow: var(--elev-4); outline: 0; }
+.ai-sheet { --ai-sheet-pad: var(--space-5); width: min(var(--page-wide), 100%); max-height: calc(100dvh - 2 * var(--space-4)); overflow: auto; display: grid; align-content: start; gap: var(--space-4); padding: var(--ai-sheet-pad); border-radius: var(--radius-lg-plus); background: var(--card); box-shadow: var(--elev-4); outline: 0; }
 .ai-sheet-head { display: flex; align-items: flex-start; gap: var(--space-4); }
 .ai-sheet-head > div { flex: 1; min-width: 0; }
 .ai-sheet-head h2 { margin: 0; font-size: var(--fs-xl); }
@@ -14,13 +14,24 @@
 .sidebar-add .add-ai { width: 100%; margin-top: var(--space-2); justify-content: center; }
 @media (max-width: 40rem) {
   .ai-sheet-backdrop { padding: 0; }
-  .ai-sheet { max-height: 100dvh; border-radius: 0; padding: var(--space-4); min-height: 100dvh; }
+  .ai-sheet { --ai-sheet-pad: var(--space-4); max-height: 100dvh; border-radius: 0; min-height: 100dvh; }
   .ai-sheet-head .lede { display: none; }
 }
 
 /* The closing row of the paste step wraps instead of squeezing three buttons into one line. */
 .ai-sheet .ai-panel > .button-row { flex-wrap: wrap; }
 .ai-sheet .ai-panel > .button-row > .button { flex: 1 1 9rem; }
+
+/* A checked reply needs no reading: it gives its height to what was found in it and to the buttons that act on it. */
+@media (max-height: 56rem) {
+  .ai-sheet .ai-paste.is-checked { height: 8rem; }
+  .ai-sheet .ai-paste.is-checked + .small-note { display: none; }
+}
+
+/* The check of a long or musical reply still pushes the buttons off the screen: they stay at the sheet's bottom edge. */
+@media (min-height: 32.0625rem) {
+  .ai-sheet .ai-panel > .button-row.is-ready { position: sticky; bottom: calc(-1 * var(--ai-sheet-pad)); z-index: var(--z-sticky); margin-block: 0 calc(-1 * var(--ai-sheet-pad)); padding-block: var(--space-3) var(--ai-sheet-pad); background: var(--card); }
+}
 
 /* A phone on its side: the introduction would push the tabs and fields out of view. */
 @media (max-height: 32rem) {

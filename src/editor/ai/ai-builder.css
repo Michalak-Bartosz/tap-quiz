@@ -43,7 +43,8 @@
   .ai-link-row input:nth-child(2) { grid-column: 1; }
 }
 .ai-builder textarea.ai-prompt-text { min-height: 17.5rem; }
-@media (min-width: 62.5rem) { .ai-builder textarea.ai-prompt-text { height: clamp(20rem, 55vh, 35rem); } }
+/* Beside the options the prompt takes what the sheet leaves, so the Copy button under it is on screen in a laptop's window. */
+@media (min-width: 62.5rem) { .ai-builder textarea.ai-prompt-text { min-height: 10rem; height: clamp(10rem, 100dvh - 24rem, 35rem); } }
 /* On a phone the prompt is far down the page, so its copy button also sits on top and stays in view while scrolling through the options. */
 .ai-copybar { position: sticky; top: var(--space-2); z-index: var(--z-sticky); display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2); border: var(--hairline) solid var(--line); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 97%, transparent); backdrop-filter: blur(0.5rem); box-shadow: var(--elev-2); }
 .ai-copybar .button { flex: 1 1 auto; justify-content: center; }

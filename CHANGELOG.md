@@ -7,6 +7,7 @@ Release notes for each version are generated from merged pull requests when a `v
 - In **Practice** on a phone the fourth of several correct answers is no longer hidden under **Send answer**, and both buttons of an ordering question stay on screen.
 - With projector mode on, a team lobby of a quiz with spoken answers fits a laptop window (the judge's link takes one row).
 - On a 720p projector with the browser bars a team result beside a picture and a result of two Players stand above the bottom buttons, and the right answer beside a picture is no longer cut to "C · Władysław…" on a laptop.
+- In the AI helper on a laptop **Copy prompt** and **Use in the editor** no longer start below the edge of the window, and a checked reply shows what was found in it next to the button that uses it, on a phone too.
 - In the editor a clip's fragment is set on a line as long as the recording: drag its two handles, or the fragment itself. It takes the place of the Start here and End here buttons and the Length field, and on a phone the save bar no longer lets the form show through. An upright video is no longer taller than the screen, and a start past the end of the recording is pointed out.
 - **Join a game** can scan the Host's QR code with the camera, on devices that have one. Pasting the link works as before. On a phone held sideways the camera picture takes the height of the screen.
 - In the browser window of a small laptop (1366x768, about 650 px high) a result with two Players no longer hides the second one under the bottom buttons.
