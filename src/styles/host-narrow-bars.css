@@ -1,5 +1,5 @@
 /* Two bars in a row of the narrow column beside a picture: the share gives its room to the answer, which was cut to "B · Ada…".
  * It stays for screen readers, and the count and the bar's fill still say it. */
-@container (max-width: 30rem) {
+@container (max-width: 33rem) {
   .host-stage.is-split .distribution-share { position: absolute; width: var(--hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
