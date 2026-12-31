@@ -20,7 +20,7 @@ export const practicePl: Record<keyof typeof practiceEn, string> = {
   practiceTimedHint: 'Z limitem czasu z pytania i bonusem za szybkość. Bez niego ćwiczysz bez presji czasu i z płaską punktacją.',
   practiceQuizLanguage: 'Język quizu',
   practiceStart: 'Zacznij ćwiczyć',
-  practiceExit: 'Zakończ ćwiczenie',
+  practiceExit: 'Zakończ',
   practiceExitTitle: 'Zakończyć to ćwiczenie?',
   practiceExitBody: 'Dotychczasowe odpowiedzi przepadną.',
   practiceExitConfirm: 'Zakończ ćwiczenie',
