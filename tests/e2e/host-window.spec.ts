@@ -275,14 +275,44 @@ test('the bars of a result under a two-line question stay above the buttons of a
   await expectFits(host, ['1280x720', '1536x730'], 'result of several correct answers');
 });
 
-test('a melody question keeps eight names and both clip buttons on a 720p projector with the browser bars', async ({ context }) => {
+const TEN = [...NAMES, 'Wujek Zdzisiek', 'Babcia Halinka'];
+
+test('a melody question keeps ten names and both clip buttons on 720p screens with the browser bars', async ({ context }) => {
   await stubYouTube(context);
   const clip = { options: ['Życie to są chwile – Akcent', 'Bierz co chcesz – Shazza', 'Niewiara – Piękni i Młodzi', 'Przez twe oczy zielone – Akcent'], audioSourceType: 'youtube', youtubeVideoId: 'VayA4nwhpWs', youtubeMode: 'audio' };
   const host = await openSetup(context, [question('Jaka to melodia?', clip)], { rules: { getReady: false, turn: 'buzzer' } });
   const link = await createRoom(host);
-  for (const name of NAMES) await joinPhone(context, link, name);
+  for (const name of TEN) await joinPhone(context, link, name);
   await host.bringToFront();
   await host.getByRole('button', { name: /Start game/ }).click();
   await expect(host.locator('.media-clip-actions button').first()).toBeVisible();
-  await expectFits(host, ['1280x610P', '1280x720P', '1366x650P'], 'question');
+  await expectFits(host, ['1280x610P', '1280x610', '1024x600', '1280x720P', '1366x650P'], 'question');
+});
+
+/** Answers in the bars that end in "…". */
+const cutLabels = (host: Page) => host.locator('.distribution-row > span').evaluateAll((labels) => labels.filter((label) => label.scrollHeight - label.clientHeight > 3).length);
+
+test('no answer of a result is cut while ten play, from a 1024x600 window to a television', async ({ context }) => {
+  test.slow();
+  const cousins = ['krakowianin, fan krakowskiej drużyny', 'Krakowianin, fan Krakowskiej drużyny', 'Krakowianin, fan krakowskiej drużyny', 'krakowianin, fan Krakowskiej drużyny'];
+  const scooters = ['Domorosły mistrz dań z kurczaka', 'Ranny ptaszek, który wstaje razem z kogutem', 'Miłośnik hulajnóg elektrycznych', 'Ktoś, kto pieje z zachwytu nad wszystkim'];
+  const asked = [
+    question('Nowe zasady pisowni od 2026 roku. Jak poprawnie dokończyć zdanie „Mój kuzyn to…”?', { options: cousins, correctOptionIndex: 2 }),
+    question('„Kukiriniarz” to Młodzieżowe Słowo Roku 2026. Kto to taki?', { options: scooters, correctOptionIndex: 2 }),
+  ];
+  const host = await openSetup(context, asked, { rules: { getReady: false, autoEndWhenAllAnswered: false } });
+  const link = await createRoom(host);
+  for (const name of TEN) await joinPhone(context, link, name);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  for (const state of ['two-line question', 'answer longer than two lines']) {
+    await host.getByRole('button', { name: /End question/ }).click();
+    await expect(host.locator('.summary-actions')).toBeVisible();
+    for (const size of ['1920x1080', '1920x1080P', '1536x730', '1366x650', '1280x720', '1280x720P', '1280x610P', '1024x600']) {
+      await resize(host, size);
+      await expect.soft.poll(() => cutLabels(host), `cut answers, ${state} at ${size}`).toBe(0);
+      await expect.soft.poll(() => pageOverflow(host), `${state} scrolls at ${size}`).toBeLessThanOrEqual(1);
+    }
+    await host.locator('.summary-actions .button-primary').click();
+  }
 });

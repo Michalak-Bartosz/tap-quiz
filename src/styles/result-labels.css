@@ -1,0 +1,7 @@
+/*
+ * A screen with no height for another line of an answer in a result's bars sets the answers smaller instead of cutting them
+ * (useWholeBarLabels adds `data-tight`): the room has to read the wrong ones too. Narrow screens start with smaller type.
+ */
+@media (min-width: 56.25rem) {
+  .host-stage .answer-distribution[data-tight] > .distribution-row > span { font-size: var(--fs-sm); line-height: 1.2; }
+}
