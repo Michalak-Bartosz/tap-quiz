@@ -5,6 +5,7 @@ import { png } from './helpers/media';
 import { createRoom, joinPhone, openPhone, openSetup, question } from './helpers/room';
 import { fakeSerial, type FakeMaster } from './helpers/serial';
 import { animationsDone } from './helpers/settle';
+import { stubYouTube } from './helpers/youtube';
 
 /**
  * What a browser window really leaves on a laptop: a 1366x768 or 1280x720 screen gives about 650px once the tabs, the address
@@ -272,4 +273,16 @@ test('the bars of a result under a two-line question stay above the buttons of a
   await host.getByRole('button', { name: /End question/ }).click();
   await expect(host.locator('.host-multi-list')).toBeVisible();
   await expectFits(host, ['1280x720', '1536x730'], 'result of several correct answers');
+});
+
+test('a melody question keeps eight names and both clip buttons on a 720p projector with the browser bars', async ({ context }) => {
+  await stubYouTube(context);
+  const clip = { options: ['Życie to są chwile – Akcent', 'Bierz co chcesz – Shazza', 'Niewiara – Piękni i Młodzi', 'Przez twe oczy zielone – Akcent'], audioSourceType: 'youtube', youtubeVideoId: 'VayA4nwhpWs', youtubeMode: 'audio' };
+  const host = await openSetup(context, [question('Jaka to melodia?', clip)], { rules: { getReady: false, turn: 'buzzer' } });
+  const link = await createRoom(host);
+  for (const name of NAMES) await joinPhone(context, link, name);
+  await host.bringToFront();
+  await host.getByRole('button', { name: /Start game/ }).click();
+  await expect(host.locator('.media-clip-actions button').first()).toBeVisible();
+  await expectFits(host, ['1280x610P', '1280x720P', '1366x650P'], 'question');
 });
